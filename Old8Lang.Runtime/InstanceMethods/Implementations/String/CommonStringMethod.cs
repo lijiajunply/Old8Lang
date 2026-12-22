@@ -1,10 +1,8 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Visitor;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -69,30 +67,7 @@ public sealed class CommonStringMethod : BaseInstanceMethod
         return StringMethodsRuntime.Invoke(_name, (StringLangValue)instance, arg, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        if (parameters.Count > 0)
-            IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        else
-            ilGenerator.Emit(OpCodes.Ldnull);
-        ilGenerator.Emit(OpCodes.Ldstr, _name);
-
-        var helperName = _returnKind switch
-        {
-            CommonStringReturnKind.String => nameof(StringMethodsRuntime.InvokeString),
-            CommonStringReturnKind.Bool => nameof(StringMethodsRuntime.InvokeBool),
-            CommonStringReturnKind.List => nameof(StringMethodsRuntime.InvokeList),
-            CommonStringReturnKind.Object => nameof(StringMethodsRuntime.InvokeObject),
-            CommonStringReturnKind.Tuple => nameof(StringMethodsRuntime.InvokeTuple),
-            _ => throw new InvalidOperationException()
-        };
-        var helper = typeof(StringMethodsRuntime).GetMethod(helperName, BindingFlags.Public | BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return _returnKind switch
         {

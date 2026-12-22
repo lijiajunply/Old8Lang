@@ -30,7 +30,9 @@ public static class IlTypeErrors
             return null;
         }
 
-        if (IsExtendedClrNumericType(targetType))
+        if (IsNumericTargetType(targetType) &&
+            (IsExtendedClrNumericType(targetType) ||
+             (value is not null && IsExtendedClrNumericType(value.GetType()))))
         {
             return ConvertExtendedNumericReturn(value, targetType);
         }
@@ -71,6 +73,9 @@ public static class IlTypeErrors
             return (int)number;
         return result;
     }
+
+    private static bool IsNumericTargetType(Type type) =>
+        type == typeof(int) || type == typeof(double) || IsExtendedClrNumericType(type);
 
     private static bool IsExtendedClrNumericType(Type type) =>
         type == typeof(long) || type == typeof(float) || type == typeof(short) ||

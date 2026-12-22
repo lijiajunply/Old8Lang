@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Old8Lang.AST.Expression;
@@ -86,13 +85,6 @@ public static class UnionRuntime
             if (IlUnions.TryGetValue(type, out info!))
                 return true;
         }
-        // TypeBuilder（含持久化构建器创建后仍暴露的实例）不支持反射读取自定义特性；
-        // 静态登记表未命中时直接按非 union 处理，持久化产物的特性在独立进程加载后生效。
-        if (type is TypeBuilder)
-        {
-            info = null!;
-            return false;
-        }
         var attribute = type.GetCustomAttribute<IlUnionMetadataAttribute>(inherit: false);
         if (attribute is null)
         {
@@ -111,28 +103,6 @@ public static class UnionRuntime
             IlUnions.Add(type, info);
             return true;
         }
-    }
-
-    /// <summary>
-    /// 把 union 声明元数据写入生成类型，使持久化 IL DLL 在独立进程加载后仍可识别标签与身份。
-    /// </summary>
-    public static void ApplyIlUnionMetadata(
-        TypeBuilder typeBuilder,
-        string className,
-        IReadOnlyList<UnionTagSyntax> tags,
-        object? identity = null,
-        IReadOnlyList<string>? typeArguments = null)
-    {
-        var constructor = typeof(IlUnionMetadataAttribute).GetConstructor(
-            [typeof(string), typeof(string), typeof(string), typeof(string)])!;
-        var attribute = new CustomAttributeBuilder(constructor,
-        [
-            className,
-            identity?.ToString() ?? "",
-            JsonSerializer.Serialize(typeArguments ?? []),
-            SerializeUnionTags(tags)
-        ]);
-        typeBuilder.SetCustomAttribute(attribute);
     }
 
     private static string SerializeUnionTags(IReadOnlyList<UnionTagSyntax> tags) =>

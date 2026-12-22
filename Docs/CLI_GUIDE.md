@@ -41,7 +41,7 @@ dotnet run --project apps/Old8Lang.App -- -f scripts/app.old8 --perf --perf-outp
 ```
 
 ### 2. IL 模式 (IL Mode)
-将代码编译为 IL 并执行，性能更高，并支持直接输出标准 .NET CLI `.dll` 程序集。
+将 Old8Lang AST 转译为 C# 14 源码并由 Roslyn 编译执行（带 Portable PDB 与 `#line` 源码映射），性能更高，并支持直接输出标准 .NET CLI `.dll` 程序集。
 
 ```bash
 dotnet run --project apps/Old8Lang.App -- -il <文件路径> [选项]
@@ -52,6 +52,16 @@ dotnet run --project apps/Old8Lang.App -- -il <文件路径> [选项]
 # 基本编译并执行
 dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8
 
+# 显式选择后端引擎（唯一取值 roslyn；保留参数兼容旧脚本）
+dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --il-engine roslyn
+
+# 关闭 Roslyn L1/L2 编译缓存（强制重新编译）
+dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --no-cache
+
+# 打印/保存 Roslyn 后端生成的 C# 14 源码（用于诊断转译结果）
+dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --dump-csharp
+dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --emit-csharp out/generated.cs
+
 # 打印入口方法 / 全部方法 / 按名称筛选的 IL 反汇编（穿插源码位置）
 dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --disasm
 dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --disasm-all
@@ -61,8 +71,10 @@ dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --disasm-fi
 dotnet run --project apps/Old8Lang.App -- run --mode il scripts/benchmark.old8
 ```
 
+`-il` 默认使用 Roslyn 编译缓存：L1 为进程内内存缓存，L2 为 `~/.old8lang/il-cache/` 磁盘缓存（可用环境变量 `O8_IL_CACHE_DIR` 改目录，`--no-cache` 关闭缓存）。默认引擎固定为 `roslyn`，`O8_IL_ENGINE` 环境变量保留兼容但不再切换引擎。`--dump-csharp` / `--emit-csharp` 输出的是实际参与编译的 C# 14 源码，包含 `#line` 源码行映射与顶层变量模块字段。
+
 ### 2.1 编译为标准 .NET CLI DLL (`build-dll` / `-dll`)
-基于 .NET 10 `PersistedAssemblyBuilder` 将 Old8Lang 源码编译为可独立运行的可执行 `.dll` 或可供 C# 等 .NET 语言引用的类库 `.dll`。
+基于 C# 14 转译与 Roslyn 将 Old8Lang 源码编译为可独立运行的可执行 `.dll`（附 Portable `.pdb`）或可供 C# 等 .NET 语言引用的类库 `.dll`；内存 `-il` 与持久化 `build-dll` 共用同一转译与编译管线。
 
 ```bash
 # 编译为可执行程序集（默认生成 .dll、.runtimeconfig.json、.deps.json 并复制运行期依赖）

@@ -39,7 +39,7 @@ public class AtomicIntGlobalFunctionTests
         Assert.Equal(parameterNames, function.ParameterNames!);
         Assert.Equal(min, function.MinParameterCount);
         Assert.Equal(max, function.MaxParameterCount);
-        Assert.Equal(returnType == typeof(void) ? typeof(VoidLangValue) : returnType, function.GetReturnType([], null!));
+        Assert.Equal(returnType == typeof(void) ? typeof(VoidLangValue) : returnType, function.GetReturnType([]));
         Assert.Equal(returnsVoid, function.ReturnsVoid);
     }
 

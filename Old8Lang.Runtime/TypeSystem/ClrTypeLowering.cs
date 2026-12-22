@@ -4,9 +4,8 @@ namespace Old8Lang.TypeSystem;
 /// 把逻辑类型（<see cref="ITypeInfo"/>）下沉成 IL 发射需要的 CLR 类型。
 /// </summary>
 /// <remarks>
-/// IL 的槽位只有 CLR 类型：联合类型、可空类型、null、any 都无法直接表示，
-/// 统一下沉为 object；泛型集合仍使用运行时容器类型（list → List&lt;object&gt;），
-/// 逻辑元素类型只保留在 <see cref="Old8Lang.Compiler.CodeGeneration.LocalManager.LogicalVarTypes"/> 里。
+/// CLR 槽位只有具体类型：联合类型、可空类型、null、any 统一下沉为 object；
+/// 泛型集合仍使用运行时容器类型（list → List&lt;object&gt;）。
 /// </remarks>
 public static class ClrTypeLowering
 {

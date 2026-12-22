@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -28,23 +26,6 @@ public class StringLengthMethod : BaseInstanceMethod
         return new IntLangValue(str.Value.Length);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        var instanceType = instance.Accept(new TypeInferenceVisitor(local));
-        if (instanceType == typeof(string))
-        {
-            instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        }
-        else
-        {
-            IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Castclass, typeof(StringLangValue));
-            ilGenerator.Emit(OpCodes.Callvirt, typeof(StringLangValue).GetProperty(nameof(StringLangValue.Value))!.GetMethod!);
-        }
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(string).GetProperty(nameof(string.Length))!.GetMethod!);
-    }
-
     /// <summary>
     /// 辅助方法：获取字符串长度
     /// </summary>
@@ -53,7 +34,7 @@ public class StringLengthMethod : BaseInstanceMethod
         return new IntLangValue(IlHelperGuards.String(strValue).Value.Length);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(int);
     }

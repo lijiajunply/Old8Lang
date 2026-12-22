@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Contains(item) - 检查是否包含指定元素
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListContainsMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListContainsMethod : BaseLangListMethod
 {
     public override string[] Names => ["Contains", "contains"];
     public override string[] ParameterNames => ["item"];
@@ -40,17 +38,6 @@ public class LangListContainsMethod : BaseLangListMethod, IIlNativeValueInstance
         return BoolLangValue.Create(found, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(LangListContainsMethod).GetMethod(nameof(ContainsHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>IL 模式的辅助方法：比较桥接后集合中的语言值。</summary>
     public static bool ContainsHelper(LangValueType instance, LangValueType item)
     {
@@ -62,7 +49,7 @@ public class LangListContainsMethod : BaseLangListMethod, IIlNativeValueInstance
         return langList.In(item);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

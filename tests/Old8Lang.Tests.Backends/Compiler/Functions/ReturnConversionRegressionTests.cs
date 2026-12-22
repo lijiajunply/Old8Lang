@@ -1,4 +1,3 @@
-using System.Reflection.Emit;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -151,46 +150,28 @@ public class ReturnConversionRegressionTests
     }
 
     [Fact]
-    public void ClrNumericReturnConversions_EmitValidIlForAllNumericTypes()
+    public void ClrNumericReturnConversions_ConvertAllNumericTypes()
     {
-        var numericPairs = new (Type Source, Type Target, object Input, object Expected)[]
+        var numericPairs = new (Type Target, object Input, object Expected)[]
         {
-            (typeof(uint), typeof(double), 3_000_000_000u, 3_000_000_000.0),
-            (typeof(ulong), typeof(double), 10_000_000_000UL, 10_000_000_000.0),
-            (typeof(int), typeof(uint), 42, 42u),
-            (typeof(int), typeof(ulong), 42, 42UL),
-            (typeof(int), typeof(ushort), 65000, (ushort)65000),
-            (typeof(int), typeof(sbyte), -12, (sbyte)-12),
-            (typeof(int), typeof(decimal), 123, 123m),
-            (typeof(decimal), typeof(double), 12.5m, 12.5),
-            (typeof(decimal), typeof(int), 19.9m, 20),
-            (typeof(double), typeof(decimal), 3.25, 3.25m),
-            (typeof(uint), typeof(decimal), 99u, 99m),
-            (typeof(sbyte), typeof(int), (sbyte)-7, -7),
-            (typeof(ushort), typeof(double), (ushort)500, 500.0),
+            (typeof(double), 3_000_000_000u, 3_000_000_000.0),
+            (typeof(double), 10_000_000_000UL, 10_000_000_000.0),
+            (typeof(uint), 42, 42u),
+            (typeof(ulong), 42, 42UL),
+            (typeof(ushort), 65000, (ushort)65000),
+            (typeof(sbyte), -12, (sbyte)-12),
+            (typeof(decimal), 123, 123m),
+            (typeof(double), 12.5m, 12.5),
+            (typeof(int), 19.9m, 20),
+            (typeof(decimal), 3.25, 3.25m),
+            (typeof(decimal), 99u, 99m),
+            (typeof(int), (sbyte)-7, -7),
+            (typeof(double), (ushort)500, 500.0),
         };
 
-        var extType = typeof(IlTypeErrors).Assembly.GetType("Old8Lang.AST.Statement.ReturnStatementRuntimeExtensions")!;
-        var isNumeric = extType.GetMethod("IsNumericType", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        var isAllowed = extType.GetMethod("IsBasicTypeConversionAllowed", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        var emitConv = extType.GetMethod("EmitNumericConversion", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic, [typeof(ILGenerator), typeof(Type), typeof(Type)])!;
-
-        foreach (var (source, target, input, expected) in numericPairs)
+        foreach (var (target, input, expected) in numericPairs)
         {
-            Assert.True((bool)isNumeric.Invoke(null, [source])!);
-            Assert.True((bool)isNumeric.Invoke(null, [target])!);
-            Assert.True((bool)isAllowed.Invoke(null, [target, source])!);
-
-            var dm = new DynamicMethod($"conv_{source.Name}_to_{target.Name}", typeof(object), [typeof(object)], true);
-            var il = dm.GetILGenerator();
-            il.Emit(OpCodes.Ldarg_0);
-            il.Emit(OpCodes.Unbox_Any, source);
-            emitConv.Invoke(null, [il, source, target]);
-            il.Emit(OpCodes.Box, target);
-            il.Emit(OpCodes.Ret);
-
-            var actual = dm.Invoke(null, [input]);
-            Assert.Equal(expected, actual);
+            Assert.Equal(expected, IlTypeErrors.ConvertReturn(input, target));
         }
     }
 

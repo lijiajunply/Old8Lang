@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -56,12 +54,6 @@ public class ListWindowMethod : BaseInstanceMethod
         return new ListLangValue(result);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-    }
-
     public static List<object?> WindowHelper(List<object?> list, int size)
     {
         if (size <= 0)
@@ -85,7 +77,7 @@ public class ListWindowMethod : BaseInstanceMethod
         return result;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

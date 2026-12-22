@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Jint;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
@@ -102,19 +100,6 @@ public class JavaScriptProvider : IExternProvider
             var wrapperFunc = CreateJavaScriptFunctionWrapper(engine, funcDecl, targetName);
             manager.AddClassAndFunc(wrapperFunc);
         }
-    }
-
-    /// <summary>
-    /// IL 模式：不支持
-    /// </summary>
-    public void GenerateIL(
-        string source,
-        List<ExternFunctionDeclaration> functions,
-        CallingConventionType defaultCallingConvention,
-        ILGenerator ilGenerator,
-        LocalManager localManager)
-    {
-        throw new NotSupportedException("JavaScript extern 函数不支持 IL 模式，仅支持解释模式执行。");
     }
 
     /// <summary>

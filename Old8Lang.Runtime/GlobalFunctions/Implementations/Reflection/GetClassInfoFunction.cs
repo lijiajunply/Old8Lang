@@ -1,10 +1,8 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -39,22 +37,7 @@ public sealed class GetClassInfoFunction : BaseGlobalFunction
         return (LangValueType)ReflectionHelper.GetClassInfo(anyValue);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载对象参数（值类型接收者先装箱，交给运行期检查抛语言错误，避免生成无效 IL）
-        ReflectionIlRuntime.EmitObjectArgument(parameters[0], ilGenerator, local);
-        ReflectionIlRuntime.EmitEnsureClassInstanceReceiver(ilGenerator);
-
-        // 调用 ReflectionHelper.GetClassInfo(object)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetClassInfo));
-        ilGenerator.Emit(OpCodes.Call, method);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }

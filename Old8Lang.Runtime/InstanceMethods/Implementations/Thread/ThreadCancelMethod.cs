@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -12,7 +10,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Thread;
 /// <summary>
 /// Thread.Cancel() - 取消线程执行
 /// </summary>
-public class ThreadCancelMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ThreadCancelMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Cancel", "cancel"];
     public override Type TargetType => typeof(ThreadLangValue);
@@ -29,19 +27,6 @@ public class ThreadCancelMethod : BaseInstanceMethod, IIlNativeValueInstanceMeth
     }
 
     /// <summary>
-    /// IL 模式：接收者是 <see cref="ThreadLangValue"/>，直接调用静态 helper。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperMethod = typeof(ThreadCancelMethod).GetMethod(nameof(CancelHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的辅助方法：取消线程执行。
     /// </summary>
     public static LangValueType CancelHelper(LangValueType instance)
@@ -55,7 +40,7 @@ public class ThreadCancelMethod : BaseInstanceMethod, IIlNativeValueInstanceMeth
         return new VoidLangValue();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(LangValueType);
     }

@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Dictionary;
 /// <summary>
 /// Dictionary.Map(func) - 使用函数转换字典中的所有值
 /// </summary>
-public class DictMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class DictMapMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Map", "map"];
     public override Type TargetType => typeof(DictionaryLangValue);
@@ -49,23 +47,6 @@ public class DictMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         }
 
         return newDict;
-    }
-
-    /// <summary>
-    /// IL 模式：接收者是原生 <c>Dictionary&lt;K,V&gt;</c>，函数参数是编译好的 .NET 委托。
-    /// 先把两者转换成 Old8Lang 值调用 helper，再把结果按原生字典返回。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(DictMapMethod).GetMethod(nameof(MapHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     /// <summary>
@@ -107,7 +88,7 @@ public class DictMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return newDict;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(Dictionary<object, object?>);
     }

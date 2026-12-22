@@ -4,15 +4,6 @@ using Old8Lang.AST.Expression.Value;
 namespace Old8Lang.AST.Visitor;
 
 /// <summary>
-/// 调用语法节点在各后端的求值入口：适配为既有 <c>Instance</c> 后交给原 Visitor 处理。
-/// </summary>
-public partial class TypeInferenceVisitor
-{
-    /// <summary>访问简单函数调用。</summary>
-    public Type? VisitCallExpression(CallExpression node) => node.ToInstance().Accept(this);
-}
-
-/// <summary>
 /// 把调用语法节点归一化为既有运行时 <c>Instance</c>，供仍按
 /// <c>Instance</c> 分派属性/方法访问的 Dot 实现复用。
 /// </summary>

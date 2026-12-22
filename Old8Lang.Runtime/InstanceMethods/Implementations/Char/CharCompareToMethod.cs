@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -34,28 +32,12 @@ public class CharCompareToMethod : BaseInstanceMethod
         return IntLangValue.Create(charValue.Value.CompareTo(other.Value), position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var paramType = parameters[0].Accept(new TypeInferenceVisitor(local));
-        if (paramType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(char));
-        }
-
-        var helperMethod = typeof(CharCompareToMethod).GetMethod(nameof(CompareToHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static int CompareToHelper(char c1, char c2)
     {
         return c1.CompareTo(c2);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(int);
     }

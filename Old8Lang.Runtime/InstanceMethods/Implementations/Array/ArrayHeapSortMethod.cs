@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -13,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Array;
 /// <summary>
 /// Array.HeapSort() - 使用堆排序算法对数组进行排序
 /// </summary>
-public class ArrayHeapSortMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ArrayHeapSortMethod : BaseInstanceMethod
 {
     public override string[] Names => ["HeapSort", "heapSort"];
     public override Type TargetType => typeof(ArrayLangValue);
@@ -28,15 +26,6 @@ public class ArrayHeapSortMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
         var items = array.GetItems().ToArray();
         HeapSortImpl(items);
         return new ArrayLangValue(items, array.ElementType, position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var helperMethod = typeof(ArrayHeapSortMethod).GetMethod(nameof(HeapSortNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     public static object?[] HeapSortNativeHelper(object? instance) =>
@@ -83,7 +72,7 @@ public class ArrayHeapSortMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
         }
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object?[]);
     }

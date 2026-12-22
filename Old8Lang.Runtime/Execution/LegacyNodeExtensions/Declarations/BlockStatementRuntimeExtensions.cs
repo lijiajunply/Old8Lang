@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Statement;
@@ -112,33 +110,6 @@ public static class BlockStatementRuntimeExtensions
                 {
                     return;
                 }
-            }
-        }
-
-        /// <summary>
-        /// 生成模块导入的 IL。
-        /// </summary>
-        /// <param name="ilGenerator">IL 生成器</param>
-        /// <param name="local">局部变量管理器</param>
-        /// <param name="includeBody">
-        /// 导入模块时传 true：模块顶层的变量赋值等语句也要内联，否则模块别名访问不到模块变量。
-        /// 主程序块传 false（其顶层语句由 VisitBlockStatement 正常编译）。
-        /// </param>
-        public void GenerateImportIl(ILGenerator ilGenerator, LocalManager local,
-            bool includeBody = false)
-        {
-            foreach (var statement in block.ImportStatements)
-            {
-                statement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            }
-
-            if (!includeBody) return;
-
-            foreach (var statement in block.OtherStatements)
-            {
-                // 导入语句已由上面的循环处理，避免重复
-                if (statement is ImportStatement) continue;
-                statement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
             }
         }
 

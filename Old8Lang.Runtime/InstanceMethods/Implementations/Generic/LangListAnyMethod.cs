@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Any(predicate?) - 检查是否有任意元素满足条件
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListAnyMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListAnyMethod : BaseLangListMethod
 {
     public override string[] Names => ["Any", "any", "Some", "some"];
     public override string[] ParameterNames => ["predicate"];
@@ -54,22 +52,6 @@ public class LangListAnyMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         return BoolLangValue.Create(false, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        if (parameters.Count == 0)
-        {
-            IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Call, typeof(LangListAnyMethod).GetMethod(nameof(AnyHelper))!);
-        }
-        else
-        {
-            IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-            IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Call, typeof(LangListAnyMethod).GetMethod(nameof(AnyPredicateHelper))!);
-        }
-    }
-
     public static bool AnyHelper(LangValueType instance)
     {
         return instance is ILangList list && list.GetLength() > 0;
@@ -87,8 +69,7 @@ public class LangListAnyMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         return list.GetItems().Any(item => function.Run(manager, [item]) is BoolLangValue { Value: true });
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-        LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

@@ -1,7 +1,6 @@
 using Old8Lang.AST;
 
 using Old8Lang.AST.Expression;
-using Old8Lang.Compiler.CodeGeneration;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -78,11 +77,11 @@ public sealed class ExtensionMethodScope
     }
 
     public IInstanceMethod? ResolveMethod(Type instanceType, string methodName,
-        List<LangExpression> parameters, LocalManager? local) =>
-        ResolveMethod([instanceType], methodName, parameters, local);
+        List<LangExpression> parameters) =>
+        ResolveMethod([instanceType], methodName, parameters);
 
     public IInstanceMethod? ResolveMethod(IReadOnlyList<Type> instanceTypes, string methodName,
-        List<LangExpression> parameters, LocalManager? local)
+        List<LangExpression> parameters)
     {
         List<InstanceMethodOverloadGroup> groups;
         lock (_lock)
@@ -92,7 +91,7 @@ public sealed class ExtensionMethodScope
 
         foreach (var group in groups)
         {
-            var extension = group.ResolveExtensionOverload(parameters, local);
+            var extension = group.ResolveExtensionOverload(parameters);
             if (extension is not null)
                 return extension;
         }
@@ -105,14 +104,13 @@ public sealed class ExtensionMethodScope
         string methodName,
         List<LangExpression> positional,
         List<NamedArgument> named,
-        LocalManager? local,
         SourcePosition position,
         out List<LangExpression> orderedParameters)
     {
         if (named.Count == 0)
         {
             orderedParameters = positional;
-            return ResolveMethod(instanceTypes, methodName, positional, local);
+            return ResolveMethod(instanceTypes, methodName, positional);
         }
 
         List<InstanceMethodOverloadGroup> groups;
@@ -140,7 +138,7 @@ public sealed class ExtensionMethodScope
                     continue;
                 }
 
-                if (method.CanAccept(ordered, local))
+                if (method.CanAccept(ordered))
                 {
                     orderedParameters = ordered;
                     return method;
@@ -154,7 +152,7 @@ public sealed class ExtensionMethodScope
     }
 
     public IInstanceMethod? ResolveClassMethod(string className, string methodName,
-        List<LangExpression> parameters, LocalManager? local)
+        List<LangExpression> parameters)
     {
         InstanceMethodOverloadGroup? group;
         lock (_lock)
@@ -165,7 +163,7 @@ public sealed class ExtensionMethodScope
                 : null;
         }
 
-        return group?.ResolveExtensionOverload(parameters, local);
+        return group?.ResolveExtensionOverload(parameters);
     }
 
     public bool TryGetDeclaredMaxArgumentCount(IReadOnlyList<Type> instanceTypes, string methodName,
@@ -277,33 +275,33 @@ public sealed class ExtensionMethodScope
 public static class ScopedInstanceMethodResolver
 {
     public static IInstanceMethod? ResolveMethod(ExtensionMethodScope? scope, Type instanceType,
-        string methodName, List<LangExpression> parameters, LocalManager? local)
+        string methodName, List<LangExpression> parameters)
     {
-        var native = InstanceMethodRegistry.Instance.ResolveMethod(instanceType, methodName, parameters, local);
+        var native = InstanceMethodRegistry.Instance.ResolveMethod(instanceType, methodName, parameters);
         if (native is not null)
             return native;
-        return scope?.ResolveMethod(instanceType, methodName, parameters, local);
+        return scope?.ResolveMethod(instanceType, methodName, parameters);
     }
 
     public static IInstanceMethod? ResolveMethod(ExtensionMethodScope? scope, IReadOnlyList<Type> instanceTypes,
-        string methodName, List<LangExpression> parameters, LocalManager? local)
+        string methodName, List<LangExpression> parameters)
     {
-        var native = InstanceMethodRegistry.Instance.ResolveMethod(instanceTypes, methodName, parameters, local);
+        var native = InstanceMethodRegistry.Instance.ResolveMethod(instanceTypes, methodName, parameters);
         if (native is not null)
             return native;
-        return scope?.ResolveMethod(instanceTypes, methodName, parameters, local);
+        return scope?.ResolveMethod(instanceTypes, methodName, parameters);
     }
 
     public static IInstanceMethod? ResolveMethodWithNamedArguments(ExtensionMethodScope? scope,
         IReadOnlyList<Type> instanceTypes, string methodName, List<LangExpression> positional,
-        List<NamedArgument> named, LocalManager? local, SourcePosition position,
+        List<NamedArgument> named, SourcePosition position,
         out List<LangExpression> orderedParameters)
     {
         var native = InstanceMethodRegistry.Instance.ResolveMethodWithNamedArguments(instanceTypes, methodName,
-            positional, named, local, position, out orderedParameters);
+            positional, named, position, out orderedParameters);
         if (native is not null || scope is null)
             return native;
-        return scope.ResolveMethodWithNamedArguments(instanceTypes, methodName, positional, named, local,
+        return scope.ResolveMethodWithNamedArguments(instanceTypes, methodName, positional, named,
             position, out orderedParameters);
     }
 

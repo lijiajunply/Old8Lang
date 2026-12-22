@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Execution;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
@@ -59,36 +57,23 @@ public abstract class BaseGlobalFunction : IGlobalFunction
     /// <summary>
     /// 检查此函数是否可以接受给定的参数列表（数量与类型）。
     /// </summary>
-    public virtual bool CanAccept(List<LangExpression> parameters, LocalManager? local)
+    public virtual bool CanAccept(List<LangExpression> parameters)
         => CallableArgumentMatching.CanAccept(parameters, MinParameterCount, MaxParameterCount, ParameterTypes,
-            local, TryGetParameterType, IsTypeCompatible);
+            TryGetParameterType, IsTypeCompatible);
 
     /// <summary>
     /// 计算此函数与给定参数列表的匹配分数；不匹配返回 -1。
     /// </summary>
-    public virtual int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local)
-        => CanAccept(parameters, local)
-            ? CallableArgumentMatching.CalculateMatchScore(parameters, ParameterTypes, local, TryGetParameterType,
+    public virtual int CalculateMatchScore(List<LangExpression> parameters)
+        => CanAccept(parameters)
+            ? CallableArgumentMatching.CalculateMatchScore(parameters, ParameterTypes, TryGetParameterType,
                 IsNumericConversion)
             : -1;
 
     /// <summary>
     /// 尝试获取表达式的类型。
     /// </summary>
-    protected virtual Type? TryGetParameterType(LangExpression expression, LocalManager? local)
-    {
-        if (local == null)
-            return null;
-
-        try
-        {
-            return expression.Accept(new TypeInferenceVisitor(local));
-        }
-        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-        {
-            return null;
-        }
-    }
+    protected virtual Type? TryGetParameterType(LangExpression expression) => null;
 
     /// <summary>
     /// 检查两个类型是否兼容。
@@ -109,46 +94,6 @@ public abstract class BaseGlobalFunction : IGlobalFunction
     {
         ValidateParameterCount(parameters.Count, position);
         return ExecuteInternal(parameters, manager, position);
-    }
-
-    /// <summary>
-    /// IL 模式生成 IL 代码
-    /// </summary>
-    public void GenerateIl(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        ValidateParameterCount(parameters.Count, position);
-        GenerateIlInternal(parameters, ilGenerator, local, position);
-
-        // 无返回值的全局函数（MutexLock / Error / PrintLine 等）在 GenerateIlInternal 里只发射
-        // void 原生调用，不压语言值。结果被捕获（`r <- MutexLock(m)`）或被使用时，求值栈会少一个值，
-        // CLR 在创建委托时判为无效程序（IL001）。这里按解释器/VM 的约定补一个 VoidLangValue，
-        // 与 GetReturnType 声明的 VoidLangValue 保持一致。
-        if (ReturnsVoid)
-        {
-            EmitVoidLangValue(ilGenerator);
-        }
-    }
-
-    /// <summary>
-    /// IL 模式获取返回类型
-    /// </summary>
-    /// <remarks>
-    /// 语言层没有返回值时统一按 <see cref="VoidLangValue"/> 承载，避免把 <c>void</c> 当成
-    /// 变量槽位类型（会生成 <c>stloc</c> 到 void 局部变量的无效 IL）。
-    /// </remarks>
-    public Type GetReturnType(List<LangExpression> parameters, LocalManager local)
-    {
-        var declared = GetReturnTypeInternal(parameters, local);
-        return declared == typeof(void) ? typeof(VoidLangValue) : declared;
-    }
-
-    /// <summary>
-    /// 在求值栈上压入语言层统一空值（<see cref="VoidLangValue.Instance"/>）。
-    /// </summary>
-    internal static void EmitVoidLangValue(ILGenerator ilGenerator)
-    {
-        ilGenerator.Emit(OpCodes.Ldsfld,
-            typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!);
     }
 
     /// <summary>
@@ -184,7 +129,7 @@ public abstract class BaseGlobalFunction : IGlobalFunction
         try
         {
             // 全局函数的返回类型声明不依赖实参与局部变量表（仅用于取 typeof(void) 标记）
-            return GetReturnTypeInternal([], null!) == typeof(void);
+            return GetReturnTypeInternal([]) == typeof(void);
         }
         catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
@@ -198,14 +143,18 @@ public abstract class BaseGlobalFunction : IGlobalFunction
     protected abstract LangValueType ExecuteInternal(List<LangExpression> parameters, VariateManager manager, SourcePosition position);
 
     /// <summary>
-    /// IL 模式生成 IL 代码的内部实现
+    /// 获取返回类型（语言层无返回值时归一化为 <see cref="VoidLangValue"/>）
     /// </summary>
-    protected abstract void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position);
+    public Type GetReturnType(List<LangExpression> parameters)
+    {
+        var declared = GetReturnTypeInternal(parameters);
+        return declared == typeof(void) ? typeof(VoidLangValue) : declared;
+    }
 
     /// <summary>
-    /// IL 模式获取返回类型的内部实现
+    /// 获取返回类型的内部实现
     /// </summary>
-    protected abstract Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local);
+    protected abstract Type GetReturnTypeInternal(List<LangExpression> parameters);
 
     /// <summary>
     /// 字节码模式执行的内部实现

@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -47,12 +45,6 @@ public class ListPermutationsMethod : BaseInstanceMethod
         }
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-    }
-
     public static List<object?> PermutationsHelper(List<object?> list)
     {
         var result = new List<object?>();
@@ -79,7 +71,7 @@ public class ListPermutationsMethod : BaseInstanceMethod
         }
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

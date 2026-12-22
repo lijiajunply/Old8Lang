@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Thread;
 /// <summary>
 /// Thread.WithTimeout(timeoutMs) - 为线程添加超时限制
 /// </summary>
-public class ThreadWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ThreadWithTimeoutMethod : BaseInstanceMethod
 {
     public override string[] Names => ["WithTimeout", "withTimeout"];
     public override Type TargetType => typeof(ThreadLangValue);
@@ -37,22 +35,6 @@ public class ThreadWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanc
     }
 
     /// <summary>
-    /// IL 模式：接收者与超时时间都转成 Old8Lang 值后调用静态 helper。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(ThreadWithTimeoutMethod).GetMethod(nameof(WithTimeoutHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的辅助方法：给线程加超时。
     /// </summary>
     public static ThreadLangValue WithTimeoutHelper(LangValueType instance, LangValueType timeoutMs)
@@ -65,7 +47,7 @@ public class ThreadWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanc
         return thread.WithTimeout((int)IlValueBridge.ToInt64(timeoutMs));
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(ThreadLangValue);
     }

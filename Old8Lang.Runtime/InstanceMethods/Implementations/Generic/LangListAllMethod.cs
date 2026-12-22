@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.All(predicate) - 检查是否所有元素都满足条件
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListAllMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListAllMethod : BaseLangListMethod
 {
     public override string[] Names => ["All", "all", "Every", "every"];
     public override string[] ParameterNames => ["predicate"];
@@ -47,15 +45,7 @@ public class LangListAllMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         return BoolLangValue.Create(true, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LangListAllMethod).GetMethod(nameof(AllHelper))!);
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

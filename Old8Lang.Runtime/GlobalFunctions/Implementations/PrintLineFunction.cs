@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -41,12 +39,7 @@ public sealed class PrintLineFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlPrintHelper.Emit(ilGenerator, local, parameters, newline: true);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }

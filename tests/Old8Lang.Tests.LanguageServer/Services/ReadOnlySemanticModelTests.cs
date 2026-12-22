@@ -2,7 +2,6 @@ using System.Reflection.Emit;
 using Newtonsoft.Json.Linq;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.LanguageServer.Models;
@@ -1198,11 +1197,10 @@ public class ReadOnlySemanticModelTests : IDisposable
         public Type?[]? ParameterTypes => null;
         public Type? DeclaredReturnType => null;
         public string? Documentation => null;
-        public bool CanAccept(List<LangExpression> parameters, LocalManager? local) => parameters.Count == 0;
-        public int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local) => parameters.Count == 0 ? 1 : -1;
+        public bool CanAccept(List<LangExpression> parameters) => parameters.Count == 0;
+        public int CalculateMatchScore(List<LangExpression> parameters) => parameters.Count == 0 ? 1 : -1;
         public LangValueType Execute(List<LangExpression> parameters, VariateManager manager, SourcePosition position) => null!;
-        public void GenerateIl(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position) { }
-        public Type GetReturnType(List<LangExpression> parameters, LocalManager local) => typeof(void);
+        public Type GetReturnType(List<LangExpression> parameters) => typeof(void);
         public object? ExecuteInVM(object?[] arguments) => null;
     }
 

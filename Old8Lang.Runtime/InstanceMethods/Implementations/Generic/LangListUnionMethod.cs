@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Union(other) - 并集
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListUnionMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListUnionMethod : BaseLangListMethod
 {
     public override string[] Names => ["Union", "union"];
     public override string[] ParameterNames => ["other"];
@@ -49,17 +47,6 @@ public class LangListUnionMethod : BaseLangListMethod, IIlNativeValueInstanceMet
         return new ListLangValue(unionItems, null, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(LangListUnionMethod).GetMethod(nameof(UnionNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static List<object?> UnionNativeHelper(LangValueType instance, LangValueType other)
     {
         if (instance is not ILangList langList || other is not ILangList otherList)
@@ -85,7 +72,7 @@ public class LangListUnionMethod : BaseLangListMethod, IIlNativeValueInstanceMet
         return new ListLangValue(unionItems);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

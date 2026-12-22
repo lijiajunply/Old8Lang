@@ -1,4 +1,3 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
@@ -6,7 +5,6 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
@@ -19,7 +17,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Task;
 /// <summary>
 /// Task.Finally(finallyHandler) - 无论任务成功或失败都执行的清理函数
 /// </summary>
-public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class TaskFinallyMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Finally", "finally"];
     public override Type TargetType => typeof(TaskLangValue);
@@ -92,26 +90,6 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
     }
 
     /// <summary>
-    /// IL 模式：接收者是原生 <see cref="System.Threading.Tasks.Task"/>（<c>Task.Delay</c>）或
-    /// <c>Task&lt;object&gt;</c>（<c>Task.Run</c> / 本方法），清理函数是编译好的 .NET 委托。
-    /// 两者先用 <see cref="IlValueBridge"/> 转换成 Old8Lang 值，再交给 helper 执行。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        // 接收者：原生 Task -> TaskLangValue
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 清理函数：编译好的委托 -> 函数值
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(TaskFinallyMethod).GetMethod(nameof(FinallyHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的辅助方法：语义与 <see cref="ExecuteInternal"/> 一致。
     /// </summary>
     /// <remarks>
@@ -171,7 +149,7 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         return finallyTask;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(Task<object>);
     }

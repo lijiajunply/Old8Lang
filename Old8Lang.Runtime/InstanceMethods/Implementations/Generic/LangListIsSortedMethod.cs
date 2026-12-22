@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.InstanceMethods.Implementations.Array;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.IsSorted() - 检查是否已排序
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListIsSortedMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListIsSortedMethod : BaseLangListMethod
 {
     public override string[] Names => ["IsSorted", "isSorted"];
     public override string[]? ParameterNames => null;
@@ -40,16 +38,6 @@ public class LangListIsSortedMethod : BaseLangListMethod, IIlNativeValueInstance
         }
 
         return BoolLangValue.Create(true, position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperMethod = typeof(LangListIsSortedMethod).GetMethod(nameof(IsSortedNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     public static bool IsSortedNativeHelper(LangValueType instance)
@@ -79,7 +67,7 @@ public class LangListIsSortedMethod : BaseLangListMethod, IIlNativeValueInstance
         return true;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

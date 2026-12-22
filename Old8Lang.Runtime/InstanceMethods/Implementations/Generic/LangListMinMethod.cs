@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Min() - 最小值
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListMinMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListMinMethod : BaseLangListMethod
 {
     public override string[] Names => ["Min", "min"];
     public override string[]? ParameterNames => null;
@@ -58,16 +56,6 @@ public class LangListMinMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         return min;
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperMethod = typeof(LangListMinMethod).GetMethod(nameof(MinNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>IL 模式的辅助方法：返回原生最小元素。</summary>
     public static object? MinNativeHelper(LangValueType instance)
     {
@@ -99,7 +87,7 @@ public class LangListMinMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         return min;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

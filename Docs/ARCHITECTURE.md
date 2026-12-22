@@ -63,15 +63,15 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 
 **实现位置**:
 - 核心类: `Old8Lang.Compiler/Compiler.cs` (静态类)
-- Visitor: `Old8Lang.Compiler/Visitors/CompilerVisitor*.cs`
-- 局部变量管理: `Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs`（共享编译状态）
+- 转译器: `Old8Lang.Compiler/Roslyn/Transpilation/CSharpTranspiler*.cs` 与 `RoslynModuleGraph.cs`
+- 编译驱动: `Old8Lang.Compiler/Roslyn/RoslynIlCompiler.cs`、`RoslynPersistedCompiler.cs`
 
 **工作机制**:
 ```
-源代码 → LangParser → AST → CompilerVisitor → IL 代码 → .NET Runtime 执行
+源代码 → LangParser → AST → C# 14 转译（带 #line 映射）→ Roslyn 编译 → 可回收 ALC 执行 / PE+PDB 输出
 ```
 
-**IL 生成方法**: 每个 AST 节点实现 `GenerateIl(ILGenerator ilGenerator, LocalManager local)` 和 `LoadIlValue(ILGenerator ilGenerator, LocalManager local)` 方法
+**生成方式**: 转译器为每个 Old8Lang 模块生成真实 C# 14 类（顶层变量为模块字段，动态分派走 `Old8Lang.Runtime.IlSupport` 语义原语，不使用 C# `dynamic`），由 Roslyn 统一完成异步状态机、闭包、泛型、异常表与 Portable PDB 生成。
 
 **特点**:
 - ✅ 更高的运行时性能
@@ -193,9 +193,8 @@ CLI / LSP / 基准 / 测试
 **功能**: 承载运行时值（`LangValueType` 及其子类）、内置函数、模块/类型系统、反射与实例方法、
 字节码格式（`BytecodeFile` 与指令/元数据），以及后端共享的最小契约
 （`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`、
-`IAsyncStateMachineGenerator`、`IlCompilerOptions`）和共享执行状态
-（`VariateManager`/`ScopeLayer`、`LocalManager`、类型推断与泛型特化）。
-它不引用任何执行后端、官方扩展或宿主组合根。
+`IlCompilerOptions`）和共享执行状态（`VariateManager`/`ScopeLayer`、静态语义与类型系统）。
+它不引用任何执行后端、官方扩展或宿主组合根，也不包含手写 `ILGenerator`/`LocalManager` 发射逻辑。
 
 语法节点、解析器、解释器、IL 编译器与 VM 引擎均已迁出，详见下表。
 
@@ -209,7 +208,7 @@ CLI / LSP / 基准 / 测试
 | 项目 | 内容 | 边界 |
 |---|---|---|
 | `Old8Lang.Interpreter` | `InterpreterVisitor`、`LangInterpreter`、解释器调试器 | 直接引用 Runtime（间接 Core/Syntax） |
-| `Old8Lang.Compiler` | `CompilerVisitor`、`Compiler.Compile` 驱动、IL 辅助、异步状态机、`IlVerifier` | 直接引用 Runtime（间接 Core/Syntax） |
+| `Old8Lang.Compiler` | C# 14 转译器、`Compiler.Compile` / Roslyn 驱动、L1/L2 缓存、持久化 PE+PDB 输出、`IlDisassembler`、`IlFunctionProfiler`、`EcmaIlVerificationService` | 直接引用 Runtime（间接 Core/Syntax） |
 | `Old8Lang.VirtualMachine` | `BytecodeVisitor`、`BytecodeCompiler`、`VirtualMachine`、VM 调试/分析/Interop、模块加载 | 直接引用 Runtime（间接 Core/Syntax） |
 
 三个后端互不引用；Runtime 通过 `RuntimeVisitors` 等契约创建访问器，组合根在
@@ -297,16 +296,17 @@ AST（抽象语法树）模块定义了Old8Lang语言的语法结构，包括表
 - `Old8Lang.Syntax/AST/Statements/`：语句节点（赋值、条件、循环、函数/类声明、extern 等）
 - `Old8Lang.Syntax/AST/IVisitor.cs`：手写的语法访问契约 `IVisitor<TResult>`
 - `Old8Lang.Runtime/AST/Expression|Statement/`：仍留在运行时的值类型节点（逐步迁出）
-- `Old8Lang.Runtime/AST/Visitor/`：`TypeInferenceVisitor` 与生成的 `IVisitor.generated.cs`
+- `Old8Lang.Runtime/AST/Visitor/`：生成的 `IVisitor.generated.cs` 与执行 Visitor 共享契约
 
 ### 3.2 Compiler模块
 Compiler模块负责将Old8Lang代码编译成中间代码。
 
 **主要组件**:
-- **Compiler**: 编译器主类，负责驱动 IL 生成（`Old8Lang.Compiler`）
-- **IlVerifier**: IL 代码验证器，确保生成的 IL 正确（`Old8Lang.Compiler/Verification/ILVerifier.cs`）
-- **LocalManager**: 局部变量管理器（`Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs`）
-- **TypeConversion**: 类型转换处理（`Old8Lang.Compiler/Helpers/TypeConversion.cs`）
+- **Compiler**: 编译器入口，驱动 C# 14 转译与 Roslyn 编译（`Old8Lang.Compiler/Compiler.cs`）
+- **RoslynModuleGraph / CSharpTranspiler**: 多文件模块图解析与 C# 14 源码生成（`Old8Lang.Compiler/Roslyn/`）
+- **RoslynCompilationCache**: L1 内存与 L2 磁盘 SHA256 编译缓存（`Old8Lang.Compiler/Roslyn/Infrastructure/`）
+- **EcmaIlVerificationService / IlDisassembler**: ECMA-335 `ILVerify` 校验与只读反汇编（`Old8Lang.Compiler/Verification/`）
+- **IlDebugMap / IlFunctionProfiler**: `#line`/Portable PDB 源码映射与 `--perf` 函数埋点
 
 ### 3.3 Error模块
 Error模块定义了Old8Lang语言的错误类型和异常处理机制。
@@ -398,31 +398,17 @@ public LangValueType VisitOperation(Operation node)
 
 **使用场景**: 解释模式 (`-f` 参数)
 
-#### 4.3.2 CompilerVisitor (IL 代码生成)
+#### 4.3.2 CSharpTranspiler (C# 14 代码生成)
 
-**位置**: `Old8Lang.Compiler/Visitors/CompilerVisitor.cs`
-
-**返回类型**: `object?`（实现 `IRuntimeVisitor<object?>`，把指令发射进构造时传入的 `ILGenerator`）
+**位置**: `Old8Lang.Compiler/Roslyn/Transpilation/CSharpTranspiler*.cs`
 
 **职责**:
-- 将 AST 转换为 .NET IL 代码
-- 管理局部变量和栈操作
-- 执行静态类型检查
-- 生成优化的机器码
+- 将 AST 转译为真实 C# 14 源码（顶层变量为模块字段、函数为方法、闭包为局部函数/lambda）
+- 为语句和表达式发出 `#line` 指令映射回 `.old8` 源码位置
+- 通过 `Old8Lang.Runtime.IlSupport` 语义原语实现动态运算符、内建函数桥与类型检查，禁止 C# `dynamic`
+- 与 `RoslynModuleGraph` 协作，把多文件 `import` 编译为同一 `CSharpCompilation` 中的多个模块类
 
-**核心实现示例**:
-```csharp
-public object? VisitOperation(Operation node)
-{
-    node.Left?.Accept(this);  // 生成左操作数并压栈
-    node.Right?.Accept(this); // 生成右操作数并压栈
-
-    // 按 node.Opera 发射 OpCodes.Add / Sub / Mul / Div 等算术指令
-    // 返回结果的装箱类型（object?），供上层继续生成 IL
-}
-```
-
-**使用场景**: IL 模式 (`-il` 参数)
+**使用场景**: IL 模式 (`-il` / `-c`) 与 `build-dll`；`--dump-csharp` / `--emit-csharp` 可直接查看生成源码
 
 #### 4.3.3 BytecodeVisitor (字节码生成)
 
@@ -451,30 +437,16 @@ public Instruction? VisitOperation(Operation node)
 
 **使用场景**: VM 模式 (`-vm` 参数)
 
-#### 4.3.4 TypeInferenceVisitor (类型推断)
+#### 4.3.4 StaticSemanticAnalyzer (静态语义与类型证据)
 
-**位置**: `Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.cs`
-
-**返回类型**: `System.Type?`（实现 `IRuntimeVisitor<Type?>`，推断不出来时为 `null`）
+**位置**: `Old8Lang.Runtime/Semantic/StaticSemanticAnalyzer*.cs`、`Old8Lang.Runtime/TypeSystem/TypeConstraintCollector.cs`
 
 **职责**:
-- 分析表达式的 CLR 类型（`int`、`double`、`string`、`object` 等）
-- 推断泛型类型参数
-- 为 IL 模式的类型选择与装箱决策提供依据
+- 不执行脚本地分析 AST 的静态类型、泛型实参与函数规约
+- 为 `check` 子命令、语言服务器与 Roslyn 转译前的校验提供类型证据
+- 旧的 `TypeInferenceVisitor`/`TypeInferenceEngine` 已随手写 IL 发射管线在 R6 移除
 
-**核心实现示例**:
-```csharp
-public Type? VisitOperation(Operation node)
-{
-    var leftType = node.Left?.Accept(this);
-    var rightType = node.Right?.Accept(this);
-
-    // 按 node.Opera 与两侧类型返回对应 CLR 类型；
-    // 任何一侧为 object 或无法确定时返回 null / typeof(object)
-}
-```
-
-**使用场景**: 编译前类型分析、IDE 类型提示
+**使用场景**: 编译前静态校验、IDE 类型提示与补全、`check --target f|il|vm`
 
 ### 4.4 Visitor 模式的优势
 
@@ -489,14 +461,12 @@ public Type? VisitOperation(Operation node)
 阶段 1「消除节点执行反向依赖」完成后的边界：
 
 - **语法节点不持有执行实现**：`AST/Statement/**`、`AST/Expression/{Core,Advanced,Generics,Async,Linq,Generators}/**`
-  的源码不出现 `VariateManager`、`ILGenerator`、`LocalManager`；节点类型也不声明依赖这些类型的
+  的源码不出现解释器/IL/VM 后端类型；节点类型也不声明依赖这些类型的
   `Run/GenerateIl/LoadIlValue/OutputType/SetValueToIl` 方法。
 - **执行实现位置**：解释器实现在 `Old8Lang.Interpreter/Visitors/InterpreterVisitor.*`，IL 在
-  `Old8Lang.Compiler/Visitors/CompilerVisitor.*`，VM 在 `Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.*`；
-  类型推断仍在 Runtime，位于 `Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.*`。
-  节点的编译/执行辅助方法（类型构建、异步状态机、字典/集合 IL 等）位于
-  `Old8Lang.Runtime/Execution/LegacyNodeExtensions/**`（partial class 文件），物理上位于 AST 目录之外；
-  这是阶段 2 的过渡归档，不属于 Syntax。
+  `Old8Lang.Compiler/Roslyn/`（C# 14 转译），VM 在 `Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.*`。
+  节点的运行期辅助方法位于 `Old8Lang.Runtime/Execution/LegacyNodeExtensions/**`（partial class 文件），
+  物理上位于 AST 目录之外，不属于 Syntax。
 - **门禁测试**：`tests/Old8Lang.Tests.Integration/Architecture/SyntaxBackendBoundaryTests.cs`
   以源码扫描 + 反射检查两条测试保证上述边界。
 - **首批字面量边界**：标量字面量已先生成 `Old8Lang.Syntax.LiteralSyntax`，再由 Runtime 的唯一转换点
@@ -794,34 +764,17 @@ public static class TypeChecker
 
 **使用场景**: IL 模式的类型验证
 
-#### 7.2.2 TypeInferenceEngine (类型推断引擎)
+#### 7.2.2 静态语义与类型推断
 
-**位置**: `Old8Lang.Runtime/TypeSystem/TypeInferenceEngine.cs`
+**位置**: `Old8Lang.Runtime/Semantic/`（`StaticSemanticAnalyzer`、`StaticSemanticFrontend`）与
+`Old8Lang.Runtime/TypeSystem/`（`TypeChecker`、`TypeInferenceConfig`、`TypeConstraintCollector`、`TypeUnifier`）
 
 **职责**:
-- 从上下文推断类型
-- 减少显式类型注解需求
-- 支持局部类型推断
+- 对 AST 做不执行脚本的静态语义与类型证据分析（供 `check`、LSP 与 Roslyn 转译器复用）
+- 收集函数参数/返回类型约束并求解（`TypeConstraintCollector` + `TypeConstraintSolver`）
+- 提供类型兼容性与注解解析（`TypeChecker`、`TypeAnnotationManager`）
 
-**核心方法**:
-```csharp
-public class TypeInferenceEngine
-{
-    public TypeInferenceEngine(LocalManager localManager);
-
-    // 对整个程序做约束收集与求解；返回是否推断完成
-    public bool InferTypes(IOldLangTree program);
-    public bool InferFunctionTypes(FuncInit funcInit);
-    public bool NeedsTypeInference(FuncInit funcInit);
-
-    // 推断结果：CLR 类型（供 IL 后端使用）
-    public Type? GetInferredType(string variableName);
-    // 推断结果：语言层类型名字符串（供类型检查器使用）
-    public string InferExpressionType(LangExpression expr, LocalManager localManager);
-}
-```
-
-**使用场景**: 解释模式的类型提示、IL 模式的类型推断
+**使用场景**: `-il` 编译前静态校验、`check --target f|il|vm`、语言服务器诊断与补全
 
 #### 7.2.3 GenericTypeInference (泛型类型推断)
 
@@ -904,13 +857,15 @@ AST → InterpreterVisitor.Visit() → 直接执行 → 返回结果
 #### 7.4.2 IL 模式
 
 **核心文件**:
-- `Old8Lang.Compiler/Compiler.cs` - 编译器驱动
-- `Old8Lang.Compiler/Visitors/CompilerVisitor*.cs` - IL 生成 Visitor
-- `Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs` - 共享局部变量/类型状态
+- `Old8Lang.Compiler/Compiler.cs` - 编译器入口
+- `Old8Lang.Compiler/Roslyn/RoslynModuleGraph.cs` - 多文件模块图与转译编排
+- `Old8Lang.Compiler/Roslyn/Transpilation/CSharpTranspiler*.cs` - C# 14 转译器
+- `Old8Lang.Compiler/Roslyn/Infrastructure/RoslynCompilerDriver.cs` - Roslyn 编译驱动与可回收 ALC
+- `Old8Lang.Compiler/Roslyn/RoslynPersistedCompiler.cs` - `build-dll` 的 PE+PDB 输出
 
 **执行流程**:
 ```
-AST → CompilerVisitor.Visit() → IL 代码 → .NET Runtime → 执行
+AST → CSharpTranspiler → C# 14 源码（含 #line）→ Roslyn → Collectible ALC / .dll + .pdb → 执行
 ```
 
 #### 7.4.3 VM 模式

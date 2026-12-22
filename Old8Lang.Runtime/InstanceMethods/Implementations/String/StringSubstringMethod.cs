@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -69,32 +67,6 @@ public class StringSubstringMethod : BaseInstanceMethod
         return new StringLangValue(str.Value.Substring(start.Value));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 加载字符串实例
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 加载起始索引
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        if (parameters.Count > 1)
-        {
-            // 加载长度
-            IlValueBridge.EmitLoadWrapped(parameters[1], ilGenerator, local);
-
-            var helperMethod = typeof(StringSubstringMethod).GetMethod(nameof(SubstringWithLengthHelper),
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else
-        {
-            var helperMethod = typeof(StringSubstringMethod).GetMethod(nameof(SubstringHelper),
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-    }
-
     /// <summary>
     /// 辅助方法：获取子字符串（只有起始索引）
     /// </summary>
@@ -134,7 +106,7 @@ public class StringSubstringMethod : BaseInstanceMethod
     // 字节码/IL 辅助方法拿不到调用点源码位置，用未知位置保持结构化错误码。
     private static SourcePosition UnknownPosition => new(0, 0);
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(string);
     }

@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -34,18 +32,7 @@ public sealed class GetAllTypesFunction : BaseGlobalFunction
         return new ListLangValue(typeValues);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 调用 ReflectionHelper.GetAllTypes()
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetAllTypes));
-        ilGenerator.Emit(OpCodes.Call, method);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(ListLangValue);
     }

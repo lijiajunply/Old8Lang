@@ -1,11 +1,9 @@
-using System.Reflection.Emit;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.BytecodeBackend;
 using Old8Lang.Compiler;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.Options;
 
@@ -98,15 +96,6 @@ public class BackendAssemblyBoundaryTests
     }
 
     [Fact]
-    public void AsyncStateMachineGenerator_LivesInCompilerAssembly_AndRuntimeOnlySeesContract()
-    {
-        Assert.Equal("Old8Lang.Compiler",
-            typeof(AsyncGeneration.AsyncStateMachineGenerator).Assembly.GetName().Name);
-        Assert.Equal("Old8Lang.Runtime",
-            typeof(AsyncGeneration.IAsyncStateMachineGenerator).Assembly.GetName().Name);
-    }
-
-    [Fact]
     public void IlCompilerDriver_LivesInCompilerAssembly_AndOptionsInRuntime()
     {
         Assert.Equal("Old8Lang.Compiler", typeof(Old8Lang.Compiler.Compiler).Assembly.GetName().Name);
@@ -145,14 +134,44 @@ public class BackendAssemblyBoundaryTests
     }
 
     [Fact]
-    public void CompilerBackend_IsRegisteredThroughRuntimeContract()
+    public void CompilerBackend_UsesRoslynOnlyEngine()
     {
         CompilerBackend.Register();
 
-        Assert.True(RuntimeVisitors.HasCompiler);
-        var dynamicMethod = new DynamicMethod("compiler_boundary_test", typeof(void), Type.EmptyTypes);
-        var local = new LocalManager();
-        Assert.IsType<CompilerVisitor>(RuntimeVisitors.CreateCompiler(dynamicMethod.GetILGenerator(), local));
+        Assert.Equal(Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp,
+            Old8Lang.Compiler.Compiler.ResolveIlEngine());
+        Assert.Single(Enum.GetValues<Old8Lang.Runtime.Contracts.IlEngineKind>());
+    }
+
+    [Fact]
+    public void RuntimeAndCompilerSources_DoNotUseIlGeneratorOrLocalManager()
+    {
+        var root = RequireRepositoryRoot();
+        var offenders = new List<string>();
+        foreach (var project in new[] { "Old8Lang.Runtime", "Old8Lang.Compiler" })
+        {
+            var projectRoot = Path.Combine(root, project);
+            foreach (var file in Directory.EnumerateFiles(projectRoot, "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                    || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+                {
+                    continue;
+                }
+
+                var text = File.ReadAllText(file);
+                if (text.Contains("ILGenerator", StringComparison.Ordinal))
+                    offenders.Add($"{Path.GetRelativePath(root, file)}: ILGenerator");
+                if (text.Contains("LocalManager", StringComparison.Ordinal))
+                    offenders.Add($"{Path.GetRelativePath(root, file)}: LocalManager");
+                if (text.Contains("System.Reflection.Emit", StringComparison.Ordinal))
+                {
+                    offenders.Add($"{Path.GetRelativePath(root, file)}: System.Reflection.Emit");
+                }
+            }
+        }
+
+        Assert.Empty(offenders);
     }
 
     [Fact]

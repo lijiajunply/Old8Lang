@@ -256,9 +256,9 @@ def load_persisted_il_gaps(path: Path, errors: list[str]) -> list[str]:
     except json.JSONDecodeError as exc:
         fail(errors, f"缺陷基线解析失败 {path}: {exc}")
         return []
-    gaps = data.get("persistedIlVerificationGaps")
+    gaps = data.get("persistedIlVerificationGaps", [])
     if not isinstance(gaps, list):
-        fail(errors, f"缺陷基线缺少 persistedIlVerificationGaps 数组: {path}")
+        fail(errors, f"缺陷基线 persistedIlVerificationGaps 必须是数组: {path}")
         return []
     case_ids: list[str] = []
     seen: set[str] = set()

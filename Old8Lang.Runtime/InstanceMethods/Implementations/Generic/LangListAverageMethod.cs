@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Average() - 平均值
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListAverageMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListAverageMethod : BaseLangListMethod
 {
     public override string[] Names => ["Average", "average", "Avg", "avg"];
     public override string[]? ParameterNames => null;
@@ -51,16 +49,6 @@ public class LangListAverageMethod : BaseLangListMethod, IIlNativeValueInstanceM
         return DoubleLangValue.Create(sum / items.Count, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperMethod = typeof(LangListAverageMethod).GetMethod(nameof(AverageNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>IL 模式的辅助方法：计算桥接后集合的平均值。</summary>
     public static double AverageNativeHelper(LangValueType instance)
     {
@@ -92,7 +80,7 @@ public class LangListAverageMethod : BaseLangListMethod, IIlNativeValueInstanceM
         return sum / items.Count;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(double);
     }

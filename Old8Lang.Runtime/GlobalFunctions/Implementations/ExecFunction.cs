@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -34,12 +32,7 @@ public sealed class ExecFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // IL 模式暂不支持动态代码执行：保持合法无操作 IL（不向栈压入值；返回类型为 void）。
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }

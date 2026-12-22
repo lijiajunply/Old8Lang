@@ -1,11 +1,9 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -17,7 +15,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// <summary>
 /// ILangList.SortBy(keySelector, ascending?) - 按键选择器排序
 /// </summary>
-public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListSortByMethod : BaseLangListMethod
 {
     public override string[] Names => ["SortBy", "sortBy"];
     public override string[] ParameterNames => ["keySelector", "ascending"];
@@ -99,32 +97,6 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         // 提取排序后的元素
         var sortedValues = indexedItems.Select(x => x.item).ToList();
         return new ListLangValue(sortedValues);
-    }
-
-    /// <summary>
-    /// IL 模式：接收者是原生集合，keySelector 是编译好的 .NET 委托，ascending 可选。
-    /// 按实际参数个数生成加载代码，缺少 ascending 时压入 null。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        if (parameters.Count > 1)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[1], ilGenerator, local);
-        }
-        else
-        {
-            ilGenerator.Emit(OpCodes.Ldnull);
-        }
-
-        var helperMethod = typeof(LangListSortByMethod).GetMethod(nameof(SortByHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     /// <summary>
@@ -211,7 +183,7 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     /// </summary>
     
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

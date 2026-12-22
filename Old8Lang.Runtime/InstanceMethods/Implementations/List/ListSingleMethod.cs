@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.List;
 /// <summary>
 /// List.Single() 或 List.Single(predicate) - 获取列表中的唯一元素
 /// </summary>
-public class ListSingleMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ListSingleMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Single", "single"];
     public override Type TargetType => typeof(ListLangValue);
@@ -83,28 +81,6 @@ public class ListSingleMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
 
             return foundItem!;
         }
-    }
-
-    /// <summary>
-    /// IL 模式：接收者是原生 <c>List&lt;T&gt;</c>，谓词（可选）是编译好的 .NET 委托。
-    /// 结果按 IL 模式的原生表示返回（即把元素转换回原生值），而不是 <see cref="LangValueType"/>。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 接收者：原生集合 -> Old8Lang 值
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 可选谓词：编译好的委托 -> 函数值
-        if (parameters.Count > 0)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        }
-
-        var helperMethod = typeof(ListSingleMethod)
-            .GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .First(m => m.Name == nameof(SingleHelper) && m.GetParameters().Length == parameters.Count + 1);
-        ilGenerator.Emit(OpCodes.Call, helperMethod);
     }
 
     /// <summary>
@@ -184,7 +160,7 @@ public class ListSingleMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
     /// 声明为 <see cref="object"/> 而不是 <see cref="LangValueType"/>，这样结果可以继续参与原生运算
     /// （IL 生成器会把 <c>object</c> 自动拆箱为具体数值类型）。
     /// </summary>
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

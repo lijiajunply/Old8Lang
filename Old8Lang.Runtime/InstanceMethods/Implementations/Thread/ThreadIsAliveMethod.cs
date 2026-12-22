@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -26,16 +24,6 @@ public class ThreadIsAliveMethod : BaseInstanceMethod
         return new BoolLangValue(thread.IsAlive());
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // IL 模式：IL 下的线程值是 ThreadLangValue，不是原生 Thread
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        var helperMethod = typeof(ThreadIsAliveMethod).GetMethod(nameof(IsAliveHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>
     /// IL 模式的辅助方法：线程是否仍在运行。
     /// </summary>
@@ -49,7 +37,7 @@ public class ThreadIsAliveMethod : BaseInstanceMethod
         return thread.IsAlive();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

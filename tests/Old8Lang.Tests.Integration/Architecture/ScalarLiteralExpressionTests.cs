@@ -115,49 +115,6 @@ public class ScalarLiteralExpressionTests
     }
 
     [Fact]
-    public void AsyncStateMachine_FindsAwaitInsideSyntaxCollections()
-    {
-        var listAwait = new AwaitExpression(new LangId("first"));
-        var arrayAwait = new AwaitExpression(new LangId("second"));
-        var keyAwait = new AwaitExpression(new LangId("key"));
-        var valueAwait = new AwaitExpression(new LangId("value"));
-        var tupleAwait = new AwaitExpression(new LangId("tuple"));
-        var rangeAwait = new AwaitExpression(new LangId("range"));
-        var sliceAwait = new AwaitExpression(new LangId("slice"));
-        var indexAwait = new AwaitExpression(new LangId("index"));
-        var nestedIndexAwait = new AwaitExpression(new LangId("nestedIndex"));
-        var nestedSliceAwait = new AwaitExpression(new LangId("nestedSlice"));
-        var dictionary = new DictionaryLiteralExpression([
-            new KeyValuePair<LangExpression, LangExpression>(keyAwait, valueAwait)
-        ]);
-        var block = new BlockStatement([
-            new SetStatement(new LangId("items"),
-                new ListLiteralExpression([listAwait, new ArrayLiteralExpression([arrayAwait]), dictionary,
-                    new TupleLiteralExpression([tupleAwait]), new RangeLiteralExpression(rangeAwait, null),
-                    new SliceExpression(new LangId("items"), step: sliceAwait),
-                    new IndexExpression(new LangId("items"), indexAwait),
-                    new NestedSliceExpression(new NestedIndexExpression(new LangId("items"), nestedIndexAwait),
-                        nestedSliceAwait)]))
-        ]);
-        var method = new System.Reflection.Emit.DynamicMethod("test", typeof(void), Type.EmptyTypes);
-        var generator = new AsyncGeneration.AsyncStateMachineGenerator(
-            method.GetILGenerator(), new Compiler.CodeGeneration.LocalManager(), block);
-
-        Assert.Throws<Error.CompilerException>(() =>
-            generator.GetStateIndex(new AwaitExpression(new LangId("unseen"))));
-        Assert.Equal(0, generator.GetStateIndex(listAwait));
-        Assert.Equal(1, generator.GetStateIndex(arrayAwait));
-        Assert.Equal(2, generator.GetStateIndex(keyAwait));
-        Assert.Equal(3, generator.GetStateIndex(valueAwait));
-        Assert.Equal(4, generator.GetStateIndex(tupleAwait));
-        Assert.Equal(5, generator.GetStateIndex(rangeAwait));
-        Assert.Equal(6, generator.GetStateIndex(sliceAwait));
-        Assert.Equal(7, generator.GetStateIndex(indexAwait));
-        Assert.Equal(8, generator.GetStateIndex(nestedIndexAwait));
-        Assert.Equal(9, generator.GetStateIndex(nestedSliceAwait));
-    }
-
-    [Fact]
     public void ArraySyntax_ReturnsFreshInstancePerEvaluation()
     {
         var literal = new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 7, default));

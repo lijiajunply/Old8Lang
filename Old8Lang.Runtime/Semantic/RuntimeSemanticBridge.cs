@@ -2,7 +2,6 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Runtime;
@@ -35,11 +34,11 @@ internal static class RuntimeSemanticBridge
         EnsureInitialized();
         var registry = GlobalFunctionRegistry.Instance;
         var parameterList = arguments.ToList();
-        var function = registry.ResolveFunction(name, parameterList, null) ?? registry.TryGetFunction(name);
+        var function = registry.ResolveFunction(name, parameterList) ?? registry.TryGetFunction(name);
         if (function is null) return StaticType.Unknown;
         try
         {
-            var clr = function.DeclaredReturnType ?? function.GetReturnType(parameterList, new LocalManager());
+            var clr = function.DeclaredReturnType ?? function.GetReturnType(parameterList);
             return FromClrReturn(clr, null);
         }
         catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
@@ -87,7 +86,7 @@ internal static class RuntimeSemanticBridge
             Type? clr;
             try
             {
-                clr = method.GetReturnType(target, argumentList, new LocalManager());
+                clr = method.GetReturnType(target, argumentList);
             }
             catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {

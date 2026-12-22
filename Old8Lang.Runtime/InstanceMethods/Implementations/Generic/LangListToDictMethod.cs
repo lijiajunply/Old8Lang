@@ -1,11 +1,9 @@
 using Old8Lang.InstanceMethods.Core;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.ToDict() - 转换为字典类型
 /// 要求列表元素是键值对（元组或包含两个元素的列表）
 /// </summary>
-public class LangListToDictMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListToDictMethod : BaseLangListMethod
 {
     public override string[] Names => ["ToDict", "toDict"];
     public override string[]? ParameterNames => null;
@@ -62,15 +60,6 @@ public class LangListToDictMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return new DictionaryLangValue(tuples);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        var helper = typeof(LangListToDictMethod).GetMethod(nameof(ToDictNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
     public static Dictionary<object, object?> ToDictNativeHelper(LangValueType instance)
     {
         if (instance is not ILangList langList)
@@ -88,7 +77,7 @@ public class LangListToDictMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return result;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(Dictionary<object, object?>);
     }

@@ -19,10 +19,10 @@ public class CompilerCommand : ICommand
 {
     public string Name => "-il";
     public string Description => "以 IL 模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine legacy|roslyn] [--no-cache] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
+    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine roslyn] [--no-cache] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
                           "别名: -c（等价，向后兼容）\n" +
                           "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；\n" +
-                          "--il-engine     选择 IL 后端引擎（legacy | roslyn，默认 roslyn；也可用 O8_IL_ENGINE 指定）；\n" +
+                          "--il-engine     选择 IL 后端引擎（唯一取值 roslyn，保留参数以兼容旧脚本）；\n" +
                           "--no-cache       关闭 Roslyn L1/L2 编译缓存；\n" +
                           "--dump-csharp   打印 Roslyn 后端生成的 C# 14 源码；\n" +
                           "--emit-csharp   将 Roslyn 后端生成的 C# 14 源码写入指定文件；\n" +
@@ -90,13 +90,12 @@ public class CompilerCommand : ICommand
             {
                 engineOverride = args[i + 1].Trim().ToLowerInvariant() switch
                 {
-                    "legacy" or "legacyemit" or "emit" => IlEngineKind.LegacyEmit,
                     "roslyn" or "roslyncsharp" or "csharp" or "cs" => IlEngineKind.RoslynCSharp,
                     _ => null
                 };
                 if (engineOverride is null)
                 {
-                    ExecutionOutput.WriteLine($"错误: --il-engine 取值无效: {args[i + 1]}（可选: legacy / roslyn）");
+                    ExecutionOutput.WriteLine($"错误: --il-engine 取值无效: {args[i + 1]}（可选: roslyn）");
                     return 1;
                 }
 

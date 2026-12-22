@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.List;
 /// <summary>
 /// List.SingleOrDefault(defaultValue) 或 List.SingleOrDefault(predicate, defaultValue) - 安全获取唯一元素
 /// </summary>
-public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ListSingleOrDefaultMethod : BaseInstanceMethod
 {
     public override string[] Names => ["SingleOrDefault", "singleOrDefault"];
     public override Type TargetType => typeof(ListLangValue);
@@ -77,28 +75,6 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
 
             return foundItem!;
         }
-    }
-
-    /// <summary>
-    /// IL 模式：接收者是原生 <c>List&lt;T&gt;</c>，谓词（可选）是编译好的 .NET 委托，
-    /// 默认值是 Old8Lang 值。结果按 IL 模式的原生表示返回。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 接收者：原生集合 -> Old8Lang 值
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 其余实参（谓词 / 默认值）同样处理：Wrap 内部会把 Delegate 转成函数值
-        for (var i = 0; i < parameters.Count; i++)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[i], ilGenerator, local);
-        }
-
-        var helperMethod = typeof(ListSingleOrDefaultMethod)
-            .GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .First(m => m.Name == nameof(SingleOrDefaultHelper) && m.GetParameters().Length == parameters.Count + 1);
-        ilGenerator.Emit(OpCodes.Call, helperMethod);
     }
 
     /// <summary>
@@ -168,7 +144,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
     /// 声明为 <see cref="object"/> 而不是 <see cref="LangValueType"/>，这样结果可以继续参与原生运算
     /// （IL 生成器会把 <c>object</c> 自动拆箱为具体数值类型）。
     /// </summary>
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

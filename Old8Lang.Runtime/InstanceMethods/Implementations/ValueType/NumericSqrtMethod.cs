@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -33,19 +31,7 @@ public abstract class BaseNumericSqrtMethod : BaseInstanceMethod
         return new DoubleLangValue(IlNumericHelper.Sqrt(value));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        if (TargetType == typeof(IntLangValue))
-        {
-            ilGenerator.Emit(OpCodes.Conv_R8);
-        }
-
-        ilGenerator.Emit(OpCodes.Call, typeof(IlNumericHelper).GetMethod(nameof(IlNumericHelper.Sqrt))!);
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(double);
     }

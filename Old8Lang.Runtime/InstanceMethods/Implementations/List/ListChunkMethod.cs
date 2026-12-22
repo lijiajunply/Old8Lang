@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.List;
 /// <summary>
 /// List.Chunk(size) - 将列表分割成指定大小的块
 /// </summary>
-public class ListChunkMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ListChunkMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Chunk", "chunk"];
     public override Type TargetType => typeof(ListLangValue);
@@ -51,17 +49,6 @@ public class ListChunkMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return new ListLangValue(result);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        IlNativeCollectionBridge.EmitIntArgument(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(ListChunkMethod).GetMethod(nameof(ChunkNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static List<object?> ChunkNativeHelper(object? listObj, int size)
     {
         if (listObj is List<object?> typed)
@@ -89,7 +76,7 @@ public class ListChunkMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return result;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

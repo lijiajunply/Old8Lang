@@ -9,6 +9,15 @@
 
 ---
 
+## 2026-12-22（IL 后端切换为 Roslyn C# 14 转译）
+
+**API**
+
+- `-il` / `-c` 与 `build-dll` 统一使用 C# 14 转译 + Roslyn 编译后端：`build-dll` 输出标准 Portable `.pdb`，内存执行与持久化产物共用同一管线；旧手写 `ILGenerator.Emit` 引擎与 `--il-engine legacy` 退役（`--il-engine` 仅保留 `roslyn` 兼容取值）。
+- `-il` 新增 `--no-cache`（关闭 L1 内存 / L2 磁盘编译缓存）、`--dump-csharp` 与 `--emit-csharp <路径>`（输出实际编译的 C# 14 源码，含 `#line` 源码映射）；`-il` 默认启用 Roslyn 编译缓存，L2 目录可通过 `O8_IL_CACHE_DIR` 配置。
+
+---
+
 ## 2026-12-21（函数规约与类型不变量）
 
 **语法**

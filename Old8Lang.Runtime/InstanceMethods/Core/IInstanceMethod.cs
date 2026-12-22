@@ -1,7 +1,5 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.InstanceMethods.Core;
@@ -64,17 +62,20 @@ public interface IInstanceMethod
     /// 检查是否可以接受给定参数
     /// </summary>
     /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器（可选）</param>
     /// <returns>如果可以接受返回 true，否则返回 false</returns>
-    bool CanAccept(List<LangExpression> parameters, LocalManager? local);
+    bool CanAccept(List<LangExpression> parameters);
 
     /// <summary>
     /// 计算匹配分数（-1表示不匹配）
     /// </summary>
     /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器（可选）</param>
     /// <returns>匹配分数，-1 表示不匹配</returns>
-    int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local);
+    int CalculateMatchScore(List<LangExpression> parameters);
+
+    /// <summary>
+    /// 获取方法返回类型（供静态语义、IDE 与虚拟机空值归一化使用）
+    /// </summary>
+    Type GetReturnType(Type instanceType, List<LangExpression> parameters);
 
     /// <summary>
     /// 解释器模式执行
@@ -86,26 +87,6 @@ public interface IInstanceMethod
     /// <returns>执行结果</returns>
     LangValueType Execute(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position);
-
-    /// <summary>
-    /// IL 模式生成 IL 代码
-    /// </summary>
-    /// <param name="instance">实例表达式</param>
-    /// <param name="parameters">参数表达式列表</param>
-    /// <param name="ilGenerator">IL 生成器</param>
-    /// <param name="local">局部变量管理器</param>
-    /// <param name="position">源代码位置</param>
-    void GenerateIl(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position);
-
-    /// <summary>
-    /// IL 模式获取返回类型
-    /// </summary>
-    /// <param name="instanceType">实例类型</param>
-    /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器</param>
-    /// <returns>返回类型</returns>
-    Type GetReturnType(Type instanceType, List<LangExpression> parameters, LocalManager local);
 
     /// <summary>
     /// 字节码模式执行（虚拟机模式）

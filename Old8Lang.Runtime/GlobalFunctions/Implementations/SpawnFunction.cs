@@ -1,10 +1,8 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -236,49 +234,6 @@ public sealed class SpawnFunction : BaseGlobalFunction
         return new LambdaExpression(null, lambdaParameters, body, isAsync: false, position);
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator,
-        LocalManager local, SourcePosition position)
-    {
-        // spawn(f, args...)：把函数编译成委托、额外参数打包成 Old8Lang 值数组，交给运行期 helper 创建线程。
-        // 绑定方法 spawn(obj.method, args...) 先合成为等价 lambda（额外实参成为 lambda 形参，
-        // 线程启动时作为实参传给方法），与解释器 / 虚拟机的绑定方法语义保持一致。
-        var extraParameters = parameters.Skip(1).ToList();
-        var parameterTypeAnnotations = extraParameters
-            .Select(argument => ClrTypeLowering.FromClrType(
-                argument.Accept(new TypeInferenceVisitor(local))).Name)
-            .ToList();
-        var spawnTarget = TryCreateBoundMethodLambda(
-            parameters[0], extraParameters, position, parameterTypeAnnotations) ?? parameters[0];
-
-        // 统一走「加载 → 装箱 → Wrap/WrapFunction」：非函数实参（如字面量 42）也能生成合法 IL，
-        // 由运行期 SpawnHelper 抛与解释器一致的 TYPE_ERROR，而不是在这里生成无效 IL。
-        InstanceMethods.Core.IlValueBridge.EmitLoadWrapped(spawnTarget, ilGenerator, local);
-
-        var extraArgumentCount = parameters.Count - 1;
-        ilGenerator.Emit(OpCodes.Ldc_I4, extraArgumentCount);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(LangValueType));
-
-        for (var i = 1; i < parameters.Count; i++)
-        {
-            ilGenerator.Emit(OpCodes.Dup);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i - 1);
-            parameters[i].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var argumentType = parameters[i].Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-            if (argumentType.IsValueType)
-            {
-                ilGenerator.Emit(OpCodes.Box, argumentType);
-            }
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(InstanceMethods.Core.IlValueBridge).GetMethod(
-                    nameof(InstanceMethods.Core.IlValueBridge.Wrap))!);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        var helperMethod = typeof(SpawnFunction).GetMethod(nameof(SpawnHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>
     /// IL 模式下的 spawn 实现：把函数值包装成一个真实线程（与解释器一致，不自动启动）。
     /// </summary>
@@ -291,12 +246,10 @@ public sealed class SpawnFunction : BaseGlobalFunction
             throw new TypeError(new SourcePosition(0, 0), ExpectedTargetType, func.TypeToString());
         }
 
-        var globalContext = RuntimeGlobals.CaptureContext();
         var writerContext = RuntimeGlobalWriter.CaptureContext();
         ThreadLangValue? thread = null;
         thread = new ThreadLangValue(() =>
         {
-            var previousContext = RuntimeGlobals.InstallContext(globalContext);
             var previousWriterContext = RuntimeGlobalWriter.InstallContext(writerContext);
             try
             {
@@ -313,14 +266,6 @@ public sealed class SpawnFunction : BaseGlobalFunction
                 }
                 // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 thread?.SetResult(result);
-                try
-                {
-                    RuntimeGlobals.WriteBackAll();
-                }
-                catch (InvalidOperationException)
-                {
-                    // 若兄弟线程正并发修改共享可变集合，回写将在后续线程退出或主线程结束时完成，不应覆盖当前线程的成功结果。
-                }
             }
             catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
@@ -330,14 +275,13 @@ public sealed class SpawnFunction : BaseGlobalFunction
             finally
             {
                 RuntimeGlobalWriter.InstallContext(previousWriterContext);
-                RuntimeGlobals.InstallContext(previousContext);
             }
         });
 
         return thread;
     }
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(ThreadLangValue);
     }

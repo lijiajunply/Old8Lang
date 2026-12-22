@@ -754,14 +754,8 @@ public class DiscardAndDeleteTests
         action();
 
         var disassembly = IlDisassembler.Disassemble(debugMap.Method!, debugMap);
-        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() == Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
-        {
-            Assert.DoesNotContain("IlDeleteIntrinsics", disassembly);
-        }
-        else
-        {
-            Assert.DoesNotContain("DeletedBindingRuntime", disassembly);
-        }
+        Assert.DoesNotContain("IlDeleteIntrinsics", disassembly);
+        Assert.DoesNotContain("DeletedBindingRuntime", disassembly);
     }
 
     [Fact]
@@ -778,14 +772,8 @@ public class DiscardAndDeleteTests
         action();
 
         var disassembly = IlDisassembler.Disassemble(debugMap.Method!, debugMap);
-        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() == Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
-        {
-            Assert.Contains("IlDeleteIntrinsics", disassembly);
-        }
-        else
-        {
-            Assert.Contains("DeletedBindingRuntime", disassembly);
-        }
+        Assert.Contains("IlDeleteIntrinsics", disassembly);
+        Assert.DoesNotContain("DeletedBindingRuntime", disassembly);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using System.Reflection.Emit;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 
@@ -98,49 +97,6 @@ public class ILVerificationTests
         var verification = EcmaIlVerificationService.Verify(ast, interpreter, "test");
         Assert.Empty(verification.Issues);
         compiledAction();
-    }
-
-    /// <summary>
-    /// 测试ILVerifier直接验证DynamicMethod
-    /// </summary>
-    [Fact]
-    public void ILVerifier_Verify_ValidDynamicMethod()
-    {
-        // Arrange
-        var dynamicMethod = new DynamicMethod("TestMethod", typeof(void), null);
-        var ilGenerator = dynamicMethod.GetILGenerator();
-
-        // 生成有效的IL代码
-        ilGenerator.Emit(OpCodes.Ret);
-
-        // Act
-        var result = IlVerifier.Verify(dynamicMethod, "TestMethod");
-
-        // Assert
-        Assert.True(result.IsValid);
-        Assert.Empty(result.Errors);
-    }
-
-    /// <summary>
-    /// 测试ILVerifier验证无效的IL代码
-    /// </summary>
-    [Fact]
-    public void ILVerifier_Verify_InvalidDynamicMethod()
-    {
-        // Arrange
-        var dynamicMethod = new DynamicMethod("InvalidMethod", typeof(int), null);
-        dynamicMethod.GetILGenerator();
-
-        // 生成无效的IL代码：缺少返回值
-        // 我们声明返回类型为int，但没有返回任何值
-
-        // Act
-        var result = IlVerifier.Verify(dynamicMethod, "InvalidMethod");
-
-        // Assert
-        Assert.False(result.IsValid);
-        Assert.NotEmpty(result.Errors);
-        Assert.Single(result.Errors);
     }
 
     /// <summary>

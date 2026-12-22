@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using System.Text;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -53,19 +51,6 @@ public class StringRepeatMethod : BaseInstanceMethod
         return new StringLangValue(builder.ToString());
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 原生 string 接收者与 int 实参在 IL 里是 CLR 原生值，而 RepeatHelper
-        // 的形参是 StringLangValue / IntLangValue，必须先包装，否则生成无效 IL。
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(StringRepeatMethod).GetMethod(nameof(RepeatHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static StringLangValue RepeatHelper(LangValueType strValue, LangValueType countValue)
     {
         var str = IlHelperGuards.String(strValue);
@@ -89,7 +74,7 @@ public class StringRepeatMethod : BaseInstanceMethod
         return new StringLangValue(builder.ToString());
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(StringLangValue);
     }

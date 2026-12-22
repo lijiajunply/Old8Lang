@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -11,8 +9,7 @@ using Old8Lang.Runtime;
 namespace Old8Lang.InstanceMethods.Implementations.AsyncSequence;
 
 /// <summary>异步序列实例方法的公共基类与 IL 发射辅助。</summary>
-public abstract class AsyncSequenceInstanceMethodBase : BaseInstanceMethod, IIlNativeValueInstanceMethod,
-    IIlNamedArgumentSourceOrderInstanceMethod
+public abstract class AsyncSequenceInstanceMethodBase : BaseInstanceMethod
 {
     protected readonly AsyncSequenceOperationDescriptor Descriptor;
     private readonly Type _targetType;
@@ -36,89 +33,11 @@ public abstract class AsyncSequenceInstanceMethodBase : BaseInstanceMethod, IIlN
         _ => typeof(NativeAsyncSequenceValue)
     };
 
-    protected static void EmitRawValue(LangExpression expression, ILGenerator ilGenerator, LocalManager local)
-    {
-        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var expressionType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (expressionType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, expressionType);
-        }
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         DeclaredReturnType ?? typeof(object);
 
     protected virtual System.Reflection.MethodInfo NamedSourceOrderInvoker =>
         typeof(AsyncSequenceInstanceRuntime).GetMethod(nameof(AsyncSequenceInstanceRuntime.InvokeNamedSourceOrder))!;
-
-    public void GenerateIlWithNamedArguments(
-        LangExpression receiver,
-        Instance invocation,
-        ILGenerator ilGenerator,
-        LocalManager local)
-    {
-        var argumentCount = invocation.Ids.Count + invocation.NamedArgs.Count;
-        var receiverLocal = ilGenerator.DeclareLocal(typeof(object));
-        EmitRawValue(receiver, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Stloc, receiverLocal);
-
-        var valuesLocal = ilGenerator.DeclareLocal(typeof(object[]));
-        ilGenerator.Emit(OpCodes.Ldc_I4, argumentCount);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-        ilGenerator.Emit(OpCodes.Stloc, valuesLocal);
-
-        var index = 0;
-        foreach (var argument in invocation.Ids)
-        {
-            ilGenerator.Emit(OpCodes.Ldloc, valuesLocal);
-            ilGenerator.Emit(OpCodes.Ldc_I4, index++);
-            EmitRawValue(argument, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        foreach (var namedArgument in invocation.NamedArgs)
-        {
-            ilGenerator.Emit(OpCodes.Ldloc, valuesLocal);
-            ilGenerator.Emit(OpCodes.Ldc_I4, index++);
-            EmitRawValue(namedArgument.Value, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        var namesLocal = ilGenerator.DeclareLocal(typeof(string[]));
-        ilGenerator.Emit(OpCodes.Ldc_I4, invocation.NamedArgs.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(string));
-        ilGenerator.Emit(OpCodes.Stloc, namesLocal);
-        for (var i = 0; i < invocation.NamedArgs.Count; i++)
-        {
-            ilGenerator.Emit(OpCodes.Ldloc, namesLocal);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            ilGenerator.Emit(OpCodes.Ldstr, invocation.NamedArgs[i].Name);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        ilGenerator.Emit(OpCodes.Ldloc, receiverLocal);
-        ilGenerator.Emit(OpCodes.Ldstr, Descriptor.Name);
-        ilGenerator.Emit(OpCodes.Ldc_I4, invocation.Ids.Count);
-        ilGenerator.Emit(OpCodes.Ldloc, valuesLocal);
-        ilGenerator.Emit(OpCodes.Ldloc, namesLocal);
-        ilGenerator.Emit(OpCodes.Call, NamedSourceOrderInvoker);
-
-        var returnType = DeclaredReturnType ?? typeof(object);
-        if (returnType == typeof(object))
-        {
-            return;
-        }
-
-        if (returnType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Unbox_Any, returnType);
-        }
-        else
-        {
-            ilGenerator.Emit(OpCodes.Castclass, returnType);
-        }
-    }
 }
 
 /// <summary>AsAsync：将允许的同步/异步来源转换为异步序列；在异步序列上幂等。</summary>
@@ -135,18 +54,6 @@ public sealed class AsAsyncInstanceMethod(AsyncSequenceOperationDescriptor descr
         return new AsyncSequenceLangValue(
             token => AsyncSequenceLanguageRuntime.EnumerateSourceAsync(instance, manager, token),
             position);
-    }
-
-    protected override void GenerateIlInternal(
-        LangExpression instance,
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawValue(instance, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(AsyncSequenceInstanceRuntime).GetMethod(nameof(AsyncSequenceInstanceRuntime.AsAsync))!);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -222,32 +129,6 @@ public sealed class AsyncSequenceOperationInstanceMethod(AsyncSequenceOperationD
             default:
                 throw new InvalidOperationException($"未知的异步序列操作: {Descriptor.Name}");
         }
-    }
-
-    protected override void GenerateIlInternal(
-        LangExpression instance,
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawValue(instance, ilGenerator, local);
-        foreach (var parameter in parameters)
-        {
-            EmitRawValue(parameter, ilGenerator, local);
-        }
-
-        var methodName = Descriptor.Name switch
-        {
-            "ParallelMap" => nameof(AsyncSequenceInstanceRuntime.ParallelMap),
-            "Buffer" => nameof(AsyncSequenceInstanceRuntime.Buffer),
-            "WithCancellation" => nameof(AsyncSequenceInstanceRuntime.WithCancellation),
-            "ToListAsync" => nameof(AsyncSequenceInstanceRuntime.ToListAsync),
-            "ForEachAsync" => nameof(AsyncSequenceInstanceRuntime.ForEachAsync),
-            _ => throw new InvalidOperationException($"未知的异步序列操作: {Descriptor.Name}")
-        };
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(AsyncSequenceInstanceRuntime).GetMethod(methodName)!);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)

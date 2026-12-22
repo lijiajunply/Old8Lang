@@ -1,4 +1,3 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
@@ -6,7 +5,6 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -43,25 +41,7 @@ public sealed class GetFieldFunction : BaseGlobalFunction
         return anyValue.ReflectionGetField(fieldName);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载对象参数（值类型接收者先装箱，交给运行期检查抛语言错误，避免生成无效 IL）
-        ReflectionIlRuntime.EmitObjectArgument(parameters[0], ilGenerator, local);
-        ReflectionIlRuntime.EmitEnsureClassInstanceReceiver(ilGenerator);
-
-        // 加载字段名参数
-        parameters[1].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 调用 ReflectionHelper.GetField(object, string)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetField));
-        ilGenerator.Emit(OpCodes.Call, method);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }
@@ -135,33 +115,7 @@ public sealed class SetFieldFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载对象参数（值类型接收者先装箱，交给运行期检查抛语言错误，避免生成无效 IL）
-        ReflectionIlRuntime.EmitObjectArgument(parameters[0], ilGenerator, local);
-        ReflectionIlRuntime.EmitEnsureClassInstanceReceiver(ilGenerator);
-
-        // 加载字段名参数
-        parameters[1].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 加载值参数（形参是 object，值类型必须显式装箱）
-        parameters[2].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var valueType = parameters[2].Accept(new TypeInferenceVisitor(local));
-        if (valueType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, valueType);
-        }
-
-        // 调用 ReflectionHelper.SetField(object, string, object)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.SetField));
-        ilGenerator.Emit(OpCodes.Call, method);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }

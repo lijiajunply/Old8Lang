@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -44,12 +42,6 @@ public class ListIsSupersetOfMethod : BaseInstanceMethod
         return new BoolLangValue(true);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-    }
-
     public static bool IsSupersetOfHelper(List<object?> list, List<object?> other)
     {
         // 检查 other 中的每个元素是否都在 list 中
@@ -64,7 +56,7 @@ public class ListIsSupersetOfMethod : BaseInstanceMethod
         return true;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

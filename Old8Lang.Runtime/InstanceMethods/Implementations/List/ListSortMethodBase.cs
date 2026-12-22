@@ -1,9 +1,7 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.List;
 /// List 排序实例方法族共用骨架：解释路径复制列表后交给子类算法，
 /// IL/VM 路径委托 <c>Array.ArraySortVmSupport</c>，比较规则共用 <see cref="Less"/>。
 /// </summary>
-public abstract class ListSortMethodBase : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public abstract class ListSortMethodBase : BaseInstanceMethod
 {
     public override Type TargetType => typeof(ListLangValue);
     public override string[]? ParameterNames => null;
@@ -38,21 +36,10 @@ public abstract class ListSortMethodBase : BaseInstanceMethod, IIlNativeValueIns
         return new ListLangValue(sorted);
     }
 
-    protected sealed override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        var helperMethod = typeof(ListSortMethodBase).GetMethod(nameof(SortNativeHelper),
-            BindingFlags.Static | BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static List<object?> SortNativeHelper(object? list) =>
         Array.ArraySortVmSupport.SortToListDefault(list);
 
-    protected sealed override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-        LocalManager local)
+    protected sealed override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

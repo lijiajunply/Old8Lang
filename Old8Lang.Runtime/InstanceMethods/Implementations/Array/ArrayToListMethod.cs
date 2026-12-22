@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -13,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Array;
 /// <summary>
 /// Array.ToList() - 将数组转换为列表
 /// </summary>
-public class ArrayToListMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ArrayToListMethod : BaseInstanceMethod
 {
     public override string[] Names => ["ToList", "toList", "tolist"];
     public override Type TargetType => typeof(ArrayLangValue);
@@ -28,21 +26,12 @@ public class ArrayToListMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         return new ListLangValue(array.RunResult.ToList(), array.ElementType, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var helperMethod = typeof(ArrayToListMethod).GetMethod(nameof(ToListHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static List<object?> ToListHelper(object[] array)
     {
         return new List<object?>(array);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

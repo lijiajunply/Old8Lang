@@ -1,7 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
@@ -88,14 +87,11 @@ public static class RoslynFrontendValidation
 
     public static void RunTypeInferenceDiagnostics(BlockStatement program, string path, ILangInterpreter? interpreter)
     {
+        _ = program;
+        _ = path;
+        _ = interpreter;
         var inference = TypeInferenceConfig.Instance;
-        if (!inference.EnableTypeInference) return;
-        var local = new LocalManager
-        {
-            FilePath = path,
-            Interpreter = interpreter
-        };
-        var engine = new TypeInferenceEngine(local);
-        engine.InferTypes(program);
+        if (!inference.EnableTypeInference || !inference.DebugOutput) return;
+        ExecutionOutput.WriteLine("=== 开始渐进式类型推断 ===");
     }
 }

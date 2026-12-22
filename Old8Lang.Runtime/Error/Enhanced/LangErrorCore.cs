@@ -1234,17 +1234,6 @@ public static class LangErrorRuntime
         }
     }
 
-    public static void StartIsolatedStateMachine<TStateMachine>(
-        ref AsyncTaskMethodBuilder<object> builder,
-        ref TStateMachine stateMachine)
-        where TStateMachine : IAsyncStateMachine
-    {
-        using (BeginTaskScope())
-        {
-            builder.Start(ref stateMachine);
-        }
-    }
-
     public static IDisposable BeginHostScope()
     {
         var depth = LangErrorRuntimeState.HostScopeDepth.Value;

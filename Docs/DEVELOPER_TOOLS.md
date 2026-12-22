@@ -590,11 +590,12 @@ Old8Lang 调试器是一个功能强大的调试工具，支持断点、变量�
 
 #### 7. IL 模式的源码位置与反汇编
 
-IL 模式基于 `DynamicMethod`，没有 PDB，因此采用运行时位置标记：
+IL 模式由 Roslyn 编译并输出 Portable PDB，同时保留语句级运行时位置标记：
 
-- `CompilerVisitor` 在每条语句前发射 `IlExecutionLocationTracker.Mark(file, line, column)` 调用，并记录到 `IlDebugMap`（按 `ILGenerator` 分组，避免函数体与入口方法的偏移冲突）；
+- 转译器在每条语句前生成 `IlExecutionLocationTracker.Mark(file, line, column)` 调用，并通过 `#line` 指令与 PDB 序列点把源码位置回填到 `IlDebugMap`；
 - `Compiler.Compile` 的包装委托在捕获未处理异常时读取该标记，`Old8Exception.Position` 因而能指向精确的 `.old8` 行列号；
-- `-il --disasm` 打印 `IlDisassembler` 结果：按 `IlDebugMap` 在指令间穿插 `.old8` 源码行，并通过 `Module.Resolve*` / DynamicMethod 的动态 Token 表还原方法、字段、类型与字符串；
+- `-il --disasm` 打印 `IlDisassembler` 结果：按 `IlDebugMap` 在指令间穿插 `.old8` 源码行，并通过 `Module.Resolve*` 还原方法、字段、类型与字符串；
+- `-il --dump-csharp` / `--emit-csharp <路径>` 输出实际编译的 C# 14 源码，是排查转译问题的第一手诊断材料；
 - 位置保存在 `[ThreadStatic]` 字段中，每条语句只做一次结构体赋值，不产生堆分配；异步状态机跨线程时位置可能短暂过期，仅影响异常定位精度；
 - 可通过 `IlCompilerOptions.DebugLocationsEnabled = false` 关闭位置标记（例如对比生成代码体积）。
 
@@ -797,7 +798,7 @@ A: 确保文件存在且有读取权限，检查语法是否正确。
 | 增强条件表达式 | 已统一实现只读求值器 `DebugExpressionEvaluator`（覆盖短路逻辑、`??`、三元、索引/切片、只读实例方法与内置函数白名单），VM 与解释模式共用 | **维持「严格只读、禁止副作用与用户函数调用」边界**；仅按高频需求增量扩充无副作用内置函数与容器只读方法白名单。 |
 | 远程调试 | 已落地 `--dap --listen [host:]port --auth-token <token>`、`pathMappings` 及非回环地址强校验令牌 | 基础能力已完备；生产跨网段调试推荐结合 SSH 端口转发或 TLS 代理，暂无需在 DAP 内自建传输加密层；后续按需补强多并发调试会话隔离。 |
 | 内存监控 | 已落地 DAP `Memory & Runtime` 作用域、CLI `--perf`/`--perf-detailed`/`--perf-output`（支持三端函数耗时与分配排行）及 VS Code Webview 托管堆 SVG 趋势与对象池复用率面板 | 短期分析场景已覆盖；后续若面向长运行服务，可评估按需增加定时增量采样（RingBuffer）与两次堆快照差异对比，保持默认零开销。 |
-| IL 模式调试 | 已落地 `IlExecutionLocationTracker`、`IlDebugMap`、`-il --disasm`/`--disasm-all`/`--disasm-filter`、`IlFunctionProfiler` 与 `build-dll` 持久化 CLI DLL 发射 | 内存 `DynamicMethod` 受 .NET 运行时限制无法附加 PDB；推荐分两步演进：① 优先在 `PersistedIlCompiler` 落地 Portable PDB 序列点发射，直接复用 `vsdbg`/Rider 等 .NET 原生调试器；② 若需与现行 DAP 无缝统一，再在 `CompilerVisitor` 调试编译开关下注入 `IDebugExecutionHook` 语句探针（仅调试模式开启，保证默认零性能损耗）。 |
+| IL 模式调试 | 已落地 `IlExecutionLocationTracker`、`IlDebugMap`、`-il --disasm`/`--disasm-all`/`--disasm-filter`、`--dump-csharp`/`--emit-csharp`、`IlFunctionProfiler` 与 Roslyn Portable PDB（`-il` 与 `build-dll` 共用） | 推荐复用 `vsdbg`/Rider 等 .NET 原生调试器直接调试生成的 Portable PDB；如需与现行 DAP 无缝统一，可在转译器调试开关下注入 `IDebugExecutionHook` 语句探针（仅调试模式开启，保证默认零性能损耗）。 |
 
 ---
 

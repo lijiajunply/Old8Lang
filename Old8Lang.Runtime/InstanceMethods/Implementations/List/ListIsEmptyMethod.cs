@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -13,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Implementations.List;
 /// <summary>
 /// List.IsEmpty() - 检查列表是否为空
 /// </summary>
-public class ListIsEmptyMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ListIsEmptyMethod : BaseInstanceMethod
 {
     public override string[] Names => ["IsEmpty", "isEmpty"];
     public override Type TargetType => typeof(ListLangValue);
@@ -28,22 +26,12 @@ public class ListIsEmptyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         return new BoolLangValue(list.Values.Count == 0);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        var helperMethod = typeof(ListIsEmptyMethod).GetMethod(nameof(IsEmptyHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static bool IsEmptyHelper(System.Collections.ICollection list)
     {
         return list.Count == 0;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

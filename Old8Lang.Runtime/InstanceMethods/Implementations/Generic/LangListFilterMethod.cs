@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Filter(predicate) - 过滤列表元素
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListFilterMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListFilterMethod : BaseLangListMethod
 {
     public override string[] Names => ["Filter", "filter", "Where", "where"];
     public override string[] ParameterNames => ["predicate"];
@@ -48,16 +46,7 @@ public class LangListFilterMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return new ListLangValue(filteredItems, null, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        var helperName = TargetType == typeof(ArrayLangValue) ? nameof(FilterArrayHelper) : nameof(FilterHelper);
-        ilGenerator.Emit(OpCodes.Call, typeof(LangListFilterMethod).GetMethod(helperName)!);
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return TargetType == typeof(ArrayLangValue) ? typeof(object?[]) : typeof(List<object?>);
     }

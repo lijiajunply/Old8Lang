@@ -1,6 +1,4 @@
-using System.Reflection.Emit;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.ExternProviders;
@@ -23,21 +21,6 @@ public interface IExternProvider
         List<ExternFunctionDeclaration> functions,
         CallingConventionType defaultCallingConvention,
         VariateManager manager);
-
-    /// <summary>
-    /// IL 模式：生成 IL 代码
-    /// </summary>
-    /// <param name="source">外部资源路径</param>
-    /// <param name="functions">要导入的函数声明列表</param>
-    /// <param name="defaultCallingConvention">默认调用约定</param>
-    /// <param name="ilGenerator">IL 生成器</param>
-    /// <param name="localManager">局部变量管理器</param>
-    void GenerateIL(
-        string source,
-        List<ExternFunctionDeclaration> functions,
-        CallingConventionType defaultCallingConvention,
-        ILGenerator ilGenerator,
-        LocalManager localManager);
 
     /// <summary>
     /// 是否支持 IL 模式

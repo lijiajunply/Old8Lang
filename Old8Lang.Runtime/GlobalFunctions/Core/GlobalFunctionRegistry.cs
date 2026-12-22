@@ -1,5 +1,4 @@
 using Old8Lang.AST;
-using Old8Lang.Compiler.CodeGeneration;
 
 namespace Old8Lang.GlobalFunctions.Core;
 
@@ -75,16 +74,15 @@ public sealed class GlobalFunctionRegistry
     /// </summary>
     /// <param name="name">函数名称</param>
     /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器（可为 null）</param>
     /// <returns>最匹配的函数，如果不存在返回 null</returns>
-    public IGlobalFunction? ResolveFunction(string name, List<LangExpression> parameters, LocalManager? local)
+    public IGlobalFunction? ResolveFunction(string name, List<LangExpression> parameters)
     {
         lock (_registerLock)
         {
             if (!_overloadGroups.TryGetValue(name, out var group))
                 return null;
 
-            return group.ResolveOverload(parameters, local);
+            return group.ResolveOverload(parameters);
         }
     }
 

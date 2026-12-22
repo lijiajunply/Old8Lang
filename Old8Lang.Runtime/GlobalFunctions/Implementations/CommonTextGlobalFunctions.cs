@@ -1,10 +1,8 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Visitor;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -36,17 +34,7 @@ public sealed class CommonStringNullCheckFunction : BaseGlobalFunction
         return new BoolLangValue(Check(value, position, _whiteSpace));
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator,
-        LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Ldc_I4, _whiteSpace ? 1 : 0);
-        var helper = typeof(CommonStringNullCheckFunction).GetMethod(nameof(CheckIl),
-            BindingFlags.Public | BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(bool);
 
     protected override object? ExecuteInVMInternal(object?[] arguments)

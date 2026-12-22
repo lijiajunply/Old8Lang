@@ -1,11 +1,9 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -52,32 +50,7 @@ public sealed class InvokeMethodFunction : BaseGlobalFunction
         return anyValue.ReflectionInvokeMethod(methodName, arguments, manager);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载对象参数
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 加载方法名参数
-        parameters[1].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 加载参数列表
-        parameters[2].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 加载 manager 参数（需要从某处获取）
-        // 这里我们需要传递当前的 VariateManager
-        // 由于 IL 模式下没有直接的 manager，我们需要使用 Interpreter.Manager
-        ilGenerator.Emit(OpCodes.Call, typeof(RuntimeGlobalWriter).GetProperty(nameof(RuntimeGlobalWriter.CurrentManager))!.GetGetMethod()!);
-
-        // 调用 ReflectionHelper.InvokeMethod(object, string, object, VariateManager)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.InvokeMethod));
-        ilGenerator.Emit(OpCodes.Call, method);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }

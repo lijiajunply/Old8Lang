@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Array;
 /// <summary>
 /// Array.Slice(start, end, step=1) - 数组切片
 /// </summary>
-public class ArraySliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ArraySliceMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Slice", "slice"];
     public override Type TargetType => typeof(ArrayLangValue);
@@ -51,28 +49,6 @@ public class ArraySliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         }
 
         return array.Slice(startInt.Value, endInt.Value, step);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        IlNativeCollectionBridge.EmitIntArgument(parameters[0], ilGenerator, local);
-        IlNativeCollectionBridge.EmitIntArgument(parameters[1], ilGenerator, local);
-
-        if (parameters.Count == 3)
-        {
-            IlNativeCollectionBridge.EmitIntArgument(parameters[2], ilGenerator, local);
-        }
-        else
-        {
-            // 默认步长为 1
-            ilGenerator.Emit(OpCodes.Ldc_I4_1);
-        }
-
-        var helperMethod = typeof(ArraySliceMethod).GetMethod(nameof(SliceNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     public static object[] SliceNativeHelper(object? arrayObj, int start, int end, int step)
@@ -145,7 +121,7 @@ public class ArraySliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return result.ToArray()!;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object[]);
     }

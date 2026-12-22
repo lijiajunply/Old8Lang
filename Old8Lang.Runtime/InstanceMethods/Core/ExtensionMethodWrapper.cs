@@ -1,12 +1,10 @@
 using System.Collections;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
@@ -25,7 +23,7 @@ public class ExtensionMethodWrapper(
     VariateManager manager,
     List<GenericParameter>? targetGenericParameters = null,
     string? targetClassName = null)
-    : IInstanceMethod, IIlNativeValueInstanceMethod
+    : IInstanceMethod
 {
     /// <summary>
     /// 扩展目标的用户类名；内置类型扩展为 null。
@@ -82,16 +80,16 @@ public class ExtensionMethodWrapper(
     /// </summary>
     public bool IsExtensionMethod => true;
 
-    public bool CanAccept(List<LangExpression> parameters, LocalManager? local)
+    public bool CanAccept(List<LangExpression> parameters)
     {
         // 检查参数数量（不包括隐式的 this 参数）
         var expectedParamCount = function.Ids!.Count;
         return parameters.Count == expectedParamCount;
     }
 
-    public int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local)
+    public int CalculateMatchScore(List<LangExpression> parameters)
     {
-        if (!CanAccept(parameters, local))
+        if (!CanAccept(parameters))
         {
             return -1;
         }
@@ -99,6 +97,8 @@ public class ExtensionMethodWrapper(
         // 简单匹配：参数数量正确即可
         return 100;
     }
+
+    public Type GetReturnType(Type instanceType, List<LangExpression> parameters) => typeof(object);
 
     public LangValueType Execute(
         LangValueType instance,
@@ -168,48 +168,6 @@ public class ExtensionMethodWrapper(
     }
 
     /// <summary>
-    /// IL 模式：把接收者与参数转成 Old8Lang 值，交给运行期 helper 用解释器执行扩展方法体。
-    /// </summary>
-    /// <remarks>
-    /// 扩展方法声明在编译前会由解释器预执行（<c>Compiler.Compile</c> 里的
-    /// <c>statement.ExecuteModule</c>）注册进实例方法表，因此这里只需要把
-    /// 「注册好的包装器」带进生成代码，再按 <see cref="Execute"/> 的语义执行函数体。
-    /// </remarks>
-    public void GenerateIl(
-        LangExpression instance,
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 包装器本身作为编译期常量传入
-        var wrapperId = RuntimeConstantRegistry.Register(this);
-        ilGenerator.Emit(OpCodes.Ldc_I4, wrapperId);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(RuntimeConstantRegistry).GetMethod(nameof(RuntimeConstantRegistry.Get))!);
-        ilGenerator.Emit(OpCodes.Castclass, typeof(ExtensionMethodWrapper));
-
-        // 保留原生引用到运行期 helper；由 helper 统一包装，才能在接收者、参数和嵌套集合之间
-        // 保持别名关系，并把所有原地修改同步回原列表。
-        EmitLoadBoxed(instance, ilGenerator, local);
-
-        ilGenerator.Emit(OpCodes.Ldc_I4, parameters.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-
-        for (var i = 0; i < parameters.Count; i++)
-        {
-            ilGenerator.Emit(OpCodes.Dup);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            EmitLoadBoxed(parameters[i], ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        var helperMethod = typeof(ExtensionMethodWrapper).GetMethod(nameof(InvokeNativeExtension),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的运行期 helper：按解释器语义执行扩展方法体。
     /// </summary>
     public static LangValueType InvokeExtension(ExtensionMethodWrapper wrapper, LangValueType instance,
@@ -233,31 +191,6 @@ public class ExtensionMethodWrapper(
         finally
         {
             bridge.Synchronize();
-        }
-    }
-
-    private static void EmitLoadBoxed(LangExpression expression, ILGenerator ilGenerator, LocalManager local)
-    {
-        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        if (expression is FuncLangValue or LambdaExpression)
-        {
-            return;
-        }
-
-        Type? expressionType;
-        try
-        {
-            expressionType = expression.Accept(new TypeInferenceVisitor(local));
-        }
-        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-        {
-            expressionType = null;
-        }
-
-        if (expressionType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, expressionType);
         }
     }
 
@@ -777,40 +710,6 @@ public class ExtensionMethodWrapper(
                 Synchronize(native, value, visited);
             }
         }
-    }
-
-    public Type GetReturnType(Type instanceType, List<LangExpression> parameters, LocalManager local)
-    {
-        // 直接返回 this 的扩展方法保持接收者静态类型，允许继续链式调用。
-        // 运行期 bridge 也会把同一个原生接收者对象返回，类型和身份在两层都一致。
-        if (function.BlockStatement.OtherStatements
-            .OfType<ReturnStatement>()
-            .Any(statement => statement.Expression is LangId { IdName: "this" }))
-        {
-            return instanceType;
-        }
-
-        if (function.Id?.AssumptionType.StartsWith("list", StringComparison.OrdinalIgnoreCase) == true &&
-            TargetType == typeof(ListLangValue))
-        {
-            return instanceType;
-        }
-
-        if ((function.Id?.AssumptionType.StartsWith("dict", StringComparison.OrdinalIgnoreCase) == true ||
-             function.Id?.AssumptionType.StartsWith("dictionary", StringComparison.OrdinalIgnoreCase) == true) &&
-            TargetType == typeof(DictionaryLangValue))
-        {
-            return instanceType;
-        }
-
-        if (function.Id?.AssumptionType.StartsWith("array", StringComparison.OrdinalIgnoreCase) == true &&
-            TargetType == typeof(ArrayLangValue))
-        {
-            return instanceType;
-        }
-
-        // 其他返回值仍是动态类型（IL 模式下结果已转回原生表示）。
-        return typeof(object);
     }
 
     public object? ExecuteInVM(object? instance, object?[] arguments)

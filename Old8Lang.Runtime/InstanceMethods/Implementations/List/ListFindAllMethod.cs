@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.List;
 /// <summary>
 /// List.FindAll(predicate) - 查找所有满足条件的元素（别名：IndexOfAll 返回索引列表）
 /// </summary>
-public class ListFindAllMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ListFindAllMethod : BaseInstanceMethod
 {
     public override string[] Names => ["FindAll", "findAll"];
     public override Type TargetType => typeof(ListLangValue);
@@ -55,24 +53,6 @@ public class ListFindAllMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
     }
 
     /// <summary>
-    /// IL 模式：接收者是原生 <c>List&lt;T&gt;</c>，谓词是编译好的 .NET 委托。
-    /// 先把两者转换成 Old8Lang 值调用 helper，再把结果转回原生列表。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 接收者：原生集合 -> Old8Lang 值
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 谓词：编译好的委托或 object 包装的函数值 -> LangValueType
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(ListFindAllMethod).GetMethod(nameof(FindAllHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的辅助方法：按谓词筛选元素，返回原生列表。
     /// </summary>
     public static List<object?> FindAllHelper(LangValueType instance, LangValueType predicate)
@@ -109,7 +89,7 @@ public class ListFindAllMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         return result;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

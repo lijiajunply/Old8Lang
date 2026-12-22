@@ -1,10 +1,8 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Implementations.Array;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -17,7 +15,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Sort() - 排序（升序）
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListSortMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListSortMethod : BaseLangListMethod
 {
     public override string[] Names => ["Sort", "sort"];
     public override string[] ParameterNames => ["comparer"];
@@ -123,26 +121,6 @@ public class LangListSortMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         return i + 1;
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        if (parameters.Count == 1)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        }
-        else
-        {
-            ilGenerator.Emit(OpCodes.Ldnull);
-        }
-
-        var helperName = TargetType == typeof(ArrayLangValue) ? nameof(SortArrayHelper) : nameof(SortHelper);
-        var helperMethod = typeof(LangListSortMethod).GetMethod(helperName,
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>
     /// IL 模式的辅助方法：对桥接后的集合排序并返回原生列表。
     /// </summary>
@@ -188,7 +166,7 @@ public class LangListSortMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         }
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return TargetType == typeof(ArrayLangValue) ? typeof(object?[]) : typeof(List<object?>);
     }

@@ -6,11 +6,9 @@ namespace Old8Lang.Runtime.IlSupport;
 /// IL 模式执行位置标记。
 /// </summary>
 /// <remarks>
-/// <c>DynamicMethod</c> 没有 PDB 与 IL 偏移到源码的映射，运行时异常无法直接还原
-/// <c>.old8</c> 行列号。编译器在每条语句前发射一次
-/// <c>IlExecutionLocationTracker.Mark(文件, 行, 列)</c>，运行期把最近一次执行到的
-/// 语句位置记录在当前执行上下文中；未捕获异常包装成 <c>Old8Exception</c> 时读取该位置，
-/// 从而给出语句级（而非固定 0:0）的错误定位。
+/// 编译器在每条语句前发射一次 <c>IlExecutionLocationTracker.Mark(文件, 行, 列)</c>，
+/// 运行期把最近一次执行到的语句位置记录在当前执行上下文中；未捕获异常包装成
+/// <c>Old8Exception</c> 时读取该位置，从而给出语句级（而非固定 0:0）的错误定位。
 /// </remarks>
 public static class IlExecutionLocationTracker
 {

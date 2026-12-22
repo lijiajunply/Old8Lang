@@ -1,10 +1,8 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 
@@ -39,18 +37,7 @@ public abstract class IntResourceGlobalFunction<TResult> : BaseGlobalFunction
         return Wrap(Invoke(arguments));
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        foreach (var parameter in parameters)
-            ConcurrencyIlHelpers.EmitLoadIntArgument(parameter, ilGenerator, local);
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, ResourceMethod, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(TResult);
     }
@@ -97,18 +84,7 @@ public abstract class IntVoidResourceGlobalFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        foreach (var parameter in parameters)
-            ConcurrencyIlHelpers.EmitLoadIntArgument(parameter, ilGenerator, local);
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, ResourceMethod, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }

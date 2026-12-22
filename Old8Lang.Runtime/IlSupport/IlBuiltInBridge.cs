@@ -122,7 +122,7 @@ public static partial class IlBuiltInBridge
         var expressions = arguments
             .Select(argument => (LangExpression)new BridgedArgumentExpression(IlValueBridge.Wrap(argument)))
             .ToList();
-        var resolved = group.ResolveOverload(expressions, null);
+        var resolved = group.ResolveOverload(expressions);
         if (resolved is not null)
         {
             return resolved;
@@ -415,7 +415,7 @@ public static partial class IlBuiltInBridge
                 new BridgedArgumentExpression(IlValueBridge.Wrap(argument.Value)), position))
             .ToList();
         var method = ScopedInstanceMethodResolver.ResolveMethodWithNamedArguments(
-            manager?.Extensions, types, methodName, expressions, namedArgumentsList, null, position,
+            manager?.Extensions, types, methodName, expressions, namedArgumentsList, position,
             out var orderedExpressions);
         if (method is null)
         {

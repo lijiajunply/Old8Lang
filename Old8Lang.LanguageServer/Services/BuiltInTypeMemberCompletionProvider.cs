@@ -1,7 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.Runtime;
@@ -157,7 +156,7 @@ public static class BuiltInTypeMemberCompletionProvider
         {
             try
             {
-                clr = method.GetReturnType(runtimeType, [], new LocalManager());
+                clr = method.GetReturnType(runtimeType, []);
             }
             catch (Exception caughtException) when (caughtException is System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException)
             {

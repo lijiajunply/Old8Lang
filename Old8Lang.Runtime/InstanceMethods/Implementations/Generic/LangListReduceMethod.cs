@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Reduce(reducer) - 归约
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListReduceMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListReduceMethod : BaseLangListMethod
 {
     public override string[] Names => ["Reduce", "reduce"];
     public override string[] ParameterNames => ["reducer", "initialValue"];
@@ -59,23 +57,7 @@ public class LangListReduceMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return accumulator;
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        if (parameters.Count == 1)
-        {
-            ilGenerator.Emit(OpCodes.Call, typeof(LangListReduceMethod).GetMethod(nameof(ReduceWithoutInitialHelper))!);
-        }
-        else
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[1], ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Call, typeof(LangListReduceMethod).GetMethod(nameof(ReduceWithInitialHelper))!);
-        }
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

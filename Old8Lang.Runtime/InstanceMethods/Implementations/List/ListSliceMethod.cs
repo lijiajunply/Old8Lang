@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.List;
 /// <summary>
 /// List.Slice(start, end) - 获取列表的切片
 /// </summary>
-public class ListSliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ListSliceMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Slice", "slice"];
     public override Type TargetType => typeof(ListLangValue);
@@ -55,18 +53,6 @@ public class ListSliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return new ListLangValue(slicedItems);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        IlNativeCollectionBridge.EmitIntArgument(parameters[0], ilGenerator, local);
-        IlNativeCollectionBridge.EmitIntArgument(parameters[1], ilGenerator, local);
-
-        var helperMethod = typeof(ListSliceMethod).GetMethod(nameof(SliceNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static List<object?> SliceNativeHelper(object? listObj, int start, int end)
     {
         if (listObj is List<object?> typed)
@@ -90,7 +76,7 @@ public class ListSliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return [.. list.Skip(start).Take(end - start)];
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

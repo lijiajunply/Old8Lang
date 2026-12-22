@@ -1,11 +1,9 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -41,23 +39,6 @@ public abstract class LazySequenceFunctionBase : BaseGlobalFunction
 
     protected static IEnumerable<LangValueType> EnumerateSource(LangValueType source, VariateManager manager) =>
         LazySequenceLanguageRuntime.EnumerateSource(source, manager);
-
-/// <summary>按源码顺序求值实参并装箱，供 IL 调用原生实现。</summary>
-    protected static void EmitRawParameters(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local)
-    {
-        foreach (var parameter in parameters)
-        {
-            parameter.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var parameterType = parameter.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-            if (parameterType.IsValueType)
-            {
-                ilGenerator.Emit(OpCodes.Box, parameterType);
-            }
-        }
-    }
 
     protected static Func<object?, object?[], object?> VmInvoker()
     {
@@ -95,20 +76,10 @@ public sealed class LazyWhereFunction : LazySequenceFunctionBase
             LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazyWhereFunction).GetMethod(nameof(Build))!);
-    }
-
     public static NativeLazySequenceValue Build(object? source, object? predicate) =>
         NativeLazySequenceRuntime.Where(source, predicate);
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(NativeLazySequenceValue);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -136,20 +107,10 @@ public sealed class LazySelectFunction : LazySequenceFunctionBase
             LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazySelectFunction).GetMethod(nameof(Build))!);
-    }
-
     public static NativeLazySequenceValue Build(object? source, object? selector) =>
         NativeLazySequenceRuntime.Select(source, selector);
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(NativeLazySequenceValue);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -177,20 +138,10 @@ public sealed class LazySelectManyFunction : LazySequenceFunctionBase
             LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazySelectManyFunction).GetMethod(nameof(Build))!);
-    }
-
     public static NativeLazySequenceValue Build(object? source, object? selector) =>
         NativeLazySequenceRuntime.SelectMany(source, selector);
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(NativeLazySequenceValue);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -221,20 +172,10 @@ public sealed class LazyTakeFunction : LazySequenceFunctionBase
             LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazyTakeFunction).GetMethod(nameof(Build))!);
-    }
-
     public static NativeLazySequenceValue Build(object? source, object? count) =>
         NativeLazySequenceRuntime.Take(source, ToIntCount(count, "Take"));
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(NativeLazySequenceValue);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -265,20 +206,10 @@ public sealed class LazySkipFunction : LazySequenceFunctionBase
             LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazySkipFunction).GetMethod(nameof(Build))!);
-    }
-
     public static NativeLazySequenceValue Build(object? source, object? count) =>
         NativeLazySequenceRuntime.Skip(source, ToIntCount(count, "Skip"));
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(NativeLazySequenceValue);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -301,19 +232,9 @@ public sealed class LazyToListFunction : LazySequenceFunctionBase
         return new ListLangValue(items, null, position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazyToListFunction).GetMethod(nameof(Build))!);
-    }
-
     public static List<object?> Build(object? source) => NativeLazySequenceRuntime.ToList(source);
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(List<object?>);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -341,17 +262,6 @@ public sealed class LazyAnyFunction : LazySequenceFunctionBase
         return new BoolLangValue(result, position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazyAnyFunction).GetMethod(
-            parameters.Count == 1 ? nameof(BuildNoPredicate) : nameof(BuildWithPredicate))!);
-    }
-
     public static bool Build(object? source, object? predicate) =>
         NativeLazySequenceRuntime.Any(source, predicate);
 
@@ -368,7 +278,7 @@ public sealed class LazyAnyFunction : LazySequenceFunctionBase
         return NativeLazySequenceRuntime.Any(source, predicate);
     }
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(bool);
 
     protected override object ExecuteInVMInternal(object?[] arguments)
@@ -406,20 +316,10 @@ public sealed class LazyFoldFunction : LazySequenceFunctionBase
             position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazyFoldFunction).GetMethod(nameof(Build))!);
-    }
-
     public static object? Build(object? source, object? accumulator) =>
         NativeLazySequenceRuntime.Fold(source, accumulator);
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(object);
 
     protected override object? ExecuteInVMInternal(object?[] arguments) =>
@@ -446,20 +346,10 @@ public sealed class LazyForEachFunction : LazySequenceFunctionBase
         return VoidLangValue.Instance;
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(LazyForEachFunction).GetMethod(nameof(Build))!);
-    }
-
     public static void Build(object? source, object? action) =>
         NativeLazySequenceRuntime.ForEach(source, action);
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(void);
 
     protected override object? ExecuteInVMInternal(object?[] arguments)

@@ -12,7 +12,7 @@ namespace Old8Lang.Runtime.IlSupport;
 /// 使宿主（REPL、测试、调试器）能像解释模式一样读取程序结果。
 /// </summary>
 /// <remarks>
-/// <para>IL 模式的顶层变量是 <c>OldLangRun</c> 的局部变量（<c>LocalManager</c>），
+/// <para>IL 模式的顶层变量是模块类的静态字段（由 Roslyn 编译的 C# 源码承载），
 /// 而函数体是独立的动态方法，二者都不能直接访问解释器作用域。</para>
 /// <para>这里用 <see cref="AsyncLocal{T}"/> 保存当前执行上下文上的管理器：
 /// 包装后的 <c>Action</c> 在执行前设置它，生成的 IL 在返回前调用 <see cref="Write"/>。

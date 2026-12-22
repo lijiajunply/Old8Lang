@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -56,52 +54,7 @@ public sealed class IntFunction : BaseGlobalFunction
         throw new CastError(position, value.GetType().Name, "int");
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator,
-        LocalManager local, SourcePosition position)
-    {
-        var param = parameters[0];
-        param.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var paramType = param.Accept(new TypeInferenceVisitor(local))!;
-
-        // 如果已经是 int 类型，直接返回
-        if (paramType == typeof(int))
-        {
-            return;
-        }
-
-        // double -> int
-        if (paramType == typeof(double))
-        {
-            ilGenerator.Emit(OpCodes.Conv_I4);
-            return;
-        }
-
-        // bool -> int
-        if (paramType == typeof(bool))
-        {
-            // bool 在 IL 中已经是 int32 (0 或 1)，不需要转换
-            return;
-        }
-
-        // string -> int
-        if (paramType == typeof(string))
-        {
-            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(int), "Parse", [typeof(string)]);
-            ilGenerator.Emit(OpCodes.Call, parseMethod);
-            return;
-        }
-
-        // object -> int (运行时转换)
-        if (paramType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToInt32", [typeof(object)]));
-            return;
-        }
-
-        throw new CastError(position, paramType.Name, "int");
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(int);
     }
@@ -190,53 +143,7 @@ public sealed class DoubleFunction : BaseGlobalFunction
         throw new CastError(position, value.GetType().Name, "double");
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator,
-        LocalManager local, SourcePosition position)
-    {
-        var param = parameters[0];
-        param.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var paramType = param.Accept(new TypeInferenceVisitor(local))!;
-
-        // 如果已经是 double 类型，直接返回
-        if (paramType == typeof(double))
-        {
-            return;
-        }
-
-        // int -> double
-        if (paramType == typeof(int))
-        {
-            ilGenerator.Emit(OpCodes.Conv_R8);
-            return;
-        }
-
-        // bool -> double
-        if (paramType == typeof(bool))
-        {
-            // bool -> int -> double
-            ilGenerator.Emit(OpCodes.Conv_R8);
-            return;
-        }
-
-        // string -> double
-        if (paramType == typeof(string))
-        {
-            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(double), "Parse", [typeof(string)]);
-            ilGenerator.Emit(OpCodes.Call, parseMethod);
-            return;
-        }
-
-        // object -> double (运行时转换)
-        if (paramType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToDouble", [typeof(object)]));
-            return;
-        }
-
-        throw new CastError(position, paramType.Name, "double");
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(double);
     }
@@ -317,52 +224,7 @@ public sealed class CharFunction : BaseGlobalFunction
         throw new CastError(position, value.GetType().Name, "char");
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator,
-        LocalManager local, SourcePosition position)
-    {
-        var param = parameters[0];
-        param.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var paramType = param.Accept(new TypeInferenceVisitor(local))!;
-
-        // 如果已经是 char 类型，直接返回
-        if (paramType == typeof(char))
-        {
-            return;
-        }
-
-        // string -> char
-        if (paramType == typeof(string))
-        {
-            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(char), "Parse", [typeof(string)]);
-            ilGenerator.Emit(OpCodes.Call, parseMethod);
-            return;
-        }
-
-        // int -> char
-        if (paramType == typeof(int))
-        {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(int)]));
-            return;
-        }
-
-        // long -> char
-        if (paramType == typeof(long))
-        {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(long)]));
-            return;
-        }
-
-        // object -> char
-        if (paramType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(object)]));
-            return;
-        }
-
-        throw new CastError(position, paramType.Name, "char");
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(char);
     }
@@ -452,58 +314,7 @@ public sealed class BoolFunction : BaseGlobalFunction
         return new BoolLangValue(true);
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator,
-        LocalManager local, SourcePosition position)
-    {
-        var param = parameters[0];
-        param.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var paramType = param.Accept(new TypeInferenceVisitor(local))!;
-
-        // 如果已经是 bool 类型，直接返回
-        if (paramType == typeof(bool))
-        {
-            return;
-        }
-
-        // int -> bool
-        if (paramType == typeof(int))
-        {
-            // 比较是否不等于 0
-            ilGenerator.Emit(OpCodes.Ldc_I4_0);
-            ilGenerator.Emit(OpCodes.Cgt_Un);
-            return;
-        }
-
-        // double -> bool
-        if (paramType == typeof(double))
-        {
-            // 比较是否不等于 0.0
-            ilGenerator.Emit(OpCodes.Ldc_R8, 0.0);
-            ilGenerator.Emit(OpCodes.Ceq);
-            ilGenerator.Emit(OpCodes.Ldc_I4_0);
-            ilGenerator.Emit(OpCodes.Ceq);
-            return;
-        }
-
-        // string -> bool
-        if (paramType == typeof(string))
-        {
-            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(bool), "Parse", [typeof(string)]);
-            ilGenerator.Emit(OpCodes.Call, parseMethod);
-            return;
-        }
-
-        // object -> bool (运行时转换)
-        if (paramType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToBoolean", [typeof(object)]));
-            return;
-        }
-
-        throw new CastError(position, paramType.Name, "bool");
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(bool);
     }

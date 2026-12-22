@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -36,21 +34,6 @@ public class StringContainsMethod : BaseInstanceMethod
         return new BoolLangValue(str.Value.Contains(value.Value));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 加载字符串实例
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 加载要查找的值
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        // 调用辅助方法
-        var helperMethod = typeof(StringContainsMethod).GetMethod(nameof(ContainsHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>
     /// 辅助方法：检查是否包含子字符串
     /// </summary>
@@ -61,7 +44,7 @@ public class StringContainsMethod : BaseInstanceMethod
         return IlHelperGuards.String(strValue).Value.Contains(IlHelperGuards.String(valueValue).Value);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

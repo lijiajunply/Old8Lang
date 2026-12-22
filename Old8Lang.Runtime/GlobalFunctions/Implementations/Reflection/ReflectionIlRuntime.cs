@@ -1,8 +1,6 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Runtime;
 
@@ -51,34 +49,5 @@ public static class ReflectionIlRuntime
         }
 
         return ReflectionHelper.GetTypeInfo(typeName);
-    }
-
-    /// <summary>
-    /// 把实参编译为 <c>object</c> 形参：值类型显式装箱，引用类型原样入栈。
-    /// </summary>
-    internal static void EmitObjectArgument(LangExpression expression, ILGenerator ilGenerator, LocalManager local)
-    {
-        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var type = expression.Accept(new TypeInferenceVisitor(local));
-        if (type is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, type);
-        }
-    }
-
-    /// <summary>
-    /// 栈顶 <c>object</c> 接收者经类实例检查，不合格时抛语言错误。
-    /// </summary>
-    internal static void EmitEnsureClassInstanceReceiver(ILGenerator ilGenerator)
-    {
-        ilGenerator.Emit(OpCodes.Call, EnsureReceiverMethod);
-    }
-
-    /// <summary>
-    /// 栈顶 <c>object</c> 实参经字符串检查后返回类型信息。
-    /// </summary>
-    internal static void EmitGetTypeInfoChecked(ILGenerator ilGenerator)
-    {
-        ilGenerator.Emit(OpCodes.Call, GetTypeInfoCheckedMethod);
     }
 }

@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 
@@ -23,14 +21,7 @@ public sealed class DictFunction : BaseGlobalFunction
         return new DictionaryLangValue();
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // IL 模式下字典字面量统一表示为 Dictionary<object, object>，Dict() 保持一致
-        var dictConstructor = typeof(Dictionary<object, object>).GetConstructor(Type.EmptyTypes);
-        ilGenerator.Emit(OpCodes.Newobj, dictConstructor!);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(Dictionary<object, object>);
     }

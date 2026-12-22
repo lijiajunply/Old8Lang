@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Thread;
 /// <summary>
 /// Thread.Then(continuation) - 线程完成后执行下一个线程
 /// </summary>
-public class ThreadThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ThreadThenMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Then", "then"];
     public override Type TargetType => typeof(ThreadLangValue);
@@ -64,22 +62,6 @@ public class ThreadThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
     }
 
     /// <summary>
-    /// IL 模式：接收者转成 <see cref="ThreadLangValue"/>，continuation 转成函数值后调用静态 helper。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(ThreadThenMethod).GetMethod(nameof(ThenHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的辅助方法：线程完成后执行 continuation。
     /// </summary>
     public static ThreadLangValue ThenHelper(LangValueType instance, LangValueType continuation)
@@ -106,7 +88,7 @@ public class ThreadThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         });
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(ThreadLangValue);
     }

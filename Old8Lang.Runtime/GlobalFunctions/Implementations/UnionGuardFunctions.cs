@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -32,26 +30,6 @@ public sealed class UnionInitGuardFunction : BaseGlobalFunction
         return new BoolLangValue(true);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        ilGenerator.Emit(OpCodes.Ldc_I4, parameters.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-        for (var i = 0; i < parameters.Count; i++)
-        {
-            ilGenerator.Emit(OpCodes.Dup);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            parameters[i].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var type = parameters[i].Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-            if (type.IsValueType)
-                ilGenerator.Emit(OpCodes.Box, type);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(UnionInitGuardFunction).GetMethod(nameof(GuardIl))!);
-    }
-
     public static bool GuardIl(object?[] arguments)
     {
         if (arguments.Length == 0)
@@ -62,7 +40,7 @@ public sealed class UnionInitGuardFunction : BaseGlobalFunction
         return true;
     }
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) => typeof(bool);
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) => typeof(bool);
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {

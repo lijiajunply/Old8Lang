@@ -1,5 +1,4 @@
 using Old8Lang.AST;
-using Old8Lang.Compiler.CodeGeneration;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -104,7 +103,7 @@ public class InstanceMethodOverloadGroup
     /// <param name="parameters">参数表达式列表</param>
     /// <param name="local">局部变量管理器（可选）</param>
     /// <returns>最匹配的方法，如果没有匹配返回 null</returns>
-    public IInstanceMethod? ResolveOverload(List<LangExpression> parameters, LocalManager? local)
+    public IInstanceMethod? ResolveOverload(List<LangExpression> parameters)
     {
         lock (_lock)
         {
@@ -112,36 +111,36 @@ public class InstanceMethodOverloadGroup
             // 这样可以防止扩展方法覆盖内置方法导致的栈溢出
 
             // 1. 首先尝试匹配内置方法
-            var nativeMatch = ResolveNativeOverloadCore(parameters, local);
+            var nativeMatch = ResolveNativeOverloadCore(parameters);
             if (nativeMatch != null)
             {
                 return nativeMatch;
             }
 
             // 2. 如果没有匹配的内置方法，再尝试扩展方法
-            return ResolveExtensionOverloadCore(parameters, local);
+            return ResolveExtensionOverloadCore(parameters);
         }
     }
 
     /// <summary>
     /// 只在非扩展（原生）重载中解析。供注册表跨继承链做「原生优先」分派。
     /// </summary>
-    public IInstanceMethod? ResolveNativeOverload(List<LangExpression> parameters, LocalManager? local)
+    public IInstanceMethod? ResolveNativeOverload(List<LangExpression> parameters)
     {
         lock (_lock)
         {
-            return ResolveNativeOverloadCore(parameters, local);
+            return ResolveNativeOverloadCore(parameters);
         }
     }
 
     /// <summary>
     /// 只在扩展重载中解析。供注册表做「扩展兜底」分派。
     /// </summary>
-    public IInstanceMethod? ResolveExtensionOverload(List<LangExpression> parameters, LocalManager? local)
+    public IInstanceMethod? ResolveExtensionOverload(List<LangExpression> parameters)
     {
         lock (_lock)
         {
-            return ResolveExtensionOverloadCore(parameters, local);
+            return ResolveExtensionOverloadCore(parameters);
         }
     }
 
@@ -167,16 +166,16 @@ public class InstanceMethodOverloadGroup
         }
     }
 
-    private IInstanceMethod? ResolveNativeOverloadCore(List<LangExpression> parameters, LocalManager? local)
+    private IInstanceMethod? ResolveNativeOverloadCore(List<LangExpression> parameters)
     {
         var nativeMethods = _overloads.Where(m => !m.IsExtensionMethod).ToList();
-        return nativeMethods.Count == 0 ? null : ResolveFromCandidates(nativeMethods, parameters, local);
+        return nativeMethods.Count == 0 ? null : ResolveFromCandidates(nativeMethods, parameters);
     }
 
-    private IInstanceMethod? ResolveExtensionOverloadCore(List<LangExpression> parameters, LocalManager? local)
+    private IInstanceMethod? ResolveExtensionOverloadCore(List<LangExpression> parameters)
     {
         var extensionMethods = _overloads.Where(m => m.IsExtensionMethod).ToList();
-        return extensionMethods.Count == 0 ? null : ResolveFromCandidates(extensionMethods, parameters, local);
+        return extensionMethods.Count == 0 ? null : ResolveFromCandidates(extensionMethods, parameters);
     }
 
     private IInstanceMethod? ResolveByArityCore(int argumentCount, bool extensionsOnly)
@@ -195,14 +194,13 @@ public class InstanceMethodOverloadGroup
     /// </summary>
     private IInstanceMethod? ResolveFromCandidates(
         List<IInstanceMethod> candidates,
-        List<LangExpression> parameters,
-        LocalManager? local)
+        List<LangExpression> parameters)
     {
         // 如果只有一个候选，直接返回
         if (candidates.Count == 1)
         {
             var singleCandidate = candidates[0];
-            return singleCandidate.CanAccept(parameters, local) ? singleCandidate : null;
+            return singleCandidate.CanAccept(parameters) ? singleCandidate : null;
         }
 
         // 计算每个候选的匹配分数
@@ -210,7 +208,7 @@ public class InstanceMethodOverloadGroup
 
         foreach (var candidate in candidates)
         {
-            var score = candidate.CalculateMatchScore(parameters, local);
+            var score = candidate.CalculateMatchScore(parameters);
             if (score >= 0)
             {
                 scoredCandidates.Add((candidate, score));

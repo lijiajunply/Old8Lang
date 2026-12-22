@@ -1,6 +1,6 @@
 # Old8Lang 三种模式支持矩阵
 
-**最后更新**: 2026-12-17
+**最后更新**: 2026-12-22
 
 本文档是 Old8Lang 三种执行模式下**各特性可用性的唯一权威说明**。
 原先分散在 `MODE_COMPLETION_STATUS.md` 与 `Mode_Support_Summary.md` 两份文档里，
@@ -12,7 +12,7 @@
 ## 模式说明
 
 - **解释器模式**（`-f`）：直接执行 AST，启动最快，动态特性最完整。
-- **IL 模式**（`-il`，`-c` 为等价别名）：编译为 .NET IL 后执行，要求完整的类型注解。
+- **IL 模式**（`-il`，`-c` 为等价别名）：AST 转译为 C# 14 后由 Roslyn 编译为 .NET 程序集执行，要求完整的类型注解。
 - **虚拟机模式**（`-vm`）：编译为自定义字节码后由 VM 执行，支持字节码序列化与调试工具。
 
 ## 架构迁移说明
@@ -382,6 +382,8 @@
 
 ### IL 模式
 
+> 2026-12-22 起 `-il` / `-c` 与 `build-dll` 的唯一引擎为 Roslyn C# 14 转译后端（`IlEngineKind.RoslynCSharp`）；旧手写 `ILGenerator.Emit` 管线与 `--il-engine legacy` 已退役，`--il-engine` 仅保留 `roslyn` 兼容取值。`--dump-csharp` / `--emit-csharp` 可直接查看生成源码，`--no-cache` 关闭 L1/L2 编译缓存。
+
 1. **类型注解要求**：函数参数与返回值必须有类型注解或默认值。lambda 也必须有参数类型注解，
    否则生成的委托形参是 `object`。
    **2026-11-15 更新**：lambda 参数注解的白名单已补上 `array` / `dictionary` / `object` / `function`；
@@ -389,13 +391,9 @@
    `object` 静态类型的操作数参与算术运算已于 2026-11-28 起走 `IlDynamicArithmetic` 运行期分派。
 2. **动态与泛型边界**：同步生成器（`yield`）已于 2026-11-28 通过 `IlSyncGenerator` 惰性状态机全面支持；用户定义运算符重载（二元/一元/索引）已于 2026-11-28 在普通类与泛型类中全面支持；泛型函数与泛型类支持显式类型参数特化，也支持省略类型参数、按实参静态类型推断（2026-11-28 起，含 `Pair(1, 2.5)` 这类构造调用）；普通与异步函数装饰器均已通过转发委托支持。
 3. 不支持 Python / JavaScript 动态脚本运行时 `extern`（编译期明确拒绝）；原生 C 库 P/Invoke、托管 C# DLL（`extern "C#:..."` / `dotnetdll:`）与托管库导入（`extern "Old8LangLib" ...`）均已支持。
-4. **异步功能支持边界**（2026-11-28 更新）：异步状态机在 `try` / `catch` / `finally` / `using` 区域以及
-   复合表达式内部（如 `1 + await f()`、`PrintLine(await f())`、集合/字典/元组/模板字面量、短路逻辑与三元表达式）的
-   `await` 均已通过 `AsyncExpressionAwaitLowerer` 支持；含 `yield` 的异步生成器已直接纳入异步状态机实现非阻塞挂起（0 线程池线程占用）并支持 `async for-in` 迭代；
-   用户 `finally` 与 using 的 Dispose 只在函数真正退出时执行一次。仍不支持的位置会在编译期给出明确错误：
-   `catch` 过滤器中的 `await`/`yield`、`defer` 中的 `await`/`yield`，以及非异步生成器内的 `yield`；
-   生成器与异步状态机 `finally` 内的 `return` 仍为编译期错误（解释器/VM 允许，见 2026-12-08 条目）。
-   `Task.Completed` / `Task.WaitAll` / `Task.WaitAny` 已于 2026-11-23 在三种模式下统一实现。
+4. **异步功能支持边界**（2026-12-22 Roslyn 后端更新）：`async func`、`await`、同步/异步 `yield` 与 `async for-in` 由 Roslyn 编译为 .NET 状态机/迭代器（非阻塞挂起，不占用线程池线程），
+   `try` / `catch` / `finally` / `using` 区域及复合表达式内的 `await` 均由 C# 编译器生成合法状态机；
+   用户 `finally` 与 using 的 Dispose 只在函数真正退出时执行一次。`Task.Completed` / `Task.WaitAll` / `Task.WaitAny` 在三种模式下统一实现。
 5. **IL 校验失败已清空（2026-11-15）**：`Common Language Runtime detected an invalid program`
    在 `TestFiles/CompilerTests/` 的 157 个用例里已不再出现。**2026-11-15 实测**：
    `dotnet test Old8Lang.Tests --filter "FullyQualifiedName~Compiler"` 逐组运行共 2017 例 →
@@ -428,7 +426,7 @@
    `Thread.Start` / `Join` / `IsAlive` / `Then` / `Cancel` / `Retry` / `WithTimeout` 都可用；
    `Retry` 必须写成 `spawn(f).Retry(n)`（解释器把 `Retry` 特判为「重新执行函数调用」）。
 9. **顶层 C 风格 `for` 循环变量作用域（已于 2026-11-13~15 修复）**：IL 模式现已将循环初始化变量收敛到独立局部绑定并在循环退出后恢复外层作用域，同名嵌套循环与每轮闭包捕获语义均与解释器、虚拟机一致。
-10. **类内 `this.method()` 直接分派（2026-11-28 优化）**：普通类与泛型特化类在构建期间预先登记所有 `MethodBuilder`，类内 `this.method()`（含前向调用、私有方法、重载、命名实参与继承父类方法）直接发射 `callvirt`/`call` 并保留精确返回类型推断；闭包 `DynamicMethod`、异步状态机及函数值字段仍安全回退运行期分派。
+10. **类内 `this.method()` 直接分派（2026-12-22 Roslyn 后端）**：转译器为类与泛型特化生成真实 C# 方法，类内 `this.method()`（含前向调用、私有方法、重载、命名实参与继承父类方法）直接由 C# 编译器分派；闭包、异步状态机与函数值字段保持相同语言语义。
 11. **异步函数内的闭包捕获其局部变量**：`async func` 内定义并捕获该函数局部变量的 lambda 在 IL 下编译报「变量 … 未声明」；不使用 `del` 时同样失败，属既有缺口（记录于 `changes/Todo.md`），与变量删除无关。
 12. **非可空注解错误消息差异（2026-12-08）**：动态 null 写入的拒绝时机三模式一致（均在写入点抛类型不匹配），但 IL 对闭包写回与字段写入复用局部变量守卫，消息为「变量 'x' 赋值类型不匹配」；解释器/VM 字段写入报「字段 'C.x' 类型不匹配」。按消息文本断言时需按模式区分。
 13. **无注解动态变量写 null（2026-12-13 已对齐）**：闭包写回与普通重赋 `x <- 5; x <- getNull()` 在三种模式下均得 `x == null` 为 `true`；IL 对函数/脚本顶层直线代码把槽位拓宽为 `object`（循环/分支/闭包路径维持预计算槽位），重赋后 `typeof` 三模式均为 `Null`。`int` 等带注解变量重赋 null 仍三模式 `TYPE_ERROR`。回归见治理方案 test.md §8.74。
@@ -437,8 +435,8 @@
 16. **批次 12 对齐（2026-12-12）**：`ReadLine()` / `Input()` 读取标准输入并输出提示；`TestRunner` 静态方法（含 `GetStatistics` / `RunAllWithReport`）按语言静态类分派；`int` 注解拒绝 `double` 赋值（只允许 `int → double`）；`2 ^ 负整数常量` 返回 `Double`；同一模块重复 import 只执行一次模块体；`Vector` 值对象的 `GetHashCode()` 跨进程稳定。仍存差异：`catch` 变量读取 `.Message`（IL 报成员缺失），见 `changes/Todo.md`。
 17. **模块原生类静态成员（2026-12-13 修复）**：统一模块导出的原生类静态属性与工厂（`Vector.Vector2.Zero`、`Vector.VectorN.Unit(3, 1)`）在模块链、别名链与选择性导入下均可编译，与解释器/VM 输出一致；`VectorN(params double[])` 构造可由多实参调用，零向量 `Normalize` 抛出的错误可在语言层捕获。回归见治理方案 test.md §8.60。
 18. **Vector/原生实例方法实参校验（2026-12-13 对齐）**：零参实例方法的多余实参、半参构造、空参或非数值构造、`VectorN.Unit` 越界在三种模式下都报可捕获的 `ARGUMENT_ERROR`（解释器此前忽略多余实参、`Unit(3,9)` 报 `INVALID_OPERATION_ERROR`）。`d.Keys(1)` 等字典特判路径在解释器已按元数拒绝（批次 31），三模式均报错；内置实例方法的 `i.ToString("X")`、`i.Equals(1,2)` 已在批次 37 按同一契约对齐（见第 25 条）。
-19. **IL 类方法体内嵌套具名函数捕获方法局部变量（2026-12-13 修复）**：`func run() { y <- 5; func inner() -> int { return y } }` 三模式一致；方法 `LocalManager` 补 `OwnBody` 后闭包预扫描可见同块后续赋值。回归见治理方案 test.md §8.62。
-20. **继承字段槽共享与类方法内裸方法调用（2026-12-13 修复）**：多级继承中同名实例字段按「名字共享一份存储」，父类方法读取到最派生类写入的值（三模式一致）；类方法体内的裸实例方法调用按隐式 `this.method()` 分派，三模式一致（IL 于批次 30 补齐，解析顺序为局部绑定 → 本类/父类实例方法 → 同名顶层函数）；IL 泛型方法内部调用类方法体内的嵌套具名泛型函数改为经同签名委托桥接，不再报跨模块 `DynamicMethod` 导入错误。VM 从模块导入的类在继承链各级的字段默认值改按各自 `BytecodeFile` 常量池解析。非法目标调用 `Spawn` 三模式统一报可捕获的 `TYPE_ERROR`（原 IL 生成无效程序、VM 静默建线程）。回归见治理方案 test.md §8.63、§8.65。
+19. **IL 类方法体内嵌套具名函数捕获方法局部变量（2026-12-22 Roslyn 后端）**：`func run() { y <- 5; func inner() -> int { return y } }` 三模式一致；C# 14 局部函数/闭包由 Roslyn 统一生成捕获结构。回归见治理方案 test.md §8.62。
+20. **继承字段共享与类方法内裸方法调用（2026-12-22 Roslyn 后端）**：多级继承中同名实例字段按「名字共享一份存储」，父类方法读取到最派生类写入的值（三模式一致）；类方法体内的裸实例方法调用按隐式 `this.method()` 分派，解析顺序为局部绑定 → 本类/父类实例方法 → 同名顶层函数；VM 从模块导入的类在继承链各级的字段默认值改按各自 `BytecodeFile` 常量池解析。非法目标调用 `Spawn` 三模式统一报可捕获的 `TYPE_ERROR`。回归见治理方案 test.md §8.63、§8.65。
 21. **类成员 `function` 关键字在解析期拒绝（2026-12-13）**：类成员位置写 `function f(...)`（带 `public`/`static` 或不带修饰符）三种模式都在解析期报 `SYNTAX_ERROR`「类成员声明不支持 'function'，请改用 'func'」；此前带修饰符时被当成伪静态字段、方法退化为实例方法。合法写法只有 `func f(...)` 与省略 `func` 两种。回归见治理方案 test.md §8.66。
 22. **显式 `this.method()` 改本类字段后调用方局部值回退（2026-12-13 修复）**：调用方方法内 `this.inc()` 改字段后，解释器不再在方法结束时用调用方旧局部值覆盖字段写回，三模式一致；递增字段、承接返回值与递归三种形态逐行一致。回归见治理方案 test.md §8.69。
 23. **类体内裸静态方法名回落（2026-12-13 修复）**：实例方法体内裸名调用同类静态方法（含 private 与带实参）在 VM 已可用，三模式一致；静态方法体内裸名调用（解释器）与 IL 类体内裸名命名实参调用同批补齐。VM 的「裸名实例方法 + 命名实参」已于批次 37 补齐，三模式一致。回归见治理方案 test.md §8.70、§8.71、§8.72。

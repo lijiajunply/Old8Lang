@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Old8Lang.AST;
@@ -52,14 +51,9 @@ public static partial class RecordRuntime
     {
         if (IlRecords.TryGetValue(type, out info!))
             return true;
-        // 持久化 IL 产物在独立 AssemblyLoadContext/进程中加载时没有编译期静态登记；
+        // 持久化产物在独立 AssemblyLoadContext/进程中加载时没有编译期静态登记；
         // union 的标签与声明身份由 IlUnionMetadataAttribute 持久化，据此恢复隐藏记录字段视图，
-        // 使相等/哈希/打印/JSON 往返在持久化产物中与内存 IL/解释器/VM 一致。
-        if (type is TypeBuilder)
-        {
-            info = null!;
-            return false;
-        }
+        // 使相等/哈希/打印/JSON 往返在持久化产物中与内存编译产物/解释器/VM 一致。
         if (!UnionRuntime.TryGetIlUnion(type, out var unionInfo))
         {
             info = null!;

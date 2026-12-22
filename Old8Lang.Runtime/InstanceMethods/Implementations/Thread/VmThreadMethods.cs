@@ -1,4 +1,3 @@
-using System.Reflection.Emit;
 using System.Runtime.ExceptionServices;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -8,7 +7,6 @@ using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Concurrency;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -45,14 +43,7 @@ public class VmThreadThenMethod : BaseInstanceMethod
         throw new NotSupportedException("Thread.Then 在解释器 / IL 模式下由 ThreadThenMethod 处理");
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        throw new NotSupportedException("Thread.Then 在解释器 / IL 模式下由 ThreadThenMethod 处理");
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-        LocalManager local) => typeof(VMThreadLangValue);
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) => typeof(VMThreadLangValue);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
@@ -105,14 +96,7 @@ public class VmThreadWithTimeoutMethod : BaseInstanceMethod
         throw new NotSupportedException("Thread.WithTimeout 在解释器 / IL 模式下由 ThreadWithTimeoutMethod 处理");
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        throw new NotSupportedException("Thread.WithTimeout 在解释器 / IL 模式下由 ThreadWithTimeoutMethod 处理");
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-        LocalManager local) => typeof(VMThreadLangValue);
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) => typeof(VMThreadLangValue);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
@@ -159,14 +143,7 @@ public class VmThreadRetryMethod : BaseInstanceMethod
         throw new NotSupportedException("Thread.Retry 在解释器 / IL 模式下由 ThreadRetryMethod 处理");
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        throw new NotSupportedException("Thread.Retry 在解释器 / IL 模式下由 ThreadRetryMethod 处理");
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-        LocalManager local) => typeof(VMThreadLangValue);
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) => typeof(VMThreadLangValue);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
@@ -241,14 +218,7 @@ public class VmThreadCancelMethod : BaseInstanceMethod
         throw new NotSupportedException("Thread.Cancel 在解释器 / IL 模式下由 ThreadCancelMethod 处理");
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        throw new NotSupportedException("Thread.Cancel 在解释器 / IL 模式下由 ThreadCancelMethod 处理");
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-        LocalManager local) => typeof(VoidLangValue);
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) => typeof(VoidLangValue);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {

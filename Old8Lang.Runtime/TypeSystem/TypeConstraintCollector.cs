@@ -2,7 +2,6 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 
 using Old8Lang.AST.Visitor;
 
@@ -11,7 +10,7 @@ namespace Old8Lang.TypeSystem;
 /// <summary>
 /// 类型约束收集器：遍历AST收集类型约束
 /// </summary>
-public class TypeConstraintCollector(TypeInferenceContext context, LocalManager localManager)
+public class TypeConstraintCollector(TypeInferenceContext context)
 {
     /// <summary>
     /// 从函数声明收集约束
@@ -49,7 +48,7 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
             // 情况2：默认值推断
             else if (param.DefaultValue is not null)
             {
-                var defaultType = param.DefaultValue.Accept(new TypeInferenceVisitor(localManager));
+                var defaultType = InferSimpleLiteralType(param.DefaultValue);
                 if (defaultType is not null && defaultType != typeof(object))
                 {
                     context.AddConstraint(new TypeConstraint(
@@ -155,7 +154,7 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
 
         if (tree is ReturnStatement returnStmt)
         {
-            var returnType = returnStmt.Accept(new TypeInferenceVisitor(localManager));
+            var returnType = InferSimpleLiteralType(returnStmt.Expression) ?? typeof(object);
             if (returnType != typeof(void))
             {
                 returnTypes.Add(returnType!);
@@ -195,7 +194,7 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
         CollectFromCallArguments(
             arguments,
             targetFuncName,
-            arg => arg.Accept(new TypeInferenceVisitor(localManager)));
+            InferSimpleLiteralType);
     }
 
     /// <summary>
@@ -246,7 +245,7 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
     public void CollectFromAssignment(SetStatement setStmt)
     {
         var varName = setStmt.Id?.IdName;
-        var valueType = setStmt.Value.Accept(new TypeInferenceVisitor(localManager));
+        var valueType = InferSimpleLiteralType(setStmt.Value);
 
         if (valueType is not null)
         {
@@ -277,6 +276,38 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
                 ));
             }
         }
+    }
+
+    /// <summary>
+    /// 仅对无需局部变量表的简单字面量做静态类型推断。
+    /// </summary>
+    private static Type? InferSimpleLiteralType(LangExpression? expression)
+    {
+        if (expression is null) return null;
+        if (expression is ScalarLiteralExpression scalar)
+        {
+            return scalar.Kind switch
+            {
+                Old8Lang.Syntax.LiteralKind.Int => typeof(int),
+                Old8Lang.Syntax.LiteralKind.Double => typeof(double),
+                Old8Lang.Syntax.LiteralKind.String or Old8Lang.Syntax.LiteralKind.RawString => typeof(string),
+                Old8Lang.Syntax.LiteralKind.Bool => typeof(bool),
+                Old8Lang.Syntax.LiteralKind.Char => typeof(char),
+                Old8Lang.Syntax.LiteralKind.Null => typeof(object),
+                Old8Lang.Syntax.LiteralKind.Void => typeof(void),
+                _ => null
+            };
+        }
+        return expression switch
+        {
+            IntLangValue => typeof(int),
+            DoubleLangValue => typeof(double),
+            StringLangValue => typeof(string),
+            BoolLangValue => typeof(bool),
+            CharLangValue => typeof(char),
+            NullLangValue => typeof(object),
+            _ => null
+        };
     }
 
     /// <summary>

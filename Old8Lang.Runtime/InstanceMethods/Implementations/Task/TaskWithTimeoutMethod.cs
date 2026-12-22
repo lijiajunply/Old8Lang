@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -13,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Task;
 /// <summary>
 /// Task.WithTimeout(timeout) - 给任务等待加超时（毫秒整数或 TimeSpan 时长）。
 /// </summary>
-public class TaskWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class TaskWithTimeoutMethod : BaseInstanceMethod
 {
     public override string[] Names => ["WithTimeout", "withTimeout"];
     public override Type TargetType => typeof(TaskLangValue);
@@ -27,17 +25,6 @@ public class TaskWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanceM
         var task = (TaskLangValue)instance;
         var timeout = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
         return TaskAdvancedRuntime.WithTimeout(task, timeout, position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helper = typeof(TaskWithTimeoutMethod).GetMethod(nameof(WithTimeoutHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helper!);
     }
 
     public static Task<object?> WithTimeoutHelper(LangValueType instance, LangValueType timeout)
@@ -55,7 +42,7 @@ public class TaskWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanceM
         return IlValueBridge.Unwrap(value);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(Task<object>);
     }

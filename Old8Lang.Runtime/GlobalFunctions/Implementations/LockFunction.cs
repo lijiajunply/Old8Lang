@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 
@@ -52,40 +50,7 @@ public sealed class LockFunction : BaseGlobalFunction
         return lockedVar;
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        var value = parameters[0];
-        value.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var valueType = value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (valueType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, valueType);
-        }
-
-        var variableName = value is LangId id ? id.IdName : "anonymous";
-        if (value is LangId idRef)
-        {
-            // 登记绑定锁定标记（T10）：对该绑定的 `del` 会在编译期被拒绝。
-            // 全局槽位由顶层代码与所有函数共享，标记放进共享的 GlobalVariableScope；
-            // 函数局部绑定只在本函数的 LocalManager 内有效。
-            if (local.Globals is { } globals &&
-                (globals.IsSlotScoped(idRef.IdName) ||
-                 (!local.IsTopLevelScope && globals.IsGlobalScoped(idRef.IdName))))
-            {
-                globals.LockedNames.Add(globals.ResolveSlotName(idRef.IdName));
-            }
-            else
-            {
-                local.LockedNames.Add(idRef.IdName);
-            }
-        }
-
-        ilGenerator.Emit(OpCodes.Ldstr, variableName);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(LockedVariableLangValue).GetMethod(nameof(LockedVariableLangValue.CreateForIl))!);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(LockedVariableLangValue);
     }

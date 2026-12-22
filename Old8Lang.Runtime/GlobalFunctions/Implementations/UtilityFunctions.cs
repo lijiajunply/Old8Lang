@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -34,70 +32,6 @@ public sealed class LenFunction : BaseGlobalFunction
         throw new InvalidOperationError(position, $"{value} 不是列表类型");
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        var lenId = parameters[0];
-        lenId.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var lenType = lenId.Accept(new TypeInferenceVisitor(local))!;
-
-        // 尝试获取Length属性，适用于数组、字符串等
-        var lengthProp = lenType.GetProperty("Length");
-        if (lengthProp is not null)
-        {
-            ilGenerator.Emit(OpCodes.Call, lengthProp.GetGetMethod()!);
-            return;
-        }
-
-        // 尝试获取Count属性，适用于集合类
-        var countProp = lenType.GetProperty("Count");
-        if (countProp is not null)
-        {
-            ilGenerator.Emit(OpCodes.Call, countProp.GetGetMethod()!);
-            return;
-        }
-
-        // 尝试获取Length字段
-        var lengthField = lenType.GetField("Length");
-        if (lengthField is not null)
-        {
-            ilGenerator.Emit(OpCodes.Ldfld, lengthField);
-            return;
-        }
-
-        // 尝试获取Count字段
-        var countField = lenType.GetField("Count");
-        if (countField is not null)
-        {
-            ilGenerator.Emit(OpCodes.Ldfld, countField);
-            return;
-        }
-
-        // 语言级集合值（DictionaryLangValue / ListLangValue / ArrayLangValue 等）实现 ILangList.GetLength()
-        if (typeof(ILangList).IsAssignableFrom(lenType))
-        {
-            ilGenerator.Emit(OpCodes.Callvirt, typeof(ILangList).GetMethod(nameof(ILangList.GetLength))!);
-            return;
-        }
-
-        // 兼容实现 ILangList 的运行时集合值（如 DictionaryLangValue / ListLangValue）
-        if (typeof(ILangList).IsAssignableFrom(lenType))
-        {
-            ilGenerator.Emit(OpCodes.Callvirt, typeof(ILangList).GetMethod(nameof(ILangList.GetLength))!);
-            return;
-        }
-
-        // 静态类型为 object（未加注解的局部变量、集合索引结果等）时无法在编译期确定
-        // Length/Count 成员，改为运行期按实际值求长度。这里不能再压 Ldc_I4_0：
-        // 参数值已经压栈，直接返回会留下悬空栈值，生成无效 IL。
-        if (lenType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Call, typeof(LenFunction).GetMethod(nameof(GetLengthDynamic))!);
-            return;
-        }
-
-        throw new InvalidOperationError(position, $"类型 {lenType.Name} 没有 Length 或 Count 属性");
-    }
-
     /// <summary>
     /// 运行期求长度，供静态类型为 <see cref="object"/> 的 <c>Len</c> 调用。
     /// </summary>
@@ -117,7 +51,7 @@ public sealed class LenFunction : BaseGlobalFunction
         };
     }
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(int);
     }
@@ -153,24 +87,6 @@ public sealed class RangeFunction : BaseGlobalFunction
         return new ArrayLangValue(result, "int", position);
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 参数按原生值压栈后交给运行期构建（与 VM 的 ExecuteInVMInternal 同一实现）。
-        // 之前这里直接返回空数组，IL 模式下 Range(...) 永远是 []，与 -f / -vm 不一致。
-        for (var i = 0; i < parameters.Count; i++)
-        {
-            var parameter = parameters[i];
-            parameter.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var parameterType = parameter.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-            if (parameterType.IsValueType)
-            {
-                ilGenerator.Emit(OpCodes.Box, parameterType);
-            }
-        }
-
-        ilGenerator.Emit(OpCodes.Call, typeof(RangeFunction).GetMethod(nameof(BuildIlRange))!);
-    }
-
     /// <summary>
     /// 运行期构建 Range 结果，供 IL 模式调用。
     /// </summary>
@@ -182,7 +98,7 @@ public sealed class RangeFunction : BaseGlobalFunction
         return [.. BuildRangeIntegers(start, end, step, new SourcePosition())];
     }
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(int[]);
     }
@@ -257,24 +173,7 @@ public sealed class TypeFunction : BaseGlobalFunction
         return new TypeLangValue(parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager))).Accept(RuntimeVisitors.CreateInterpreter(manager));
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // IL 模式下 type() 与解释器/VM 统一返回语言类型名（Int / Double / String / List 等）。
-        // 静态类型为 object 或未知时在运行期按实际值解析，避免返回无意义的 "Object"。
-        var typeId = parameters[0];
-        var typeIdType = typeId.Accept(new TypeInferenceVisitor(local));
-        if (typeIdType is null || typeIdType == typeof(object))
-        {
-            typeId.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(VMReflectionHelper).GetMethod(nameof(VMReflectionHelper.DescribeValueType))!);
-            return;
-        }
-
-        ilGenerator.Emit(OpCodes.Ldstr, VMReflectionHelper.DescribeTypeName(typeIdType));
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(string);
     }
@@ -310,25 +209,7 @@ public sealed class AssertFunction : BaseGlobalFunction
         return new BoolLangValue(true);
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 与解释模式一致：按原生值比较两个参数，失败抛 AssertionError。
-        for (var i = 0; i < parameters.Count; i++)
-        {
-            var parameter = parameters[i];
-            parameter.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var parameterType = parameter.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-            if (parameterType.IsValueType)
-            {
-                ilGenerator.Emit(OpCodes.Box, parameterType);
-            }
-        }
-
-        ilGenerator.Emit(OpCodes.Call, typeof(AssertHelper).GetMethod(nameof(AssertHelper.AssertValues))!);
-        ilGenerator.Emit(OpCodes.Ldc_I4_1);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(bool);
     }
@@ -358,12 +239,7 @@ public sealed class ShowValuesFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // IL 模式不做任何操作
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }

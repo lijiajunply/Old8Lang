@@ -1,10 +1,8 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -16,7 +14,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Array;
 /// <summary>
 /// Array.GroupAdjacentBy(keySelector) - 使用键选择器将相邻的相同键元素分组
 /// </summary>
-public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ArrayGroupAdjacentByMethod : BaseInstanceMethod
 {
     public override string[] Names => ["GroupAdjacentBy", "groupAdjacentBy"];
     public override Type TargetType => typeof(ArrayLangValue);
@@ -62,24 +60,6 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
 
         result.Add(new ArrayLangValue(currentGroup.ToArray()));
         return new ListLangValue(result);
-    }
-
-    /// <summary>
-    /// IL 模式：接收者是原生数组（<c>T[]</c>），keySelector 是编译好的 .NET 委托。
-    /// <see cref="IlValueBridge.Wrap"/> 会把数组转成 <see cref="ListLangValue"/>，
-    /// 因此 helper 按 <see cref="ILangList"/> 处理。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(ArrayGroupAdjacentByMethod).GetMethod(nameof(GroupAdjacentByHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     /// <summary>
@@ -140,7 +120,7 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
         throw new ArgumentException($"实例必须是列表或数组类型，当前类型：{instance.GetType().Name}");
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

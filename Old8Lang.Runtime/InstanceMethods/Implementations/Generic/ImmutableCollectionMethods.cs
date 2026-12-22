@@ -1,18 +1,16 @@
 using System.Collections;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Visitor;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.InstanceMethods.Implementations.Generic;
 
-public sealed class ListToImmutableMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public sealed class ListToImmutableMethod : BaseInstanceMethod
 {
     public override string[] Names => ["ToImmutableList", "toImmutableList"];
     public override Type TargetType => typeof(ListLangValue);
@@ -28,15 +26,6 @@ public sealed class ListToImmutableMethod : BaseInstanceMethod, IIlNativeValueIn
         return list.ToImmutable();
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        var helper = typeof(ListToImmutableMethod).GetMethod(nameof(ToImmutableListHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
     public static ListLangValue ToImmutableListHelper(LangValueType instance)
     {
         if (instance is not ListLangValue list)
@@ -44,7 +33,7 @@ public sealed class ListToImmutableMethod : BaseInstanceMethod, IIlNativeValueIn
         return list.ToImmutable();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(ListLangValue);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -62,7 +51,7 @@ public sealed class ListToImmutableMethod : BaseInstanceMethod, IIlNativeValueIn
     }
 }
 
-public sealed class DictionaryToImmutableMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public sealed class DictionaryToImmutableMethod : BaseInstanceMethod
 {
     public override string[] Names => ["ToImmutableDictionary", "toImmutableDictionary"];
     public override Type TargetType => typeof(DictionaryLangValue);
@@ -78,15 +67,6 @@ public sealed class DictionaryToImmutableMethod : BaseInstanceMethod, IIlNativeV
         return dict.ToImmutable();
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        var helper = typeof(DictionaryToImmutableMethod).GetMethod(nameof(ToImmutableDictionaryHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
     public static DictionaryLangValue ToImmutableDictionaryHelper(LangValueType instance)
     {
         if (instance is not DictionaryLangValue dict)
@@ -94,7 +74,7 @@ public sealed class DictionaryToImmutableMethod : BaseInstanceMethod, IIlNativeV
         return dict.ToImmutable();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(DictionaryLangValue);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -135,11 +115,7 @@ public sealed class ListSetItemMethod : BaseInstanceMethod
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position) =>
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(LangValueType);
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -191,11 +167,7 @@ public sealed class DictionarySetItemMethod : BaseInstanceMethod
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position) =>
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(LangValueType);
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)

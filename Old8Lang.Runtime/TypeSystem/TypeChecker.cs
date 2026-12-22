@@ -532,7 +532,7 @@ public static class TypeChecker
     /// 校验类型注解是否指名字典（<c>dict</c> / <c>dictionary</c>）。
     /// </summary>
     /// <remarks>
-    /// 与 IL 侧空字面量补全（<c>CompilerVisitor.VisitSetStatement</c> 的空花括号分支）
+    /// 与 IL 侧空字面量补全（Roslyn 转译器的空花括号分支）
     /// 接受的注解集合保持一致，避免只在一端放宽。
     /// </remarks>
     public static bool IsDictionaryTypeAnnotation(string? typeAnnotation)

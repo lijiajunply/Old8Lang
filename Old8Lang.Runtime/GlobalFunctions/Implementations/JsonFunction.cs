@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Globalization;
-using System.Reflection.Emit;
 using System.Text;
 using System.Text.Json;
 using Old8Lang.AST;
@@ -10,7 +9,6 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.ValueFunctions;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
@@ -57,21 +55,6 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (argType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argType);
-        }
-
-        var helper = typeof(JsonSerializeFunction).GetMethod(nameof(SerializeValueForIl),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static,
-            null, [typeof(object)], null)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
     public static string SerializeValueForIl(object? value)
     {
         return SerializeValueForIl(value, null);
@@ -91,7 +74,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         }
     }
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(string);
     }
@@ -334,22 +317,7 @@ public sealed class JsonDeserializeFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (argType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argType);
-        }
-
-        var helper = typeof(JsonDeserializeFunction).GetMethod(
-            nameof(DeserializeRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }
@@ -422,21 +390,7 @@ public sealed class JsonDeserializeRecordFunction : BaseGlobalFunction
         return (LangValueType)DeserializeRecord(jsonValue.Value, results[1], position);
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        foreach (var parameter in parameters)
-        {
-            parameter.Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var type = parameter.Accept(new AST.Visitor.TypeInferenceVisitor(local));
-            if (type is { IsValueType: true })
-                ilGenerator.Emit(OpCodes.Box, type);
-        }
-        var helper = typeof(JsonDeserializeRecordFunction).GetMethod(nameof(DeserializeRecordRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) => typeof(object);
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) => typeof(object);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
         DeserializeRecordRuntime(arguments.Length > 0 ? arguments[0] : null, arguments.Length > 1 ? arguments[1] : null);
@@ -729,22 +683,7 @@ public sealed class JsonDeserializeFromFileFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (argType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argType);
-        }
-
-        var helper = typeof(JsonDeserializeFromFileFunction).GetMethod(
-            nameof(DeserializeFromFileRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }
@@ -816,29 +755,7 @@ public sealed class JsonSerializeToFileFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var objType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (objType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, objType);
-        }
-
-        parameters[1].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var pathType = parameters[1].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (pathType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, pathType);
-        }
-
-        var helper = typeof(JsonSerializeToFileFunction).GetMethod(
-            nameof(SerializeToFileRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }
@@ -890,22 +807,7 @@ public sealed class JsonIsValidFunction : BaseGlobalFunction
         return new BoolLangValue(IsValidRuntime(jsonStr.Value));
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (argType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argType);
-        }
-
-        var helper = typeof(JsonIsValidFunction).GetMethod(
-            nameof(IsValidRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(bool);
     }
@@ -968,22 +870,7 @@ public sealed class JsonMinifyFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (argType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argType);
-        }
-
-        var helper = typeof(JsonMinifyFunction).GetMethod(
-            nameof(MinifyRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(string);
     }
@@ -1045,22 +932,7 @@ public sealed class JsonPrettifyFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (argType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argType);
-        }
-
-        var helper = typeof(JsonPrettifyFunction).GetMethod(
-            nameof(PrettifyRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(string);
     }
@@ -1137,31 +1009,7 @@ public sealed class JsonMergeFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 打包可变参数到 object[]
-        ilGenerator.Emit(OpCodes.Ldc_I4, parameters.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-        for (int i = 0; i < parameters.Count; i++)
-        {
-            ilGenerator.Emit(OpCodes.Dup);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            parameters[i].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var argType = parameters[i].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-            if (argType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, argType);
-            }
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        var helper = typeof(JsonMergeFunction).GetMethod(
-            nameof(MergeRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(string);
     }
@@ -1284,25 +1132,7 @@ public sealed class JsonCompareFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        for (int i = 0; i < 2; i++)
-        {
-            parameters[i].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var argType = parameters[i].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-            if (argType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, argType);
-            }
-        }
-
-        var helper = typeof(JsonCompareFunction).GetMethod(
-            nameof(CompareRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(bool);
     }
@@ -1385,25 +1215,7 @@ public sealed class JsonGetValueFunction : BaseGlobalFunction
         }
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        for (int i = 0; i < 2; i++)
-        {
-            parameters[i].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var argType = parameters[i].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-            if (argType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, argType);
-            }
-        }
-
-        var helper = typeof(JsonGetValueFunction).GetMethod(
-            nameof(GetValueRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(string);
     }

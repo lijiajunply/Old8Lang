@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -36,23 +34,12 @@ public class StringIndexOfMethod : BaseInstanceMethod
         return new IntLangValue(str.Value.IndexOf(value.Value, StringComparison.Ordinal));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(StringIndexOfMethod).GetMethod(nameof(IndexOfHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static IntLangValue IndexOfHelper(LangValueType strValue, LangValueType valueValue)
     {
         return new IntLangValue(IlHelperGuards.String(strValue).Value.IndexOf(IlHelperGuards.String(valueValue).Value, StringComparison.Ordinal));
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(IntLangValue);
     }

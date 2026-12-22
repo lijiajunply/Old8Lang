@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -53,32 +51,7 @@ public sealed class GetTypeFunction : BaseGlobalFunction
         return new TypeLangValue(template);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载类型名参数
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 实参静态类型是值类型时先装箱：桥接入口按 object 接收，非字符串实参
-        // 由 ReflectionHelper 统一报「类型名必须是字符串」，不能直接调用 string 形参
-        // （那会让 GetType(123) 生成无效 IL）。
-        var argumentType = parameters[0].Accept(new TypeInferenceVisitor(local));
-        if (argumentType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argumentType);
-        }
-
-        var method = GlobalMethodInfoCache.GetMethod(
-            typeof(ReflectionHelper),
-            nameof(ReflectionHelper.GetTypeChecked),
-            [typeof(object)]);
-        ilGenerator.Emit(OpCodes.Call, method);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(TypeLangValue);
     }

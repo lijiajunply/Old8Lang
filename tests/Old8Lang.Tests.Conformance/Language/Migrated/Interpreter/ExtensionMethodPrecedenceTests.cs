@@ -69,7 +69,7 @@ public class ExtensionMethodPrecedenceTests
             Assert.Equal(6, n.Triple())
             """);
 
-        Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Triple", [], null));
+        Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Triple", []));
         var globalStringToStr = registry.TryGetMethod(typeof(StringLangValue), "ToStr");
         Assert.NotNull(globalStringToStr);
         Assert.False(globalStringToStr.IsExtensionMethod);
@@ -94,7 +94,7 @@ public class ExtensionMethodPrecedenceTests
             """);
 
         // 进程级注册表始终不包含脚本扩展。
-        Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Triple", [], null));
-        Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Quadruple", [], null));
+        Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Triple", []));
+        Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Quadruple", []));
     }
 }

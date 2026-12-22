@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -43,16 +41,16 @@ public class BytecodeExtensionMethod(
     /// </summary>
     public bool IsExtensionMethod => true;
 
-    public bool CanAccept(List<LangExpression> parameters, LocalManager? local)
+    public bool CanAccept(List<LangExpression> parameters)
     {
         // 检查参数数量（不包括隐式的 this 参数）
         var expectedParamCount = function.Parameters.Count - 1;
         return parameters.Count == expectedParamCount;
     }
 
-    public int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local)
+    public int CalculateMatchScore(List<LangExpression> parameters)
     {
-        if (!CanAccept(parameters, local))
+        if (!CanAccept(parameters))
         {
             return -1;
         }
@@ -72,17 +70,7 @@ public class BytecodeExtensionMethod(
         throw new NotSupportedException("BytecodeExtensionMethod 不支持解释模式执行");
     }
 
-    public void GenerateIl(
-        LangExpression instance,
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        throw new NotSupportedException("BytecodeExtensionMethod 不支持 IL 模式");
-    }
-
-    public Type GetReturnType(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    public Type GetReturnType(Type instanceType, List<LangExpression> parameters)
     {
         // 返回动态类型
         return typeof(object);

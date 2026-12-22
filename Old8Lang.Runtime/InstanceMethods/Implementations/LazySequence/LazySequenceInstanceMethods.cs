@@ -1,10 +1,8 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -13,8 +11,7 @@ using Old8Lang.Runtime;
 namespace Old8Lang.InstanceMethods.Implementations.LazySequence;
 
 /// <summary>惰性序列实例方法的公共基类与 IL 发射辅助。</summary>
-public abstract class LazySequenceInstanceMethodBase : BaseInstanceMethod, IIlNativeValueInstanceMethod,
-    IIlNamedArgumentSourceOrderInstanceMethod
+public abstract class LazySequenceInstanceMethodBase : BaseInstanceMethod
 {
     protected readonly LazySequenceOperationDescriptor Descriptor;
     private readonly Type _targetType;
@@ -45,89 +42,11 @@ public abstract class LazySequenceInstanceMethodBase : BaseInstanceMethod, IIlNa
         _ => typeof(NativeLazySequenceValue)
     };
 
-    protected static void EmitRawValue(LangExpression expression, ILGenerator ilGenerator, LocalManager local)
-    {
-        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var expressionType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (expressionType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, expressionType);
-        }
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         DeclaredReturnType ?? typeof(object);
 
     protected virtual System.Reflection.MethodInfo NamedSourceOrderInvoker =>
         typeof(LazySequenceInstanceRuntime).GetMethod(nameof(LazySequenceInstanceRuntime.InvokeNamedSourceOrder))!;
-
-    public void GenerateIlWithNamedArguments(
-        LangExpression receiver,
-        Instance invocation,
-        ILGenerator ilGenerator,
-        LocalManager local)
-    {
-        var argumentCount = invocation.Ids.Count + invocation.NamedArgs.Count;
-        var receiverLocal = ilGenerator.DeclareLocal(typeof(object));
-        EmitRawValue(receiver, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Stloc, receiverLocal);
-
-        var valuesLocal = ilGenerator.DeclareLocal(typeof(object[]));
-        ilGenerator.Emit(OpCodes.Ldc_I4, argumentCount);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-        ilGenerator.Emit(OpCodes.Stloc, valuesLocal);
-
-        var index = 0;
-        foreach (var argument in invocation.Ids)
-        {
-            ilGenerator.Emit(OpCodes.Ldloc, valuesLocal);
-            ilGenerator.Emit(OpCodes.Ldc_I4, index++);
-            EmitRawValue(argument, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        foreach (var namedArgument in invocation.NamedArgs)
-        {
-            ilGenerator.Emit(OpCodes.Ldloc, valuesLocal);
-            ilGenerator.Emit(OpCodes.Ldc_I4, index++);
-            EmitRawValue(namedArgument.Value, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        var namesLocal = ilGenerator.DeclareLocal(typeof(string[]));
-        ilGenerator.Emit(OpCodes.Ldc_I4, invocation.NamedArgs.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(string));
-        ilGenerator.Emit(OpCodes.Stloc, namesLocal);
-        for (var i = 0; i < invocation.NamedArgs.Count; i++)
-        {
-            ilGenerator.Emit(OpCodes.Ldloc, namesLocal);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            ilGenerator.Emit(OpCodes.Ldstr, invocation.NamedArgs[i].Name);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        ilGenerator.Emit(OpCodes.Ldloc, receiverLocal);
-        ilGenerator.Emit(OpCodes.Ldstr, Descriptor.Name);
-        ilGenerator.Emit(OpCodes.Ldc_I4, invocation.Ids.Count);
-        ilGenerator.Emit(OpCodes.Ldloc, valuesLocal);
-        ilGenerator.Emit(OpCodes.Ldloc, namesLocal);
-        ilGenerator.Emit(OpCodes.Call, NamedSourceOrderInvoker);
-
-        var returnType = DeclaredReturnType ?? typeof(object);
-        if (returnType == typeof(object))
-        {
-            return;
-        }
-
-        if (returnType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Unbox_Any, returnType);
-        }
-        else
-        {
-            ilGenerator.Emit(OpCodes.Castclass, returnType);
-        }
-    }
 }
 
 /// <summary>AsLazy：将允许的同步来源转换为惰性序列；在惰性序列上幂等。</summary>
@@ -145,18 +64,6 @@ public sealed class AsLazyInstanceMethod(LazySequenceOperationDescriptor descrip
             () => LazySequenceLanguageRuntime.EnumerateSource(instance, manager),
             position,
             LazySequenceLanguageRuntime.IsFiniteSource(instance));
-    }
-
-    protected override void GenerateIlInternal(
-        LangExpression instance,
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawValue(instance, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(LazySequenceInstanceRuntime).GetMethod(nameof(LazySequenceInstanceRuntime.AsLazy))!);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -423,55 +330,6 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
             var value = selector.Run(manager, [item]);
             if (value is not NullLangValue) yield return value;
         }
-    }
-
-    protected override void GenerateIlInternal(
-        LangExpression instance,
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawValue(instance, ilGenerator, local);
-        foreach (var parameter in parameters)
-        {
-            EmitRawValue(parameter, ilGenerator, local);
-        }
-
-        var methodName = Descriptor.Name switch
-        {
-            "Where" => nameof(LazySequenceInstanceRuntime.Where),
-            "Select" => nameof(LazySequenceInstanceRuntime.Select),
-            "SelectMany" => nameof(LazySequenceInstanceRuntime.SelectMany),
-            "Take" => nameof(LazySequenceInstanceRuntime.Take),
-            "Skip" => nameof(LazySequenceInstanceRuntime.Skip),
-            "ToList" => nameof(LazySequenceInstanceRuntime.ToList),
-            "Any" => parameters.Count == 0
-                ? nameof(LazySequenceInstanceRuntime.AnyNoPredicate)
-                : nameof(LazySequenceInstanceRuntime.AnyPredicate),
-            "Fold" => nameof(LazySequenceInstanceRuntime.Fold),
-            "ForEach" => nameof(LazySequenceInstanceRuntime.ForEach),
-            "DistinctBy" => nameof(LazySequenceInstanceRuntime.DistinctBy),
-            "MinBy" => nameof(LazySequenceInstanceRuntime.MinBy),
-            "MaxBy" => nameof(LazySequenceInstanceRuntime.MaxBy),
-            "OrderBy" => nameof(LazySequenceInstanceRuntime.OrderBy),
-            "OrderByDescending" => nameof(LazySequenceInstanceRuntime.OrderByDescending),
-            "ThenBy" => nameof(LazySequenceInstanceRuntime.ThenBy),
-            "ThenByDescending" => nameof(LazySequenceInstanceRuntime.ThenByDescending),
-            "CountBy" => nameof(LazySequenceInstanceRuntime.CountBy),
-            "ToDictionary" => nameof(LazySequenceInstanceRuntime.ToDictionary),
-            "ToLookup" => nameof(LazySequenceInstanceRuntime.ToLookup),
-            "WhereNotNull" => nameof(LazySequenceInstanceRuntime.WhereNotNull),
-            "SelectNotNull" => nameof(LazySequenceInstanceRuntime.SelectNotNull),
-            "Sum" => parameters.Count == 0
-                ? nameof(LazySequenceInstanceRuntime.SumNoSelector)
-                : nameof(LazySequenceInstanceRuntime.SumWithSelector),
-            "Random" => nameof(LazySequenceInstanceRuntime.Random),
-            "Shuffle" => nameof(LazySequenceInstanceRuntime.Shuffle),
-            _ => throw new InvalidOperationException($"未知的惰性序列操作: {Descriptor.Name}")
-        };
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(LazySequenceInstanceRuntime).GetMethod(methodName)!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)

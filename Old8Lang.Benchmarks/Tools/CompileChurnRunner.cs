@@ -10,6 +10,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Benchmarks.Tools;
 
@@ -307,7 +308,7 @@ public static class CompileChurnRunner
             var maxTarget = checkpoints.Length > 0 ? checkpoints[^1] : 1000;
             var checkpointSet = new HashSet<int>(checkpoints);
             var weakAssemblyRefs = new List<WeakReference>(capacity: Math.Min(maxTarget, 5000));
-            var retainedClosures = new List<(Delegate Closure, int ExpectedOffset)>();
+            var retainedClosures = new List<(object Closure, int ExpectedOffset)>();
 
             Old8Host? sharedHost = group is "reuse-host-lambda" or "control-parse-same" or "control-parse-diff"
                 ? new Old8HostBuilder().Build()
@@ -556,7 +557,7 @@ public static class CompileChurnRunner
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static Delegate ExtractClosure(int offset)
+    private static object ExtractClosure(int offset)
     {
         var host = new Old8HostBuilder().Build();
         var interp = host.CreateInterpreter();
@@ -564,16 +565,22 @@ public static class CompileChurnRunner
         var action = Compiler.Compiler.Compile(ast, $"retain_{offset}.old8", interp);
         action();
         var wrapped = (NativeAnyLangValue)interp.Manager.GetValue(new LangId("f"))!;
-        return (Delegate)wrapped.GetValue();
+        return wrapped.GetValue() ?? throw new InvalidOperationException("闭包函数值为空");
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference? GetClosureAssemblyWeakRef(LangInterpreter interp)
     {
-        if (interp.Manager.GetValue(new LangId("f")) is NativeAnyLangValue wrapped &&
-            wrapped.GetValue() is Delegate del)
+        if (interp.Manager.GetValue(new LangId("f")) is NativeAnyLangValue wrapped)
         {
-            var asm = del.Target?.GetType().Assembly ?? del.Method.DeclaringType?.Assembly;
+            var value = wrapped.GetValue();
+            Assembly? asm = value switch
+            {
+                Delegate del => del.Target?.GetType().Assembly ?? del.Method.DeclaringType?.Assembly,
+                IlCallable callable => callable.Invoker.Target?.GetType().Assembly ??
+                                       callable.Invoker.Method.DeclaringType?.Assembly,
+                _ => value?.GetType().Assembly
+            };
             if (asm is not null && asm.IsCollectible)
             {
                 return new WeakReference(asm);
@@ -603,11 +610,17 @@ public static class CompileChurnRunner
         result:int <- f(2)
         """;
 
-    private static bool VerifyRetainedClosures(List<(Delegate Closure, int ExpectedOffset)> retained)
+    private static bool VerifyRetainedClosures(List<(object Closure, int ExpectedOffset)> retained)
     {
         foreach (var (closure, expectedOffset) in retained)
         {
-            var actual = Convert.ToInt32(closure.DynamicInvoke(2), CultureInfo.InvariantCulture);
+            var result = closure switch
+            {
+                Delegate del => del.DynamicInvoke(2),
+                IlCallable callable => callable.Invoke([2], [], new SourcePosition()),
+                _ => throw new InvalidOperationException($"不支持的闭包类型 {closure.GetType().Name}")
+            };
+            var actual = Convert.ToInt32(result, CultureInfo.InvariantCulture);
             if (actual != expectedOffset + 2)
             {
                 return false;
@@ -624,7 +637,7 @@ public static class CompileChurnRunner
         long baselineAssemblyLoads,
         ref long assemblyLoadCount,
         List<WeakReference> weakAssemblyRefs,
-        List<(Delegate Closure, int ExpectedOffset)> retainedClosures)
+        List<(object Closure, int ExpectedOffset)> retainedClosures)
     {
         var managedAfterGc = GC.GetTotalMemory(forceFullCollection: true);
         var workingSet = GetWorkingSetBytes();
@@ -632,7 +645,7 @@ public static class CompileChurnRunner
         var totalAlloc = GC.GetTotalAllocatedBytes(precise: true) - allocatedStart;
         var loadsDelta = Interlocked.Read(ref assemblyLoadCount) - baselineAssemblyLoads;
         var liveCollectible = AppDomain.CurrentDomain.GetAssemblies()
-            .Count(a => a.IsCollectible && a.GetName().Name == "Old8LangDynamicAssembly");
+            .Count(a => a.IsCollectible && a.GetName().Name?.StartsWith("Old8LangDynamic", StringComparison.Ordinal) == true);
         var weakAlive = weakAssemblyRefs.Count(w => w.IsAlive);
         var retainedOk = VerifyRetainedClosures(retainedClosures);
 
@@ -682,14 +695,9 @@ public static class CompileChurnRunner
 
     private static int GetStaticRegistryCount(string fieldName)
     {
-        var type = typeof(Old8Lang.Compiler.Compiler).Assembly.GetType("Old8Lang.Compiler.CompiledDelegateRegistry");
-        var field = type?.GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Static);
-        if (field?.GetValue(null) is ICollection collection)
-        {
-            return collection.Count;
-        }
-
-        return -1;
+        _ = fieldName;
+        // Roslyn 后端不再维护进程级静态委托/函数值/闭包模板注册表。
+        return 0;
     }
 
     private static long GetWorkingSetBytes()

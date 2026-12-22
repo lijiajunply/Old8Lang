@@ -20,29 +20,52 @@ public class NativeDelegateFuncLangValue : ImportInfo
 {
     public readonly LangId Id;
 
-    private readonly Lazy<Delegate> _delegateInstance;
+    private readonly Lazy<Delegate>? _delegateInstance;
+    private readonly Func<object?[], object?> _invoker;
+    private readonly string[] _parameterNames;
 
     /// <summary>
     /// 使用已解析的委托创建函数值。
     /// </summary>
     public NativeDelegateFuncLangValue(string idName, Delegate delegateInstance, SourcePosition position = default)
-        : base(position)
+        : this(idName, new Lazy<Delegate>(() => delegateInstance, LazyThreadSafetyMode.ExecutionAndPublication), position)
     {
-        Id = new LangId(idName);
-        _delegateInstance = new Lazy<Delegate>(() => delegateInstance, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     /// <summary>
     /// 使用延迟解析器创建函数值：解析器在首次调用时执行。
     /// </summary>
     public NativeDelegateFuncLangValue(string idName, Func<Delegate> resolver, SourcePosition position = default)
+        : this(idName, new Lazy<Delegate>(resolver, LazyThreadSafetyMode.ExecutionAndPublication), position)
+    {
+    }
+
+    private NativeDelegateFuncLangValue(string idName, Lazy<Delegate> lazyDelegate, SourcePosition position)
         : base(position)
     {
         Id = new LangId(idName);
-        _delegateInstance = new Lazy<Delegate>(resolver, LazyThreadSafetyMode.ExecutionAndPublication);
+        _delegateInstance = lazyDelegate;
+        _parameterNames = [.. lazyDelegate.Value.Method.GetParameters()
+            .Select((parameter, index) => parameter.Name ?? $"arg{index}")];
+        _invoker = arguments => MethodInvokerCache.Invoke(
+            lazyDelegate.Value.Method, lazyDelegate.Value, arguments);
     }
 
-    internal Delegate DelegateInstance => _delegateInstance.Value;
+    /// <summary>
+    /// 使用原生调用闭包创建函数值（不依赖动态委托类型）。
+    /// </summary>
+    public NativeDelegateFuncLangValue(string idName, Func<object?[], object?> invoker, string[] parameterNames,
+        SourcePosition position = default)
+        : base(position)
+    {
+        Id = new LangId(idName);
+        _delegateInstance = null;
+        _invoker = invoker;
+        _parameterNames = parameterNames;
+    }
+
+    internal Delegate DelegateInstance => _delegateInstance?.Value
+        ?? throw new InvalidOperationException("该原生函数由调用闭包承载，没有委托实例。");
 
     /// <summary>
     /// 执行原生委托函数
@@ -57,16 +80,15 @@ public class NativeDelegateFuncLangValue : ImportInfo
         try
         {
             // 入栈：记录函数调用（原生委托属桥接帧，不进语言可见调用栈）
-            Old8Exception.PushCallStack(DelegateInstance.Method.Name, Position, isInternal: true);
-
-            // 使用委托缓存优化反射调用性能
-            // 重要: 传递委托实例作为 instance 参数
-            result = MethodInvokerCache.Invoke(DelegateInstance.Method, DelegateInstance, convertedValues);
+            Old8Exception.PushCallStack(_delegateInstance?.Value.Method.Name ?? Id.IdName, Position, isInternal: true);
+            result = _invoker(convertedValues);
         }
-        catch (TargetInvocationException ex) when (ex.InnerException is not null)
+        catch (Exception ex) when (ex is not (Old8Exception or OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 转换 .NET 异常为 Old8Lang 异常
-            var innerException = ex.InnerException;
+            var innerException = ex is TargetInvocationException { InnerException: not null } invocation
+                ? invocation.InnerException!
+                : ex;
 
             // 基础异常信息
             string errorMessage = innerException.Message;
@@ -123,9 +145,7 @@ public class NativeDelegateFuncLangValue : ImportInfo
         List<NamedArgument> namedArgs,
         SourcePosition callPosition)
     {
-        // 获取委托方法的参数信息
-        var delegateMethod = DelegateInstance.Method;
-        var methodParams = delegateMethod.GetParameters();
+        var methodParams = _parameterNames;
 
         // 1. 验证命名参数的合法性
         var seenNames = new HashSet<string>();
@@ -162,7 +182,7 @@ public class NativeDelegateFuncLangValue : ImportInfo
             int paramIndex = -1;
             for (int i = 0; i < methodParams.Length; i++)
             {
-                if (methodParams[i].Name == namedArg.Name)
+                if (methodParams[i] == namedArg.Name)
                 {
                     paramIndex = i;
                     break;
@@ -189,10 +209,10 @@ public class NativeDelegateFuncLangValue : ImportInfo
         // 5. 验证所有必需参数都已提供
         for (int i = 0; i < methodParams.Length; i++)
         {
-            if (!parameterFilled[i] && !methodParams[i].HasDefaultValue)
+            if (!parameterFilled[i])
             {
                 throw new ArgumentError(callPosition,
-                    $"函数 '{Id.IdName}' 的必需参数 '{methodParams[i].Name}' (第{i + 1}个参数) 未提供值");
+                    $"函数 '{Id.IdName}' 的必需参数 '{methodParams[i]}' (第{i + 1}个参数) 未提供值");
             }
         }
 

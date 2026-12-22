@@ -1,10 +1,8 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -16,7 +14,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// <summary>
 /// ILangList.SelectMany(selector) - 将每个元素映射到一个列表，然后展平结果
 /// </summary>
-public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListSelectManyMethod : BaseLangListMethod
 {
     public override string[] Names => ["SelectMany", "selectMany"];
     public override string[] ParameterNames => ["selector", "resultSelector"];
@@ -82,32 +80,6 @@ public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstan
         }
 
         return new ListLangValue(result);
-    }
-
-    /// <summary>
-    /// IL 模式：接收者是原生集合，selector / resultSelector 是编译好的 .NET 委托。
-    /// 按实际参数个数生成加载代码，缺少 resultSelector 时压入 null。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        if (parameters.Count > 1)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[1], ilGenerator, local);
-        }
-        else
-        {
-            ilGenerator.Emit(OpCodes.Ldnull);
-        }
-
-        var helperMethod = typeof(LangListSelectManyMethod).GetMethod(nameof(SelectManyHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     /// <summary>
@@ -181,7 +153,7 @@ public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstan
     /// </summary>
     
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(List<object?>);
     }

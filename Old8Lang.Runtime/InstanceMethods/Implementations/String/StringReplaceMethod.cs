@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -42,24 +40,6 @@ public class StringReplaceMethod : BaseInstanceMethod
         return new StringLangValue(str.Value.Replace(oldStr.Value, newStr.Value));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 加载字符串实例
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 加载旧值
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        // 加载新值
-        IlValueBridge.EmitLoadWrapped(parameters[1], ilGenerator, local);
-
-        // 调用辅助方法
-        var helperMethod = typeof(StringReplaceMethod).GetMethod(nameof(ReplaceHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>
     /// 辅助方法：替换字符串
     /// </summary>
@@ -68,7 +48,7 @@ public class StringReplaceMethod : BaseInstanceMethod
         return IlHelperGuards.String(strValue).Value.Replace(IlHelperGuards.String(oldValueValue).Value, IlHelperGuards.String(newValueValue).Value);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(string);
     }

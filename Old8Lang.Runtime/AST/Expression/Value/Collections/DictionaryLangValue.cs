@@ -149,7 +149,7 @@ public partial class DictionaryLangValue : LangValueType, ILangList
             {
                 InstanceMethodInitializer.EnsureInitialized();
                 var registeredMethod = ScopedInstanceMethodResolver.ResolveMethod(
-                    manager.Extensions, typeof(DictionaryLangValue), methodName, a.Ids, null);
+                    manager.Extensions, typeof(DictionaryLangValue), methodName, a.Ids);
                 if (registeredMethod == null)
                 {
                     // 没有注册的方法，当作索引访问

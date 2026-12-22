@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
@@ -13,7 +12,7 @@ namespace Old8Lang.Runtime.IlSupport;
 /// <summary>Roslyn 转译后端 extern 函数运行期调用原语：托管程序集反射调用与原生 P/Invoke。</summary>
 public static class IlExternIntrinsics
 {
-    private static readonly ConcurrentDictionary<string, Delegate> NativeDelegates = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, IntPtr> NativePointers = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<string, MethodInfo> ManagedMethods = new(StringComparer.Ordinal);
 
     public static object? InvokeManaged(
@@ -87,7 +86,7 @@ public static class IlExternIntrinsics
         var key = $"{dllName}|{functionName}|{callingConvention}|{returnTypeName}|{string.Join(",", parameterTypeNames)}";
         var parameterTypes = parameterTypeNames.Select(ResolveClrType).ToArray();
         var returnType = ResolveClrType(returnTypeName);
-        var nativeDelegate = NativeDelegates.GetOrAdd(key, _ =>
+        var pointer = NativePointers.GetOrAdd(key, _ =>
         {
             IntPtr handle;
             try
@@ -99,38 +98,26 @@ public static class IlExternIntrinsics
                 throw NativeExternBindingErrors.LibraryLoadFailure(dllName, exception.Message);
             }
 
-            IntPtr pointer;
             try
             {
-                pointer = NativeLibrary.GetExport(handle, functionName);
+                return NativeLibrary.GetExport(handle, functionName);
             }
             catch (EntryPointNotFoundException)
             {
                 throw NativeExternBindingErrors.MissingSymbol(functionName);
             }
-
-            var delegateType = CreateNativeDelegateType(functionName, parameterTypes, returnType,
-                ParseCallingConvention(callingConvention));
-            return Marshal.GetDelegateForFunctionPointer(pointer, delegateType);
         });
-
-        var arguments = new object?[parameterTypes.Length];
-        for (var index = 0; index < parameterTypes.Length; index++)
-        {
-            arguments[index] = index < positional.Length
-                ? ConvertArgument(positional[index], parameterTypes[index], position)
-                : parameterTypes[index].IsValueType ? Activator.CreateInstance(parameterTypes[index]) : null;
-        }
 
         try
         {
-            var result = nativeDelegate.DynamicInvoke(arguments);
-            return result;
+            return ExternNativeInvoker.Invoke(pointer, parameterTypes, returnType,
+                ParseCallingConvention(callingConvention), positional, position);
         }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        catch (Exception exception) when (exception is not Old8Exception)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
-            throw;
+            var translated = NativeExternBindingErrors.Translate(exception, dllName, functionName);
+            if (ReferenceEquals(translated, exception)) throw;
+            throw translated;
         }
     }
 
@@ -161,7 +148,7 @@ public static class IlExternIntrinsics
         });
     }
 
-    private static object? ConvertArgument(object? value, Type targetType, SourcePosition position)
+    internal static object? ConvertArgument(object? value, Type targetType, SourcePosition position)
     {
         var unwrapped = value is LangValueType langValue ? IlDynamicIntrinsics.UnwrapResult(langValue) : value;
         if (targetType == typeof(object) || unwrapped is null) return unwrapped;
@@ -216,36 +203,5 @@ public static class IlExternIntrinsics
             "winapi" => CallingConvention.Winapi,
             _ => CallingConvention.Cdecl
         };
-    }
-
-    private static Type CreateNativeDelegateType(string functionName, Type[] parameterTypes, Type returnType,
-        CallingConvention callingConvention)
-    {
-        var assemblyName = new AssemblyName($"Old8NativeExtern_{Guid.NewGuid():N}");
-        var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-        var moduleBuilder = assemblyBuilder.DefineDynamicModule("ExternModule");
-        var typeBuilder = moduleBuilder.DefineType(
-            $"NativeExternDelegate_{functionName}",
-            TypeAttributes.Public | TypeAttributes.Sealed,
-            typeof(MulticastDelegate));
-
-        var attributeConstructor = typeof(UnmanagedFunctionPointerAttribute)
-            .GetConstructor([typeof(CallingConvention)])!;
-        typeBuilder.SetCustomAttribute(new CustomAttributeBuilder(attributeConstructor, [callingConvention]));
-
-        var constructor = typeBuilder.DefineConstructor(
-            MethodAttributes.RTSpecialName | MethodAttributes.HideBySig | MethodAttributes.Public,
-            CallingConventions.Standard,
-            [typeof(object), typeof(IntPtr)]);
-        constructor.SetImplementationFlags(MethodImplAttributes.Runtime | MethodImplAttributes.Managed);
-
-        var invoke = typeBuilder.DefineMethod(
-            "Invoke",
-            MethodAttributes.Public | MethodAttributes.HideBySig | MethodAttributes.NewSlot | MethodAttributes.Virtual,
-            returnType,
-            parameterTypes);
-        invoke.SetImplementationFlags(MethodImplAttributes.Runtime | MethodImplAttributes.Managed);
-
-        return typeBuilder.CreateType();
     }
 }

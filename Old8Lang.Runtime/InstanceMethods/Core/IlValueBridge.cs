@@ -1,14 +1,12 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Runtime.ExceptionServices;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
@@ -296,46 +294,6 @@ public static class IlValueBridge
             _ => throw new InvalidOperationError(new SourcePosition(0, 0),
                 $"期望布尔类型，实际得到了 {value.GetType().Name}")
         };
-    }
-
-    /// <summary>
-    /// 生成「加载表达式 → 值类型装箱 → 调用 <see cref="Wrap"/>」的 IL 序列。
-    /// </summary>
-    /// <remarks>
-    /// <see cref="Wrap"/> 的形参是 <see cref="object"/>，IL 里把 <c>int</c>/<c>bool</c>/<c>double</c>
-    /// 这类值类型直接传给它是**非法的**（CLR 不会自动装箱），必须显式 <c>box</c>。
-    /// 所有实例方法的 IL 实现都应通过这个方法转换接收者与参数，避免漏装箱导致无效 IL。
-    /// </remarks>
-    public static void EmitLoadWrapped(LangExpression expression, ILGenerator ilGenerator, LocalManager local)
-    {
-        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 函数字面量：栈上是编译好的委托，直接按函数值包装。
-        // 不能走下面的 OutputType 判断——lambda 的 OutputType 是它函数体的返回类型（可能是值类型），
-        // 按它装箱会把委托对象当成值类型处理。
-        if (expression is FuncLangValue or LambdaExpression)
-        {
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(IlValueBridge).GetMethod(nameof(WrapFunction))!);
-            return;
-        }
-
-        Type? expressionType;
-        try
-        {
-            expressionType = expression.Accept(new TypeInferenceVisitor(local));
-        }
-        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-        {
-            expressionType = null;
-        }
-
-        if (expressionType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, expressionType);
-        }
-
-        ilGenerator.Emit(OpCodes.Call, typeof(IlValueBridge).GetMethod(nameof(Wrap))!);
     }
 
     /// <summary>
@@ -711,7 +669,7 @@ internal sealed class IlDelegateFuncLangValue(Delegate function)
 
     private static List<LangId> BuildParameterIds(Delegate function)
     {
-        // DynamicMethod 的参数名通常为 null；若全部回落成同一个 "arg"，
+        // 委托方法参数名可能为 null；若全部回落成同一个 "arg"，
         // 解释器按名字绑定时会把参数个数算错（高阶函数调用报“参数 'arg' 缺少实参”）。
         // 用委托类型自身的 Invoke 签名：闭包委托的 Method 还包含捕获环境参数，
         // 与实际调用实参数量不一致。
@@ -721,6 +679,7 @@ internal sealed class IlDelegateFuncLangValue(Delegate function)
             .Select((parameter, index) =>
                 new LangId(parameter.Name ?? $"arg{index}"))];
     }
+
     public override TResult Accept<TResult>(IVisitor<TResult> visitor)
     {
         // IlDelegateFuncLangValue 已经是求值完成的运行时函数值；

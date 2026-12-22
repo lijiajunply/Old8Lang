@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Sum() - 求和
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListSumMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListSumMethod : BaseLangListMethod
 {
     public override string[] Names => ["Sum", "sum"];
     public override string[]? ParameterNames => null;
@@ -101,16 +99,6 @@ public class LangListSumMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         }
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperMethod = typeof(LangListSumMethod).GetMethod(nameof(SumHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     /// <summary>IL 模式的辅助方法：对桥接后的数值集合求和并返回原生数值。</summary>
     public static object SumHelper(LangValueType instance)
     {
@@ -153,7 +141,7 @@ public class LangListSumMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         }
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

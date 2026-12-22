@@ -1,5 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.Roslyn;
 using Old8Lang.Error;
@@ -69,14 +70,12 @@ public class RoslynParityGateTests
     }
 
     [Fact]
-    public void R5_DefaultEngine_IsRoslynAndLegacyRemainsSelectable()
+    public void R6_OnlyRoslynEngineRemains()
     {
         Assert.Equal(IlEngineKind.RoslynCSharp, Old8Lang.Compiler.Compiler.DefaultIlEngine);
         Assert.Equal(IlEngineKind.RoslynCSharp,
             Old8Lang.Compiler.Compiler.ResolveIlEngine(new CompilationOptions(Engine: null)));
-        Assert.Equal(IlEngineKind.LegacyEmit,
-            Old8Lang.Compiler.Compiler.ResolveIlEngine(
-                new CompilationOptions(Engine: IlEngineKind.LegacyEmit)));
+        Assert.Single(Enum.GetValues<IlEngineKind>());
     }
 
     private const string R1CoreCode = """
@@ -122,15 +121,38 @@ public class RoslynParityGateTests
         """;
 
     [Fact]
-    public void R1_LexicalControlFlowCollections_DiffMatchesLegacyEmit()
+    public void R1_LexicalControlFlowCollections_MatchesInterpreter()
     {
-        var legacy = RunWithEngine(R1CoreCode, "r1_core.old8", IlEngineKind.LegacyEmit,
+        var expected = RunWithInterpreter(R1CoreCode, "r1_core.old8",
             ["i", "sci", "frac", "alias", "v", "total", "w", "combined"]);
         var roslyn = RunWithEngine(R1CoreCode, "r1_core.old8", IlEngineKind.RoslynCSharp,
             ["i", "sci", "frac", "alias", "v", "total", "w", "combined"]);
 
-        Assert.Equal(legacy.Output, roslyn.Output);
-        Assert.Equal(legacy.Globals, roslyn.Globals);
+        Assert.Equal(expected.Output, roslyn.Output);
+        Assert.Equal(expected.Globals, roslyn.Globals);
+    }
+
+    private static (string Output, Dictionary<string, string> Globals) RunWithInterpreter(
+        string code,
+        string fileName,
+        IReadOnlyList<string> observedGlobals)
+    {
+        var interpreter = new LangInterpreter();
+        var ast = interpreter.Build(code, fileName);
+        using var writer = new StringWriter();
+        using (ExecutionOutput.PushOut(writer))
+        {
+            ast.Accept(new InterpreterVisitor(interpreter.Manager));
+        }
+
+        var globals = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var name in observedGlobals)
+        {
+            var value = interpreter.Manager.GetValue(new LangId(name));
+            globals[name] = value is null ? "<null>" : $"{value.TypeToString()}:{value.ToDisplayString()}";
+        }
+
+        return (writer.ToString().Replace("\r\n", "\n"), globals);
     }
 
     private static (string Output, Dictionary<string, string> Globals) RunWithEngine(
@@ -192,12 +214,12 @@ public class RoslynParityGateTests
         """;
 
     [Fact]
-    public void R2_Contracts_RequiresEnsuresSnapshotsAndErrorMembers_DiffMatchesLegacyEmit()
+    public void R2_Contracts_RequiresEnsuresSnapshotsAndErrorMembers_MatchesInterpreter()
     {
-        var legacy = RunWithEngine(R2ContractsCode, "r2_contracts.old8", IlEngineKind.LegacyEmit, []);
+        var expected = RunWithInterpreter(R2ContractsCode, "r2_contracts.old8", []);
         var roslyn = RunWithEngine(R2ContractsCode, "r2_contracts.old8", IlEngineKind.RoslynCSharp, []);
 
-        Assert.Equal(legacy.Output, roslyn.Output);
+        Assert.Equal(expected.Output, roslyn.Output);
         Assert.Contains("PRECONDITION_ERROR", roslyn.Output);
         Assert.Contains("POSTCONDITION_ERROR", roslyn.Output);
     }
@@ -249,12 +271,12 @@ public class RoslynParityGateTests
         """;
 
     [Fact]
-    public void R3_RecordsUnionsAndPatterns_DiffMatchesLegacyEmit()
+    public void R3_RecordsUnionsAndPatterns_MatchesInterpreter()
     {
-        var legacy = RunWithEngine(R3RecordsUnionsCode, "r3_records_unions.old8", IlEngineKind.LegacyEmit, []);
+        var expected = RunWithInterpreter(R3RecordsUnionsCode, "r3_records_unions.old8", []);
         var roslyn = RunWithEngine(R3RecordsUnionsCode, "r3_records_unions.old8", IlEngineKind.RoslynCSharp, []);
 
-        Assert.Equal(legacy.Output, roslyn.Output);
+        Assert.Equal(expected.Output, roslyn.Output);
         Assert.Contains("true/false/b#1", roslyn.Output);
         Assert.Contains("done:x", roslyn.Output);
         Assert.Contains("true/LoadState.Done(\"x\")", roslyn.Output);

@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -28,22 +26,6 @@ public class ValueTypeToStrMethod : BaseValueTypeMethod
         return new StringLangValue(instance.ToDisplayString());
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 保留原始值，以便异常包装对象也能使用其 ToString 实现。
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var instanceType = instance.Accept(new TypeInferenceVisitor(local));
-        if (instance is not FuncLangValue && instanceType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, instanceType);
-        }
-
-        var helperMethod = typeof(ValueTypeToStrMethod).GetMethod(nameof(ConvertToStrHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static string ConvertToStrHelper(object? value)
     {
         return value is ExceptionWrapper exception
@@ -51,7 +33,7 @@ public class ValueTypeToStrMethod : BaseValueTypeMethod
             : IlValueBridge.Wrap(value).ToDisplayString();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(string);
     }

@@ -1,10 +1,8 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
-using System.Reflection.Emit;
 
 namespace Old8Lang.Tests.Conformance.Api.Instances;
 
@@ -31,14 +29,7 @@ public class OverloadResolutionTests
             return new StringLangValue("OneParam");
         }
 
-        protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-            ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-        {
-            throw new NotImplementedException();
-        }
-
-        protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-            LocalManager local)
+        protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
         {
             return typeof(StringLangValue);
         }
@@ -67,14 +58,7 @@ public class OverloadResolutionTests
             return new StringLangValue("TwoParams");
         }
 
-        protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-            ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-        {
-            throw new NotImplementedException();
-        }
-
-        protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-            LocalManager local)
+        protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
         {
             return typeof(StringLangValue);
         }
@@ -123,8 +107,8 @@ public class OverloadResolutionTests
         };
 
         // Act
-        var resolvedOne = overloadGroup.ResolveOverload(oneParamCall, null);
-        var resolvedTwo = overloadGroup.ResolveOverload(twoParamCall, null);
+        var resolvedOne = overloadGroup.ResolveOverload(oneParamCall);
+        var resolvedTwo = overloadGroup.ResolveOverload(twoParamCall);
 
         // Assert
         Assert.NotNull(resolvedOne); Assert.NotNull(resolvedOne);
@@ -149,7 +133,7 @@ public class OverloadResolutionTests
         };
 
         // Act
-        var resolved = overloadGroup.ResolveOverload(threeParamCall, null);
+        var resolved = overloadGroup.ResolveOverload(threeParamCall);
 
         // Assert
         Assert.Null(resolved);
@@ -203,8 +187,8 @@ public class OverloadResolutionTests
         // Act
         try
         {
-            var resolvedOne = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", oneParamCall, null);
-            var resolvedTwo = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", twoParamCall, null);
+            var resolvedOne = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", oneParamCall);
+            var resolvedTwo = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", twoParamCall);
 
             // Assert
             Assert.NotNull(resolvedOne); Assert.NotNull(resolvedOne);
@@ -227,8 +211,8 @@ public class OverloadResolutionTests
         var invalidCall = new List<LangExpression> { new IntLangValue(1), new IntLangValue(2) };
 
         // Act
-        var canAcceptValid = method.CanAccept(validCall, null);
-        var canAcceptInvalid = method.CanAccept(invalidCall, null);
+        var canAcceptValid = method.CanAccept(validCall);
+        var canAcceptInvalid = method.CanAccept(invalidCall);
 
         // Assert
         Assert.True(canAcceptValid);
@@ -244,8 +228,8 @@ public class OverloadResolutionTests
         var invalidCall = new List<LangExpression> { new IntLangValue(1), new IntLangValue(2) };
 
         // Act
-        var validScore = method.CalculateMatchScore(validCall, null);
-        var invalidScore = method.CalculateMatchScore(invalidCall, null);
+        var validScore = method.CalculateMatchScore(validCall);
+        var invalidScore = method.CalculateMatchScore(invalidCall);
 
         // Assert
         Assert.True(validScore >= 0);

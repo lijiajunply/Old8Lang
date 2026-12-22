@@ -1,7 +1,5 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.GlobalFunctions.Core;
@@ -54,18 +52,21 @@ public interface IGlobalFunction
     /// 检查此函数是否可以接受给定的参数列表
     /// </summary>
     /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器（用于获取参数类型，可为 null）</param>
     /// <returns>如果可以接受返回 true，否则返回 false</returns>
-    bool CanAccept(List<LangExpression> parameters, LocalManager? local);
+    bool CanAccept(List<LangExpression> parameters);
 
     /// <summary>
     /// 计算此函数与给定参数列表的匹配分数
     /// 分数越高表示匹配越精确
     /// </summary>
     /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器（用于获取参数类型，可为 null）</param>
     /// <returns>匹配分数，-1 表示不匹配</returns>
-    int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local);
+    int CalculateMatchScore(List<LangExpression> parameters);
+
+    /// <summary>
+    /// 获取函数返回类型（供静态语义与 IDE 使用）
+    /// </summary>
+    Type GetReturnType(List<LangExpression> parameters);
 
     /// <summary>
     /// 解释器模式执行
@@ -75,23 +76,6 @@ public interface IGlobalFunction
     /// <param name="position">源代码位置</param>
     /// <returns>执行结果</returns>
     LangValueType Execute(List<LangExpression> parameters, VariateManager manager, SourcePosition position);
-
-    /// <summary>
-    /// IL 模式生成 IL 代码
-    /// </summary>
-    /// <param name="parameters">参数表达式列表</param>
-    /// <param name="ilGenerator">IL 生成器</param>
-    /// <param name="local">局部变量管理器</param>
-    /// <param name="position">源代码位置</param>
-    void GenerateIl(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position);
-
-    /// <summary>
-    /// IL 模式获取返回类型
-    /// </summary>
-    /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器</param>
-    /// <returns>返回类型</returns>
-    Type GetReturnType(List<LangExpression> parameters, LocalManager local);
 
     /// <summary>
     /// 字节码模式执行（虚拟机模式）

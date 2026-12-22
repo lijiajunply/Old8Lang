@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -12,7 +10,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// <summary>
 /// ILangList.ToArray() - 转换为数组类型
 /// </summary>
-public class LangListToArrayMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListToArrayMethod : BaseLangListMethod
 {
     public override string[] Names => ["ToArray", "toArray"];
     public override string[]? ParameterNames => null;
@@ -32,16 +30,6 @@ public class LangListToArrayMethod : BaseLangListMethod, IIlNativeValueInstanceM
         // 否则，获取元素并创建新的 ArrayLangValue
         var items = GetItems(instance);
         return new ArrayLangValue(items.ToList());
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperMethod = typeof(LangListToArrayMethod).GetMethod(nameof(ToArrayNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     public static object?[] ToArrayNativeHelper(LangValueType instance)
@@ -83,7 +71,7 @@ public class LangListToArrayMethod : BaseLangListMethod, IIlNativeValueInstanceM
         return new ArrayLangValue(items.ToList());
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object?[]);
     }

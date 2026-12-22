@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.IndexOf(item) - 查找元素索引
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListIndexOfMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListIndexOfMethod : BaseLangListMethod
 {
     public override string[] Names => ["IndexOf", "indexOf"];
     public override string[] ParameterNames => ["item"];
@@ -40,17 +38,6 @@ public class LangListIndexOfMethod : BaseLangListMethod, IIlNativeValueInstanceM
         return IntLangValue.Create(-1, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(LangListIndexOfMethod).GetMethod(nameof(IndexOfNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static int IndexOfNativeHelper(LangValueType instance, LangValueType item)
     {
         if (instance is not ILangList langList)
@@ -71,7 +58,7 @@ public class LangListIndexOfMethod : BaseLangListMethod, IIlNativeValueInstanceM
         return -1;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(int);
     }

@@ -1,11 +1,9 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Concurrency;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
@@ -159,16 +157,6 @@ public sealed class ParallelMapFunction : AsyncSequenceFunctionBase
             position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(ParallelMapFunction).GetMethod(nameof(Build))!);
-    }
-
     public static NativeAsyncSequenceValue Build(
         object? source,
         object? callback,
@@ -182,7 +170,7 @@ public sealed class ParallelMapFunction : AsyncSequenceFunctionBase
             NativeAsyncSequenceRuntime.ToIntArgument(capacity, "capacity"),
             NativeAsyncSequenceRuntime.ToBoolArgument(ordered, "ordered"));
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(NativeAsyncSequenceValue);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -223,22 +211,12 @@ public sealed class BufferFunction : AsyncSequenceFunctionBase
             position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(BufferFunction).GetMethod(nameof(Build))!);
-    }
-
     public static NativeAsyncSequenceValue Build(object? source, object? capacity) =>
         NativeAsyncSequenceRuntime.Buffer(
             source,
             NativeAsyncSequenceRuntime.ToIntArgument(capacity, "capacity"));
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(NativeAsyncSequenceValue);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -276,22 +254,12 @@ public sealed class WithCancellationFunction : AsyncSequenceFunctionBase
             position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(WithCancellationFunction).GetMethod(nameof(Build))!);
-    }
-
     public static NativeAsyncSequenceValue Build(object? source, object? token) =>
         NativeAsyncSequenceRuntime.WithCancellation(
             source,
             NativeAsyncSequenceRuntime.ToCancellationToken(token));
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(NativeAsyncSequenceValue);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -324,20 +292,10 @@ public sealed class ToListAsyncFunction : AsyncSequenceFunctionBase
         return new TaskLangValue(ToListLangTask(task, position), default, position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(ToListAsyncFunction).GetMethod(nameof(Build))!);
-    }
-
     public static Task<object?> Build(object? source) =>
         NativeAsyncSequenceRuntime.ToListAsync(source);
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(Task<object?>);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -369,20 +327,10 @@ public sealed class ForEachAsyncFunction : AsyncSequenceFunctionBase
         return new TaskLangValue(ToVoidLangTask(task), default, position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitRawParameters(parameters, ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(ForEachAsyncFunction).GetMethod(nameof(Build))!);
-    }
-
     public static Task<object?> Build(object? source, object? action) =>
         NativeAsyncSequenceRuntime.ForEachAsync(source, action);
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(Task<object?>);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>

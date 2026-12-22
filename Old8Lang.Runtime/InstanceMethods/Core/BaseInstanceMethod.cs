@@ -1,10 +1,8 @@
 using Old8Lang.Bytecode.VM;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Execution;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
@@ -66,56 +64,36 @@ public abstract class BaseInstanceMethod : IInstanceMethod
     /// <summary>
     /// 检查此方法是否可以接受给定的参数列表（数量与类型）。
     /// </summary>
-    public virtual bool CanAccept(List<LangExpression> parameters, LocalManager? local)
+    public virtual bool CanAccept(List<LangExpression> parameters)
         => CallableArgumentMatching.CanAccept(parameters, MinParameterCount, MaxParameterCount, ParameterTypes,
-            local, TryGetParameterType, IsTypeCompatible);
+            TryGetParameterType, IsTypeCompatible);
 
     /// <summary>
     /// 计算此方法与给定参数列表的匹配分数；不匹配返回 -1。
     /// </summary>
-    public virtual int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local)
-        => CanAccept(parameters, local)
-            ? CallableArgumentMatching.CalculateMatchScore(parameters, ParameterTypes, local, TryGetParameterType,
+    public virtual int CalculateMatchScore(List<LangExpression> parameters)
+        => CanAccept(parameters)
+            ? CallableArgumentMatching.CalculateMatchScore(parameters, ParameterTypes, TryGetParameterType,
                 IsNumericConversion)
             : -1;
 
     /// <summary>
     /// 尝试获取表达式的类型。
     /// </summary>
-    protected virtual Type? TryGetParameterType(LangExpression expression, LocalManager? local)
+    protected virtual Type? TryGetParameterType(LangExpression expression)
     {
         // IL 桥接把已经求值的语言值作为表达式传入；此时按值本身判断类型，
-        // 否则运行期（没有 LocalManager）无法在重载组里选中带谓词/比较器的版本。
+        // 否则运行期无法在重载组里选中带谓词/比较器的版本。
         if (expression is BridgedArgumentExpression bridged)
         {
             return bridged.Value is FuncLangValue ? typeof(FuncLangValue) : bridged.Value.GetType();
         }
 
         // 匿名函数（lambda）作为参数时按「函数值」处理，而不是用它的返回类型参与重载解析。
-        // IL 模式下这类参数会被编译成 .NET 委托，解释器/虚拟机模式下就是 FuncLangValue。
         if (expression is FuncLangValue { IsLambdaExpression: true } or LambdaExpression)
             return typeof(FuncLangValue);
 
-        if (local == null)
-            return null;
-
-        // IL 模式下的具名函数引用同样以委托形式传递
-        if (expression is LangId namedFunction &&
-            (local.DelegateVar.ContainsKey(namedFunction.IdName) ||
-             local.DelegateVar.Keys.Any(key =>
-                 key.StartsWith($"{namedFunction.IdName}$", StringComparison.Ordinal))))
-        {
-            return typeof(FuncLangValue);
-        }
-
-        try
-        {
-            return expression.Accept(new TypeInferenceVisitor(local));
-        }
-        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-        {
-            return null;
-        }
+        return null;
     }
 
     /// <summary>
@@ -139,35 +117,6 @@ public abstract class BaseInstanceMethod : IInstanceMethod
         ValidateInstance(instance, position);
         ValidateParameterCount(parameters.Count, position);
         return ExecuteInternal(instance, parameters, manager, position);
-    }
-
-    /// <summary>
-    /// IL 模式生成 IL 代码
-    /// </summary>
-    public void GenerateIl(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        ValidateParameterCount(parameters.Count, position);
-        GenerateIlInternal(instance, parameters, ilGenerator, local, position);
-    }
-
-    /// <summary>
-    /// IL 模式获取返回类型
-    /// </summary>
-    /// <remarks>
-    /// 无返回值的实例方法（如 <c>List.Insert</c>）在语言层用 <see cref="VoidLangValue"/> 承载：
-    /// 声明为 <see cref="VoidLangValue"/> 而不是 <c>void</c>，调用点在栈上留下一个统一空值，
-    /// 结果可以安全地存进变量或被当作表达式使用，与解释器/VM 一致。
-    /// </remarks>
-    public Type GetReturnType(Type instanceType, List<LangExpression> parameters, LocalManager local)
-    {
-        var declared = GetReturnTypeInternal(instanceType, parameters, local);
-        if (declared == typeof(void))
-        {
-            return typeof(VoidLangValue);
-        }
-
-        return declared;
     }
 
     /// <summary>
@@ -246,7 +195,7 @@ public abstract class BaseInstanceMethod : IInstanceMethod
         try
         {
             // 返回类型声明不依赖实参（唯一依赖参数的 ThreadJoinMethod 返回的不是 void）
-            returnsVoid = GetReturnTypeInternal(instanceType, [], null!) == typeof(void);
+            returnsVoid = GetReturnTypeInternal(instanceType, []) == typeof(void);
         }
         catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
@@ -268,15 +217,18 @@ public abstract class BaseInstanceMethod : IInstanceMethod
         VariateManager manager, SourcePosition position);
 
     /// <summary>
-    /// IL 模式生成 IL 代码的内部实现
+    /// 获取返回类型（语言层无返回值时归一化为 <see cref="VoidLangValue"/>）
     /// </summary>
-    protected abstract void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position);
+    public Type GetReturnType(Type instanceType, List<LangExpression> parameters)
+    {
+        var declared = GetReturnTypeInternal(instanceType, parameters);
+        return declared == typeof(void) ? typeof(VoidLangValue) : declared;
+    }
 
     /// <summary>
-    /// IL 模式获取返回类型的内部实现
+    /// 获取返回类型的内部实现
     /// </summary>
-    protected abstract Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local);
+    protected abstract Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters);
 
     /// <summary>
     /// 字节码模式执行的内部实现

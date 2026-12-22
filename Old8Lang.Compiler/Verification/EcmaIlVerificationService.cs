@@ -1,7 +1,6 @@
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.Compiler.Roslyn;
@@ -24,7 +23,7 @@ public sealed record IlVerificationResult(bool IsValid, IReadOnlyList<IlVerifica
 }
 
 /// <summary>
-/// 基于 <c>PersistedAssemblyBuilder</c> 内存 PE 与 <c>ILVerify</c> 的 ECMA-335 全方法 IL 校验服务。
+/// 基于 Roslyn 生成的内存 PE 与 <c>ILVerify</c> 的 ECMA-335 全方法 IL 校验服务。
 /// 覆盖入口方法、用户类方法、闭包与异步状态机全部方法定义，不依赖执行覆盖。
 /// </summary>
 public static class EcmaIlVerificationService
@@ -52,55 +51,26 @@ public static class EcmaIlVerificationService
         string? sourceFilePath,
         IlEngineKind? engine)
     {
-        var resolvedEngine = engine ?? Compiler.ResolveIlEngine();
-        if (resolvedEngine == IlEngineKind.RoslynCSharp)
+        _ = engine;
+        try
         {
-            try
-            {
-                var roslyn = RoslynIlCompiler.CompileToAssembly(
-                    statement,
-                    sourceFilePath ?? "verify.old8",
-                    interpreter,
-                    options: null,
-                    outputKind: Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary,
-                    assemblyName: "Old8VerifyProgram",
-                    emitPdb: true);
-                return VerifyAssemblyBytes(roslyn.PeBytes);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                return new IlVerificationResult(false,
-                [
-                    new IlVerificationIssue("<compile>", ex.Message)
-                ]);
-            }
+            var roslyn = RoslynIlCompiler.CompileToAssembly(
+                statement,
+                sourceFilePath ?? "verify.old8",
+                interpreter,
+                options: null,
+                outputKind: Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary,
+                assemblyName: "Old8VerifyProgram",
+                emitPdb: true);
+            return VerifyAssemblyBytes(roslyn.PeBytes);
         }
-
-        using var peStream = new MemoryStream();
-        var compileResult = PersistedIlCompiler.CompileToDll(
-            statement,
-            new DllCompilationOptions
-            {
-                OutputPath = "Old8VerifyProgram.dll",
-                OutputStream = peStream,
-                OutputKind = DllOutputKind.ClassLibrary,
-                AssemblyName = "Old8VerifyProgram",
-                GenerateRuntimeConfig = false,
-                GenerateDepsJson = false,
-                CopyRuntimeDependencies = false,
-                EmitDslBootstrap = false
-            },
-            interpreter,
-            sourceFilePath);
-        if (!compileResult.Success || peStream.Length == 0)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             return new IlVerificationResult(false,
             [
-                new IlVerificationIssue("<compile>", compileResult.ErrorMessage ?? "持久化 IL 程序集生成失败")
+                new IlVerificationIssue("<compile>", ex.Message)
             ]);
         }
-
-        return VerifyAssemblyBytes(peStream.ToArray());
     }
 
     public static IlVerificationResult VerifyAssemblyBytes(byte[] peBytes)

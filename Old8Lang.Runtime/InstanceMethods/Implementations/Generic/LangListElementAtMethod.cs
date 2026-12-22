@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -16,7 +14,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.ElementAt(index) - 获取指定索引的元素
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListElementAtMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListElementAtMethod : BaseLangListMethod
 {
     public override string[] Names => ["ElementAt", "elementAt", "At", "at"];
     public override string[] ParameterNames => ["index"];
@@ -50,26 +48,6 @@ public class LangListElementAtMethod : BaseLangListMethod, IIlNativeValueInstanc
         return items[idx];
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var paramType = parameters[0].Accept(new TypeInferenceVisitor(local));
-        if (paramType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
-        }
-        else if (paramType is not null && paramType != typeof(int) && paramType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Conv_I4);
-        }
-
-        var helperMethod = typeof(LangListElementAtMethod).GetMethod(nameof(ElementAtNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static object? ElementAtNativeHelper(LangValueType instance, int index)
     {
         if (instance is not ILangList langList)
@@ -95,7 +73,7 @@ public class LangListElementAtMethod : BaseLangListMethod, IIlNativeValueInstanc
         return items[idx];
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

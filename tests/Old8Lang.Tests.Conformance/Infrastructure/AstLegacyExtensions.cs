@@ -1,8 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Infrastructure;
@@ -15,13 +14,4 @@ public static class AstLegacyExtensions
 
     public static LangValueType Run(this OldStatement statement, VariateManager manager) =>
         statement.Accept(new InterpreterVisitor(manager));
-
-    public static void GenerateIl(this OldStatement statement, ILGenerator ilGenerator, LocalManager local) =>
-        statement.Accept(new CompilerVisitor(ilGenerator, local));
-
-    public static void LoadIlValue(this LangExpression expression, ILGenerator ilGenerator, LocalManager local) =>
-        expression.Accept(new CompilerVisitor(ilGenerator, local));
-
-    public static Type? OutputType(this LangExpression expression, LocalManager local) =>
-        expression.Accept(new TypeInferenceVisitor(local));
 }

@@ -1,7 +1,5 @@
-using System.Reflection.Emit;
 using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression.StaticValues;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -96,113 +94,6 @@ public partial class Instance
         AssertClassLangValue or TaskClassLangValue or ThreadClassLangValue or DateTimeClassLangValue or TimeSpanClassLangValue or
         TaskSchedulerClassLangValue or TestRunnerClassLangValue or MockLibClassLangValue or
         CancellationTokenSourceConstructor or TaskCompletionSourceConstructor;
-
-    /// <summary>
-    /// 词法用户绑定优先于同名内置函数（T16）：IL 模式下存在用户函数/局部委托/类/泛型函数
-    /// 等绑定时，调用与返回类型推断都不查全局函数注册表。
-    /// 顶层函数按 `name$参数类型` 注册，故同时做前缀匹配。
-    /// </summary>
-    internal bool HasUserBinding(LocalManager local)
-    {
-        var name = Id.IdName;
-        if (local.DelegateVar.ContainsKey(name) ||
-            local.LocalDelegateTypes.ContainsKey(name) ||
-            local.FuncParameters.ContainsKey(name) ||
-            local.HasLocalBinding(name) ||
-            local.ClassVar.ContainsKey(name) ||
-            local.GenericFunctions.ContainsKey(name))
-        {
-            return true;
-        }
-
-        var prefix = $"{name}$";
-        foreach (var key in local.DelegateVar.Keys)
-        {
-            if (key.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        foreach (var key in local.FuncParameters.Keys)
-        {
-            if (key.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 尝试通过全局函数注册器生成 IL 代码（IL 模式）
-    /// </summary>
-    /// <returns>如果找到并生成了 IL 代码返回 true，否则返回 false</returns>
-    internal bool TryGenerateGlobalFunctionIl(ILGenerator ilGenerator, LocalManager local)
-    {
-        // 词法用户绑定优先（T16）
-        if (HasUserBinding(local))
-            return false;
-
-        // 确保全局函数已初始化
-        GlobalFunctionInitializer.EnsureInitialized();
-
-        // 使用重载解析查找最匹配的全局函数
-        var globalFunc = GlobalFunctionRegistry.Instance.ResolveFunction(Id.IdName, Ids, local);
-        if (globalFunc is not null)
-        {
-            // 处理命名参数：将命名参数重新排序为位置参数
-            List<LangExpression> orderedArgs;
-            if (NamedArgs is { Count: > 0 })
-            {
-                orderedArgs = ReorderGlobalFunctionArguments(globalFunc, Ids, NamedArgs, Position);
-            }
-            else
-            {
-                orderedArgs = Ids;
-            }
-
-            globalFunc.GenerateIl(orderedArgs, ilGenerator, local, Position);
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 尝试通过全局函数注册器获取返回类型（IL 模式）
-    /// </summary>
-    /// <returns>如果找到了全局函数返回其返回类型，否则返回 null</returns>
-    internal Type? TryGetGlobalFunctionReturnType(LocalManager local)
-    {
-        // 词法用户绑定优先（T16）：返回类型按用户绑定推断
-        if (HasUserBinding(local))
-            return null;
-
-        // 确保全局函数已初始化
-        GlobalFunctionInitializer.EnsureInitialized();
-
-        // 使用重载解析查找最匹配的全局函数
-        var globalFunc = GlobalFunctionRegistry.Instance.ResolveFunction(Id.IdName, Ids, local);
-        if (globalFunc is not null)
-        {
-            // 处理命名参数：将命名参数重新排序为位置参数
-            List<LangExpression> orderedArgs;
-            if (NamedArgs is { Count: > 0 })
-            {
-                orderedArgs = ReorderGlobalFunctionArguments(globalFunc, Ids, NamedArgs, Position);
-            }
-            else
-            {
-                orderedArgs = Ids;
-            }
-
-            return globalFunc.GetReturnType(orderedArgs, local);
-        }
-
-        return null;
-    }
 
     /// <summary>
     /// 将位置参数和命名参数重新排序为完整的位置参数列表（用于全局函数调用）

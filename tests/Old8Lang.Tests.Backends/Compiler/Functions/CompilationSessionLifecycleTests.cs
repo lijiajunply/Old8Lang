@@ -103,15 +103,12 @@ public class CompilationSessionLifecycleTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference RunLiveFunctionValueScenario()
     {
-        var beforeFnValues = GetStaticRegistryCount("FunctionValues");
-
         var (entryDelegate, assemblyRef, hostRef, interpRef, actionRef) =
             CompileAndExtractDelegate(FunctionValueChainCode, "f");
 
         RunSubsequentCompilations(20);
         ForceFullGc();
 
-        Assert.Equal(beforeFnValues, GetStaticRegistryCount("FunctionValues"));
         Assert.False(hostRef.IsAlive);
         if (Old8Lang.Compiler.Compiler.ResolveIlEngine() ==
             Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
@@ -240,9 +237,6 @@ public class CompilationSessionLifecycleTests
             }
             """;
 
-        var beforeDelegates = GetStaticRegistryCount("Delegates");
-        var beforeTemplates = GetStaticRegistryCount("ClosureTemplates");
-
         var (runnerA, _, _, _, _) = CompileAndExtractDelegate(hostACode, "runner");
         var (runnerB, _, _, _, _) = CompileAndExtractDelegate(hostBCode, "runner");
 
@@ -254,8 +248,6 @@ public class CompilationSessionLifecycleTests
 
         Assert.Equal(106, Convert.ToInt32(resultA));
         Assert.Equal(52, Convert.ToInt32(resultB));
-        Assert.Equal(beforeDelegates, GetStaticRegistryCount("Delegates"));
-        Assert.Equal(beforeTemplates, GetStaticRegistryCount("ClosureTemplates"));
     }
 
     [Fact]
@@ -356,9 +348,6 @@ public class CompilationSessionLifecycleTests
             }
             """;
 
-        var beforeDelegates = GetStaticRegistryCount("Delegates");
-        var beforeTemplates = GetStaticRegistryCount("ClosureTemplates");
-
         var (pipeline, assemblyRef, hostRef, interpRef, actionRef) =
             CompileAndExtractDelegate(nestedAsyncCode, "fn");
 
@@ -387,8 +376,6 @@ public class CompilationSessionLifecycleTests
         var resultTask = Assert.IsAssignableFrom<Task<object>>(InvokeExtracted(pipeline, 10));
         var value = await resultTask;
         Assert.Equal(42, Convert.ToInt32(value));
-        Assert.Equal(beforeDelegates, GetStaticRegistryCount("Delegates"));
-        Assert.Equal(beforeTemplates, GetStaticRegistryCount("ClosureTemplates"));
         return assemblyRef;
     }
 
@@ -521,14 +508,6 @@ public class CompilationSessionLifecycleTests
         }
 
         throw new InvalidOperationException($"不支持调用函数值类型 {function.GetType().Name}");
-    }
-
-    private static int GetStaticRegistryCount(string fieldName)
-    {
-        var field = typeof(CompiledDelegateRegistry).GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(field);
-        var dict = Assert.IsAssignableFrom<ICollection>(field.GetValue(null));
-        return dict.Count;
     }
 
     private static void ForceFullGc()

@@ -92,17 +92,7 @@ public interface IExternProvider
         VariateManager manager);
 
     /// <summary>
-    /// IL 模式：生成 IL 代码
-    /// </summary>
-    void GenerateIL(
-        string source,
-        List<ExternFunctionDeclaration> functions,
-        CallingConventionType defaultCallingConvention,
-        ILGenerator ilGenerator,
-        LocalManager local);
-
-    /// <summary>
-    /// 是否支持 IL 模式
+    /// 是否支持 IL / Roslyn 编译模式
     /// </summary>
     bool SupportsCompilation { get; }
 }
@@ -233,12 +223,12 @@ var types = ExternProviderFactory.GetSupportedTypes();
 ### ExternStatement 与执行路径
 
 `ExternStatement` 是纯语法节点：只保存 `DllName`、`ExternType` 与函数声明列表，并提供 `Accept`；
-它不再实现 `Run` / `GenerateIl`。真正创建提供者的是各后端的 Visitor：
+它不再实现 `Run` / `GenerateIl`。真正创建提供者的是各后端的 Visitor / 转译器：
 
-- 解释模式：`Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:1493`
-  创建提供者后委托 `LoadFunctions`
-- IL 模式：`Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.cs:1962`
-  创建提供者，先检查 `SupportsCompilation`，再委托 `GenerateIL`
+- 解释模式：`Old8Lang.Interpreter/Visitors/` 创建提供者后委托 `LoadFunctions`
+- IL 模式：`Old8Lang.Compiler/Roslyn/Transpilation/CSharpTranspiler.Externs.cs`
+  创建提供者并检查 `SupportsCompilation`，原生 extern 生成 `IlExternIntrinsics.InvokeNative` 调用，
+  托管 extern 生成 `IlExternIntrinsics.InvokeManaged` 调用
 
 因此新增语言不需要改语法节点，只增加提供者与一条注册项。
 
@@ -281,9 +271,7 @@ public class LuaProvider : IExternProvider
         // 用 Lua 引擎执行脚本，把函数包装成 LangValueType 注册到 manager
     }
 
-    public void GenerateIL(string source, List<ExternFunctionDeclaration> functions,
-        CallingConventionType defaultCallingConvention, ILGenerator ilGenerator, LocalManager localManager)
-        => throw new NotSupportedException("Lua 提供者不支持 IL 模式");
+    // IL 模式能力由 SupportsCompilation 声明；为 false 时转译器在编译期拒绝
 }
 
 // 2. 在 ExternType 枚举（Old8Lang.Syntax/Models/ExternType.cs）加成员 Lua
@@ -353,7 +341,7 @@ dotnet run --project apps/Old8Lang.App -- -f test_extern_factory.old8
 
 #### 错误处理
 - 不支持的 ExternType：抛出 `NotSupportedException`
-- IL 模式检查：在 `GenerateIl` 中验证 `SupportsCompilation`
+- IL 模式检查：转译器在生成 extern 调用前验证 `SupportsCompilation`
 - 具体错误由各提供者内部处理
 
 #### 性能影响
@@ -420,7 +408,7 @@ Old8Lang 编译器现在支持 TypeScript 风格的渐进式类型推断系统�
 #### 核心组件
 
 ```
-TypeInferenceEngine (引擎)
+StaticSemanticAnalyzer / TypeConstraintCollector (静态语义与约束收集)
 ├── TypeConstraintCollector (约束收集器)
 ├── TypeConstraintSolver (约束求解器)
 ├── TypeInferenceContext (推断上下文)
@@ -535,7 +523,7 @@ func greet(name:string, message: "Hello") -> void {
    - 传播约束信息
    - 类型精化
 3. **验证解决方案**
-4. **应用推断结果到 LocalManager**
+4. **输出推断结果供静态语义与各后端复用**
 
 #### 类型精化规则
 
@@ -625,16 +613,14 @@ PrintLine("Max: " + result.ToStr())
 - `MinimumConfidence: double` - 最小置信度阈值
 - `DebugOutput: bool` - 调试输出
 
-#### TypeInferenceEngine
+#### StaticSemanticAnalyzer / TypeConstraintCollector
 
-类型推断引擎。
+静态语义与类型约束收集组件（不再依赖 `LocalManager`）。
 
-**方法**：
-- `InferTypes(IOldLangTree program): bool` - 对整个程序推断类型
-- `InferFunctionTypes(FuncInit funcInit): bool` - 对单个函数推断类型
-- `NeedsTypeInference(FuncInit funcInit): bool` - 检查是否需要推断
-- `GetInferredType(string variableName): Type?` - 获取推断类型
-- `GetStatistics(): (int, int, int)` - 获取统计信息
+**入口**：
+- `StaticSemanticAnalysis.AnalyzeText(...)` - 不执行脚本的语义分析（供 `check` 与 LSP 使用）
+- `StaticSemanticFrontend` - Roslyn 转译前的静态类型证据
+- `TypeConstraintCollector` + `TypeConstraintSolver` - 收集/求解函数参数与返回类型约束
 
 #### Compiler
 
@@ -1140,12 +1126,11 @@ Console.WriteLine($"函数调用 {counter.Count} 次");
 | Visitor 类型 | 用途 | 返回类型 |
 |-------------|------|---------|
 | InterpreterVisitor | 解释执行 | `LangValueType` |
-| CompilerVisitor | IL 代码生成 | `object?` |
+| CSharpTranspiler（Roslyn 后端） | C# 14 代码生成 | 生成源码文本 |
 | BytecodeVisitor | 字节码生成 | `Instruction?` |
-| TypeInferenceVisitor | 类型推断 | `System.Type?` |
 | CallCounter（示例） | 统计函数调用 | `int` |
 
-内置实现只有上表前四个；`CodeFormatterVisitor`、`ASTDumperVisitor`、`OptimizationVisitor`、
+内置执行 Visitor 只有 `InterpreterVisitor` 与 `BytecodeVisitor`；IL 后端通过 `CSharpTranspiler` 转译为 C# 14 后交给 Roslyn 编译。`CodeFormatterVisitor`、`ASTDumperVisitor`、`OptimizationVisitor`、
 `SecurityAnalyzerVisitor` 属于可以在自己项目里按同样方式写的工具 Visitor，本仓库并不包含。
 
 ---
@@ -1173,8 +1158,7 @@ Console.WriteLine($"函数调用 {counter.Count} 次");
 2. **更新解析器**：在 `Old8Lang.Syntax/LangParser/Parsers/` 的对应解析器里产出新节点。
 3. **重生成访问接口**：运行 `Old8Lang.CodeGen`（配置见 `Old8Lang.CodeGen/visitor-codegen.json`），
    它会扫描 AST 目录并补齐 `IVisitor` 的生成部分与 Visitor 骨架。
-4. **实现四个后端**：`InterpreterVisitor`、`CompilerVisitor`、`BytecodeVisitor`、`TypeInferenceVisitor`
-   各补一个 `VisitXxx` 方法（返回类型见上表）。
+4. **实现各后端**：`InterpreterVisitor`、`BytecodeVisitor` 补 `VisitXxx`；`CSharpTranspiler` 补对应 AST 分支，静态语义分析补类型证据。
 5. **按模式顺序测试**：语法 → 解释 → IL → VM，用例分别放进
    `tests/TestFiles/Parser/Syntax`、`tests/TestFiles/Backends/{Interpreter,Compiler,VirtualMachine}`。
 
@@ -1294,7 +1278,7 @@ PrintLine(MyCustom.Calculate(5.0, 3.0).ToStr())    // 25
 
 Old8Lang 目前支持三种执行模式：
 - 解释模式 (InterpreterVisitor)
-- IL 模式 (CompilerVisitor)
+- IL 模式 (CSharpTranspiler + Roslyn)
 - VM 模式 (BytecodeVisitor)
 
 添加新的执行模式需要创建新的 Visitor 实现。

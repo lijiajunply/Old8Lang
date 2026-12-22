@@ -1,6 +1,5 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 
 namespace Old8Lang.InstanceMethods.Core;
@@ -134,9 +133,9 @@ public sealed class InstanceMethodRegistry
     /// <param name="local">局部变量管理器（可选）</param>
     /// <returns>最匹配的方法，如果没有匹配返回 null</returns>
     public IInstanceMethod? ResolveClassMethod(string className, string methodName,
-        List<LangExpression> parameters, LocalManager? local)
+        List<LangExpression> parameters)
     {
-        return GetClassOverloadGroup(className, methodName)?.ResolveOverload(parameters, local);
+        return GetClassOverloadGroup(className, methodName)?.ResolveOverload(parameters);
     }
 
     /// <summary>
@@ -219,7 +218,6 @@ public sealed class InstanceMethodRegistry
     /// <param name="instanceType">实例类型</param>
     /// <param name="methodName">方法名称</param>
     /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器（可选）</param>
     /// <returns>最匹配的方法，如果没有匹配返回 null</returns>
     /// <remarks>
     /// 按 Grammar §5.6 的优先级：类型本身定义的方法（含继承来的内置原生方法）优先，
@@ -227,9 +225,9 @@ public sealed class InstanceMethodRegistry
     /// 因此不能只取「精确类型」那一个重载组。
     /// </remarks>
     public IInstanceMethod? ResolveMethod(Type instanceType, string methodName,
-        List<LangExpression> parameters, LocalManager? local)
+        List<LangExpression> parameters)
     {
-        return ResolveMethod([instanceType], methodName, parameters, local);
+        return ResolveMethod([instanceType], methodName, parameters);
     }
 
     /// <summary>
@@ -241,7 +239,7 @@ public sealed class InstanceMethodRegistry
     /// 扩展方法则可能登记在任一类型上，二者必须放在同一次优先级比较里。
     /// </remarks>
     public IInstanceMethod? ResolveMethod(IReadOnlyList<Type> instanceTypes, string methodName,
-        List<LangExpression> parameters, LocalManager? local)
+        List<LangExpression> parameters)
     {
         lock (_registerLock)
         {
@@ -250,7 +248,7 @@ public sealed class InstanceMethodRegistry
             // 1. 原生方法（类型本身定义的方法）优先
             foreach (var group in groups)
             {
-                var native = group.ResolveNativeOverload(parameters, local);
+                var native = group.ResolveNativeOverload(parameters);
                 if (native is not null)
                 {
                     return native;
@@ -260,7 +258,7 @@ public sealed class InstanceMethodRegistry
             // 2. 未命中再回退扩展方法
             foreach (var group in groups)
             {
-                var extension = group.ResolveExtensionOverload(parameters, local);
+                var extension = group.ResolveExtensionOverload(parameters);
                 if (extension is not null)
                 {
                     return extension;
@@ -281,14 +279,13 @@ public sealed class InstanceMethodRegistry
         string methodName,
         List<LangExpression> positional,
         List<NamedArgument> named,
-        LocalManager? local,
         SourcePosition position,
         out List<LangExpression> orderedParameters)
     {
         if (named.Count == 0)
         {
             orderedParameters = positional;
-            return ResolveMethod(instanceTypes, methodName, positional, local);
+            return ResolveMethod(instanceTypes, methodName, positional);
         }
 
         lock (_registerLock)
@@ -317,7 +314,7 @@ public sealed class InstanceMethodRegistry
                             continue;
                         }
 
-                        if (method.CanAccept(ordered, local))
+                        if (method.CanAccept(ordered))
                         {
                             orderedParameters = ordered;
                             return method;

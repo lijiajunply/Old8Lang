@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Thread;
 /// <summary>
 /// Thread.Retry(retryCount, delayMs) - 实现线程重试机制
 /// </summary>
-public class ThreadRetryMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ThreadRetryMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Retry", "retry"];
     public override Type TargetType => typeof(ThreadLangValue);
@@ -48,28 +46,6 @@ public class ThreadRetryMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
     }
 
     /// <summary>
-    /// IL 模式：接收者与重试参数都转成 Old8Lang 值后调用静态 helper（delayMs 可选）。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperName = parameters.Count > 1 ? nameof(RetryHelperWithDelay) : nameof(RetryHelper);
-        if (parameters.Count > 1)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[1], ilGenerator, local);
-        }
-
-        var helperMethod = typeof(ThreadRetryMethod).GetMethod(helperName,
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的辅助方法：按次数重试线程（无延迟）。
     /// </summary>
     public static ThreadLangValue RetryHelper(LangValueType instance, LangValueType retryCount) =>
@@ -89,7 +65,7 @@ public class ThreadRetryMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         return thread.Retry((int)IlValueBridge.ToInt64(retryCount), (int)IlValueBridge.ToInt64(delayMs));
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(ThreadLangValue);
     }

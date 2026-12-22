@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -40,26 +38,6 @@ public class StringPadRightMethod : BaseInstanceMethod
         return new StringLangValue(str.Value.PadRight(width.Value));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        if (parameters.Count > 1)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[1], ilGenerator, local);
-            var helperMethod = typeof(StringPadRightMethod).GetMethod(nameof(PadRightWithCharHelper),
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else
-        {
-            var helperMethod = typeof(StringPadRightMethod).GetMethod(nameof(PadRightHelper),
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-    }
-
     public static string PadRightHelper(LangValueType strValue, LangValueType widthValue)
     {
         return IlHelperGuards.String(strValue).Value.PadRight(IlHelperGuards.Int(widthValue).Value);
@@ -75,7 +53,7 @@ public class StringPadRightMethod : BaseInstanceMethod
         return IlHelperGuards.String(strValue).Value.PadRight(IlHelperGuards.Int(widthValue).Value, paddingChar);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(string);
     }

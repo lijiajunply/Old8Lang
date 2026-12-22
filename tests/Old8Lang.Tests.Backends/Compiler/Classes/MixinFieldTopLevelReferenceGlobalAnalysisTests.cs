@@ -1,55 +1,55 @@
-using Old8Lang.Compiler;
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
-/// 字段-only mixin 的字段初始化编译进独立方法：它引用的顶层变量必须进入全局槽位，
-/// 不能因为解析器语法特征提示漏报 mixin 而跳过函数引用收集。
+/// 字段-only mixin、省略 func 关键字与 lambda 引用顶层变量时，Roslyn 后端都能直接访问模块字段。
 /// </summary>
 public class MixinFieldTopLevelReferenceGlobalAnalysisTests
 {
-    [Fact]
-    public void FieldOnlyMixin_ReferencingTopLevelVariable_PromotesToGlobalSlot()
+    private static void CompileAndRun(string code, string path)
     {
         var interpreter = new LangInterpreter();
-        var ast = interpreter.Build("""
-            x <- 1
+        var ast = interpreter.Build(code, path);
+        var action = Old8Lang.Compiler.Compiler.Compile(ast, path, interpreter);
+        action();
+        var result = Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("r")));
+        Assert.Equal(3, result.Value);
+    }
+
+    [Fact]
+    public void FieldOnlyMixin_ReferencingTopLevelVariable_CompilesAndRuns()
+    {
+        CompileAndRun("""
+            x <- 3
             mixin M {
                 public y:int <- x
             }
-            """);
-
-        var scope = GlobalVariableAnalysis.Analyze(ast, "mixin_field", interpreter);
-
-        Assert.Contains("x", scope.SlotNames);
+            class C with M {}
+            c <- C()
+            r <- c.y
+            """, "mixin_field");
     }
 
     [Fact]
-    public void OmittedFuncKeyword_ReferencingTopLevelVariable_PromotesToGlobalSlot()
+    public void OmittedFuncKeyword_ReferencingTopLevelVariable_CompilesAndRuns()
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build("""
+        CompileAndRun("""
             x <- 1
             add(a: int) -> int { return a + x }
-            """);
-
-        var scope = GlobalVariableAnalysis.Analyze(ast, "omitted_func", interpreter);
-
-        Assert.Contains("x", scope.SlotNames);
+            r <- add(2)
+            """, "omitted_func");
     }
 
     [Fact]
-    public void Lambda_ReferencingTopLevelVariable_PromotesToGlobalSlot()
+    public void Lambda_ReferencingTopLevelVariable_CompilesAndRuns()
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build("""
+        CompileAndRun("""
             x <- 1
             f <- (b: int) -> int { return b + x }
-            """);
-
-        var scope = GlobalVariableAnalysis.Analyze(ast, "lambda", interpreter);
-
-        Assert.Contains("x", scope.SlotNames);
+            r <- f(2)
+            """, "lambda");
     }
 }

@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 
@@ -23,14 +21,7 @@ public sealed class TupleFunction : BaseGlobalFunction
         return new TupleLangValue([], position);
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 与元组字面量保持同一原生表示（ValueTuple）；Ldnull 会让 Count/ToStr 在 IL 下失败。
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(ValueTuple).GetMethod(nameof(ValueTuple.Create), Type.EmptyTypes)!);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(ValueTuple);
     }

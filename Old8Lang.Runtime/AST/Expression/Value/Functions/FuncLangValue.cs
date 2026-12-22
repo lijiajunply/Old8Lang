@@ -2,7 +2,6 @@ using System.Reflection;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.Contracts;
@@ -425,41 +424,6 @@ public partial class FuncLangValue : ImportInfo
                 CachedDefaultValues[i] = defaultValue;
             }
         }
-    }
-
-    /// <summary>
-    /// 验证Lambda表达式的类型注解完整性（IL 模式要求）
-    /// </summary>
-
-    internal void ValidateLambdaTypeAnnotations(LocalManager local, string variableName)
-    {
-        // 验证Lambda参数的类型注解
-        if (Ids is not null)
-        {
-            for (int i = 0; i < Ids.Count; i++)
-            {
-                var param = Ids[i];
-                // 弃元参数不创建绑定，无需类型注解。
-                if (IsDiscardLambdaParameter(i))
-                {
-                    continue;
-                }
-
-                if (string.IsNullOrEmpty(param.AssumptionType))
-                {
-                    var errorMsg =
-                        $"[IL 模式错误] Lambda表达式 '{variableName}' 的参数 '{param.IdName}' (第{i + 1}个参数) 缺少类型注解\n\n" +
-                        $"IL 模式下Lambda表达式的所有参数必须显式声明类型注解。\n\n" +
-                        $"修复示例：\n" +
-                        $"  {variableName} <- ({param.IdName}:int, ...) -> {{ ... }}\n" +
-                        $"  {variableName} <- ({param.IdName}:int, ...) -> expression\n\n" +
-                        $"支持的类型：int, double, string, bool, char, list<T>, array<T>";
-                    local.ReportError(errorMsg, param.Position);
-                }
-            }
-        }
-
-        // 注意：Lambda返回类型允许推断，不需要强制声明
     }
 
     /// <summary>

@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
@@ -7,7 +6,6 @@ using Old8Lang.Concurrency;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
@@ -69,29 +67,7 @@ public sealed class ChannelSendFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载 channelId 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[0], ilGenerator, local);
-
-        // 加载 value 参数并转换为 object
-        parameters[1].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var valueType = parameters[1].Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (valueType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, valueType);
-        }
-
-        // 调用 ResourceManager.SendChannel(int, object)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.SendChannel));
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }
@@ -128,32 +104,7 @@ public sealed class ChannelTrySendFunction : BaseGlobalFunction
         return new BoolLangValue(success);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载 channelId 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[0], ilGenerator, local);
-
-        // 加载 value 参数并转换为 object
-        parameters[1].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var valueType = parameters[1].Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (valueType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, valueType);
-        }
-
-        // 加载 timeoutMs 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[2], ilGenerator, local);
-
-        // 调用 ResourceManager.TrySendChannel(int, object, int)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.TrySendChannel));
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(bool);
     }
@@ -188,21 +139,7 @@ public sealed class ChannelReceiveFunction : BaseGlobalFunction
         return LangValueType.ObjToValue(value);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载 channelId 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[0], ilGenerator, local);
-
-        // 调用 ResourceManager.ReceiveChannel(int)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.ReceiveChannel));
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }
@@ -237,24 +174,7 @@ public sealed class ChannelTryReceiveFunction : BaseGlobalFunction
         return result.Success ? LangValueType.ObjToValue(result.Value) : new NullLangValue();
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载 channelId 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[0], ilGenerator, local);
-
-        // 加载 timeoutMs 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[1], ilGenerator, local);
-
-        // 调用 ConcurrencyIlHelpers.TryReceiveChannelValue(int, int)，将 ChannelReceiveResult 结构体展开为 object?
-        var method = typeof(ConcurrencyIlHelpers).GetMethod(nameof(ConcurrencyIlHelpers.TryReceiveChannelValue))!;
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }

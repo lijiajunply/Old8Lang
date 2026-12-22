@@ -43,31 +43,7 @@ public static class IlRuntimeFunctions
             .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
             .ToList();
 
-        // 装饰器 wrapper 是解释器函数，读顶层变量走解释器管理器；IL 顶层变量
-        // 存在 RuntimeGlobals 槽位里。调用前同步槽位 → 管理器，调用后再写回。
-        var slotSnapshot = RuntimeGlobals.Snapshot();
-        foreach (var (slotName, slotValue) in slotSnapshot)
-        {
-            RuntimeGlobalWriter.Write(slotName, slotValue);
-        }
-
         var result = candidate.Run(manager, parameters);
-
-        foreach (var slotName in slotSnapshot.Keys)
-        {
-            try
-            {
-                var slotValue = manager.GetValue(new LangId(slotName));
-                if (slotValue is not null)
-                {
-                    RuntimeGlobals.Set(slotName, IlValueBridge.Unwrap(slotValue));
-                }
-            }
-            catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
-                // 管理器里没有该变量（例如本次调用未涉及）：保留原槽位值。
-            }
-        }
-
         return IlValueBridge.Unwrap(result);
     }
 
@@ -83,12 +59,6 @@ public static class IlRuntimeFunctions
         var parameters = arguments
             .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
             .ToList();
-
-        var slotSnapshot = RuntimeGlobals.Snapshot();
-        foreach (var (slotName, slotValue) in slotSnapshot)
-        {
-            RuntimeGlobalWriter.Write(slotName, slotValue);
-        }
 
         LangValueType langResult;
         if (asyncCandidate is not null)
@@ -110,21 +80,6 @@ public static class IlRuntimeFunctions
             langResult = syncResult is TaskLangValue tlv
                 ? await tlv.Task.ConfigureAwait(false)
                 : syncResult;
-        }
-
-        foreach (var slotName in slotSnapshot.Keys)
-        {
-            try
-            {
-                var slotValue = manager.GetValue(new LangId(slotName));
-                if (slotValue is not null)
-                {
-                    RuntimeGlobals.Set(slotName, IlValueBridge.Unwrap(slotValue));
-                }
-            }
-            catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
-                // 管理器里没有该变量时保留原槽位值
-            }
         }
 
         return IlValueBridge.Unwrap(langResult);

@@ -66,13 +66,13 @@ Old8Lang 一个特性要同时落进三种执行模式，所以流程必须按�
 - **实现 `Accept`**：`Accept<TResult>(IVisitor<TResult> visitor)` 是 Visitor 分发入口。
   `LangExpression`、`OldStatement` 和基础 `IVisitor` 位于 `Old8Lang.Syntax`。标量字面量直接调用
   Syntax 的 Visitor 方法；尚未迁出的 Runtime 节点暂通过 `IRuntimeVisitor` 分发，生成器负责生成这些节点的 `Accept`。
-  执行与 IL 生成逻辑属于各 Visitor，节点基类不再提供 `Run`、`LoadIlValue` 或 `GenerateIl`。
+  执行与代码生成逻辑属于各后端 Visitor/转译器，节点基类不再提供 `Run`、`LoadIlValue` 或 `GenerateIl`。
 - **重写 `ToString()`**，用于调试时打印。
 - 新增节点后记得重新生成 `IVisitor`（见第 1 节第 2 步）。
 
-Visitor 四个实现与接口的关系见 [ARCHITECTURE.md §4](./ARCHITECTURE.md#4-visitor-模式详解)。它们不在同一个程序集：
-`InterpreterVisitor` 在 `Old8Lang.Interpreter/Visitors/`、`CompilerVisitor` 在 `Old8Lang.Compiler/Visitors/`、
-`BytecodeVisitor` 在 `Old8Lang.VirtualMachine/Visitors/`、`TypeInferenceVisitor` 在 `Old8Lang.Runtime/AST/Visitor/`。
+Visitor 实现与接口的关系见 [ARCHITECTURE.md §4](./ARCHITECTURE.md#4-visitor-模式详解)。它们不在同一个程序集：
+`InterpreterVisitor` 在 `Old8Lang.Interpreter/Visitors/`、`BytecodeVisitor` 在 `Old8Lang.VirtualMachine/Visitors/`；
+IL 后端在 `Old8Lang.Compiler/Roslyn/Transpilation/CSharpTranspiler*.cs` 中把 AST 转译为 C# 14 后交由 Roslyn 编译。
 
 ---
 
@@ -106,14 +106,14 @@ Visitor 四个实现与接口的关系见 [ARCHITECTURE.md §4](./ARCHITECTURE.m
 | 语法节点、`IVisitor`、解析器 | `Old8Lang.Syntax`（只引用 Core） |
 | 运行时值、内置函数、模块/类型系统、字节码格式、共享契约与执行状态 | `Old8Lang.Runtime` |
 | 解释执行与调试器 | `Old8Lang.Interpreter` |
-| IL 生成、编译驱动、IL 验证、异步状态机 | `Old8Lang.Compiler` |
+| C# 14 转译、Roslyn 编译驱动、缓存、持久化 PE+PDB、IL 验证与反汇编 | `Old8Lang.Compiler` |
 | 字节码生成、VM 引擎、VM 调试/分析、模块加载 | `Old8Lang.VirtualMachine` |
 | 组合根、模块目录 | `Old8Lang.Hosting` |
 | 官方模块的具体类型绑定 | `Old8Lang.Modules.Official` |
 
 - Runtime 不得引用三个后端；后端之间不得互相引用。需要跨层能力时用 Runtime 的最小契约
-  （`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`、
-  `IAsyncStateMachineGenerator`），不要直接 `new` 另一种 Visitor/后端类型。
+  （`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`），
+  不要直接 `new` 另一种 Visitor/后端类型。
 - 官方模块只由组合根注册：`OfficialModules.RegisterAll(builder)`（宿主目录），不要在执行代码里
   调用会修改进程默认目录的 `RegisterAll()`。
 - 执行实例只使用宿主传入的 `StandardLibraryCatalog`：新建 `VariateManager`、捕获闭包、克隆生成器时

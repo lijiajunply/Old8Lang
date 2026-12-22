@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.FirstOrDefault(defaultValue?) - 获取第一个元素或默认值
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListFirstOrDefaultMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListFirstOrDefaultMethod : BaseLangListMethod
 {
     public override string[] Names => ["FirstOrDefault", "firstOrDefault"];
     public override string[] ParameterNames => ["defaultValue"];
@@ -39,26 +37,6 @@ public class LangListFirstOrDefaultMethod : BaseLangListMethod, IIlNativeValueIn
         }
 
         return items[0];
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        if (parameters.Count == 1)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-            var helperMethod = typeof(LangListFirstOrDefaultMethod).GetMethod(nameof(FirstOrDefaultWithValueNativeHelper),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else
-        {
-            var helperMethod = typeof(LangListFirstOrDefaultMethod).GetMethod(nameof(FirstOrDefaultNativeHelper),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
     }
 
     public static object? FirstOrDefaultNativeHelper(LangValueType instance)
@@ -87,7 +65,7 @@ public class LangListFirstOrDefaultMethod : BaseLangListMethod, IIlNativeValueIn
         return items.Count == 0 ? defaultValue : items[0];
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

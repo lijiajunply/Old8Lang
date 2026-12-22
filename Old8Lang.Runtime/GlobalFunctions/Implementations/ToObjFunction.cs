@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.ValueFunctions;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -30,19 +28,7 @@ public sealed class ToObjFunction : BaseGlobalFunction
         return stringValue.ToObj();
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
-        if (argType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argType);
-        }
-
-        ilGenerator.Emit(OpCodes.Call, typeof(ToObjFunction).GetMethod(nameof(ConvertRuntime))!);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }

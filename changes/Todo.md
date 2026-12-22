@@ -4,10 +4,10 @@
 
 ## 函数规约与类型不变量审查发现（2026-12-21）
 
-- [ ] **`ContractIlEmitter` / `ContractTypeRegistry` 仍位于 `Old8Lang.Runtime`，与程序集边界约定有张力**
+- [x] **`ContractIlEmitter` / `ContractTypeRegistry` 仍位于 `Old8Lang.Runtime`，与程序集边界约定有张力**
   - **来源**：函数规约与类型不变量实现审查；`ContractIlEmitter.cs` 直接使用 `System.Reflection.Emit`，`ContractTypeRegistry` 为 IL 编译期类型映射。
   - **现象**：当前未触犯 `BackendAssemblyBoundaryTests`，但 `DEVELOPMENT_WORKFLOW.md §4.1` 约定 IL 生成逻辑应归 `Old8Lang.Compiler`；现因 `Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs` 仍在 Runtime 发射 IL 而暂留。
-  - **待办**：随 `ClassInitRuntimeExtensions` 一起将契约 IL 发射与类型登记迁入 `Old8Lang.Compiler`，并同步更新三后端引用与架构测试。
+  - **解决**：R6 退役旧手写 Emit 后已删除 `ContractIlEmitter.cs`、`ContractTypeRegistry.cs` 与旧 `ClassInitRuntimeExtensions` IL 发射路径；Runtime 不再包含 `System.Reflection.Emit` / `ILGenerator` / `LocalManager`，由 `RuntimeAndCompilerSources_DoNotUseIlGeneratorOrLocalManager` 门禁固化。
 
 ## Todo 存量修复复验中发现（2026-12-21）
 

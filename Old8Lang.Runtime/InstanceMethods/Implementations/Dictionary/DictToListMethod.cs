@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -38,12 +36,6 @@ public class DictToListMethod : BaseInstanceMethod
         return new ListLangValue(list);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-    }
-
     /// <summary>
     /// IL 模式的辅助方法：把桥接后的字典转成键值对列表（每个元素是 <c>[key, value]</c>）。
     /// </summary>
@@ -68,7 +60,7 @@ public class DictToListMethod : BaseInstanceMethod
         return result;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         // 解释器实现返回 ListLangValue（元素是 (key, value) 元组）；
         // IL 桥接按该声明映射为原生 List<object?>，与解释器表示保持一致。

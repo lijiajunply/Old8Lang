@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -37,12 +35,7 @@ public sealed class PrintFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlPrintHelper.Emit(ilGenerator, local, parameters, newline: false);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }
@@ -84,19 +77,7 @@ public sealed class ReadLineFunction : BaseGlobalFunction
         return new StringLangValue(res);
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 从标准输入读一行，null 归一为空串（与解释器 OutputProvider.ReadLine 契约一致）。
-        ilGenerator.Emit(OpCodes.Call, typeof(ExecutionInput).GetMethod(nameof(ExecutionInput.ReadLine), Type.EmptyTypes)!);
-        var end = ilGenerator.DefineLabel();
-        ilGenerator.Emit(OpCodes.Dup);
-        ilGenerator.Emit(OpCodes.Brtrue, end);
-        ilGenerator.Emit(OpCodes.Pop);
-        ilGenerator.Emit(OpCodes.Ldstr, "");
-        ilGenerator.MarkLabel(end);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(string);
     }
@@ -132,37 +113,7 @@ public sealed class InputFunction : BaseGlobalFunction
         return new StringLangValue(input);
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local,
-        SourcePosition position)
-    {
-        // 先输出提示（不换行），再从标准输入读一行；与解释器/VM 的输出与读取契约一致。
-        if (parameters.Count == 1)
-        {
-            parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var promptType = parameters[0].Accept(new TypeInferenceVisitor(local));
-            if (promptType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, promptType);
-            }
-
-            ilGenerator.Emit(OpCodes.Call, typeof(InstanceMethods.Core.IlValueBridge)
-                .GetMethod(nameof(InstanceMethods.Core.IlValueBridge.Wrap), [typeof(object)])!);
-            ilGenerator.Emit(OpCodes.Callvirt, typeof(LangValueType)
-                .GetMethod(nameof(LangValueType.ToDisplayString), Type.EmptyTypes)!);
-            ilGenerator.Emit(OpCodes.Call, typeof(ExecutionOutput)
-                .GetMethod(nameof(ExecutionOutput.Write), [typeof(string)])!);
-        }
-
-        ilGenerator.Emit(OpCodes.Call, typeof(ExecutionInput).GetMethod(nameof(ExecutionInput.ReadLine), Type.EmptyTypes)!);
-        var end = ilGenerator.DefineLabel();
-        ilGenerator.Emit(OpCodes.Dup);
-        ilGenerator.Emit(OpCodes.Brtrue, end);
-        ilGenerator.Emit(OpCodes.Pop);
-        ilGenerator.Emit(OpCodes.Ldstr, "");
-        ilGenerator.MarkLabel(end);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(string);
     }
@@ -215,54 +166,6 @@ public sealed class ErrorFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // IL 模式使用 Console.Error.WriteLine
-        if (parameters.Count == 0)
-        {
-            var errorProp = GlobalMethodInfoCache.GetPropertyGetter(typeof(ExecutionOutput), nameof(ExecutionOutput.Error));
-            ilGenerator.Emit(OpCodes.Call, errorProp);
-            var writeLineMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", Type.EmptyTypes);
-            ilGenerator.Emit(OpCodes.Callvirt, writeLineMethod);
-            return;
-        }
-
-        // 与解释器/VM 一致：所有实参按从左到右求值，转成字符串后拼接，只写一次 stderr。
-        // 实参依次存进 object[]（值类型装箱），求值顺序与书写顺序相同。
-        ilGenerator.Emit(OpCodes.Ldc_I4, parameters.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-        for (var index = 0; index < parameters.Count; index++)
-        {
-            ilGenerator.Emit(OpCodes.Dup);
-            ilGenerator.Emit(OpCodes.Ldc_I4, index);
-
-            var expr = parameters[index];
-            expr.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var exprType = expr.Accept(new TypeInferenceVisitor(local));
-            if (exprType is { IsValueType: true })
-            {
-                // null 推断（未知表达式）不装箱，避免对引用可能为 null 的值发射 box。
-                ilGenerator.Emit(OpCodes.Box, exprType);
-            }
-
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
-        }
-
-        ilGenerator.Emit(OpCodes.Call,
-            GlobalMethodInfoCache.GetMethod(typeof(ErrorFunction), nameof(FormatErrorMessage), [typeof(object[])]));
-
-        // Console.Error 必须压在消息字符串之前入栈（callvirt 需要实例在实参下方），
-        // 先把拼接结果存进局部槽再按正确顺序重新入栈。
-        var messageLocal = ilGenerator.DeclareLocal(typeof(string));
-        ilGenerator.Emit(OpCodes.Stloc, messageLocal);
-
-        var errorProperty = GlobalMethodInfoCache.GetPropertyGetter(typeof(ExecutionOutput), nameof(ExecutionOutput.Error));
-        ilGenerator.Emit(OpCodes.Call, errorProperty);
-        ilGenerator.Emit(OpCodes.Ldloc, messageLocal);
-        var writeLineStringMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", [typeof(string)]);
-        ilGenerator.Emit(OpCodes.Callvirt, writeLineStringMethod);
-    }
-
     /// <summary>
     /// 把 <c>Error(...)</c> 的实参按语言显示形式拼接成一行错误信息（IL 模式调用）。
     /// </summary>
@@ -278,7 +181,7 @@ public sealed class ErrorFunction : BaseGlobalFunction
         return builder.ToString();
     }
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }
@@ -324,17 +227,7 @@ public sealed class ClearFunction : BaseGlobalFunction
         return new VoidLangValue();
     }
 
-    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        var clearMethod = GlobalMethodInfoCache.GetMethod(
-            typeof(ClearFunction), nameof(ClearConsoleIfSupported), Type.EmptyTypes);
-        if (clearMethod is not null)
-        {
-            ilGenerator.Emit(OpCodes.Call, clearMethod);
-        }
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(void);
     }

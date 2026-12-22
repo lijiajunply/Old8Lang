@@ -34,7 +34,7 @@ public sealed record DeletionScope(IReadOnlySet<string> DeletedNames, IReadOnlyS
 public static class DeletionAnalysis
 {
     /// <summary>
-    /// 当前正在编译的程序的删除分析结果；子作用域创建 LocalManager 时自动继承。
+    /// 当前正在编译的程序的删除分析结果；编译前端与各后端共享读取。
     /// </summary>
     public static readonly AsyncLocal<DeletionScope?> Current = new();
 

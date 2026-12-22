@@ -1,5 +1,4 @@
 using Old8Lang.AST;
-using Old8Lang.Compiler.CodeGeneration;
 
 namespace Old8Lang.GlobalFunctions.Core;
 
@@ -101,9 +100,8 @@ public class OverloadGroup
     /// 解析最匹配的重载
     /// </summary>
     /// <param name="parameters">参数表达式列表</param>
-    /// <param name="local">局部变量管理器（可为 null）</param>
     /// <returns>最匹配的函数，如果没有匹配返回 null</returns>
-    public IGlobalFunction? ResolveOverload(List<LangExpression> parameters, LocalManager? local)
+    public IGlobalFunction? ResolveOverload(List<LangExpression> parameters)
     {
         if (Overloads.Count == 0)
             return null;
@@ -117,7 +115,7 @@ public class OverloadGroup
 
         foreach (var overload in Overloads)
         {
-            var score = overload.CalculateMatchScore(parameters, local);
+            var score = overload.CalculateMatchScore(parameters);
             if (score >= 0)
             {
                 candidates.Add((overload, score));
@@ -129,7 +127,7 @@ public class OverloadGroup
             // 没有精确匹配，尝试找一个可以接受参数数量的重载
             foreach (var overload in Overloads)
             {
-                if (overload.CanAccept(parameters, local))
+                if (overload.CanAccept(parameters))
                 {
                     return overload;
                 }

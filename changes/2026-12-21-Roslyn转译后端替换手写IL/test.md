@@ -8,9 +8,9 @@
 
 | 指标项 | 基线（`9fa07fd1` 手写 Emit） | R0~R4 并存期 | R5 切换后 | R6 终态目标 |
 |--------|-------------------------------|--------------|-----------|-------------|
-| `Old8Lang.Compiler` 总文件数 / 总行数 | 127 文件 / 42,676 LOC | 双引擎并存 | 双引擎并存 | **≤ 30 文件 / ≤ 8,500 LOC** |
-| `Old8Lang.Compiler` 含 `System.Reflection.Emit` 文件数 | **105 文件（38,750 LOC）** | 105（冻结禁增） | 105 | **0 文件** |
-| `Old8Lang.Runtime` 含 `System.Reflection.Emit` 文件数 | **260 文件（46,296 LOC）** | 260（冻结禁增） | 260 | **0 文件** |
+| `Old8Lang.Compiler` 总文件数 / 总行数 | 127 文件 / 42,676 LOC | 双引擎并存 | 双引擎并存 | **R6 实测：73 文件 / 15,740 LOC（非 Roslyn 核心 10 文件 / 1,702 LOC），无手写 Emit 文件** |
+| `Old8Lang.Compiler` 含 `System.Reflection.Emit` 文件数 | **105 文件（38,750 LOC）** | 105（冻结禁增） | 105 | **0 文件（R6 实测）** |
+| `Old8Lang.Runtime` 含 `System.Reflection.Emit` 文件数 | **260 文件（46,296 LOC）** | 260（冻结禁增） | 260 | **0 文件（R6 实测）** |
 | `Old8Lang.VirtualMachine` 含 `System.Reflection.Emit` 文件数 | 12 文件（4,413 LOC） | 12 | 12 | **0（完成 R6-04 后）或 ≤ 12** |
 | `Conformance` IL 模式契约通过率 | 100%（既有基线） | 逐族点亮追平 | **100%** | **100%** |
 | `PersistedIlVerificationGaps` 跳过用例数 | **54 个** | 逐步递减 | **0 个** | **0 个（文件已删除）** |
@@ -30,7 +30,7 @@
 
 ### 2.2 第二层：双引擎差分对账门禁（`RoslynParityGateTests`）
 
-在 R0 ~ R4 开发期间，复用 `ConformanceRunner` 同时构造 `IlAdapter(IlEngineKind.LegacyEmit)` 与 `IlAdapter(IlEngineKind.RoslynCSharp)`：
+在 R0 ~ R4 开发期间，复用 `ConformanceRunner` 同时构造 `IlAdapter(IlEngineKind.LegacyEmit)` 与 `IlAdapter(IlEngineKind.RoslynCSharp)`；R6 退役 `LegacyEmit` 后改为与解释器结果及固定契约期望逐项比对：
 - 对每一个已点亮的语法/API 族，在**同一输入**下同时运行新旧两个 IL 引擎及解释器，逐项比对：
   - `Status`（`Succeeded` / `CompileError` / `RuntimeError`）与 `ActualStage`；
   - `Stdout` / `Stderr` 精确文本；
@@ -42,8 +42,8 @@
 
 ### 2.3 第三层：54 个历史持久化缺口专项清零验收
 
-针对 [PersistedIlVerificationGaps.cs](../../tests/Old8Lang.Tests.Conformance/Infrastructure/PersistedIlVerificationGaps.cs) 中登记的 54 个历史 `TypeBuilder` / 泛型 / 模块 / `extern` 缺口用例（`SYN-OOP-001/005/006/007-*`、`SYN-FN-001/004/005-*`、`FILE-IMPORT-005`、`ASYNC-CHAIN-001`、`STAGE2-*`、`STAGE3-*`、`STAGE4-*`、`SYN-MOD-*` 等）：
-- 建立专项回归测试 `PersistedGapResolutionTests`：逐条验证在 `RoslynCSharp` 引擎及 `build-dll` 独立子进程 `dotnet <out.dll>` 下均能成功编译、通过 `ILVerify` 并输出与解释器完全一致的结果。
+R5 已清零原 `PersistedIlVerificationGaps` 的 54 个历史 `TypeBuilder` / 泛型 / 模块 / `extern` 缺口用例（`SYN-OOP-001/005/006/007-*`、`SYN-FN-001/004/005-*`、`FILE-IMPORT-005`、`ASYNC-CHAIN-001`、`STAGE2-*`、`STAGE3-*`、`STAGE4-*`、`SYN-MOD-*` 等），并删除 `PersistedIlVerificationGaps.cs` 与 `known-defects.json#persistedIlVerificationGaps`：
+- 这些用例现全部在 `RoslynCSharp` 引擎及 `build-dll` 持久化 PE+PDB 管线中编译、执行并通过 `EcmaIlVerificationService`（`ILVerify`）零错误校验，结果与解释器一致。
 
 ### 2.4 第四层：内存可回收性、缓存一致性与性能基准门禁
 
@@ -53,7 +53,7 @@
    - 验证首次编译落盘缓存、二次命中跳过 Roslyn 编译；
    - 验证修改主文件、修改任意二级 `import` 子模块、修改 `-D` 预编译符号、修改 `--perf` 埋点开关时，缓存键 100% 变化并重新编译，绝不执行陈旧产物。
 3. **跨模式性能基准（`Old8Lang.Benchmarks`）**：
-   - 对比 `LegacyEmit` vs `RoslynCSharp` 在数值密集循环、递归函数、对象方法分派、闭包高频调用、异步流管道 5 类工作负载下的执行耗时与 GC 分配字节数，要求运行期吞吐不低于 `LegacyEmit` 基线。
+   - R5 在切换前对比 `LegacyEmit` vs `RoslynCSharp` 的数值密集循环、递归函数、对象方法分派、闭包高频调用、异步流管道 5 类工作负载；R6 删除 `LegacyEmit` 后保留 `RoslynCSharp` 绝对性能基线与编译/卸载基准（`CompileChurnRunner`），并继续运行性能档门禁。
 
 ---
 
@@ -88,19 +88,41 @@ O8_IL_ENGINE=roslyn python3 tests/Tools/run_tests.py --profile performance --con
   - `NuGetAudit=false python3 tools/dev_check.py` 通过（布局 0 债务、0 警告、Architecture 78/78）。
 
 ### 4.2 阶段 R1 实测记录
-- 状态：待执行。
+- 状态：已完成。
+- 实现：`VariableSlotPlanner` 三轨变量槽（静态 / SSA / `object?`）与 `del` 守卫；`IlDynamicIntrinsics` 动态算术/比较/切片/复合赋值原语；`IlFastBuiltIns` + `IlBuiltInBridge` 两层内建桥；标量/字符串/集合/解构字面量与基础控制流转译。
+- 实测：`RoslynConformanceGateTests` 的 `Lexical`、`ControlFlow`、`Collections` 套件 100% 通过；`RoslynParityGateTests` R1 与解释器输出及全局变量一致；全量 Conformance 2754/2754 通过。
 
 ### 4.3 阶段 R2 实测记录
-- 状态：待执行。
+- 状态：已完成。
+- 实现：具名/本地函数、lambda、默认/命名/`params`/spread 参数；C# 原生闭包捕获与循环快照；泛型函数与约束、装饰器链、`requires`/`ensures`/`result` 契约转译。
+- 实测：`RoslynConformanceGateTests` 的 `Functions` 与契约套件 100% 通过；`RoslynParityGateTests` R2 与解释器输出一致（含 `PRECONDITION_ERROR` / `POSTCONDITION_ERROR`）。
 
 ### 4.4 阶段 R3 实测记录
-- 状态：待执行。
+- 状态：已完成。
+- 实现：类/继承/`super`/泛型类/嵌套类、接口/`mixin`/属性/`required`/对象初始化器/运算符重载/`invariant`、枚举/`record`/`union` 与 `switch`/`match` 全模式匹配转译。
+- 实测：`RoslynConformanceGateTests` 的 `Classes`、`Types`、`PatternsQuery` 套件 100% 通过；`RoslynParityGateTests` R3 与解释器输出一致。
 
 ### 4.5 阶段 R4 实测记录
-- 状态：待执行。
+- 状态：已完成。
+- 实现：异常体系（联合 catch/`where`/`else`/`finally`）、`using`/`defer`、`async`/`await`/同步与异步生成器、LINQ/推导式/并发、多文件 `import`/`extern`（C P/Invoke 与 C# DLL）/`dsl`/`Gui` 对接，以及 `build-dll` 统一到 Roslyn PE+PDB、`--perf`/`--disasm` 接入。
+- 实测：全量 Conformance 2754/2754 通过；`RoslynParityGateTests` R4 覆盖套件通过；持久化 DLL 与独立子进程回归通过。
 
 ### 4.6 阶段 R5 实测记录
-- 状态：待执行。
+- 状态：已完成。
+- 实现：L1 内存 + L2 磁盘 SHA256 编译缓存（`RoslynCompilationCache`、`--no-cache`、`O8_IL_CACHE_DIR`）；清零 54 个持久化缺口并删除豁免表；新增 1,000 次可回收编译卸载测试；默认引擎切换为 `RoslynCSharp`。
+- 实测：
+  - `RoslynDiskCacheTests` 5/5 通过；`RoslynCollectibleUnloadTests` 1,000 次卸载测试通过。
+  - `RoslynParityGateTests` R5 默认引擎断言通过；全量 Conformance 默认引擎 2754/2754 通过；Backends Roslyn 1764/1764 通过（含性能烟雾 `CapturedDelegate_KnownSignature_DoesNotAllocatePerCall`）。
+  - `python3 tools/dev_check.py` 通过；全量默认档门禁见 R6 记录（R6 修复了 Benchmark 工具对 `IlCallable` 的兼容）。
 
 ### 4.7 阶段 R6 实测记录
-- 状态：待执行。
+- 状态：已完成（R6-01 ~ R6-03；R6-04 可选扩展未执行，VM JIT 保留）。
+- 实现：
+  - 删除 `Old8Lang.Compiler` 旧手写 Emit 管线（`Visitors/`、`AsyncGeneration/`、`OperationHelpers/`、`Specialization/`、`Linq/`、`Helpers/`、`CodeGeneration/`、`Compilers/`、`CompilationSession`、`CompiledDelegateRegistry`、`GlobalVariableAnalysis*` 等 100+ 文件）；`Compiler` 仅保留 Roslyn 转译入口与诊断/持久化/校验设施。
+  - 净化 `Old8Lang.Runtime`：删除 `Compiler/CodeGeneration/LocalManager*.cs`、`CompilerSupport/`、`ContractIlEmitter.cs`、`ContractTypeRegistry.cs`、`GlobalFunctionIlBoundary` 的 IL 发射、`RuntimeGlobals`/`DeletedBindingRuntime`、`TypeInferenceVisitor`/`TypeInferenceEngine`/`GenericTypeResolver` 等；`IGlobalFunction`/`IInstanceMethod` 移除 `GenerateIl` 与 `LocalManager` 参数，260+ 实现文件仅保留解释器/VM 执行与返回类型元数据；原生 extern 改用泛型非托管函数指针调用（`ExternNativeInvoker`），不依赖动态委托类型生成。
+  - 退役 `IlEngineKind.LegacyEmit` 与 CLI `--il-engine legacy`；`RoslynParityGateTests` 改为与解释器/固定契约对账。
+  - 加固 `BackendAssemblyBoundaryTests.RuntimeAndCompilerSources_DoNotUseIlGeneratorOrLocalManager`：扫描 `Old8Lang.Runtime` 与 `Old8Lang.Compiler` 源码禁止 `System.Reflection.Emit` / `ILGenerator` / `LocalManager`；同步更新 `Docs/ARCHITECTURE.md`、`Docs/CLI_GUIDE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md` 及相关文档。
+- 实测：
+  - `NuGetAudit=false python3 tools/dev_check.py`：布局门禁通过，Debug `-warnaserror` 0 警告 / 0 错误，Architecture 77/77 通过。
+  - 全量默认档门禁（`--profile default --configuration Release --gate pr`）：七个项目 7,976 用例全部通过（Parser 1417、Conformance 2754、Runtime 405、Backends 1743、Libraries 170、LanguageServer 925、Integration 562），0 失败 / 0 跳过；`conformance_report` 契约门禁通过（修复 R5 删除豁免表后脚本仍强制要求 `persistedIlVerificationGaps` 字段的遗留问题，现按空列表兼容）。
+  - 性能档门禁（`--profile performance --configuration Release --gate strict`）：七个项目 446 用例全部通过（Parser 4、Conformance 74、Runtime 38、Backends 232、Libraries 10、LanguageServer 33、Integration 55），0 失败 / 0 跳过；`CompileChurnAcceptanceTests` 端到端通过（修复 `CompileChurnRunner` 兼容 Roslyn `IlCallable` 闭包与 `Old8LangDynamic_*` 程序集计数）。

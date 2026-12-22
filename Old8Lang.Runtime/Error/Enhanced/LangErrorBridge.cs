@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Runtime.IlSupport;
 
@@ -86,63 +84,6 @@ public static class LangErrorBridge
             error.AttachRecord(LangErrorRuntime.CreateThrownRecord(error.Body, position,
                 captureFrames: false));
         }
-    }
-
-    /// <summary>发射进入语言函数处理器作用域并返回保存租约的局部变量。</summary>
-    public static LocalBuilder EmitBeginFunctionScope(ILGenerator generator)
-    {
-        var scopeLocal = generator.DeclareLocal(typeof(IDisposable));
-        generator.Emit(OpCodes.Call,
-            typeof(LangErrorRuntime).GetMethod(nameof(LangErrorRuntime.BeginFunctionScope),
-                Type.EmptyTypes)!);
-        generator.Emit(OpCodes.Stloc, scopeLocal);
-        return scopeLocal;
-    }
-
-    /// <summary>发射带语言调用帧登记的处理器作用域入口。</summary>
-    public static LocalBuilder EmitBeginFunctionScope(ILGenerator generator, string functionName,
-        SourcePosition position)
-    {
-        var scopeLocal = generator.DeclareLocal(typeof(IDisposable));
-        generator.Emit(OpCodes.Ldstr, functionName);
-        generator.Emit(OpCodes.Ldc_I4, position.Line);
-        generator.Emit(OpCodes.Ldc_I4, position.Column);
-        if (string.IsNullOrEmpty(position.FileName))
-            generator.Emit(OpCodes.Ldnull);
-        else
-            generator.Emit(OpCodes.Ldstr, position.FileName!);
-        generator.Emit(OpCodes.Call,
-            typeof(LangErrorRuntime).GetMethod(nameof(LangErrorRuntime.BeginFunctionScope),
-                [typeof(string), typeof(int), typeof(int), typeof(string)])!);
-        generator.Emit(OpCodes.Stloc, scopeLocal);
-        return scopeLocal;
-    }
-
-    /// <summary>在函数 finally 中释放处理器作用域租约。</summary>
-    public static void EmitDisposeFunctionScope(ILGenerator generator, LocalBuilder scopeLocal)
-    {
-        generator.Emit(OpCodes.Ldloc, scopeLocal);
-        generator.Emit(OpCodes.Callvirt, typeof(IDisposable).GetMethod(nameof(IDisposable.Dispose))!);
-    }
-
-    public static bool IsUserShadowed(LocalManager local, string name)
-    {
-        if (local.DelegateVar.ContainsKey(name) ||
-            local.LocalDelegateTypes.ContainsKey(name) ||
-            local.FuncParameters.ContainsKey(name) ||
-            local.HasLocalBinding(name) ||
-            local.ClassVar.ContainsKey(name) ||
-            local.GenericFunctions.ContainsKey(name))
-            return true;
-
-        var prefix = $"{name}$";
-        foreach (var key in local.DelegateVar.Keys)
-            if (key.StartsWith(prefix, StringComparison.Ordinal))
-                return true;
-        foreach (var key in local.FuncParameters.Keys)
-            if (key.StartsWith(prefix, StringComparison.Ordinal))
-                return true;
-        return false;
     }
 
     public static SourcePosition MakePosition(int line, int column, string? fileName) =>

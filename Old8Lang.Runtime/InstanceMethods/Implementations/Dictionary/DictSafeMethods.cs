@@ -1,11 +1,9 @@
 using System.Collections;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -59,11 +57,7 @@ public sealed class DictGetOrNullMethod : BaseInstanceMethod
         return DictionarySafeRuntime.TryFind(dict, key, out var value) ? value : NullLangValue.Instance;
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position) =>
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(object);
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -108,11 +102,7 @@ public sealed class DictTryGetValueMethod : BaseInstanceMethod
             : DictionarySafeRuntime.CreateTuple(false, NullLangValue.Instance);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position) =>
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(TupleLangValue);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -163,11 +153,7 @@ public sealed class DictTryAddMethod : BaseInstanceMethod
         return new BoolLangValue(true);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position) =>
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(bool);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -226,11 +212,7 @@ public sealed class DictTryRemoveMethod : BaseInstanceMethod
         return DictionarySafeRuntime.CreateTuple(true, oldValue);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position) =>
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(TupleLangValue);
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -268,7 +250,7 @@ public sealed class DictTryRemoveMethod : BaseInstanceMethod
     }
 }
 
-public sealed class DictGetOrAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public sealed class DictGetOrAddMethod : BaseInstanceMethod
 {
     public override string[] Names => ["GetOrAdd", "getOrAdd"];
     public override Type TargetType => typeof(DictionaryLangValue);
@@ -297,17 +279,6 @@ public sealed class DictGetOrAddMethod : BaseInstanceMethod, IIlNativeValueInsta
 
         dict.Value.Add((key, created));
         return created;
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        IlValueBridge.EmitLoadWrapped(parameters[1], ilGenerator, local);
-        var helper = typeof(DictGetOrAddMethod).GetMethod(nameof(GetOrAddIl),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     public static object? GetOrAddIl(object? instance, LangValueType key, LangValueType factoryValue)
@@ -355,7 +326,7 @@ public sealed class DictGetOrAddMethod : BaseInstanceMethod, IIlNativeValueInsta
         throw new ArgumentException("实例必须是 Dictionary 类型");
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters) =>
         typeof(object);
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)

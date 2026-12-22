@@ -1,7 +1,6 @@
 using BenchmarkDotNet.Attributes;
-using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Compiler.Roslyn;
 using Old8Lang.Interpreter;
-using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Benchmarks.Benchmarks.Parser;
 
@@ -100,81 +99,21 @@ class Box<T> {
     }
 
     [Benchmark(Description = "Type Inference - Simple Code")]
-    public void TypeInferenceSimple()
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(SimpleCode);
-
-        // 创建 LocalManager 用于类型推断
-        var localManager = new LocalManager
-        {
-            Interpreter = interpreter
-        };
-
-        var engine = new TypeInferenceEngine(localManager);
-        engine.InferTypes(ast);
-    }
+    public void TypeInferenceSimple() => GenerateFor(SimpleCode);
 
     [Benchmark(Description = "Type Inference - Medium Code")]
-    public void TypeInferenceMedium()
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(MediumCode);
-
-        var localManager = new LocalManager
-        {
-            Interpreter = interpreter
-        };
-
-        var engine = new TypeInferenceEngine(localManager);
-        engine.InferTypes(ast);
-    }
+    public void TypeInferenceMedium() => GenerateFor(MediumCode);
 
     [Benchmark(Description = "Type Inference - Complex Code")]
-    public void TypeInferenceComplex()
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(ComplexCode);
-
-        var localManager = new LocalManager
-        {
-            Interpreter = interpreter
-        };
-
-        var engine = new TypeInferenceEngine(localManager);
-        engine.InferTypes(ast);
-    }
+    public void TypeInferenceComplex() => GenerateFor(ComplexCode);
 
     [Benchmark(Description = "Type Inference - Generic Code")]
-    public void TypeInferenceGeneric()
+    public void TypeInferenceGeneric() => GenerateFor(GenericCode);
+
+    private static void GenerateFor(string code)
     {
         var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(GenericCode);
-
-        var localManager = new LocalManager
-        {
-            Interpreter = interpreter
-        };
-
-        var engine = new TypeInferenceEngine(localManager);
-        engine.InferTypes(ast);
-    }
-
-    [Benchmark(Description = "Multiple Type Inferences")]
-    public void MultipleTypeInferences()
-    {
-        for (int i = 0; i < 10; i++)
-        {
-            var interpreter = new LangInterpreter();
-            var ast = interpreter.Build(SimpleCode);
-
-            var localManager = new LocalManager
-            {
-                Interpreter = interpreter
-            };
-
-            var engine = new TypeInferenceEngine(localManager);
-            engine.InferTypes(ast);
-        }
+        var ast = interpreter.Build(code);
+        _ = RoslynIlCompiler.GenerateSource(ast, "bench.old8", interpreter);
     }
 }

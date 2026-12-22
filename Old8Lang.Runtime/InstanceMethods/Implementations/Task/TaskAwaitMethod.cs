@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -14,7 +12,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Task;
 /// <summary>
 /// Task.Await() - 等待任务完成并返回结果（阻塞）
 /// </summary>
-public class TaskAwaitMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class TaskAwaitMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Await", "await", "Wait", "wait"];
     public override Type TargetType => typeof(TaskLangValue);
@@ -27,23 +25,6 @@ public class TaskAwaitMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
     {
         var task = (TaskLangValue)instance;
         return task.Await();
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var instanceType = instance.Accept(new TypeInferenceVisitor(local));
-        if (instanceType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, instanceType);
-        }
-
-        var helperMethod = typeof(TaskAwaitMethod).GetMethod(
-            nameof(AwaitAnyTaskHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static,
-            [typeof(object)]);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     public static object? AwaitHelper(Task<object> task)
@@ -103,7 +84,7 @@ public class TaskAwaitMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         }
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

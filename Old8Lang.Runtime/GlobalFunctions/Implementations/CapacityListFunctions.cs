@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -30,20 +28,10 @@ public sealed class ListWithCapacityFunction : BaseGlobalFunction
         return CapacityListRuntime.CreateReserved(capacity, position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        EmitBoxed(parameters[0], ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(ListWithCapacityFunction).GetMethod(nameof(Build))!);
-    }
-
     public static List<object?> Build(object? n) =>
         CapacityListRuntime.CreateNativeReserved(ToCapacity(n, "ListWithCapacity 的 n", new SourcePosition()));
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(List<object?>);
 
     protected override object ExecuteInVMInternal(object?[] arguments) =>
@@ -97,16 +85,6 @@ public sealed class ListWithCapacityFunction : BaseGlobalFunction
 
         return value;
     }
-
-    internal static void EmitBoxed(LangExpression expression, ILGenerator ilGenerator, LocalManager local)
-    {
-        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var type = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (type.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, type);
-        }
-    }
 }
 
 /// <summary>
@@ -140,26 +118,6 @@ public sealed class ListWithCapacityHintFunction : BaseGlobalFunction
         return CapacityListRuntime.CreateHinted(expected, min, position);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        ListWithCapacityFunction.EmitBoxed(parameters[0], ilGenerator, local);
-        if (parameters.Count > 1)
-        {
-            ListWithCapacityFunction.EmitBoxed(parameters[1], ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(ListWithCapacityHintFunction).GetMethod(nameof(Build), [typeof(object), typeof(object)])!);
-        }
-        else
-        {
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(ListWithCapacityHintFunction).GetMethod(nameof(Build), [typeof(object)])!);
-        }
-    }
-
     public static List<object?> Build(object? expected) =>
         CapacityListRuntime.CreateNativeHinted(
             ListWithCapacityFunction.ToCapacity(expected, "ListWithCapacityHint 的 expected", new SourcePosition()),
@@ -170,7 +128,7 @@ public sealed class ListWithCapacityHintFunction : BaseGlobalFunction
             ListWithCapacityFunction.ToCapacity(expected, "ListWithCapacityHint 的 expected", new SourcePosition()),
             ListWithCapacityFunction.ToCapacity(min, "ListWithCapacityHint 的 min", new SourcePosition()));
 
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters) =>
         typeof(List<object?>);
 
     protected override object ExecuteInVMInternal(object?[] arguments)

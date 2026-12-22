@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -13,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Array;
 /// <summary>
 /// Array.SelectionSort() - 使用选择排序算法对数组进行排序
 /// </summary>
-public class ArraySelectionSortMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ArraySelectionSortMethod : BaseInstanceMethod
 {
     public override string[] Names => ["SelectionSort", "selectionSort"];
     public override Type TargetType => typeof(ArrayLangValue);
@@ -28,15 +26,6 @@ public class ArraySelectionSortMethod : BaseInstanceMethod, IIlNativeValueInstan
         var items = array.GetItems().ToArray();
         SelectionSortImpl(items);
         return new ArrayLangValue(items, array.ElementType, position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var helperMethod = typeof(ArraySelectionSortMethod).GetMethod(nameof(SelectionSortNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     public static object?[] SelectionSortNativeHelper(object? instance) =>
@@ -62,7 +51,7 @@ public class ArraySelectionSortMethod : BaseInstanceMethod, IIlNativeValueInstan
         }
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object?[]);
     }

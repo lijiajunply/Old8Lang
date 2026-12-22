@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -13,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Last() - 获取最后一个元素
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListLastMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListLastMethod : BaseLangListMethod
 {
     public override string[] Names => ["Last", "last"];
     public override string[]? ParameterNames => null;
@@ -48,16 +46,6 @@ public class LangListLastMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         return items[items.Count - 1];
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperMethod = typeof(LangListLastMethod).GetMethod(nameof(LastNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static object? LastNativeHelper(LangValueType instance)
     {
         if (instance is not ILangList langList)
@@ -75,7 +63,7 @@ public class LangListLastMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         return items[items.Count - 1];
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object);
     }

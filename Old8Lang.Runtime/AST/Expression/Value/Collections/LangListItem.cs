@@ -1,5 +1,3 @@
-using System.Reflection.Emit;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.AST.Visitor;
 using Old8Lang.InstanceMethods.Core;
 
@@ -20,30 +18,6 @@ public partial class LangListItem(LangId listId, LangExpression key, SourcePosit
     public readonly bool IsSafe = isSafe;
 
     public override string ToString() => $"{ListId}{(IsSafe ? "?" : string.Empty)}[{Key}]";
-
-    /// <summary>
-    /// 加载索引表达式并保证栈上是 <see cref="int"/>（IlIndexHelper 的参数类型）。
-    /// </summary>
-    internal void EmitIntIndex(ILGenerator ilGenerator, LocalManager local)
-    {
-        Key.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var keyType = Key.Accept(new TypeInferenceVisitor(local));
-
-        if (keyType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
-        }
-        else if (keyType == typeof(long))
-        {
-            ilGenerator.Emit(OpCodes.Conv_I4);
-        }
-        else if (keyType is not null && keyType != typeof(int))
-        {
-            ilGenerator.Emit(OpCodes.Pop);
-            ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(keyType));
-            ilGenerator.Emit(OpCodes.Call, typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowIndexTypeMismatch))!);
-        }
-    }
 
     /// <summary>
     /// 获取 ValueTuple 指定索引位置的元素类型

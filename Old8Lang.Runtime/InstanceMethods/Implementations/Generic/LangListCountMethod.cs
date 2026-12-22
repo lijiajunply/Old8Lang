@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -13,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Count() - 返回列表长度
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListCountMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListCountMethod : BaseLangListMethod
 {
     // Length 与 Count 同为集合长度口径（IL/VM 原生支持 Length）。
     public override string[] Names => ["Count", "count", "Length", "length"];
@@ -28,16 +26,6 @@ public class LangListCountMethod : BaseLangListMethod, IIlNativeValueInstanceMet
         return IntLangValue.Create(length, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperMethod = typeof(LangListCountMethod).GetMethod(nameof(CountNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static int CountNativeHelper(LangValueType instance)
     {
         if (instance is not ILangList langList)
@@ -50,7 +38,7 @@ public class LangListCountMethod : BaseLangListMethod, IIlNativeValueInstanceMet
         return langList.GetLength();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(int);
     }

@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -28,22 +26,12 @@ public class TypeIsInterfaceMethod : BaseInstanceMethod
         return new BoolLangValue(typeValue.IsInterface(manager));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        ilGenerator.Emit(OpCodes.Call, typeof(RuntimeGlobalWriter).GetProperty(nameof(RuntimeGlobalWriter.CurrentManager))!.GetGetMethod()!);
-        var helperMethod = typeof(TypeIsInterfaceMethod).GetMethod(nameof(IsInterfaceHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static bool IsInterfaceHelper(LangValueType typeValueArg, VariateManager? manager)
     {
         return IlHelperGuards.Type(typeValueArg).IsInterface(manager ?? new VariateManager());
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }
@@ -77,21 +65,12 @@ public class TypeIsPrimitiveMethod : BaseInstanceMethod
         return new BoolLangValue(typeValue.IsPrimitive());
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var helperMethod = typeof(TypeIsPrimitiveMethod).GetMethod(nameof(IsPrimitiveHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static bool IsPrimitiveHelper(LangValueType typeValueArg)
     {
         return IlHelperGuards.Type(typeValueArg).IsPrimitive();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }
@@ -120,22 +99,12 @@ public class TypeIsGenericMethod : BaseInstanceMethod
         return new BoolLangValue(typeValue.IsGeneric(manager));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        ilGenerator.Emit(OpCodes.Call, typeof(RuntimeGlobalWriter).GetProperty(nameof(RuntimeGlobalWriter.CurrentManager))!.GetGetMethod()!);
-        var helperMethod = typeof(TypeIsGenericMethod).GetMethod(nameof(IsGenericHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
     public static bool IsGenericHelper(LangValueType typeValueArg, VariateManager? manager)
     {
         return IlHelperGuards.Type(typeValueArg).IsGeneric(manager ?? new VariateManager());
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }
@@ -171,33 +140,6 @@ public class TypeIsAssignableFromMethod : BaseInstanceMethod
         return new BoolLangValue(typeValue.IsAssignableFrom(otherType, manager));
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 实参静态类型不一定是 TypeLangValue（IsAssignableFrom(42)）：按 TypeLangValue 形参直接
-        // 发射 call 会生成无效 IL（[IL001]）。这里两项都按 object 传递，类型判定放到运行期 helper，
-        // 非类型实参在运行期抛 INVALID_OPERATION_ERROR，与解释器/虚拟机一致。
-        EmitObjectArgument(instance, ilGenerator, local);
-        EmitObjectArgument(parameters[0], ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call, typeof(RuntimeGlobalWriter).GetProperty(nameof(RuntimeGlobalWriter.CurrentManager))!.GetGetMethod()!);
-        var helperMethod = typeof(TypeIsAssignableFromMethod).GetMethod(nameof(IsAssignableFromHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
-    /// 按 <c>object</c> 形参加载一个实参（值类型先装箱）。
-    /// </summary>
-    private static void EmitObjectArgument(LangExpression expression, ILGenerator ilGenerator, LocalManager local)
-    {
-        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var expressionType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (expressionType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, expressionType);
-        }
-    }
-
     /// <summary>
     /// IL 运行期入口：接收者与实参都按运行期值校验后再做类型兼容判断。
     /// </summary>
@@ -214,7 +156,7 @@ public class TypeIsAssignableFromMethod : BaseInstanceMethod
         return typeValue.IsAssignableFrom(otherType, manager ?? new VariateManager());
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(bool);
     }

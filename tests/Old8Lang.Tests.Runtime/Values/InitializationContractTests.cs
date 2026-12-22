@@ -7,7 +7,6 @@ using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Profiler;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.Loading;
@@ -123,14 +122,6 @@ public class InitializationContractTests
         Assert.Equal("Int", member);
         Assert.Throws<ArgumentNullException>(() => symbols.CacheFunctionSignature("f", null!));
         Assert.Throws<ArgumentNullException>(() => symbols.CacheClassMember("C", "field", null!));
-
-        var locals = new LocalManager();
-        Assert.False(locals.TryGetCapturedLocal("x", out var missingLocal));
-        Assert.Null(missingLocal);
-        var captured = new CapturedLocal(0, typeof(int));
-        locals.CapturedLocals["x"] = captured;
-        Assert.True(locals.TryGetCapturedLocal("x", out var found));
-        Assert.Same(captured, found);
 
         Assert.True(TypeLangValue.TryResolveBuiltinTypeName("int", out var canonicalName));
         Assert.Equal("Int", canonicalName);

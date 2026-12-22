@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -13,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Array;
 /// <summary>
 /// Array.InsertionSort() - 使用插入排序算法对数组进行排序
 /// </summary>
-public class ArrayInsertionSortMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
+public class ArrayInsertionSortMethod : BaseInstanceMethod
 {
     public override string[] Names => ["InsertionSort", "insertionSort"];
     public override Type TargetType => typeof(ArrayLangValue);
@@ -28,15 +26,6 @@ public class ArrayInsertionSortMethod : BaseInstanceMethod, IIlNativeValueInstan
         var items = array.GetItems().ToArray();
         InsertionSortImpl(items);
         return new ArrayLangValue(items, array.ElementType, position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var helperMethod = typeof(ArrayInsertionSortMethod).GetMethod(nameof(InsertionSortNativeHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     public static object?[] InsertionSortNativeHelper(object? instance) =>
@@ -59,7 +48,7 @@ public class ArrayInsertionSortMethod : BaseInstanceMethod, IIlNativeValueInstan
         }
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(object?[]);
     }

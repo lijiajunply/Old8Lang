@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// <summary>
 /// ILangList.Average(selector) - 对列表元素应用选择器后求平均值
 /// </summary>
-public class LangListAverageWithSelectorMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListAverageWithSelectorMethod : BaseLangListMethod
 {
     public override string[] Names => ["Average", "average", "Avg", "avg"];
     public override string[] ParameterNames => ["selector"];
@@ -58,23 +56,6 @@ public class LangListAverageWithSelectorMethod : BaseLangListMethod, IIlNativeVa
         }
 
         return new DoubleLangValue(sum / items.Count);
-    }
-
-    /// <summary>
-    /// IL 模式：接收者是原生集合，selector 是编译好的 .NET 委托。
-    /// 先把两者转换成 Old8Lang 值调用 helper，结果以 <see cref="LangValueType"/> 返回。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(LangListAverageWithSelectorMethod).GetMethod(nameof(AverageWithSelectorHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     /// <summary>
@@ -124,7 +105,7 @@ public class LangListAverageWithSelectorMethod : BaseLangListMethod, IIlNativeVa
     /// </summary>
     
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(LangValueType);
     }

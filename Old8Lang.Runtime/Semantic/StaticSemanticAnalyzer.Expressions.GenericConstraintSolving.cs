@@ -20,7 +20,7 @@ partial class StaticSemanticAnalyzer
         var context = new TypeInferenceContext();
         try
         {
-            var collector = new TypeConstraintCollector(context, new Compiler.CodeGeneration.LocalManager());
+            var collector = new TypeConstraintCollector(context);
             var positions = new Dictionary<LangExpression, StaticType>(ReferenceEqualityComparer.Instance);
             if (indexedArgumentTypes is not null)
             {

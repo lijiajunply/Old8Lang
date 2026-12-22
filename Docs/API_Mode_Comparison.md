@@ -39,15 +39,14 @@ public interface IGlobalFunction
     int MaxParameterCount { get; }
 
     // 重载解析
-    bool CanAccept(List<LangExpression> parameters, LocalManager? local);
-    int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local);
+    bool CanAccept(List<LangExpression> parameters);
+    int CalculateMatchScore(List<LangExpression> parameters);
 
     // 解释器模式：接收表达式列表，内部求值
     LangValueType Execute(List<LangExpression> parameters, VariateManager manager, SourcePosition position);
 
-    // IL 模式：生成调用代码，并声明返回类型
-    void GenerateIl(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position);
-    Type GetReturnType(List<LangExpression> parameters, LocalManager local);
+    // 返回类型声明（供静态语义、IDE 与虚拟机空值归一化使用）
+    Type GetReturnType(List<LangExpression> parameters);
 
     // 虚拟机模式：参数已由字节码求值
     object? ExecuteInVM(object?[] arguments);
@@ -58,10 +57,10 @@ public interface IGlobalFunction
 
 | 机制 | 解释器模式 | IL 模式 | 虚拟机模式 |
 | :--- | :--- | :--- | :--- |
-| **函数查找** | 运行时通过 `GlobalFunctionRegistry` 和 `VariateManager` 动态查找。 | 编译时解析函数名，直接绑定到对应的 IL 生成逻辑。 | 运行时通过 `OpCode.Call` 或 `OpCode.CallNative` 指令，在 `_globals` 表中查找。 |
-| **参数传递** | 接收 `List<LangExpression>` 表达式列表，逐个求值。 | 通过计算栈传递参数，编译时确定类型。 | 通过操作数栈传递参数，运行时弹出。 |
-| **执行逻辑** | 直接调用 C# 方法（如 `Console.WriteLine`）。 | 生成对应的 CLR IL 指令（如 `call void [System.Console]System.Console::WriteLine(string)`）。 | 执行特定的字节码指令或调用封装的 C# 委托。 |
-| **示例 (Print)** | `OutputProvider.Write(arg.ToString())` | `il.Emit(OpCodes.Call, typeof(Console).GetMethod("Write"))` | 调用 VM 内部封装的 `Console.Write` 逻辑。 |
+| **函数查找** | 运行时通过 `GlobalFunctionRegistry` 和 `VariateManager` 动态查找。 | 转译器解析函数名，生成对 `IlBuiltInBridge` / 注册表纯 C# 执行入口的调用。 | 运行时通过 `OpCode.Call` 或 `OpCode.CallNative` 指令，在 `_globals` 表中查找。 |
+| **参数传递** | 接收 `List<LangExpression>` 表达式列表，逐个求值。 | 生成 C# 调用实参（`object?[]`）并交由 Roslyn 编译。 | 通过操作数栈传递参数，运行时弹出。 |
+| **执行逻辑** | 直接调用 C# 方法（如 `Console.WriteLine`）。 | Roslyn 编译生成的 C# 14 代码调用 Runtime 语义原语/宿主 API。 | 执行特定的字节码指令或调用封装的 C# 委托。 |
+| **示例 (Print)** | `OutputProvider.Write(arg.ToString())` | 生成的 C# 调用 `IlBuiltInBridge.InvokeGlobal("PrintLine", ...)` | 调用 VM 内部封装的 `Console.Write` 逻辑。 |
 
 ### 2.3 代码参考
 
@@ -80,7 +79,7 @@ public interface IGlobalFunction
 | 机制 | 解释器模式 | IL 模式 | 虚拟机模式 |
 | :--- | :--- | :--- | :--- |
 | **库加载** | 使用 `StandardLibraryLoader` 动态加载程序集，注册到当前作用域。 | 使用 `StandardLibraryLoader` 提取类型元数据，用于编译时类型检查和方法绑定。 | 使用 `ModuleRegistry` 管理模块，通过 `OpCode.ImportNative` 指令加载。 |
-| **Import 语句** | `ImportStatement.Run()`: 立即执行加载逻辑。 | `ImportStatement.GenerateIl()`: 生成加载指令或静态链接。 | `BytecodeVisitor`: 生成 `LoadModule` 或 `ImportNative` 指令。 |
+| **Import 语句** | 由解释器 Visitor 立即执行加载逻辑。 | `RoslynModuleGraph` 把导入模块转译为同一编译中的独立模块类，按依赖顺序初始化。 | `BytecodeVisitor`: 生成 `LoadModule` 或 `ImportNative` 指令。 |
 | **方法调用** | 通过 C# 反射 (`MethodInfo.Invoke`) 调用。 | 生成 `Call` 指令，直接调用库中的静态方法 (高性能)。 | 通过 `OpCode.CallNative` 调用，需要封送 (Marshal) 参数。 |
 
 ### 3.2 限制与差异

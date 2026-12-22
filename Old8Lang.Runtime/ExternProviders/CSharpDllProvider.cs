@@ -1,8 +1,6 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -78,70 +76,6 @@ public class CSharpDllProvider : IExternProvider
             {
                 throw new InvalidOperationError(new SourcePosition(0, 0),
                     $"导入 C# 方法 '{funcDecl.FunctionName}' 失败: {ex.Message}");
-            }
-        }
-    }
-
-    /// <summary>
-    /// IL 模式：生成 IL 代码
-    /// </summary>
-    public void GenerateIL(
-        string source,
-        List<ExternFunctionDeclaration> functions,
-        CallingConventionType defaultCallingConvention,
-        ILGenerator ilGenerator,
-        LocalManager localManager)
-    {
-        // 解析程序集名称和类名
-        var (assemblyName, className) = ParseSource(source);
-
-        // 加载程序集
-        var assembly = AssemblyTypeCache.GetOrLoadAssembly(assemblyName);
-
-        // 获取类型
-        var type = AssemblyTypeCache.FindType(assembly, className);
-        if (type == null)
-        {
-            throw new InvalidOperationError(new SourcePosition(0, 0),
-                $"找不到类型 '{className}'");
-        }
-
-        foreach (var funcDecl in functions)
-        {
-            var targetName = funcDecl.Alias ?? funcDecl.FunctionName;
-
-            try
-            {
-                // 获取方法
-                var methodInfo = FindMethod(type, funcDecl);
-
-                if (methodInfo == null)
-                {
-                    throw new InvalidOperationError(new SourcePosition(0, 0),
-                        $"找不到方法 '{funcDecl.FunctionName}'");
-                }
-
-                // 构建参数类型签名
-                var signature = funcDecl.FunctionSignature?.GetFuncValue();
-                var paramTypes = signature?.Ids?
-                    .Select(p => ConvertOld8TypeToCSharpType(p.AssumptionType))
-                    .ToArray() ?? [];
-                var paramTypeNames = string.Join("_", paramTypes.Select(t => t.Name));
-                var delegateKey = $"{targetName}${paramTypeNames}";
-
-                // 注册到局部变量管理器
-                localManager.DelegateVar.Add(delegateKey, methodInfo);
-
-                // 同时注册不带签名的键
-                if (!localManager.DelegateVar.ContainsKey(targetName))
-                {
-                    localManager.DelegateVar.Add(targetName, methodInfo);
-                }
-            }
-            catch (Exception ex) when (ex is not InvalidOperationError)
-            {
-                throw new InvalidOperationError(new SourcePosition(0, 0),
-                    $"编译 C# 方法 '{funcDecl.FunctionName}' 失败: {ex.Message}");
             }
         }
     }

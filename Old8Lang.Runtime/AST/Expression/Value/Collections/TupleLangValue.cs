@@ -1,6 +1,4 @@
-using System.Reflection.Emit;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
@@ -363,61 +361,6 @@ public partial class TupleLangValue : LangValueType, ILangList
         }
 
         return true;
-    }
-
-    internal void EmitValueTupleCreation(ILGenerator ilGenerator, LocalManager local, List<LangExpression> elements,
-        Type[] types)
-    {
-        var count = elements.Count;
-        if (count > 7)
-        {
-            // 构造 ValueTuple<T1..T7, TRest>
-            var first7Types = types.Take(7).ToArray();
-            var restTypes = types.Skip(7).ToArray();
-            var restElements = elements.Skip(7).ToList();
-
-            // 计算 Rest 的类型
-            var restTupleType = GetValueTupleTypeForCompiler(restTypes);
-
-            var allTypes = new Type[8];
-            Array.Copy(first7Types, allTypes, 7);
-            allTypes[7] = restTupleType;
-
-            var tupleType = typeof(ValueTuple<,,,,,,,>).MakeGenericType(allTypes);
-            var constructor = tupleType.GetConstructor(allTypes)!;
-
-            // 加载前7个元素
-            for (int i = 0; i < 7; i++)
-            {
-                elements[i].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            }
-
-            // 递归加载剩余元素作为第8个参数
-            EmitValueTupleCreation(ilGenerator, local, restElements, restTypes);
-
-            ilGenerator.Emit(OpCodes.Newobj, constructor);
-        }
-        else if (count == 0)
-        {
-            // 空元组
-            // 正确的 IL 序列生成 default(ValueTuple)
-            var tempLocal = ilGenerator.DeclareLocal(typeof(ValueTuple));
-            ilGenerator.Emit(OpCodes.Ldloca, tempLocal);
-            ilGenerator.Emit(OpCodes.Initobj, typeof(ValueTuple));
-            ilGenerator.Emit(OpCodes.Ldloc, tempLocal);
-        }
-        else
-        {
-            var tupleType = GetValueTupleTypeForCompiler(types);
-            var constructor = tupleType.GetConstructor(types)!;
-
-            foreach (var element in elements)
-            {
-                element.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            }
-
-            ilGenerator.Emit(OpCodes.Newobj, constructor);
-        }
     }
 
     internal Type GetValueTupleTypeForCompiler(Type[] types)

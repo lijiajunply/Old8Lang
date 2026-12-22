@@ -68,8 +68,8 @@ public class ScopeExtensionsCrossModeTests
                 Assert.Null(executedManager.GetAny(new LangId("Also")));
             }
 
-            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", [], null));
-            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", [], null));
+            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", []));
+            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", []));
 
             {
                 var il = MigratedConformanceBridge.Il(mainCode, mainPath);
@@ -80,13 +80,13 @@ public class ScopeExtensionsCrossModeTests
                 Assert.Null(ilManager.GetAny(new LangId("Also")));
             }
 
-            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", [], null));
-            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", [], null));
+            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", []));
+            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", []));
 
             var vm = MigratedConformanceBridge.Vm(mainCode, mainPath, tempDir);
             Assert.Equal(expected, NormalizeVm(vm));
-            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", [], null));
-            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", [], null));
+            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", []));
+            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", []));
         }
         finally
         {
@@ -228,8 +228,8 @@ public class ScopeExtensionsCrossModeTests
             var vmFirst = MigratedConformanceBridge.Vm(imported, importedPath, tempDir);
             Assert.Equal(expected, NormalizeVm(vmFirst));
 
-            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", [], null));
-            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", [], null));
+            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", []));
+            Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", []));
 
             // 新会话未导入扩展模块：三端都必须不可见（不依赖手动清理注册表）。
             var interpreterSecond = MigratedConformanceBridge.RunOutcome(

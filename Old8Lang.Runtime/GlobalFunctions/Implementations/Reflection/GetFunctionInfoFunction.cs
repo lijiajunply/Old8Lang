@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
@@ -7,7 +6,6 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -76,38 +74,7 @@ public sealed class GetFunctionInfoFunction : BaseGlobalFunction
         throw new InvalidOperationError(position, "GetFunctionInfo 需要：全局函数名（字符串）、函数对象（FuncLangValue）或对象+方法名");
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载第一个参数
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 如果有第二个参数，也加载
-        if (parameters.Count == 2)
-        {
-            parameters[1].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            // 调用 ReflectionHelper.GetFunctionInfo(object, string)
-            var method = GlobalMethodInfoCache.GetMethod(
-                typeof(ReflectionHelper),
-                nameof(ReflectionHelper.GetFunctionInfo),
-                [typeof(object), typeof(string)]);
-            ilGenerator.Emit(OpCodes.Call, method);
-        }
-        else
-        {
-            // 调用 ReflectionHelper.GetFunctionInfo(object)
-            var method = GlobalMethodInfoCache.GetMethod(
-                typeof(ReflectionHelper),
-                nameof(ReflectionHelper.GetFunctionInfo),
-                [typeof(object)]);
-            ilGenerator.Emit(OpCodes.Call, method);
-        }
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(object);
     }

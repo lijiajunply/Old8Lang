@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -16,7 +14,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.Join(separator?) - 连接为字符串
 /// 适用于所有实现 ILangList 接口的类型
 /// </summary>
-public class LangListJoinMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListJoinMethod : BaseLangListMethod
 {
     public override string[] Names => ["Join", "join"];
     public override string[] ParameterNames => ["separator"];
@@ -48,26 +46,6 @@ public class LangListJoinMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         return StringLangValue.Create(result, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        if (parameters.Count == 1)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-            var helperMethod = typeof(LangListJoinMethod).GetMethod(nameof(JoinWithSeparatorHelper),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else
-        {
-            var helperMethod = typeof(LangListJoinMethod).GetMethod(nameof(JoinHelper),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-    }
-
     /// <summary>IL 模式的辅助方法：用默认分隔符连接桥接后的集合。</summary>
     public static string JoinHelper(LangValueType instance)
     {
@@ -96,7 +74,7 @@ public class LangListJoinMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         return string.Join(separatorText, langList.GetItems().Select(item => item.ToDisplayString() ?? "null"));
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(string);
     }

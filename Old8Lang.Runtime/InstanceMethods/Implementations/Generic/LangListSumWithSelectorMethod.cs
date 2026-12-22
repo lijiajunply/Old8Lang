@@ -1,9 +1,7 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -15,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// <summary>
 /// ILangList.Sum(selector) - 对列表元素应用选择器后求和
 /// </summary>
-public class LangListSumWithSelectorMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
+public class LangListSumWithSelectorMethod : BaseLangListMethod
 {
     public override string[] Names => ["Sum", "sum"];
     public override string[] ParameterNames => ["selector"];
@@ -78,23 +76,6 @@ public class LangListSumWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
     }
 
     /// <summary>
-    /// IL 模式：接收者是原生集合，selector 是编译好的 .NET 委托。
-    /// 先把两者转换成 Old8Lang 值调用 helper，结果以 <see cref="LangValueType"/> 返回。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-
-        var helperMethod = typeof(LangListSumWithSelectorMethod).GetMethod(nameof(SumWithSelectorHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的辅助方法：对列表元素应用选择器后求和。
     /// 与 <see cref="ExecuteInternal"/> 语义一致（整数返回 IntLangValue，出现小数则返回 DoubleLangValue）。
     /// </summary>
@@ -143,7 +124,7 @@ public class LangListSumWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
     /// </summary>
     
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(LangValueType);
     }

@@ -1,8 +1,6 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -41,27 +39,6 @@ public class ThreadStartMethod : BaseInstanceMethod
     }
 
     /// <summary>
-    /// IL 模式：IL 下的线程值是 <see cref="ThreadLangValue"/>（不是原生 Thread），
-    /// 所以把接收者与参数统一转成 Old8Lang 值后交给静态 helper。
-    /// </summary>
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        var helperName = parameters.Count == 1 ? nameof(StartWithParameterHelper) : nameof(StartHelper);
-        if (parameters.Count == 1)
-        {
-            IlValueBridge.EmitLoadWrapped(parameters[0], ilGenerator, local);
-        }
-
-        var helperMethod = typeof(ThreadStartMethod).GetMethod(helperName,
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
-
-    /// <summary>
     /// IL 模式的辅助方法：启动线程。
     /// </summary>
     public static LangValueType StartHelper(LangValueType instance)
@@ -89,7 +66,7 @@ public class ThreadStartMethod : BaseInstanceMethod
         return thread;
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return typeof(LangValueType);
     }

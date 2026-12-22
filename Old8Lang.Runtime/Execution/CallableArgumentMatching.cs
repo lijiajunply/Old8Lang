@@ -1,5 +1,4 @@
 using Old8Lang.AST;
-using Old8Lang.Compiler.CodeGeneration;
 
 namespace Old8Lang.Execution;
 
@@ -10,7 +9,7 @@ namespace Old8Lang.Execution;
 internal static class CallableArgumentMatching
 {
     internal static bool CanAccept(List<LangExpression> parameters, int minParameterCount, int maxParameterCount,
-        Type?[]? parameterTypes, LocalManager? local, Func<LangExpression, LocalManager?, Type?> getParameterType,
+        Type?[]? parameterTypes, Func<LangExpression, Type?> getParameterType,
         Func<Type, Type, bool> isTypeCompatible)
     {
         var count = parameters.Count;
@@ -31,7 +30,7 @@ internal static class CallableArgumentMatching
             if (expectedType == null)
                 continue;
 
-            var paramType = getParameterType(parameters[i], local);
+            var paramType = getParameterType(parameters[i]);
             if (paramType == null)
                 continue;
 
@@ -43,7 +42,7 @@ internal static class CallableArgumentMatching
     }
 
     internal static int CalculateMatchScore(List<LangExpression> parameters, Type?[]? parameterTypes,
-        LocalManager? local, Func<LangExpression, LocalManager?, Type?> getParameterType,
+        Func<LangExpression, Type?> getParameterType,
         Func<Type, Type, bool> isNumericConversion)
     {
         var count = parameters.Count;
@@ -59,7 +58,7 @@ internal static class CallableArgumentMatching
             if (expectedType == null)
                 continue;
 
-            var paramType = getParameterType(parameters[i], local);
+            var paramType = getParameterType(parameters[i]);
             if (paramType == null)
             {
                 // 无法确定类型：+10 分（中等优先级）

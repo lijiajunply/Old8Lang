@@ -1,10 +1,8 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -50,26 +48,7 @@ public sealed class TypeOfFunction : BaseGlobalFunction
         return new TypeLangValue(template);
     }
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载对象参数；值类型须先装箱再传给 ReflectionHelper.TypeOf(object)。
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var paramType = parameters[0].Accept(new TypeInferenceVisitor(local));
-        if (paramType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, paramType);
-        }
-
-        // 调用 ReflectionHelper.TypeOf(object)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.TypeOf));
-        ilGenerator.Emit(OpCodes.Call, method);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters)
     {
         return typeof(TypeLangValue);
     }

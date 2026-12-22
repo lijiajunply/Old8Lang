@@ -1,10 +1,8 @@
-using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -24,24 +22,8 @@ namespace Old8Lang.InstanceMethods.Implementations.Task;
 /// </remarks>
 public abstract class CompletionSourceVmMethodBase(Type returnType) : BaseInstanceMethod
 {
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        throw new NotImplementedError(position, $"IL 模式暂不支持 {PrimaryName}");
-    }
 
-    protected static void EmitObjectArg(LangExpression arg, ILGenerator ilGenerator, LocalManager local)
-    {
-        arg.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var argType = arg.Accept(new TypeInferenceVisitor(local));
-        if (argType is { IsValueType: true })
-        {
-            ilGenerator.Emit(OpCodes.Box, argType);
-        }
-    }
-
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
-        LocalManager local)
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)
     {
         return returnType;
     }
@@ -73,15 +55,6 @@ public class TaskCompletionSourceSetResultMethod : CompletionSourceVmMethodBase
         return new VoidLangValue(position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        EmitObjectArg(parameters[0], ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.SetResult))!);
-    }
-
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         ((TaskCompletionSourceLangValue)instance!).SetResult(ToLangValue(arguments[0]));
@@ -106,15 +79,6 @@ public class TaskCompletionSourceSetExceptionMethod : CompletionSourceVmMethodBa
         var message = ToExceptionMessage(parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)));
         ((TaskCompletionSourceLangValue)instance).SetException(new Exception(message));
         return new VoidLangValue(position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        EmitObjectArg(parameters[0], ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.SetException))!);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -147,14 +111,6 @@ public class TaskCompletionSourceSetCanceledMethod : CompletionSourceVmMethodBas
         return new VoidLangValue(position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.SetCanceled))!);
-    }
-
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         ((TaskCompletionSourceLangValue)instance!).SetCanceled();
@@ -178,15 +134,6 @@ public class TaskCompletionSourceTrySetResultMethod : CompletionSourceVmMethodBa
     {
         var success = ((TaskCompletionSourceLangValue)instance).SetResult(parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)));
         return new BoolLangValue(success, position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        EmitObjectArg(parameters[0], ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.TrySetResult))!);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -214,15 +161,6 @@ public class TaskCompletionSourceTrySetExceptionMethod : CompletionSourceVmMetho
         return new BoolLangValue(success, position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        EmitObjectArg(parameters[0], ilGenerator, local);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.TrySetException))!);
-    }
-
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var message = TaskCompletionSourceSetExceptionMethod.ToExceptionMessage(ToLangValue(arguments[0]));
@@ -245,14 +183,6 @@ public class TaskCompletionSourceTrySetCanceledMethod : CompletionSourceVmMethod
     {
         var success = ((TaskCompletionSourceLangValue)instance).SetCanceled();
         return new BoolLangValue(success, position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.TrySetCanceled))!);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -280,14 +210,6 @@ public class CancellationTokenSourceCancelMethod : CompletionSourceVmMethodBase
     {
         ((CancellationTokenSourceLangValue)instance).Cancel();
         return new VoidLangValue(position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.Cancel))!);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -321,21 +243,6 @@ public class CancellationTokenSourceCancelAfterMethod : CompletionSourceVmMethod
         return new VoidLangValue(position);
     }
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var delayType = parameters[0].Accept(new TypeInferenceVisitor(local));
-        if (delayType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
-        }
-
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.CancelAfter))!);
-    }
-
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (arguments[0] is not int delayMs)
@@ -364,14 +271,6 @@ public class CancellationTokenSourceDisposeMethod : CompletionSourceVmMethodBase
     {
         ((CancellationTokenSourceLangValue)instance).Dispose();
         return new VoidLangValue(position);
-    }
-
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.Dispose))!);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
