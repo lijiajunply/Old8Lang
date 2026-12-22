@@ -1,2 +1,0 @@
-[type-check] level=strict; source=FileHeader: 文件头 #!typecheck strict (/tmp/r1_p11.old8:1:1 (#!typecheck))
-[Old8Lang] /tmp/r1_p11.old8(4:5): error O8-TYPE-002: 调用 'run' 存在 2 个同分候选，缺少进一步类型证据以确定唯一重载：file:///tmp/r1_p11.old8#<module>.run/1/1、file:///tmp/r1_p11.old8#<module>.run/1/2

@@ -1,6 +1,0 @@
-func add(x:int, y:int) -> int {
-    return x + y
-}
-
-Assert.Equal(7, add(3, 4))
-Assert.Equal(-1, add(2, -3))

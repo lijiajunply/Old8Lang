@@ -1,9 +1,0 @@
-extension list<T> {
-    func marker() -> int {
-        return 7
-    }
-}
-
-PrintLine("parsed")
-nums <- {1, 2, 3}
-Assert.Equal(7, nums.marker())

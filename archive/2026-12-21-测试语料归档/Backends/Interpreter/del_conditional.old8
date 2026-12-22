@@ -1,8 +1,0 @@
-// 条件删除与合流
-flag <- true
-x <- 1
-if flag {
-    del x
-}
-x <- 2
-PrintLine(x)

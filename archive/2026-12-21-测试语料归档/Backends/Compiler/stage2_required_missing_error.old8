@@ -1,7 +1,0 @@
-// B2：缺少 required 属性必须在三端报错
-class Conf {
-    public required host:string { get; init; }
-}
-c <- Conf() { }
-PrintLine("unreachable")
-// error

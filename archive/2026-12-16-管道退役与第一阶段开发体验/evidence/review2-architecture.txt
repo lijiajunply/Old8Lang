@@ -1,7 +1,0 @@
-date: 2026-12-17T04:32:22Z
-command: dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-build --filter FullyQualifiedName~Old8Lang.Tests.Architecture
-Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Integration/bin/Release/net10.0/Old8Lang.Tests.Integration.dll (.NETCoreApp,Version=v10.0)
-A total of 1 test files matched the specified pattern.
-
-Passed!  - Failed:     0, Passed:    74, Skipped:     0, Total:    74, Duration: 205 ms - Old8Lang.Tests.Integration.dll (net10.0)
-exit: 0

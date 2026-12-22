@@ -1,7 +1,0 @@
-d <- {"a": 1}
-r <- d.Clear()
-PrintLine("Clear -> r == null -> " + (r == null).ToStr())
-
-// 断言验证
-Assert.NotNull(d)
-Assert.NotNull(r)

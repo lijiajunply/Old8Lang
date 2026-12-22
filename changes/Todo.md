@@ -2,6 +2,10 @@
 
 记录在各开发任务测试中发现的、与当次任务范围无关的遗留问题与后续待办。
 
+## 文档链接检查（2026-12-22）
+
+- [ ] `python3 tools/dev_check.py` 的 R-DOCS 门禁报告三处失效链接。核对 `Docs/DEVELOPER_TOOLS.md` 的「键位预设调研」和 `Docs/README.md` 第 60、61 行两份语言演进方案的实际归档位置，修正引用后复跑。
+
 ## 构建依赖审计（2026-12-22）
 
 - [x] 评估并升级 YamlDotNet 18.1.0。NuGet 报告 [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)，导致默认 `python3 tools/dev_check.py` 在还原阶段因 NU1903 失败。（已升级至 `18.1.2`）

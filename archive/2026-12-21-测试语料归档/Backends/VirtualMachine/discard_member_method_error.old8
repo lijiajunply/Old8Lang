@@ -1,8 +1,0 @@
-// 类方法名不能是弃元 `_`
-class C {
-    func _() {
-        return 1
-    }
-}
-
-error

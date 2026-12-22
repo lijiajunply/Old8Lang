@@ -1,7 +1,0 @@
-date: 2026-12-17T04:27:32Z
-command: dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --no-build
-Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/bin/Release/net10.0/Old8Lang.Tests.Conformance.dll (.NETCoreApp,Version=v10.0)
-A total of 1 test files matched the specified pattern.
-
-Passed!  - Failed:     0, Passed:  1207, Skipped:     0, Total:  1207, Duration: 43 s - Old8Lang.Tests.Conformance.dll (net10.0)
-exit: 0

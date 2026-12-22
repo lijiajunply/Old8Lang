@@ -1,9 +1,0 @@
-// 成员读取不能使用 `_`
-class C {
-    x <- 1
-}
-
-c <- C()
-PrintLine(c._)
-
-error

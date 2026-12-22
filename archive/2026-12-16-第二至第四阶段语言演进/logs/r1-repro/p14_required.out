@@ -1,2 +1,0 @@
-[type-check] level=strict; source=FileHeader: 文件头 #!typecheck strict (/tmp/r1_p14_required.old8:1:1 (#!typecheck))
-[Old8Lang] /tmp/r1_p14_required.old8(4:1): error O8-SYN-001: required 只能用于 public 实例成员

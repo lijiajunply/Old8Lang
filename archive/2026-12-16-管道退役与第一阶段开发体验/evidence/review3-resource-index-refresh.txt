@@ -1,7 +1,0 @@
-{
-  "files": 1346,
-  "entries": 1159,
-  "migrated": 1049,
-  "new": 297,
-  "removedTargets": []
-}

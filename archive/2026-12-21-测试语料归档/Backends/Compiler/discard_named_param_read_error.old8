@@ -1,6 +1,0 @@
-// 具名函数的弃元形参不可读取（IL）
-func readFirst(_:int, b:int) -> int {
-    return _
-}
-PrintLine(readFirst(1, 2))
-// error

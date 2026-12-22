@@ -1,3 +1,0 @@
-PrintLine((1.0 == 1.00000000001).ToStr())
-PrintLine((1 == 1.00000000001).ToStr())
-PrintLine((1 == 1.0).ToStr())
