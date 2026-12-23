@@ -4,6 +4,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Testing;
 
 namespace Old8Lang.AST.Expression.StaticValues;
 
@@ -747,7 +748,8 @@ public partial class AssertClassLangValue : LangValueType
                 $"AssertThrows 期望 1-2 个参数(action, message)，但提供了 {args.Count} 个");
         }
 
-        if (args[0] is not FuncLangValue action)
+        var action = args[0];
+        if (!CallbackCompletion.IsLanguageFunction(action))
         {
             var tempNode = new NullLangValue(position);
             throw new TypeError(tempNode, "function", args[0].TypeToString());
@@ -756,7 +758,7 @@ public partial class AssertClassLangValue : LangValueType
         var threw = false;
         try
         {
-            action.Run(new VariateManager(), []);
+            CallbackCompletion.InvokeAndWait(action);
         }
         catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
@@ -785,7 +787,8 @@ public partial class AssertClassLangValue : LangValueType
                 $"AssertNotThrows 期望 1-2 个参数(action, message)，但提供了 {args.Count} 个");
         }
 
-        if (args[0] is not FuncLangValue action)
+        var action = args[0];
+        if (!CallbackCompletion.IsLanguageFunction(action))
         {
             var tempNode = new NullLangValue(position);
             throw new TypeError(tempNode, "function", args[0].TypeToString());
@@ -793,7 +796,7 @@ public partial class AssertClassLangValue : LangValueType
 
         try
         {
-            action.Run(new VariateManager(), []);
+            CallbackCompletion.InvokeAndWait(action);
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
