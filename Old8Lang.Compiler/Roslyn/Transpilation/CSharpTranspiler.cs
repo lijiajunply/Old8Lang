@@ -66,6 +66,9 @@ public sealed partial class CSharpTranspiler
         _persisted = options?.Persisted;
     }
 
+    // 开关按异步上下文可变；一次转译内必须取同一值。
+    private readonly bool _typedLowering = Old8Lang.Runtime.Options.IlCompilerOptions.TypedLoweringEnabled;
+
     private bool _initialized;
 
     private void EnsureInitialized()

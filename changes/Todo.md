@@ -64,5 +64,8 @@
 - [ ] **函数名被重新赋值**：`func f(n:int):int { return 1 }` 后执行 `f <- (n:int) -> 2`，`f(0)` 在 IL 得 `2`，解释器和 VM 得 `1`。
 - [ ] **形参改写为其他类型**：`x:int` 形参执行 `x <- "s"`，IL 报 TYPE_ERROR，解释器和 VM 接受。
 - [ ] **`double` 局部变量接收整数**：`x:double <- 3` 后 `x / 2`，IL 得 `1.5`，解释器和 VM 得 `1`。
-- [ ] **`double` 取余 0**：`7.5 % 0.0` 解释器和 IL 报除零，VM 得 `NaN`。IL 的错误位置为 `0:0`。
+- [ ] **`double` 除以或取余 0**：`1.5 / 0.0`、`7.5 % 0.0` 解释器和 IL 报除零，VM 得 `Infinity`、`NaN`。IL 取余的错误位置为 `0:0`。
 - [ ] **无限递归**：解释器抛可捕获的 RecursionError，IL 和 VM 栈溢出并终止进程。
+- [ ] **类型别名遮蔽标量注解名**：`type Number <- int` 后 `func f(x:Number):object { return x }`，`f(3)` 在 IL 按内置 `number` 转成 double，解释器和 VM 保持 int。
+- [ ] **单个大写字母的类名跳过类型校验**：`class A {...}` 的 `a:A` 变量在 IL 可改写为 `5`（`A` 被当成泛型形参），解释器和 VM 报 TYPE_ERROR。
+- [ ] **`double` 加法产生 NaN**：正负无穷相加，解释器报 OVERFLOW_ERROR；IL 赋给 `double` 局部变量时得 NaN，直接返回时报错；VM 得 NaN。

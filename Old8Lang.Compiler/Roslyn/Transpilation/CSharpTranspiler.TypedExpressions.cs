@@ -13,6 +13,16 @@ namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
 public sealed partial class CSharpTranspiler
 {
+    private const string FastOps = "global::Old8Lang.Runtime.IlSupport.IlFast";
+
+    private static string StringComparisonMethod(LangTokenType opera) => opera switch
+    {
+        LangTokenType.LessThan => "StringLess",
+        LangTokenType.GreaterThan => "StringGreater",
+        LangTokenType.LessThanEquals => "StringLessEqual",
+        _ => "StringGreaterEqual"
+    };
+
     private string EmitConditionExpression(LangExpression condition)
     {
         if (TryEmitTypedExpression(condition, "bool", out var typed)) return typed;
@@ -218,11 +228,17 @@ public sealed partial class CSharpTranspiler
                 return true;
             case LangTokenType.Plus when leftType == "string" && rhsType == "string":
                 type = "string";
-                text = $"({leftText} + {rhsText})";
+                text = $"{FastOps}.Concat({leftText}, {rhsText})";
                 return true;
             case LangTokenType.LessThan or LangTokenType.GreaterThan
                 or LangTokenType.LessThanEquals or LangTokenType.GreaterThanEquals
-                when leftType == rhsType && leftType is "int" or "double" or "char" or "string":
+                when leftType == "string" && rhsType == "string":
+                type = "bool";
+                text = $"{FastOps}.{StringComparisonMethod(operation.Opera)}({leftText}, {rhsText})";
+                return true;
+            case LangTokenType.LessThan or LangTokenType.GreaterThan
+                or LangTokenType.LessThanEquals or LangTokenType.GreaterThanEquals
+                when leftType == rhsType && leftType is "int" or "double" or "char":
             {
                 type = "bool";
                 var symbol = operation.Opera switch

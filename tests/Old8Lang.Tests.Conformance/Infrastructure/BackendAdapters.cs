@@ -338,7 +338,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
 
     protected virtual string? EngineEnvironmentValue => null;
 
-    public ModeExecutionResult Execute(ConformanceCase caseDef)
+    public virtual ModeExecutionResult Execute(ConformanceCase caseDef)
     {
         if (caseDef.IsolationLevel == IsolationLevel.OutOfProcess)
         {
@@ -574,6 +574,15 @@ public sealed class IlAdapter : InProcessBackendAdapter
     }
 
     public override ExecutionMode Mode => ExecutionMode.Il;
+
+    public override ModeExecutionResult Execute(ConformanceCase caseDef)
+    {
+        var result = base.Execute(caseDef);
+        if (TypedLoweringDifferential.IsEnabled && !TypedLoweringDifferential.SuppressForCurrentCase.Value &&
+            caseDef.IsolationLevel != IsolationLevel.OutOfProcess)
+            TypedLoweringDifferential.Verify(caseDef, result, base.Execute);
+        return result;
+    }
 
     protected override string? EngineEnvironmentValue =>
         _engine == IlEngineKind.RoslynCSharp ? "roslyn" : null;

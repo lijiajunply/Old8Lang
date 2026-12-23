@@ -121,6 +121,8 @@ public class CrossModeValueSemanticsTests
             var logPath = Path.Combine(dir, "log.txt").Replace("\\", "/");
             File.WriteAllText(modulePath, $"import File\nFile.FileAppend(\"{logPath}\", \"x\")\n");
 
+            TypedLoweringDifferential.SuppressForCurrentCase.Value = true;
+
             // 同一模块导入两次：模块体只在首次导入时执行一次。
             // IL 曾把导入块无条件内联两次，顶层副作用执行两遍。
             RunAllThreeModes($$"""
