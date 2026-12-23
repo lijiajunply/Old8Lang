@@ -46,6 +46,7 @@
 
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
+  - **再次出现（2026-12-23）**：官方模块缺陷修复的 Release 全量门禁中测得 166456 B；单独运行 5 次、Backends 全项目运行 3 次均通过。
   - **待办**：复核该分配阈值与并行测试背景噪声敏感度，避免门禁偶发抖动。
 
 - [ ] **IL 集合分配冒烟用例超出旧基线（2026-12-23）**
@@ -53,3 +54,11 @@
   - **现象**：`CollectionPerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: False)` 实测 5,625,680 B（预算 3,750,000 B），`ObjectAggregate_StaysWithinAllocationBudget(vm: False)` 实测 21,121,216 B（预算 20,000,000 B）；VM 两项通过。该用例仅测量运行期执行分配，与第三轮编译期泛型推断修改无关，疑似 Roslyn 后端替换后基线未同步。
   - **复查（第四轮审查）**：Debug 单独运行 6 项通过，Release 全量门禁未再失败，暂未复现。
   - **待办**：核对当前 Roslyn IL 执行路径的稳定分配基线，确认是更新预算还是优化执行期分配。
+
+## `Assert.Throws` 内断言失败的跨模式差异（2026-12-23）
+
+- [ ] `Assert.Throws(() -> { Assert.True(false) })`：解释器和 IL 把断言失败当作“抛出了异常”而通过，VM 原样抛出 `ASSERTION_ERROR`。异步函数表现相同。VM 的行为更合理，可避免假通过；统一前需确认现有测试没有依赖解释器的行为。
+
+## VM 中测试结果的字符串字段不能调用字符串方法（2026-12-23）
+
+- [ ] `r <- TestRunner.RunTest("a", () -> { throw "x" })` 后，`r["errorMessage"].Contains("x")` 和 `("" + r["errorMessage"]).Contains("x")` 在 VM 报 `INVALID_OPERATION_ERROR`（Contains 要求 string 类型），解释器和 IL 返回 `true`。在官方模块缺陷修复之前的构建上同样复现，推测是 `ConvertTestResult` 返回的字典保留了语言值包装，未深查。
