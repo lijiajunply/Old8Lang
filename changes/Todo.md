@@ -20,37 +20,6 @@
 - [ ] **同步 `using` 块内变量可见性**：块内首次声明的变量在块外读取，解释和 VM 可见，IL 报未声明；`if`、`await using`、`async scope` 三模式均不可见。
 - [ ] **LSP 性能分析器用例偶发失败**：`DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 在全量并行时出现过 “Collection was modified”（`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举采样列表），单独重跑三次通过。
 
-## 文档链接检查（2026-12-22）
-
-- [x] `python3 tools/dev_check.py` 的 R-DOCS 门禁报告三处失效链接。核对 `Docs/DEVELOPER_TOOLS.md` 的「键位预设调研」和 `Docs/README.md` 第 60、61 行两份语言演进方案的实际归档位置，修正引用后复跑。（已修正归档链接并清理已删除归档条目，R-DOCS 零断链；`check_layout.py` 同步修复围栏代码块行号偏移）
-
-## 构建依赖审计（2026-12-22）
-
-- [x] 评估并升级 YamlDotNet 18.1.0。NuGet 报告 [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)，导致默认 `python3 tools/dev_check.py` 在还原阶段因 NU1903 失败。（已升级至 `18.1.2`）
-- [x] 排查架构测试 `SyntaxNodeSources_DoNotReferenceExecutionBackends` 报出的三处 AST 源码引用（Advanced/Other 与 Generators）。（原违规已清零；测试已改为扫描 `Old8Lang.Syntax/AST` 并断言文件集非空、扩展后端禁用词表，同时校验 Runtime AST 现存目录）
-
-## 函数规约与类型不变量审查发现（2026-12-21）
-
-- [x] **`ContractIlEmitter` / `ContractTypeRegistry` 仍位于 `Old8Lang.Runtime`，与程序集边界约定有张力**
-  - **来源**：函数规约与类型不变量实现审查；`ContractIlEmitter.cs` 直接使用 `System.Reflection.Emit`，`ContractTypeRegistry` 为 IL 编译期类型映射。
-  - **现象**：当前未触犯 `BackendAssemblyBoundaryTests`，但 `DEVELOPMENT_WORKFLOW.md §4.1` 约定 IL 生成逻辑应归 `Old8Lang.Compiler`；现因 `Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs` 仍在 Runtime 发射 IL 而暂留。
-  - **解决**：R6 退役旧手写 Emit 后已删除 `ContractIlEmitter.cs`、`ContractTypeRegistry.cs` 与旧 `ClassInitRuntimeExtensions` IL 发射路径；Runtime 不再包含 `System.Reflection.Emit` / `ILGenerator` / `LocalManager`，由 `RuntimeAndCompilerSources_DoNotUseIlGeneratorOrLocalManager` 门禁固化。
-
-## Todo 存量修复复验中发现（2026-12-21）
-
-- [x] **VM：返回嵌套闭包写回外层共享变量时运行期按 null 处理**
-  - **来源**：T23 IL 嵌套块闭包验证使用的 `make(seed)` 双返回闭包探针（`outer <- make(0); first <- outer(); first()`）。
-  - **现象**：解释器输出 `122232`；基线 IL 旧快照语义为 `112112`（随 T23 共享写回修复后 IL 亦为 `122232`）；VM 运行时报 `INVALID_OPERATION_ERROR 无法对类型 Null 和 Int 执行加法`（`state <- state + 1`）。已在基线 `deec2a8b` 上复现 VM 同样失败，属既有 VM 闭包写回缺口，未在本次 T23（IL）范围内顺手修改。
-  - **待办**：排查 VM 返回的嵌套闭包在第二次调用外层闭包后捕获单元初始化/共享路径，补三模式回归。（已修复 `CompileFunctionBody` 捕获变量登记顺序、`PredeclareLocalsCapturedByNestedClosures` 作用域过滤与 `AnalyzeClosureCaptures` 形参集合；新增 `ClosureWriteBackConformanceTests` 三模式+VM 往返契约全绿）
-- [x] **PersistedIlCompiler / 持久化 ILVerify 既有缺口清单（54 个 Conformance IL 用例 + 77 个 Migrated 桥接精确缺口）**
-  - **位置**：精确 CaseId 与失败原因见 `tests/Catalog/known-defects.json#persistedIlVerificationGaps` 与 `tests/Old8Lang.Tests.Conformance/Infrastructure/PersistedIlVerificationGaps.cs`。
-  - **现状**：真实 `ILVerify` 已接入 `ConformanceHarness` 的 IL 后置校验；`IlAdapter` 仅对精确登记在 `known-defects.json#persistedIlVerificationGaps` 的 CaseId 跳过（Migrated 桥接走同一路径，没有二次重试/吞错分支），未登记的 `IL_VERIFICATION_FAILED` 直接失败；当前清单共 131 条（54 条 Conformance 静态缺口 + 77 条 Migrated 桥接缺口，原因包括 TypeBuilder 反射限制、泛型特化/DSL 模块导入映射、闭包/运算符发射、extern P/Invoke 等），`conformance_report --strict` 会单列缺口数量与 WARN。
-  - **待办**：按失败类型逐项修复持久化发射（优先：TypeBuilder 创建前反射、泛型构造/方法特化、模块/DSL 导入、`super` 调用与 `extern`），每修复一项删除对应精确 CaseId 并复跑完整门禁。（历史 131 条已在 Roslyn 转译器清零并由 `CatalogParityTests` 锁死；本轮移除死属性 `SkipIlVerification`、清理过时注释，并为持久化磁盘 DLL 补充 `VerifyAssemblyBytes` 断言）
-- [x] **遗留跨模式回归测试中的笼统异常断言审计**
-  - **来源**：P3-04 五维契约补强。
-  - **现象**：测试代码中已无 `Assert.Throws<Exception>`；但 `tests/Old8Lang.Tests.Conformance/Language/Migrated/**` 与少数后端测试仍保留 80 处 `Assert.ThrowsAny<Exception>`（用于验证已知跨模式差异/崩溃修复），尚未逐项收敛到精确 `Old8Exception` 子类或 `ExpectError`。
-  - **待办**：按“五维测试契约”逐文件替换为精确阶段/错误码/类型断言，并在 `scenario-catalog.json` 中同步场景维度。（全仓笼统异常断言已清零，新增 `AssertThrowsUnwrapped<T>` 与 `check_layout.py` R-LAYOUT-08 静态防回流；关键跨模式负例已升级为静态 `ConformanceCase` + `ExpectError` 并同步清单）
-
 ## Todo 存量问题治理复验发现（2026-12-23）
 
 - [ ] **前置 IDE 提交遗留 3 处布局门禁违规（禁止通过扩容白名单/基线洗白，交由 IDE 专项整改）**
@@ -84,10 +53,3 @@
   - **现象**：`CollectionPerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: False)` 实测 5,625,680 B（预算 3,750,000 B），`ObjectAggregate_StaysWithinAllocationBudget(vm: False)` 实测 21,121,216 B（预算 20,000,000 B）；VM 两项通过。该用例仅测量运行期执行分配，与第三轮编译期泛型推断修改无关，疑似 Roslyn 后端替换后基线未同步。
   - **复查（第四轮审查）**：Debug 单独运行 6 项通过，Release 全量门禁未再失败，暂未复现。
   - **待办**：核对当前 Roslyn IL 执行路径的稳定分配基线，确认是更新预算还是优化执行期分配。
-
-## 职责级解耦剩余待办（2026-12-22）
-
-- [x] **并行全量门禁下 Backends 两个异步/并发用例瞬态失败**
-  - **来源**：2026-12-21 职责级解耦验证复跑。
-  - **现象**：`VMConcurrencySemaphoreTests.Semaphore_ZeroInitialCount_BlocksAcquire`、`AsyncGeneratorSameProcessProbeTests.ConsecutiveIlCompilations_AsyncGeneratorPipelineConsumesAllItems` 与 `VMPerformanceSmokeTests.HighArgCount_CallHotPath_StaysWithinSmokeLimits`、`VMPerformanceSmokeTests.ChannelMpmc4Workers_CompletesWithoutLosingMessages`、`VMConcurrencyMutexTests.MutexTryLock_Timeout_ReturnsFalse`、`VMPerformanceSmokeTests.ObjectFieldAndMethodCallHotPath_StaysWithinSmokeLimits` 在全量并行门禁中分别瞬态失败一次，单独重跑均通过，随后全量门禁 7,659 用例全绿；疑似时序/并行资源竞争既有抖动，与本次职责抽取无关。
-  - **待办**：排查两个测试的时序假设或并行隔离，避免 CI 偶发抖动。（已补 `Join`/闩锁阻塞、MPMC 最终排空与 `[Collection("Sequential")]`、多样本最佳耗时采样，`CurrentSourceContextProvider` 改 `AsyncLocal`；6 用例 20 轮连续压测 0 失败）
