@@ -45,7 +45,7 @@ finalValue <- counter.Get()
         var code = @"
 counter <- Lock(0)
 
-func worker(iterations: int) -> void {
+func worker(iterations: int):void {
     for i <- 0, i < iterations, i++ {
         counter.Increment()
     }
@@ -77,13 +77,13 @@ total <- counter.Value
         var code = @"
 balance <- Lock(1000)
 
-func withdraw(amount: int, times: int) -> void {
+func withdraw(amount: int, times: int):void {
     for i <- 0, i < times, i++ {
         balance.Update((cur) -> cur - amount)
     }
 }
 
-func deposit(amount: int, times: int) -> void {
+func deposit(amount: int, times: int):void {
     for i <- 0, i < times, i++ {
         balance.Update((cur) -> cur + amount)
     }
@@ -123,7 +123,7 @@ mutex <- MutexCreate()
 sharedList <- {}
 sharedSum <- AtomicIntCreate(0)
 
-func worker(workerId: int, count: int) -> void {
+func worker(workerId: int, count: int):void {
     for i <- 0, i < count, i++ {
         MutexLock(mutex)
         try {
@@ -173,7 +173,7 @@ stage2Done <- CountDownLatchCreate(1)
 order <- {}
 orderMutex <- MutexCreate()
 
-func appendOrder(step: string) -> void {
+func appendOrder(step: string):void {
     MutexLock(orderMutex)
     try {
         order.Add(step)
@@ -182,13 +182,13 @@ func appendOrder(step: string) -> void {
     }
 }
 
-func stage2Worker() -> void {
+func stage2Worker():void {
     CountDownLatchWait(stage1Done)
     appendOrder(""stage2"")
     CountDownLatchCountDown(stage2Done)
 }
 
-func stage3Worker() -> void {
+func stage3Worker():void {
     CountDownLatchWait(stage2Done)
     appendOrder(""stage3"")
 }
@@ -228,14 +228,14 @@ ch <- ChannelCreateBounded(4)
 receivedSum <- AtomicIntCreate(0)
 receivedCount <- AtomicIntCreate(0)
 
-func producer() -> void {
+func producer():void {
     for i <- 1, i <= 20, i++ {
         ChannelSend(ch, i)
     }
     ChannelClose(ch)
 }
 
-func consumer() -> void {
+func consumer():void {
     for i <- 0, i < 20, i++ {
         val <- ChannelReceive(ch)
         AtomicIntAdd(receivedSum, val)
@@ -274,7 +274,7 @@ barrier <- CyclicBarrierCreate(3)
 phase1Count <- AtomicIntCreate(0)
 phase2SawAllPhase1 <- AtomicIntCreate(0)
 
-func participant() -> void {
+func participant():void {
     AtomicIntIncrement(phase1Count)
     CyclicBarrierAwait(barrier)
 

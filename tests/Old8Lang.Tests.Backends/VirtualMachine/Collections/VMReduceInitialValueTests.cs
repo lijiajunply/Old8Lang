@@ -50,7 +50,7 @@ public class VMReduceInitialValueTests
     public void ReduceWithInitial_UsesTypedInitialValueAndNamedFunction()
     {
         const string code = @"
-            func add(acc:int, item:int) -> int {
+            func add(acc:int, item:int):int {
                 return acc + item
             }
             sum <- {2, 3, 4}.Reduce(add, 100)

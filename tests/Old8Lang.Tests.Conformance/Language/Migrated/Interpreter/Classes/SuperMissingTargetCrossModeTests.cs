@@ -65,18 +65,18 @@ public class SuperMissingTargetCrossModeTests
         const string code = """
             class A {
                 public name:string <- ""
-                func init(n:string) -> void {
+                func init(n:string) {
                     this.name <- n
                 }
-                func hello() -> string {
+                func hello():string {
                     return "a:" + this.name
                 }
             }
-            class B extends A {
-                func init(n:string) -> void {
+            class B : A {
+                func init(n:string) {
                     super.init(n)
                 }
-                func hello() -> string {
+                func hello():string {
                     return super.hello() + ":b"
                 }
             }
@@ -97,10 +97,10 @@ public class SuperMissingTargetCrossModeTests
         // 父类及其祖先都没有 init：三模式同报运行期可捕获的 METHOD_NOT_FOUND_ERROR。
         const string code = """
             class A {
-                func hello() -> string { return "a" }
+                func hello():string { return "a" }
             }
-            class B extends A {
-                init() {
+            class B : A {
+                func init() {
                     super.init()
                 }
             }
@@ -123,8 +123,8 @@ public class SuperMissingTargetCrossModeTests
         // 后续语句不执行（IL 不再在编译期就把程序挡掉）。
         const string code = """
             class A { }
-            class B extends A {
-                func callMissing() -> void {
+            class B : A {
+                func callMissing():void {
                     super.nope()
                 }
             }
@@ -171,10 +171,10 @@ public class SuperMissingTargetCrossModeTests
         // 错误带调用点位置（与解释器/VM 的运行期错误同一阶段）。
         const string code = """
             class A {
-                func hello() -> string { return "a" }
+                func hello():string { return "a" }
             }
-            class B extends A {
-                init() {
+            class B : A {
+                func init() {
                     super.init()
                 }
             }
@@ -193,10 +193,10 @@ public class SuperMissingTargetCrossModeTests
         // super.nope() 与普通缺失方法同口径：父类链里没有该方法就报 METHOD_NOT_FOUND_ERROR。
         const string code = """
             class A {
-                func hello() -> string { return "a" }
+                func hello():string { return "a" }
             }
-            class B extends A {
-                func callMissing() -> void {
+            class B : A {
+                func callMissing():void {
                     super.nope()
                 }
             }
@@ -220,11 +220,11 @@ public class SuperMissingTargetCrossModeTests
         // 与解释器/VM 的错误码一致。
         const string code = """
             class A { }
-            class B extends A {
-                init() {
+            class B : A {
+                func init() {
                     try {
                         super.init()
-                    } catch (e) {
+                    } catch e {
                         PrintLine("caught:" + e.ErrorCode)
                     }
                 }
@@ -246,15 +246,15 @@ public class SuperMissingTargetCrossModeTests
         const string code = """
             class A {
                 public x:int <- 0
-                func init(v:int) -> void {
+                func init(v:int) {
                     this.x <- v
                 }
             }
-            class B extends A {
-                init() {
+            class B : A {
+                func init() {
                     try {
                         super.init()
-                    } catch (e) {
+                    } catch e {
                         PrintLine("caught:" + e.ErrorCode)
                         PrintLine("msg:" + e.Message)
                     }
@@ -279,15 +279,15 @@ public class SuperMissingTargetCrossModeTests
         const string code = """
             class A {
                 public x:int <- 0
-                func init(v:int) -> void {
+                func init(v:int) {
                     this.x <- v
                 }
             }
-            class B extends A {
-                init() {
+            class B : A {
+                func init() {
                     try {
                         super.init(1, 2)
-                    } catch (e) {
+                    } catch e {
                         PrintLine("caught:" + e.ErrorCode)
                         PrintLine("msg:" + e.Message)
                     }
@@ -312,10 +312,10 @@ public class SuperMissingTargetCrossModeTests
         // 消息带当前类语言名（不再出现 TYPE_ERROR / LangObject 的宿主名）。
         const string code = """
             class Standalone {
-                func go() -> void {
+                func go():void {
                     try {
                         super.nope()
-                    } catch (e) {
+                    } catch e {
                         PrintLine("caught:" + e.ErrorCode)
                         PrintLine("msg:" + e.Message)
                     }
@@ -340,7 +340,7 @@ public class SuperMissingTargetCrossModeTests
         // 未捕获时运行期中止，错误码为 INVALID_OPERATION_ERROR，后续语句不执行。
         const string code = """
             class Standalone {
-                func go() -> void {
+                func go():void {
                     super.nope()
                 }
             }
@@ -366,15 +366,15 @@ public class SuperMissingTargetCrossModeTests
         // 三模式统一 INVALID_OPERATION_ERROR，消息带当前类语言名。
         const string code = """
             class Standalone {
-                func go() -> void {
+                func go():void {
                     try {
                         PrintLine(super.val)
-                    } catch (e) {
+                    } catch e {
                         PrintLine("read:" + e.ErrorCode + ":" + e.Message)
                     }
                     try {
                         super.val <- 1
-                    } catch (e) {
+                    } catch e {
                         PrintLine("write:" + e.ErrorCode + ":" + e.Message)
                     }
                 }
@@ -399,18 +399,18 @@ public class SuperMissingTargetCrossModeTests
         // 缺失命名实参报 ARGUMENT_ERROR，与普通方法调用一致。
         const string code = """
             class A {
-                func hi(x: string, y: string) -> string {
+                func hi(x: string, y: string):string {
                     return x + "/" + y
                 }
             }
-            class B extends A {
-                func call() -> string {
+            class B : A {
+                func call():string {
                     return super.hi(y: "w", x: "v")
                 }
-                func bad() -> void {
+                func bad():void {
                     try {
                         super.hi(x: "v")
-                    } catch (e) {
+                    } catch e {
                         PrintLine("bad:" + e.ErrorCode)
                     }
                 }
@@ -436,15 +436,15 @@ public class SuperMissingTargetCrossModeTests
         const string code = """
             class Person {
                 public name:string <- ""
-                func init(n:string) -> void {
+                func init(n:string) {
                     this.name <- n
                 }
             }
-            class Student extends Person {
-                func init(n:string) -> void {
+            class Student : Person {
+                func init(n:string) {
                     super.Person(n)
                 }
-                func who() -> string {
+                func who():string {
                     return "s:" + this.name
                 }
             }

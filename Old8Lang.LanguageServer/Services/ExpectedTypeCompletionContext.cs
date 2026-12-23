@@ -287,23 +287,28 @@ public static class ExpectedTypeCompletionContext
                 return null;
             }
 
-            var arrowIndex = -1;
+            var colonIndex = -1;
             for (var i = parameterEnd + 1; i < openIndex; i++)
             {
-                if (tokens[i].Type == LangTokenType.Arrow)
+                if (tokens[i].Type == LangTokenType.Colon)
                 {
-                    arrowIndex = i;
+                    colonIndex = i;
+                    break;
                 }
             }
 
-            if (arrowIndex < 0 || arrowIndex + 1 >= openIndex)
+            if (colonIndex < 0 || colonIndex + 1 >= openIndex)
             {
                 return null;
             }
 
             var typeParts = new List<string>();
-            for (var i = arrowIndex + 1; i < openIndex; i++)
+            for (var i = colonIndex + 1; i < openIndex; i++)
             {
+                if (tokens[i].Type == LangTokenType.Where)
+                {
+                    break;
+                }
                 typeParts.Add(tokens[i].Value);
             }
 

@@ -28,7 +28,7 @@ public class MemberAccessRetainedTests
                     this.instanceId <- count
                 }
 
-                static func GetCount() -> int {
+                static func GetCount():int {
                     return Counter.count
                 }
 
@@ -100,7 +100,7 @@ public class MemberAccessRetainedTests
                                        this.members <- ["Alice", "Bob", "Charlie"]
                                    }
 
-                                   func GetBook(index:int) -> any {
+                                   func GetBook(index:int):any {
                                        return this.books[index]
                                    }
 
@@ -108,11 +108,11 @@ public class MemberAccessRetainedTests
                                        this.books.Add({"title": title, "author": author, "year": year})
                                    }
 
-                                   func GetMemberCount() -> int {
+                                   func GetMemberCount():int {
                                        return len(this.members)
                                    }
 
-                                   func GetBookTitles() -> list {
+                                   func GetBookTitles():list {
                                        titles <- {}
                                        for book in this.books {
                                            titles.Add(book["title"])
@@ -178,12 +178,12 @@ public class MemberAccessRetainedTests
                     this.year <- year
                 }
 
-                func GetInfo() -> string {
+                func GetInfo():string {
                     return year.ToStr() + "" "" + brand + "" "" + model
                 }
             }
 
-            class Car extends Vehicle {
+            class Car : Vehicle {
                 public doors <- 0
                 public fuelType <- """"
 
@@ -193,7 +193,7 @@ public class MemberAccessRetainedTests
                     this.fuelType <- fuelType
                 }
 
-                func GetCarInfo() -> string {
+                func GetCarInfo():string {
                     return GetInfo() + "" ("" + doors.ToStr() + "" doors, "" + fuelType + "")""
                 }
             }
@@ -250,15 +250,15 @@ public class MemberAccessRetainedTests
                     properties[name] <- value
                 }
 
-                func GetProperty(name:string) -> any {
+                func GetProperty(name:string):any {
                     return properties[name]
                 }
 
-                func HasProperty(name:string) -> bool {
+                func HasProperty(name:string):bool {
                     return properties.ContainsKey(name)
                 }
 
-                func GetAllProperties() -> any {
+                func GetAllProperties():any {
                     return properties
                 }
             }

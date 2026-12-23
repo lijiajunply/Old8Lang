@@ -1,6 +1,6 @@
 // 共享文件契约 FILE-IMPORT-005：类声明在模块别名导入之前，类方法调用别名导出函数。
 class Caller {
-    func call() -> int {
+    func call():int {
         return m.bumpB()
     }
 }

@@ -118,7 +118,8 @@ public sealed partial class CSharpTranspiler
     private bool TryFindNameOfMember(ClassDecl owner, string memberName, out ClassDecl? nextOwner)
     {
         nextOwner = null;
-        if (!TryFindMember(owner, memberName, out var field, out var method, out _))
+        if (!TryFindMember(owner, memberName, out var field, out var method, out _) &&
+            !TryFindMember(owner, PropertyRuntime.GetterName(memberName), out field, out method, out _))
         {
             return false;
         }

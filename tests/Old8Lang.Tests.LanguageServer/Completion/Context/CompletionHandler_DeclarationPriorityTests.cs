@@ -11,7 +11,7 @@ public class CompletionHandler_DeclarationPriorityTests
     {
         var (items, _) = await CompleteAsync("""
             value <- 1
-            func test(value: string) -> void {
+            func test(value: string):void {
                 PrintLine(|
             }
             """);
@@ -25,7 +25,7 @@ public class CompletionHandler_DeclarationPriorityTests
     public async Task ClosedSiblingBlockVariableIsNotVisible()
     {
         var (items, _) = await CompleteAsync("""
-            func test() -> void {
+            func test():void {
                 if (true) {
                     siblingOnly <- 1
                 }

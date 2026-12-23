@@ -14,7 +14,7 @@ public class SelectiveImportModuleStateCrossModeTests
     private const string CounterModule = """
         count <- 1
 
-        func get() -> int {
+        func get():int {
             return count
         }
 

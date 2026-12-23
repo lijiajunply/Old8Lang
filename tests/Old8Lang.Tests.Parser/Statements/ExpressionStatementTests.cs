@@ -62,7 +62,7 @@ public class ExpressionStatementTests
     public void ParseProgram_LogicalExpression_ThrowsSyntaxError()
     {
         // Arrange
-        var code = "a && b";
+        var code = "a and b";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
 

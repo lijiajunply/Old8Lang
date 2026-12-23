@@ -479,8 +479,34 @@ public sealed partial class CSharpTranspiler
 
     private void EmitWhile(CSharpSourceWriter writer, WhileStatement whileStatement)
     {
-        writer.WriteLine($"while ({EmitConditionExpression(whileStatement.Condition)})");
-        EmitBody(writer, whileStatement.Block);
+        writer.WriteLine("{");
+        writer.Indent();
+        PushScope();
+        try
+        {
+            writer.WriteLine("while (true)");
+            writer.WriteLine("{");
+            writer.Indent();
+            PushScope();
+            try
+            {
+                DeclarePatternBindings(writer, whileStatement.Condition, forceShadow: true);
+                writer.WriteLine($"if (!({EmitConditionExpression(whileStatement.Condition)})) break;");
+                EmitBody(writer, whileStatement.Block);
+            }
+            finally
+            {
+                PopScope();
+                writer.Dedent();
+                writer.WriteLine("}");
+            }
+        }
+        finally
+        {
+            PopScope();
+            writer.Dedent();
+            writer.WriteLine("}");
+        }
     }
 
 }

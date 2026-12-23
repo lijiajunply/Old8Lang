@@ -45,7 +45,7 @@ public class VMUsingRetainedTests
         // Arrange
         // 注意：在虚拟机模式下，defer 在异常处理前执行（因为异常触发了函数的退出流程）
         var code = @"
-            func test() -> void {
+            func test():void {
                 try {
                     using ch <- ChannelCreate() {
                         PrintLine(""Using channel"")
@@ -53,7 +53,7 @@ public class VMUsingRetainedTests
                         ChannelSend(ch, 100)
                         throw ""Test exception""
                     }
-                } catch (e) {
+                } catch e {
                     PrintLine(""Caught: "" + e.ToStr())
                 }
             }
@@ -78,7 +78,7 @@ public class VMUsingRetainedTests
         // Arrange
         // 注意：defer 是函数级作用域，在函数返回前执行，而非代码块结束时
         var code = @"
-            func test() -> void {
+            func test():void {
                 using mutex <- MutexCreate() {
                     PrintLine(""Using mutex"")
                     defer PrintLine(""Defer cleanup"")
@@ -109,7 +109,7 @@ public class VMUsingRetainedTests
         // Arrange
         // 注意：defer 是函数级作用域，在函数返回前执行（LIFO 顺序）
         var code = @"
-            func test() -> void {
+            func test():void {
                 using mutex <- MutexCreate() {
                     defer PrintLine(""Defer 1"")
                     defer PrintLine(""Defer 2"")

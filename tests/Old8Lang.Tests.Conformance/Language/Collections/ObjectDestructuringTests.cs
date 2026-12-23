@@ -49,7 +49,7 @@ public class ObjectDestructuringTests
         caught <- 0
         try {
             {age: marker, missing: m} <- person
-        } catch (e) {
+        } catch e {
             caught <- 1
         }
         Assert.Equal(1, caught)
@@ -59,7 +59,7 @@ public class ObjectDestructuringTests
         caught2 <- 0
         try {
             {name: q} <- 42
-        } catch (e) {
+        } catch e {
             caught2 <- 1
         }
         Assert.Equal(1, caught2)
@@ -68,7 +68,7 @@ public class ObjectDestructuringTests
         caught3 <- 0
         try {
             {nope: _} <- person
-        } catch (e) {
+        } catch e {
             caught3 <- 1
         }
         Assert.Equal(1, caught3)
@@ -76,7 +76,7 @@ public class ObjectDestructuringTests
         // 右侧只求值一次
         events <- {}
         class Factory {
-            func make(p: object) -> object {
+            func make(p: object):object {
                 events.Add("call")
                 return p
             }
@@ -93,7 +93,7 @@ public class ObjectDestructuringTests
         }
         class Holder {
             stored <- ""
-            func fill(o: object) -> object {
+            func fill(o: object):object {
                 {name: stored} <- o
                 return stored
             }

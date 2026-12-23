@@ -1,4 +1,5 @@
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Execution;
 
 namespace Old8Lang.Bytecode.Core;
 
@@ -59,6 +60,16 @@ public interface IVirtualMachine
     /// <summary>由运行库宿主辅助调用对象实例方法（如属性 getter 序列化）。</summary>
     object? InvokeInstanceMethod(object instance, string methodName, object?[] args) =>
         throw new NotSupportedException($"当前虚拟机不支持宿主调用实例方法 '{methodName}'");
+
+    /// <summary>把模式中的 union 类型名解析到当前 VM 可见的声明身份。</summary>
+    UnionPatternResolution? ResolveUnionPatternType(string typeName) => null;
+
+    /// <summary>读取对象属性 getter 的值（用于共享结构模式匹配）；不存在时返回 false。</summary>
+    bool TryGetPropertyValue(object instance, string propertyName, SourcePosition position, out object? value)
+    {
+        value = null;
+        return false;
+    }
 
     /// <summary>
     /// 枚举虚拟机后端的单次来源（生成器等）；返回 null 时交给通用来源规则。

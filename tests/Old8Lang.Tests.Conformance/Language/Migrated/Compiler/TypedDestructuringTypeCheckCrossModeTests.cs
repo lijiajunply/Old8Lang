@@ -73,7 +73,7 @@ public class TypedDestructuringTypeCheckCrossModeTests
             a:int <- 0
             b:int <- 0
             caught <- 0
-            try { [a, b] <- ["x", "y"] } catch (e) { caught <- 1 }
+            try { [a, b] <- ["x", "y"] } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr())
             """);
     }
@@ -104,7 +104,7 @@ public class TypedDestructuringTypeCheckCrossModeTests
             a:int <- 0
             b:int <- 0
             caught <- 0
-            try { (a, b) <- ("x", "y") } catch (e) { caught <- 1 }
+            try { (a, b) <- ("x", "y") } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr())
             """);
     }
@@ -127,7 +127,7 @@ public class TypedDestructuringTypeCheckCrossModeTests
             b:int <- 0
             c:int <- 0
             caught <- 0
-            try { (a, (b, c)) <- ("x", (2, 3)) } catch (e) { caught <- 1 }
+            try { (a, (b, c)) <- ("x", (2, 3)) } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr())
             """);
     }
@@ -148,7 +148,7 @@ public class TypedDestructuringTypeCheckCrossModeTests
             a:int <- 0
             rest <- []
             caught <- 0
-            try { [a, ..rest] <- ["x", "y"] } catch (e) { caught <- 1 }
+            try { [a, ..rest] <- ["x", "y"] } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + rest.ToStr())
             """);
     }

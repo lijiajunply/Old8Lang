@@ -27,7 +27,7 @@ public class TypeInvariantCrossModeTests
             PrintLine(c.get().ToStr())
             try {
                 c.set(-1)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             PrintLine(c.get().ToStr())
@@ -49,7 +49,7 @@ public class TypeInvariantCrossModeTests
             try {
                 c <- Counter()
                 PrintLine("constructed")
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -75,7 +75,7 @@ public class TypeInvariantCrossModeTests
             PrintLine(c.get().ToStr())
             try {
                 d <- Counter(-1)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -105,7 +105,7 @@ public class TypeInvariantCrossModeTests
                     this.count <- -1
                     try {
                         this.restore()
-                    } catch (e) {
+                    } catch e {
                         PrintLine(e.ErrorCode)
                         this.count <- 0
                     }
@@ -125,7 +125,7 @@ public class TypeInvariantCrossModeTests
             PrintLine(c.get().ToStr())
             try {
                 c.breakAtExit()
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -154,12 +154,12 @@ public class TypeInvariantCrossModeTests
             c <- Counter()
             try {
                 c.breakAndThrow()
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             try {
                 c.read()
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -179,7 +179,7 @@ public class TypeInvariantCrossModeTests
             c <- Counter()
             try {
                 c.count <- -1
-            } catch (e) {
+            } catch e {
                 PrintLine("blocked")
             }
             PrintLine(c.get().ToStr())
@@ -197,8 +197,8 @@ public class TypeInvariantCrossModeTests
                 invariant { this.count >= 0 }
 
                 public func set(n:int):int
-                    requires { n >= 0 && this.count >= 0 }
-                    ensures { result == n && this.count == n }
+                    requires { n >= 0 and this.count >= 0 }
+                    ensures { result == n and this.count == n }
                 {
                     this.count <- n
                     return this.count
@@ -210,7 +210,7 @@ public class TypeInvariantCrossModeTests
             PrintLine(c.set(5).ToStr())
             try {
                 c.set(-1)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             PrintLine(c.get().ToStr())
@@ -227,7 +227,7 @@ public class TypeInvariantCrossModeTests
                 private count:int <- 0
                 invariant { this.count >= 0 }
             }
-            class Sub extends Base {
+            class Sub : Base {
                 public func get():int { return 1 }
             }
             """, "派生");
@@ -250,7 +250,7 @@ public class TypeInvariantCrossModeTests
             class Base {
                 private count:int <- 0
             }
-            class Child extends Base {
+            class Child : Base {
                 private other:int <- 0
                 invariant { this.other >= 0 }
             }
@@ -261,7 +261,7 @@ public class TypeInvariantCrossModeTests
                 private count:int <- 0
                 invariant { this.count >= 0 }
                 public countAccess:int {
-                    get => this.count
+                    get -> this.count
                     set { this.count <- value }
                 }
             }
@@ -337,7 +337,7 @@ public class TypeInvariantCrossModeTests
             PrintLine(c.keepFieldValid(-5).ToStr())
             try {
                 PrintLine(c.breakField(5).ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -396,7 +396,7 @@ public class TypeInvariantCrossModeTests
             PrintLine(b.value().ToStr())
             try {
                 Boxed(-1)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;

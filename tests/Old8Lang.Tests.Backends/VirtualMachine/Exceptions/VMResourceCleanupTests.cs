@@ -69,12 +69,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -98,12 +98,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -139,12 +139,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -189,12 +189,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -237,12 +237,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -281,7 +281,7 @@ public class VMResourceCleanupTests
     public void ResourceCleanup_Defer_ExecutesOnNormalExit()
     {
         var code = @"
-            func process() -> void {
+            func process():void {
                 defer {
                     PrintLine(""Deferred cleanup"")
                 }
@@ -300,7 +300,7 @@ public class VMResourceCleanupTests
     public void ResourceCleanup_Defer_ExecutesOnException()
     {
         var code = @"
-            func process() -> void {
+            func process():void {
                 defer {
                     PrintLine(""Deferred cleanup"")
                 }
@@ -325,7 +325,7 @@ public class VMResourceCleanupTests
     public void ResourceCleanup_MultipleDefer_ExecuteInLIFOOrder()
     {
         var code = @"
-            func process() -> void {
+            func process():void {
                 defer {
                     PrintLine(""Defer 3"")
                 }
@@ -363,12 +363,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -400,12 +400,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -447,12 +447,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource disposed"")
                 }
@@ -479,12 +479,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource disposed"")
                 }
@@ -516,18 +516,18 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
             }
 
-            async func asyncProcess() -> void {
+            async func asyncProcess():void {
                 using res <- Resource(1) {
                     PrintLine(""Async using resource"")
                 }
@@ -546,7 +546,7 @@ public class VMResourceCleanupTests
     public void ResourceCleanup_AsyncDefer_ExecutesDefer()
     {
         var code = @"
-            async func asyncProcess() -> void {
+            async func asyncProcess():void {
                 defer {
                     PrintLine(""Async deferred cleanup"")
                 }
@@ -574,12 +574,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -608,7 +608,7 @@ public class VMResourceCleanupTests
         // 这与 Go 语言的 defer 语义一致
         // defer 块中的变量 i 在执行时是循环结束后的值（闭包捕获引用）
         var code = @"
-            func test() -> void {
+            func test():void {
                 for i <- 0, i < 3, i++ {
                     defer {
                         PrintLine(""Defer executed"")
@@ -643,19 +643,19 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource disposed"")
                 }
             }
 
             class ResourceUser {
-                public func useResource() -> void {
+                public func useResource():void {
                     using res <- Resource(1) {
                         PrintLine(""Using resource"")
                     }
@@ -683,12 +683,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource "" + this.id.ToStr() + "" disposed"")
                 }
@@ -726,7 +726,7 @@ public class VMResourceCleanupTests
     public void ResourceCleanup_DeferInGenerator_ExecutesOnComplete()
     {
         var code = @"
-            func generate() -> {
+            func generate() {
                 defer {
                     PrintLine(""Generator cleanup"")
                 }
@@ -760,12 +760,12 @@ public class VMResourceCleanupTests
                 public id:int
                 public disposeCount:int
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposeCount <- 0
                 }
 
-                public func Dispose() -> void {
+                public func Dispose():void {
                     this.disposeCount <- this.disposeCount + 1
                     PrintLine(""Resource disposed "" + this.disposeCount.ToStr() + "" time(s)"")
                 }

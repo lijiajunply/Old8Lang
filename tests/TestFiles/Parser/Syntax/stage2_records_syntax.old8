@@ -13,3 +13,4 @@ v <- u with { name <- "Bob" }
 g <- Box<int>(2)
 p <- Pair(u, v)
 PrintLine(p.left.id)
+error

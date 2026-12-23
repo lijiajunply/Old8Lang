@@ -12,7 +12,7 @@ public class ColonInheritanceAndSwitchLspTests
     {
         var code = """
             class Child : Drawable, Logger, Base, ExternalUnknown {
-                public func draw() -> string {
+                public func draw():string {
                     return switch 1 {
                         case 1 -> "one"
                         default -> "other"
@@ -21,7 +21,7 @@ public class ColonInheritanceAndSwitchLspTests
             }
             class Base {}
             interface Drawable {
-                func draw() -> string
+                func draw():string
             }
             mixin Logger {}
             """;

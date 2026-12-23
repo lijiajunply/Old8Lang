@@ -36,27 +36,27 @@ public class EnumArgumentConversionCrossModeTests
     {
         const string code = """
             enum Color { Red <- 1, Green <- 2 }
-            func Label(c: Color) -> string { return c.ToStr() }
+            func Label(c: Color):string { return c.ToStr() }
             try {
                 PrintLine("valid:" + Label(Color.Green))
-            } catch (e) {
+            } catch e {
                 PrintLine("valid-err:" + typeof(e).Name + ":" + e.ErrorCode)
             }
             try {
                 PrintLine("intarg:" + Label(99))
-            } catch (e) {
+            } catch e {
                 PrintLine("intarg-err:" + typeof(e).Name + ":" + e.ErrorCode)
             }
             try {
                 v <- 99 as Color
                 PrintLine("as:" + (v == null).ToStr() + ":" + v.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("as-err:" + typeof(e).Name + ":" + e.ErrorCode)
             }
             try {
                 w <- Color(99)
                 PrintLine("ctor:" + w.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("ctor-err:" + typeof(e).Name + ":" + e.ErrorCode)
             }
             """;
@@ -78,9 +78,9 @@ public class EnumArgumentConversionCrossModeTests
     {
         const string code = """
             enum Color { Red <- 1, Green <- 2 }
-            func Label(c: Color) -> string { return c.ToStr() }
-            try { Label(99) } catch (e) { PrintLine("intarg:" + e.Message) }
-            try { x <- Color(99) } catch (e) { PrintLine("ctor:" + e.Message) }
+            func Label(c: Color):string { return c.ToStr() }
+            try { Label(99) } catch e { PrintLine("intarg:" + e.Message) }
+            try { x <- Color(99) } catch e { PrintLine("ctor:" + e.Message) }
             """;
 
         foreach (var mode in new[] { "interpreter", "il", "vm" })

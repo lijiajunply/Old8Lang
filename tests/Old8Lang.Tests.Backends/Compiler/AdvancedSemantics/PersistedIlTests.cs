@@ -18,7 +18,7 @@ public class PersistedIlTests
             Idle
             Done(value: T)
         }
-        func describe(state: LoadState<string>) -> string {
+        func describe(state: LoadState<string>):string {
             return switch state {
                 case LoadState.Idle -> "idle"
                 case LoadState.Done(x) -> "done:" + x
@@ -37,7 +37,7 @@ public class PersistedIlTests
         try {
             x <- LoadState<string>.Done(7)
             PrintLine("genarg:ok")
-        } catch (e) { PrintLine("genarg:" + typeof(e).Name) }
+        } catch e { PrintLine("genarg:" + typeof(e).Name) }
         PrintLine("STAGE4_PERSISTED_OK")
         """;
 

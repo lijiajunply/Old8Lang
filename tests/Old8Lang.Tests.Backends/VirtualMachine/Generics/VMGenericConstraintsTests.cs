@@ -14,17 +14,17 @@ public class VMGenericConstraintsTests
         // Arrange
         var code = @"
             interface IComparable {
-                func compareTo(other:any) -> int
+                func compareTo(other:any):int
             }
 
             class Number {
                 public value:int
 
-                func init(v:int) -> void {
+                func init(v:int) {
                     this.value <- v
                 }
 
-                func compareTo(other:any) -> int {
+                func compareTo(other:any):int {
                     otherNum <- other as Number
                     if this.value > otherNum.value {
                         return 1
@@ -36,7 +36,7 @@ public class VMGenericConstraintsTests
                 }
             }
 
-            func compare<T: IComparable>(a:T, b:T) -> int {
+            func compare<T: IComparable>(a:T, b:T):int {
                 return a.compareTo(b)
             }
 
@@ -62,30 +62,30 @@ public class VMGenericConstraintsTests
         // Arrange
         var code = @"
             interface ISerializable {
-                func serialize() -> string
+                func serialize():string
             }
 
             interface ICloneable {
-                func clone() -> any
+                func clone():any
             }
 
             class Data {
                 public value:string
 
-                func init(v:string) -> void {
+                func init(v:string) {
                     this.value <- v
                 }
 
-                func serialize() -> string {
+                func serialize():string {
                     return this.value
                 }
 
-                func clone() -> any {
+                func clone():any {
                     return Data(this.value)
                 }
             }
 
-            func process<T: ISerializable & ICloneable>(item:T) -> string {
+            func process<T: ISerializable & ICloneable>(item:T):string {
                 cloned <- item.clone()
                 return item.serialize()
             }
@@ -111,17 +111,17 @@ public class VMGenericConstraintsTests
         // Arrange
         var code = @"
             interface IComparable {
-                func compareTo(other:any) -> int
+                func compareTo(other:any):int
             }
 
             class Item {
                 public id:int
 
-                func init(i:int) -> void {
+                func init(i:int) {
                     this.id <- i
                 }
 
-                func compareTo(other:any) -> int {
+                func compareTo(other:any):int {
                     otherItem <- other as Item
                     if this.id > otherItem.id {
                         return 1
@@ -133,7 +133,7 @@ public class VMGenericConstraintsTests
                 }
             }
 
-            func findMax<T>(a:T, b:T) -> T where T: IComparable {
+            func findMax<T>(a:T, b:T):T where T: IComparable {
                 if a.compareTo(b) > 0 {
                     return a
                 } else {
@@ -164,17 +164,17 @@ public class VMGenericConstraintsTests
         // Arrange
         var code = @"
             interface IComparable {
-                func compareTo(other:any) -> int
+                func compareTo(other:any):int
             }
 
             class Number {
                 public value:int
 
-                func init(v:int) -> void {
+                func init(v:int) {
                     this.value <- v
                 }
 
-                func compareTo(other:any) -> int {
+                func compareTo(other:any):int {
                     otherNum <- other as Number
                     if this.value > otherNum.value {
                         return 1
@@ -189,11 +189,11 @@ public class VMGenericConstraintsTests
             class Container<T: IComparable> {
                 public item:T
 
-                func init(i:T) -> void {
+                func init(i:T) {
                     this.item <- i
                 }
 
-                func compare(other:T) -> int {
+                func compare(other:T):int {
                     return this.item.compareTo(other)
                 }
             }
@@ -221,25 +221,25 @@ public class VMGenericConstraintsTests
         // Arrange
         var code = @"
             interface ISerializable {
-                func serialize() -> string
+                func serialize():string
             }
 
             interface ICloneable {
-                func clone() -> any
+                func clone():any
             }
 
             class Entity {
                 public name:string
 
-                func init(n:string) -> void {
+                func init(n:string) {
                     this.name <- n
                 }
 
-                func serialize() -> string {
+                func serialize():string {
                     return ""Entity:"" + this.name
                 }
 
-                func clone() -> any {
+                func clone():any {
                     return Entity(this.name)
                 }
             }
@@ -247,15 +247,15 @@ public class VMGenericConstraintsTests
             class Repository<T: ISerializable & ICloneable> {
                 public data:T
 
-                func init(d:T) -> void {
+                func init(d:T) {
                     this.data <- d
                 }
 
-                func save() -> string {
+                func save():string {
                     return this.data.serialize()
                 }
 
-                func duplicate() -> any {
+                func duplicate():any {
                     return this.data.clone()
                 }
             }
@@ -282,21 +282,21 @@ public class VMGenericConstraintsTests
         // Arrange
         var code = @"
             interface IComparable {
-                func compareTo(other:any) -> int
+                func compareTo(other:any):int
             }
 
             interface ISerializable {
-                func serialize() -> string
+                func serialize():string
             }
 
             class Key {
                 public id:int
 
-                func init(i:int) -> void {
+                func init(i:int) {
                     this.id <- i
                 }
 
-                func compareTo(other:any) -> int {
+                func compareTo(other:any):int {
                     otherKey <- other as Key
                     if this.id > otherKey.id {
                         return 1
@@ -311,16 +311,16 @@ public class VMGenericConstraintsTests
             class Value {
                 public data:string
 
-                func init(d:string) -> void {
+                func init(d:string) {
                     this.data <- d
                 }
 
-                func serialize() -> string {
+                func serialize():string {
                     return this.data
                 }
             }
 
-            func createPair<K, V>(key:K, value:V) -> string where K: IComparable, V: ISerializable {
+            func createPair<K, V>(key:K, value:V):string where K: IComparable, V: ISerializable {
                 return key.id.ToStr() + "":"" + value.serialize()
             }
 
@@ -346,30 +346,30 @@ public class VMGenericConstraintsTests
         // Arrange
         var code = @"
             interface IBase {
-                func getValue() -> int
+                func getValue():int
             }
 
-            interface IDerived extends IBase {
-                func getDoubleValue() -> int
+            interface IDerived : IBase {
+                func getDoubleValue():int
             }
 
             class MyClass {
                 public value:int
 
-                func init(v:int) -> void {
+                func init(v:int) {
                     this.value <- v
                 }
 
-                func getValue() -> int {
+                func getValue():int {
                     return this.value
                 }
 
-                func getDoubleValue() -> int {
+                func getDoubleValue():int {
                     return this.value * 2
                 }
             }
 
-            func process<T: IDerived>(item:T) -> int {
+            func process<T: IDerived>(item:T):int {
                 return item.getDoubleValue()
             }
 
@@ -394,17 +394,17 @@ public class VMGenericConstraintsTests
         // Arrange
         var code = @"
             interface IComparable {
-                func compareTo(other:any) -> int
+                func compareTo(other:any):int
             }
 
             class Number {
                 public value:int
 
-                func init(v:int) -> void {
+                func init(v:int) {
                     this.value <- v
                 }
 
-                func compareTo(other:any) -> int {
+                func compareTo(other:any):int {
                     otherNum <- other as Number
                     if this.value > otherNum.value {
                         return 1
@@ -419,15 +419,15 @@ public class VMGenericConstraintsTests
             class SortedList<T: IComparable> {
                 public items:list
 
-                func init() -> void {
+                func init() {
                     this.items <- {}
                 }
 
-                func add(item:T) -> void {
+                func add(item:T):void {
                     this.items.Add(item)
                 }
 
-                func getFirst() -> T {
+                func getFirst():T {
                     return this.items[0]
                 }
             }
@@ -435,15 +435,15 @@ public class VMGenericConstraintsTests
             class Container<T: IComparable> {
                 public list:SortedList<T>
 
-                func init() -> void {
+                func init() {
                     this.list <- SortedList<T>()
                 }
 
-                func addItem(item:T) -> void {
+                func addItem(item:T):void {
                     this.list.add(item)
                 }
 
-                func getFirstValue() -> int {
+                func getFirstValue():int {
                     first <- this.list.getFirst()
                     return first.value
                 }

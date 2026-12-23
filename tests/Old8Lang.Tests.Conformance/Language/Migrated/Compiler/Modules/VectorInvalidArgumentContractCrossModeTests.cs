@@ -42,49 +42,49 @@ public class VectorInvalidArgumentContractCrossModeTests
         codes <- ""
         try {
             {{prefix}}Vector2(1.0)
-        } catch (e) {
+        } catch e {
             caught <- caught + 1
             codes <- codes + e.ErrorCode + ","
         }
         try {
             {{prefix}}Vector3(1.0)
-        } catch (e) {
+        } catch e {
             caught <- caught + 1
             codes <- codes + e.ErrorCode + ","
         }
         try {
             {{prefix}}Vector4(1.0)
-        } catch (e) {
+        } catch e {
             caught <- caught + 1
             codes <- codes + e.ErrorCode + ","
         }
         try {
             {{prefix}}VectorN()
-        } catch (e) {
+        } catch e {
             caught <- caught + 1
             codes <- codes + e.ErrorCode + ","
         }
         try {
             {{prefix}}VectorN("x")
-        } catch (e) {
+        } catch e {
             caught <- caught + 1
             codes <- codes + e.ErrorCode + ","
         }
         try {
             {{prefix}}VectorN.Unit()
-        } catch (e) {
+        } catch e {
             caught <- caught + 1
             codes <- codes + e.ErrorCode + ","
         }
         try {
             {{prefix}}VectorN.Unit(3)
-        } catch (e) {
+        } catch e {
             caught <- caught + 1
             codes <- codes + e.ErrorCode + ","
         }
         try {
             {{prefix}}VectorN.Unit(3, 9)
-        } catch (e) {
+        } catch e {
             caught <- caught + 1
             codes <- codes + e.ErrorCode + ","
         }

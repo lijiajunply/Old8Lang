@@ -13,14 +13,14 @@ public class MultipleImportedModuleVariablesCrossModeTests
 {
     private const string ModuleA = """
         x <- 10
-        func readA() -> int {
+        func readA():int {
             return x
         }
         """;
 
     private const string ModuleB = """
         x <- 20
-        func readB() -> int {
+        func readB():int {
             return x
         }
         """;
@@ -114,7 +114,7 @@ public class MultipleImportedModuleVariablesCrossModeTests
     {
         const string main = """
             import "./mod_var.old8"
-            func readEntry() -> int {
+            func readEntry():int {
                 return base
             }
             PrintLine(readEntry())
@@ -127,7 +127,7 @@ public class MultipleImportedModuleVariablesCrossModeTests
     public void VariableOnlyModule_EntryFunctionBeforeImport_ReadsVariable_AllModes()
     {
         const string main = """
-            func readEntry() -> int {
+            func readEntry():int {
                 return base
             }
             import "./mod_var.old8"

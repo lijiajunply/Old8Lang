@@ -38,7 +38,7 @@ public class FlowTypeNarrowingTests
     public void IsCheck_NarrowsParameterInsideBranch()
     {
         var output = CompileAndRun(@"
-            func f(value) -> int {
+            func f(value):int {
                 if value is int {
                     x <- value + 1
                     return x
@@ -59,7 +59,7 @@ public class FlowTypeNarrowingTests
     public void IsNotCheck_NarrowsElseBranch()
     {
         var output = CompileAndRun(@"
-            func g(value) -> string {
+            func g(value):string {
                 if value is not int {
                     return ""not int""
                 }
@@ -78,7 +78,7 @@ public class FlowTypeNarrowingTests
     public void Reassignment_InvalidatesNarrowing()
     {
         var output = CompileAndRun(@"
-            func n(value) -> string {
+            func n(value):string {
                 if value is int {
                     value <- ""changed""
                     return value
@@ -96,7 +96,7 @@ public class FlowTypeNarrowingTests
     public void BranchJoin_IntAndDouble_UsesDoubleSlot()
     {
         var output = CompileAndRun(@"
-            func h(flag) -> double {
+            func h(flag):double {
                 x <- 0
                 if flag {
                     x <- 1
@@ -117,7 +117,7 @@ public class FlowTypeNarrowingTests
     public void BranchJoin_ValueTypeToReference_DoesNotEmitInvalidIl()
     {
         var output = CompileAndRun(@"
-            func f(flag) -> string {
+            func f(flag):string {
                 x <- 1
                 if flag {
                     x <- ""a""
@@ -139,7 +139,7 @@ public class FlowTypeNarrowingTests
     public void BranchJoin_ReferenceTypeToValueType_DoesNotEmitInvalidIl()
     {
         var output = CompileAndRun(@"
-            func f(flag) -> int {
+            func f(flag):int {
                 x <- ""s""
                 if flag {
                     x <- 1
@@ -161,7 +161,7 @@ public class FlowTypeNarrowingTests
     public void BranchJoin_ThroughPath_KeepsOldValue()
     {
         var output = CompileAndRun(@"
-            func f(flag) -> string {
+            func f(flag):string {
                 x <- ""old""
                 if flag {
                     x <- ""new""
@@ -188,7 +188,7 @@ public class FlowTypeNarrowingTests
                 counter <- 9
             }
 
-            func readCounter() -> int {
+            func readCounter():int {
                 return counter
             }
 
@@ -202,7 +202,7 @@ public class FlowTypeNarrowingTests
     public void EarlyReturn_NarrowsContinuation()
     {
         var output = CompileAndRun(@"
-            func f(value) -> int {
+            func f(value):int {
                 if value is not int {
                     return -1
                 }
@@ -221,7 +221,7 @@ public class FlowTypeNarrowingTests
     public void BranchJoin_MixedThroughPath_KeepsOldValue()
     {
         var output = CompileAndRun(@"
-            func f(flag) -> string {
+            func f(flag):string {
                 x <- 1
                 if flag {
                     x <- ""s""
@@ -241,8 +241,8 @@ public class FlowTypeNarrowingTests
     public void Conjunction_NarrowsRightOperand()
     {
         var output = CompileAndRun(@"
-            func f(value) -> int {
-                if true && value is int {
+            func f(value):int {
+                if true and value is int {
                     return value + 1
                 }
                 return 0
@@ -259,7 +259,7 @@ public class FlowTypeNarrowingTests
     public void IsString_NarrowsObjectToReferenceType()
     {
         var output = CompileAndRun(@"
-            func f(value) -> string {
+            func f(value):string {
                 if value is string {
                     return value + ""!""
                 }

@@ -48,7 +48,7 @@ public class VMExceptionRetainedTests
     {
         // Arrange
         var code = @"
-            func throwError() -> void {
+            func throwError():void {
                 throw ""Test error""
             }
 

@@ -63,9 +63,9 @@ public class ApiMathModuleConformanceTests
                 PrintLine("m2f=" + Math.MetersToFeet(1.0).ToStr() + "|f2m=" + Math.FeetToMeters(1.0).ToStr())
                 PrintLine("kg2lb=" + Math.KilogramsToPounds(1.0).ToStr() + "|lb2kg=" + Math.PoundsToKilograms(1.0).ToStr())
                 r <- Math.Random()
-                PrintLine("rand=" + (r >= 0.0 && r < 1.0).ToStr())
+                PrintLine("rand=" + (r >= 0.0 and r < 1.0).ToStr())
                 ri <- Math.RandomInt(2, 5)
-                PrintLine("randint=" + (ri >= 2 && ri <= 5).ToStr())
+                PrintLine("randint=" + (ri >= 2 and ri <= 5).ToStr())
                 PrintLine("vmag=" + Math.VectorMagnitude([3.0, 4.0]).ToStr())
                 PrintLine("vdot=" + Math.VectorDotProduct([1.0, 2.0], [3.0, 4.0]).ToStr())
                 PrintLine("vsub=" + Math.VectorSubtract([1.0, 2.0], [3.0, 4.0]).ToStr())
@@ -172,45 +172,45 @@ public class ApiMathModuleConformanceTests
             SourceCode = """
                 import Math
                 n <- 0
-                try { Math.Abs() } catch (x) { n <- n + 1 }
-                try { Math.Acos() } catch (x) { n <- n + 1 }
-                try { Math.Asin() } catch (x) { n <- n + 1 }
-                try { Math.Atan() } catch (x) { n <- n + 1 }
-                try { Math.Atan2(0.0) } catch (x) { n <- n + 1 }
-                try { Math.Beta(1.0) } catch (x) { n <- n + 1 }
-                try { Math.Ceil() } catch (x) { n <- n + 1 }
-                try { Math.CelsiusToFahrenheit() } catch (x) { n <- n + 1 }
-                try { Math.Cos() } catch (x) { n <- n + 1 }
-                try { Math.Cosh() } catch (x) { n <- n + 1 }
-                try { Math.DegreesToRadians() } catch (x) { n <- n + 1 }
-                try { Math.Exp() } catch (x) { n <- n + 1 }
-                try { Math.Factorial() } catch (x) { n <- n + 1 }
-                try { Math.FahrenheitToCelsius() } catch (x) { n <- n + 1 }
-                try { Math.FeetToMeters() } catch (x) { n <- n + 1 }
-                try { Math.Floor() } catch (x) { n <- n + 1 }
-                try { Math.Gamma() } catch (x) { n <- n + 1 }
-                try { Math.GetE(1) } catch (x) { n <- n + 1 }
-                try { Math.GetPi(1) } catch (x) { n <- n + 1 }
-                try { Math.KilogramsToPounds() } catch (x) { n <- n + 1 }
-                try { Math.Log() } catch (x) { n <- n + 1 }
-                try { Math.Log10() } catch (x) { n <- n + 1 }
-                try { Math.LogBase(8.0) } catch (x) { n <- n + 1 }
-                try { Math.Max(1.0) } catch (x) { n <- n + 1 }
-                try { Math.MetersToFeet() } catch (x) { n <- n + 1 }
-                try { Math.Min(1.0) } catch (x) { n <- n + 1 }
-                try { Math.PoundsToKilograms() } catch (x) { n <- n + 1 }
-                try { Math.Pow(2.0) } catch (x) { n <- n + 1 }
-                try { Math.RadiansToDegrees() } catch (x) { n <- n + 1 }
-                try { Math.Random(1) } catch (x) { n <- n + 1 }
-                try { Math.RandomInt(1) } catch (x) { n <- n + 1 }
-                try { Math.Round() } catch (x) { n <- n + 1 }
-                try { Math.Sign() } catch (x) { n <- n + 1 }
-                try { Math.Sin() } catch (x) { n <- n + 1 }
-                try { Math.Sinh() } catch (x) { n <- n + 1 }
-                try { Math.Sqrt() } catch (x) { n <- n + 1 }
-                try { Math.Tan() } catch (x) { n <- n + 1 }
-                try { Math.Tanh() } catch (x) { n <- n + 1 }
-                try { Math.Trunc() } catch (x) { n <- n + 1 }
+                try { Math.Abs() } catch x { n <- n + 1 }
+                try { Math.Acos() } catch x { n <- n + 1 }
+                try { Math.Asin() } catch x { n <- n + 1 }
+                try { Math.Atan() } catch x { n <- n + 1 }
+                try { Math.Atan2(0.0) } catch x { n <- n + 1 }
+                try { Math.Beta(1.0) } catch x { n <- n + 1 }
+                try { Math.Ceil() } catch x { n <- n + 1 }
+                try { Math.CelsiusToFahrenheit() } catch x { n <- n + 1 }
+                try { Math.Cos() } catch x { n <- n + 1 }
+                try { Math.Cosh() } catch x { n <- n + 1 }
+                try { Math.DegreesToRadians() } catch x { n <- n + 1 }
+                try { Math.Exp() } catch x { n <- n + 1 }
+                try { Math.Factorial() } catch x { n <- n + 1 }
+                try { Math.FahrenheitToCelsius() } catch x { n <- n + 1 }
+                try { Math.FeetToMeters() } catch x { n <- n + 1 }
+                try { Math.Floor() } catch x { n <- n + 1 }
+                try { Math.Gamma() } catch x { n <- n + 1 }
+                try { Math.GetE(1) } catch x { n <- n + 1 }
+                try { Math.GetPi(1) } catch x { n <- n + 1 }
+                try { Math.KilogramsToPounds() } catch x { n <- n + 1 }
+                try { Math.Log() } catch x { n <- n + 1 }
+                try { Math.Log10() } catch x { n <- n + 1 }
+                try { Math.LogBase(8.0) } catch x { n <- n + 1 }
+                try { Math.Max(1.0) } catch x { n <- n + 1 }
+                try { Math.MetersToFeet() } catch x { n <- n + 1 }
+                try { Math.Min(1.0) } catch x { n <- n + 1 }
+                try { Math.PoundsToKilograms() } catch x { n <- n + 1 }
+                try { Math.Pow(2.0) } catch x { n <- n + 1 }
+                try { Math.RadiansToDegrees() } catch x { n <- n + 1 }
+                try { Math.Random(1) } catch x { n <- n + 1 }
+                try { Math.RandomInt(1) } catch x { n <- n + 1 }
+                try { Math.Round() } catch x { n <- n + 1 }
+                try { Math.Sign() } catch x { n <- n + 1 }
+                try { Math.Sin() } catch x { n <- n + 1 }
+                try { Math.Sinh() } catch x { n <- n + 1 }
+                try { Math.Sqrt() } catch x { n <- n + 1 }
+                try { Math.Tan() } catch x { n <- n + 1 }
+                try { Math.Tanh() } catch x { n <- n + 1 }
+                try { Math.Trunc() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=39\n")

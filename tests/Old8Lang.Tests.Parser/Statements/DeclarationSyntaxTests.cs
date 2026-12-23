@@ -23,7 +23,7 @@ public class DeclarationSyntaxTests
     public void AbstractMethod_FatArrow_IsRejectedWithArrowGuidance()
     {
         var error = Assert.Throws<SyntaxError>(() =>
-            Parse("abstract class Shape { abstract func Area():double => 0.0 }"));
+            Parse("abstract class Shape { abstract func Area():double -> 0.0 }"));
         Assert.Contains("->", error.Message);
     }
 
@@ -37,7 +37,7 @@ public class DeclarationSyntaxTests
     [Theory]
     [InlineData("class A { private required x:int }", "required 只能用于 public 实例成员")]
     [InlineData("class A { public static required x:int }", "required 不能用于 static 成员")]
-    [InlineData("class A { public required x:int => 1 }", "required 不能用于计算属性")]
+    [InlineData("class A { public required x:int -> 1 }", "required 不能用于计算属性")]
     [InlineData("class A { public required x:int { get; } }", "required 属性必须声明 set 或 init 访问器")]
     [InlineData("class A { public required x:int { get; private set; } }", "required 属性的 set/init 访问器必须为 public")]
     public void RequiredLegality_IsRejected(string code, string message)
@@ -51,7 +51,7 @@ public class DeclarationSyntaxTests
     {
         var error = Assert.Throws<SyntaxError>(() =>
             Parse("abstract class A { abstract func F():int -> string }"));
-        Assert.Contains("重复声明返回类型", error.Message);
+        Assert.Contains("抽象方法返回类型请写在参数列表后", error.Message);
     }
 
     [Fact]

@@ -1,10 +1,10 @@
 try {
     try {
         throw ValueError("first")
-    } catch (ValueError e) {
+    } catch e:ValueError {
         throw
     }
-} catch (ValueError outer) {
+} catch outer:ValueError {
     PrintLine(outer.Line)
     PrintLine(outer.Message)
 }

@@ -27,7 +27,7 @@ public class ManagedDllExternRetainedTests(ITestOutputHelper output) : ModuleImp
     public void ManagedExtern_NamedArguments_BindsParametersByName()
     {
         var code = @"
-extern ""C#:System"" Math func Pow(x:double, y:double) -> double
+extern ""C#:System"" Math func Pow(x:double, y:double):double
 
 result <- Pow(y: 3.0, x: 2.0)
 ";
@@ -46,9 +46,9 @@ result <- Pow(y: 3.0, x: 2.0)
         var assemblyPath = typeof(ManagedDllExternTestHelper).Assembly.Location.Replace("\\", "/");
         var code = $@"
 extern ""dotnetdll:{assemblyPath}"" ManagedDllExternTestHelper {{
-    func Add(a:int, b:int) -> int,
-    func WeightedSum(left:double, right:double) -> double as WSum,
-    func FormatTag(prefix:string, code:int) -> string
+    func Add(a:int, b:int):int ,
+    func WeightedSum(left:double, right:double):double as WSum,
+    func FormatTag(prefix:string, code:int):string 
 }}
 
 sum <- Add(19, 23)
@@ -69,7 +69,7 @@ tag <- FormatTag(""OK"", 200)
     public void ManagedExtern_NonExistentAssembly_ThrowsImportError()
     {
         var code = @"
-extern ""C#:NonExistentAssembly_Old8_XYZ_12345"" SomeClass func DoWork() -> void
+extern ""C#:NonExistentAssembly_Old8_XYZ_12345"" SomeClass func DoWork():void
 ";
         CreateTempModuleFile("managed_missing_assembly.old8", code);
 
@@ -80,7 +80,7 @@ extern ""C#:NonExistentAssembly_Old8_XYZ_12345"" SomeClass func DoWork() -> void
     public void ManagedExtern_NonExistentType_ThrowsInvalidOperationError()
     {
         var code = @"
-extern ""C#:System"" NonExistentType_Old8_XYZ func Foo() -> void
+extern ""C#:System"" NonExistentType_Old8_XYZ func Foo():void 
 ";
         CreateTempModuleFile("managed_missing_type.old8", code);
 
@@ -91,7 +91,7 @@ extern ""C#:System"" NonExistentType_Old8_XYZ func Foo() -> void
     public void ManagedExtern_NonExistentMethod_ThrowsInvalidOperationError()
     {
         var code = @"
-extern ""C#:System"" Math func NonExistentMethod_Old8(x:double) -> double
+extern ""C#:System"" Math func NonExistentMethod_Old8(x:double):double
 ";
         CreateTempModuleFile("managed_missing_method.old8", code);
 

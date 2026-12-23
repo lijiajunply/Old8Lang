@@ -18,19 +18,19 @@ public class CompletionHandler_PrivateMemberTests
         "    public static basePubStatic: int <- 10\n" +            // 4
         "    protected static baseProtStatic: int <- 20\n" +        // 5
         "    private static basePrivStatic: int <- 30\n" +          // 6
-        "    public func basePubMethod() -> int { return 1 }\n" +   // 7
-        "    protected func baseProtMethod() -> int { return 2 }\n" + // 8
-        "    private func basePrivMethod() -> int { return 3 }\n" + // 9
-        "    public func inspectSelf(other: Base) -> void {\n" +    // 10
+        "    public func basePubMethod():int { return 1 }\n" +   // 7
+        "    protected func baseProtMethod():int { return 2 }\n" + // 8
+        "    private func basePrivMethod():int { return 3 }\n" + // 9
+        "    public func inspectSelf(other: Base):void {\n" +    // 10
         "        a <- this.\n" +                                    // 11
         "        b <- other.\n" +                                   // 12
         "        c <- Base.\n" +                                    // 13
         "    }\n" +                                                 // 14
         "}\n" +                                                     // 15
         "\n" +                                                      // 16
-        "class Child extends Base {\n" +                            // 17
+        "class Child : Base {\n" +                            // 17
         "    private childPriv: int <- 4\n" +                       // 18
-        "    public func inspectChild() -> void {\n" +              // 19
+        "    public func inspectChild():void {\n" +              // 19
         "        x <- this.\n" +                                    // 20
         "        y <- super.\n" +                                   // 21
         "        z <- Base.\n" +                                    // 22
@@ -38,7 +38,7 @@ public class CompletionHandler_PrivateMemberTests
         "    }\n" +                                                 // 24
         "}\n" +                                                     // 25
         "\n" +                                                      // 26
-        "func externalCaller() -> void {\n" +                       // 27
+        "func externalCaller():void {\n" +                       // 27
         "    obj <- Base()\n" +                                     // 28
         "    e1 <- obj.\n" +                                        // 29
         "    e2 <- Base.\n" +                                       // 30
@@ -67,7 +67,7 @@ public class CompletionHandler_PrivateMemberTests
         var code =
             "class Vault {\n" +
             "    private secret: string <- \"hidden\"\n" +
-            "    private func unlock() -> void {}\n" +
+            "    private func unlock():void {}\n" +
             "}\n" +
             "v <- Vault()\n" +
             "x <- v.\n";

@@ -11,7 +11,7 @@ public class StandardLibraryImportRegressionTests
     {
         var code = $@"
 {import}
-func phaseOneRoot(x: int) -> double {{ return {name}.Sqrt(x) }}
+func phaseOneRoot(x: int):double {{ return {name}.Sqrt(x) }}
 Assert.Equal(3.0, {name}.Sqrt(9))
 Assert.Equal(8.0, {name}.Pow(2, 3))
 Assert.Equal(4.0, phaseOneRoot(16))
@@ -26,7 +26,7 @@ Assert.Equal(4.0, phaseOneRoot(16))
     {
         var code = @"
 import ""Regex"" as regex
-func isOld8(value: string) -> bool { return regex.RegexIsMatch(value, ""^Old8$"", false) }
+func isOld8(value: string):bool { return regex.RegexIsMatch(value, ""^Old8$"", false) }
 Assert.True(regex.RegexIsMatch(""Old8"", ""^Old8$"", false))
 Assert.True(isOld8(""Old8""))
 ";

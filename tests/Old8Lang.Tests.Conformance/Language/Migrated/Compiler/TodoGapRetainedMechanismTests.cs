@@ -26,7 +26,7 @@ public class TodoGapRetainedMechanismTests
             }
 
             person <- P()
-            func readPerson() -> object {
+            func readPerson():object {
                 return person
             }
             person <- null
@@ -70,13 +70,13 @@ public class TodoGapRetainedMechanismTests
     {
         // 持久化 DLL 模式的全局 del 注解清除不能依赖内存态槽位（第三轮复审 #1）。
         const string code = """
-            func getNull() -> object {
+            func getNull():object {
                 return null
             }
 
             g:int <- 5
 
-            func readG() -> object {
+            func readG():object {
                 return g
             }
 
@@ -100,13 +100,13 @@ public class TodoGapRetainedMechanismTests
     public void R20_PersistedDll_RetypedRedeclarationAfterDel_UsesNewAnnotation()
     {
         const string code = """
-            func getNull() -> object {
+            func getNull():object {
                 return null
             }
 
             g:int <- 5
 
-            func readG() -> object {
+            func readG():object {
                 return g
             }
 

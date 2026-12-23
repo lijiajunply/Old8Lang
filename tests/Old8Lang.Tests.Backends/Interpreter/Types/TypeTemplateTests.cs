@@ -26,11 +26,11 @@ class Pair<TKey, TValue> {
         this.val <- v
     }
 
-    func getKey() -> TKey {
+    func getKey():TKey {
         return this.key
     }
 
-    func getVal() -> TValue {
+    func getVal():TValue {
         return this.val
     }
 }
@@ -62,12 +62,12 @@ class BaseBox<T> {
     func init(v:T) {
         this.value <- v
     }
-    func get() -> T {
+    func get():T {
         return this.value
     }
 }
 
-class LabeledBox<T> extends BaseBox<T> {
+class LabeledBox<T> : BaseBox<T> {
     public label:string <- """"
     func init(v:T, label:string) {
         super.init(v)
@@ -195,19 +195,19 @@ x <- ValOnly<User>()
     {
         var validCode = @"
 interface INamed {
-    func getName() -> string
+    func getName():string
 }
 
 class Animal {
     public kind:string <- ""animal""
 }
 
-class Cat extends Animal implements INamed {
+class Cat : Animal, INamed {
     public name:string <- """"
     func init(n:string) {
         this.name <- n
     }
-    func getName() -> string {
+    func getName():string {
         return this.name
     }
 }
@@ -217,7 +217,7 @@ class Shelter<T> where T: Animal & INamed {
     func init(p:T) {
         this.pet <- p
     }
-    func petName() -> string {
+    func petName():string {
         return this.pet.getName()
     }
 }
@@ -232,7 +232,7 @@ name <- s.petName()
         // 未实现接口的类违反约束
         var invalidCode = @"
 interface INamed {
-    func getName() -> string
+    func getName():string
 }
 class Plain {
     public x:int <- 1
@@ -293,12 +293,12 @@ class Wrapper<T> {
     func init(v:T) {
         this.value <- v
     }
-    func unwrap() -> T {
+    func unwrap():T {
         return this.value
     }
 }
 
-func identity<T>(x:T) -> T {
+func identity<T>(x:T):T {
     return x
 }
 
@@ -325,7 +325,7 @@ class Box<T> {
     func init(v:T) {
         this.value <- v
     }
-    func get() -> T {
+    func get():T {
         return this.value
     }
 }

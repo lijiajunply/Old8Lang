@@ -6,7 +6,7 @@ id <- 42
 name <- "ab"
 counter <- 0
 
-func next() -> int {
+func next():int {
     counter <- counter + 1
     return counter
 }

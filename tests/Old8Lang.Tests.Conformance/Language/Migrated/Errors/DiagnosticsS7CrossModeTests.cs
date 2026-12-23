@@ -66,11 +66,11 @@ public class DiagnosticsS7CrossModeTests
             try {
                 try {
                     throw ValueError("inner")
-                } catch (inner) {
+                } catch inner {
                     inner.AddNote("n1")
                     throw StateError("outer") from inner
                 }
-            } catch (e) {
+            } catch e {
                 d <- e.ToDict()
                 PrintLine("td:" + d.Count.ToStr() + ":" + d["Type"] + ":" + d["Cause"]["Type"] + ":" + d["Cause"]["Message"] + ":" + d["Truncated"].ToStr())
                 PrintLine(e.Format())
@@ -110,7 +110,7 @@ public class DiagnosticsS7CrossModeTests
             func sinner() { throw ValueError("sx") }
 
             func swork() {
-                try { sinner() } catch (e) {
+                try { sinner() } catch e {
                     sworkCount <- e.Frames.Count
                     g_id <- e.RequestId
                     PrintLine("s-in:" + e.Line.ToStr() + ":" + e.Frames.Count.ToStr())
@@ -118,14 +118,14 @@ public class DiagnosticsS7CrossModeTests
                 }
             }
 
-            try { swork() } catch (e) {
+            try { swork() } catch e {
                 PrintLine("s-out:" + e.Line.ToStr() + ":" + e.Frames.Count.ToStr() + ":" + (e.Frames.Count == sworkCount).ToStr() + ":" + (e.RequestId == g_id).ToStr())
             }
 
             async func ainner() { throw ValueError("ax") }
 
             async func awork() {
-                try { await ainner() } catch (e) {
+                try { await ainner() } catch e {
                     aworkCount <- e.Frames.Count
                     g_id <- e.RequestId
                     PrintLine("a-in:" + e.Line.ToStr() + ":" + e.Frames.Count.ToStr())
@@ -133,7 +133,7 @@ public class DiagnosticsS7CrossModeTests
                 }
             }
 
-            try { await awork() } catch (e) {
+            try { await awork() } catch e {
                 PrintLine("a-out:" + e.Line.ToStr() + ":" + e.Frames.Count.ToStr() + ":" + (e.Frames.Count == aworkCount).ToStr() + ":" + (e.RequestId == g_id).ToStr())
             }
             """;
@@ -171,14 +171,14 @@ public class DiagnosticsS7CrossModeTests
     {
         const string code = """
             try {
-                try { throw ValueError("n") } catch (e) {
+                try { throw ValueError("n") } catch e {
                     e.AddNote("a")
                     e.AddNote("a")
                     g_ts <- e.Timestamp
                     g_id <- e.RequestId
                     throw
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("n:" + e.Notes.Count.ToStr() + ":" + e.Notes[0] + ":" + e.Notes[1] + ":" + (e.Timestamp == g_ts).ToStr() + ":" + (e.RequestId == g_id).ToStr())
             }
             """;
@@ -205,7 +205,7 @@ public class DiagnosticsS7CrossModeTests
             func shape() {
                 try {
                     throw ValueError("x")
-                } catch (e) {
+                } catch e {
                     bad <- 0
                     for f in e.Frames {
                         if f.Count != 7 { bad <- bad + 1 }

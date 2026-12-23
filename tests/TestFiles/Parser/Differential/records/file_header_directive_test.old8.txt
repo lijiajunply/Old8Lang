@@ -1,7 +1,7 @@
 parser-record v2
 file: file_header_directive_test.old8
-sha256: ab515541efc00affb9ac1ec74c2ed9620c7515599e551606f489aa352dfd6a9a
-tokens: 19
+sha256: 322192bec389a44074d7014360bca946f938b1d938bd19eb02fd9be22ef91dc2
+tokens: 20
 token: Func 8 0 "func"
 token: Identifier 8 5 "main"
 token: LeftParen 8 9 "("
@@ -21,6 +21,7 @@ token: RightBrace 11 0 "}"
 token: Identifier 13 0 "main"
 token: LeftParen 13 4 "("
 token: RightParen 13 5 ")"
+token: Identifier 14 0 "error"
 headers: 5
 header: FileHeaderDirective 1 2 "encoding:utf-8"
 header: FileHeaderDirective 2 2 "author:老八"
@@ -28,27 +29,16 @@ header: FileHeaderDirective 3 2 "version:1.0.0"
 header: FileHeaderDirective 4 2 "date:2025-12-28"
 header: FileHeaderDirective 5 2 "description:测试文件头指令功能"
 docs: 0
-tokens-after: 19
-token-after: Func 8 0 "func"
-token-after: Identifier 8 5 "main"
-token-after: LeftParen 8 9 "("
-token-after: RightParen 8 10 ")"
-token-after: Arrow 8 12 "->"
-token-after: Identifier 8 15 "void"
-token-after: LeftBrace 8 20 "{"
-token-after: Identifier 9 4 "PrintLine"
-token-after: LeftParen 9 13 "("
-token-after: String 9 14 "Hello, Old8Lang!"
-token-after: RightParen 9 32 ")"
-token-after: Identifier 10 4 "PrintLine"
-token-after: LeftParen 10 13 "("
-token-after: String 10 14 "这是文件头指令测试"
-token-after: RightParen 10 25 ")"
-token-after: RightBrace 11 0 "}"
-token-after: Identifier 13 0 "main"
-token-after: LeftParen 13 4 "("
-token-after: RightParen 13 5 ")"
 stage: parse
-result: ok
-ast:
-BlockStatement{Count=1 EndPosition=@13:6 token=")" HasExplicitCauseThrowExpression=false HasThrowExpression=false ImportStatements=[FuncInit{Body=BlockStatement{Count=2 EndPosition=@11:0 token="}" HasExplicitCauseThrowExpression=false HasThrowExpression=false ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="Hello, Old8Lang!" Position=@9:14 token="Hello, Old8Lang!"} LiteralValue="Hello, Old8Lang!" Position=@9:14 token="Hello, Old8Lang!"}] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@9:4 token="PrintLine"}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="这是文件头指令测试" Position=@10:14 token="这是文件头指令测试"} LiteralValue="这是文件头指令测试" Position=@10:14 token="这是文件头指令测试"}] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@10:4 token="PrintLine"}] Position=@8:20 token="{" Total=2} Count=0 Id=LangId{AssumptionType="void" ContextualKeyword=null DefaultValue=null IdName="main" IsParams=false Position=@8:5 token="main"} IsLambda=false Parameters=[] Position=@8:0 token="func" Syntax=FunctionSyntax{ArrowPosition=@8:12 token="->" Body=BlockStatement{Count=2 EndPosition=@11:0 token="}" HasExplicitCauseThrowExpression=false HasThrowExpression=false ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="Hello, Old8Lang!" Position=@9:14 token="Hello, Old8Lang!"} LiteralValue="Hello, Old8Lang!" Position=@9:14 token="Hello, Old8Lang!"}] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@9:4 token="PrintLine"}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="这是文件头指令测试" Position=@10:14 token="这是文件头指令测试"} LiteralValue="这是文件头指令测试" Position=@10:14 token="这是文件头指令测试"}] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@10:4 token="PrintLine"}] Position=@8:20 token="{" Total=2} ContractClauses=[] Decorators=null DocComment=null ExpressionBodyEndPosition=null ExpressionBodyPosition=null GenericParameters=null Id=LangId{AssumptionType="void" ContextualKeyword=null DefaultValue=null IdName="main" IsParams=false Position=@8:5 token="main"} IsAsync=false IsDeclarationOnly=false IsExpressionBody=false Parameters=[] Position=@8:0 token="func"}}] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="main" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@13:0 token="main"}] Position=@8:0 token="func" Total=2}
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 8
+error-column: 20
+error-token: "{"
+error-message: "函数表达式体只能包含单个表达式，不能包含额外语句"
+error-context-start: 7
+error-context: 3
+error-context-line: "// 这是一个测试文件头指令的示例"
+error-context-line: "func main() -> void {"
+error-context-line: "    PrintLine(\"Hello, Old8Lang!\")"

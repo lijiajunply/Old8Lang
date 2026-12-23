@@ -13,7 +13,7 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
 {
     private const string Module = """
         base <- 41
-        func bumpB() -> int {
+        func bumpB():int {
             return base + 1
         }
         """;
@@ -86,7 +86,7 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
     public void EntryFunction_DeclaredBeforePlainImport_ReadsImportedModuleVariable_AllModes()
     {
         const string main = """
-            func readEntry() -> int {
+            func readEntry():int {
                 return base
             }
             import "./mod_leaf.old8"
@@ -102,7 +102,7 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
         // 与批次 50 的导入前置版本同口径：入口函数读导入值 41，入口重赋值只改入口绑定 7，
         // 模块函数仍读模块存储 41 并自增得到 42。
         const string main = """
-            func readEntry() -> int {
+            func readEntry():int {
                 return base
             }
             import "./mod_leaf.old8"
@@ -119,7 +119,7 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
     public void EntryFunction_DeclaredBeforeSelectiveImport_ReadsImportedModuleVariable_AllModes()
     {
         const string main = """
-            func readBase() -> int {
+            func readBase():int {
                 return base
             }
             import { base } from "./mod_leaf.old8"
@@ -133,7 +133,7 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
     public void EntryFunction_DeclaredBeforeAliasImport_CallsAliasMember_AllModes()
     {
         const string main = """
-            func callB() -> int {
+            func callB():int {
                 return m.bumpB()
             }
             import "./mod_leaf.old8" as m
@@ -153,7 +153,7 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
         };
         const string main = """
             import "./mod_a.old8"
-            func sum() -> int {
+            func sum():int {
                 return ax + bx
             }
             import "./mod_b.old8"
@@ -168,7 +168,7 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
     {
         const string main = """
             class Reader {
-                func readBase() -> int {
+                func readBase():int {
                     return base
                 }
             }

@@ -135,3 +135,4 @@ result6 <- celsiusToFahrenheit(100.0)
 PrintLine($"celsiusToFahrenheit(100.0) = {result6}")
 
 PrintLine("=== 所有测试完成 ===")
+error

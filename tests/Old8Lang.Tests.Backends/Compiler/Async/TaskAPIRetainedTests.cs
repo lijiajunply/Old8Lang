@@ -41,12 +41,12 @@ public class TaskAPIRetainedTests
     public void TaskWhenAny_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func fastTask() -> string {
+            async func fastTask():string {
                 await Task.Delay(10)
                 return ""fast""
             }
             
-            async func slowTask() -> string {
+            async func slowTask():string {
                 await Task.Delay(100)
                 return ""slow""
             }
@@ -77,7 +77,7 @@ public class TaskAPIRetainedTests
     public void TaskWait_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func longRunning() -> string {
+            async func longRunning():string {
                 await Task.Delay(100)
                 return ""completed""
             }
@@ -110,7 +110,7 @@ public class TaskAPIRetainedTests
     public void TaskCancellation_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func longRunningTask(cts) -> string {
+            async func longRunningTask(cts):string {
                 i <- 0
                 while i < 100 {
                     if cts.IsCancellationRequested {
@@ -132,7 +132,7 @@ public class TaskAPIRetainedTests
                 error <- """"
                 try {
                     result <- await task
-                } catch (e) {
+                } catch e {
                     error <- e
                 }
                 

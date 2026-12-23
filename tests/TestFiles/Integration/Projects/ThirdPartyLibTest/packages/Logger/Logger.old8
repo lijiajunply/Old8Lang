@@ -4,35 +4,35 @@ class Logger {
     private loggerName:string <- ""
     private level:string <- "INFO"
 
-    func init(nm:string) -> void {
+    func init(nm:string) {
         this.loggerName <- nm
         this.level <- "INFO"
     }
 
-    public func SetLevel(lvl:string) -> void {
+    public func SetLevel(lvl:string):void {
         this.level <- lvl
     }
 
-    public func Info(message:string) -> void {
-        if this.level == "INFO" || this.level == "DEBUG" {
+    public func Info(message:string):void {
+        if this.level == "INFO" or this.level == "DEBUG" {
             timestamp <- GetTimestamp()
             PrintLine($"[INFO] [{timestamp}] {this.loggerName}: {message}")
         }
     }
 
-    public func Error(message:string) -> void {
+    public func Error(message:string):void {
         timestamp <- GetTimestamp()
         PrintLine($"[ERROR] [{timestamp}] {this.loggerName}: {message}")
     }
 
-    public func Warn(message:string) -> void {
+    public func Warn(message:string):void {
         if this.level != "ERROR" {
             timestamp <- GetTimestamp()
             PrintLine($"[WARN] [{timestamp}] {this.loggerName}: {message}")
         }
     }
 
-    public func Debug(message:string) -> void {
+    public func Debug(message:string):void {
         if this.level == "DEBUG" {
             timestamp <- GetTimestamp()
             PrintLine($"[DEBUG] [{timestamp}] {this.loggerName}: {message}")
@@ -41,7 +41,7 @@ class Logger {
 }
 
 // 辅助函数：获取时间戳
-func GetTimestamp() -> string {
+func GetTimestamp():string {
     // 简化的时间戳实现
     return "2025-12-24 12:00:00"
 }

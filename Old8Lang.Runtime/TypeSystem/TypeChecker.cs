@@ -16,7 +16,7 @@ namespace Old8Lang.TypeSystem;
 /// 全局类型检查器，提供统一的类型验证和转换功能
 /// 支持类型假注、多态家族和类名称注解
 /// </summary>
-public static class TypeChecker
+public static partial class TypeChecker
 {
     /// <summary>
     /// 类型假注管理器实例
@@ -200,6 +200,7 @@ public static class TypeChecker
     /// <returns>是否兼容</returns>
     public static bool IsTypeCompatible(string expectedType, string actualType)
     {
+        expectedType = NormalizeBracketArrayType(expectedType);
         // 处理可空类型
         // 如果期望类型是可空的（如 int?），则非空类型（如 int）和 null 都可以赋值
         if (expectedType.EndsWith("?"))
@@ -297,7 +298,7 @@ public static class TypeChecker
     /// </remarks>
     public static bool IsAssignmentCompatible(string expectedType, string actualType)
     {
-        var expected = expectedType.Trim();
+        var expected = NormalizeBracketArrayType(expectedType).Trim();
         if (IsTypeCompatible(expected, actualType)) return true;
 
         if (expected.Contains('|') || expected.Contains('&'))
@@ -369,76 +370,6 @@ public static class TypeChecker
     private static bool IsGenericType(string typeName)
     {
         return typeName.Contains('<') && typeName.Contains('>');
-    }
-
-    /// <summary>
-    /// 检查函数类型兼容性
-    /// 规则：
-    /// - 基本 function 类型兼容任何函数类型
-    /// - 泛型函数类型 function&lt;...> 需要检查参数数量和类型匹配
-    /// - 最后一个泛型参数是返回类型，前面的是参数类型
-    /// </summary>
-    /// <param name="expectedType">期望类型（如 "function&lt;int, string, bool>"）</param>
-    /// <param name="actualType">实际类型（如 "function&lt;int, string, bool>"）</param>
-    /// <returns>是否兼容</returns>
-    private static bool IsFunctionTypeCompatible(string expectedType, string actualType)
-    {
-        var expectedBase = GetBaseTypeName(expectedType);
-        var actualBase = GetBaseTypeName(actualType);
-
-        // 期望为 function 时兼容 function 与 async_func；期望为 async_func 时仅兼容 async_func
-        var expectedIsFunc = expectedBase is "function" or "async_func";
-        var actualIsFunc = expectedBase == "async_func"
-            ? actualBase == "async_func"
-            : actualBase is "function" or "async_func";
-        if (!expectedIsFunc || !actualIsFunc)
-        {
-            return false;
-        }
-
-        // 如果期望类型是基本 function（无泛型参数），兼容任何函数
-        if (!IsGenericType(expectedType))
-        {
-            return true;
-        }
-
-        // 如果实际类型是基本 function（无泛型参数），但期望类型有泛型参数
-        // 在宽松模式下允许（因为实际函数可能没有完整的类型注解）
-        if (!IsGenericType(actualType))
-        {
-            return true;
-        }
-
-        // 两者都有泛型参数，需要解析并比较
-        var expectedParams = ParseFunctionTypeParams(expectedType);
-        var actualParams = ParseFunctionTypeParams(actualType);
-
-        if (expectedParams is null || actualParams is null)
-        {
-            return false;
-        }
-
-        // 检查参数数量是否匹配
-        if (expectedParams.Count != actualParams.Count)
-        {
-            return false;
-        }
-
-        // 检查每个类型参数是否兼容
-        for (int i = 0; i < expectedParams.Count; i++)
-        {
-            var expectedParam = expectedParams[i].Trim();
-            var actualParam = actualParams[i].Trim();
-
-            // 使用双向兼容性检查
-            if (!IsTypeCompatible(expectedParam, actualParam) &&
-                !IsTypeCompatible(actualParam, expectedParam))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /// <summary>

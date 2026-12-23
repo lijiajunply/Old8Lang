@@ -42,13 +42,13 @@ public class SemanticMatrixTests
     public void C1_ExplicitAndOmittedFunctionLambda_ProduceSameInferredParameter()
     {
         const string explicitSource = """
-            func Apply(f:function<int, int>, x:int) -> int {
+            func Apply(f:function<int, int>, x:int):int {
                 return f(x)
             }
             r <- Apply((v:int) -> v + 1, 1)
             """;
         const string omittedSource = """
-            func Apply(f:function<int, int>, x:int) -> int {
+            func Apply(f:function<int, int>, x:int):int {
                 return f(x)
             }
             r <- Apply((v) -> v + 1, 1)
@@ -66,7 +66,7 @@ public class SemanticMatrixTests
     public void C1_ExplicitLambdaParameterConflict_ReportsAtParameter()
     {
         var source = """
-            func Apply(f:function<int, int>, x:int) -> int {
+            func Apply(f:function<int, int>, x:int):int {
                 return f(x)
             }
             r <- Apply((v:string) -> v, 1)
@@ -83,7 +83,7 @@ public class SemanticMatrixTests
     public void C1_GenericIdentity_AndNestedGenericEvidence()
     {
         var source = """
-            func identity<T>(x:T) -> T { return x }
+            func identity<T>(x:T):T { return x }
             a <- identity<string>("hello")
             b <- identity(42)
             """;
@@ -96,9 +96,9 @@ public class SemanticMatrixTests
     public void C1_AmbiguousOverload_ReportsCandidateDetails()
     {
         var source = """
-            func pick(x:int) -> int { return x }
-            func pick(x:string) -> string { return x }
-            func test(d:any) -> any {
+            func pick(x:int):int { return x }
+            func pick(x:string):string { return x }
+            func test(d:any):any {
                 return pick(d)
             }
             """;
@@ -113,8 +113,8 @@ public class SemanticMatrixTests
     public void C1_OverloadSelection_DoesNotLeakTrialDiagnostics()
     {
         var source = """
-            func choose(x:int) -> int { return x }
-            func choose(x:string) -> string { return x }
+            func choose(x:int):int { return x }
+            func choose(x:string):string { return x }
             r <- choose(1)
             """;
         var result = Analyze(source);
@@ -127,11 +127,11 @@ public class SemanticMatrixTests
     public void C1_MutualRecursion_TerminatesWithoutFalseDiagnostics()
     {
         var source = """
-            func even(n:int) -> bool {
+            func even(n:int):bool {
                 if n == 0 { return true }
                 return odd(n - 1)
             }
-            func odd(n:int) -> bool {
+            func odd(n:int):bool {
                 if n == 0 { return false }
                 return even(n - 1)
             }
@@ -144,8 +144,8 @@ public class SemanticMatrixTests
     public void C1_ReturnExpectedBackConstraint_ReportsMismatch()
     {
         var source = """
-            func text() -> string { return "x" }
-            func number() -> int {
+            func text():string { return "x" }
+            func number():int {
                 return text()
             }
             """;
@@ -157,7 +157,7 @@ public class SemanticMatrixTests
     public void C1_EmptyListAndNullYieldUnknownNotFakeType()
     {
         var source = """
-            func f(xs:list<int>) -> int {
+            func f(xs:list<int>):int {
                 empty <- []
                 v <- null
                 return len(xs)
@@ -171,7 +171,7 @@ public class SemanticMatrixTests
     public void C1_DynamicBoundaryMember_NoFakeMemberError()
     {
         var source = """
-            func f(d:any) -> int {
+            func f(d:any):int {
                 d.anything()
                 return d.value
             }
@@ -188,7 +188,7 @@ public class SemanticMatrixTests
     public void C2_NullGuardThrow_ProvesNonNullAfter()
     {
         var source = """
-            func f(s:string?) -> int {
+            func f(s:string?):int {
                 if s == null {
                     throw "missing"
                 }
@@ -203,7 +203,7 @@ public class SemanticMatrixTests
     public void C2_OrFalseBranch_ProvesBothNonNull()
     {
         var source = """
-            func f(a:string?, b:string?) -> int {
+            func f(a:string?, b:string?):int {
                 if a == null or b == null {
                     return 0
                 }
@@ -218,7 +218,7 @@ public class SemanticMatrixTests
     public void C2_Xor_DoesNotProvideNullProof()
     {
         var source = """
-            func f(a:string?, b:string?) -> int {
+            func f(a:string?, b:string?):int {
                 if (a == null) xor (b == null) {
                     return 0
                 }
@@ -233,7 +233,7 @@ public class SemanticMatrixTests
     public void C2_WhileCondition_ProvesNonNullInBody()
     {
         var source = """
-            func f(s:string?) -> int {
+            func f(s:string?):int {
                 n <- 0
                 while s != null {
                     n <- n + s.Length
@@ -250,13 +250,13 @@ public class SemanticMatrixTests
     public void C2_CatchWrite_WithdrawsProof()
     {
         var source = """
-            func f(s:string?) -> int {
+            func f(s:string?):int {
                 if s == null {
                     return 0
                 }
                 try {
                     n <- s.Length
-                } catch (e) {
+                } catch e {
                     s <- null
                 }
                 return s.Length
@@ -270,7 +270,7 @@ public class SemanticMatrixTests
     public void C2_FinallyWrite_WithdrawsProof()
     {
         var source = """
-            func f(s:string?) -> int {
+            func f(s:string?):int {
                 if s == null {
                     return 0
                 }
@@ -290,7 +290,7 @@ public class SemanticMatrixTests
     public void C2_Await_WithdrawsMutableProof_ButKeepsReadonlyParameter()
     {
         const string mutableSource = """
-            async func f() -> int {
+            async func f():int {
                 s:string? <- "x"
                 if s == null {
                     return 0
@@ -300,7 +300,7 @@ public class SemanticMatrixTests
             }
             """;
         const string parameterSource = """
-            async func f(s:string?) -> int {
+            async func f(s:string?):int {
                 if s == null {
                     return 0
                 }
@@ -318,7 +318,7 @@ public class SemanticMatrixTests
     public void C2_SafeAccessAndCoalesce_KeepNullableResultMarker()
     {
         var source = """
-            func f(s:string?) -> int {
+            func f(s:string?):int {
                 a <- s?.Length
                 b <- a ?? 0
                 c <- s ?? "fallback"
@@ -335,7 +335,7 @@ public class SemanticMatrixTests
     public void C2_NullGuardQuickFix_GeneratesSingleEvaluationSafeAccessOrGuard()
     {
         var source = """
-            func f(s:string?) -> int {
+            func f(s:string?):int {
                 return s.Length
             }
             """;
@@ -352,8 +352,8 @@ public class SemanticMatrixTests
     public void C3_NullableBool_RequiresNullBranch()
     {
         var source = """
-            func f(b:bool?) -> int {
-                return match b {
+            func f(b:bool?):int {
+                return switch b {
                     case true -> 1
                     case false -> 0
                 }
@@ -372,10 +372,10 @@ public class SemanticMatrixTests
                 A <- 0,
                 B <- 0
             }
-            func f(c:Alias) -> int {
-                return match c {
+            func f(c:Alias):int {
+                return switch c {
                     case Alias.A -> 1
-                    case _ -> 0
+                    default -> 0
                 }
             }
             """;
@@ -392,8 +392,8 @@ public class SemanticMatrixTests
                 Blue,
                 Green
             }
-            func f(c:Color) -> int {
-                return match c {
+            func f(c:Color):int {
+                return switch c {
                     case Color.Red -> 1
                 }
             }
@@ -415,10 +415,10 @@ public class SemanticMatrixTests
                 Blue,
                 Green
             }
-            func f(c:Color) -> int {
-                return match c {
+            func f(c:Color):int {
+                return switch c {
                     case Color.Red -> 1
-                    case _ -> 0
+                    default -> 0
                 }
             }
             """;
@@ -430,8 +430,8 @@ public class SemanticMatrixTests
     public void C3_DuplicateLabel_ReportsUnreachable()
     {
         var source = """
-            func f(b:bool) -> int {
-                return match b {
+            func f(b:bool):int {
+                return switch b {
                     case true -> 1
                     case true -> 2
                     case false -> 0
@@ -446,11 +446,11 @@ public class SemanticMatrixTests
     public void C3_GuardedTrue_DoesNotMakeFollowingFalseUnreachable()
     {
         var source = """
-            func f(b:bool, flag:bool) -> int {
-                return match b {
+            func f(b:bool, flag:bool):int {
+                return switch b {
                     case value:bool if flag -> 1
                     case false -> 0
-                    case _ -> 2
+                    default -> 2
                 }
             }
             """;
@@ -465,7 +465,7 @@ public class SemanticMatrixTests
     public void C4_LevelsAcrossAllThreeModes_HaveConsistentSeverityAndRanges()
     {
         const string source = """
-            func f(s:string?) -> int {
+            func f(s:string?):int {
                 return s.Length
             }
             """;
@@ -503,7 +503,7 @@ public class SemanticMatrixTests
             var file = Path.Combine(dir, "main.old8");
             const string source = """
                 #!typecheck strict
-                func bad() -> int { return "x" }
+                func bad():int { return "x" }
                 """;
             File.WriteAllText(file, source);
 
@@ -533,7 +533,7 @@ public class SemanticMatrixTests
         try
         {
             var file = Path.Combine(dir, "main.old8");
-            File.WriteAllText(file, "func f() -> int { return 1 }");
+            File.WriteAllText(file, "func f():int { return 1 }");
 
             File.WriteAllText(Path.Combine(dir, "o8package.json"), """
                 { "old8lang": { "type-check": "strict" } }
@@ -566,7 +566,7 @@ public class SemanticMatrixTests
     [Fact]
     public void C4_InvalidCliOverride_ReportedAndInvalidFlag()
     {
-        var result = Analyze("func f() -> int { return 1 }", cliOverride: "wrong");
+        var result = Analyze("func f():int { return 1 }", cliOverride: "wrong");
         Assert.True(result.TypeCheck.CliOverrideInvalid);
         Assert.Contains(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.Configuration && d.IsError);
     }
@@ -585,8 +585,8 @@ public class SemanticMatrixTests
             File.WriteAllText(Path.Combine(b, "o8package.json"), """{ "old8lang": { "typeCheck": "checked" } }""");
             var aFile = Path.Combine(a, "same.old8");
             var bFile = Path.Combine(b, "same.old8");
-            File.WriteAllText(aFile, "func bad() -> int { return \"x\" }");
-            File.WriteAllText(bFile, "func bad() -> int { return \"x\" }");
+            File.WriteAllText(aFile, "func bad():int { return \"x\" }");
+            File.WriteAllText(bFile, "func bad():int { return \"x\" }");
 
             var aResult = Analyze(File.ReadAllText(aFile), filePath: aFile);
             var bResult = Analyze(File.ReadAllText(bFile), filePath: bFile);
@@ -607,7 +607,7 @@ public class SemanticMatrixTests
         var file = Path.Combine(Path.GetTempPath(), "o8-legacy-" + Guid.NewGuid().ToString("N") + ".old8");
         try
         {
-            File.WriteAllText(file, "#!typecheck strict\nfunc bad() -> int { return \"x\" }");
+            File.WriteAllText(file, "#!typecheck strict\nfunc bad():int { return \"x\" }");
             var mapped = Analyze(File.ReadAllText(file), filePath: file, legacyNoTypeCheck: true);
             Assert.Equal(TypeCheckLevel.Dynamic, mapped.TypeCheck.Level);
             Assert.DoesNotContain(mapped.Diagnostics, d => d.Code == StaticDiagnosticCodes.TypeMismatch);
@@ -632,8 +632,8 @@ public class SemanticMatrixTests
         {
             var imported = Path.Combine(dir, "mod.old8");
             var entry = Path.Combine(dir, "main.old8");
-            File.WriteAllText(imported, "#!typecheck checked\nfunc answer() -> int { return \"x\" }\n");
-            File.WriteAllText(entry, "#!typecheck strict\nimport { answer } from \"./mod\"\nfunc use() -> int { return answer() }\n");
+            File.WriteAllText(imported, "#!typecheck checked\nfunc answer():int { return \"x\" }\n");
+            File.WriteAllText(entry, "#!typecheck strict\nimport { answer } from \"./mod\"\nfunc use():int { return answer() }\n");
 
             var result = Analyze(File.ReadAllText(entry), filePath: entry, cliOverride: "strict");
             Assert.Contains(result.AnalyzedModules, m => m.EndsWith("mod.old8", StringComparison.Ordinal));
@@ -650,7 +650,7 @@ public class SemanticMatrixTests
     {
         var source = """
             import DoesNotExistModule
-            func f() -> int { return 1 }
+            func f():int { return 1 }
             """;
         var result = Analyze(source);
         Assert.Contains("DoesNotExistModule", result.ExternalModules);
@@ -661,7 +661,7 @@ public class SemanticMatrixTests
     public void C4_ModuleProvider_UsesProvidedSourceAndSelection()
     {
         const string moduleSource = """
-            func answer() -> string { return "x" }
+            func answer():string { return "x" }
             """;
         var parsed = StaticSemanticFrontend.Parse(moduleSource, "file:///provided/mod.old8", null);
         var selection = TypeCheckConfig.Resolve(null, [], null, uri: "file:///provided/mod.old8");
@@ -671,7 +671,7 @@ public class SemanticMatrixTests
 
         const string mainSource = """
             import { answer } from "mod"
-            func f() -> int { return answer() }
+            func f():int { return answer() }
             """;
         var result = Analyze(mainSource, filePath: "/virtual/main.old8",
             moduleProvider: (key, _) => key == "mod" ? resolved : null);
@@ -687,7 +687,7 @@ public class SemanticMatrixTests
                 public name:string
                 public age:int
             }
-            func Names(users:list<User>) -> list<string> {
+            func Names(users:list<User>):list<string> {
                 return users
                     .Where((u:User) -> u.age >= 18)
                     .Select((u:User) -> u.name)
@@ -699,7 +699,7 @@ public class SemanticMatrixTests
                 public name:string
                 public age:int
             }
-            func Names(users:list<User>) -> list<string> {
+            func Names(users:list<User>):list<string> {
                 return users
                     .Where((u) -> u.age >= 18)
                     .Select((u) -> u.name)
@@ -735,10 +735,10 @@ public class SemanticMatrixTests
     public void C1_NestedGenerics_AreSolvedFromCallContext()
     {
         var source = """
-            func wrap(xs:list<string>) -> list<list<string>> {
+            func wrap(xs:list<string>):list<list<string>> {
                 return [xs]
             }
-            func each(items:list<list<string>>, f:function<list<string>, int>) -> list<int> {
+            func each(items:list<list<string>>, f:function<list<string>, int>):list<int> {
                 out <- []
                 for item in items {
                     out.Add(f(item))
@@ -757,7 +757,7 @@ public class SemanticMatrixTests
     public void C1_Shadowing_DoesNotLeakOuterVariableTypeIntoInnerScope()
     {
         var source = """
-            func f() -> string {
+            func f():string {
                 x <- "text"
                 mapper <- (x:int) -> x + 1
                 return x
@@ -773,9 +773,9 @@ public class SemanticMatrixTests
     public void C1_Ambiguity_ReportsMissingEvidenceNotSelectedCandidate()
     {
         var source = """
-            func choose(x:list<int>) -> int { return 1 }
-            func choose(x:list<string>) -> string { return "s" }
-            func f(items:list<int>, other) -> any {
+            func choose(x:list<int>):int { return 1 }
+            func choose(x:list<string>):string { return "s" }
+            func f(items:list<int>, other):any {
                 return choose(other)
             }
             """;
@@ -793,9 +793,9 @@ public class SemanticMatrixTests
     {
         var source = """
             class Box {
-                public func get() -> string? { return null }
+                public func get():string? { return null }
             }
-            func f(b:Box) -> any {
+            func f(b:Box):any {
                 return b.get().Length
             }
             """;
@@ -816,7 +816,7 @@ public class SemanticMatrixTests
     public void C2_NullGuard_ThenMutationInsideNestedIfWithdrawsProof()
     {
         var source = """
-            func f(s:string?, flag:bool) -> int {
+            func f(s:string?, flag:bool):int {
                 if s == null {
                     return 0
                 }
@@ -834,7 +834,7 @@ public class SemanticMatrixTests
     public void C2_MergeRestoresProofWhenBothBranchesKeepNonNull()
     {
         var source = """
-            func f(s:string?, flag:bool) -> int {
+            func f(s:string?, flag:bool):int {
                 if s == null {
                     return 0
                 }
@@ -858,10 +858,10 @@ public class SemanticMatrixTests
                 Red,
                 Blue
             }
-            func f(c:Color?) -> int {
-                return match c {
+            func f(c:Color?):int {
+                return switch c {
                     case Color.Red -> 1
-                    case _ -> 0
+                    default -> 0
                 }
             }
             """;
@@ -873,8 +873,8 @@ public class SemanticMatrixTests
                 Red,
                 Blue
             }
-            func f(c:Color?) -> int {
-                return match c {
+            func f(c:Color?):int {
+                return switch c {
                     case Color.Red -> 1
                     case null -> 0
                 }
@@ -886,7 +886,7 @@ public class SemanticMatrixTests
         Assert.Contains("Blue", diag.Fix?.Title ?? string.Empty);
         var fixEdit = Assert.Single(diag.Fix!.Edits);
         Assert.Contains("case Color.Blue", fixEdit.NewText);
-        Assert.Contains("case _", fixEdit.NewText);
+        Assert.Contains("default ->", fixEdit.NewText);
     }
 
     [Fact]
@@ -897,8 +897,8 @@ public class SemanticMatrixTests
                 Red,
                 Blue
             }
-            func f(c:Color, flag:bool) -> int {
-                return match c {
+            func f(c:Color, flag:bool):int {
+                return switch c {
                     case value:Color if flag -> 1
                     case Color.Blue -> 2
                 }
@@ -910,7 +910,7 @@ public class SemanticMatrixTests
         Assert.Contains("Red", diag.Message);
         var fixEdit = Assert.Single(diag.Fix!.Edits);
         Assert.Contains("case Color.Red", fixEdit.NewText);
-        Assert.Contains("case _", fixEdit.NewText);
+        Assert.Contains("default ->", fixEdit.NewText);
         Assert.Contains(result.Evidence, e => e.Kind == "guard");
         var coverage = Assert.Single(result.BranchCoverage);
         Assert.False(coverage.DomainClosed);
@@ -934,8 +934,8 @@ public class SemanticMatrixTests
                 """);
             File.WriteAllText(main, """
                 import "./model.old8"
-                func f(c:Color) -> int {
-                    return match c {
+                func f(c:Color):int {
+                    return switch c {
                         case Color.Red -> 1
                     }
                 }
@@ -990,7 +990,7 @@ public class SemanticMatrixTests
     {
         var source = """
             record User(name:string, age:int) {}
-            func MapOne<T, U>(item:T, selector:function<T, U>) -> U {
+            func MapOne<T, U>(item:T, selector:function<T, U>):U {
                 return selector(item)
             }
             u <- User("Alice", 20)
@@ -1006,8 +1006,8 @@ public class SemanticMatrixTests
     public void C1_LambdaOverload_ExplicitTypesSelectDistinctCandidates()
     {
         var source = """
-            func run(f:function<int, int>) -> int { return f(1) }
-            func run(f:function<string, string>) -> string { return f("a") }
+            func run(f:function<int, int>):int { return f(1) }
+            func run(f:function<string, string>):string { return f("a") }
             a <- run((x:int) -> x + 1)
             b <- run((x:string) -> x)
             """;
@@ -1040,8 +1040,8 @@ public class SemanticMatrixTests
     public void C2_WhileExit_TryExceptionEdge_AndDelayedClosure_AllWithdrawNullProof()
     {
         const string whileExit = """
-            func nextOrNull() -> string? { return null }
-            func f() -> int {
+            func nextOrNull():string? { return null }
+            func f():int {
                 s:string? <- "init"
                 while s != null {
                     s <- nextOrNull()
@@ -1052,14 +1052,14 @@ public class SemanticMatrixTests
         Assert.Contains(Analyze(whileExit).Diagnostics, d => d.Code == StaticDiagnosticCodes.NullDereference);
 
         const string tryEdge = """
-            func mayThrow() -> void { throw "x" }
-            func f() -> int {
+            func mayThrow():void { throw "x" }
+            func f():int {
                 s:string? <- "init"
                 if s == null { return 0 }
                 try {
                     s <- null
                     mayThrow()
-                } catch (e) {
+                } catch e {
                     return s.Length
                 }
                 return 0
@@ -1068,7 +1068,7 @@ public class SemanticMatrixTests
         Assert.Contains(Analyze(tryEdge).Diagnostics, d => d.Code == StaticDiagnosticCodes.NullDereference);
 
         const string closureEdge = """
-            func f() -> int {
+            func f():int {
                 s:string? <- "init"
                 wipe <- () -> { s <- null }
                 if s == null { return 0 }
@@ -1085,8 +1085,8 @@ public class SemanticMatrixTests
         var source = """
             enum Color { Red, Blue }
             enum Other { Red, Blue }
-            func f(c:Color) -> int {
-                return match c {
+            func f(c:Color):int {
+                return switch c {
                     case Other.Red -> 1
                     case Color.Blue -> 2
                 }
@@ -1097,7 +1097,7 @@ public class SemanticMatrixTests
         Assert.Contains("Color.Red", diagnostic.Message);
         var edit = Assert.Single(diagnostic.Fix!.Edits);
         Assert.Contains("case Color.Red", edit.NewText);
-        Assert.Contains("case _", edit.NewText);
+        Assert.Contains("default ->", edit.NewText);
     }
 
     [Fact]
@@ -1109,8 +1109,8 @@ public class SemanticMatrixTests
                 Blue,
                 Green
             }
-            func f(c:Color) -> int {
-                return match c {
+            func f(c:Color):int {
+                return switch c {
                     case Color.Red -> 1
                 }
             }
@@ -1120,7 +1120,7 @@ public class SemanticMatrixTests
         var edited = ApplyTextEdits(source, diagnostic.Fix!.Edits);
         Assert.Contains("case Color.Blue", edited);
         Assert.Contains("case Color.Green", edited);
-        Assert.Contains("case _", edited);
+        Assert.Contains("default ->", edited);
 
         var second = Analyze(edited);
         Assert.DoesNotContain(second.Diagnostics, d => d.Code == StaticDiagnosticCodes.Unreachable);
@@ -1133,11 +1133,11 @@ public class SemanticMatrixTests
     {
         const string guarded = """
             enum Color { Red, Blue }
-            func f(c:Color, flag:bool) -> int {
-                return match c {
+            func f(c:Color, flag:bool):int {
+                return switch c {
                     case Color.Red if flag -> 1
                     case Color.Blue -> 2
-                    case _ -> 0
+                    default -> 0
                 }
             }
             """;
@@ -1148,8 +1148,8 @@ public class SemanticMatrixTests
 
         const string withoutDefault = """
             enum Color { Red, Blue }
-            func f(c:Color, flag:bool) -> int {
-                return match c {
+            func f(c:Color, flag:bool):int {
+                return switch c {
                     case Color.Red if flag -> 1
                     case Color.Blue -> 2
                 }
@@ -1169,7 +1169,7 @@ public class SemanticMatrixTests
                 public required host:string
                 public port:int
             }
-            func f() -> ServiceConfig {
+            func f():ServiceConfig {
                 return ServiceConfig()
             }
             """;
@@ -1180,7 +1180,7 @@ public class SemanticMatrixTests
             class ServiceConfig {
                 public required host:string
             }
-            func f() -> ServiceConfig {
+            func f():ServiceConfig {
                 return ServiceConfig() { host <- "h" }
             }
             """;
@@ -1189,7 +1189,7 @@ public class SemanticMatrixTests
 
         const string badWith = """
             record User(name:string, age:int) {}
-            func f(u:User) -> User {
+            func f(u:User):User {
                 return u with { age <- "not_an_int" }
             }
             """;
@@ -1198,7 +1198,7 @@ public class SemanticMatrixTests
 
         const string goodWith = """
             record User(name:string, age:int) {}
-            func f(u:User) -> User {
+            func f(u:User):User {
                 return u with { age <- 30 }
             }
             """;
@@ -1231,7 +1231,7 @@ public class SemanticMatrixTests
     public void P2_DiagnosticRangesHaveNonZeroWidth()
     {
         const string source = """
-            func f(s:string?) -> int {
+            func f(s:string?):int {
                 return s.Length
             }
             """;
@@ -1269,8 +1269,8 @@ public class SemanticMatrixTests
                 """);
             var mainText = """
                 import "./model.old8"
-                func f(c:Color) -> int {
-                    return match c {
+                func f(c:Color):int {
+                    return switch c {
                         case Color.Red -> 1
                         case Color.Blue -> 2
                     }
@@ -1307,23 +1307,23 @@ public class SemanticMatrixTests
     {
         const string prefix = """
             record User(name:string, age:int) {}
-            func MapRev<T, U>(selector:function<T, U>, value:T) -> U {
+            func MapRev<T, U>(selector:function<T, U>, value:T):U {
                 return selector(value)
             }
-            func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+            func MapList<T, U>(items:list<T>, selector:function<T, U>):list<U> {
                 out <- {}
                 for item in items { out.Add(selector(item)) }
                 return out
             }
-            func MapListRev<T, U>(selector:function<T, U>, items:list<T>) -> list<U> {
+            func MapListRev<T, U>(selector:function<T, U>, items:list<T>):list<U> {
                 out <- {}
                 for item in items { out.Add(selector(item)) }
                 return out
             }
-            func ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>) -> U {
+            func ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>):U {
                 return g(f(value))
             }
-            func NamesNested(groups:list<list<User>>) -> list<list<string>> {
+            func NamesNested(groups:list<list<User>>):list<list<string>> {
                 return MapList(groups, (g) -> MapList(g, (u) -> u.name))
             }
             """;
@@ -1388,12 +1388,12 @@ public class SemanticMatrixTests
     {
         const string source = """
             enum Color { Red, Blue }
-            func f(c:Color, flag:bool) -> int {
-                return match c {
+            func f(c:Color, flag:bool):int {
+                return switch c {
                     case Color.Red -> 1
                     case Color.Red if flag -> 2
                     case Color.Blue -> 3
-                    case _ -> 0
+                    default -> 0
                 }
             }
             """;
@@ -1414,12 +1414,12 @@ public class SemanticMatrixTests
 
         const string guardedFirst = """
             enum Color { Red, Blue }
-            func f(c:Color, flag:bool) -> int {
-                return match c {
+            func f(c:Color, flag:bool):int {
+                return switch c {
                     case Color.Red if flag -> 1
                     case Color.Red -> 2
                     case Color.Blue -> 3
-                    case _ -> 0
+                    default -> 0
                 }
             }
             """;
@@ -1433,22 +1433,22 @@ public class SemanticMatrixTests
     public void R3_C1_ForwardedFunctionTypes_KeepReturnEvidenceAndExplicitContext()
     {
         const string prefix = """
-            func MapList<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+            func MapList<A, B>(items:list<A>, fn:function<A, B>):list<B> {
                 out <- {}
                 for item in items { out.Add(fn(item)) }
                 return out
             }
-            func ForwardDirect<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+            func ForwardDirect<A, B>(items:list<A>, fn:function<A, B>):list<B> {
                 return MapList(items, fn)
             }
-            func ForwardMap<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+            func ForwardMap<A, B>(items:list<A>, fn:function<A, B>):list<B> {
                 return MapList(items, (x) -> fn(x))
             }
-            func ForwardTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>) -> list<C> {
+            func ForwardTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>):list<C> {
                 middle:list<B> <- ForwardDirect(items, f)
                 return ForwardDirect(middle, g)
             }
-            func ApplyFn<A, B>(fn:function<A, B>, value:A) -> B {
+            func ApplyFn<A, B>(fn:function<A, B>, value:A):B {
                 return fn(value)
             }
             """;
@@ -1510,7 +1510,7 @@ public class SemanticMatrixTests
     public void R3_C1_UnannotatedGenericForwarding_StrictReportsUnknownEvidence_DynamicKeepsOldBehavior()
     {
         const string source = """
-            func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+            func MapList<T, U>(items:list<T>, selector:function<T, U>):list<U> {
                 out <- {}
                 for item in items { out.Add(selector(item)) }
                 return out

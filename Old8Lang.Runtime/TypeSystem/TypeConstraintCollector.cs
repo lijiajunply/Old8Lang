@@ -45,22 +45,7 @@ public class TypeConstraintCollector(TypeInferenceContext context)
                     ));
                 }
             }
-            // 情况2：默认值推断
-            else if (param.DefaultValue is not null)
-            {
-                var defaultType = InferSimpleLiteralType(param.DefaultValue);
-                if (defaultType is not null && defaultType != typeof(object))
-                {
-                    context.AddConstraint(new TypeConstraint(
-                        TypeConstraintKind.Equality,
-                        paramName,
-                        defaultType,
-                        param.Position,
-                        confidence: 0.9
-                    ));
-                }
-            }
-            // 情况3：无约束，等待从调用处推断
+            // 情况2：无显式注解时，默认值不约束形参类型，等待从调用处推断
             else
             {
                 context.AddConstraint(new TypeConstraint(

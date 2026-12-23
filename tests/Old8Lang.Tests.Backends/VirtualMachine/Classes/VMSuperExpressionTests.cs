@@ -15,17 +15,17 @@ public class VMSuperExpressionTests
             class Animal {
                 public name:string
 
-                func init(n:string) -> void {
+                func init(n:string) {
                     this.name <- n
                 }
 
-                func speak() -> string {
+                func speak():string {
                     return ""Animal sound""
                 }
             }
 
-            class Dog extends Animal {
-                func speak() -> string {
+            class Dog : Animal {
+                func speak():string {
                     return ""Woof""
                 }
             }
@@ -51,17 +51,17 @@ public class VMSuperExpressionTests
         // Arrange
         var code = @"
             class Animal {
-                func speak() -> string {
+                func speak():string {
                     return ""Animal sound""
                 }
             }
 
-            class Dog extends Animal {
-                func speak() -> string {
+            class Dog : Animal {
+                func speak():string {
                     return ""Woof""
                 }
 
-                func callParentSpeak() -> string {
+                func callParentSpeak():string {
                     return super.speak()
                 }
             }
@@ -89,13 +89,13 @@ public class VMSuperExpressionTests
             class Animal {
                 public species:string
 
-                func init(s:string) -> void {
+                func init(s:string) {
                     this.species <- s
                 }
             }
 
-            class Dog extends Animal {
-                func getSpecies() -> string {
+            class Dog : Animal {
+                func getSpecies():string {
                     return super.species
                 }
             }
@@ -123,15 +123,15 @@ public class VMSuperExpressionTests
             class Animal {
                 public name:string
 
-                func init(n:string) -> void {
+                func init(n:string) {
                     this.name <- n
                 }
             }
 
-            class Dog extends Animal {
+            class Dog : Animal {
                 public breed:string
 
-                func init(n:string, b:string) -> void {
+                func init(n:string, b:string) {
                     super.init(n)
                     this.breed <- b
                 }
@@ -158,19 +158,19 @@ public class VMSuperExpressionTests
         // Arrange
         var code = @"
             class Animal {
-                func makeSound() -> string {
+                func makeSound():string {
                     return ""Generic sound""
                 }
             }
 
-            class Mammal extends Animal {
-                func makeSound() -> string {
+            class Mammal : Animal {
+                func makeSound():string {
                     return ""Mammal sound""
                 }
             }
 
-            class Dog extends Mammal {
-                func callGrandparent() -> string {
+            class Dog : Mammal {
+                func callGrandparent():string {
                     return super.makeSound()
                 }
             }
@@ -196,13 +196,13 @@ public class VMSuperExpressionTests
         // Arrange
         var code = @"
             class Animal {
-                func speak() -> string {
+                func speak():string {
                     return ""Animal""
                 }
             }
 
-            class Dog extends Animal {
-                func speak() -> string {
+            class Dog : Animal {
+                func speak():string {
                     parentSound <- super.speak()
                     return parentSound + "" - Woof""
                 }
@@ -231,17 +231,17 @@ public class VMSuperExpressionTests
             class Animal {
                 public age:int
 
-                func init() -> void {
+                func init() {
                     this.age <- 0
                 }
             }
 
-            class Dog extends Animal {
-                func setAge(a:int) -> void {
+            class Dog : Animal {
+                func setAge(a:int):void {
                     super.age <- a
                 }
 
-                func getAge() -> int {
+                func getAge():int {
                     return this.age
                 }
             }
@@ -268,13 +268,13 @@ public class VMSuperExpressionTests
         // Arrange
         var code = @"
             class Animal {
-                func greet(name:string) -> string {
+                func greet(name:string):string {
                     return ""Hello, "" + name
                 }
             }
 
-            class Dog extends Animal {
-                func greetOwner(owner:string) -> string {
+            class Dog : Animal {
+                func greetOwner(owner:string):string {
                     return super.greet(owner) + "" from Dog""
                 }
             }

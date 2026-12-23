@@ -37,7 +37,7 @@ public class ConditionalImportTests(ITestOutputHelper output) : ModuleImportTest
         // Arrange
         var debugModule = """
 
-                          func debugLog(message:string) -> string {
+                          func debugLog(message:string):string {
                               return "[DEBUG] " + message
                           }
                           
@@ -81,7 +81,7 @@ public class ConditionalImportTests(ITestOutputHelper output) : ModuleImportTest
     {
         // Arrange
         var debugModule = @"
-func debugLog(message:string) -> string {
+func debugLog(message:string):string {
     return ""[DEBUG] "" + message
 }
 const DEBUG_MODE <- true
@@ -119,19 +119,19 @@ if (is_debug) {
     {
         // Arrange
         var loggingModule = @"
-func logInfo(message:string) -> string {
+func logInfo(message:string):string {
     return ""[INFO] "" + message
 }
-func logError(message:string) -> string {
+func logError(message:string):string {
     return ""[ERROR] "" + message
 }
 ";
 
         var metricsModule = @"
-func trackEvent(eventName:string) -> string {
+func trackEvent(eventName:string):string {
     return ""Event tracked: "" + eventName
 }
-func incrementCounter(counterName:string) -> string {
+func incrementCounter(counterName:string):string {
     return ""Counter incremented: "" + counterName
 }
 ";
@@ -173,7 +173,7 @@ result <- result_list[0]  // 应该只有日志信息
         // Arrange
         var advancedModule = """
 
-                             func advancedFeature() -> string {
+                             func advancedFeature():string {
                                  return "Advanced functionality"
                              }
                              
@@ -190,10 +190,10 @@ result <- result_list[0]  // 应该只有日志信息
                           result <- ""
 
                           // 复杂条件表达式
-                          if (feature_enabled && version_check < "2.0") {
+                          if (feature_enabled and version_check < "2.0") {
                               import "advanced_module" as adv
                               result <- "Using old version: " + adv.advancedFeature()
-                          } else if (feature_enabled && version_check >= "2.0") {
+                          } else if (feature_enabled and version_check >= "2.0") {
                               import "advanced_module" as adv
                               result <- "Using latest version: " + adv.advancedFeature() + " v" + adv.version()
                           } else {
@@ -218,10 +218,10 @@ result <- result_list[0]  // 应该只有日志信息
         // Arrange
         var testModule = """
 
-                         func testFeature() -> string {
+                         func testFeature():string {
                              return "Test feature active"
                          }
-                         func prodFeature() -> string {
+                         func prodFeature():string {
                              return "Production feature active"
                          }
 
@@ -286,13 +286,13 @@ result <- result_list[0]  // 应该只有日志信息
     {
         // Arrange
         const string level1Module = """
-                                    func level1Feature() -> string {
+                                    func level1Feature():string {
                                         return "Level 1 feature"
                                     }
                                     """;
 
         const string level2Module = """
-                                    func level2Feature() -> string {
+                                    func level2Feature():string {
                                         return "Level 2 feature"
                                     }
                                     """;
@@ -334,19 +334,19 @@ result <- result_list[0]  // 应该只有日志信息
     {
         // Arrange
         var moduleA = @"
-func featureA() -> string {
+func featureA():string {
     return ""Feature A activated""
 }
 ";
 
         var moduleB = @"
-func featureB() -> string {
+func featureB():string {
     return ""Feature B activated""
 }
 ";
 
         var moduleC = @"
-func featureC() -> string {
+func featureC():string {
     return ""Feature C activated""
 }
 ";
@@ -392,7 +392,7 @@ switch (feature_flag) {
     {
         // Arrange
         var workingModule = @"
-func workingFeature() -> string {
+func workingFeature():string {
     return ""Working feature""
 }
 ";
@@ -430,11 +430,11 @@ try {
     {
         // Arrange
         var expensiveModule = @"
-func expensiveOperation() -> string {
+func expensiveOperation():string {
     // 模拟耗时操作
     return ""Expensive operation completed""
 }
-func getDataSize() -> int {
+func getDataSize():int {
     HEAVY_DATA:const <- [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     return HEAVY_DATA.Size()
 }
@@ -472,10 +472,10 @@ if (enable_expensive) {
     {
         // Arrange
         var expensiveModule = @"
-func expensiveOperation() -> string {
+func expensiveOperation():string {
     return ""Expensive operation completed""
 }
-func getSimpleValue() -> int {
+func getSimpleValue():int {
     return 42
 }
 ";

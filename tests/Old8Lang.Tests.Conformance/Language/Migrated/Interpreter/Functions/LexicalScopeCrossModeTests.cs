@@ -53,7 +53,7 @@ public class LexicalScopeCrossModeTests
         }
         try {
             PrintLine(g())
-        } catch (e) {
+        } catch e {
             PrintLine(e.ErrorCode)
         }
         """;
@@ -138,17 +138,17 @@ public class LexicalScopeCrossModeTests
 
     private const string StaticMethodIsolationCode = """
         class S {
-            public static func f() -> int {
+            public static func f():int {
                 return z
             }
-            public static func g() -> int {
+            public static func g():int {
                 z <- 1
                 return S.f()
             }
         }
         try {
             PrintLine(S.g())
-        } catch (e) {
+        } catch e {
             PrintLine(e.ErrorCode)
         }
         """;

@@ -7,6 +7,7 @@ using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.IlSupport;
+using Old8Lang.Bytecode.Core;
 
 namespace Old8Lang.Runtime;
 
@@ -19,7 +20,8 @@ public static class IfPatternRuntime
         bindings = [];
         if (node.Structure is not null)
         {
-            var matched = StructuralPatternRuntime.TryMatch(node.Structure, value);
+            var matched = StructuralPatternRuntime.TryMatch(node.Structure, value,
+                name => ResolveUnionPatternType(manager, name), manager);
             if (matched is null)
                 return false;
             var names = StructuralPatternRuntime.CollectBindingNames(node.Structure);
@@ -50,7 +52,8 @@ public static class IfPatternRuntime
         if (descriptor.Length < 2 || descriptor[0] is not string kind)
             return null;
         if (kind == "s" && descriptor[1] is object?[] structural)
-            return StructuralPatternDescriptor.TryMatch(structural, value);
+            return StructuralPatternDescriptor.TryMatch(structural, value,
+                name => ResolveUnionPatternType(manager, name), manager);
         if (kind == "t")
         {
             var typeName = descriptor[1] as string ?? "";
@@ -62,6 +65,33 @@ public static class IfPatternRuntime
             return [];
         }
         return null;
+    }
+
+    /// <summary>把模式中的 union 类型名解析到当前执行上下文可见的声明身份。</summary>
+    private static UnionPatternResolution? ResolveUnionPatternType(VariateManager? manager, string typeName)
+    {
+        if (manager is not null)
+        {
+            var segments = typeName.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length > 0)
+            {
+                LangValueType? current = manager.GetValue(new LangId(segments[0]));
+                for (var i = 1; i < segments.Length && current is not null; i++)
+                {
+                    current = current is AST.Expression.ModuleObjects.UnifiedModule module
+                        ? module.GetSymbol(segments[i])
+                        : null;
+                }
+
+                if (current is TypeTemplate template)
+                    return new UnionPatternResolution(template.DeclarationIdentity, template.ClassName);
+
+                if (segments.Length == 1 && manager.ResolveTypeTemplate(typeName) is { } resolved)
+                    return new UnionPatternResolution(resolved.DeclarationIdentity, resolved.ClassName);
+            }
+        }
+
+        return VMContext.CurrentVM?.ResolveUnionPatternType(typeName);
     }
 
     public static bool TryMatchById(int id, object? value, out object?[] bindings)

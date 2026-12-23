@@ -38,8 +38,8 @@ public class InheritedFieldBareNameCrossModeTests
         class A {
             x:int <- 5
         }
-        class B extends A {
-            func readX() -> int { return x }
+        class B : A {
+            func readX():int { return x }
         }
         PrintLine(B().readX())
         """;
@@ -56,9 +56,9 @@ public class InheritedFieldBareNameCrossModeTests
         class A {
             x:int <- 5
         }
-        class B extends A {
-            func readX() -> int { return x }
-            func bump() -> int {
+        class B : A {
+            func readX():int { return x }
+            func bump():int {
                 x <- x + 1
                 return x
             }
@@ -80,10 +80,10 @@ public class InheritedFieldBareNameCrossModeTests
 
     private const string MultiLevelCode = """
         class A { a:int <- 1 }
-        class B extends A { b:int <- 2 }
-        class C extends B {
-            func sum() -> int { return a + b }
-            func bumpA() -> int {
+        class B : A { b:int <- 2 }
+        class C : B {
+            func sum():int { return a + b }
+            func bumpA():int {
                 a <- a + 10
                 return a + b
             }
@@ -107,9 +107,9 @@ public class InheritedFieldBareNameCrossModeTests
         class Base<T> {
             v
         }
-        class Child<T> extends Base<T> {
-            init(x:T) { v <- x }
-            func read() -> int { return v }
+        class Child<T> : Base<T> {
+            func init(x:T) { v <- x }
+            func read():int { return v }
         }
         c <- Child<int>(4)
         PrintLine(c.read())

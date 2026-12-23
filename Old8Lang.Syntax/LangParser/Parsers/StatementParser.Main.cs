@@ -65,7 +65,7 @@ public partial class StatementParser : ParserBase
             // 装饰器后面必须跟函数声明（func 或 async func）
             if (CurrentToken.Type == LangTokenType.Func)
             {
-                return _functionParser.ParseFuncDeclaration(decorators);
+                return _functionParser.ParseFuncDeclaration(decorators, modifiers?.Contains(AccessModifierType.Static) == true);
             }
             else if (CurrentToken.Type == LangTokenType.Async)
             {
@@ -173,38 +173,11 @@ public partial class StatementParser : ParserBase
         // 处理循环语句 For 和 For in
         if (CurrentToken.Type == LangTokenType.For)
         {
-            // 检查是否是 for-in 语句，格式为：for 标识符 (, 标识符)* in 表达式
-            // 需要确保 "in" 关键字前面只有标识符和逗号
-            var tempIndex = CurrentIndex + 1;
-            var foundIn = false;
-            var scanLimit = Math.Min(tempIndex + 20, Tokens.Count); // 限制前瞻深度
-
-            // 跳过所有标识符和逗号，查找 "in" 关键字
-            while (tempIndex < scanLimit)
-            {
-                var token = Tokens[tempIndex];
-                if (token.Type == LangTokenType.In)
-                {
-                    foundIn = true;
-                    break;
-                }
-
-                // 遇到非标识符/逗号，说明不是 for-in 语句
-                if (token.Type is not LangTokenType.Identifier and not LangTokenType.Comma)
-                {
-                    break;
-                }
-
-                tempIndex++;
-            }
-
-            // 只有当 "in" 关键字前面只有标识符和逗号时，才是 for-in 语句
-            if (foundIn)
+            if (IsForInHeader())
             {
                 return ParseForInStatement();
             }
 
-            // 解析普通 for 循环
             return ParseForStatement();
         }
 
@@ -249,7 +222,7 @@ public partial class StatementParser : ParserBase
         // 处理函数定义（包括带有修饰符的函数定义）
         if (CurrentToken.Type == LangTokenType.Func)
         {
-            return _functionParser.ParseFuncDeclaration();
+            return _functionParser.ParseFuncDeclaration(isStatic: modifiers?.Contains(AccessModifierType.Static) == true);
         }
 
         // 处理return语句：return expression
@@ -571,7 +544,7 @@ public partial class StatementParser : ParserBase
                             {
                                 // 这是带有可空返回类型注解的函数声明
                                 CurrentIndex = savedIndex;
-                                return _functionParser.ParseFuncDeclaration();
+                                throw CreateSyntaxError("函数声明必须使用 'func' 关键字");
                             }
                             else
                             {
@@ -611,7 +584,7 @@ public partial class StatementParser : ParserBase
                             {
                                 // 这是带有泛型返回类型的函数声明：func<T>() -> List<T>
                                 CurrentIndex = savedIndex;
-                                return _functionParser.ParseFuncDeclaration();
+                                throw CreateSyntaxError("函数声明必须使用 'func' 关键字");
                             }
                             else
                             {
@@ -625,7 +598,7 @@ public partial class StatementParser : ParserBase
                         {
                             // 这是带有返回类型注解的函数声明
                             CurrentIndex = savedIndex;
-                            return _functionParser.ParseFuncDeclaration();
+                            throw CreateSyntaxError("函数声明必须使用 'func' 关键字");
                         }
                         else
                         {

@@ -26,3 +26,4 @@ async func asyncFunc(x:int) -> int {
 }
 
 PrintLine("装饰器语法测试通过")
+error

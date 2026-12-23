@@ -23,11 +23,11 @@ public class GenericNullableIlRetainedTests
                 this.value <- v
             }
 
-            func getValue() -> T? {
+            func getValue():T? {
                 return this.value
             }
 
-            func hasValue() -> bool {
+            func hasValue():bool {
                 return this.value != null
             }
         }

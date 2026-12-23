@@ -36,8 +36,8 @@ public class VMCollectionAndPatternRegressionTests
     public void RangePattern_NonNumericInputs_AreNotMatched()
     {
         var output = ExecuteVMCode("""
-            func rng(x:object) -> string {
-                return match x { case [1~3] -> "in" case _ -> "out" }
+            func rng(x:object):string {
+                return switch x { case [1~3] -> "in" default -> "out" }
             }
             PrintLine(rng(true))
             PrintLine(rng("hi"))
@@ -53,7 +53,7 @@ public class VMCollectionAndPatternRegressionTests
     public void SwitchRangeCase_MatchesIncludedValueAndRejectsOthers()
     {
         var output = ExecuteVMCode("""
-            func sw(x:object) -> string {
+            func sw(x:object):string {
                 switch x { case [1~3] { return "in" } default { return "out" } }
             }
             PrintLine(sw(true))
@@ -76,7 +76,7 @@ public class VMCollectionAndPatternRegressionTests
             PrintLine(lst.Aggregate((a,x)->a+x, 10).ToStr())
             PrintLine(lst.First((x)->x>1).ToStr())
             PrintLine(lst.Last((x)->x>1).ToStr())
-            func addFn(a:int, x:int) -> int { return a + x }
+            func addFn(a:int, x:int):int { return a + x }
             PrintLine(lst.Aggregate(addFn).ToStr())
             """);
 

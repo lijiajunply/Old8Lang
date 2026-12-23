@@ -54,7 +54,7 @@ PrintLine(x)
     {
         // Arrange
         var code = @"
-func calculate(a:int) -> int {
+func calculate(a:int):int {
     return a * 2
 }
 
@@ -142,11 +142,11 @@ y <- x
 class Person {
     public name:string
 
-    public func setName(newName:string) -> void {
+    public func setName(newName:string):void {
         this.name <- newName
     }
 
-    public func getName() -> string {
+    public func getName():string {
         return this.name
     }
 }
@@ -185,7 +185,7 @@ class Person {
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     a <- 10
 }
 ";
@@ -216,7 +216,7 @@ func test() -> void {
     {
         // Arrange
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     sum <- a + b
     return sum
 }

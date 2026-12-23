@@ -44,11 +44,11 @@ public class NullableStorageRegressionTests
         const string code = """
             g <- null
 
-            func setG() -> void {
+            func setG():void {
                 g <- 7
             }
 
-            func readGPlain() -> object {
+            func readGPlain():object {
                 return g
             }
 
@@ -64,7 +64,7 @@ public class NullableStorageRegressionTests
     public void FunctionLocal_WithAnnotation_DoesNotCollideWithTopLevelBinding_AllModes()
     {
         const string code = """
-            func explode() -> int {
+            func explode():int {
                 x <- 1 / 0
                 return x
             }
@@ -80,12 +80,12 @@ public class NullableStorageRegressionTests
     public void NullableValueAnnotations_LocalParamReturn_AllModes()
     {
         const string code = """
-            func noValue() -> int? {
+            func noValue():int? {
                 v:int? <- null
                 return v
             }
 
-            func valueOf(v: int?) -> int {
+            func valueOf(v: int?):int {
                 return v ?? -1
             }
 
@@ -106,7 +106,7 @@ public class NullableStorageRegressionTests
     public void NullableCapturedClosure_WriteBackAndCoalesce_AllModes()
     {
         const string code = """
-            func capture() -> int {
+            func capture():int {
                 v:int? <- null
                 f <- () -> {
                     v <- 41
@@ -126,13 +126,13 @@ public class NullableStorageRegressionTests
     public void NullableParamAndGlobal_WriteThenRead_AllModes()
     {
         const string code = """
-            func paramCase(n:int?) -> int {
+            func paramCase(n:int?):int {
                 n <- 41
                 return n ?? 0
             }
 
             g:int? <- null
-            func globalWriteRead() -> int {
+            func globalWriteRead():int {
                 g <- 7
                 return g ?? 0
             }

@@ -20,7 +20,7 @@ public class SyntaxErrorReportingTests
 ";
 
         var exception = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));
-        Assert.Contains("语法错误", exception.Message);
+        Assert.Contains("缺少块体", exception.Message);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class SyntaxErrorReportingTests
 
         var exception = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));
 
-        Assert.Equal(6, exception.Position.Line);
+        Assert.Equal(2, exception.Position.Line);
     }
 
     [Fact]

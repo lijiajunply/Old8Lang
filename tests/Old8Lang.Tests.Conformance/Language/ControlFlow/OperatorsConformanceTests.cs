@@ -92,13 +92,13 @@ public class OperatorsConformanceTests
             SourceCode = """
                 calls <- 0
 
-                func bump() -> bool {
+                func bump():bool {
                     calls <- calls + 1
                     return true
                 }
 
-                a <- false && bump()
-                b <- true || bump()
+                a <- false and bump()
+                b <- true or bump()
                 c <- not false
                 d <- 1 < 2 and 2 < 3
                 PrintLine($"{calls},{a},{b},{c},{d}")
@@ -169,7 +169,7 @@ public class OperatorsConformanceTests
             SourceCode = """
                 calls <- 0
 
-                func fallback() -> string {
+                func fallback():string {
                     calls <- calls + 1
                     return "fb"
                 }
@@ -200,11 +200,11 @@ public class OperatorsConformanceTests
                 class User {
                     public name:string
 
-                    func init(n:string) -> void {
+                    func init(n:string) {
                         this.name <- n
                     }
 
-                    public func greet(x:string) -> string {
+                    public func greet(x:string):string {
                         return "hi-" + x
                     }
                 }
@@ -213,7 +213,7 @@ public class OperatorsConformanceTests
                 missing <- null
                 calls <- 0
 
-                func arg() -> string {
+                func arg():string {
                     calls <- calls + 1
                     return "x"
                 }
@@ -415,7 +415,7 @@ public class OperatorsConformanceTests
                 r1 <- 2 in [1, 2, 3]
                 r2 <- "b" in {"a": 1, "b": 2}
                 r3 <- "ell" in "hello"
-                r4 <- !(9 in [1, 2])
+                r4 <- not (9 in [1, 2])
                 PrintLine($"{r1},{r2},{r3},{r4}")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "true,true,true,true\n")
@@ -465,11 +465,11 @@ public class OperatorsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-OP-003:normal"],
             SourceCode = """
-                a <- true && false
-                b <- true || false
+                a <- true and false
+                b <- true or false
                 c <- true xor false
                 d <- not false
-                e <- !true
+                e <- not true
                 f <- true and false
                 g <- false or true
                 PrintLine($"{a},{b},{c},{d},{e},{f},{g}")
@@ -483,10 +483,10 @@ public class OperatorsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-OP-003:precedence_associativity"],
             SourceCode = """
-                a <- true || false && false
-                b <- false && true || true
-                c <- not true && false
-                p <- 1 + 2 * 3 == 7 && true
+                a <- true or false and false
+                b <- false and true or true
+                c <- not true and false
+                p <- 1 + 2 * 3 == 7 and true
                 PrintLine($"{a},{b},{c},{p}")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "false,true,false,true\n")
@@ -498,7 +498,7 @@ public class OperatorsConformanceTests
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["SYN-OP-003:non_bool_negative"],
             SourceCode = """
-                r <- 1 && true
+                r <- 1 and true
                 PrintLine(r.ToStr())
                 """,
             CommonExpectation = ModeExpectation.ExpectError(
@@ -545,7 +545,7 @@ public class OperatorsConformanceTests
             SourceCode = """
                 calls <- 0
 
-                func bump() -> int {
+                func bump():int {
                     calls <- calls + 1
                     return calls
                 }
@@ -592,7 +592,7 @@ public class OperatorsConformanceTests
             SourceCode = """
                 calls <- 0
 
-                func lhs() -> string {
+                func lhs():string {
                     calls <- calls + 1
                     return "v"
                 }
@@ -659,11 +659,11 @@ public class OperatorsConformanceTests
                 class User {
                     public name:string
 
-                    func init(n:string) -> void {
+                    func init(n:string) {
                         this.name <- n
                     }
 
-                    public func greet(x:string) -> string {
+                    public func greet(x:string):string {
                         return "hi-" + x
                     }
                 }
@@ -685,14 +685,14 @@ public class OperatorsConformanceTests
                 class User {
                     public name:string
 
-                    func init(n:string) -> void {
+                    func init(n:string) {
                         this.name <- n
                     }
                 }
 
                 calls <- 0
 
-                func recv() -> User {
+                func recv():User {
                     calls <- calls + 1
                     return User("a")
                 }
@@ -712,7 +712,7 @@ public class OperatorsConformanceTests
                 class User {
                     public name:string
 
-                    func init(n:string) -> void {
+                    func init(n:string) {
                         this.name <- n
                     }
                 }
@@ -745,7 +745,7 @@ public class OperatorsConformanceTests
                 class User {
                     public name:string
 
-                    func init(n:string) -> void {
+                    func init(n:string) {
                         this.name <- n
                     }
                 }
@@ -889,8 +889,8 @@ public class OperatorsConformanceTests
             SourceCode = """
                 r1 <- ""
                 r2 <- ""
-                try { r1 <- [] * 2 } catch (e1) { r1 <- "mul:err" }
-                try { n <- null; r2 <- n + 5 } catch (e2) { r2 <- "nulladd:err" }
+                try { r1 <- [] * 2 } catch e1 { r1 <- "mul:err" }
+                try { n <- null; r2 <- n + 5 } catch e2 { r2 <- "nulladd:err" }
                 PrintLine(r1 + ";" + r2 + ";")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "mul:err;nulladd:err;\n")
@@ -909,9 +909,9 @@ public class OperatorsConformanceTests
                 m1 <- ""
                 m2 <- ""
                 m3 <- ""
-                try { q1 <- s[0] } catch (e1) { m1 <- "s:err" }
-                try { q2 <- arr[0] } catch (e2) { m2 <- "a:err" }
-                try { q3 <- li["k"] } catch (e3) { m3 <- "l:err" }
+                try { q1 <- s[0] } catch e1 { m1 <- "s:err" }
+                try { q2 <- arr[0] } catch e2 { m2 <- "a:err" }
+                try { q3 <- li["k"] } catch e3 { m3 <- "l:err" }
                 PrintLine(m1 + ";" + m2 + ";" + m3 + ";")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "s:err;a:err;l:err;\n")
@@ -924,11 +924,11 @@ public class OperatorsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             // object 返回 null 后接空值合并：同步与 async 两条路径都落到回退值。
             SourceCode = """
-                func syncNull() -> object {
+                func syncNull():object {
                     return null
                 }
 
-                async func asyncNull() -> object {
+                async func asyncNull():object {
                     return null
                 }
 
@@ -947,17 +947,17 @@ public class OperatorsConformanceTests
             SourceCode = """
                 seq <- [0]
 
-                async func step(tag) -> string {
+                async func step(tag):string {
                     seq[0] <- seq[0] + 1
                     return tag
                 }
 
-                async func boom() -> int {
+                async func boom():int {
                     x <- 1 / 0
                     return x
                 }
 
-                async func choose() -> int {
+                async func choose():int {
                     value <- 1 ?? await boom()
                     return value
                 }
@@ -972,7 +972,7 @@ public class OperatorsConformanceTests
                     }
                 }
 
-                async func safeOne(candidate) -> string {
+                async func safeOne(candidate):string {
                     return candidate?.one(await step("arg")) ?? "none"
                 }
 
@@ -1024,7 +1024,7 @@ public class OperatorsConformanceTests
             SourceCode = """
                 class Factory {
                     public calls:int <- 0
-                    func get() -> list {
+                    func get():list {
                         this.calls <- this.calls + 1
                         return {1, 2, 3, 4}
                     }
@@ -1034,7 +1034,7 @@ public class OperatorsConformanceTests
                 values <- {1, 2, 3, 4}
                 s1 <- values.FindAll((x:int) -> x % 2 == 0).Count().ToStr()
                 calls <- 0
-                func makeNums() -> list {
+                func makeNums():list {
                     calls <- calls + 1
                     return {1, 2, 3, 4, 5}
                 }
@@ -1042,24 +1042,24 @@ public class OperatorsConformanceTests
                 PrintLine(count.ToStr() + "," + f.calls.ToStr() + "," + s1 + "," + r + "," + calls.ToStr())
                 class Leaf {
                     public label:string
-                    func init(l:string) -> void { this.label <- l }
-                    func getLabel() -> string { return this.label }
+                    func init(l:string) { this.label <- l }
+                    func getLabel():string { return this.label }
                 }
                 class Builder {
                     public total:int <- 0
                     public calls:int <- 0
-                    func add(n:int) -> Builder {
+                    func add(n:int):Builder {
                         this.total <- this.total + n
                         return this
                     }
-                    func selfCall() -> int {
+                    func selfCall():int {
                         return this.add(5).add(10).total
                     }
-                    func makeLeaf() -> Leaf {
+                    func makeLeaf():Leaf {
                         this.calls <- this.calls + 1
                         return Leaf("  hello  ")
                     }
-                    public static func create() -> Builder {
+                    public static func create():Builder {
                         return Builder()
                     }
                 }
@@ -1070,13 +1070,13 @@ public class OperatorsConformanceTests
                 r4 <- Builder.create().add(7).add(8).total
                 PrintLine(r1.ToStr() + "," + r2.ToStr() + "," + r3 + "," + b.calls.ToStr() + "," + r4.ToStr())
                 simple <- {1, 2, 3}.Count().ToStr()
-                func makeText() -> string {
+                func makeText():string {
                     return "  abc  "
                 }
-                func makeMap() -> dict {
+                func makeMap():dict {
                     return {"items": {10, 20, 30}}
                 }
-                func makeAdder(a:int) -> function {
+                func makeAdder(a:int):function {
                     return (b:int) -> (c:int) -> a + b + c
                 }
                 PrintLine(simple + "," + makeText().Trim().ToUpper() + "," + makeMap()["items"].Count().ToStr() + "," + makeMap()["items"][1].ToStr() + "," + makeAdder(10)(20)(30).ToStr())
@@ -1095,10 +1095,10 @@ public class OperatorsConformanceTests
                 m2 <- ""
                 m3 <- ""
                 m4 <- ""
-                try { x <- null; v <- x.name } catch (e) { m1 <- "member" }
-                try { x <- null; v <- x.nope() } catch (e) { m2 <- "method" }
-                try { x <- null; v <- x[0] } catch (e) { m3 <- "index" }
-                try { x <- null; v <- x * 2 } catch (e) { m4 <- "arith" }
+                try { x <- null; v <- x.name } catch e { m1 <- "member" }
+                try { x <- null; v <- x.nope() } catch e { m2 <- "method" }
+                try { x <- null; v <- x[0] } catch e { m3 <- "index" }
+                try { x <- null; v <- x * 2 } catch e { m4 <- "arith" }
                 PrintLine(m1 + "," + m2 + "," + m3 + "," + m4)
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "member,method,index,arith\n")
@@ -1116,12 +1116,12 @@ public class OperatorsConformanceTests
                 m4 <- ""
                 m5 <- ""
                 m6 <- ""
-                try { a <- [1,2,3]; v <- a[5] } catch (e) { m1 <- "arr+" }
-                try { a <- [1,2,3]; v <- a[-4] } catch (e) { m2 <- "arr-" }
-                try { l <- {10,20}; v <- l[2] } catch (e) { m3 <- "list+" }
-                try { l <- {10,20}; v <- l[-3] } catch (e) { m4 <- "list-" }
-                try { s <- "abc"; v <- s[5] } catch (e) { m5 <- "str+" }
-                try { s <- "abc"; v <- s[-4] } catch (e) { m6 <- "str-" }
+                try { a <- [1,2,3]; v <- a[5] } catch e { m1 <- "arr+" }
+                try { a <- [1,2,3]; v <- a[-4] } catch e { m2 <- "arr-" }
+                try { l <- {10,20}; v <- l[2] } catch e { m3 <- "list+" }
+                try { l <- {10,20}; v <- l[-3] } catch e { m4 <- "list-" }
+                try { s <- "abc"; v <- s[5] } catch e { m5 <- "str+" }
+                try { s <- "abc"; v <- s[-4] } catch e { m6 <- "str-" }
                 PrintLine(m1 + "," + m2 + "," + m3 + "," + m4 + "," + m5 + "," + m6)
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arr+,arr-,list+,list-,str+,str-\n")
@@ -1165,7 +1165,7 @@ public class OperatorsConformanceTests
             ScenarioIds = ["SYN-OP-006:void_not_null"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
-                async func noValue() -> void { return }
+                async func noValue():void { return }
                 async func nullValue() { return null }
                 a <- await noValue()
                 b <- await nullValue()

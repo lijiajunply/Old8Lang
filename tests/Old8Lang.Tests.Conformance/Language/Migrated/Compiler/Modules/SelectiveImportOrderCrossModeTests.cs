@@ -16,13 +16,13 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 public class SelectiveImportOrderCrossModeTests
 {
     private const string ModuleA = """
-        func greet() -> string {
+        func greet():string {
             return "from A"
         }
         """;
 
     private const string ModuleB = """
-        func greet() -> string {
+        func greet():string {
             return "from B"
         }
         """;

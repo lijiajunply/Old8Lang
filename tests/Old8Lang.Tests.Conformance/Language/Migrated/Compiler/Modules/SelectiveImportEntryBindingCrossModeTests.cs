@@ -19,7 +19,7 @@ public class SelectiveImportEntryBindingCrossModeTests
     private const string Module = """
         base <- 41
 
-        func moduleBase() -> int {
+        func moduleBase():int {
             return base + 1
         }
         """;
@@ -103,7 +103,7 @@ public class SelectiveImportEntryBindingCrossModeTests
     public void RenamedSelectiveImport_FunctionDeclaredBeforeAndAfterImport_ReadsValue_AllModes()
     {
         const string beforeImport = """
-            func readB() -> int {
+            func readB():int {
                 return b
             }
             import { base as b } from "./mod.old8"
@@ -111,7 +111,7 @@ public class SelectiveImportEntryBindingCrossModeTests
             """;
         const string afterImport = """
             import { base as b } from "./mod.old8"
-            func readB() -> int {
+            func readB():int {
                 return b
             }
             PrintLine(readB())
@@ -126,7 +126,7 @@ public class SelectiveImportEntryBindingCrossModeTests
     {
         const string unrenamed = """
             import { base, moduleBase } from "./mod.old8"
-            func readEntry() -> int {
+            func readEntry():int {
                 return base
             }
             PrintLine(readEntry())
@@ -136,7 +136,7 @@ public class SelectiveImportEntryBindingCrossModeTests
             """;
         const string renamed = """
             import { base as b, moduleBase } from "./mod.old8"
-            func readEntry() -> int {
+            func readEntry():int {
                 return b
             }
             PrintLine(readEntry())
@@ -153,10 +153,10 @@ public class SelectiveImportEntryBindingCrossModeTests
     public void RenamedSelectiveImport_FunctionParameterShadowsEntryBinding_AllModes()
     {
         const string main = """
-            func readEntry() -> int {
+            func readEntry():int {
                 return b
             }
-            func readParam(b:int) -> int {
+            func readParam(b:int):int {
                 return b
             }
             import { base as b } from "./mod.old8"
@@ -172,19 +172,19 @@ public class SelectiveImportEntryBindingCrossModeTests
     {
         const string moduleA = """
             base <- 1
-            func ownA() -> int {
+            func ownA():int {
                 return base + 10
             }
             """;
         const string moduleB = """
             base <- 2
-            func ownB() -> int {
+            func ownB():int {
                 return base + 20
             }
             """;
         const string main = """
             import { base as b, ownA } from "./mod_a.old8"
-            func readEntry() -> int {
+            func readEntry():int {
                 return b
             }
             PrintLine(readEntry())
@@ -204,7 +204,7 @@ public class SelectiveImportEntryBindingCrossModeTests
     {
         const string intToString = """
             import { base, moduleBase } from "./mod.old8"
-            func readEntry() -> object {
+            func readEntry():object {
                 return base
             }
             PrintLine(readEntry())
@@ -214,7 +214,7 @@ public class SelectiveImportEntryBindingCrossModeTests
             """;
         const string intToNull = """
             import { base, moduleBase } from "./mod.old8"
-            func readEntry() -> object {
+            func readEntry():object {
                 return base
             }
             PrintLine(readEntry())
@@ -232,13 +232,13 @@ public class SelectiveImportEntryBindingCrossModeTests
     {
         const string module = """
             base <- "text"
-            func moduleBase() -> string {
+            func moduleBase():string {
                 return base + "!"
             }
             """;
         const string main = """
             import { base, moduleBase } from "./mod.old8"
-            func readEntry() -> object {
+            func readEntry():object {
                 return base
             }
             PrintLine(readEntry())
@@ -255,10 +255,10 @@ public class SelectiveImportEntryBindingCrossModeTests
     {
         const string main = """
             import { base, moduleBase } from "./mod.old8"
-            func readEntry() -> object {
+            func readEntry():object {
                 return base
             }
-            func changeEntry() -> void {
+            func changeEntry():void {
                 base <- "changed"
             }
             PrintLine(readEntry())
@@ -275,23 +275,23 @@ public class SelectiveImportEntryBindingCrossModeTests
     {
         const string moduleA = """
             base <- 1
-            func ownA() -> int {
+            func ownA():int {
                 return base + 10
             }
             """;
         const string moduleB = """
             base <- "B"
-            func ownB() -> string {
+            func ownB():string {
                 return base + "!"
             }
             """;
         const string main = """
             import { base as aBase, ownA } from "./mod_a.old8"
             import { base as bBase, ownB } from "./mod_b.old8"
-            func readA() -> object {
+            func readA():object {
                 return aBase
             }
-            func readB() -> object {
+            func readB():object {
                 return bBase
             }
             PrintLine(readA())
@@ -314,7 +314,7 @@ public class SelectiveImportEntryBindingCrossModeTests
     {
         const string main = """
             import { missing as b } from "./mod.old8"
-            func readB() -> int {
+            func readB():int {
                 return b
             }
             PrintLine(readB())

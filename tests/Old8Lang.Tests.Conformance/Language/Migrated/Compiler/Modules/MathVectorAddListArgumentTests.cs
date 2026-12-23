@@ -65,9 +65,9 @@ public class MathVectorAddListArgumentTests
         AssertAllModesOutput("""
             import Math
             caught <- 0
-            try { Math.VectorAdd({{1.0, 2.0}, {3.0}}) } catch (e) { caught <- caught + 1 }
-            try { Math.VectorAdd({{1.0, 2.0}, {3.0, "x"}}) } catch (e) { caught <- caught + 1 }
-            try { Math.VectorAdd("abc") } catch (e) { caught <- caught + 1 }
+            try { Math.VectorAdd({{1.0, 2.0}, {3.0}}) } catch e { caught <- caught + 1 }
+            try { Math.VectorAdd({{1.0, 2.0}, {3.0, "x"}}) } catch e { caught <- caught + 1 }
+            try { Math.VectorAdd("abc") } catch e { caught <- caught + 1 }
             PrintLine("caught=" + caught.ToStr())
             """, "caught=3");
     }

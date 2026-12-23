@@ -219,7 +219,7 @@ public class LazyImportTests(ITestOutputHelper output) : ModuleImportTestBase(ou
                                  // 模拟重型计算模块
                                  HEAVY_DATA:const <- [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49]
 
-                                 func heavyComputation() -> int {
+                                 func heavyComputation():int {
                                      result <- 0
                                      i <- 0
                                      while i < len(HEAVY_DATA) {
@@ -233,7 +233,7 @@ public class LazyImportTests(ITestOutputHelper output) : ModuleImportTestBase(ou
                                      return result
                                  }
 
-                                 func quickFunction() -> string {
+                                 func quickFunction():string {
                                      return "Quick result"
                                  }
 
@@ -279,11 +279,11 @@ public class LazyImportTests(ITestOutputHelper output) : ModuleImportTestBase(ou
         // Arrange
         var errorModuleContent = """
 
-                                 func goodFunction() -> string {
+                                 func goodFunction():string {
                                      return "This works"
                                  }
 
-                                 func badFunction() -> int {
+                                 func badFunction():int {
                                      return 1 / 0  // 这会导致运行时错误
                                  }
 
@@ -328,20 +328,20 @@ public class LazyImportTests(ITestOutputHelper output) : ModuleImportTestBase(ou
         // Arrange
         var moduleAContent = @"
 lazy import ""lazy_module_b"" as b
-func funcA() -> string {
+func funcA():string {
     return ""A calls B: "" + b.funcB()
 }
-func standaloneA() -> string {
+func standaloneA():string {
     return ""A standalone""
 }
 ";
 
         var moduleBContent = @"
 lazy import ""lazy_module_a"" as a
-func funcB() -> string {
+func funcB():string {
     return ""B calls A: "" + a.funcA()
 }
-func standaloneB() -> string {
+func standaloneB():string {
     return ""B standalone""
 }
 ";
@@ -380,7 +380,7 @@ result2 <- b.standaloneB()
         var moduleContent = """
 
                             LOAD_COUNTER:const <- 0
-                            func incrementAndGet() -> int {
+                            func incrementAndGet():int {
                                 // 模拟模块级别的状态
                                 return LOAD_COUNTER + 1
                             }
@@ -418,11 +418,11 @@ result2 <- b.standaloneB()
         // Arrange
         var moduleContent = """
 
-                            func lazyFunction() -> string {
+                            func lazyFunction():string {
                                 return "Lazy function called"
                             }
                             class LazyClass {
-                                public func getValue() -> int {
+                                public func getValue():int {
                                     return 100
                                 }
                             }

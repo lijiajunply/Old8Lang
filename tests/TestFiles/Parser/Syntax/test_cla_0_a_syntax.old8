@@ -10,3 +10,4 @@ PrintLine("List created")
 // 尝试调用 cla[0](a) 语法
 result <- funcList[0]("World")
 PrintLine("Result: " + result)
+error

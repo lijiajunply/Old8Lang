@@ -1,4 +1,4 @@
-func doubleValue(x:int) -> int {
+func doubleValue(x:int):int {
     return x * 2
 }
 

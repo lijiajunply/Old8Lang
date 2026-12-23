@@ -27,15 +27,15 @@ public class VmLifecycleRetentionTests
         const string code = """
             class Box {
                 public v:int <- 0
-                func init(x:int) -> void {
+                func init(x:int) {
                     this.v <- x
                 }
-                public func get() -> int {
+                public func get():int {
                     return this.v
                 }
             }
 
-            func makeAdder(seed:int) -> object {
+            func makeAdder(seed:int):object {
                 b:Box <- Box(seed)
                 return (x:int) -> {
                     return x + b.get()
@@ -106,7 +106,7 @@ public class VmLifecycleRetentionTests
         const string code = """
             ch <- ChannelCreateBounded(64)
             done <- AtomicIntCreate(0)
-            func worker(n:int) -> void {
+            func worker(n:int):void {
                 i:int <- 0
                 while i < n {
                     ChannelSend(ch, i)
@@ -115,11 +115,11 @@ public class VmLifecycleRetentionTests
                 AtomicIntIncrement(done)
                 ChannelClose(ch)
             }
-            func reader() -> void {
+            func reader():void {
                 while true {
                     v <- null
                     try { v <- ChannelTryReceive(ch, 50) } catch { break }
-                    if v == null && AtomicIntGet(done) == 1 { break }
+                    if v == null and AtomicIntGet(done) == 1 { break }
                 }
             }
             p <- spawn(worker, 200)
@@ -175,7 +175,7 @@ public class VmLifecycleRetentionTests
 
         const string code = """
             g:int <- 10
-            func compute(x:int) -> int {
+            func compute(x:int):int {
                 g <- g + x
                 return g
             }

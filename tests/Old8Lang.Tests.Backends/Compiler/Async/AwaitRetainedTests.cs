@@ -26,17 +26,17 @@ public class AwaitRetainedTests
     {
         // Arrange
         var code = @"
-            async func fastTask() -> string {
+            async func fastTask():string {
                 await Task.Delay(10)
                 return ""fast""
             }
             
-            async func slowTask() -> string {
+            async func slowTask():string {
                 await Task.Delay(2000)
                 return ""slow""
             }
             
-            async func testTaskWhenAny() -> string {
+            async func testTaskWhenAny():string {
                 tasks <- {fastTask(), slowTask()}
                 
                 // await Task.WhenAny 直接返回第一个完成任务的取值（与解释器/虚拟机一致）

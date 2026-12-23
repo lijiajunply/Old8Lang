@@ -8,7 +8,7 @@ class PublicProfile {
     private secret:string <- "hidden"
     public name:string <- "Alice"
 }
-func PublicUsers(users:list<User>) -> list<UserDto> {
+func PublicUsers(users:list<User>):list<UserDto> {
     return users.AsLazy()
         .Where((u) -> u.age >= 18)
         .OrderByDescending((u) -> u.score)
@@ -16,7 +16,7 @@ func PublicUsers(users:list<User>) -> list<UserDto> {
         .Select((u) -> UserDto(u.id, u.name))
         .ToList()
 }
-func StateOf(dto:list<UserDto>) -> OutputState {
+func StateOf(dto:list<UserDto>):OutputState {
     if dto.Count == 0 {
         return OutputState.Empty
     }

@@ -16,7 +16,7 @@ public class TokenLineIndexTests
         var code =
             "class Calculator {\n" +
             "    public value: int <- 0\n" +
-            "    public func add(a: int, b: int) -> int {\n" +
+            "    public func add(a: int, b: int):int {\n" +
             "        sum <- a + b\n" +
             "        this.value <- sum\n" +
             "        return sum\n" +

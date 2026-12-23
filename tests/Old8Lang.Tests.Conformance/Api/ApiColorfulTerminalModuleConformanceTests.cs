@@ -87,10 +87,10 @@ public class ApiColorfulTerminalModuleConformanceTests
             SourceCode = """
                 import ColorfulTerminal
                 n <- 0
-                try { ColorfulTerminal.PrintColorful() } catch (x) { n <- n + 1 }
-                try { ColorfulTerminal.PrintLineColorful() } catch (x) { n <- n + 1 }
-                try { ColorfulTerminal.PrintAscii() } catch (x) { n <- n + 1 }
-                try { ColorfulTerminal.PrintAsciiColorful() } catch (x) { n <- n + 1 }
+                try { ColorfulTerminal.PrintColorful() } catch x { n <- n + 1 }
+                try { ColorfulTerminal.PrintLineColorful() } catch x { n <- n + 1 }
+                try { ColorfulTerminal.PrintAscii() } catch x { n <- n + 1 }
+                try { ColorfulTerminal.PrintAsciiColorful() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=4\n")

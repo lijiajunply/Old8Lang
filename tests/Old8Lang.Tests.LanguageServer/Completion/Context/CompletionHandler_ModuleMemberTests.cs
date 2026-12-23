@@ -11,7 +11,7 @@ public class CompletionHandler_ModuleMemberTests
     {
         var items = await CompleteAsync("""
             import "./library.old8" as library
-            func main() -> void {
+            func main():void {
                 result <- library.sam|
             }
             """);
@@ -26,7 +26,7 @@ public class CompletionHandler_ModuleMemberTests
     {
         var items = await CompleteAsync("""
             import "./library.old8" as library
-            func main() -> void {
+            func main():void {
                 result <- library.|
             }
             """);
@@ -44,7 +44,7 @@ public class CompletionHandler_ModuleMemberTests
             class Holder {
                 public name <- ""
             }
-            func main() -> void {
+            func main():void {
                 library <- Holder()
                 result <- library.na|
             }
@@ -59,7 +59,7 @@ public class CompletionHandler_ModuleMemberTests
     {
         var items = await CompleteAsync("""
             import "Math" as math
-            func main() -> void {
+            func main():void {
                 result <- math.Sq|
             }
             """);
@@ -74,7 +74,7 @@ public class CompletionHandler_ModuleMemberTests
     {
         var items = await CompleteAsync("""
             import "Math" as math
-            func main() -> void {
+            func main():void {
                 result <- math?.Sq|
             }
             """);
@@ -88,7 +88,7 @@ public class CompletionHandler_ModuleMemberTests
     {
         var items = await CompleteAsync("""
             import "Vector" as vector
-            func main() -> void {
+            func main():void {
                 result <- vector.Vec|
             }
             """);
@@ -103,7 +103,7 @@ public class CompletionHandler_ModuleMemberTests
     {
         var items = await CompleteAsync("""
             import "NotARealStdLib" as missing
-            func main() -> void {
+            func main():void {
                 result <- missing.Sq|
             }
             """);
@@ -123,12 +123,12 @@ public class CompletionHandler_ModuleMemberTests
             "{\"projectName\":\"demo\",\"version\":\"1.0.0\",\"main\":\"index.old8\"}");
         File.WriteAllText(
             Path.Combine(package, "index.old8"),
-            "func sampleExport() -> int {\n    return 1\n}\n");
+            "func sampleExport():int {\n    return 1\n}\n");
         var uri = new Uri(Path.Combine(root, "app.old8")).AbsoluteUri;
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, """
             import "demo" as demoModule
-            func main() -> void {
+            func main():void {
                 result <- demoModule.sam
             }
             """);
@@ -183,7 +183,7 @@ public class CompletionHandler_ModuleMemberTests
         var root = Directory.CreateTempSubdirectory("old8-module-members-").FullName;
         File.WriteAllText(
             Path.Combine(root, "library.old8"),
-            "func sampleExport(value: int) -> int {\n    return value\n}\n");
+            "func sampleExport(value: int):int {\n    return value\n}\n");
         var uri = new Uri(Path.Combine(root, "app.old8")).AbsoluteUri;
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, text);

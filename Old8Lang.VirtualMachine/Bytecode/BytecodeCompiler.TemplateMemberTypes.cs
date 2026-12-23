@@ -16,7 +16,8 @@ public partial class BytecodeCompiler
         memberType = null;
         foreach (var pair in template.Variates)
         {
-            if (pair.Key.IdName != memberName)
+            if (pair.Key.IdName != memberName &&
+                pair.Key.IdName != PropertyRuntime.GetterName(memberName))
                 continue;
             memberType = ResolveTemplateMemberType(typeName, pair.Key, pair.Value);
             return true;
@@ -24,7 +25,8 @@ public partial class BytecodeCompiler
 
         foreach (var pair in template.StaticVariates)
         {
-            if (pair.Key.IdName != memberName)
+            if (pair.Key.IdName != memberName &&
+                pair.Key.IdName != PropertyRuntime.GetterName(memberName))
                 continue;
             memberType = ResolveTemplateMemberType(typeName, pair.Key, pair.Value);
             return true;

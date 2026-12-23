@@ -116,20 +116,20 @@ public class ApiTestRunnerStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Difference,
             SourceCode = """
                 n <- 0
-                try { TestRunner.Clear() } catch (x) { }
+                try { TestRunner.Clear() } catch x { }
                 try {
                     TestRunner.Describe(name: "s", body: () -> {
-                        try { TestRunner.It(name: "t", body: () -> { }); n <- n + 1 } catch (x) { }
-                        try { TestRunner.Test(name: "t2", body: () -> { }); n <- n + 1 } catch (x) { }
+                        try { TestRunner.It(name: "t", body: () -> { }); n <- n + 1 } catch x { }
+                        try { TestRunner.Test(name: "t2", body: () -> { }); n <- n + 1 } catch x { }
                     })
                     n <- n + 1
-                } catch (x) { }
+                } catch x { }
                 try {
                     TestRunner.Describe(name: "s2", body: () -> { })
                     n <- n + 1
-                } catch (x) { }
-                try { TestRunner.RunTest(name: "solo", body: () -> { }); n <- n + 1 } catch (x) { }
-                try { TestRunner.RunSuite(suiteName: "s2"); n <- n + 1 } catch (x) { }
+                } catch x { }
+                try { TestRunner.RunTest(name: "solo", body: () -> { }); n <- n + 1 } catch x { }
+                try { TestRunner.RunSuite(suiteName: "s2"); n <- n + 1 } catch x { }
                 PrintLine("n=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "n=0\n"),
@@ -194,19 +194,19 @@ public class ApiTestRunnerStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 n <- 0
-                try { TestRunner.Describe("a", () -> { }, 1) } catch (x) { n <- n + 1 }
-                try { TestRunner.It("a", () -> { }, 1) } catch (x) { n <- n + 1 }
-                try { TestRunner.Test("a", () -> { }, 1) } catch (x) { n <- n + 1 }
-                try { TestRunner.RunTest("a", () -> { }, 1) } catch (x) { n <- n + 1 }
-                try { TestRunner.RunAll(1) } catch (x) { n <- n + 1 }
-                try { TestRunner.RunSuite("a", 1) } catch (x) { n <- n + 1 }
-                try { TestRunner.Clear(1) } catch (x) { n <- n + 1 }
-                try { TestRunner.GetSuiteCount(1) } catch (x) { n <- n + 1 }
-                try { TestRunner.GetTestCount(1) } catch (x) { n <- n + 1 }
-                try { TestRunner.PrintSummary([], 1) } catch (x) { n <- n + 1 }
-                try { TestRunner.PrintDetailed([], 1) } catch (x) { n <- n + 1 }
-                try { TestRunner.RunAllWithReport(1) } catch (x) { n <- n + 1 }
-                try { TestRunner.GetStatistics([], 1) } catch (x) { n <- n + 1 }
+                try { TestRunner.Describe("a", () -> { }, 1) } catch x { n <- n + 1 }
+                try { TestRunner.It("a", () -> { }, 1) } catch x { n <- n + 1 }
+                try { TestRunner.Test("a", () -> { }, 1) } catch x { n <- n + 1 }
+                try { TestRunner.RunTest("a", () -> { }, 1) } catch x { n <- n + 1 }
+                try { TestRunner.RunAll(1) } catch x { n <- n + 1 }
+                try { TestRunner.RunSuite("a", 1) } catch x { n <- n + 1 }
+                try { TestRunner.Clear(1) } catch x { n <- n + 1 }
+                try { TestRunner.GetSuiteCount(1) } catch x { n <- n + 1 }
+                try { TestRunner.GetTestCount(1) } catch x { n <- n + 1 }
+                try { TestRunner.PrintSummary([], 1) } catch x { n <- n + 1 }
+                try { TestRunner.PrintDetailed([], 1) } catch x { n <- n + 1 }
+                try { TestRunner.RunAllWithReport(1) } catch x { n <- n + 1 }
+                try { TestRunner.GetStatistics([], 1) } catch x { n <- n + 1 }
                 PrintLine("inv=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "inv=13\n")

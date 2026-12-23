@@ -11,11 +11,11 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter.Functions;
 public class ExplicitGenericOverloadResolutionTests
 {
     private const string NonGenericFirstCode = """
-        func process(value: int) -> string {
+        func process(value: int):string {
             return "int:" + value.ToStr()
         }
 
-        func process<T>(value: T) -> string {
+        func process<T>(value: T):string {
             return "generic:" + value.ToStr()
         }
 
@@ -23,11 +23,11 @@ public class ExplicitGenericOverloadResolutionTests
         """;
 
     private const string GenericFirstCode = """
-        func process<T>(value: T) -> string {
+        func process<T>(value: T):string {
             return "generic:" + value.ToStr()
         }
 
-        func process(value: int) -> string {
+        func process(value: int):string {
             return "int:" + value.ToStr()
         }
 
@@ -79,11 +79,11 @@ public class ExplicitGenericOverloadResolutionTests
     public void PlainCall_StillSelectsAnnotatedNonGenericOverload()
     {
         const string code = """
-            func process(value: int) -> string {
+            func process(value: int):string {
                 return "int:" + value.ToStr()
             }
 
-            func process<T>(value: T) -> string {
+            func process<T>(value: T):string {
                 return "generic:" + value.ToStr()
             }
 
@@ -104,7 +104,7 @@ public class ExplicitGenericOverloadResolutionTests
     public void ExplicitGenericCall_WithoutGenericOverload_KeepsInvalidOperationError()
     {
         const string code = """
-            func plain(value: int) -> int {
+            func plain(value: int):int {
                 return value
             }
 
@@ -123,7 +123,7 @@ public class ExplicitGenericOverloadResolutionTests
         // 缺陷场景：id2<list>(l) 被启发式判成比较运算（list 不在内置类型名表），
         // 三种模式分别报 INVALID_OPERATION_ERROR/NAME_ERROR/编译错误。
         const string code = """
-            func id2<T>(value: T) -> T {
+            func id2<T>(value: T):T {
                 return value
             }
 
@@ -172,7 +172,7 @@ public class ExplicitGenericOverloadResolutionTests
     public void ExplicitGenericCall_WrongTypeArgumentCount_KeepsArityError()
     {
         const string code = """
-            func identity<T>(value: T) -> T {
+            func identity<T>(value: T):T {
                 return value
             }
 

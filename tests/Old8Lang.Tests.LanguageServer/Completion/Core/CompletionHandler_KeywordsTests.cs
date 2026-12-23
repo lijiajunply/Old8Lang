@@ -146,7 +146,7 @@ public class CompletionHandler_KeywordsTests(ITestOutputHelper output)
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         // 面向对象关键字：class, interface, mixin, enum, extends, implements, with
-        var oopKeywords = new[] { "class", "interface", "mixin", "enum", "extends", "implements", "with" };
+        var oopKeywords = new[] { "class", "interface", "mixin", "enum", "with" };
 
         foreach (var keyword in oopKeywords)
         {
@@ -326,7 +326,7 @@ public class CompletionHandler_KeywordsTests(ITestOutputHelper output)
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         // 其他关键字：this, super, true, false, null, match, using, select, defer, break, continue
-        var miscKeywords = new[] { "this", "super", "true", "false", "null", "match", "using", "select", "defer", "break", "continue" };
+        var miscKeywords = new[] { "this", "super", "true", "false", "null", "using", "select", "defer", "break", "continue" };
 
         foreach (var keyword in miscKeywords)
         {
@@ -370,7 +370,7 @@ public class CompletionHandler_KeywordsTests(ITestOutputHelper output)
             // 函数
             "func", "async", "return", "break", "continue", "throw", "yield",
             // 面向对象
-            "class", "record", "required", "enum", "mixin", "interface", "extends", "implements", "with",
+            "class", "record", "required", "enum", "mixin", "interface", "with",
             // 异常处理
             "try", "catch", "finally",
             // 导入
@@ -382,7 +382,7 @@ public class CompletionHandler_KeywordsTests(ITestOutputHelper output)
             // 异步
             "await",
             // 其他
-            "this", "super", "true", "false", "null", "match", "using", "select", "defer"
+            "this", "super", "true", "false", "null", "using", "select", "defer"
         };
 
         output.WriteLine($"总共应有 {allKeywords.Length} 个关键字");

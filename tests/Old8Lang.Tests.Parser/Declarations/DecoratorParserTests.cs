@@ -15,7 +15,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @log
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x * 2
             }
         ";
@@ -33,7 +33,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @cache(timeout: 60)
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x * x
             }
         ";
@@ -53,7 +53,7 @@ public class DecoratorParserTests
             @log
             @cache(timeout: 30)
             @validate
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x + 1
             }
         ";
@@ -71,7 +71,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @async_log
-            async func test(x:int) -> int {
+            async func test(x:int):int {
                 return x * 2
             }
         ";
@@ -93,7 +93,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @config(timeout: 60, enabled: true, name: ""test"")
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -111,7 +111,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @config(timeout: 30 + 30, factor: 2.0 * 1.5)
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -129,7 +129,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @config(items: {1, 2, 3}, options: {""key"": ""value""})
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -147,7 +147,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @config(offset: -10, scale: -1.5)
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -165,7 +165,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @config(separator: 'x')
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -183,7 +183,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @config(prefix: """")
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -205,7 +205,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @log_v2
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -223,7 +223,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @cache_123
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -241,7 +241,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @very_long_decorator_name_with_many_words
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -263,7 +263,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @simple
-            func test() -> int {
+            func test():int {
                 return 42
             }
         ";
@@ -281,7 +281,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @log
-            func test(a:int, b:int, c:int, d:int, e:int) -> int {
+            func test(a:int, b:int, c:int, d:int, e:int):int {
                 return a + b + c + d + e
             }
         ";
@@ -299,7 +299,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @timing
-            func test(x:int) -> void {
+            func test(x:int):void {
                 PrintLine(x.ToStr())
             }
         ";
@@ -321,7 +321,7 @@ public class DecoratorParserTests
             @decorator3
             @decorator4
             @decorator5
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -339,7 +339,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @config(very_long_parameter_name_with_many_words: 100)
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -376,7 +376,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -393,7 +393,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @cache(timeout: 60
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -410,7 +410,7 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @cache(timeout:)
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -431,18 +431,18 @@ public class DecoratorParserTests
         // Arrange
         var code = @"
             @log
-            func func1(x:int) -> int {
+            func func1(x:int):int {
                 return x
             }
 
             @cache(timeout: 60)
-            func func2(y:int) -> int {
+            func func2(y:int):int {
                 return y * 2
             }
 
             @validate
             @timing
-            func func3(z:int) -> int {
+            func func3(z:int):int {
                 return z + 1
             }
         ";
@@ -459,16 +459,16 @@ public class DecoratorParserTests
     {
         // Arrange
         var code = @"
-            func normal(x:int) -> int {
+            func normal(x:int):int {
                 return x
             }
 
             @log
-            func decorated(y:int) -> int {
+            func decorated(y:int):int {
                 return y * 2
             }
 
-            func anotherNormal(z:int) -> int {
+            func anotherNormal(z:int):int {
                 return z + 1
             }
         ";

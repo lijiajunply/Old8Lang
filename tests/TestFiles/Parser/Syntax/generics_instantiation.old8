@@ -46,3 +46,4 @@ func createStringBox() -> Box<string> {
     box <- Box<string>()
     return box
 }
+error

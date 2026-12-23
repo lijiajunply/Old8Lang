@@ -14,10 +14,10 @@ public class AliasMemberArgumentConversionCrossModeTests
 {
     private const string Module = """
         base <- 41
-        func hello() -> string {
+        func hello():string {
             return "ok"
         }
-        func greet(x: string) -> string {
+        func greet(x: string):string {
             return "hi " + x
         }
         """;

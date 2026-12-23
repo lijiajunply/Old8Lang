@@ -85,8 +85,8 @@
 | 字符串模板 `$"..."` | ✅ | ✅ | ✅ | 支持 `{expr[,width][:format]}` 格式说明（F/P/D/X、精度 0–99、宽度 ±4096、固定文化、先格式化后填充不截断）、`{{`/`}}` 转义、顶层分隔解析（三元/切片/命名参数）、每处插值按从左到右求值一次；静态非法说明符/越界报 `SYNTAX_ERROR`，运行期类型不匹配报 `TYPE_ERROR`（2026-12-17） |
 | 原始字符串 `"""..."""` / 原始模板 `$"""..."""` | ✅ | ✅ | ✅ | 起止定界符独占行；按结束行缩进去除公共前缀，缺少公共缩进按原始行报 `SYNTAX_ERROR`；反斜杠按字面保留；CRLF/CR 归一为 LF；原始模板去缩进后解析插值与转义并把错误映射回原始行（2026-12-17） |
 | `nameof(expr)` | ✅ | ✅ | ✅ | 解析期取名字文本；支持标识符、成员、类型、变量等名称形态，不求值操作数（2026-12-17） |
-| Switch / Match 表达式 | ✅ | ✅ | ✅ | 推荐写法 `x <- switch v { case p -> e ... default -> e }`，`match` 保留为等价别名；语句位置独立丢弃结果可用 `(switch v { ... })`；禁止同一结构混写箭头分支与块分支；三种模式均支持值、绑定、范围、类型、多元素元组解构、列表模式、对象模式与 `guard`（2026-12-13 补齐 `switch` 表达式入口与括号表达式语句） |
-| 列表/对象结构模式（match） | ✅ | ✅ | ✅ | 列表模式 `case []/[only]/[head, ..tail]` 按元素个数与前缀匹配，`..tail` 捕获剩余元素；对象模式 `case {name: n, age: a}` 成员存在且子模式匹配才算命中；支持嵌套与 `_`，`[1~3]` 仍按范围解析 |
+| `switch` 表达式 | ✅ | ✅ | ✅ | 唯一匹配表达式入口 `x <- switch v { case p -> e ... default -> e }`（`match` 语法已移除）；`default` 只能出现一次且位于末尾，可省略；语句位置独立丢弃结果可用 `(switch v { ... })`；禁止同一结构混写箭头分支与块分支；三种模式均支持值、绑定、范围、类型、多元素元组解构、列表模式、对象模式与守卫 |
+| 列表/对象结构模式（`switch`） | ✅ | ✅ | ✅ | 列表模式 `case []/[only]/[head, ..tail]` 按元素个数与前缀匹配，`..tail` 捕获剩余元素；对象模式 `case {name: n, age: a}` 成员存在且子模式匹配才算命中；支持嵌套与 `_`，`[1~3]` 仍按范围解析 |
 | union 标签模式（`case LoadState<string>.Done(x)` / `case LoadState.Idle`） | ✅ | ✅ | ✅ | 按名义声明身份、标签与显式泛型实参匹配；泛型实参不一致不命中；只有覆盖标签全部负载的无守卫分支才计入穷尽覆盖，带守卫/字面量/部分负载不计覆盖；同一标签无守卫全覆盖后的同标签后续分支（含守卫/字面量/部分负载）报 `O8-UNR-001` |
 | 列表推导式 | ✅ | ✅ | ✅ | 立即求值，三模式一致：单层/多层/带过滤/空源/副作用顺序相同，结果为立即物化的列表；IL 自 2026-12-08 起为原生枚举循环实现（此前只生成空列表的缺口已修复） |
 | 集合展开 `...items`（数组/列表字面量） | ✅ | ✅ | ✅ | `[...a, 1]`、`{0, ...xs}` 逐元素浅展开；源须为数组/列表，对 null、元组、其他值报错；同一字面量内可多次出现，求值顺序自左向右 |
@@ -101,7 +101,7 @@
 | 控制流体内变量作用域 | ✅ | ✅ | ✅ | `if/elif/else`、`while`、C 风格 `for`、`for-in` 体内首次声明的变量在语句之后不可见，对已有外层绑定赋值写穿（2026-12-13 三模式统一，以解释器为准） |
 | `if`-`elif`-`else` | ✅ | ✅ | ✅ | 条件必须为 `bool`：非布尔值不做隐式真值转换，三模式统一报 `TYPE_ERROR`（2026-12-12） |
 | `if` 条件模式绑定 | ✅ | ✅ | ✅ | `if x is Pattern and ...` 在条件/分支内绑定变量；仅允许 `and` 左侧起始路径，绑定重复或覆盖已有变量、在 `or`/`xor`/否定中读取、成功前读取均在解析期报 `SYNTAX_ERROR`（2026-12-17） |
-| `for` / `while` / `for-in` | ✅ | ✅ | ✅ | 范围写法是 `for i in [0~10]`；解释器对 `for i in [范围字面量]` 走计数循环快路径（2026-12-08，端点/步长/包含语义与物化路径共用同一校验公式，空范围、字符范围、溢出上限行为一致）；`for a, b in pairs` 逐元素解构三模式可用（IL 于 2026-12-13 补齐） |
+| `for` / `while` / `for-in` 循环模式 | ✅ | ✅ | ✅ | 循环头直接写模式：`for (k, v) in pairs`、`for Result.Ok(x) in results`、对象/列表/类型模式与可选 `if` 守卫；对象模式读取字段与属性 getter（getter 抛错传播）；匹配失败跳过当前项，执行错误传播；每轮绑定独立且不写穿同名外层变量，失败或退出不泄漏；范围写法 `for i in [0~10]` 保留计数快路径；`while` 复用条件绑定并每轮独立（`while read() is line:string and ...`）；跨模块 union 按声明身份匹配；字符范围与字符字面量模式可用 |
 | `switch-case` | ✅ | ✅ | ✅ | `case [1~3]` 范围字面量三模式均按「值在范围内」匹配（VM 于 2026-12-12 修复） |
 | `break` / `continue` / `return` | ✅ | ✅ | ✅ | `break`/`continue` 在循环外（含函数体内但无外层循环）由解析期统一报 `SYNTAX_ERROR`（2026-12-12，三模式一致） |
 | `using` 语句 | ✅ | ✅ | ✅ | 块结束时调用用户类的 `dispose()`/`Dispose` 恰好一次，`using`+`defer` 不重复释放（2026-12-13 三模式统一） |
@@ -118,19 +118,19 @@
 
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
-| 基本函数声明 | ✅ | ✅ | ✅ | `func name() { }`；`function` 不是关键字 |
-| 函数规约（`requires` / `ensures` / `result`） | ✅ | ✅ | ✅ | 显式 `func` 同步块体、显式 `:int`/`:bool` 返回注解、`int`/`bool` 形参（允许同型字面量默认值）；谓词限字面量、形参、`ensures` 中 `result`、括号、`!`、短路 `&&`/`||`、同型 `==`/`!=` 与整数大小比较，类实例方法另可直读本类私有标量字段；入口按顺序检查 `requires`（失败不执行函数体），正常出口在 `defer`/`finally` 后检查 `ensures`，异常退出跳过并保留原异常；形参入口快照不随函数体改写；`PRECONDITION_ERROR` / `POSTCONDITION_ERROR` 三模式均可捕获；静态诊断 `O8-CONTRACT-001/002/003`；不支持组合见 §已知限制 |
-| 表达式体函数 `func name(params):ReturnType -> expr` | ✅ | ✅ | ✅ | 复用既有 `->` 箭头；省略尾随表达式的大括号，按函数体返回值规则求值并转换/校验返回类型；无返回注解时按既有推断规则处理；旧写法 `func name(...) -> ReturnType { ... }` 完整保留（2026-12-17） |
-| 参数 / 默认参数 / 可变参数 | ✅ | ✅ | ✅ | 形参名重复、`params` 非末位/非数组类型/带默认值在解析期报 `SYNTAX_ERROR`（2026-12-12，三模式一致）；实参数量不匹配三模式均报 `ARGUMENT_ERROR`，IL 为编译期（见 §已知限制）。 |
+| 基本函数声明 | ✅ | ✅ | ✅ | 统一签名 `func name(params):ReturnType { ... }`，具名函数必须写 `func`；返回类型只写参数列表后的 `:T`；构造方法仅类内 `func init(...)` 且只允许块体 |
+| 函数规约（`requires` / `ensures` / `result`） | ✅ | ✅ | ✅ | 显式 `func` 同步块体、显式 `:int`/`:bool` 返回注解、`int`/`bool` 形参（允许同型字面量默认值）；谓词限字面量、形参、`ensures` 中 `result`、括号、`not`、短路 `and`/`or`、同型 `==`/`!=` 与整数大小比较，类实例方法另可直读本类私有标量字段；入口按顺序检查 `requires`（失败不执行函数体），正常出口在 `defer`/`finally` 后检查 `ensures`，异常退出跳过并保留原异常；形参入口快照不随函数体改写；`PRECONDITION_ERROR` / `POSTCONDITION_ERROR` 三模式均可捕获；静态诊断 `O8-CONTRACT-001/002/003`；不支持组合见 §已知限制 |
+| 表达式体函数 `func name(params):ReturnType -> expr` | ✅ | ✅ | ✅ | 省略块体大括号，按函数体返回值规则求值并转换/校验返回类型；无返回注解时按既有推断规则处理；具名函数不再支持 `-> T {}` 或 `-> {}` 写法 |
+| 参数 / 默认参数 / 可变参数 | ✅ | ✅ | ✅ | 默认值统一写 `<-`：`port:int <- 8080` 或 `port <- 8080`；无注解形参不因默认值获得类型约束，显式注解仍约束默认值/实参/写入；形参名重复、`params` 非末位/非数组类型/带默认值在解析期报 `SYNTAX_ERROR`；实参数量不匹配三模式均报 `ARGUMENT_ERROR`，IL 为编译期（见 §已知限制） |
 | 返回类型注解 | ✅ | ✅ | ✅ | IL 模式必需；元组返回写 `tuple<int,int>`（三模式按项校验），裸 `(int,int)` 三模式均为解析期 `SYNTAX_ERROR`（2026-12-13）；未声明名字的报错阶段见 §已知限制 |
-| Lambda 表达式 | ✅ | ✅ | ✅ | 参数类型注解要求见 §已知限制；返回注解可写 `void`（`() -> void {}`，2026-12-13 三模式一致） |
+| Lambda 表达式 | ✅ | ✅ | ✅ | 返回注解写在形参列表后：`(x:int):int -> x * x` 或 `(x:int):int -> { ... }`；旧 `(x) -> T {}` 写法已移除；参数类型注解要求见 §已知限制 |
 | 高阶函数 | ✅ | ✅ | ✅ | |
 | 闭包（只读捕获） | ✅ | ✅ | ✅ | 嵌套具名函数与 lambda 一样捕获定义时的外层作用域（解释器 2026-12-13 补齐；IL 的递归嵌套具名函数自 2026-12-13 第十五批起同样可捕获），逃逸后读外层局部变量三模式一致 |
 | 具名函数 / lambda / 类方法访问顶层变量 | ✅ | ✅ | ✅ | IL 模式自 2026-11-11 起把被函数引用的顶层变量放入运行期全局槽位；同名参数、局部变量和字段仍遮蔽它。异步函数自 2026-11-22 起通过 `AsyncLocal` 上下文读写同一份槽位 |
 | 函数体的名字解析作用域 | ✅ | ✅ | ✅ | 词法作用域：函数体只解析声明处可见的名字，调用者局部变量不可见（解释器 2026-12-13 前会解析到调用者局部 `y`，现与 `-vm` 同报 `NAME_ERROR`；`-il` 在编译期拒绝）；全局变量仍可见，闭包写回与 defer 行为不变 |
 | **闭包写回外层局部变量** | ✅ | ✅ | ✅ | 虚拟机自 2026-10-09 起由共享单元（`UpValueCell`）支持；解释器自 2026-10-24 起在“外层帧仍存活”时直接在外层帧上执行闭包，自 2026-12-07 起函数返回后与惰性推导式共享同一捕获帧，写回对后续消费可见；IL 自 2026-11-11~28 起支持局部变量读写、形参捕获、嵌套闭包隔离、循环每轮快照与函数类型参数再捕获；IL（含内存 IL 同函数多闭包新增变量与持久化 DLL 标量/用户类字段捕获）自 2026-12-06 起写回后外层直接读取均可见 |
 | 泛型函数 | ✅ | ✅ | ✅ | 三模式均支持省略类型参数、按实参静态类型推断（`second(1, 2.5)` → `double`）；显式类型实参接受容器名与嵌套写法（`id2<list>(xs)`、`id2<array>`、`id2<dict>`，2026-12-13 三模式一致）；VM 的推断来源是字面量、带类型注解的变量/形参/全局变量、函数声明的返回注解（含前向引用）与嵌套泛型调用，取不到静态类型时退回运行期动态特化（`identity(intVal)` 等变量/表达式实参也可直接调用，2026-12-13 补齐）；显式类型实参与形参不匹配三模式 `TYPE_ERROR`（IL 在编译期，2026-12-13）；同名非泛型专用重载按参数静态类型精确匹配优先、未命中回落泛型，三模式一致（VM 于 2026-12-13 补齐） |
-| 泛型约束 | ✅ | ✅ | ✅ | 三模式均支持 `where` / `new()` / `class` / `struct` / 接口 / 交叉类型参数约束及泛型扩展方法约束（2026-11-28 补齐）；`implements` 接口与 `extends` 基类均可满足对应约束（三模式，2026-12-13） |
+| 泛型约束 | ✅ | ✅ | ✅ | 三模式均支持 `where` / `new()` / `class` / `struct` / 接口 / 交叉类型参数约束及泛型扩展方法约束；无参构造约束只保留 `new()`；继承列表中的接口与基类均满足对应约束 |
 | 函数装饰器 | ✅ | ✅ | ✅ | 三模式均支持普通函数与异步函数装饰器（含参数化、堆叠、改变返回类型及读写顶层变量，2026-11-23~28 补齐） |
 | 访问修饰符 | ✅ | ✅ | ✅ | `public` / `private` / `static` |
 
@@ -142,13 +142,13 @@
 | 扩展方法（内置类型 / 用户类） | ✅ | ✅ | ✅ | 用户类 `extension Box { func f(...) }` 三模式均可用（2026-12-13）；类自身同名方法优先于扩展，内置类型（string/int/list）扩展行为不变；扩展注册按执行会话隔离，解释/IL 不再写入进程级注册表（2026-12-18），导入模块声明的扩展仅对入口会话可见 |
 | 构造函数 (`init`) | ✅ | ✅ | ✅ | |
 | 访问修饰符 | ✅ | ✅ | ✅ | |
-| 类继承（冒号列表 / `extends`） | ✅ | ✅ | ✅ | 支持 `class A : Base, I, M`（单基类、多接口、多 mixin，按符号声明种类分类，保留同类源码顺序）及兼容写法 `extends`/`implements`/`with`；双基类/重复/未知/不可继承/自继承在解释器于运行期、IL/VM 于编译期报 `TYPE_ERROR`（2026-12-13） |
+| 类继承（冒号列表） | ✅ | ✅ | ✅ | 统一 `class A : Base, I, M`（接口/混入同样用冒号列表，继承列表位于泛型约束之前）；旧 `extends`/`implements`/`with` 继承子句已移除；双基类/重复/未知/不可继承/自继承在解释器于运行期、IL/VM 于编译期报 `TYPE_ERROR` |
 | 接口 / 接口实现 | ✅ | ✅ | ✅ | IL 自 2026-11-15 起通过 `MergeMixinMembers` 合并接口默认方法实现，类自身实现优先；仅声明无方法体的接口方法不进入实现类成员表，调用缺失实现三模式 `METHOD_NOT_FOUND_ERROR`（IL 编译期，2026-12-13）；接口 `is`/`as` 三模式一致，`as` 失败返回 null（2026-12-13） |
-| Mixin (`mixin` / `with`) | ✅ | ✅ | ✅ | 三模式均递归合并 mixin（含父 mixin）的字段与方法，且每实例字段初值独立 |
+| Mixin (`mixin` / `:`) | ✅ | ✅ | ✅ | `mixin M : A, B` 冒号列表；三模式均递归合并 mixin（含父 mixin）的字段与方法，且每实例字段初值独立 |
 | 泛型类 | ✅ | ✅ | ✅ | 三模式支持显式写 `Box<int>()`（含可空 `T?` 与静态成员）与省略类型参数、按构造函数实参推断（`Box(123)`）；静态成员三模式可用且特化间共享（IL/VM 于 2026-12-13 补齐）；静态方法显式 `Counter<int>.bump()` 与类原名 `Counter.bump()` 两种形态三模式一致，类原名按类型参数全取 `object` 的默认特化解析并与显式特化共享静态存储，形参注解为 `T` 时接受任意实参（2026-12-13 三模式补齐）；约束不接受 `object` 的裸类名调用三模式都报可读错误并要求显式类型实参（IL/VM 在编译期，解释器在运行期）；VM 的省略推断要求实参带静态类型信息（来源同「泛型函数」行）且不支持命名参数；显式类型实参与构造实参不匹配三模式 `TYPE_ERROR`（IL 在编译期，2026-12-13）；**`new` 关键字不存在** |
 | `this` / `super` | ✅ | ✅ | ✅ | |
 | 枚举 | ✅ | ✅ | ✅ | 含显式值、混合值、成员访问；成员值常量表达式三模式求值；`as string` 取成员名、`ToStr()` 为数值；`switch` 枚举标签、缺失成员 `NAME_ERROR`、跨枚举 `==` false / 排序 `INVALID_OPERATION_ERROR` 三模式一致（2026-12-13；IL 的缺失成员与排序在编译期） |
-| 属性（自动/手写访问器/计算、`get/set/init`、`required`） | ✅ | ✅ | ✅ | 自动属性可带初始化器；`get/set/init` 均支持 `;`、块与 `=>` 表达式；`init` 仅构造与对象初始化器阶段可写，构造失败不遗留可写状态；计算/只读属性写入三模式统一 `FIELD_NOT_DECLARED_ERROR`（2026-12-17 IL 对齐）；继承链上的 `required` 字段在构造后统一校验并可由基类 `init` 赋值满足；IL 对跨类访问私有/受保护属性在编译期拒绝，解释器/VM 在运行期报 `ACCESS_VIOLATION_ERROR`；`record`/`required` 是正式保留关键字（专用 Token，不能作变量、参数、成员或函数名，无转义写法）；`get/set/init/nameof/dsl` 与调用约定保持上下文关键字，`value` 为访问器隐式参数名，`required` 缺失报 `INVALID_OPERATION_ERROR` |
+| 属性（自动/手写访问器/计算、`get/set/init`、`required`） | ✅ | ✅ | ✅ | 自动属性可带初始化器；短体统一用 `->`（`area:int -> w * h`、`get -> ...`、`set -> ...`）；单独短 getter 归并为计算属性；`init` 仅构造与对象初始化器阶段可写，构造失败不遗留可写状态；计算/只读属性写入三模式统一 `FIELD_NOT_DECLARED_ERROR`（2026-12-17 IL 对齐）；继承链上的 `required` 字段在构造后统一校验并可由基类 `init` 赋值满足；IL 对跨类访问私有/受保护属性在编译期拒绝，解释器/VM 在运行期报 `ACCESS_VIOLATION_ERROR`；`record`/`required` 是正式保留关键字（专用 Token，不能作变量、参数、成员或函数名，无转义写法）；`get/set/init/nameof/dsl` 与调用约定保持上下文关键字，`value` 为访问器隐式参数名，`required` 缺失报 `INVALID_OPERATION_ERROR` |
 | 类型不变量（`invariant`） | ✅ | ✅ | ✅ | 仅无继承/mixin/接口实现、非泛型、非抽象的普通类；不变量与实例方法规约仅可直读本类直接声明的 `private` 非静态 `int`/`bool` 字段；默认构造或同步 `init` 正常完成检查一次，实例方法按入口不变量 → `requires` → 方法体 → `ensures` → 出口不变量执行；构造期禁止泄露 `this`/调用实例方法/属性访问器，禁止通过属性 `set`/`init` 修改受约束字段及声明异步/生成器方法；外部直接写受约束字段被拒绝；`INVARIANT_ERROR` 可捕获、不回滚已有写入；互操作与并发不在保证内 |
 | 对象初始化器 `Type(args) { member <- value }` | ✅ | ✅ | ✅ | 项按书写顺序执行，重复成员解析期错误，setter 抛错终止后续项并触发 `required` 完整校验；独立语句、空初始化器与泛型初始化器三模式均支持（2026-12-17） |
 | 记录 `record` | ✅ | ✅ | ✅ | `record Name(fields)` 支持方法、计算属性、泛型身份、按声明身份与字段值相等/哈希、字典键、`with` 浅复制（重复更新解析期错误）、位置解构、`JsonSerialize` / `JsonDeserializeRecord`；记录体存储字段与继承解析期拒绝（2026-12-17） |
@@ -161,7 +161,7 @@
 |------|--------|-----|--------|------|
 | `async` / `await` | ✅ | ⚠️ | ✅ | IL 支持顶层、`try`/`catch`/`finally`/`using` 及复合表达式内部 `await`；仅 `catch` 过滤器、`defer`、非异步生成器 `yield` 以及生成器/异步状态机 `finally` 内 `return` 保留编译期拒绝。非 `await` 异步调用即时启动、`await` 无返回值函数得到 `void`（与语言 `null` 不同），三模式一致（2026-12-08）。`await Task.WhenAny(tasks)` 三模式都直接得到首个完成任务的结果值（不是内层 Task，2026-12-13） |
 | 异步生成器 | ✅ | ✅ | ✅ | 三模式均支持在异步生成器内混用 `await` 与 `yield`；IL 自 2026-11-28 起将 `yield` 纳入异步状态机实现非阻塞挂起（0 线程占用）；VM 见「已知限制」第 1 条 |
-| `async for-in` | ✅ | ✅ | ✅ | 三模式均支持 `async for k, v in ...` 多标识符解构，并兼容异步流与普通可枚举集合；迭代同步生成器时提前 `break` 三模式都释放枚举器并执行生成器 `finally`（2026-12-13） |
+| `async for-in` | ✅ | ✅ | ✅ | 三模式均支持 `async for pattern in ...` 循环模式与守卫，兼容异步流与普通可枚举集合；迭代同步生成器时提前 `break` 三模式都释放枚举器并执行生成器 `finally` |
 | Task API | ✅ | ✅ | ✅ | 实例方法 `Then` / `Catch` / `Finally` / `ContinueWith` 自 2026-10-10 起三种模式都可用（IL 用原生 `Task` 表示，VM 用 `TaskLangValue`）；静态方法见「已知限制」第 3 条 |
 | `Task.WhenAll` 聚合 | ✅ | ✅ | ✅ | 等待全部结束、按输入槽位收集；单失败传播原记录与载荷，多失败抛 `AggregateError`（`Errors` 仅含失败槽位），纯取消保持组合取消并在 `await` 抛 `OperationCancelledError`；重复任务按多个槽位，回调终态一致且只触发一次（2026-12-16） |
 | 异步数据流 `ParallelMap` / `Buffer` / `WithCancellation` / `ToListAsync` / `ForEachAsync` | ✅ | ✅ | ✅ | 有界并发与容量背压、有序/无序交付、首故障优先、外部取消、清理错误原样上报；`concurrency`/`capacity` 必须大于 0，回调必须返回任务；构造期校验、创建期零回调。IL/VM 为原生流水线值（VM 的 `async for` 经同步桥接），无解释回退；外部 `CancellationTokenSource` 以资源 id 传入。链式入口 `src.AsAsync()` 支持 `.ParallelMap/.Buffer/.WithCancellation/.ToListAsync/.ForEachAsync`（2026-12-17） |
@@ -193,12 +193,12 @@
 |------|--------|-----|--------|------|
 | `try-catch-finally` | ✅ | ✅ | ✅ | `finally` 内允许 `return`/`break`/`continue`：正常完成时生效；异常展开期间只结束 finally 体，原异常优先。优先级为异常 > return > break/continue。IL 自 2026-12-08 起支持；生成器/异步状态机 `finally` 内 `return` 仍在 IL 编译期报错（见第 8 节） |
 | `throw` | ✅ | ✅ | ✅ | 默认绑定抛出原值（`null`、集合、字符串等）；语言错误对象 `Message` 为裸消息、`ErrorCode` 为码、`ToStr()`/`PrintLine` 输出裸消息（2026-12-13 三模式统一） |
-| 异常类型捕获 / 变量绑定 / 嵌套异常 | ✅ | ✅ | ✅ | 命名 catch、裸 `catch`（隐式 `exception`）、嵌套异常与 `catch (ZeroDivisionError e)` 类型化捕获三模式一致；类型匹配按错误类型名与继承链，`catch (Exception e)` 兜底非语言异常 |
-| 联合捕获 / 弃元 / `where` 过滤 | ✅ | ✅ | ✅ | `catch (ValueError \| TypeError e)`、`catch (ValueError \| KeyError)`、`catch (ValueError \| TypeError _)` 与 `where 条件` 三模式一致；过滤条件每候选只求值一次，非布尔或过滤抛错按拒绝处理，`await`/`yield` 在过滤条件中仍被拒绝（2026-12-16） |
+| 异常类型捕获 / 变量绑定 / 嵌套异常 | ✅ | ✅ | ✅ | 无括号捕获头：`catch`（不绑定变量）、`catch e`、`catch :ZeroDivisionError`、`catch e:ZeroDivisionError`；只写名字始终按绑定处理，与大小写无关；类型匹配按错误类型名与继承链，`catch e:Exception` 兜底非语言异常 |
+| 联合捕获 / `where` 过滤 | ✅ | ✅ | ✅ | `catch e:ValueError \| TypeError where cond`、`catch :KeyError \| ValueError` 与 `where 条件` 三模式一致；过滤条件每候选只求值一次，非布尔或过滤抛错按拒绝处理，`await`/`yield` 在过滤条件中仍被拒绝；`_` 已不是捕获头合法写法 |
 | `try` / `else` 成功分支 | ✅ | ✅ | ✅ | 至少一个 `catch`、至多一个 `else` 且位于所有 `catch` 之后；仅 `try` 正常完成时进入 `else`，被捕获、未匹配、`return`/`break` 均不进入；三模式一致（2026-12-16） |
 | 裸 `throw` 重抛 | ✅ | ✅ | ✅ | 仅在 `catch` 体内有效，重抛当前处理器记录；嵌套函数/lambda、`finally`、普通 `try` 体内的裸 `throw` 在解析期报错；重抛保留原始行、帧、备注与 RequestId（2026-12-16） |
 | `throw ... from ...` | ✅ | ✅ | ✅ | `from` 左侧先于右侧求值；显式原因进入 `Cause`，`from null` 表示不关联；左侧失败或右侧失败均不产生部分链；隐式上下文进入 `Context`（2026-12-16） |
-| `throw` 表达式 | ✅ | ✅ | ✅ | 仅限 `??` 末项、三元分支、`match`/`switch` 结果位；只支持 `from`（`where` 仅用于 catch 过滤），IL 汇合点与 VM 调用方操作数栈三模式一致（2026-12-16） |
+| `throw` 表达式 | ✅ | ✅ | ✅ | 仅限 `??` 末项、三元分支、`switch` 结果位；只支持 `from`（`where` 仅用于 catch 过滤），IL 汇合点与 VM 调用方操作数栈三模式一致（2026-12-16） |
 | 错误对象构造与成员 | ✅ | ✅ | ✅ | 内置错误按 `message`/`errorCode`（`HttpError` 另含 `statusCode`）构造；`Message`/`ErrorCode`/`Value`/`Type`/`Data`/`Position`/`Line`/`Notes`/`AddNote`/`Format`/`ToDict` 等三模式一致；`Frames` 在解释/IL 返回调用帧；VM 仅同函数直接抛出时返回当前帧（1 帧），跨函数传播时为空列表（既有边界）；`Exception.Wrap` 包装任意动态值（2026-12-16） |
 | `AggregateError` | ✅ | ✅ | ✅ | `errors` 须为非空可索引列表/数组，`Errors`/`Count`/`Flatten()` 三模式一致；捕获层次为 `AggregateError` → `Exception`，不匹配 `RuntimeError`，不可作继承父类（2026-12-16） |
 | `ArgumentError` 参数检查 | ✅ | ✅ | ✅ | `ThrowIfNull`/`ThrowIfEmpty`/`ThrowIfNegative`/`ThrowIfOutOfRange` 三模式可用；失败为 `ARGUMENT_ERROR`，类型不符为 `TYPE_ERROR`，位置为调用点，惰性序列不枚举（2026-12-16） |
@@ -230,7 +230,7 @@
 |------|--------|-----|--------|------|
 | `#define` / `#undef` | ✅ | ✅ | ✅ | |
 | `#if` / `#elif` / `#else` / `#endif` | ✅ | ✅ | ✅ | |
-| 条件表达式 (`&&` `\|\|` `!`) | ✅ | ✅ | ✅ | |
+| 条件表达式 (`&&` `\|\|` `!`) | ✅ | ✅ | ✅ | 仅用于预处理器指令，普通表达式使用 `and`/`or`/`not` |
 | 命令行 `-D` 参数 | ✅ | ✅ | ✅ | **必须写在文件名之后**：`-f file.old8 -D SYMBOL` |
 
 ### 14. 内置函数
@@ -328,8 +328,8 @@
 | 字典缺失键 `d["missing"]` | `KEY_ERROR` | `KEY_ERROR` | `KEY_ERROR` | 2026-11-15 统一；安全访问用 `GetOrElse` / `TryGet` |
 | `int?` / `string?` 联合类型的返回值 | ✅ | ✅ | ✅ | 2026-11-15 起 IL 用 `object` 承载并在返回路径做校验转换 |
 | 集合注解的元素类型不匹配（`list<int> <- {1, "x"}`） | ❌ 运行期 `TYPE_ERROR` | ❌ 编译期报错 | ❌ 运行期 `TYPE_ERROR` | 2026-11-28 统一拒绝不匹配元素（含嵌套集合）；VM 在注解赋值点运行期报结构化错误（2026-12-12 实测） |
-| `try { } catch (e) { x <- e }` 之后读 `x` | 保持原值 | 保持原值 | 保持原值 | 2026-11-28 起 IL 覆盖值类型与引用类型局部变量 |
-| 线程内 `throw` 后 `Join()` | 保留原始语言错误 | 保留原始语言错误 | 保留原始语言错误 | 2026-11-28 统一：`catch (e)` 均获得原始抛出的错误消息 |
+| `try { } catch e { x <- e }` 之后读 `x` | 保持原值 | 保持原值 | 保持原值 | 2026-11-28 起 IL 覆盖值类型与引用类型局部变量 |
+| 线程内 `throw` 后 `Join()` | 保留原始语言错误 | 保留原始语言错误 | 保留原始语言错误 | 2026-11-28 统一：`catch e` 均获得原始抛出的错误消息 |
 | LINQ `join` 内层变量与 `join ... into g` 分组延续 | ✅ | ✅ | ✅ | 2026-11-23~28 统一：支持多段 `join`/`let`/`orderby`/`group by`/`into`（165/165 全通过） |
 | 类字段可变集合初值（如 `public items <- {1, 2}`） | 每实例独立 | 每实例独立 | 每实例独立 | 2026-11-28 统一：VM 实例化时深拷贝常量池集合初值，修改互不影响 |
 | `type(枚举值)` / `TypeOf(枚举值)` 与内建类型名 | `Int` | `Int` | `Int` | 2026-11-28 统一返回语言类型名（`Int`/`Double`/`String`/`List`/`Array`/`Dictionary`/`Null` 等） |
@@ -435,7 +435,7 @@
 16. **批次 12 对齐（2026-12-12）**：`ReadLine()` / `Input()` 读取标准输入并输出提示；`TestRunner` 静态方法（含 `GetStatistics` / `RunAllWithReport`）按语言静态类分派；`int` 注解拒绝 `double` 赋值（只允许 `int → double`）；`2 ^ 负整数常量` 返回 `Double`；同一模块重复 import 只执行一次模块体；`Vector` 值对象的 `GetHashCode()` 跨进程稳定。仍存差异：`catch` 变量读取 `.Message`（IL 报成员缺失），见 `changes/Todo.md`。
 17. **模块原生类静态成员（2026-12-13 修复）**：统一模块导出的原生类静态属性与工厂（`Vector.Vector2.Zero`、`Vector.VectorN.Unit(3, 1)`）在模块链、别名链与选择性导入下均可编译，与解释器/VM 输出一致；`VectorN(params double[])` 构造可由多实参调用，零向量 `Normalize` 抛出的错误可在语言层捕获。回归见治理方案 test.md §8.60。
 18. **Vector/原生实例方法实参校验（2026-12-13 对齐）**：零参实例方法的多余实参、半参构造、空参或非数值构造、`VectorN.Unit` 越界在三种模式下都报可捕获的 `ARGUMENT_ERROR`（解释器此前忽略多余实参、`Unit(3,9)` 报 `INVALID_OPERATION_ERROR`）。`d.Keys(1)` 等字典特判路径在解释器已按元数拒绝（批次 31），三模式均报错；内置实例方法的 `i.ToString("X")`、`i.Equals(1,2)` 已在批次 37 按同一契约对齐（见第 25 条）。
-19. **IL 类方法体内嵌套具名函数捕获方法局部变量（2026-12-22 Roslyn 后端）**：`func run() { y <- 5; func inner() -> int { return y } }` 三模式一致；C# 14 局部函数/闭包由 Roslyn 统一生成捕获结构。回归见治理方案 test.md §8.62。
+19. **IL 类方法体内嵌套具名函数捕获方法局部变量（2026-12-22 Roslyn 后端）**：`func run() { y <- 5; func inner():int { return y } }` 三模式一致；C# 14 局部函数/闭包由 Roslyn 统一生成捕获结构。回归见治理方案 test.md §8.62。
 20. **继承字段共享与类方法内裸方法调用（2026-12-22 Roslyn 后端）**：多级继承中同名实例字段按「名字共享一份存储」，父类方法读取到最派生类写入的值（三模式一致）；类方法体内的裸实例方法调用按隐式 `this.method()` 分派，解析顺序为局部绑定 → 本类/父类实例方法 → 同名顶层函数；VM 从模块导入的类在继承链各级的字段默认值改按各自 `BytecodeFile` 常量池解析。非法目标调用 `Spawn` 三模式统一报可捕获的 `TYPE_ERROR`。回归见治理方案 test.md §8.63、§8.65。
 21. **类成员 `function` 关键字在解析期拒绝（2026-12-13）**：类成员位置写 `function f(...)`（带 `public`/`static` 或不带修饰符）三种模式都在解析期报 `SYNTAX_ERROR`「类成员声明不支持 'function'，请改用 'func'」；此前带修饰符时被当成伪静态字段、方法退化为实例方法。合法写法只有 `func f(...)` 与省略 `func` 两种。回归见治理方案 test.md §8.66。
 22. **显式 `this.method()` 改本类字段后调用方局部值回退（2026-12-13 修复）**：调用方方法内 `this.inc()` 改字段后，解释器不再在方法结束时用调用方旧局部值覆盖字段写回，三模式一致；递增字段、承接返回值与递归三种形态逐行一致。回归见治理方案 test.md §8.69。
@@ -446,27 +446,27 @@
 27. **VM 字符比较（2026-12-13 修复）**：`'a' < 'b'`、`>=`、`<=` 等字符比较在 VM 不再抛 `INVALID_OPERATION_ERROR`，与解释器/IL 一致；`==`/`!=` 原有 Char 快路径不变。回归见治理方案 test.md §8.73。
 28. **类字段非常量默认值（2026-12-13 修复）**：字段默认值引用顶层变量或表达式（`x:int <- g * 2 + 1`）时，VM 在首次创建实例时按「类层级 + 所属字节码模块常量池」求值，与解释器/IL 一致；多次实例化各取当前值，常量默认值仍走常量池。静态字段与 mixin 字段的非常量默认值暂未支持。回归见治理方案 test.md §8.73。
 29. **IL 字符串 for-in 元素为 Char（2026-12-13 修复）**：`for c in "abc"` 的循环元素在三种模式下均为 `Char`（`TypeOf(c)`、字符比较、`ToInt`、`ToUpper` 与拼接一致）；删除历史上把 char 转单字符 string 的适配后，动态接收者的 Char 实例方法经 `CharLangValue` 分派，`object` 与 `char` 比较走动态比较。回归见治理方案 test.md §8.74。
-30. **VM tuple 泛型返回注解（2026-12-13 修复）**：`func pair() -> tuple<int, int>` 在 VM 按元组直接元素逐项校验，不再报 `TYPE_ERROR 期望 tuple<int, int>，但得到 Tuple`；嵌套、`tuple<string,int>`、泛型 `tuple<T,T>` 与 union 含 tuple 均可；非元组或元素类型不符仍报语言级 `TYPE_ERROR`。回归见治理方案 test.md §8.74。
+30. **VM tuple 泛型返回注解（2026-12-13 修复）**：`func pair():tuple<int, int>` 在 VM 按元组直接元素逐项校验，不再报 `TYPE_ERROR 期望 tuple<int, int>，但得到 Tuple`；嵌套、`tuple<string,int>`、泛型 `tuple<T,T>` 与 union 含 tuple 均可；非元组或元素类型不符仍报语言级 `TYPE_ERROR`。回归见治理方案 test.md §8.74。
 31. **VM 守卫异常后的调用方操作数栈（2026-12-13 修复）**：函数内守卫抛错被同函数 `catch` 后，异常展开按帧基准截断操作数栈，内联调用作为其他函数实参不再错位（`Assert.Equal(1, badReturn())` 三模式一致）。回归见治理方案 test.md §8.74。
 32. **VM 同名同元数方法重载与 IL 嵌套类（2026-12-13 修复）**：`MethodOverloadList` 在 VM 登记为方法并按「元数 + 注解类型打分」选择重载（内联缓存以可接受重载数守卫），`int`/`string` 实参分别命中对应版本；IL 递归生成嵌套类型并登记短名别名，嵌套类字段初值跳过 `TypeTemplate`，不再抛 `InvalidCastException`。嵌套实例、两级嵌套、重载三模式逐行一致。回归 `OverloadDispatchAndNestedClassCrossModeTests` 5 例，见 test.md §8.75。
 33. **`GetType()` 返回语言类型值（2026-12-13 裁决）**：语言层 `v.GetType()` 与 `TypeOf(v)` 等价，`.Name` 给出 `Int`/`String`/`Bool`/类名等语言名，不再暴露 `IntLangValue`/`Int32` 等宿主类型；IL 无参 `GetType()` 发射 `ReflectionHelper.TypeOf`，动态接收者与 null 同口径，用户类显式声明同名方法时保留用户实现。回归 `GetTypeNameCrossModeTests` 4 例，见 test.md §8.75。
 34. **mixin 静态成员、MRO 与覆盖（2026-12-13 修复）**：`mixin C with A, B` 的方法解析顺序为「自身 > `with` 靠后 > 靠前 > `extends` 父 mixin」，类自身覆盖优先；IL 静态字段读写统一 `ldsfld`/`stsfld`（运算赋值路径不再误压 `ldarg.0` 生成无效程序），VM 把 mixin 静态成员登记为同名外壳类并按优先级深度优先展开方法链。回归 `MixinStaticAndMroCrossModeTests` 5 例，见 test.md §8.75。
 35. **模块导入提升与别名快照（2026-12-13 修复）**：普通 `import "mod"` 提升模块导出（含顶层变量），同名按导入顺序后者覆盖；选择性导入在导入时刻按值拷贝；模块别名成员（`a.f()`、`a.payload`）按各自模块快照解析，IL 不再把不同别名的同名成员解析到最后一个模块。VM 现状已一致。回归 `ModuleImportScopeCrossModeTests` 6 例，见 test.md §8.75。
-36. **泛型类的接口运行时检查（2026-12-13 修复）**：`class Box<T> implements Tagged` 的实例 `b is Tagged` 三模式均为 `true`、`as` 取到实例；IL 把特化类型按模板登记进接口注册表，VM 特化类声明补传接口与 mixin 名；非匹配特化仍为 `false`/`null`。模块导出接口经选择性导入后 `as` 失败同样返回 `null`（VM 的类型名查询覆盖已加载模块）。回归 `InterfaceGenericAndModuleImportCrossModeTests` 4 例，见 test.md §8.76。
+36. **泛型类的接口运行时检查（2026-12-13 修复）**：`class Box<T> : Tagged` 的实例 `b is Tagged` 三模式均为 `true`、`as` 取到实例；IL 把特化类型按模板登记进接口注册表，VM 特化类声明补传接口与 mixin 名；非匹配特化仍为 `false`/`null`。模块导出接口经选择性导入后 `as` 失败同样返回 `null`（VM 的类型名查询覆盖已加载模块）。回归 `InterfaceGenericAndModuleImportCrossModeTests` 4 例，见 test.md §8.76。
 37. **IL 模块函数读取本模块顶层变量（2026-12-13 批次 41 修复）**：被导入模块的函数体按裸名读写本模块顶层变量在 IL 下可编译并取运行时当前值，别名/选择性导入仍按该模块快照取回；缺失的选择性导入符号由静默跳过改为编译期 `IMPORT_ERROR`（三模式错误码一致，但 IL 发生在编译期）。回归 `ModuleTopLevelVariableCrossModeTests` 4 例，见 test.md §8.76。遗留：同名模块变量共享全局槽位、VM 写回不持久，见 Todo。
-38. **VM 泛型特化类继承父类（2026-12-13 批次 42 修复）**：`class Derived<T> extends Base` 的特化类登记父类链，父类方法/字段与 `Derived<T> extends Base<T>` 的泛型父类特化在 VM 可用；覆盖方法经子类调用三模式一致。回归 `GenericInheritanceParentChainCrossModeTests` 3 例，见 `batch42-vmgen.md`；方法体内裸名读写父类实例字段已由批次 43 补齐（见第 41 条）。
+38. **VM 泛型特化类继承父类（2026-12-13 批次 42 修复）**：`class Derived<T> : Base` 的特化类登记父类链，父类方法/字段与 `Derived<T> : Base<T>` 的泛型父类特化在 VM 可用；覆盖方法经子类调用三模式一致。回归 `GenericInheritanceParentChainCrossModeTests` 3 例，见 `batch42-vmgen.md`；方法体内裸名读写父类实例字段已由批次 43 补齐（见第 41 条）。
 39. **宿主字典对象转换（2026-12-13 批次 42 修复）**：只显式实现 `IDictionary<,>`/`IReadOnlyDictionary<,>` 的宿主对象（如 Dapper 的 `DapperRow`）按条目转换为语言字典，`rows[0]["Name"]` 三模式可直接取值；非泛型 `IDictionary` 与 `Dictionary<,>` 行为不变。回归 `HostDictionaryConversionTests`、`DatabaseRowDictionaryTests`，见 `batch42-dapper.md`。
 40. **`super` 缺失目标的错误语义（2026-12-13 批次 43 修复）**：父类链（已合并祖类方法）找不到 `init` 或 `super.foo()` 目标时，解释器由静默返回 null / `ATTRIBUTE_ERROR` 改为可捕获的 `METHOD_NOT_FOUND_ERROR`，与 VM 一致；合法的 `super.init()`/`super.method()` 不变。IL 自批次 45 起也改为运行期可捕获错误（`IlTypeErrors.ThrowMethodNotFound` 桩），三模式错误码/消息/调用点一致。回归 `SuperMissingTargetCrossModeTests` 6 例，见 `batch43-super.md`、`batch45-super.md`。
-41. **VM 类方法裸名读写父类实例字段（2026-12-13 批次 43 修复）**：`class B extends A { func readX() -> int { return x } }`（`x` 定义在 `A`）的裸名读与 `x <- x + 1` 写回在 VM 可编译，沿 `BaseClassName` 链解析（含泛型特化名、防环）；mixin 方法体的合成类上下文仍按本类字段直查。三模式一致。回归 `InheritedFieldBareNameCrossModeTests` 4 例，见 `batch43-vmfield.md`。静态字段的父链继承由批次 45 补齐（见第 44 条）。
+41. **VM 类方法裸名读写父类实例字段（2026-12-13 批次 43 修复）**：`class B : A { func readX():int { return x } }`（`x` 定义在 `A`）的裸名读与 `x <- x + 1` 写回在 VM 可编译，沿 `BaseClassName` 链解析（含泛型特化名、防环）；mixin 方法体的合成类上下文仍按本类字段直查。三模式一致。回归 `InheritedFieldBareNameCrossModeTests` 4 例，见 `batch43-vmfield.md`。静态字段的父链继承由批次 45 补齐（见第 44 条）。
 42. **IL 泛型特化类实例方法虚表分派（2026-12-13 批次 43 修复）**：`GenericClassSpecializer` 生成的实例方法统一标为 `Public | Virtual | HideBySig`（不带 `NewSlot`），与普通类一致；父类方法体内的裸调 `hello()` 在兼容签名被 `Derived<T>` 覆盖时按运行期接收者分派（`derived`），未覆盖与私有方法行为不变。回归 `ParentMethodImplicitOverrideDispatchCrossModeTests` 6 例，见 `batch43-vmdispatch.md`。
 43. **按名 `GetType` 类型值与桥接实参（2026-12-13 批次 43 修复）**：`GetType("User")`/`GetType("int")` 三模式返回类型值（`.Name`、`IsPrimitive()`、与字符串比较一致），未知类型名报可捕获 `INVALID_OPERATION_ERROR`；类型值作为模块/静态类桥接实参不再被二次求值（原 IL/VM 报「类型表达式求值失败」），`GetType(非字符串)` 统一报 `INVALID_OPERATION_ERROR`（IL 不再生成无效 IL）。回归 `GetTypeByNameCrossModeTests` 4 例，见 `batch43-gettype.md`。
 44. **继承的静态字段裸名读写（2026-12-13 批次 45 修复）**：实例/静态方法体内的裸名静态字段沿「当前执行类 → 父类」解析，写入落在声明类唯一一份存储；`派生类.父类静态字段` 限定名同值；子类重声明同名静态字段时子类存储优先。IL 祖先字段登记进 `FieldVar`、静态字段发 `ldsfld/stsfld`（不再压 `ldarg.0`）；VM 编译期与运行期都沿父链查找声明类。回归 `InheritedStaticFieldCrossModeTests` 5 例，见 `batch45-static.md`。
-45. **非泛型子类继承裸泛型父类（2026-12-13 批次 45 修复）**：`class IntBox extends Box` 的父类类型参数按 `object` 特化（IL `Box_Object`、VM `Box$object`、解释器把 `T` 替换为 `object`），字段/`init`/`T` 注解形参与返回值可用；约束拒绝 `object` 时三模式统一 `TYPE_ERROR`。回归 `BareGenericParentInheritanceCrossModeTests` 7 例，见 `batch45-baregen.md`。
+45. **非泛型子类继承裸泛型父类（2026-12-13 批次 45 修复）**：`class IntBox : Box` 的父类类型参数按 `object` 特化（IL `Box_Object`、VM `Box$object`、解释器把 `T` 替换为 `object`），字段/`init`/`T` 注解形参与返回值可用；约束拒绝 `object` 时三模式统一 `TYPE_ERROR`。回归 `BareGenericParentInheritanceCrossModeTests` 7 例，见 `batch45-baregen.md`。
 46. **IL `Task` / `Thread` 静态类（2026-12-13 批次 45 修复）**：`Task.Delay(...).Await()` 的无返回值结果保留语言空值（`ToStr()` 为空串）、桥接实例方法结果不再把 `VoidLangValue` 解包成原生 null；`Task.Factory.StartNew(...).Result` 与 `Thread.Sleep`/`TaskScheduler.Default`/`Thread.CurrentThread()` 不再触发 `ATTRIBUTE_ERROR` 或非法 IL。回归 `ApiTaskStaticClassConformanceTests`（strict 22 例），见 `batch45-taskstatic.md`。
 47. **`super` 错误分类与父类构造映射（2026-12-13 批次 46 修复）**：实参不匹配统一运行期 `ARGUMENT_ERROR`（IL 新增 `ThrowParameterMismatchAt` 桩，VM 调用前 `ValidateSuperArguments`）；无父类统一 `INVALID_OPERATION_ERROR` 且消息 `类 'X' 没有父类`（解释器 `SuperProxy.CreateNoParentClassError`、IL `ThrowNoParentClass`、VM `CallSuperMethod`）；`super.父类名(...)` 映射父类 `init` 在 IL/VM 补齐。回归 `SuperMissingTargetCrossModeTests` 11 例，见 `batch46.md`。
 48. **VM 继承静态方法与泛型静态外壳字段（2026-12-13 批次 46 修复）**：静态方法查找沿 `BaseClassName` 上溯并返回声明类（最近层优先，子类重声明遮蔽父类）；泛型特化类静态方法体内裸名读写静态字段回退到未特化静态外壳（`Holder$int` → `Holder`）。回归 `InheritedStaticMethodAndGenericStaticFieldCrossModeTests` 7 例，见 `batch46.md`。
 49. **Task 值语义与 `StartNew` 调度器校验（2026-12-13 批次 46 修复）**：`Task.WhenAny([无结果任务]).Result` 为空串；裸 `Task.Factory` 为语言值（`ToStr()` = `TaskFactory`、可 `StartNew`、未知成员 `METHOD_NOT_FOUND_ERROR`）；`StartNew` 第二实参非 `TaskScheduler` 时三模式 `TYPE_ERROR`，命名形参统一 `scheduler`；IL 泛型约束错误文本改用语言类型名。回归 `TaskFactoryValueCrossModeTests` 6 例、`TASK017`–`TASK020`，见 `batch46.md`。
-50. **前向类声明（2026-12-13 批次 47 修复）**：同一块内子类写在父类之前时三模式一致——父类字段、`super`、继承来的 `init`、静态方法与静态字段都沿父链解析。IL/VM 改为「先登记全部类声明元数据与方法签名，再统一编译方法体」；互相继承（`A extends B` / `B extends A`）在 IL/VM 报可捕获 `TYPE_ERROR`（消息含继承环）。普通父类、泛型父类、三级父链与泛型子类继承前向父类均有回归；IL 未注解返回值的泛型方法调用仍被当作无返回值，单独跟踪。回归 `ForwardClassDeclarationCrossModeTests`（Compiler 5 例、VM 8 例），见 test.md §8.81。
+50. **前向类声明（2026-12-13 批次 47 修复）**：同一块内子类写在父类之前时三模式一致——父类字段、`super`、继承来的 `init`、静态方法与静态字段都沿父链解析。IL/VM 改为「先登记全部类声明元数据与方法签名，再统一编译方法体」；互相继承（`A : B` / `B : A`）在 IL/VM 报可捕获 `TYPE_ERROR`（消息含继承环）。普通父类、泛型父类、三级父链与泛型子类继承前向父类均有回归；IL 未注解返回值的泛型方法调用仍被当作无返回值，单独跟踪。回归 `ForwardClassDeclarationCrossModeTests`（Compiler 5 例、VM 8 例），见 test.md §8.81。
 51. **继承父类静态成员的裸名访问（2026-12-13 批次 47 修复）**：解释器执行继承来的父类静态方法时，裸名读写静态字段按**方法声明类**而不是接收者类解析（`Child.tag()` 读 `Parent.count`）；子类重声明同名静态字段仍以子类为准。回归 `InheritedStaticMethodAndGenericStaticFieldCrossModeTests`、`BareGenericParentInheritanceCrossModeTests`，见 test.md §8.81。
 52. **`super.字段` 与 `super` 命名实参（2026-12-13 批次 47 修复）**：没有父类的类里写 `super.field` 时三模式统一 `INVALID_OPERATION_ERROR`，消息 `类 'X' 没有父类`；`super.method(name: value)` 的解释器与 IL 路径接入普通方法调用的命名实参重排与形参校验（重复/未知/缺失统一 `ARGUMENT_ERROR`，与 VM 一致）。回归 `SuperMissingTargetCrossModeTests`（含无父类字段读写与命名实参两例），见 test.md §8.81。
 53. **IL 模块别名同名函数（2026-12-13 批次 47 修复）**：`import "mod" as a` 后 `a.f(...)` 按该模块自身导出快照选择重载，不再落到后导入模块或全局同名符号；快照里无兼容签名时编译期 `TYPE_ERROR`，不静默改调他人函数。解释器/VM 现状一致。回归 `ModuleAliasSameNameFunctionCrossModeTests`，见 test.md §8.81。
@@ -479,7 +479,7 @@
    `await`：虚拟机的求值栈、调用栈与帧池都按线程存放，`await` 让线程池线程接管后，
    恢复出来的是那个线程上的空栈（`_callStack.Pop()` 也会抛 `Stack empty`）。
    现已改为同步恢复（生成器体内的 `await` 改为阻塞等待），并让异步生成器实现 `IEnumerable`
-   以复用普通 for-in 的迭代协议；`async for k, v in ...` 多标识符解构同时可用。
+   以复用普通 for-in 的迭代协议；`async for pattern in ...` 循环模式同时可用。
    同步生成器（`yield`）不受影响；`yield` 集合/类实例也不再丢值。
 2. **异步函数的装饰器（已于 2026-11-28 支持）**：三模式现已补齐异步 Lambda / 异步函数值以及简单、参数化与堆叠异步函数装饰器（含 VM 字节码往返）。
 3. **静态类 API 大部分可用**：编译期把 `类名.方法(...)` 改写成静态类原生调用，支持集合集中在
@@ -490,7 +490,7 @@
    `Mock` 的全部静态方法、`TaskCompletionSource` / `CancellationTokenSource`（类形式）。
    2026-11-28 起已补齐静态类方法命名参数（按形参名重排）与裸引用静态类名（`VmStaticClassValue`，如 `t <- Task`、`ts <- TaskScheduler`），消除了静态类调用的 `VM_UNSUPPORTED_ERROR` 边界。
    上述静态类/属性支持自 2026-10-24 起生效。
-4. **`await` 的结果 + 函数返回类型注解（2026-10-10 修复）**：原先 `func f() -> int { return await g() }`
+4. **`await` 的结果 + 函数返回类型注解（2026-10-10 修复）**：原先 `func f():int { return await g() }`
    报 `类型不匹配: 期望 int，但得到 IntLangValue`。现在 `CheckTypeMatch` 会先拆开基本类型的
    `LangValueType` 包装，且异步任务结果改为无损转换（集合/类实例不再退化成 `VoidLangValue`），
    `-> int` / `-> string` / `-> list` 都能直接返回 `await` 的结果。
@@ -564,9 +564,9 @@
     变量选择性别名导入（`import { value as alias }`）可用；`extern "js:..."` 剥离前缀并按源文件目录
     解析脚本（脚本缺失抛语言错误，IL 仍按契约拒绝 JS extern）；`dict` / `dictionary` 注解的空
     `{}` 按空字典构造。
-23. **类型化 catch 三模式对齐（2026-12-13 批次 24）**：`catch (ZeroDivisionError e)` 在三种模式都按错误类型名与继承链匹配，
-    `catch (RuntimeError e)` 可命中 `ZeroDivisionError`；CLR 类型名（如 `DivideByZeroException`）不匹配语言错误，
-    由 `catch (Exception e)` 兜底。回归 `TypedCatchCrossModeTests`。
+23. **类型化 catch 三模式对齐（2026-12-13 批次 24）**：`catch e:ZeroDivisionError` 在三种模式都按错误类型名与继承链匹配，
+    `catch e:RuntimeError` 可命中 `ZeroDivisionError`；CLR 类型名（如 `DivideByZeroException`）不匹配语言错误，
+    由 `catch e:Exception` 兜底。回归 `TypedCatchCrossModeTests`。
 24. **批次 29 对齐（2026-12-13）**：接口 `is`/`as` 三模式一致（IL 新增接口名注册表，`as` 失败返回 null）；装饰器错误码统一为 `TYPE_ERROR` / `ARGUMENT_ERROR`；
     解释器泛型推断覆盖列表/字典/数组字面量与大部表达式实参；泛型函数体内 `T` 类型局部注解按特化映射替换（三模式）；
     IL 布尔 `.ToInt()` 返回 1/0；断言失败消息统一带引号呈现；文件模块同名符号「后导入覆盖先导入」，`import { x as y }` 按各模块自身导出绑定。

@@ -69,9 +69,14 @@ internal static class CompletionItemFactory
     internal static IEnumerable<CompletionItem> GetKeywordCompletions(
         Models.DocumentParseResult? document, Position position)
     {
-        // 从 KeywordType 枚举动态获取所有全局保留关键字
+        // 从 KeywordType 枚举动态获取全局保留关键字；移除仅供旧语法诊断拒绝的词。
+        var removedKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "match", "extends", "implements", "then"
+        };
         var keywords = Enum.GetNames<KeywordType>()
             .Select(name => name.ToLowerInvariant())
+            .Where(keyword => !removedKeywords.Contains(keyword))
             .ToList();
 
         // 添加类型关键字（不在 KeywordType 中但是语言的关键字）
@@ -365,8 +370,8 @@ internal static class CompletionItemFactory
             CreateSnippet("try", "try-catch 语句", "创建异常处理", "try {\n\t$0\n} catch ${1:e} {\n\t\n}"),
             CreateSnippet("switch", "switch 语句", "创建 switch 分支",
                 "switch ${1:value} {\n\tcase ${2:value1}:\n\t\t$0\n\t\tbreak\n\tdefault:\n\t\tbreak\n}"),
-            CreateSnippet("match", "match 表达式", "创建 match 模式匹配表达式",
-                "${1:result} <- match ${2:value} {\n\tcase ${3:pattern1} -> ${4:expression1}\n\tcase _ -> ${5:defaultExpression}\n}"),
+            CreateSnippet("switch", "switch 表达式", "创建 switch 模式匹配表达式",
+                "${1:result} <- switch ${2:value} {\n\tcase ${3:pattern1} -> ${4:expression1}\n\tdefault -> ${5:defaultExpression}\n}"),
             CreateSnippet("defer", "defer 语句", "创建延迟执行语句", "defer ${1:statement}"),
             CreateSnippet("using", "using 语句", "创建资源管理语句",
                 "using ${1:resource} <- ${2:CreateResource()} {\n\t$0\n}"),

@@ -80,3 +80,4 @@ func testComplexDeferBlock() -> void {
     }
     x <- x * 2
 }
+error

@@ -41,3 +41,4 @@ hasMethod <- HasMethod(obj, "method1")
 hasField <- HasField(obj, "field1")
 
 PrintLine("语法测试通过")
+error

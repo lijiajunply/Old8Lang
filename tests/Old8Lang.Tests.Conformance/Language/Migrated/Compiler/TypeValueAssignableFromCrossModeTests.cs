@@ -17,7 +17,7 @@ public class TypeValueAssignableFromCrossModeTests
         caught <- 0
         try {
             result <- TypeOf(42).IsAssignableFrom(42)
-        } catch (e) {
+        } catch e {
             caught <- 1
         }
         PrintLine(caught)

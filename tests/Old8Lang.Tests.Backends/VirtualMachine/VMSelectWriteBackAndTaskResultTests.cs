@@ -45,7 +45,7 @@ public class VMSelectWriteBackAndTaskResultTests
             ch <- ChannelCreateBounded(1)
             v <- 0
 
-            func take() -> string {
+            func take():string {
                 select {
                     case v from ch -> {
                         PrintLine("in=" + v.ToStr())
@@ -76,7 +76,7 @@ public class VMSelectWriteBackAndTaskResultTests
             ch <- ChannelCreateBounded(1)
             v <- 0
 
-            func take(channel) -> void {
+            func take(channel):void {
                 select {
                     case v from channel -> { }
                 }
@@ -101,11 +101,11 @@ public class VMSelectWriteBackAndTaskResultTests
     {
         // Arrange：v 是外层函数的局部变量，被内层函数捕获
         var code = """
-            func outer() -> string {
+            func outer():string {
                 ch <- ChannelCreateBounded(1)
                 v <- 0
 
-                func take(channel) -> string {
+                func take(channel):string {
                     select {
                         case v from channel -> {
                             PrintLine("in=" + v.ToStr())

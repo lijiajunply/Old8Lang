@@ -25,7 +25,7 @@ public class GenericDefaultReturnCharacterizationTests
     {
         var value = RunIl(
             """
-            func skip<T>(x: T) -> T {
+            func skip<T>(x: T):T {
                 PrintLine("s")
             }
             result <- skip<int>(1)
@@ -40,7 +40,7 @@ public class GenericDefaultReturnCharacterizationTests
     {
         var value = RunIl(
             """
-            func skip<T>(x: T) -> T {
+            func skip<T>(x: T):T {
                 PrintLine("s")
             }
             result <- skip<string>("a")
@@ -56,7 +56,7 @@ public class GenericDefaultReturnCharacterizationTests
     {
         var value = RunIl(
             """
-            func skip<T>(x: T) -> T {
+            func skip<T>(x: T):T {
                 PrintLine("s")
             }
             result <- skip<char>('a')

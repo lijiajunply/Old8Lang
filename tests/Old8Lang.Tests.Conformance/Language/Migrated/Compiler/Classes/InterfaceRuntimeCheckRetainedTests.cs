@@ -68,17 +68,17 @@ public class InterfaceRuntimeCheckRetainedTests
     {
         const string code = """
             interface Runnable {
-                func Run() -> string
+                func Run():string
             }
 
-            class Machine implements Runnable {
-                func Run() -> string {
+            class Machine : Runnable {
+                func Run():string {
                     return "machine"
                 }
             }
 
             class Unrelated {
-                func Other() -> string {
+                func Other():string {
                     return "other"
                 }
             }
@@ -97,17 +97,17 @@ public class InterfaceRuntimeCheckRetainedTests
     {
         const string code = """
             interface Runnable {
-                func Run() -> string
+                func Run():string
             }
 
-            class Machine implements Runnable {
-                func Run() -> string {
+            class Machine : Runnable {
+                func Run():string {
                     return "machine"
                 }
             }
 
             class Unrelated {
-                func Other() -> string {
+                func Other():string {
                     return "other"
                 }
             }
@@ -133,13 +133,13 @@ public class InterfaceRuntimeCheckRetainedTests
     {
         const string code = """
             class Machine {
-                func Run() -> string {
+                func Run():string {
                     return "machine"
                 }
             }
 
             class Other {
-                func Tag() -> string {
+                func Tag():string {
                     return "other"
                 }
             }
@@ -157,16 +157,16 @@ public class InterfaceRuntimeCheckRetainedTests
     {
         const string code = """
             interface Runnable {
-                func Run() -> string
+                func Run():string
             }
 
-            class Fancy implements Runnable {
-                func Run() -> string {
+            class Fancy : Runnable {
+                func Run():string {
                     return "fancy"
                 }
             }
 
-            class Turbo extends Fancy {
+            class Turbo : Fancy {
             }
 
             t <- Turbo()
@@ -186,11 +186,11 @@ public class InterfaceRuntimeCheckRetainedTests
     {
         const string code = """
             interface Runnable {
-                func Run() -> string
+                func Run():string
             }
 
-            class Machine implements Runnable {
-                func Run() -> string {
+            class Machine : Runnable {
+                func Run():string {
                     return "machine"
                 }
             }

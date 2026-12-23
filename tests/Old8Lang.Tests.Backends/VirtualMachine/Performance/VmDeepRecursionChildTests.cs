@@ -21,7 +21,7 @@ public class VmDeepRecursionChildTests
     internal const int RecursionDepth = 120;
 
     internal const string SourceCode = """
-        func deep(n:int) -> int {
+        func deep(n:int):int {
             if n <= 0 {
                 return 0
             }

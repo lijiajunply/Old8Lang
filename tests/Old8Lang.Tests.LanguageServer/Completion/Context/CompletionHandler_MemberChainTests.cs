@@ -15,25 +15,25 @@ public class CompletionHandler_MemberChainTests(ITestOutputHelper output)
     public async Task ThreeLevelMemberAccess_ShouldComplete()
     {
         var code = @"class A {
-    func getB() -> B {
+    func getB():B {
         return B()
     }
 }
 
 class B {
-    func getC() -> C {
+    func getC():C {
         return C()
     }
 }
 
 class C {
     public value <- 0
-    func getValue() -> int {
+    func getValue():int {
         return value
     }
 }
 
-func main() -> void {
+func main():void {
     obj <- A()
     result <- obj.getB().getC().$1getValue()
 }
@@ -83,12 +83,12 @@ class Inner {
 
 class Nested {
     public value <- 0
-    func getValue() -> int {
+    func getValue():int {
         return value
     }
 }
 
-func main() -> void {
+func main():void {
     outer <- Outer()
     result <- outer.inner.nested.getValue()
 }
@@ -139,7 +139,7 @@ class C {
     public value <- 0
 }
 
-func main() -> void {
+func main():void {
     obj <- A()
     result <- obj.b.c.value
 }
@@ -171,16 +171,16 @@ func main() -> void {
         var code = @"class Calculator {
     public value <- 0
 
-    func add(x:int) -> void {
+    func add(x:int):void {
         this.value <- this.value + x
     }
 
-    func multiply(x:int) -> int {
+    func multiply(x:int):int {
         return this.value * x
     }
 }
 
-func main() -> void {
+func main():void {
     calc <- Calculator()
     calc.add(10)
     result <- calc.$1multiply(2)
@@ -216,11 +216,11 @@ func main() -> void {
     public age <- 0
 }
 
-func getFullName(person:Person) -> string {
+func getFullName(person:Person):string {
     return person.name + "" ("" + person.age.ToStr() + "")""
 }
 
-func main() -> void {
+func main():void {
     p <- Person()
     p.name <- ""Alice""
     p.age <- 30
@@ -260,12 +260,12 @@ func main() -> void {
 
 class Item {
     public name <- """"
-    func process(input:string) -> void {
+    func process(input:string):void {
         PrintLine(""Processing: "" + input)
     }
 }
 
-func main() -> void {
+func main():void {
     container <- Container()
     container.item.process(""test"")
 }
@@ -317,12 +317,12 @@ class Level3 {
 
 class Level4 {
     public result <- 0
-    func getValue() -> int {
+    func getValue():int {
         return result
     }
 }
 
-func main() -> void {
+func main():void {
     obj <- Level1()
     value <- obj.level2.level3.level4.getValue()
 }
@@ -353,16 +353,16 @@ func main() -> void {
     public async Task StaticMethodChain_ShouldComplete()
     {
         var code = @"class MathHelper {
-    public static func add(a:int, b:int) -> int {
+    public static func add(a:int, b:int):int {
         return a + b
     }
 
-    public static func multiply(a:int, b:int) -> int {
+    public static func multiply(a:int, b:int):int {
         return a * b
     }
 }
 
-func main() -> void {
+func main():void {
     sum <- MathHelper.$1add(10, 20)
     product <- MathHelper.$1multiply(5, 6)
 }
@@ -398,7 +398,7 @@ func main() -> void {
         inner <- Inner()
     }
 
-    func process() -> void {
+    func process():void {
         inner.value <- 10
     }
 }
@@ -407,7 +407,7 @@ class Inner {
     public value <- 0
 }
 
-func main() -> void {
+func main():void {
     obj <- Outer()
     obj.process()
 }
@@ -438,19 +438,19 @@ func main() -> void {
     {
         var code = @"class Base {
     public value <- 0
-    func getValue() -> int {
+    func getValue():int {
         return value
     }
 }
 
-class Derived extends Base {
+class Derived : Base {
     public extra <- 0
-    func getSum() -> int {
+    func getSum():int {
         return this.value + this.extra
     }
 }
 
-func main() -> void {
+func main():void {
     obj <- Derived()
     baseValue <- super.$1getValue()
     sum <- obj.$1getSum()
@@ -483,19 +483,19 @@ func main() -> void {
         var code = """
             class Dog {
                 public name <- "dog"
-                public func bark() -> string {
+                public func bark():string {
                     return "woof"
                 }
             }
 
             class Cat {
                 public name <- "cat"
-                public func meow() -> string {
+                public func meow():string {
                     return "meow"
                 }
             }
 
-            func main() -> void {
+            func main():void {
                 pet: Dog | Cat <- Dog()
                 result <- pet.$1name
             }
@@ -525,12 +525,12 @@ func main() -> void {
         var code = """
             class Dog {
                 public name <- "dog"
-                public func bark() -> string {
+                public func bark():string {
                     return "woof"
                 }
             }
 
-            func main() -> void {
+            func main():void {
                 pet: Dog | Missing <- Dog()
                 result <- pet.$1name
             }
@@ -558,19 +558,19 @@ func main() -> void {
         var code = """
             class Dog {
                 public name <- "dog"
-                public func bark() -> string {
+                public func bark():string {
                     return "woof"
                 }
             }
 
             class Cat {
                 public name <- "cat"
-                public func meow() -> string {
+                public func meow():string {
                     return "meow"
                 }
             }
 
-            func main() -> void {
+            func main():void {
                 pet: Dog? | Cat? <- null
                 result <- pet.$1name
             }
@@ -599,35 +599,35 @@ func main() -> void {
         var code = """
             class Dog {
                 public name <- "dog"
-                public func speak() -> string {
+                public func speak():string {
                     return "woof"
                 }
-                public func bark() -> string {
+                public func bark():string {
                     return "bark"
                 }
             }
 
             class Cat {
                 public name <- "cat"
-                public func speak() -> string {
+                public func speak():string {
                     return "meow"
                 }
-                public func purr() -> string {
+                public func purr():string {
                     return "purr"
                 }
             }
 
             class Bird {
                 public name <- "bird"
-                public func speak() -> string {
+                public func speak():string {
                     return "tweet"
                 }
-                public func fly() -> string {
+                public func fly():string {
                     return "fly"
                 }
             }
 
-            func main() -> void {
+            func main():void {
                 pet: Dog | Cat | Bird <- Dog()
                 result <- pet.$1speak()
             }
@@ -656,7 +656,7 @@ func main() -> void {
     {
         var code = """
             class Dog {
-                public func name() -> string {
+                public func name():string {
                     return "dog"
                 }
             }
@@ -665,7 +665,7 @@ func main() -> void {
                 public name <- "cat"
             }
 
-            func main() -> void {
+            func main():void {
                 pet: Dog | Cat <- Dog()
                 result <- pet.$1name
             }
@@ -691,18 +691,18 @@ func main() -> void {
     {
         var code = """
             class Dog {
-                public func eat(food: string) -> string {
+                public func eat(food: string):string {
                     return food
                 }
             }
 
             class Cat {
-                public func eat(amount: int) -> string {
+                public func eat(amount: int):string {
                     return "fish"
                 }
             }
 
-            func main() -> void {
+            func main():void {
                 pet: Dog | Cat <- Dog()
                 result <- pet.$1eat()
             }

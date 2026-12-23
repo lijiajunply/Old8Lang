@@ -42,7 +42,7 @@ public class ColonInheritanceParserTests
     public void ParseProgram_ColonInheritanceWithGenericArgsAndWhereClause_DistinguishesColons()
     {
         var code = """
-            abstract class A<T, U> where T: IComparable, U: class : Base<T, List<U>>, Drawable, Logger {
+            abstract class A<T, U> : Base<T, List<U>>, Drawable, Logger where T: IComparable, U: class {
             }
             """;
 
@@ -66,22 +66,11 @@ public class ColonInheritanceParserTests
     }
 
     [Fact]
-    public void ParseProgram_LegacyKeywordSyntax_RemainsCompatible()
+    public void ParseProgram_LegacyKeywordSyntax_IsRejected()
     {
-        var code = """
-            class Legacy extends Base implements Drawable, Printable with Logger, Serializable {
-            }
-            """;
-
-        var program = Parse(code);
-        var classInit = Assert.IsType<ClassInit>(Assert.Single(program.ImportStatements));
-        var syntax = classInit.Syntax;
-
-        Assert.False(syntax.UsesColonInheritance);
-        Assert.Equal("Base", syntax.ParentClassName);
-        Assert.Equal(["Drawable", "Printable"], syntax.ImplementsNames);
-        Assert.Equal(["Logger", "Serializable"], syntax.MixinNames);
-        Assert.Empty(syntax.BaseTypeReferences);
+        Assert.ThrowsAny<SyntaxError>(() => Parse("class Legacy extends Base implements Drawable with Logger {}"));
+        Assert.ThrowsAny<SyntaxError>(() => Parse("interface I extends J {}"));
+        Assert.ThrowsAny<SyntaxError>(() => Parse("mixin M extends Logger {}"));
     }
 
     [Theory]
@@ -95,7 +84,6 @@ public class ColonInheritanceParserTests
     [InlineData("class A extends Base : I {}")]
     [InlineData("class A implements I : Base {}")]
     [InlineData("class A with M : Base {}")]
-    [InlineData("mixin M : Other {}")]
     public void ParseProgram_InvalidColonInheritance_ThrowsSyntaxError(string code)
     {
         Assert.ThrowsAny<SyntaxError>(() => Parse(code));

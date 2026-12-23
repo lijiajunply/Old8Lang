@@ -17,7 +17,7 @@ public class ExtensionMethodTests
         // Arrange
         var code = @"
             extension int {
-                func double() -> int {
+                func double():int {
                     return this * 2
                 }
             }
@@ -49,15 +49,15 @@ public class ExtensionMethodTests
         // Arrange
         var code = @"
             extension string {
-                func repeat(n:int) -> string {
+                func repeat(n:int):string {
                     return this
                 }
 
-                func reverse() -> string {
+                func reverse():string {
                     return this
                 }
 
-                func toUpper() -> string {
+                func toUpper():string {
                     return this
                 }
             }
@@ -91,7 +91,7 @@ public class ExtensionMethodTests
         // Arrange
         var code = @"
             extension list {
-                func sum() -> int {
+                func sum():int {
                     total <- 0
                     for item in this {
                         total <- total + item
@@ -130,7 +130,7 @@ public class ExtensionMethodTests
     {
         var code = $@"
             {declaration} {{
-                func countItems() -> int {{
+                func countItems():int {{
                     return this.Count()
                 }}
             }}
@@ -160,11 +160,11 @@ public class ExtensionMethodTests
         // Arrange
         var code = @"
             extension int {
-                func add(n:int) -> int {
+                func add(n:int):int {
                     return this + n
                 }
 
-                func multiply(a:int, b:int) -> int {
+                func multiply(a:int, b:int):int {
                     return this * a * b
                 }
             }
@@ -219,19 +219,19 @@ public class ExtensionMethodTests
         // Arrange
         var code = @"
             extension int {
-                func double() -> int {
+                func double():int {
                     return this * 2
                 }
             }
 
             extension string {
-                func reverse() -> string {
+                func reverse():string {
                     return this
                 }
             }
 
             extension list {
-                func sum() -> int {
+                func sum():int {
                     return 0
                 }
             }
@@ -268,7 +268,7 @@ public class ExtensionMethodTests
         // Arrange
         var code = @"
             extension {
-                func test() -> void {
+                func test():void {
                 }
             }
         ";
@@ -288,7 +288,7 @@ public class ExtensionMethodTests
         // Arrange
         var code = @"
             extension int
-                func test() -> void {
+                func test():void {
                 }
         ";
         var tokens = ParserTestHost.Tokenize(code);
@@ -307,11 +307,11 @@ public class ExtensionMethodTests
         // Arrange
         var code = @"
             extension int {
-                func square() -> int {
+                func square():int {
                     return this * this
                 }
 
-                func isPositive() -> bool {
+                func isPositive():bool {
                     return this > 0
                 }
             }

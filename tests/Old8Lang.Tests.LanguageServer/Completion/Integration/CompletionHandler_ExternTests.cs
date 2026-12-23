@@ -159,7 +159,7 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
     {
         var code = @"import ""MathLib""
 
-func main() -> void {
+func main():void {
 }
 ";
         var uri = "file:///test.old8";
@@ -189,10 +189,10 @@ func main() -> void {
     public async Task NativeFunctionDeclaration_Completion()
     {
         var code = @"extern ""MyLib.dll"" {
-    func CPrint(msg:string) -> void
+    func CPrint(msg:string):void
 }
 
-func main() -> void {
+func main():void {
     CPrint(""Hello from C"")
 }
 ";
@@ -223,7 +223,7 @@ func main() -> void {
     {
         var code = @"import ""Math"" as math
 
-func main() -> void {
+func main():void {
     result <- math.sqrt(16)
 }
 ";
@@ -256,7 +256,7 @@ func main() -> void {
 import ""OS""
 import ""File""
 
-func main() -> void {
+func main():void {
 }
 ";
         var uri = "file:///test.old8";
@@ -282,10 +282,10 @@ func main() -> void {
     public async Task ExternVariable_ShouldComplete()
     {
         var code = @"extern ""MyLib.dll"" {
-    func getGlobalCounter() -> int
+    func getGlobalCounter():int
 }
 
-func main() -> void {
+func main():void {
     counter <- getGlobalCounter()
     globalCounter <- counter
 }

@@ -8,7 +8,7 @@ class R {
     func init(name) { this.name <- name }
     func DisposeAsync() { return releaseSlow(this.name) }
 }
-async func f() -> string {
+async func f():string {
     r <- R("A")
     try {
         PrintLine("body-start")
@@ -38,7 +38,7 @@ async func loopRun() {
     PrintLine("loops-done")
 }
 await loopRun()
-async func resultRun() -> any {
+async func resultRun():any {
     r <- R("E")
     try {
         return Result<int, string>.Ok(7)

@@ -150,7 +150,7 @@ public class VMDictionaryTests
         var output = ExecuteVm("""
             dict <- {"a": 1, "b": 2, "c": 3}
             total <- 0
-            for key, value in dict {
+            for (key, value) in dict {
                 total <- total + value
             }
             print(total)
@@ -181,7 +181,7 @@ public class VMDictionaryTests
         var output = ExecuteVm("""
             dict <- {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5}
             order <- ""
-            for key, value in dict {
+            for (key, value) in dict {
                 order <- order + key
             }
             print(order)
@@ -210,7 +210,7 @@ public class VMDictionaryTests
     {
         var output = ExecuteVm("""
             dict <- {"a": (1, 2)}
-            for key, value in dict {
+            for (key, value) in dict {
                 print(key + value[0].ToStr() + value[1].ToStr())
             }
             """);
@@ -224,7 +224,7 @@ public class VMDictionaryTests
         var output = ExecuteVm("""
             dict <- {}
             count <- 0
-            for key, value in dict {
+            for (key, value) in dict {
                 count <- count + 1
             }
             print(count)
@@ -240,7 +240,7 @@ public class VMDictionaryTests
             dict <- {"a": 10, "b": 20}
             keys <- ""
             total <- 0
-            for key, value in dict {
+            for (key, value) in dict {
                 keys <- keys + key
                 total <- total + value
             }
@@ -257,8 +257,8 @@ public class VMDictionaryTests
             outer <- {"x": 1, "y": 2}
             inner <- {"p": 10, "q": 20}
             total <- 0
-            for ok, ov in outer {
-                for ik, iv in inner {
+            for (ok, ov) in outer {
+                for (ik, iv) in inner {
                     total <- total + ov * iv
                 }
             }
@@ -278,13 +278,13 @@ public class VMDictionaryTests
         """)]
     [InlineData("""
         dict <- {"a": 1, "b": 2, "c": 3}
-        for key, value in dict {
+        for (key, value) in dict {
             print(key + "=" + value.ToStr())
         }
         """)]
     [InlineData("""
         dict <- {}
-        for key, value in dict {
+        for (key, value) in dict {
             print(key)
         }
         print("done")

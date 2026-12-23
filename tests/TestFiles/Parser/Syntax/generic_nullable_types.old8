@@ -112,3 +112,4 @@ PrintLine("测试8: Optional 类型模式 - 通过")
 
 PrintLine("")
 PrintLine("所有可空泛型类型测试通过！✓")
+error

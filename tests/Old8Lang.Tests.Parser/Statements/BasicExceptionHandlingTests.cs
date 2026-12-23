@@ -17,13 +17,13 @@ public class BasicExceptionHandlingTests
     {
         // Arrange
         var code = @"
-func DivideNumbers(a:double, b:double) -> double {
+func DivideNumbers(a:double, b:double):double {
     try {
         if b == 0 {
             throw ""Division by zero""
         }
         return a / b
-    } catch (error) {
+    } catch error {
         PrintLine(""Error: "" + error.ToStr())
         return 0
     }
@@ -47,7 +47,7 @@ result2 <- DivideNumbers(10, 0)";
     {
         // Arrange
         var code = @"
-func FileOperation(filename:string) -> string {
+func FileOperation(filename:string):string {
     fileHandle <- null
     try {
         PrintLine(""Opening file: "" + filename)
@@ -58,7 +58,7 @@ func FileOperation(filename:string) -> string {
         }
 
         return ""File read successfully""
-    } catch (error) {
+    } catch error {
         PrintLine(""File operation error: "" + error.ToStr())
         return ""Operation failed""
     } finally {
@@ -87,7 +87,7 @@ result2 <- FileOperation(""error.txt"")";
     {
         // Arrange
         var code = @"
-func ValidateAge(age:int) -> bool {
+func ValidateAge(age:int):bool {
     if age < 0 {
         throw ""Age cannot be negative""
     } else if age > 150 {
@@ -96,12 +96,12 @@ func ValidateAge(age:int) -> bool {
     return true
 }
 
-func ProcessUser(name:string, age:int) -> string {
+func ProcessUser(name:string, age:int):string {
     try {
         if ValidateAge(age) {
             return ""User "" + name + "" ("" + age.ToStr() + "") is valid""
         }
-    } catch (error) {
+    } catch error {
         return ""Validation error: "" + error.ToStr()
     }
 }

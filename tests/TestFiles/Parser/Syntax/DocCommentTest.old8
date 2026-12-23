@@ -40,3 +40,4 @@ interface ICalculator {
 }
 
 PrintLine("文档注释测试通过")
+error

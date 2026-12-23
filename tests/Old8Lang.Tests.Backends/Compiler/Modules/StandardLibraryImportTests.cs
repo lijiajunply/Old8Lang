@@ -14,11 +14,11 @@ public class StandardLibraryImportTests
 import Math
 import Regex
 
-func compute(x:double) -> double {
+func compute(x:double):double {
     return Math.Sqrt(x) + Math.Abs(-3.0)
 }
 
-func isDigits(text:string) -> bool {
+func isDigits(text:string):bool {
     return Regex.RegexIsMatch(text, ""^[0-9]+$"")
 }
 

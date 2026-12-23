@@ -13,15 +13,15 @@ public class ThrowStatementS3Tests
         const string code = """
             try {
                 PrintLine("a")
-            } catch (e) {
+            } catch e {
                 throw
             }
             try {
                 throw null
-            } catch (e) { }
+            } catch e { }
             try {
                 throw x from null
-            } catch (e) { }
+            } catch e { }
             """;
 
         var program = ParserTestHost.Parse(code);
@@ -67,12 +67,12 @@ public class ThrowStatementS3Tests
 
     [Theory]
     [InlineData("func invalid() {\n    throw\n}", 2, 4)]
-    [InlineData("try { PrintLine(\"x\") } catch (e) {\n    func invalid() {\n        throw\n    }\n}", 3, 8)]
-    [InlineData("try { PrintLine(\"x\") } catch (e) {\n    f <- () -> {\n        throw\n    }\n}", 3, 8)]
-    [InlineData("try { PrintLine(\"x\") } catch (e) {\n    f <- async () -> {\n        throw\n    }\n}", 3, 8)]
-    [InlineData("func f() {\n    try { PrintLine(\"x\") } catch (e) {\n        defer {\n            throw\n        }\n    }\n}", 4, 12)]
+    [InlineData("try { PrintLine(\"x\") } catch e {\n    func invalid() {\n        throw\n    }\n}", 3, 8)]
+    [InlineData("try { PrintLine(\"x\") } catch e {\n    f <- () -> {\n        throw\n    }\n}", 3, 8)]
+    [InlineData("try { PrintLine(\"x\") } catch e {\n    f <- async () -> {\n        throw\n    }\n}", 3, 8)]
+    [InlineData("func f() {\n    try { PrintLine(\"x\") } catch e {\n        defer {\n            throw\n        }\n    }\n}", 4, 12)]
     [InlineData("try { PrintLine(\"x\") } finally {\n    throw\n}", 2, 4)]
-    [InlineData("try {\n    throw\n} catch (e) { }", 2, 4)]
+    [InlineData("try {\n    throw\n} catch e { }", 2, 4)]
     public void ParseThrowStatement_S3_BareRejectedWithoutActiveCatch(string code, int line, int column)
     {
         var error = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));
@@ -88,12 +88,12 @@ public class ThrowStatementS3Tests
         const string code = """
             try {
                 throw "outer"
-            } catch (e) {
+            } catch e {
                 if true {
                     for i in [1] {
                         try {
                             throw "inner"
-                        } catch (inner) {
+                        } catch inner {
                             throw
                         }
                     }
@@ -128,7 +128,7 @@ public class ThrowStatementS3Tests
         const string code = """
             try {
                 throw "x"
-            } catch (e) {
+            } catch e {
                 throw x from e // trailing comment
                 PrintLine("after1")
                 throw;
@@ -156,10 +156,10 @@ public class ThrowStatementS3Tests
     }
 
     [Theory]
-    [InlineData("try {} catch (e) {\n    throw from e\n}", 2, 10, "缺少要抛出的表达式")]
-    [InlineData("try {} catch (e) {\n    throw x from\n}", 2, 12, "缺少原因表达式")]
-    [InlineData("try {} catch (e) {\n    throw x from; PrintLine(\"after\")\n}", 2, 12, "缺少原因表达式")]
-    [InlineData("try {} catch (e) {\n    throw x from e from f\n}", 2, 19, "只能指定一次")]
+    [InlineData("try {} catch e {\n    throw from e\n}", 2, 10, "缺少要抛出的表达式")]
+    [InlineData("try {} catch e {\n    throw x from\n}", 2, 12, "缺少原因表达式")]
+    [InlineData("try {} catch e {\n    throw x from; PrintLine(\"after\")\n}", 2, 12, "缺少原因表达式")]
+    [InlineData("try {} catch e {\n    throw x from e from f\n}", 2, 19, "只能指定一次")]
     public void ParseThrowStatement_S3_FromDiagnosticsPointAtFrom(
         string code, int line, int column, string messagePart)
     {
@@ -177,7 +177,7 @@ public class ThrowStatementS3Tests
             import { value as v } from "./mod.old8"
             try {
                 throw v from null
-            } catch (e) { }
+            } catch e { }
             """;
 
         var program = ParserTestHost.Parse(code);
@@ -188,9 +188,9 @@ public class ThrowStatementS3Tests
 
     [Theory]
     [InlineData("x <- 1 + throw ValueError(\"x\")")]
-    [InlineData("try { throw \"x\" } catch (e) { x <- 1 + throw }")]
+    [InlineData("try { throw \"x\" } catch e { x <- 1 + throw }")]
     [InlineData("f <- () -> throw e")]
-    [InlineData("try { throw \"x\" } catch (e) where throw { }")]
+    [InlineData("try { throw \"x\" } catch e where throw { }")]
     public void ParseThrowStatement_S3_UnsupportedThrowExpressionPositionsRejected(string code)
     {
         var error = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));

@@ -126,7 +126,7 @@ async func asyncUse() {
 class NoAsync {
     func dispose() { PrintLine("sync-dispose") }
 }
-async func disposeDynamic(x) -> void {
+async func disposeDynamic(x):void {
     await x.DisposeAsync()
 }
 async func missingProtocolRun() {
@@ -138,11 +138,11 @@ async func missingProtocolRun() {
     }
 }
 await nestedRun()
-try { await partialAwaitRun() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
-try { await partialSyncRun() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
-try { await nestedInnerCleanupFailRun() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await partialAwaitRun() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await partialSyncRun() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await nestedInnerCleanupFailRun() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
 await awaitAcquireRun()
 syncUse()
 await asyncUse()
-try { await missingProtocolRun() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await missingProtocolRun() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
 PrintLine("STAGE4_E3_NESTED_OK")

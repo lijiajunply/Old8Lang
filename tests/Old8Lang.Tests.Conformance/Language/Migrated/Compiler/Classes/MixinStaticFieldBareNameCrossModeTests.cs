@@ -54,12 +54,12 @@ public class MixinStaticFieldBareNameCrossModeTests
             mixin MC {
                 static count:int <- 0
             }
-            class MA with MC {
-                func inc() -> int {
+            class MA : MC {
+                func inc():int {
                     count <- count + 1
                     return count
                 }
-                func readQualified() -> int { return MC.count }
+                func readQualified():int { return MC.count }
             }
             a <- MA()
             b <- MA()
@@ -81,12 +81,12 @@ public class MixinStaticFieldBareNameCrossModeTests
         const string code = """
             mixin MC {
                 static count:int <- 0
-                func inc() -> int {
+                func inc():int {
                     count <- count + 1
                     return count
                 }
             }
-            class MA with MC {
+            class MA : MC {
             }
             a <- MA()
             PrintLine(a.inc())
@@ -107,14 +107,14 @@ public class MixinStaticFieldBareNameCrossModeTests
             mixin MC {
                 static count:int <- 0
             }
-            class MA with MC {
-                func inc() -> int {
+            class MA : MC {
+                func inc():int {
                     count <- count + 1
                     return count
                 }
             }
-            class MB with MC {
-                func inc() -> int {
+            class MB : MC {
+                func inc():int {
                     count <- count + 1
                     return count
                 }
@@ -139,11 +139,11 @@ public class MixinStaticFieldBareNameCrossModeTests
             mixin MC {
                 static count:int <- 7
             }
-            class MA with MC {
-                func shadow(count:int) -> int {
+            class MA : MC {
+                func shadow(count:int):int {
                     return count
                 }
-                func read() -> int { return MC.count }
+                func read():int { return MC.count }
             }
             a <- MA()
             PrintLine(a.shadow(3))
@@ -163,11 +163,11 @@ public class MixinStaticFieldBareNameCrossModeTests
             mixin P {
                 static tag:string <- "ptag"
             }
-            mixin Q extends P {
-                func who2() -> string { return tag }
+            mixin Q : P {
+                func who2():string { return tag }
             }
-            class A with Q {
-                func who3() -> string { return tag }
+            class A : Q {
+                func who3():string { return tag }
             }
             PrintLine(A().who2())
             PrintLine(A().who3())

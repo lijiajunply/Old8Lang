@@ -585,7 +585,10 @@ internal sealed partial class StaticSemanticAnalyzer
             }
             else
             {
-                lines.Add($"{indent}case {label} -> throw \"unhandled case\"");
+                if (label == "_")
+                    lines.Add($"{indent}default -> throw \"unhandled case\"");
+                else
+                    lines.Add($"{indent}case {label} -> throw \"unhandled case\"");
             }
         }
 

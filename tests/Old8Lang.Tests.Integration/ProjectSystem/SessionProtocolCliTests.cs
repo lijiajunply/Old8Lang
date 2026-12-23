@@ -47,11 +47,11 @@ public class SessionProtocolCliTests : IDisposable
         Assert.Equal("ok", second.Status);
         Assert.Contains(second.Events, e => e.Kind == "output" && e.Text == "2\n");
 
-        var define = await session.ExecuteAsync("3", "func f() -> int { return 1 }\nPrintLine(f())\n");
+        var define = await session.ExecuteAsync("3", "func f():int { return 1 }\nPrintLine(f())\n");
         Assert.Equal("ok", define.Status);
         Assert.Contains(define.Events, e => e.Kind == "output" && e.Text == "1\n");
 
-        var duplicate = await session.ExecuteAsync("4", "func f() -> int { return 2 }\n");
+        var duplicate = await session.ExecuteAsync("4", "func f():int { return 2 }\n");
         Assert.Equal("error", duplicate.Status);
         Assert.Contains("已被定义", duplicate.Error);
         var stillAlive = await session.ExecuteAsync("5", "PrintLine(f())\n");

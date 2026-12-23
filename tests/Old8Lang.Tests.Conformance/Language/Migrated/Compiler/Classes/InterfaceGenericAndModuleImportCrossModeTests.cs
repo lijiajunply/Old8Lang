@@ -71,17 +71,17 @@ public class InterfaceGenericAndModuleImportCrossModeTests
     {
         const string code = """
             interface Tagged {
-                func Tag() -> string
+                func Tag():string
             }
 
-            class Box<T> implements Tagged {
+            class Box<T> : Tagged {
                 private value:T
 
-                func init(v:T) -> void {
+                func init(v:T) {
                     this.value <- v
                 }
 
-                func Tag() -> string {
+                func Tag():string {
                     return "box"
                 }
             }
@@ -114,13 +114,13 @@ public class InterfaceGenericAndModuleImportCrossModeTests
     {
         const string code = """
             interface Tagged {
-                func Tag() -> string
+                func Tag():string
             }
 
             class Crate<T> {
                 private value:T
 
-                func init(v:T) -> void {
+                func init(v:T) {
                     this.value <- v
                 }
             }
@@ -143,15 +143,15 @@ public class InterfaceGenericAndModuleImportCrossModeTests
     {
         const string module = """
             interface Greeter {
-                func Greet() -> string
+                func Greet():string
             }
             """;
 
         const string code = """
             import { Greeter } from "./iface_lib.old8"
 
-            class Hello implements Greeter {
-                func Greet() -> string {
+            class Hello : Greeter {
+                func Greet():string {
                     return "hi"
                 }
             }
@@ -186,16 +186,16 @@ public class InterfaceGenericAndModuleImportCrossModeTests
     {
         const string code = """
             interface IResettable {
-                func describe() -> string {
+                func describe():string {
                     return "default"
                 }
             }
 
-            class Plain implements IResettable {
+            class Plain : IResettable {
             }
 
-            class Widget implements IResettable {
-                func describe() -> string {
+            class Widget : IResettable {
+                func describe():string {
                     return "widget"
                 }
             }

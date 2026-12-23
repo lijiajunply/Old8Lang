@@ -54,9 +54,9 @@ public class CliDllCompilationTests : IDisposable
     public async Task AwaitInConditional_ControlledCompletionPreservesBothBranches(bool asynchronousContinuations)
     {
         const string code = """
-            async func fastTask(signal:object) -> string { await signal; return "fast" }
-            async func slowTask(signal:object) -> string { await signal; return "slow" }
-            async func choose(useFast:bool, fast:object, slow:object) -> string {
+            async func fastTask(signal:object):string { await signal; return "fast" }
+            async func slowTask(signal:object):string { await signal; return "slow" }
+            async func choose(useFast:bool, fast:object, slow:object):string {
                 // 分支内首次赋值属于块作用域（与解释器/VM 一致），先声明函数级变量再在分支里写穿。
                 result <- ""
                 if useFast { result <- await fastTask(fast) }
@@ -111,25 +111,25 @@ public class CliDllCompilationTests : IDisposable
         const string code = """
             counter <- 10
 
-            func add(a: int, b: int) -> int {
+            func add(a: int, b: int):int {
                 return a + b
             }
 
-            func bump(delta: int) -> int {
+            func bump(delta: int):int {
                 counter <- counter + delta
                 return counter
             }
 
-            func makeAdder(baseVal: int) -> int {
+            func makeAdder(baseVal: int):int {
                 fn <- (x: int) -> baseVal + x
                 return fn(5)
             }
 
-            func classify(n: int) -> string {
-                return match n {
+            func classify(n: int):string {
+                return switch n {
                     case 0 -> "zero"
                     case [1~9] -> "digit"
-                    case _ -> "other"
+                    default -> "other"
                 }
             }
 
@@ -137,12 +137,12 @@ public class CliDllCompilationTests : IDisposable
                 public x: int <- 0
                 public y: int <- 0
 
-                public func init(px: int, py: int) -> void {
+                public func init(px: int, py: int) {
                     this.x <- px
                     this.y <- py
                 }
 
-                public func sum() -> int {
+                public func sum():int {
                     return this.x + this.y
                 }
             }
@@ -255,7 +255,7 @@ public class CliDllCompilationTests : IDisposable
     {
         const string code = """
             PrintLine("init")
-            func ping() -> int {
+            func ping():int {
                 return 7
             }
             """;
@@ -293,7 +293,7 @@ public class CliDllCompilationTests : IDisposable
     public void CompileToDll_StandaloneDotnetProcess_ExecutesAndPrintsExpectedOutput()
     {
         const string code = """
-            func fib(n: int) -> int {
+            func fib(n: int):int {
                 if n <= 1 {
                     return n
                 }
@@ -362,21 +362,21 @@ public class CliDllCompilationTests : IDisposable
     public void CompileToDll_ClassLibrary_CSharpProjectCanReferenceAndInvoke()
     {
         const string old8Code = """
-            func multiply(a: int, b: int) -> int {
+            func multiply(a: int, b: int):int {
                 return a * b
             }
 
-            func makeItems() -> list { return {1, 2} }
-            func countItems(items:list) -> int { return items.Count() }
+            func makeItems():list { return {1, 2} }
+            func countItems(items:list):int { return items.Count() }
 
             class Greeter {
                 public prefix: string <- "Hello"
 
-                public func init(p: string) -> void {
+                public func init(p: string) {
                     this.prefix <- p
                 }
 
-                public func greet(name: string) -> string {
+                public func greet(name: string):string {
                     return this.prefix + ", " + name + "!"
                 }
             }
@@ -448,7 +448,7 @@ public class CliDllCompilationTests : IDisposable
         var dllPath = Path.Combine(outDir, "HelloCli.dll");
 
         File.WriteAllText(srcPath, """
-            func doubleVal(x: int) -> int {
+            func doubleVal(x: int):int {
                 return x * 2
             }
             PrintLine("cli_dll=" + doubleVal(21).ToStr())

@@ -51,7 +51,7 @@ public class ListComprehensionEagerTests
 
         // 立即求值：构造完成时副作用已发生
         events <- {}
-        func mark(n: int) -> int {
+        func mark(n: int):int {
             events.Add(n)
             return n
         }
@@ -63,7 +63,7 @@ public class ListComprehensionEagerTests
         caught <- 0
         try {
             bad <- [x / 0 for x in [1, 2, 3]]
-        } catch (e) {
+        } catch e {
             caught <- 1
         }
         Assert.Equal(1, caught)

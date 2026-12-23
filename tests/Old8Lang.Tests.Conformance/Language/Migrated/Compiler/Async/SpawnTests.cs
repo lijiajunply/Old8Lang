@@ -21,7 +21,7 @@ public class SpawnTests
             class C {
                 public base:int
                 func init() { this.base <- 0 }
-                func work(v:int) -> int { return 10 + v }
+                func work(v:int):int { return 10 + v }
             }
             c <- C()
             t <- spawn(c.work, 5)
@@ -45,7 +45,7 @@ public class SpawnTests
     public void Spawn_FastSmokeWithoutSleep_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func doubleIt(v:int) -> int {
+            func doubleIt(v:int):int {
                 return v * 2
             }
 
@@ -61,7 +61,7 @@ public class SpawnTests
     public void BasicSpawn_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func backgroundTask() -> int {
+            func backgroundTask():int {
                 Sleep(100)
                 return 42
             }
@@ -80,17 +80,17 @@ public class SpawnTests
     public void MultipleSpawn_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func task1() -> int {
+            func task1():int {
                 Sleep(50)
                 return 10
             }
             
-            func task2() -> int {
+            func task2():int {
                 Sleep(60)
                 return 20
             }
             
-            func task3() -> int {
+            func task3():int {
                 Sleep(40)
                 return 30
             }
@@ -118,7 +118,7 @@ public class SpawnTests
     public void SpawnWithReturnValue_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func calculate(value:int) -> int {
+            func calculate(value:int):int {
                 Sleep(50)
                 return value * value
             }
@@ -137,7 +137,7 @@ public class SpawnTests
     public void SpawnWithParameters_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func process(name:string, value:int, multiplier:double) -> string {
+            func process(name:string, value:int, multiplier:double):string {
                 Sleep(30)
                 result <- value * multiplier
                 return name + "": "" + result.ToStr()
@@ -157,7 +157,7 @@ public class SpawnTests
     public void SpawnWithCollections_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func processList(input:list) -> list {
+            func processList(input:list):list {
                 Sleep(50)
                 results <- {}
                 i <- 0
@@ -183,7 +183,7 @@ public class SpawnTests
     public void SpawnWithErrorHandling_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func failingTask() -> int {
+            func failingTask():int {
                 Sleep(30)
                 throw ""Task failed""
             }
@@ -194,7 +194,7 @@ public class SpawnTests
             caughtError <- """"
             try {
                 result <- task.Join()
-            } catch (e) {
+            } catch e {
                 caughtError <- e
             }
             
@@ -208,14 +208,14 @@ public class SpawnTests
     public void SpawnWithComplexLogic_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func fibonacci(n:int) -> int {
+            func fibonacci(n:int):int {
                 if n <= 1 {
                     return n
                 }
                 return fibonacci(n - 1) + fibonacci(n - 2)
             }
             
-            func heavyComputation() -> int {
+            func heavyComputation():int {
                 Sleep(100)
                 sum <- 0
                 i <- 0
@@ -243,7 +243,7 @@ public class SpawnTests
             counter <- 0
             mutex <- MutexCreate()
             
-            func increment() -> void {
+            func increment():void {
                 i <- 0
                 while i < 10 {
                     MutexLock(mutex)
@@ -274,7 +274,7 @@ public class SpawnTests
     public void SpawnWithConditional_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func conditionalTask(useFast:bool) -> string {
+            func conditionalTask(useFast:bool):string {
                 if useFast {
                     Sleep(10)
                     return ""fast result""
@@ -303,7 +303,7 @@ public class SpawnTests
     public void SpawnWithLoops_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func loopTask(iterations:int) -> int {
+            func loopTask(iterations:int):int {
                 sum <- 0
                 i <- 0
                 while i < iterations {
@@ -335,7 +335,7 @@ public class SpawnTests
                     this.value <- v
                 }
                 
-                func process() -> int {
+                func process():int {
                     Sleep(50)
                     return this.value * 2
                 }
@@ -374,7 +374,7 @@ public class SpawnTests
     public void SpawnParallelExecution_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            func measureParallelExecution() -> bool {
+            func measureParallelExecution():bool {
                 task1 <- spawn(() -> {
                     Sleep(100)
                 })

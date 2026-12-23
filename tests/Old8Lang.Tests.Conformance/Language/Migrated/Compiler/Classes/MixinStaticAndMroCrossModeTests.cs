@@ -55,7 +55,7 @@ public class MixinStaticAndMroCrossModeTests
         const string code = """
             mixin Counter {
                 static count:int <- 0
-                static func bump() -> int {
+                static func bump():int {
                     count <- count + 1
                     return count
                 }
@@ -76,14 +76,14 @@ public class MixinStaticAndMroCrossModeTests
     {
         const string nested = """
             mixin A {
-                func who() -> string { return "A" }
+                func who():string { return "A" }
             }
             mixin B {
-                func who() -> string { return "B" }
+                func who():string { return "B" }
             }
-            mixin C with A, B {
+            mixin C : A, B {
             }
-            class X with C {
+            class X : C {
             }
             PrintLine(X().who())
             """;
@@ -92,12 +92,12 @@ public class MixinStaticAndMroCrossModeTests
 
         const string direct = """
             mixin A {
-                func who() -> string { return "A" }
+                func who():string { return "A" }
             }
             mixin B {
-                func who() -> string { return "B" }
+                func who():string { return "B" }
             }
-            class X with A, B {
+            class X : A, B {
             }
             PrintLine(X().who())
             """;
@@ -113,10 +113,10 @@ public class MixinStaticAndMroCrossModeTests
     {
         const string code = """
             mixin M {
-                func hello() -> string { return "mixin" }
+                func hello():string { return "mixin" }
             }
-            class C with M {
-                func hello() -> string { return "class" }
+            class C : M {
+                func hello():string { return "class" }
             }
             PrintLine(C().hello())
             """;
@@ -132,13 +132,13 @@ public class MixinStaticAndMroCrossModeTests
     {
         const string code = """
             mixin P {
-                func who() -> string { return "P" }
+                func who():string { return "P" }
                 static tag:string <- "ptag"
             }
-            mixin Q extends P {
-                func who2() -> string { return "Q:" + P.tag }
+            mixin Q : P {
+                func who2():string { return "Q:" + P.tag }
             }
-            class A with Q {
+            class A : Q {
             }
             PrintLine(A().who())
             PrintLine(A().who2())
@@ -156,18 +156,18 @@ public class MixinStaticAndMroCrossModeTests
         const string code = """
             mixin Counter {
                 static count:int <- 0
-                static func bump() -> int {
+                static func bump():int {
                     count <- count + 1
                     return count
                 }
-                func inc() -> int {
+                func inc():int {
                     Counter.count <- Counter.count + 1
                     return Counter.count
                 }
             }
-            class A with Counter {
+            class A : Counter {
             }
-            class B with Counter {
+            class B : Counter {
             }
             PrintLine(A().inc())
             PrintLine(B().inc())

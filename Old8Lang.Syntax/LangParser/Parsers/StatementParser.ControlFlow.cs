@@ -78,17 +78,42 @@ public partial class StatementParser
     /// <summary>
     /// 解析循环体：循环体内允许 break / continue（嵌套的循环会累加深度）
     /// </summary>
-    private BlockStatement ParseLoopBody()
+    private BlockStatement ParseLoopBody(IEnumerable<string>? predeclaredNames = null)
     {
         Context.EnterLoop();
         try
         {
-            return ParseBlock();
+            return ParseBlock(predeclaredNames);
         }
         finally
         {
             Context.ExitLoop();
         }
+    }
+
+    /// <summary>通过头部是否先出现顶层赋值 '<-' 还是顶层 'in' 区分计数 for 与遍历 for-in。</summary>
+    private bool IsForInHeader()
+    {
+        var depth = 0;
+        for (var i = CurrentIndex + 1; i < Tokens.Count; i++)
+        {
+            var type = Tokens[i].Type;
+            if (type is LangTokenType.LeftParen or LangTokenType.LeftBracket or LangTokenType.LeftBrace)
+            {
+                depth++;
+                continue;
+            }
+            if (type is LangTokenType.RightParen or LangTokenType.RightBracket or LangTokenType.RightBrace)
+            {
+                if (depth > 0) depth--;
+                continue;
+            }
+            if (depth != 0) continue;
+            if (type == LangTokenType.Assignment) return false;
+            if (type == LangTokenType.In) return true;
+            if (type is LangTokenType.EndOfFile or LangTokenType.Semicolon) break;
+        }
+        return false;
     }
 
     public ForStatement ParseForStatement()
@@ -105,28 +130,32 @@ public partial class StatementParser
         return new ForStatement(set, condition, statement, block, position);
     }
 
-    // forInStatement = "for" identifier ( "," identifier )* "in" expression block ;
+    // forInStatement = "async"? "for" pattern "in" expression ("if" expression)? block ;
 
-    /// <summary>
-    /// 解析 for-in 与 async for-in 共用的循环变量列表（支持 key, value 形式）。
-    /// </summary>
-    private List<LangId> ParseForInIdentifiers()
+    private (LangId LoopId, LangExpression? Filter) LowerLoopPattern(
+        StructuralPattern pattern,
+        LangExpression? guard,
+        SourcePosition position)
     {
-        var identifiers = new List<LangId>();
-        while (true)
+        if (pattern is StructuralBindingPattern binding)
         {
-            var idPos = CreateSourcePosition(CurrentToken);
-            var identifier = CurrentToken.Value;
-            Expect(LangTokenType.Identifier);
-            identifiers.Add(new LangId(identifier, position: idPos));
-
-            if (CurrentToken.Type != LangTokenType.Comma)
-                break;
-
-            Expect(LangTokenType.Comma);
+            return (new LangId(binding.Name, position: binding.Position), guard);
         }
 
-        return identifiers;
+        var tempName = Context.CreateTempName("for_item");
+        var tempId = new LangId(tempName, position: position);
+        var tempRef = new LangId(tempName, position: position);
+
+        LangExpression condition = pattern is StructuralTypePattern typed
+            ? new PatternConditionExpression(tempRef, typed.TypeName, typed.BindingName, null, position)
+            : new PatternConditionExpression(tempRef, null, null, pattern, position);
+
+        if (guard is not null)
+        {
+            condition = new Operation(condition, LangTokenType.And, guard, position);
+        }
+
+        return (tempId, condition);
     }
 
     public ForInStatement ParseForInStatement()
@@ -134,47 +163,46 @@ public partial class StatementParser
         var forToken = CurrentToken;
         Expect(LangTokenType.For);
 
-        var identifiers = ParseForInIdentifiers();
-
+        var pattern = _primaryParser.ParseLoopPattern(out var bindings);
         Expect(LangTokenType.In);
         var expression = ParseHeaderExpression();
-        var block = ParseLoopBody();
-
-        var position = new SourcePosition(forToken.Line, forToken.Column);
-
-        // 如果只有一个标识符，直接使用；否则使用多个标识符
-        if (identifiers.Count == 1)
+        LangExpression? guard = null;
+        if (CurrentToken.Type == LangTokenType.If)
         {
-            return new ForInStatement(identifiers[0], expression, block, position);
+            Expect(LangTokenType.If);
+            guard = ParseHeaderExpression();
         }
 
-        // 创建一个复合标识符，将所有标识符存储起来
-        return new ForInStatement(identifiers[0], expression, block, position, [.. identifiers.Skip(1)]);
+        var bindingNames = bindings.Select(b => b.Name).ToList();
+        var block = ParseLoopBody(bindingNames);
+        var position = new SourcePosition(forToken.Line, forToken.Column);
+        var (loopId, filter) = LowerLoopPattern(pattern, guard, position);
+        return new ForInStatement(loopId, expression, block, position, filter: filter);
     }
 
-    // asyncForInStatement = "async" "for" identifier ( "," identifier )* "in" expression block ;
+    // asyncForInStatement = "async" "for" pattern "in" expression ("if" expression)? block ;
 
     public AsyncForInStatement ParseAsyncForInStatement()
     {
         var asyncForToken = CurrentToken;
         Expect(LangTokenType.For);
 
-        var identifiers = ParseForInIdentifiers();
-
+        var pattern = _primaryParser.ParseLoopPattern(out var bindings);
         Expect(LangTokenType.In);
         var expression = ParseHeaderExpression();
-        var block = ParseLoopBody();
-
-        var position = new SourcePosition(asyncForToken.Line, asyncForToken.Column);
-
-        // 如果只有一个标识符，直接使用；否则使用多个标识符
-        if (identifiers.Count == 1)
+        LangExpression? guard = null;
+        if (CurrentToken.Type == LangTokenType.If)
         {
-            return new AsyncForInStatement(identifiers[0], expression, block, position);
+            Expect(LangTokenType.If);
+            guard = ParseHeaderExpression();
         }
 
-        // 创建一个复合标识符，将所有标识符存储起来
-        return new AsyncForInStatement(identifiers[0], expression, block, position, [.. identifiers.Skip(1)]);
+        var bindingNames = bindings.Select(b => b.Name).ToList();
+        var block = ParseLoopBody(bindingNames);
+        var position = new SourcePosition(asyncForToken.Line, asyncForToken.Column);
+        var (loopId, filter) = LowerLoopPattern(pattern, guard, position);
+
+        return new AsyncForInStatement(loopId, expression, block, position, filter: filter);
     }
 
     // whileStatement = "while" expression block ;
@@ -183,8 +211,19 @@ public partial class StatementParser
     {
         var whileToken = CurrentToken;
         Expect(LangTokenType.While);
-        var condition = ParseHeaderExpression();
-        var block = ParseLoopBody();
+        LangExpression condition;
+        Context.EnterIfCondition();
+        try
+        {
+            condition = ParseHeaderExpression();
+        }
+        finally
+        {
+            Context.ExitIfCondition();
+        }
+        var whileBindings = ValidateIfPatternCondition(condition);
+        var block = ParseLoopBody(whileBindings);
+        Context.BlockDeclaredNames(whileBindings);
         var position = new SourcePosition(whileToken.Line, whileToken.Column);
         return new WhileStatement(condition, block, position);
     }

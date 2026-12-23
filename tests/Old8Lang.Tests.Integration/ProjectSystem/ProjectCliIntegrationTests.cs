@@ -33,13 +33,13 @@ public class ProjectCliIntegrationTests : IDisposable
     public void ThreeLevels_ThreeModes_FourInputs_BehaviorMatrix()
     {
         var appDll = BuildArtifactLocator.AppAssemblyPath;
-        var valid = Write("valid.old8", "func add(a: int, b: int) -> int {\n    return a + b\n}\nPrintLine(add(1, 2))\n");
+        var valid = Write("valid.old8", "func add(a: int, b: int):int {\n    return a + b\n}\nPrintLine(add(1, 2))\n");
         var conflict = Write("conflict.old8",
-            "func f(a: int) -> int {\n    return \"x\"\n}\nPrintLine(\"RAN_CONFLICT\")\nPrintLine(f(1))\n");
+            "func f(a: int):int {\n    return \"x\"\n}\nPrintLine(\"RAN_CONFLICT\")\nPrintLine(f(1))\n");
         var missing = Write("missing.old8",
-            "func flag(b: bool) -> string {\n    return match b {\n        case true -> \"yes\"\n    }\n}\nPrintLine(\"RAN_MISSING\")\nPrintLine(flag(true))\nPrintLine(flag(false))\n");
+            "func flag(b: bool):string {\n    return switch b {\n        case true -> \"yes\"\n    }\n}\nPrintLine(\"RAN_MISSING\")\nPrintLine(flag(true))\nPrintLine(flag(false))\n");
         var dynamicBoundary = Write("dynamic.old8",
-            "func g(x: any) -> any {\n    return x.foo\n}\nPrintLine(\"DYN_OK\")\n");
+            "func g(x: any):any {\n    return x.foo\n}\nPrintLine(\"DYN_OK\")\n");
 
         foreach (var level in new[] { "dynamic", "checked", "strict" })
         {
@@ -110,7 +110,7 @@ public class ProjectCliIntegrationTests : IDisposable
         File.WriteAllText(Path.Combine(projectB, "o8package.json"),
             """{ "name": "b", "old8lang": { "type-check": "dynamic" } }""");
         const string conflictSource =
-            "func f(a: int) -> int {\n    return \"x\"\n}\nPrintLine(\"RAN_CONFIG\")\nPrintLine(f(1))\n";
+            "func f(a: int):int {\n    return \"x\"\n}\nPrintLine(\"RAN_CONFIG\")\nPrintLine(f(1))\n";
         var fileA = Path.Combine(projectA, "main.old8");
         var fileB = Path.Combine(projectB, "main.old8");
         File.WriteAllText(fileA, conflictSource);
@@ -151,7 +151,7 @@ public class ProjectCliIntegrationTests : IDisposable
         Assert.Contains("error O8-TYPE-001", legacyPlusExplicit.Stdout);
 
         var lib = Path.Combine(_tempDir, "lib.old8");
-        File.WriteAllText(lib, "#!typecheck strict\nfunc bad(a: int) -> int {\n    return \"x\"\n}\n");
+        File.WriteAllText(lib, "#!typecheck strict\nfunc bad(a: int):int {\n    return \"x\"\n}\n");
         var entry = Path.Combine(_tempDir, "entry.old8");
         File.WriteAllText(entry, "#!typecheck strict\nimport \"./lib.old8\"\nPrintLine(\"IMPORT_OK\")\n");
         var imported = RunApp(appDll, "-f", entry);
@@ -171,7 +171,7 @@ public class ProjectCliIntegrationTests : IDisposable
         var script = Write("write.old8",
             $"File.FileWrite(\"{marker.Replace("\\", "\\\\")}\", \"written\")\nPrintLine(\"WROTE\")\n");
         var conflict = Write("conflict.old8",
-            "func f(a: int) -> int {\n    return \"x\"\n}\nPrintLine(\"RAN\")\n");
+            "func f(a: int):int {\n    return \"x\"\n}\nPrintLine(\"RAN\")\n");
 
         var checkWrite = RunApp(appDll, "check", script, "--type-check", "strict");
         Assert.Equal(0, checkWrite.ExitCode);

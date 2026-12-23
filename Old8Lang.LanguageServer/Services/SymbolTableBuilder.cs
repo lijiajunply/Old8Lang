@@ -77,6 +77,11 @@ public partial class SymbolTableBuilder(string uri, List<LangToken>? tokens = nu
                 var targetSymbol = scope.Resolve(reference.Name);
                 if (targetSymbol is null)
                 {
+                    if (BuiltInErrorSupport.IsErrorTypeName(reference.Name) &&
+                        classSymbol.BaseClassName is null)
+                    {
+                        classSymbol.BaseClassName = reference.Name;
+                    }
                     // 静态未知符号保留未解析状态，不按命名惯例或首项位置猜测种类
                     continue;
                 }
@@ -300,6 +305,7 @@ public partial class SymbolTableBuilder(string uri, List<LangToken>? tokens = nu
             BaseClassName = syntax.ParentClassName,
             InterfaceNames = [.. syntax.ImplementsNames],
             MixinNames = [.. syntax.MixinNames],
+            BaseReferenceNames = [.. syntax.BaseTypeReferences.Select(r => r.Name)],
             IsInterface = syntax.IsInterface,
             IsAbstract = syntax.IsAbstract,
             IsMixin = syntax.IsMixin,

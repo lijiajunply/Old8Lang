@@ -121,12 +121,12 @@ public class AutoImportTests : IDisposable
     {
         var main =
             "// header comment\r\n" +
-            "func demo() -> void {\r\n" +
+            "func demo():void {\r\n" +
             "    PrintLine(greet())\r\n" +
             "}\r\n";
         var (manager, _, mainUri, mainText, document) = SetUp(
             main,
-            ("lib.old8", "func greet() -> string {\n    return \"hi\"\n}\n"));
+            ("lib.old8", "func greet():string {\n    return \"hi\"\n}\n"));
 
         var info = Assert.Single(document.Diagnostics, d => d.Message.Contains("未找到显式 import"));
         Assert.Equal(Old8Lang.LanguageServer.Models.DiagnosticSeverity.Information, info.Severity);
@@ -158,11 +158,11 @@ public class AutoImportTests : IDisposable
     [Fact]
     public async Task QuickFix_AmbiguousExport_OffersBothSources()
     {
-        var main = "func demo() -> void {\n    PrintLine(pick())\n}\n";
+        var main = "func demo():void {\n    PrintLine(pick())\n}\n";
         var (manager, _, mainUri, _, document) = SetUp(
             main,
-            ("first.old8", "func pick() -> int {\n    return 1\n}\n"),
-            ("second.old8", "func pick() -> int {\n    return 2\n}\n"));
+            ("first.old8", "func pick():int {\n    return 1\n}\n"),
+            ("second.old8", "func pick():int {\n    return 2\n}\n"));
 
         var info = Assert.Single(document.Diagnostics, d => d.Message.Contains("未定义的符号 'pick'"));
         var diagnostic = ToLspDiagnostic(info);
@@ -189,12 +189,12 @@ public class AutoImportTests : IDisposable
     {
         var main =
             "import \"./lib.old8\" as lib\n" +
-            "func demo() -> void {\n" +
+            "func demo():void {\n" +
             "    PrintLine(greet())\n" +
             "}\n";
         var (manager, _, mainUri, mainText, document) = SetUp(
             main,
-            ("lib.old8", "func greet() -> string {\n    return \"hi\"\n}\n"));
+            ("lib.old8", "func greet():string {\n    return \"hi\"\n}\n"));
 
         var info = Assert.Single(document.Diagnostics, d => d.Message.Contains("未找到显式 import"));
         var diagnostic = ToLspDiagnostic(info);
@@ -226,7 +226,7 @@ public class AutoImportTests : IDisposable
             "// header\n" +
             "#define DEBUG\n" +
             "#if DEBUG\n" +
-            "func demo() -> void {\n" +
+            "func demo():void {\n" +
             "    PrintLine(greet())\n" +
             "}\n" +
             "#endif\n";
@@ -260,7 +260,7 @@ public class AutoImportTests : IDisposable
             "// header\n" +
             "import \"first.old8\"\n" +
             "import \"./second.old8\"\n" +
-            "func demo() -> void {\n" +
+            "func demo():void {\n" +
             "}\n";
         var uri = "file:///planner.old8";
         var document = new Old8Lang.LanguageServer.Models.DocumentParseResult
@@ -308,12 +308,12 @@ public class AutoImportTests : IDisposable
     public async Task Completion_OffersAutoImportWithAdditionalTextEdit()
     {
         var main =
-            "func demo() -> void {\n" +
+            "func demo():void {\n" +
             "    PrintLine(gre)\n" +
             "}\n";
         var (manager, index, mainUri, _, _) = SetUp(
             main,
-            ("lib.old8", "func greet() -> string {\n    return \"hi\"\n}\n"));
+            ("lib.old8", "func greet():string {\n    return \"hi\"\n}\n"));
 
         var handler = new CompletionHandler(manager, index);
         var result = await handler.Handle(new CompletionParams
@@ -336,12 +336,12 @@ public class AutoImportTests : IDisposable
     {
         var main =
             "import \"./lib.old8\" as lib\n" +
-            "func demo() -> void {\n" +
+            "func demo():void {\n" +
             "    PrintLine(gre)\n" +
             "}\n";
         var (manager, index, mainUri, _, _) = SetUp(
             main,
-            ("lib.old8", "func greet() -> string {\n    return \"hi\"\n}\n"));
+            ("lib.old8", "func greet():string {\n    return \"hi\"\n}\n"));
 
         var handler = new CompletionHandler(manager, index);
         var result = await handler.Handle(new CompletionParams

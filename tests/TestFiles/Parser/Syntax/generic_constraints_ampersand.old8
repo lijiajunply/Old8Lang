@@ -95,3 +95,4 @@ class Pair<K: IComparable, V: ICloneable & ISerializable> {
 PrintLine("测试6: 多泛型参数约束 - 通过")
 
 PrintLine("\n所有语法测试通过！✓")
+error

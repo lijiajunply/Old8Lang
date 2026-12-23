@@ -189,13 +189,13 @@ public class IlInvalidProgramDefectRegressionTests
             try {
                 a[5] <- "E"
                 PrintLine("no-oob")
-            } catch (e) {
+            } catch e {
                 PrintLine("oob")
             }
             try {
                 a[0.5] <- "E"
                 PrintLine("no-typeerr")
-            } catch (e) {
+            } catch e {
                 PrintLine("typeerr")
             }
             """;

@@ -32,7 +32,7 @@ public class VMCompiledHotPathTests
     public void CompiledIntegerLoop_PreservesResultAndOverflowTypeError()
     {
         const string okCode = """
-            func sumLoop(n:int) -> int {
+            func sumLoop(n:int):int {
                 sum:int <- 0
                 i:int <- 0
                 while i < n {
@@ -46,7 +46,7 @@ public class VMCompiledHotPathTests
         Assert.Equal(499_500, Convert.ToInt32(ExecuteCode(okCode)));
 
         const string overflowCode = """
-            func overflow() -> int {
+            func overflow():int {
                 x:int <- 2147483647
                 x <- x + 1
                 return x
@@ -87,7 +87,7 @@ public class VMCompiledHotPathTests
         Assert.Equal(142_750, Convert.ToInt32(ExecuteCode(code)));
 
         const string captureCode = """
-            func makeCounter() -> int {
+            func makeCounter():int {
                 c <- 0
                 inc <- () -> {
                     c <- c + 1
@@ -106,10 +106,10 @@ public class VMCompiledHotPathTests
     public void CompiledDirectCall_And_InlineMethods()
     {
         const string callCode = """
-            func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int {
+            func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int):int {
                 return a + b + c + d + e + f + g + h
             }
-            func run(n:int) -> int {
+            func run(n:int):int {
                 sum:int <- 0
                 i:int <- 0
                 while i < n {
@@ -126,12 +126,12 @@ public class VMCompiledHotPathTests
         const string objectCode = """
             class Counter {
                 public value:int <- 0
-                public func add(delta:int) -> int {
+                public func add(delta:int):int {
                     this.value <- this.value + delta
                     return this.value
                 }
             }
-            func run(n:int) -> int {
+            func run(n:int):int {
                 c:Counter <- Counter()
                 i:int <- 0
                 while i < n {
@@ -149,7 +149,7 @@ public class VMCompiledHotPathTests
     public void CompiledCall_TypeMismatchStillThrowsTypeError()
     {
         const string code = """
-            func inc(x:int) -> int {
+            func inc(x:int):int {
                 return x + 1
             }
             result <- inc("bad")
@@ -164,7 +164,7 @@ public class VMCompiledHotPathTests
     {
         const string globalCode = """
             total <- 0
-            func addLoop(n:int) -> int {
+            func addLoop(n:int):int {
                 i:int <- 0
                 while i < n {
                     total <- total + i
@@ -179,18 +179,18 @@ public class VMCompiledHotPathTests
         const string dispatchCode = """
             class BaseCounter {
                 public value:int <- 0
-                public func add(d:int) -> int {
+                public func add(d:int):int {
                     this.value <- this.value + d
                     return this.value
                 }
             }
-            class SubCounter extends BaseCounter {
-                public func add(d:int) -> int {
+            class SubCounter : BaseCounter {
+                public func add(d:int):int {
                     this.value <- this.value + d * 2
                     return this.value
                 }
             }
-            func run(useSub:bool) -> int {
+            func run(useSub:bool):int {
                 c:BaseCounter <- BaseCounter()
                 if useSub {
                     c <- SubCounter()
@@ -216,7 +216,7 @@ public class VMCompiledHotPathTests
     public void CompiledFunction_RespectsProfilerFallbackPath()
     {
         const string code = """
-            func sumLoop(n:int) -> int {
+            func sumLoop(n:int):int {
                 sum:int <- 0
                 i:int <- 0
                 while i < n {
@@ -246,12 +246,12 @@ public class VMCompiledHotPathTests
         const string code = """
             class Counter {
                 public value:int <- 0
-                public func add(d:int) -> int {
+                public func add(d:int):int {
                     this.value <- this.value + d
                     return this.value
                 }
             }
-            func run(n:int) -> int {
+            func run(n:int):int {
                 c:Counter <- Counter()
                 sum:int <- 0
                 i:int <- 0
@@ -292,7 +292,7 @@ public class VMCompiledHotPathTests
     public void CompiledExceptionPath_RemainsOnOriginalVmSemantics()
     {
         const string code = """
-            func runTryCatch(n:int) -> int {
+            func runTryCatch(n:int):int {
                 sum:int <- 0
                 i:int <- 0
                 while i < n {
@@ -317,7 +317,7 @@ public class VMCompiledHotPathTests
     public void CompiledIntegerWriteBack_HonorsDelAndReactivation()
     {
         const string clearedCode = """
-            func run() -> string {
+            func run():string {
                 x:int <- 1
                 x <- x + 2
                 del x
@@ -329,7 +329,7 @@ public class VMCompiledHotPathTests
         Assert.Equal("ok", ExecuteCode(clearedCode));
 
         const string reactivatedCode = """
-            func run() -> int {
+            func run():int {
                 y:int <- 1
                 del y
                 y:int <- 5
@@ -341,7 +341,7 @@ public class VMCompiledHotPathTests
         Assert.Equal(7, Convert.ToInt32(ExecuteCode(reactivatedCode)));
 
         const string rejectedCode = """
-            func run() -> int {
+            func run():int {
                 y:int <- 1
                 del y
                 y:int <- 5
@@ -359,24 +359,24 @@ public class VMCompiledHotPathTests
     {
         const string code = """
             class Shape {
-                public func score(x:int) -> int { return x }
+                public func score(x:int):int { return x }
             }
-            class Circle extends Shape {
-                public func score(x:int) -> int { return x + 1 }
+            class Circle : Shape {
+                public func score(x:int):int { return x + 1 }
             }
-            class Square extends Shape {
-                public func score(x:int) -> int { return x + 2 }
+            class Square : Shape {
+                public func score(x:int):int { return x + 2 }
             }
             class Calculator {
-                public func value(x:int) -> int { return x }
-                public func value(x:int, y:int) -> int { return x + y * 10 }
-                private func hidden(x:int) -> int { return x + 100 }
-                public func compute(x:int) -> int {
+                public func value(x:int):int { return x }
+                public func value(x:int, y:int):int { return x + y * 10 }
+                private func hidden(x:int):int { return x + 100 }
+                public func compute(x:int):int {
                     return this.value(x) + this.value(y: 2, x: x) + this.hidden(x)
                 }
             }
-            func invoke(s:Shape, x:int) -> int { return s.score(x) }
-            func runPoly(n:int) -> int {
+            func invoke(s:Shape, x:int):int { return s.score(x) }
+            func runPoly(n:int):int {
                 c:Shape <- Circle()
                 sq:Shape <- Square()
                 sum:int <- 0
@@ -407,7 +407,7 @@ public class VMCompiledHotPathTests
     {
         const string code = """
             base <- 10
-            func readAndBump(delta:int) -> int {
+            func readAndBump(delta:int):int {
                 total <- 0
                 i <- 0
                 while i < 3 {
@@ -443,7 +443,7 @@ public class VMCompiledHotPathTests
         const string code = """
             adder <- (x:int) -> { return x + 1 }
             other <- (x:int) -> { return x * 10 }
-            func run(n:int) -> int {
+            func run(n:int):int {
                 sum:int <- 0
                 i:int <- 0
                 while i < n {
@@ -466,10 +466,10 @@ public class VMCompiledHotPathTests
     public void CompiledHotFunctions_ActuallyPopulateCompiledCacheWithoutFallback()
     {
         const string code = """
-            func addOne(x:int) -> int {
+            func addOne(x:int):int {
                 return x + 1
             }
-            func sumLoop(n:int) -> int {
+            func sumLoop(n:int):int {
                 sum:int <- 0
                 i:int <- 0
                 while i < n {

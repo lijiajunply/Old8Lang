@@ -19,7 +19,7 @@ public class ErrorCompilationRetainedTests
     public void MissingTypeAnnotation_CompilesAndExecutes()
     {
         AssertCompilesAndRuns(@"
-            func processData(value:int) -> int {
+            func processData(value:int):int {
                 return value * 2
             }
         ");
@@ -29,7 +29,7 @@ public class ErrorCompilationRetainedTests
     public void InvalidTypeAnnotation_CompilesAndExecutes()
     {
         AssertCompilesAndRuns(@"
-            func processData(value:int) -> string {
+            func processData(value:int):string {
                 return value.ToStr()
             }
         ");
@@ -39,7 +39,7 @@ public class ErrorCompilationRetainedTests
     public void IncompatibleType_CompilesAndExecutes()
     {
         AssertCompilesAndRuns(@"
-            func processData(a:int, b:string) -> int {
+            func processData(a:int, b:string):int {
                 return a + b.Length
             }
         ");
@@ -70,12 +70,12 @@ public class ErrorCompilationRetainedTests
     {
         // 相互递归本身是合法定义；只要不执行无限递归即可。
         AssertCompilesAndRuns(@"
-            func A(n:int) -> int {
+            func A(n:int):int {
                 if n <= 0 { return 0 }
                 return B(n - 1)
             }
 
-            func B(n:int) -> int {
+            func B(n:int):int {
                 if n <= 0 { return 0 }
                 return A(n - 1)
             }
@@ -102,7 +102,7 @@ public class ErrorCompilationRetainedTests
     public void MissingReturnStatement_CompilesAndExecutes()
     {
         AssertCompilesAndRuns(@"
-            func ShouldReturn() -> int {
+            func ShouldReturn():int {
                 // Missing return statement
             }
         ");

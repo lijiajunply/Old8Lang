@@ -80,7 +80,7 @@ public class VMBreakFinallyUnwindTests
             for i <- 0, i < 2, i++ {
                 try {
                     throw ""boom""
-                } catch (e) {
+                } catch e {
                     if (i == 0) {
                         break
                     }
@@ -184,7 +184,7 @@ public class VMBreakFinallyUnwindTests
                         throw ""from-finally""
                     }
                 }
-            } catch (e) {
+            } catch e {
                 if (e.ToStr() == ""from-finally"") {
                     caught <- caught + 1
                 }
@@ -200,7 +200,7 @@ public class VMBreakFinallyUnwindTests
     {
         // C# 语义：finally 中的 return 覆盖 break；解释器同样是 8（IL 在该组合下另有差异，不在本用例范围）
         const string code = @"
-            func pick() -> int {
+            func pick():int {
                 for i <- 0, i < 3, i++ {
                     try {
                         break
@@ -221,7 +221,7 @@ public class VMBreakFinallyUnwindTests
     {
         // 回归保护：同一函数里 return / throw 的 finally 展开不应被 break 展开逻辑影响
         const string code = @"
-            func earlyReturn() -> int {
+            func earlyReturn():int {
                 total <- 0
                 for i <- 0, i < 3, i++ {
                     try {
@@ -246,7 +246,7 @@ public class VMBreakFinallyUnwindTests
                         seen <- seen + 10
                     }
                 }
-            } catch (e) {
+            } catch e {
                 seen <- seen + 1000
             }
             PrintLine(""thrown="" + seen.ToStr())
@@ -259,7 +259,7 @@ public class VMBreakFinallyUnwindTests
     public void BreakUnwind_RunsFinallyOncePerIteration()
     {
         const string code = @"
-            func count() -> int {
+            func count():int {
                 hits <- 0
                 for i <- 0, i < 4, i++ {
                     try {

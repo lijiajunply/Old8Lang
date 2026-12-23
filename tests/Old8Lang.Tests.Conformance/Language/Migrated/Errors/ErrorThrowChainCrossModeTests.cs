@@ -80,30 +80,30 @@ public class ErrorThrowChainCrossModeTests
             try {
                 try {
                     throw ValueError("first")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     innerLine <- e.Line
                     innerReq <- e.RequestId
                     PrintLine("inner:" + typeof(e).Name + ":" + e.Message + ":" + e.ErrorCode + ":" + e.Line.ToStr())
                     throw
                 }
-            } catch (ValueError outer) {
+            } catch outer:ValueError {
                 PrintLine("bare:" + typeof(outer).Name + ":" + outer.Message + ":" + outer.ErrorCode + ":" + outer.Line.ToStr() + ":" + (outer.Line == innerLine).ToStr() + ":" + (outer.RequestId == innerReq).ToStr())
             }
             try {
                 try {
                     try {
                         throw ValueError("root")
-                    } catch (r) {
+                    } catch r {
                         throw TypeError("second") from r
                     }
-                } catch (e) {
+                } catch e {
                     innerLine2 <- e.Line
                     innerReq2 <- e.RequestId
                     e.AddNote("n1")
                     e.AddNote("n2")
                     throw e
                 }
-            } catch (outer2) {
+            } catch outer2 {
                 PrintLine("explicit:" + typeof(outer2).Name + ":" + outer2.Message + ":" + outer2.ErrorCode + ":" + outer2.Line.ToStr() + ":" + (outer2.Line == innerLine2).ToStr() + ":" + (outer2.RequestId == innerReq2).ToStr() + ":" + outer2.Notes.Count.ToStr() + ":" + (outer2.Notes[0] == "n1").ToStr() + ":" + outer2.Cause.Message + ":" + outer2.GetChain().Count.ToStr())
             }
             """;
@@ -124,31 +124,31 @@ public class ErrorThrowChainCrossModeTests
             try {
                 try {
                     throw ValueError("orig")
-                } catch (e) {
+                } catch e {
                     e <- ValueError("rebound")
                     if true {
                         for i in [1, 2] {
                             try {
                                 throw TypeError("inner")
-                            } catch (inner) {
+                            } catch inner {
                                 PrintLine("inner:" + inner.Message)
                             }
                         }
                     }
                     throw
                 }
-            } catch (outer) {
+            } catch outer {
                 PrintLine("outer:" + typeof(outer).Name + ":" + outer.Message + ":" + outer.Line.ToStr())
             }
             try {
                 try {
                     throw ValueError("looped")
-                } catch (e) {
+                } catch e {
                     for i in [1] {
                         throw
                     }
                 }
-            } catch (outer2) {
+            } catch outer2 {
                 PrintLine("loop:" + outer2.Message + ":" + outer2.Line.ToStr())
             }
             """;
@@ -171,13 +171,13 @@ public class ErrorThrowChainCrossModeTests
                 try {
                     try {
                         throw ValueError("A")
-                    } catch (e) {
+                    } catch e {
                         throw ValueError("B") from e
                     }
-                } catch (e) {
+                } catch e {
                     throw TypeError("C") from e
                 }
-            } catch (e) {
+            } catch e {
                 chain <- e.GetChain()
                 PrintLine("chain:" + chain.Count.ToStr() + ":" + e.Message + ":" + e.GetRootCause().Message + ":" + e.GetRootCause().ErrorCode)
                 for item in chain {
@@ -187,46 +187,46 @@ public class ErrorThrowChainCrossModeTests
             try {
                 try {
                     throw ValueError("root")
-                } catch (inner) {
+                } catch inner {
                     throw TypeError("outer")
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("implicit:" + (e.Cause == null).ToStr() + ":" + e.Context.Message + ":" + e.Context.ErrorCode + ":" + e.GetChain().Count.ToStr())
             }
             try {
                 try {
                     throw ValueError("root2")
-                } catch (inner) {
+                } catch inner {
                     throw TypeError("outer2") from ValueError("explicit")
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("explicit:" + e.Cause.Message + ":" + e.Context.Message + ":" + e.GetChain().Count.ToStr())
             }
             try {
                 try {
                     throw ValueError("root3")
-                } catch (inner) {
+                } catch inner {
                     throw TypeError("outer3") from null
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("suppressed:" + (e.Cause == null).ToStr() + ":" + e.Context.Message + ":" + e.GetChain().Count.ToStr())
             }
             try {
                 try {
                     throw null
-                } catch (e) {
+                } catch e {
                     throw ValueError("null-out") from e
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("nullcause:" + (e.Cause == null).ToStr() + ":" + e.GetChain().Count.ToStr())
             }
             try {
                 try {
                     throw null
-                } catch (e) {
+                } catch e {
                     throw ValueError("wrap-out") from Exception.Wrap(e)
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("wrapcause:" + e.Cause.Type + ":" + (e.Cause.Value == null).ToStr() + ":" + e.GetChain().Count.ToStr())
             }
             """;
@@ -252,7 +252,7 @@ public class ErrorThrowChainCrossModeTests
         const string code = """
             try {
                 throw "raw" from ValueError("why")
-            } catch (e) {
+            } catch e {
                 w <- Exception.Wrap(e)
                 PrintLine("raw:" + typeof(e) + ":" + e + ":" + w.Message + ":" + w.Cause.Message + ":" + w.Value)
             }
@@ -266,7 +266,7 @@ public class ErrorThrowChainCrossModeTests
             }
             try {
                 throw leftOk() from rightOk()
-            } catch (e) {
+            } catch e {
                 w <- Exception.Wrap(e)
                 PrintLine("ok:" + typeof(e) + ":" + w.Message + ":" + w.Cause.Message)
             }
@@ -280,7 +280,7 @@ public class ErrorThrowChainCrossModeTests
             }
             try {
                 throw leftFail() from neverRight()
-            } catch (e) {
+            } catch e {
                 PrintLine("left-fail:" + e.Message + ":" + (e.Cause == null).ToStr())
             }
             func left2() {
@@ -293,7 +293,7 @@ public class ErrorThrowChainCrossModeTests
             }
             try {
                 throw left2() from rightFail()
-            } catch (e) {
+            } catch e {
                 PrintLine("right-fail:" + e.Message + ":" + (e.Cause == null).ToStr())
             }
             """;
@@ -319,32 +319,32 @@ public class ErrorThrowChainCrossModeTests
         const string code = """
             try {
                 throw ValueError("self")
-            } catch (e) {
+            } catch e {
                 try {
                     throw e from e
-                } catch (inner) {
+                } catch inner {
                     PrintLine("selfcycle:" + typeof(inner).Name + ":" + inner.ErrorCode + ":" + inner.Message + ":" + inner.Line.ToStr())
                 }
             }
             try {
                 try {
                     throw ValueError("root")
-                } catch (e) {
+                } catch e {
                     throw TypeError("mid") from e
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("single:" + e.GetChain().Count.ToStr() + ":" + e.GetRootCause().Message)
             }
             try {
                 throw ValueError("alone")
-            } catch (e) {
+            } catch e {
                 PrintLine("alone:" + e.GetChain().Count.ToStr() + ":" + (e.GetRootCause().Message == e.Message).ToStr())
             }
             current <- ValueError("leaf")
             for i in [1, 2, 3, 4, 5] {
                 try {
                     throw ValueError("step") from current
-                } catch (e) {
+                } catch e {
                     current <- e
                 }
             }
@@ -371,7 +371,7 @@ public class ErrorThrowChainCrossModeTests
             async func work(tag) {
                 try {
                     throw ValueError(tag)
-                } catch (e) {
+                } catch e {
                     e.AddNote("n-" + tag)
                     PrintLine("before:" + tag + ":" + e.Message)
                     n <- await helper(tag)
@@ -383,12 +383,12 @@ public class ErrorThrowChainCrossModeTests
             t2 <- work("two")
             try {
                 await t1
-            } catch (e) {
+            } catch e {
                 PrintLine("t1:" + e.Message + ":" + e.Line.ToStr() + ":" + e.Notes.Count.ToStr() + ":" + e.Notes[0] + ":" + e.Frames.Count.ToStr())
             }
             try {
                 await t2
-            } catch (e) {
+            } catch e {
                 PrintLine("t2:" + e.Message + ":" + e.Line.ToStr() + ":" + e.Notes.Count.ToStr() + ":" + e.Notes[0] + ":" + e.Frames.Count.ToStr())
             }
             """;
@@ -413,7 +413,7 @@ public class ErrorThrowChainCrossModeTests
                 try {
                     yield 1
                     throw ValueError("boom")
-                } catch (e) {
+                } catch e {
                     e.AddNote("g-note")
                     yield 2
                     throw
@@ -423,7 +423,7 @@ public class ErrorThrowChainCrossModeTests
                 for x in gen() {
                     PrintLine("x:" + x.ToStr())
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + typeof(e).Name + ":" + e.Message + ":" + e.ErrorCode + ":" + e.Line.ToStr() + ":" + e.Notes.Count.ToStr() + ":" + (e.Notes[0] == "g-note").ToStr())
             }
             """;
@@ -445,13 +445,13 @@ public class ErrorThrowChainCrossModeTests
             try {
                 try {
                     throw ValueError("orig")
-                } catch (TypeError e) {
+                } catch e:TypeError {
                     PrintLine("wrong")
                 } finally {
                     count <- count + 1
                     PrintLine("inner-finally")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("outer:" + typeof(e).Name + ":" + e.Message + ":" + e.ErrorCode + ":" + e.Line.ToStr() + ":" + count.ToStr())
             }
             """;
@@ -470,7 +470,7 @@ public class ErrorThrowChainCrossModeTests
         const string code = """
             try {
                 throw ValueError("m")
-            } catch (e) {
+            } catch e {
                 e.AddNote("n1")
                 w1 <- Exception.Wrap(e)
                 w2 <- Exception.Wrap(e)

@@ -17,7 +17,7 @@ app.Post("/closure", (req) -> {
 dupCaught <- false
 try {
     app.Get("/named", NamedHandler)
-} catch (e) {
+} catch e {
     dupCaught <- e.ErrorCode == "INVALID_OPERATION_ERROR"
 }
 if dupCaught {
@@ -29,7 +29,7 @@ if dupCaught {
 badTypeCaught <- false
 try {
     app.Get("/bad-type", 123)
-} catch (e) {
+} catch e {
     badTypeCaught <- e.ErrorCode == "ARGUMENT_ERROR"
 }
 if badTypeCaught {
@@ -43,7 +43,7 @@ try {
     app.Get("/bad-signature", (a, b) -> {
         return b
     })
-} catch (e) {
+} catch e {
     badSignatureCaught <- e.ErrorCode == "ARGUMENT_ERROR"
 }
 if badSignatureCaught {

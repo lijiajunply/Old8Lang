@@ -1,8 +1,8 @@
-#!encoding utf-8
-#!author Old8Lang
-#!version 1.0.0
-#!date 2026-12-18
-#!description Old8Lang 函数、泛型、装饰器、类、接口、mixin、运算符重载、扩展方法、属性、record 与枚举
+#not encoding utf-8
+#not author Old8Lang
+#not version 1.0.0
+#not date 2026-12-18
+#not description Old8Lang 函数、泛型、装饰器、类、接口、mixin、运算符重载、扩展方法、属性、record 与枚举
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -491,10 +491,10 @@ class DemoVec2 {
         return DemoVec2(-this.x, -this.y)
     }
     _not() {
-        return this.x == 0 && this.y == 0
+        return this.x == 0 and this.y == 0
     }
     _eq(other) {
-        return this.x == other.x && this.y == other.y
+        return this.x == other.x and this.y == other.y
     }
     _lt(other) {
         return this.x < other.x

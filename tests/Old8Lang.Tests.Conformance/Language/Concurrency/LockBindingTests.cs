@@ -56,7 +56,7 @@ public class LockBindingTests
         AssertLockDelRejectedInAllThreeModes("""
             x <- 0
             lock(x)
-            func f() -> int {
+            func f():int {
                 x <- 1
                 del x
                 return 7
@@ -71,7 +71,7 @@ public class LockBindingTests
         const string code = """
             x <- 0
             lock(x)
-            func f(x: int) -> int {
+            func f(x: int):int {
                 del x
                 return 9
             }
@@ -216,7 +216,7 @@ public class LockBindingTests
             lx <- lock(5)
             try {
                 lx.Update(fail)
-            } catch (e) {
+            } catch e {
                 Assert.Equal(true, true)
             }
             Assert.Equal(5, lx.Get())
@@ -276,13 +276,13 @@ public class LockBindingTests
     public void Interpreter_LockMarkerIsPerInvocationScope()
     {
         const string code = """
-            func f() -> int {
+            func f():int {
                 y <- 1
                 ly <- lock(y)
                 try {
                     del y
                     return 0
-                } catch (e) {
+                } catch e {
                     return 1
                 }
             }

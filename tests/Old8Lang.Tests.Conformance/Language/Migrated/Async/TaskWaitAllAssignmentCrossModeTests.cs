@@ -41,7 +41,7 @@ public class TaskWaitAllAssignmentCrossModeTests
             PrintLine("one:" + (r1 == null).ToStr() + ":" + r1.ToStr())
             r2 <- Task.WaitAll([Task.FromResult(1), Task.FromResult(2)])
             PrintLine("multi:" + (r2 == null).ToStr() + ":" + r2.ToStr())
-            func noop() -> void { PrintLine("noop") }
+            func noop():void { PrintLine("noop") }
             v <- noop()
             PrintLine("void:" + (v == null).ToStr() + ":" + v.ToStr())
             Task.WaitAll([Task.FromResult(3)])
@@ -49,7 +49,7 @@ public class TaskWaitAllAssignmentCrossModeTests
             try {
                 Task.WaitAll([Task.FromException("wait-boom")])
                 PrintLine("fault-WRONG")
-            } catch (e) {
+            } catch e {
                 PrintLine("fault:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             """;

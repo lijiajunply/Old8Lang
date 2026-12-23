@@ -92,41 +92,41 @@ public class CatchClauseS4CrossModeTests
 
             try {
                 throw ValueError("v-msg", "V_CODE")
-            } catch (TypeError | ValueError e) {
+            } catch e:TypeError | ValueError {
                 PrintLine("value:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
 
             try {
                 throw TypeError("t-msg", "T_CODE")
-            } catch (ValueError | TypeError e) {
+            } catch e:ValueError | TypeError {
                 PrintLine("type:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
 
             try {
                 throw KeyError("k-msg")
-            } catch (ValueError | TypeError e) {
+            } catch e:ValueError | TypeError {
                 PrintLine("wrong")
-            } catch (KeyError e) {
+            } catch e:KeyError {
                 PrintLine("fallback:" + typeof(e).Name + ":" + e.ErrorCode)
             }
 
             try {
                 throw ChildAlphaError("c-msg", "C_CODE")
-            } catch (AlphaError | BetaError e) {
+            } catch e:AlphaError | BetaError {
                 PrintLine("child:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Tag + ":" + e.Extra)
             }
 
             try {
                 throw AlphaError("a-msg", "A_CODE")
-            } catch (TypeError | AlphaError) {
-                PrintLine("omitted:" + typeof(exception).Name + ":" + exception.ErrorCode)
+            } catch e:TypeError | AlphaError {
+                PrintLine("omitted:" + typeof(e).Name + ":" + e.ErrorCode)
             }
 
             try {
                 throw "raw"
-            } catch (BetaError | AlphaError) {
+            } catch :BetaError | AlphaError {
                 PrintLine("wrong-raw")
-            } catch (BetaError | Exception e) {
+            } catch e:BetaError | Exception {
                 PrintLine("wildcard:" + typeof(e) + ":" + e)
             }
             """;
@@ -152,19 +152,19 @@ public class CatchClauseS4CrossModeTests
 
             try {
                 throw ValueError("discard-me")
-            } catch (ValueError | _) {
+            } catch :ValueError | TypeError {
                 PrintLine("discard-hit")
             }
 
             try {
                 throw a("named-union", "A")
-            } catch (a | b err) {
+            } catch err:a | b {
                 PrintLine("named:" + typeof(err).Name + ":" + err.Message)
             }
 
             try {
                 throw ValueError("trailing-discard")
-            } catch (ValueError | TypeError _) {
+            } catch :ValueError | TypeError {
                 PrintLine("trailing-discard-hit")
             }
             """;
@@ -186,32 +186,32 @@ public class CatchClauseS4CrossModeTests
             class ChildAlphaError : AlphaError { }
 
             checks <- 0
-            func allow(e, result:bool) -> bool {
+            func allow(e, result:bool):bool {
                 checks <- checks + 1
                 return result
             }
 
             try {
                 throw ChildAlphaError("child-msg", "CHILD")
-            } catch (AlphaError | AlphaError e) where allow(e, true) {
+            } catch e:AlphaError | AlphaError where allow(e, true) {
                 PrintLine("dup:" + typeof(e).Name + ":" + checks.ToStr())
             }
 
             checks <- 0
             try {
                 throw ChildAlphaError("child-msg", "CHILD")
-            } catch (AlphaError | RuntimeError e) where allow(e, false) {
+            } catch e:AlphaError | RuntimeError where allow(e, false) {
                 PrintLine("parent-first-wrong")
-            } catch (ChildAlphaError | AlphaError e) where allow(e, true) {
+            } catch e:ChildAlphaError | AlphaError where allow(e, true) {
                 PrintLine("fallback:" + typeof(e).Name + ":" + checks.ToStr())
             }
 
             checks <- 0
             try {
                 throw AlphaError("alpha-msg", "A")
-            } catch (TypeError | BetaError e) where allow(e, true) {
+            } catch e:TypeError | BetaError where allow(e, true) {
                 PrintLine("miss-wrong:" + checks.ToStr())
-            } catch (AlphaError e) {
+            } catch e:AlphaError {
                 PrintLine("miss-fallback:" + typeof(e).Name)
             }
             PrintLine("miss-checks:" + checks.ToStr())
@@ -232,11 +232,11 @@ public class CatchClauseS4CrossModeTests
     {
         const string code = """
             checks <- 0
-            func allow(result:bool) -> bool {
+            func allow(result:bool):bool {
                 checks <- checks + 1
                 return result
             }
-            func throwFilter() -> bool {
+            func throwFilter():bool {
                 checks <- checks + 1
                 throw ValueError("filter-boom", "F")
             }
@@ -244,11 +244,11 @@ public class CatchClauseS4CrossModeTests
             e <- "outer"
             try {
                 throw ValueError("orig", "ORIG")
-            } catch (ValueError e) where allow(false) {
+            } catch e:ValueError where allow(false) {
                 PrintLine("WRONG-false")
-            } catch (ValueError e) where throwFilter() {
+            } catch e:ValueError where throwFilter() {
                 PrintLine("WRONG-throw")
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("seen:" + e.Message + ":" + e.ErrorCode + ":" + checks.ToStr())
             }
             PrintLine("after:" + e)
@@ -256,22 +256,22 @@ public class CatchClauseS4CrossModeTests
             checks <- 0
             try {
                 throw "orig"
-            } catch (e) where 1 {
+            } catch e where 1 {
                 PrintLine("WRONG-number")
-            } catch (e) where "" {
+            } catch e where "" {
                 PrintLine("WRONG-string")
-            } catch (e) where null {
+            } catch e where null {
                 PrintLine("WRONG-null")
-            } catch (e) where allow(true) {
+            } catch e where allow(true) {
                 PrintLine("bool:" + e + ":" + checks.ToStr())
             }
 
             checks <- 0
             try {
                 throw "orig"
-            } catch (e) where throwFilter() {
+            } catch e where throwFilter() {
                 PrintLine("WRONG-throw-only")
-            } catch (e) {
+            } catch e {
                 PrintLine("throw-only:" + e + ":" + checks.ToStr())
             }
             """;
@@ -293,7 +293,7 @@ public class CatchClauseS4CrossModeTests
             e <- "outer"
             try {
                 throw "inner"
-            } catch (e) {
+            } catch e {
                 PrintLine("in:" + e)
                 fn <- () -> e
             }
@@ -303,25 +303,25 @@ public class CatchClauseS4CrossModeTests
             try {
                 try {
                     throw "first"
-                } catch (e) {
+                } catch e {
                     PrintLine("handler:" + e)
                     throw "body-boom"
-                } catch (e) {
+                } catch e {
                     PrintLine("WRONG-sibling")
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("outer-catch:" + e)
             }
 
             try {
                 throw "implicit"
-            } catch {
-                PrintLine("implicit:" + exception)
+            } catch e {
+                PrintLine("implicit:" + e)
             }
 
             try {
                 throw "discard"
-            } catch (_) {
+            } catch {
                 PrintLine("discard-hit")
             }
             """;
@@ -346,7 +346,7 @@ public class CatchClauseS4CrossModeTests
             e <- "outer"
             try {
                 throw "boom"
-            } catch (e) {
+            } catch e {
                 bodyLocal <- "kept"
                 PrintLine("in:" + e)
             }
@@ -361,11 +361,11 @@ public class CatchClauseS4CrossModeTests
     public void Async_U04_I02_HandlerErrorAndStateMachineControlFlow_AllModes()
     {
         const string code = """
-            async func inner(x) -> string {
+            async func inner(x):string {
                 await Task.Delay(1)
                 return "v" + x.ToStr()
             }
-            async func work() -> string {
+            async func work():string {
                 for i in [1, 2, 3] {
                     try {
                         if i == 1 {
@@ -377,32 +377,32 @@ public class CatchClauseS4CrossModeTests
                         if i == 3 {
                             return "bad"
                         }
-                    } catch (e) {
+                    } catch e {
                         return "caught:" + e
                     }
                 }
                 return "end"
             }
-            async func af() -> string {
+            async func af():string {
                 try {
                     throw "orig"
-                } catch (e) where e != "" {
+                } catch e where e != "" {
                     v <- await inner(9)
                     return v + ":" + e
                 }
                 return "bad"
             }
-            async func boomBody() -> string {
+            async func boomBody():string {
                 try {
                     try {
                         throw "first"
-                    } catch (e) {
+                    } catch e {
                         await Task.Delay(1)
                         throw "body-boom"
-                    } catch (e) {
+                    } catch e {
                         return "WRONG-sibling"
                     }
-                } catch (e) {
+                } catch e {
                     return "outer:" + e
                 }
                 return "bad2"
@@ -433,17 +433,17 @@ public class CatchClauseS4CrossModeTests
         const string code = """
             class Catcher {
                 public tag <- ""
-                init(tag) {
+                func init(tag) {
                     this.tag <- tag
                 }
-                func run(n) -> string {
+                func run(n):string {
                     try {
                         try {
                             throw ValueError("m" + n.ToStr())
-                        } catch (ValueError e) where e.Message != "" {
+                        } catch e:ValueError where e.Message != "" {
                             return this.tag + ":" + e.Message + ":" + e.Line.ToStr()
                         }
-                    } catch (e) {
+                    } catch e {
                         return "outer:" + e
                     }
                     return "bad"
@@ -453,17 +453,17 @@ public class CatchClauseS4CrossModeTests
             for i in [1, 2, 3] {
                 PrintLine(c.run(i))
             }
-            func depth(n) -> string {
+            func depth(n):string {
                 if n == 0 {
                     try {
                         throw "bottom"
-                    } catch (e) {
+                    } catch e {
                         return "b:" + e
                     }
                 }
                 try {
                     return depth(n - 1)
-                } catch (e) {
+                } catch e {
                     return "wrap" + n.ToStr() + ":" + e
                 }
             }
@@ -491,7 +491,7 @@ public class CatchClauseS4CrossModeTests
             func gen(tag) {
                 try {
                     throw "e-" + tag
-                } catch (e) where e != "" {
+                } catch e where e != "" {
                     yield "y1-" + tag + ":" + e
                     if tag == "a" {
                         throw
@@ -507,13 +507,13 @@ public class CatchClauseS4CrossModeTests
             try {
                 r1 <- g1()
                 PrintLine(r1)
-            } catch (e) {
+            } catch e {
                 PrintLine("g1-rethrow:" + e)
             }
             PrintLine(g2())
             try {
                 throw "ordinary"
-            } catch (e) {
+            } catch e {
                 PrintLine("ordinary:" + e)
             }
             """;

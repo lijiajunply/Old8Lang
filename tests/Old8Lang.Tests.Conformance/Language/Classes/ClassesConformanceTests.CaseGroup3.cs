@@ -38,11 +38,11 @@ public partial class ClassesConformanceTests
                 class Container<T> {
                     public data:T
 
-                    func init(d:T) -> void {
+                    func init(d:T) {
                         this.data <- d
                     }
 
-                    func getData() -> T {
+                    func getData():T {
                         return this.data
                     }
                 }
@@ -50,12 +50,12 @@ public partial class ClassesConformanceTests
                 class BoxHolder<T> {
                     public box:Box<T>
 
-                    func init(v:T) -> void {
+                    func init(v:T) {
                         this.box <- Box<T>()
                         this.box.value <- v
                     }
 
-                    func getBoxedValue() -> T {
+                    func getBoxedValue():T {
                         return this.box.value
                     }
                 }
@@ -63,7 +63,7 @@ public partial class ClassesConformanceTests
                 class Level1<T> {
                     public value:T
 
-                    func init(v:T) -> void {
+                    func init(v:T) {
                         this.value <- v
                     }
                 }
@@ -71,7 +71,7 @@ public partial class ClassesConformanceTests
                 class Level2<T> {
                     public level1:Level1<T>
 
-                    func init(v:T) -> void {
+                    func init(v:T) {
                         this.level1 <- Level1<T>(v)
                     }
                 }
@@ -79,11 +79,11 @@ public partial class ClassesConformanceTests
                 class Level3<T> {
                     public level2:Level2<T>
 
-                    func init(v:T) -> void {
+                    func init(v:T) {
                         this.level2 <- Level2<T>(v)
                     }
 
-                    func getValue() -> T {
+                    func getValue():T {
                         return this.level2.level1.value
                     }
                 }
@@ -160,23 +160,23 @@ public partial class ClassesConformanceTests
                     public data:object
                 }
 
-                func createBox<T>(val:T) -> object {
+                func createBox<T>(val:T):object {
                     box <- Box<T>()
                     box.value <- val
                     return box
                 }
 
-                func wrap<T>(value:T) -> object {
+                func wrap<T>(value:T):object {
                     container <- Container<T>()
                     container.data <- value
                     return container
                 }
 
-                func unwrap<T>(container:object) -> T {
+                func unwrap<T>(container:object):T {
                     return container.data
                 }
 
-                func createPair<T>(key:string, value:T) -> object {
+                func createPair<T>(key:string, value:T):object {
                     result <- {"key": key, "value": value}
                     return result
                 }
@@ -216,15 +216,15 @@ public partial class ClassesConformanceTests
                 class Container<T?> {
                     public value:T?
 
-                    func init(v:T?) -> void {
+                    func init(v:T?) {
                         this.value <- v
                     }
 
-                    func hasValue() -> bool {
+                    func hasValue():bool {
                         return this.value != null
                     }
 
-                    func getValue() -> string {
+                    func getValue():string {
                         if this.value == null {
                             return "no value"
                         } else {
@@ -237,12 +237,12 @@ public partial class ClassesConformanceTests
                     public key:K?
                     public value:V?
 
-                    func init(k:K?, v:V?) -> void {
+                    func init(k:K?, v:V?) {
                         this.key <- k
                         this.value <- v
                     }
 
-                    func toString() -> string {
+                    func toString():string {
                         keyStr <- "null"
                         valueStr <- "null"
                         if this.key != null {
@@ -258,15 +258,15 @@ public partial class ClassesConformanceTests
                 class Box<T?> {
                     public value:T?
 
-                    func init(v:T?) -> void {
+                    func init(v:T?) {
                         this.value <- v
                     }
 
-                    func hasValue() -> bool {
+                    func hasValue():bool {
                         return this.value != null
                     }
 
-                    func getValue() -> T? {
+                    func getValue():T? {
                         return this.value
                     }
                 }
@@ -274,23 +274,23 @@ public partial class ClassesConformanceTests
                 class NullableList<T?> {
                     public items:list
 
-                    func init() -> void {
+                    func init() {
                         this.items <- {}
                     }
 
-                    func add(item:T?) -> void {
+                    func add(item:T?):void {
                         this.items.Add(item)
                     }
 
-                    func get(index:int) -> T? {
+                    func get(index:int):T? {
                         return this.items[index]
                     }
 
-                    func count() -> int {
+                    func count():int {
                         return this.items.Count()
                     }
 
-                    func countNonNull() -> int {
+                    func countNonNull():int {
                         count <- 0
                         for item in this.items {
                             if item != null {

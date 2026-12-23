@@ -6,26 +6,26 @@ public partial class ExceptionBaselineCrossModeTests
     public void TaskWhenAll_InsideAsyncFunction_CancelAndAggregate_PerMode()
     {
         const string code = """
-            async func collectMulti() -> int {
+            async func collectMulti():int {
                 try {
                     await Task.WhenAll({Task.FromException("a"), Task.FromException("b")})
                     return -1
-                } catch (AggregateError e) {
+                } catch e:AggregateError {
                     return e.Count
                 }
             }
-            async func collectCancel() -> int {
+            async func collectCancel():int {
                 c <- TaskCompletionSource()
                 c.SetCanceled()
                 try {
                     await Task.WhenAll({c.Task})
                     return -1
-                } catch (e) {
+                } catch e {
                     PrintLine("inner-cancel:" + typeof(e) + ":" + e.ErrorCode)
                     return 0
                 }
             }
-            async func mixedSlots() -> int {
+            async func mixedSlots():int {
                 r <- await Task.WhenAll({Task.FromResult(10), Task.Run(() -> 20)})
                 PrintLine("mixed:" + r.ToStr())
                 return r.Count()

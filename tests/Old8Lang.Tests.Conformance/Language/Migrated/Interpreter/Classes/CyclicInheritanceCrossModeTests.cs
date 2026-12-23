@@ -49,12 +49,12 @@ public class CyclicInheritanceCrossModeTests
             try {
                 a <- A()
                 PrintLine("ok")
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
                 PrintLine(e.Message)
             }
-            class A extends B { }
-            class B extends A { }
+            class A : B { }
+            class B : A { }
             """;
 
         var output = RunInterpreter(code);
@@ -69,16 +69,16 @@ public class CyclicInheritanceCrossModeTests
         const string code = """
             try {
                 a <- A()
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
                 PrintLine(e.Message)
             }
-            class A extends A { }
+            class A : A { }
             """;
 
-        var output = RunInterpreter(code);
-        Assert.StartsWith("TYPE_ERROR\n", output);
-        Assert.Contains("循环继承", output);
+        var error = Assert.ThrowsAny<Old8Exception>(() => RunInterpreter(code));
+        Assert.Equal("TYPE_ERROR", error.ErrorCode);
+        Assert.Contains("循环继承", error.Message);
     }
 
     [Fact]
@@ -86,8 +86,8 @@ public class CyclicInheritanceCrossModeTests
     {
         const string code = """
             a <- A()
-            class A extends B { }
-            class B extends A { }
+            class A : B { }
+            class B : A { }
             """;
 
         var error = Assert.ThrowsAny<Old8Exception>(() => RunInterpreter(code));
@@ -100,11 +100,11 @@ public class CyclicInheritanceCrossModeTests
     {
         const string code = """
             class C {
-                public func ping() -> string { return "c" }
+                public func ping():string { return "c" }
             }
-            class B extends C {
+            class B : C {
             }
-            class A extends B {
+            class A : B {
             }
             a <- A()
             PrintLine(a.ping())
@@ -120,9 +120,9 @@ public class CyclicInheritanceCrossModeTests
             a <- A()
             PrintLine(a.ping())
             class B {
-                public func ping() -> string { return "forward" }
+                public func ping():string { return "forward" }
             }
-            class A extends B {
+            class A : B {
             }
             """;
 
@@ -134,10 +134,10 @@ public class CyclicInheritanceCrossModeTests
     {
         const string code = """
             interface Named {
-                func name() -> string
+                func name():string
             }
-            class Thing implements Named {
-                public func name() -> string { return "thing" }
+            class Thing : Named {
+                public func name():string { return "thing" }
             }
             t <- Thing()
             PrintLine(t.name())

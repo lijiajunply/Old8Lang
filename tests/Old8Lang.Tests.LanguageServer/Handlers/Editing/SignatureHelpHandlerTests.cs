@@ -16,7 +16,7 @@ public class SignatureHelpHandlerTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
@@ -55,7 +55,7 @@ result <- add()
     {
         // Arrange
         var code = @"
-func calculate(x:int, y:int, operation:string) -> int {
+func calculate(x:int, y:int, operation:string):int {
     return x + y
 }
 
@@ -236,11 +236,11 @@ result <- calculate(10)
     {
         // Arrange
         var code = @"
-func outer(x:int) -> int {
+func outer(x:int):int {
     return x
 }
 
-func inner(y:int) -> int {
+func inner(y:int):int {
     return y
 }
 
@@ -280,7 +280,7 @@ result <- outer(inner())
 // @param a 第一个加数
 // @param b 第二个加数
 // @return 两数之和
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
@@ -343,7 +343,7 @@ result <- add()
     [Fact]
     public async Task TestDefaultParameterSignature_ShowsDefaultMarkerAndKeepsOptionalCallable()
     {
-        const string code = "func greet(name: string, title: \"Dr\") -> string {\n    return title + name\n}\n\ngreet(\"Ada\")";
+        const string code = "func greet(name: string, title <- \"Dr\"):string {\n    return title + name\n}\n\ngreet(\"Ada\")";
         var documentManager = new DocumentManager();
         var uri = "file:///default-param.old8";
         documentManager.UpdateDocument(uri, code);

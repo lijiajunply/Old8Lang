@@ -14,7 +14,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func greet(name:string, age:int, message:string) -> void {
+            func greet(name:string, age:int, message:string):void {
                 PrintLine(message + "", "" + name + ""! Age: "" + age.ToStr())
             }
             greet(name: ""Alice"", age: 25, message: ""Hello"")
@@ -32,7 +32,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result <- test(1, b: 2, c: 3)
@@ -50,7 +50,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func calculate(x:int, y:int, operation:string) -> int {
+            func calculate(x:int, y:int, operation:string):int {
                 if operation == ""add"" {
                     return x + y
                 }
@@ -71,7 +71,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func display(title:string, width: 800, height: 600) -> void {
+            func display(title:string, width <- 800, height <- 600):void {
                 PrintLine(title)
             }
             display(title: ""Window"", height: 1080)
@@ -89,7 +89,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             x <- 10
@@ -109,10 +109,10 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
-            func multiply(x:int, y:int) -> int {
+            func multiply(x:int, y:int):int {
                 return x * y
             }
             result <- add(a: multiply(x: 2, y: 3), b: 5)
@@ -134,7 +134,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result <- test(a: 1, 2, 3)
@@ -152,7 +152,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int) -> int {
+            func test(a:int, b:int):int {
                 return a + b
             }
             result <- test(a: , b: 2)
@@ -173,7 +173,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func single(x:int) -> int {
+            func single(x:int):int {
                 return x * 2
             }
             result <- single(x: 5)
@@ -191,7 +191,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func many(a:int, b:int, c:int, d:int, e:int) -> int {
+            func many(a:int, b:int, c:int, d:int, e:int):int {
                 return a + b + c + d + e
             }
             result <- many(e: 5, d: 4, c: 3, b: 2, a: 1)
@@ -209,7 +209,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func format(template:string, name:string, value:int) -> string {
+            func format(template:string, name:string, value:int):string {
                 return template + name + value.ToStr()
             }
             result <- format(name: ""Test"", value: 42, template: ""Result: "")
@@ -227,7 +227,7 @@ public class NamedArgumentsParserTests
     {
         // Arrange
         var code = @"
-            func configure(enabled:bool, verbose:bool) -> void {
+            func configure(enabled:bool, verbose:bool):void {
                 PrintLine(enabled.ToStr())
             }
             configure(verbose: true, enabled: false)
@@ -266,7 +266,7 @@ public class NamedArgumentsParserTests
         // Arrange
         var code = @"
             class Calculator {
-                func calculate(x:int, y:int, op:string) -> int {
+                func calculate(x:int, y:int, op:string):int {
                     return x + y
                 }
             }

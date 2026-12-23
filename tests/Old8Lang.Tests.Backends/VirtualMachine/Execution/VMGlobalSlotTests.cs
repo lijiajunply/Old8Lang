@@ -43,7 +43,7 @@ public class VMGlobalSlotTests
     {
         var vm = new VM(Compile("""
             g <- 10
-            func bump() -> int {
+            func bump():int {
                 g <- g + 5
                 return g
             }

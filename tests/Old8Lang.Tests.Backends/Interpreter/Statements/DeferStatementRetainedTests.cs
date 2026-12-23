@@ -18,7 +18,7 @@ public class DeferStatementRetainedTests
         // Arrange
         var code = @"
 count <- 0
-func test() -> void {
+func test():void {
     for i <- 0, i < 3, i++ {
         defer count <- count + 1
     }

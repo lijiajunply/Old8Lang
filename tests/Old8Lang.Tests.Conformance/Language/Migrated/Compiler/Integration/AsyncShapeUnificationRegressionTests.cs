@@ -19,7 +19,7 @@ public class AsyncShapeUnificationRegressionTests
         // Delay 是无结果的 Task，FromResult 是 Task<object>；await WhenAny 得到结果值 "x"，
         // 不能把内层 Task 交给 await（否则 IL 会抛 DelayPromise 转换错误）。
         const string code = """
-            async func pick() -> string {
+            async func pick():string {
                 tasks <- { Task.Delay(1000), Task.FromResult("x") }
                 winner <- await Task.WhenAny(tasks)
                 Assert.Equal("x", winner)
@@ -38,17 +38,17 @@ public class AsyncShapeUnificationRegressionTests
     {
         // 两个异步函数都返回 Task；await WhenAny 必须直接得到 "fast"，而不是可再次 await 的 Task。
         const string code = """
-            async func fastTask() -> string {
+            async func fastTask():string {
                 await Task.Delay(1)
                 return "fast"
             }
 
-            async func slowTask() -> string {
+            async func slowTask():string {
                 await Task.Delay(1000)
                 return "slow"
             }
 
-            async func pick() -> string {
+            async func pick():string {
                 tasks <- { fastTask(), slowTask() }
                 winner <- await Task.WhenAny(tasks)
                 Assert.Equal("fast", winner)
@@ -68,15 +68,15 @@ public class AsyncShapeUnificationRegressionTests
         // 内层异步函数的运行时错误经 await 传播到外层 try/catch：绑定的错误值
         // Message 只含原始文案（无 ANSI、位置、栈），ErrorCode 保留语言错误码。
         const string code = """
-            async func inner() -> int {
+            async func inner():int {
                 arr <- {1, 2}
                 return arr[5]
             }
 
-            async func outer() -> string {
+            async func outer():string {
                 try {
                     return "value=" + (await inner())
-                } catch (e) {
+                } catch e {
                     Assert.Equal("索引越界: 索引 5 超出范围 [0, 1]", e.Message)
                     Assert.Equal("INDEX_ERROR", e.ErrorCode)
                     Assert.Equal(false, e.Message.Contains("\u001b["))
@@ -93,7 +93,7 @@ public class AsyncShapeUnificationRegressionTests
             async func outerValue() {
                 try {
                     return "value=" + (await inner())
-                } catch (e) {
+                } catch e {
                     return e
                 }
             }

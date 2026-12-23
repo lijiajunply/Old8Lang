@@ -83,7 +83,7 @@ code --install-extension old8lang-0.3.0.vsix
 
 ```old8
 // 测试语法高亮
-func greet(name:string) -> void {
+func greet(name:string):void {
     message <- $"Hello, {name}!"
     PrintLine(message)
 }
@@ -93,7 +93,7 @@ class Person {
     public name:string
     public age:int
 
-    public func sayHello() -> void {
+    public func sayHello():void {
         PrintLine($"I'm {name}, {age} years old")
     }
 }
@@ -127,7 +127,7 @@ Language Server 是一个独立的进程，负责提供语言智能功能：
 - **自动导入快速修复**: 未定义或推测绑定的名字可按项目内模块导出生成 `import { name } from "./..."` 快速修复，多个来源逐个列出；已安装包入口（项目/工作区 `packages/` 与全局 `~/.old8lang/packages/`）的导出以包名为模块说明符参与快速修复与补全；已有模块别名时复用别名改写引用；插入点保留头部注释、宏定义、条件编译边界、现有导入顺序与 CRLF/LF 换行
 - **测试静态发现**: `old8lang/discoverTests` 只扫描语法 token 中的 `TestRunner.Describe/It/Test` 字符串字面量注册，不执行源码、不处理动态注册；返回项目相对路径、套件/用例位置与稳定用例 ID（`相对路径:行:列:套件/用例`），供两端测试树共享
 - **测试运行协议**: 显式测试运行支持 `--test-filter` / `--test-events` / `--test-run-id`，Runtime `TestRunner` 提供可选筛选与注册/开始/完成回调，事件经独立 JSONL 文件输出并带有运行 ID、项目相对路径、套件、用例 ID、位置、状态、耗时与错误
-- **调用层次与类型层次 (CallHierarchyHandler / TypeHierarchyHandler)**: 支持单文件与跨文件的调用方/被调方追踪，以及类继承（`extends`）、接口实现（`implements`）与混入（`with`）层次浏览
+- **调用层次与类型层次 (CallHierarchyHandler / TypeHierarchyHandler)**: 支持单文件与跨文件的调用方/被调方追踪，以及类继承、接口实现与混入（冒号继承列表）层次浏览
 - **内联变量值 (InlineValuesHandler)**: 实现 LSP 3.17 `textDocument/inlineValue`，在调试暂停时联动 DAP 映射及 `old8lang/updateDebugSnapshot` 变量快照
 - **已安装依赖索引**: `InstalledPackageIndex` 解析项目/工作区 `packages/` 与全局包目录的入口导出，按目录清单与入口/清单文件元数据缓存并在包升级、替换或工作区显式失效时刷新；索引状态响应增加 `installedPackageCount`
 - **安全重构**: 除提取函数外新增「提取为变量」，仅对单行简单赋值右侧的完整 token 表达式放行，校验 token 边界、禁用声明/控制流/导入/注释片段并生成不冲突的变量名，插入位置保留缩进与换行风格

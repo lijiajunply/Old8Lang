@@ -14,7 +14,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await Task.WhenAll(srcs)
                 PrintLine("perf-multi-wrong")
-            } catch (AggregateError e) {
+            } catch e:AggregateError {
                 PrintLine("perf-multi:" + e.Count.ToStr())
                 PrintLine("perf-first:" + e.Errors[0].ToStr())
                 PrintLine("perf-last:" + e.Errors[255].ToStr())

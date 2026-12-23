@@ -64,7 +64,7 @@ public class UnaryOperatorsTests
     public void ParseProgram_ExclamationNot_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- !a";
+        var code = "result <- not a";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -80,7 +80,7 @@ public class UnaryOperatorsTests
     public void ParseProgram_DoubleExclamationNot_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- !!a";
+        var code = "result <- not not a";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -96,7 +96,7 @@ public class UnaryOperatorsTests
     public void ParseProgram_ExclamationNotOnComparison_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- !(a > b)";
+        var code = "result <- not (a > b)";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 

@@ -15,21 +15,21 @@ public class MixinRetainedTests
                 public createdAt <- 0
                 public updatedAt <- 0
                 
-                public func initTimestamp() -> void {
+                public func initTimestamp():void {
                     this.createdAt <- 1
                     this.updatedAt <- 1
                 }
                 
-                public func updateTimestamp() -> void {
+                public func updateTimestamp():void {
                     this.updatedAt <- 2
                 }
                 
-                public func getAge() -> double {
+                public func getAge():double {
                     return this.updatedAt - this.createdAt
                 }
             }
             
-            class Article with Timestampable {
+            class Article : Timestampable {
                 public title <- """"
                 public content <- """"
                 
@@ -39,7 +39,7 @@ public class MixinRetainedTests
                     this.content <- content
                 }
                 
-                public func updateContent(newContent:string) -> void {
+                public func updateContent(newContent:string):void {
                     this.content <- newContent
                     this.updateTimestamp()
                 }
@@ -68,16 +68,16 @@ public class MixinRetainedTests
     {
         var code = @"
             mixin Comparable {
-                public func equals(other:object) -> bool {
+                public func equals(other:object):bool {
                     return this == other
                 }
                 
-                public func toString() -> string {
+                public func toString():string {
                     return ""Comparable object""
                 }
             }
             
-            class Point with Comparable {
+            class Point : Comparable {
                 public x <- 0
                 public y <- 0
                 
@@ -86,11 +86,11 @@ public class MixinRetainedTests
                     this.y <- y
                 }
                 
-                public func equals(other:Point) -> bool {
-                    return this.x == other.x && this.y == other.y
+                public func equals(other:Point):bool {
+                    return this.x == other.x and this.y == other.y
                 }
                 
-                public func toString() -> string {
+                public func toString():string {
                     return ""("" + this.x.ToStr() + "", "" + this.y.ToStr() + "")""
                 }
             }
@@ -122,18 +122,18 @@ public class MixinRetainedTests
     {
         var code = @"
             interface IProcessable {
-                func process() -> string
+                func process():string
             }
             
             mixin TimestampMixin {
                 public timestamp <- 0
                 
-                public func setTimestamp() -> void {
+                public func setTimestamp():void {
                     this.timestamp <- 1
                 }
             }
             
-            class Task implements IProcessable with TimestampMixin {
+            class Task : IProcessable, TimestampMixin {
                 public name <- """"
                 
                 func init(name:string) {
@@ -141,11 +141,11 @@ public class MixinRetainedTests
                     this.setTimestamp()
                 }
                 
-                public func process() -> string {
+                public func process():string {
                     return ""Processed: "" + this.name
                 }
                 
-                public func getTimestamp() -> double {
+                public func getTimestamp():double {
                     return this.timestamp
                 }
             }

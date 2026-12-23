@@ -150,7 +150,7 @@ public class ParserLineTerminationAndDeferScopeTests
     public void ConsecutiveTupleAssignmentsWithCommentsAndCrossLineCalls_KeepBoundaries()
     {
         var code = """
-            func combine(a, b) -> int {
+            func combine(a, b):int {
                 return a + b
             }
             payload <- (1, 2)

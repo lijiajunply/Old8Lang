@@ -11,13 +11,13 @@ public class TryStatementS4Tests
         const string code = """
             try {
                 PrintLine("body")
-            } catch (ValueError | TypeError err) where err.Code == 1 {
+            } catch err:ValueError | TypeError where err.Code == 1 {
                 PrintLine("union")
-            } catch (KeyError) {
+            } catch :KeyError {
                 PrintLine("single")
-            } catch (a | b) {
+            } catch :a | b {
                 PrintLine("lower")
-            } catch (_) {
+            } catch {
                 PrintLine("discard")
             }
             """;
@@ -48,19 +48,19 @@ public class TryStatementS4Tests
         Assert.Equal(lines[4].IndexOf("KeyError", StringComparison.Ordinal), single.Types[0].Position.Column);
         Assert.Equal(CatchBindingKind.Omitted, single.BindingKind);
         Assert.Null(single.Variable);
-        Assert.Equal("exception", single.BoundName);
+        Assert.Null(single.BoundName);
         Assert.Null(single.Filter);
         Assert.Equal(1, single.Body.Count);
 
         var lower = tryStmt.CatchClauses[2];
         Assert.Equal(["a", "b"], lower.Types.Select(type => type.Name));
         Assert.Equal(CatchBindingKind.Omitted, lower.BindingKind);
-        Assert.Equal("exception", lower.BoundName);
+        Assert.Null(lower.BoundName);
         Assert.Null(lower.Variable);
 
         var discard = tryStmt.CatchClauses[3];
         Assert.Empty(discard.Types);
-        Assert.Equal(CatchBindingKind.Discard, discard.BindingKind);
+        Assert.Equal(CatchBindingKind.Omitted, discard.BindingKind);
         Assert.Null(discard.Variable);
         Assert.Null(discard.BoundName);
         Assert.Equal(lines[8].IndexOf("catch", StringComparison.Ordinal), discard.Position.Column);
@@ -69,58 +69,53 @@ public class TryStatementS4Tests
     }
 
     [Fact]
-    public void ParseCatchUnion_S4_TrailingDiscardAndLowercaseTypesWithVariable()
+    public void ParseCatchUnion_S4_LowercaseTypesWithVariableAndRejectsDiscard()
     {
         const string code = """
             try { }
-            catch (ValueError | TypeError _) { }
-            catch (ValueError | _) { }
-            catch (a | b err) where err != null { }
-            catch (Exception e) { }
-            catch (Exception) { }
+            catch :ValueError | TypeError { }
+            catch err:a | b where err != null { }
+            catch e:Exception { }
+            catch :Exception { }
             """;
 
         var program = ParserTestHost.Parse(code);
         var tryStmt = Assert.IsType<TryStatement>(program[0]);
-        Assert.Equal(5, tryStmt.CatchClauses.Count);
+        Assert.Equal(4, tryStmt.CatchClauses.Count);
 
-        var trailingDiscard = tryStmt.CatchClauses[0];
-        Assert.Equal(["ValueError", "TypeError"], trailingDiscard.Types.Select(type => type.Name));
-        Assert.Equal(CatchBindingKind.Discard, trailingDiscard.BindingKind);
-        Assert.Null(trailingDiscard.Variable);
-        Assert.Null(trailingDiscard.BoundName);
+        var inlineOmitted = tryStmt.CatchClauses[0];
+        Assert.Equal(["ValueError", "TypeError"], inlineOmitted.Types.Select(type => type.Name));
+        Assert.Equal(CatchBindingKind.Omitted, inlineOmitted.BindingKind);
+        Assert.Null(inlineOmitted.Variable);
+        Assert.Null(inlineOmitted.BoundName);
 
-        var inlineDiscard = tryStmt.CatchClauses[1];
-        Assert.Equal("ValueError", inlineDiscard.Types.Single().Name);
-        Assert.Equal(CatchBindingKind.Discard, inlineDiscard.BindingKind);
-        Assert.Null(inlineDiscard.Variable);
-
-        var lowercase = tryStmt.CatchClauses[2];
+        var lowercase = tryStmt.CatchClauses[1];
         Assert.Equal(["a", "b"], lowercase.Types.Select(type => type.Name));
         Assert.Equal(CatchBindingKind.Named, lowercase.BindingKind);
         Assert.Equal("err", lowercase.Variable?.IdName);
         Assert.NotNull(lowercase.Filter);
 
-        var namedException = tryStmt.CatchClauses[3];
+        var namedException = tryStmt.CatchClauses[2];
         Assert.Equal("Exception", namedException.Types.Single().Name);
         Assert.Equal(CatchBindingKind.Named, namedException.BindingKind);
         Assert.Equal("e", namedException.Variable?.IdName);
 
-        var omittedException = tryStmt.CatchClauses[4];
+        var omittedException = tryStmt.CatchClauses[3];
         Assert.Equal("Exception", omittedException.Types.Single().Name);
         Assert.Equal(CatchBindingKind.Omitted, omittedException.BindingKind);
-        Assert.Equal("exception", omittedException.BoundName);
+        Assert.Null(omittedException.BoundName);
+
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("try { } catch _:ValueError { }"));
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("try { } catch :ValueError | _ { }"));
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("try { } catch _ { }"));
     }
 
     public static IEnumerable<object[]> MalformedHeaders()
     {
-        yield return ["catch (| ValueError) { PrintLine(\"bad\") }", "|", 0, "缺少异常类型"];
-        yield return ["catch (ValueError |) { PrintLine(\"bad\") }", "|", 0, "缺少类型"];
-        yield return ["catch (ValueError || TypeError) { PrintLine(\"bad\") }", "||", 0, "||"];
-        yield return ["catch (ValueError e | TypeError f) { PrintLine(\"bad\") }", "|", 0, "不能为每项分别写变量"];
-        yield return ["catch (ValueError | TypeError | KeyError |) { PrintLine(\"bad\") }", "|", 2, "缺少类型"];
-        yield return ["catch (ValueError | TypeError { PrintLine(\"bad\") }", "{", 0, "意外的标记"];
-        yield return ["catch (ValueError | TypeError where true { PrintLine(\"bad\") }", "where", 0, "缺少右括号"];
+        yield return ["catch :| ValueError { PrintLine(\"bad\") }", "|", 0, "缺少异常类型"];
+        yield return ["catch :ValueError | { PrintLine(\"bad\") }", "|", 0, "需要类型标识符"];
+        yield return ["catch :ValueError || TypeError { PrintLine(\"bad\") }", "||", 0, "不能使用 ||"];
+        yield return ["catch :ValueError | | TypeError { PrintLine(\"bad\") }", "|", 1, "重复的 |"];
     }
 
     [Theory]
@@ -131,7 +126,7 @@ public class TryStatementS4Tests
         var code = $$"""
             try { PrintLine("body") }
             {{malformedHeader}}
-            catch (KeyError e) { PrintLine("next") }
+            catch e:KeyError { PrintLine("next") }
             finally { PrintLine("fin") }
             """;
 
@@ -162,9 +157,9 @@ public class TryStatementS4Tests
         string filterExpression, string offendingToken, string messagePart)
     {
         var code = $$"""
-            async func f() -> bool { return true }
+            async func f():bool { return true }
             async func g() {
-                try { throw "x" } catch (e) where {{filterExpression}} {
+                try { throw "x" } catch e where {{filterExpression}} {
                     PrintLine("bad")
                 }
             }
@@ -185,9 +180,9 @@ public class TryStatementS4Tests
     public void ParseCatchFilter_S4_AllowsAwaitInNestedLambdaAndYieldInHandler()
     {
         const string code = """
-            async func f() -> bool { return true }
+            async func f():bool { return true }
             async func g() {
-                try { throw "x" } catch (e) where (() -> {
+                try { throw "x" } catch e where (() -> {
                     r <- await f()
                     return r
                 })() {
@@ -195,7 +190,7 @@ public class TryStatementS4Tests
                 }
             }
             func gen() {
-                try { throw "x" } catch (e) where e != "" {
+                try { throw "x" } catch e where e != "" {
                     yield 1
                 }
             }
@@ -219,8 +214,8 @@ public class TryStatementS4Tests
     {
         const string code = """
             try { PrintLine("body") }
-            catch (ValueError |) { PrintLine("bad-1") }
-            catch (| TypeError) { PrintLine("bad-2") }
+            catch :ValueError | { PrintLine("bad-1") }
+            catch :| TypeError { PrintLine("bad-2") }
             finally { PrintLine("fin") }
             """;
 
@@ -230,7 +225,7 @@ public class TryStatementS4Tests
         var error = Assert.Throws<SyntaxError>(() => parser.ParseProgram());
         Assert.Equal(2, error.Position.Line);
         Assert.Equal(2, parser.SyntaxErrors.Count);
-        Assert.Contains("缺少类型", parser.SyntaxErrors[0].Message);
+        Assert.Contains("需要类型标识符", parser.SyntaxErrors[0].Message);
         Assert.Contains("缺少异常类型", parser.SyntaxErrors[1].Message);
     }
 }

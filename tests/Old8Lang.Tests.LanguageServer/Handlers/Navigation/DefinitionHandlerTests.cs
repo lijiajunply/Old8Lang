@@ -12,7 +12,7 @@ public class DefinitionHandlerTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func testFunction(a:int, b:int) -> int {
+func testFunction(a:int, b:int):int {
     return a + b
 }
 
@@ -119,7 +119,7 @@ result <- myVariable + 10 // 光标在 myVariable 上
 class User {
     public name:string
     
-    func getName() -> string {
+    func getName():string {
         return this.name
     }
 }
@@ -258,7 +258,7 @@ public class ReferencesHandlerTests
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 
@@ -299,7 +299,7 @@ result3 <- testFunction()
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 

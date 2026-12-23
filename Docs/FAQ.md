@@ -105,12 +105,12 @@ dict_new <- dict()            // 新建一个空字典
 
 ```old8
 // ✅ 显式类型标注
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
 // ✅ 使用默认值推断类型
-func greet(name:string, prefix: "Hello") -> string {
+func greet(name:string, prefix <- "Hello"):string {
     return prefix + ", " + name
 }
 ```
@@ -183,7 +183,7 @@ TypeInferenceConfig.Instance.EnableTypeInference = false;
 ```old8
 try {
     riskyOperation()
-} catch (e) {
+} catch e {
     PrintLine("错误: " + e.ToStr())
 }
 ```
@@ -193,7 +193,7 @@ try {
 **A**: 使用 `throw` 语句:
 
 ```old8
-func validateAge(age:int) -> void {
+func validateAge(age:int):void {
     if age < 0 {
         throw "年龄不能为负数"
     }
@@ -225,7 +225,7 @@ func validateAge(age:int) -> void {
 4. **IL 模式缺少类型标注**
    ```old8
    func add(a, b) { return a + b }  // 错误
-   func add(a:int, b:int) -> int { return a + b }  // 正确
+   func add(a:int, b:int):int { return a + b }  // 正确
    ```
 
 ---
@@ -351,8 +351,8 @@ ChannelDispose(ch)  // 可能忘记调用
 ```old8
 // 导入 System.Math 的静态方法
 extern "C#:System" Math {
-    func Sqrt(x:double) -> double,
-    func Pow(x:double, y:double) -> double
+    func Sqrt(x:double):double,
+    func Pow(x:double, y:double):double
 }
 
 root <- Sqrt(16.0)
@@ -363,7 +363,7 @@ PrintLine("sqrt(16) = " + root.ToStr())   // 4
 
 ```old8
 extern "dotnetdll:MyLibrary.dll" MyMathClass {
-    func Add(a:int, b:int) -> int
+    func Add(a:int, b:int):int
 }
 ```
 
@@ -440,11 +440,11 @@ dotnet run --project apps/Old8Lang.App -- -f tests/TestFiles/Backends/Interprete
 **A**: 支持。详见 [模式匹配](LANGUAGE_FEATURES.md#模式匹配)
 
 ```old8
-result <- match value {
+result <- switch value {
     case 1 -> "One"
     case 2 -> "Two"
     case 3 -> "Three"
-    case _ -> "Other"    // 通配分支写作 `_`
+    default -> "Other"    // 无条件兜底使用 default
 }
 PrintLine(result)
 ```
@@ -455,7 +455,7 @@ PrintLine(result)
 
 ```old8
 // 注意：函数不要命名为 range —— 那会遮蔽内置的范围表达式语法
-func numberRange(start:int, end:int) -> object {
+func numberRange(start:int, end:int):object {
     for i in [start~end] {
         yield i
     }
@@ -471,7 +471,7 @@ for num in numberRange(1, 5) {
 **A**: 调用函数时可以指定参数名:
 
 ```old8
-func greet(name:string, age:int) -> void {
+func greet(name:string, age:int):void {
     PrintLine(name + " is " + age.ToStr())
 }
 

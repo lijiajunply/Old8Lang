@@ -331,7 +331,7 @@ try {
         result <- AtomicIntGet(counter)
         throw ""Intentional error""
     }
-} catch (e) {
+} catch e {
     errorCaught <- true
 }";
         var interpreter = new LangInterpreter();
@@ -372,7 +372,7 @@ try {
             }
         }
     }
-} catch (e) {
+} catch e {
     errorCaught <- true
 }";
         var interpreter = new LangInterpreter();

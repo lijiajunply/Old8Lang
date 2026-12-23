@@ -16,7 +16,7 @@ class Account {
             this._balance <- value
         }
     }
-    public isEmpty:bool => this._balance == 0.0
+    public isEmpty:bool -> this._balance == 0.0
     public func init(i:int, n:string) { this.id <- i; this.name <- n }
     public func Log():string -> this.log
 }

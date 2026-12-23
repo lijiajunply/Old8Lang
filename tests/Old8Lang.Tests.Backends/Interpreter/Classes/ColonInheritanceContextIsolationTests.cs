@@ -18,7 +18,7 @@ public class ColonInheritanceContextIsolationTests
         var parserHost = new LangInterpreter();
         var sharedChildBlock = parserHost.Build("""
             class Child : Target {
-                public func own() -> string { return "own" }
+                public func own():string { return "own" }
             }
             """);
         var sharedChildInit = Assert.IsType<ClassInit>(Assert.Single(sharedChildBlock.ImportStatements));
@@ -26,7 +26,7 @@ public class ColonInheritanceContextIsolationTests
 
         // 宿主 1：Target 是 class
         var host1 = new LangInterpreter();
-        var baseBlock = host1.Build("class Target { public func hi() -> string { return \"from-class\" } }");
+        var baseBlock = host1.Build("class Target { public func hi():string { return \"from-class\" } }");
         baseBlock.Run(host1.Manager);
         sharedChildInit.Run(host1.Manager);
         var child1 = Assert.IsType<TypeTemplate>(host1.Manager.GetAny(new LangId("Child")));
@@ -36,7 +36,7 @@ public class ColonInheritanceContextIsolationTests
 
         // 宿主 2：Target 是 interface
         var host2 = new LangInterpreter();
-        var ifaceBlock = host2.Build("interface Target { func own() -> string }");
+        var ifaceBlock = host2.Build("interface Target { func own():string }");
         ifaceBlock.Run(host2.Manager);
         sharedChildInit.Run(host2.Manager);
         var child2 = Assert.IsType<TypeTemplate>(host2.Manager.GetAny(new LangId("Child")));
@@ -46,7 +46,7 @@ public class ColonInheritanceContextIsolationTests
 
         // 宿主 3：Target 是 mixin
         var host3 = new LangInterpreter();
-        var mixinBlock = host3.Build("mixin Target { public func mix() -> string { return \"from-mixin\" } }");
+        var mixinBlock = host3.Build("mixin Target { public func mix():string { return \"from-mixin\" } }");
         mixinBlock.Run(host3.Manager);
         sharedChildInit.Run(host3.Manager);
         var child3 = Assert.IsType<TypeTemplate>(host3.Manager.GetAny(new LangId("Child")));

@@ -49,7 +49,7 @@ public class VMDecoratorRetainedTests
             }
 
             @badDecorator
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
@@ -68,7 +68,7 @@ public class VMDecoratorRetainedTests
             }
 
             @badDecorator(timeout: 60)
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
@@ -87,9 +87,9 @@ public class VMDecoratorRetainedTests
                 return (x) -> f(x) * 2
             }
 
-            func outer(x:int) -> int {
+            func outer(x:int):int {
                 @twice
-                func inner(y:int) -> int {
+                func inner(y:int):int {
                     return y + 1
                 }
                 return inner(x)
@@ -112,7 +112,7 @@ public class VMDecoratorRetainedTests
             }
 
             @twice
-            func getValue(x:int) -> int {
+            func getValue(x:int):int {
                 return x
             }
 

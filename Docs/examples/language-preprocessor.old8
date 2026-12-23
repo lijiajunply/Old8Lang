@@ -1,8 +1,8 @@
-#!encoding utf-8
-#!author Old8Lang
-#!version 1.0.0
-#!date 2026-12-18
-#!description Old8Lang 预编译指令示例：#define / #undef / #if / #elif / #else / #endif
+#not encoding utf-8
+#not author Old8Lang
+#not version 1.0.0
+#not date 2026-12-18
+#not description Old8Lang 预编译指令示例：#define / #undef / #if / #elif / #else / #endif
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -35,20 +35,20 @@ PrintLine("preprocessor-begin")
 #endif
 
 // 逻辑非
-#if !FEATURE_B
+#if not FEATURE_B
     PrintLine("FEATURE_B not defined")
 #else
     PrintLine("FEATURE_B defined")
 #endif
 
 // 逻辑与、逻辑或、括号分组
-#if DEBUG && FEATURE_A
+#if DEBUG and FEATURE_A
     PrintLine("DEBUG && FEATURE_A")
 #endif
-#if DEBUG || FEATURE_B
+#if DEBUG or FEATURE_B
     PrintLine("DEBUG || FEATURE_B")
 #endif
-#if DEBUG && (FEATURE_A || FEATURE_B)
+#if DEBUG and (FEATURE_A or FEATURE_B)
     PrintLine("DEBUG && (FEATURE_A || FEATURE_B)")
 #endif
 

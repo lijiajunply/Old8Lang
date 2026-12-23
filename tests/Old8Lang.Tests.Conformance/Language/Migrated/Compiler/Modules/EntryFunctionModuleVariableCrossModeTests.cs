@@ -16,7 +16,7 @@ public class EntryFunctionModuleVariableCrossModeTests
 {
     private const string Module = """
         base <- 41
-        func bumpB() -> int {
+        func bumpB():int {
             return base + 1
         }
         """;
@@ -78,7 +78,7 @@ public class EntryFunctionModuleVariableCrossModeTests
     {
         const string main = """
             import "./mod_leaf.old8"
-            func readBase() -> int {
+            func readBase():int {
                 return base
             }
             PrintLine(readBase())
@@ -93,7 +93,7 @@ public class EntryFunctionModuleVariableCrossModeTests
         // 入口重赋值只改入口自己的绑定：入口函数读到 7，模块函数仍读模块存储的 41。
         const string main = """
             import "./mod_leaf.old8"
-            func readEntry() -> int {
+            func readEntry():int {
                 return base
             }
             PrintLine(readEntry())

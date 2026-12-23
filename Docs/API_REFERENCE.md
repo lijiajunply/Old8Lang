@@ -606,7 +606,7 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 ```old8
 try {
     await Task.WhenAll(tasks)
-} catch (AggregateError group) {
+} catch group:AggregateError {
     for item in group.Flatten().Errors {
         PrintLine(item.ErrorCode + ": " + item.ToStr())
     }
@@ -675,7 +675,7 @@ try {
 `AggregateError(message, errors)` 的 `errors` 必须是非空、可索引的列表或数组，成员须为错误对象；
 空集合报 `ValueError`，形状或成员类型不符报 `TypeError`。`Errors` 返回直接成员快照，`Count` 为直接成员数；
 `Flatten()` 返回按深度优先、保留次序与重复引用的新聚合，不沿 `Cause` 展开，路径成环报 `ValueError`。
-`AggregateError` 可被 `catch (AggregateError e)` 与 `catch (Exception e)` 捕获，不匹配 `RuntimeError`，也不能作为继承父类。
+`AggregateError` 可被 `catch e:AggregateError` 与 `catch e:Exception` 捕获，不匹配 `RuntimeError`，也不能作为继承父类。
 
 **参数检查**
 
@@ -698,7 +698,7 @@ class PaymentError : RuntimeError { }
 
 try {
     throw PaymentError("支付失败")
-} catch (RuntimeError e) {
+} catch e:RuntimeError {
     PrintLine(e.ErrorCode)   // RUNTIME_ERROR
 }
 ```
@@ -1188,7 +1188,7 @@ Assert.Equal(2, 1 + 1)
 Assert.True(true)
 try {
     Assert.Equal(1, 2)
-} catch (e) {
+} catch e {
     PrintLine("caught:" + Type(e).ToStr())   // AssertionError
 }
 ```

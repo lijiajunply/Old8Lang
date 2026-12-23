@@ -177,7 +177,7 @@ func test() {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     defer PrintLine(""cleanup"")
     return 42
 }";
@@ -412,7 +412,7 @@ func test() {
     try {
         defer PrintLine(""cleanup in try"")
         DoSomething()
-    } catch (e) {
+    } catch e {
         PrintLine(e)
     }
 }";

@@ -16,9 +16,9 @@ public class NamedArgumentsAndListIndexCrossModeTests
     public void NamedArguments_DefaultsAndParams_ProduceIdenticalOutputInAllModes()
     {
         var output = RunAllThreeModes("""
-            func h(a: 7, b: 8) -> int { return a * 100 + b }
-            func g(params xs: array<int>) -> int { return Len(xs) }
-            func m(a: 1, b: 2, c: 3) -> int { return a * 100 + b * 10 + c }
+            func h(a <- 7, b <- 8):int { return a * 100 + b }
+            func g(params xs: array<int>):int { return Len(xs) }
+            func m(a <- 1, b <- 2, c <- 3):int { return a * 100 + b * 10 + c }
             PrintLine("h_b=" + h(b: 3).ToStr())
             PrintLine("h_1=" + h(1).ToStr())
             PrintLine("h_0=" + h().ToStr())
@@ -38,7 +38,7 @@ public class NamedArgumentsAndListIndexCrossModeTests
             try {
                 x["k"] <- 1
                 PrintLine("no-error")
-            } catch (e) {
+            } catch e {
                 PrintLine("caught")
                 PrintLine(e)
             }
@@ -51,7 +51,7 @@ public class NamedArgumentsAndListIndexCrossModeTests
     public void DuplicateNamedArgument_RuntimeModesReportSameMessage()
     {
         const string code = """
-            func f(a: 1, b: 2) -> int { return a + b }
+            func f(a <- 1, b <- 2):int { return a + b }
             f(a: 1, a: 2, b: 3)
             """;
 

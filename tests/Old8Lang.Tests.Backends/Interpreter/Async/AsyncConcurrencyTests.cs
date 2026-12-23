@@ -20,15 +20,15 @@ public class AsyncConcurrencyTests
     {
         // Arrange
         var code = @"
-async func task1() -> int {
+async func task1():int {
     return 10
 }
 
-async func task2() -> int {
+async func task2():int {
     return 20
 }
 
-async func task3() -> int {
+async func task3():int {
     return 30
 }
 
@@ -62,11 +62,11 @@ t3 <- task3()";
     {
         // Arrange
         var code = @"
-async func compute(value: int) -> int {
+async func compute(value: int):int {
     return value * 2
 }
 
-async func main() -> int {
+async func main():int {
     t1 <- compute(5)
     t2 <- compute(10)
     t3 <- compute(15)
@@ -108,12 +108,12 @@ result <- main()";
 counter <- 0
 lockedCounter <- lock(counter)
 
-async func increment() -> void {
+async func increment():void {
     value <- lockedCounter.Value
     lockedCounter.Set(value + 1)
 }
 
-async func main() -> void {
+async func main():void {
     await increment()
     await increment()
     await increment()
@@ -145,19 +145,19 @@ task <- main()";
     {
         // Arrange
         var code = @"
-async func step1() -> int {
+async func step1():int {
     return 5
 }
 
-async func step2(input: int) -> int {
+async func step2(input: int):int {
     return input + 10
 }
 
-async func step3(input: int) -> int {
+async func step3(input: int):int {
     return input * 2
 }
 
-async func pipeline() -> int {
+async func pipeline():int {
     v1 <- await step1()
     v2 <- await step2(v1)
     v3 <- await step3(v2)
@@ -191,18 +191,18 @@ result <- pipeline()";
     {
         // Arrange
         var code = @"
-async func mayFail(shouldFail: bool) -> int {
+async func mayFail(shouldFail: bool):int {
     if shouldFail {
         throw ""Task failed""
     }
     return 42
 }
 
-async func main() -> int {
+async func main():int {
     try {
         result <- await mayFail(false)
         return result
-    } catch (e) {
+    } catch e {
         return -1
     }
 }
@@ -237,12 +237,12 @@ task <- main()";
 shared <- 0
 lockedShared <- lock(shared)
 
-async func addToShared(value: int) -> void {
+async func addToShared(value: int):void {
     current <- lockedShared.Value
     lockedShared.Set(current + value)
 }
 
-async func main() -> void {
+async func main():void {
     await addToShared(10)
     await addToShared(20)
     await addToShared(30)
@@ -278,16 +278,16 @@ task <- main()";
     {
         // Arrange
         var code = @"
-async func level3() -> int {
+async func level3():int {
     return 3
 }
 
-async func level2() -> int {
+async func level2():int {
     v <- await level3()
     return v + 2
 }
 
-async func level1() -> int {
+async func level1():int {
     v <- await level2()
     return v + 1
 }
@@ -315,11 +315,11 @@ result <- level1()";
     {
         // Arrange
         var code = @"
-async func subtask(value: int) -> int {
+async func subtask(value: int):int {
     return value * 2
 }
 
-async func parent() -> int {
+async func parent():int {
     t1 <- subtask(5)
     t2 <- subtask(10)
     t3 <- subtask(15)
@@ -358,11 +358,11 @@ result <- parent()";
     {
         // Arrange
         var code = @"
-async func createList() -> any {
+async func createList():any {
     return {1, 2, 3, 4, 5}
 }
 
-async func main() -> int {
+async func main():int {
     list <- await createList()
     return list.Count()
 }
@@ -390,11 +390,11 @@ result <- main()";
     {
         // Arrange
         var code = @"
-async func createDict() -> any {
+async func createDict():any {
     return {""name"": ""Alice"", ""age"": 25}
 }
 
-async func main() -> string {
+async func main():string {
     dict <- await createDict()
     return dict[""name""]
 }
@@ -426,15 +426,15 @@ result <- main()";
     {
         // Arrange
         var code = @"
-func syncAdd(a: int, b: int) -> int {
+func syncAdd(a: int, b: int):int {
     return a + b
 }
 
-async func asyncMultiply(a: int, b: int) -> int {
+async func asyncMultiply(a: int, b: int):int {
     return a * b
 }
 
-async func main() -> int {
+async func main():int {
     sum <- syncAdd(5, 10)
     product <- await asyncMultiply(sum, 2)
     return product

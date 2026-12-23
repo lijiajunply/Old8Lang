@@ -48,8 +48,8 @@ public class BareStaticNameCrossModeTests
     {
         const string code = """
             class A {
-                public static func f() -> int { return 7 }
-                public func poke() -> int { return f() + 1 }
+                public static func f():int { return 7 }
+                public func poke():int { return f() + 1 }
             }
             a <- A()
             PrintLine(a.poke())
@@ -66,8 +66,8 @@ public class BareStaticNameCrossModeTests
     {
         const string code = """
             class Secret {
-                private static func hidden() -> int { return 41 }
-                public func reveal() -> int { return hidden() + 1 }
+                private static func hidden():int { return 41 }
+                public func reveal():int { return hidden() + 1 }
             }
             s <- Secret()
             PrintLine(s.reveal())
@@ -84,8 +84,8 @@ public class BareStaticNameCrossModeTests
     {
         const string code = """
             class Calc {
-                public static func add(a:int, b:int) -> int { return a + b }
-                public func compute() -> int { return add(2, 3) + 1 }
+                public static func add(a:int, b:int):int { return a + b }
+                public func compute():int { return add(2, 3) + 1 }
             }
             c <- Calc()
             PrintLine(c.compute())

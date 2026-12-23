@@ -55,33 +55,33 @@ Old8Lang（老八语言）是一种动态类型编程语言，具有类似 C#/Ja
 
 **元数据指令**（用于记录文件信息）：
 ```old8
-#!encoding utf-8             // 文件编码
-#!author 张三                 // 作者
-#!version 1.0.0              // 版本号
-#!date 2025-12-28           // 创建日期
-#!description 文件描述       // 文件说明
+#not encoding utf-8             // 文件编码
+#not author 张三                 // 作者
+#not version 1.0.0              // 版本号
+#not date 2025-12-28           // 创建日期
+#not description 文件描述       // 文件说明
 ```
 
 **编译器/解释器配置指令**：
 ```old8
-#!debug true                 // 启用调试输出
-#!verify-il true             // 启用 IL 代码验证（IL 模式）
-#!type-inference true        // 启用类型推断
-#!typecheck checked          // 新增语义检查级别，取 dynamic、checked 或 strict
-#!type-inference-debug false // 类型推断调试输出
-#!optimize 2                 // 优化级别 (0-3)
+#not debug true                 // 启用调试输出
+#not verify-il true             // 启用 IL 代码验证（IL 模式）
+#not type-inference true        // 启用类型推断
+#not typecheck checked          // 新增语义检查级别，取 dynamic、checked 或 strict
+#not type-inference-debug false // 类型推断调试输出
+#not optimize 2                 // 优化级别 (0-3)
 ```
 
 **示例**：
 ```old8
-#!encoding utf-8
-#!author 老八
-#!version 2.0
-#!debug false
-#!verify-il true
+#not encoding utf-8
+#not author 老八
+#not version 2.0
+#not debug false
+#not verify-il true
 
 // 正常的代码从这里开始
-func main() -> void {
+func main():void {
     PrintLine("Hello, Old8Lang!")
 }
 ```
@@ -115,7 +115,7 @@ a <- 123  // 行尾注释也支持
 /// 参数 a: 第一个整数
 /// 参数 b: 第二个整数
 /// 返回: 两个整数的和
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
@@ -127,7 +127,7 @@ class Calculator {
 
     /// 加法方法
     /// 将给定值加到当前值上
-    func add(n:int) -> int {
+    func add(n:int):int {
         this.value <- this.value + n
         return this.value
     }
@@ -424,7 +424,7 @@ tuple <- (10, 20, 30)
 命名元组可写为 `(name: "Ada", age: 30)`，名称会随赋值、返回值和闭包传递，可用 `u.name` 访问，也可按位置解构为 `(name, age) <- u`。
 
 ```old8
-func info(prefix:string) -> tuple {
+func info(prefix:string):tuple {
     return (prefix: prefix + "!", age: 18)
 }
 u <- info("hi")
@@ -435,7 +435,7 @@ PrintLine(u.prefix)       // hi!
 调用实参支持尾部展开 `...expr`，也必须出现在尾部，但可以位于命名实参之前；展开来源须为数组或列表，每个展开表达式只求值一次。命名元组与展开在三种模式均受支持。
 
 ```old8
-func add(a:int, b:int, c:int) -> int => a + b + c
+func add(a:int, b:int, c:int):int -> a + b + c
 add(1, ...[2, 3])
 add(...[1, 2], c: 3)
 ```
@@ -620,11 +620,11 @@ tpl <- $"""
 - 三引号原始字符串保留反斜杠、按结束行缩进去除公共缩进、规范化 CRLF/CR 为 LF；起始或结束定界符未独立成行、缺少共同缩进前缀或未闭合均在解析期报 `SYNTAX_ERROR`，位置映射回原始源行。
 - 原始模板 `$"""..."""` 先去缩进再解析插值与转义 `{{`/`}}`；插值语法错误映射回原始行号。`dsl <id> """..."""` 不走本规则，原文块不插值、不去缩进。
 
-### 4.9 Switch / Match 表达式
+### 4.9 Switch 表达式
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-Switch 表达式（原 `match` 表达式保留为等价别名）提供了模式匹配功能，是一种返回值的表达式（类似三元表达式）。
+Switch 表达式提供了模式匹配功能，是一种返回值的表达式（类似三元表达式）；`match` 已不再是合法入口。
 
 #### 4.9.1 基本语法
 
@@ -638,10 +638,10 @@ result <- switch value {
     default -> defaultExpression
 }
 
-// 兼容别名：match（语义完全等价）
-result2 <- match value {
+// 另一条 switch 表达式
+result2 <- switch value {
     case pattern1 -> expression1
-    case _ -> defaultExpression
+    default -> defaultExpression
 }
 
 // 语句位置直接以 switch 开头仍按 switch 语句（块分支）解析；
@@ -656,16 +656,16 @@ result2 <- match value {
 
 #### 4.9.2 模式类型
 
-Match 表达式支持以下 10 类模式：
+Switch 表达式支持以下 10 类模式：
 
 1. **值匹配**：匹配特定的值
 
 ```old8
-result <- match 2 {
+result <- switch 2 {
     case 0 -> "zero"
     case 1 -> "one"
     case 2 -> "two"
-    case _ -> "other"
+    default -> "other"
 }
 // result 为 "two"
 ```
@@ -674,7 +674,7 @@ result <- match 2 {
 
 ```old8
 value <- 42
-result <- match value {
+result <- switch value {
     case 0 -> "zero"
     case x -> "The value is " + x.ToStr()
 }
@@ -685,10 +685,10 @@ result <- match value {
 3. **通配符**：使用 `_` 匹配任何值（通常用作默认分支）
 
 ```old8
-result <- match 999 {
+result <- switch 999 {
     case 1 -> "one"
     case 2 -> "two"
-    case _ -> "unknown"
+    default -> "unknown"
 }
 // result 为 "unknown"
 ```
@@ -696,7 +696,7 @@ result <- match 999 {
 4. **范围匹配**：`case [start~end] ->`，端点写法与范围字面量一致（`~` 含两端、`~<` 排末尾、`>~` 排起始、`>~<` 两端都排）
 
 ```old8
-result <- match score {
+result <- switch score {
     case [90~100] -> "A"
     case [60~<90] -> "Pass"
     case [0~<60] -> "Fail"
@@ -707,7 +707,7 @@ result <- match score {
 
 ```old8
 pair <- (1, 0)
-result <- match pair {
+result <- switch pair {
     case (x, 0) -> "second is zero, first is " + x.ToStr()
     case (0, y) -> "first is zero, second is " + y.ToStr()
     case (_, _) -> "both non-zero"
@@ -717,18 +717,18 @@ result <- match pair {
 6. **类型匹配 + 守卫**：`case x:int if condition ->`，同时绑定变量、校验类型并可附加条件
 
 ```old8
-result <- match value {
+result <- switch value {
     case n:int if n > 0 -> "positive int"
     case n:int -> "non-positive int"
     case s:string -> "string"
-    case _ -> "other"
+    default -> "other"
 }
 ```
 
 7. **列表模式**：`case [a, b] ->`、`case [head, ..tail] ->`，匹配数组/列表；无剩余捕获时要求长度完全相等，剩余捕获是独立浅拷贝列表。`[start~end]` 仍优先按范围模式解析
 
 ```old8
-result <- match values {
+result <- switch values {
     case [] -> "empty"
     case [only] -> "one: " + only.ToStr()
     case [head, ..tail] -> "head is " + head.ToStr()
@@ -738,7 +738,7 @@ result <- match values {
 8. **对象模式**：`case {name: n, age: a} ->`，按字段名读取类实例或字符串键字典的成员；任一字段缺失即不匹配，字段目标可继续嵌套结构模式或写 `_`
 
 ```old8
-result <- match person {
+result <- switch person {
     case {name: n, age: a} if a >= 18 -> n
     case {name: n} -> "underage " + n
 }
@@ -753,7 +753,7 @@ union LoadState<T> {
     Failed(message:string)
 }
 
-func Label(state:LoadState<string>) -> string {
+func Label(state:LoadState<string>):string {
     return switch state {
         case LoadState.Loading -> "loading"
         case LoadState<string>.Success(text) -> text
@@ -762,10 +762,10 @@ func Label(state:LoadState<string>) -> string {
 }
 ```
 
-10. **`default` 分支**：`default -> expr` 等价于 `case _ -> expr`
+10. **`default` 分支**：`default -> expr` 是无条件兜底且只能出现一次、位于末尾；顶层无守卫的 `case _ -> expr` 不再合法，带守卫的 `case _ if 条件 -> expr` 仍作为条件通配分支
 
 ```old8
-result <- match 9 {
+result <- switch 9 {
     case 1 -> "one"
     default -> "other"
 }
@@ -777,42 +777,42 @@ Match 表达式支持所有基本类型的匹配：
 
 ```old8
 // 整数匹配
-int_result <- match 2 {
+int_result <- switch 2 {
     case 1 -> "one"
     case 2 -> "two"
-    case _ -> "other"
+    default -> "other"
 }
 
 // 字符串匹配
 name <- "Alice"
-greeting <- match name {
+greeting <- switch name {
     case "Bob" -> "Hello Bob!"
     case "Alice" -> "Hi Alice!"
-    case _ -> "Hello stranger!"
+    default -> "Hello stranger!"
 }
 
 // 布尔值匹配
 flag <- true
-status <- match flag {
+status <- switch flag {
     case true -> "enabled"
     case false -> "disabled"
 }
 
 // 字符匹配
 grade <- 'A'
-description <- match grade {
+description <- switch grade {
     case 'A' -> "Excellent"
     case 'B' -> "Good"
     case 'C' -> "Average"
-    case _ -> "Invalid"
+    default -> "Invalid"
 }
 
 // 浮点数匹配
 pi <- 3.14
-constant <- match pi {
+constant <- switch pi {
     case 2.71 -> "Euler's number"
     case 3.14 -> "Pi"
-    case _ -> "Unknown"
+    default -> "Unknown"
 }
 ```
 
@@ -822,22 +822,22 @@ Match 表达式可以返回任何类型的值：
 
 ```old8
 // 返回字符串
-message <- match status {
+message <- switch status {
     case 0 -> "OK"
     case 1 -> "Error"
-    case _ -> "Unknown"
+    default -> "Unknown"
 }
 
 // 返回数值
-multiplier <- match level {
+multiplier <- switch level {
     case 1 -> 10
     case 2 -> 20
     case 3 -> 30
-    case _ -> 1
+    default -> 1
 }
 
 // 返回复杂表达式的结果
-result <- match x {
+result <- switch x {
     case 0 -> calculate(0)
     case n -> calculate(n * 2)
 }
@@ -847,20 +847,20 @@ result <- match x {
 
 - **顺序匹配**：从上到下依次检查每个 case，执行第一个匹配的分支
 - **必须有匹配**：如果没有任何 case 匹配，会抛出 `InvalidOperationError` 异常
-- **建议使用通配符**：建议在最后添加 `case _ ->` 作为默认分支，避免运行时错误
+- **建议使用兜底分支**：建议在最后添加 `default ->` 作为无条件兜底，避免运行时错误
 
 ```old8
 // 不推荐：可能抛出异常
-result <- match value {
+result <- switch value {
     case 1 -> "one"
     case 2 -> "two"
 }
 
 // 推荐：添加默认分支
-result <- match value {
+result <- switch value {
     case 1 -> "one"
     case 2 -> "two"
-    case _ -> "other"
+    default -> "other"
 }
 ```
 
@@ -871,7 +871,7 @@ result <- match value {
 ```old8
 outer_x <- 100
 
-result <- match 42 {
+result <- switch 42 {
     case x -> "matched: " + x.ToStr()  // x = 42，仅在此表达式中有效
 }
 
@@ -879,23 +879,23 @@ result <- match 42 {
 PrintLine(outer_x.ToStr())  // 输出: 100
 ```
 
-#### 4.9.7 嵌套 Match
+#### 4.9.7 嵌套 Switch
 
 Match 表达式可以嵌套使用：
 
 ```old8
-result <- match category {
-    case "A" -> match level {
+result <- switch category {
+    case "A" -> switch level {
         case 1 -> "A1"
         case 2 -> "A2"
-        case _ -> "A-other"
+        default -> "A-other"
     }
-    case "B" -> match level {
+    case "B" -> switch level {
         case 1 -> "B1"
         case 2 -> "B2"
-        case _ -> "B-other"
+        default -> "B-other"
     }
-    case _ -> "unknown"
+    default -> "unknown"
 }
 ```
 
@@ -1040,7 +1040,7 @@ _ <- Calculate()              // 求值一次并忽略结果
 - 解构仍执行原有的结构、元素数量与类型校验，忽略元素不隐藏错误。
 - 弃元不能作为值读取；`_name`、`__` 等仍是普通标识符。
 - 函数形参（Lambda 与具名函数）以及 `for _ in items` / `async for _ in items` 的循环变量写 `_` 时一律是弃元，规则见 [5.4.4](#544-for-in-循环)、[5.6.6](#566-lambda-表达式)。
-- 成员、属性与类型名同样不能是 `_`：类/接口/mixin 类型名、类字段与方法名、枚举成员名、函数名，以及 `obj._` 形式的读取、调用与赋值和对象解构属性键 `{_: value}` 都在解析阶段报错。普通字典字符串键（如 `d["_"]`）不受影响；`match` 通配符规则不变。
+- 成员、属性与类型名同样不能是 `_`：类/接口/mixin 类型名、类字段与方法名、枚举成员名、函数名，以及 `obj._` 形式的读取、调用与赋值和对象解构属性键 `{_: value}` 都在解析阶段报错。普通字典字符串键（如 `d["_"]`）不受影响；`switch` 模式中的 `_` 通配规则不变。
 
 #### 5.2.2 剩余解构 `[head, ..tail]`
 
@@ -1104,7 +1104,7 @@ c:string? <- "hello"  // 可以是 string 或 null
 d:string? <- null
 
 // 函数参数中的可空类型
-func processValue(value:int?) -> void {
+func processValue(value:int?):void {
     if value == null {
         PrintLine("值为空")
     } else {
@@ -1113,7 +1113,7 @@ func processValue(value:int?) -> void {
 }
 
 // 函数返回值的可空类型
-func findValue(arr:list, target:int) -> int? {
+func findValue(arr:list, target:int):int? {
     for i <- 0, i < arr.Length(), i <- i + 1 {
         if arr[i] == target {
             return i
@@ -1207,7 +1207,7 @@ for item in items {
 
 // 遍历字典（键值对）
 dict <- {"a": 1, "b": 2}
-for key, value in dict {
+for (key, value) in dict {
     PrintLine(key + " = " + value)
 }
 
@@ -1322,7 +1322,7 @@ select {
 defer 语句用于在函数返回前延迟执行语句或代码块，类似 Go 语言的 defer。
 
 ```old8
-func example() -> void {
+func example():void {
     PrintLine("开始执行")
     defer PrintLine("函数即将返回")
     PrintLine("函数主体")
@@ -1336,7 +1336,7 @@ func example() -> void {
 **defer 代码块**：
 
 ```old8
-func cleanup() -> void {
+func cleanup():void {
     file <- OpenFile("data.txt")
     defer {
         CloseFile(file)
@@ -1349,7 +1349,7 @@ func cleanup() -> void {
 **defer 执行顺序（后进先出 LIFO）**：
 
 ```old8
-func testOrder() -> void {
+func testOrder():void {
     defer PrintLine("defer 1")
     defer PrintLine("defer 2")
     defer PrintLine("defer 3")
@@ -1365,7 +1365,7 @@ func testOrder() -> void {
 **defer 访问局部变量**：
 
 ```old8
-func testVariable() -> void {
+func testVariable():void {
     x <- "初始值"
     defer PrintLine("defer看到的x: " + x)
     x <- "修改后的值"
@@ -1379,7 +1379,7 @@ func testVariable() -> void {
 **defer 与 return**：
 
 ```old8
-func withReturn() -> int {
+func withReturn():int {
     defer PrintLine("即将返回")
     return 42
 }
@@ -1456,7 +1456,7 @@ func log(targetFunc) {
 
 // 使用装饰器
 @log
-func myFunc(x:int) -> int {
+func myFunc(x:int):int {
     return x * 2
 }
 ```
@@ -1475,7 +1475,7 @@ func cache(timeout) {
 
 // 使用带参数的装饰器（支持命名参数）
 @cache(timeout: 60)
-func expensiveOp(n:int) -> int {
+func expensiveOp(n:int):int {
     return n * n
 }
 ```
@@ -1487,7 +1487,7 @@ func expensiveOp(n:int) -> int {
 @decorator1
 @decorator2
 @decorator3
-func myFunc(x:int) -> int {
+func myFunc(x:int):int {
     return x
 }
 
@@ -1523,7 +1523,6 @@ func decorator(arg1, arg2) {
 @middle
 @inner
 func myFunc() { }
-
 // 应用顺序：
 // 1. inner(myFunc) -> result1
 // 2. middle(result1) -> result2
@@ -1546,7 +1545,7 @@ func logCalls(f) {
 }
 
 @logCalls
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 ```
@@ -1566,7 +1565,7 @@ func timing(f) {
 }
 
 @timing
-func slowOperation(n:int) -> int {
+func slowOperation(n:int):int {
     // 耗时操作
     return n
 }
@@ -1592,26 +1591,21 @@ func add(a, b) {
     return a + b
 }
 
-// 方式2：省略 func 关键字
-add(a, b) {
+// 方式2：使用 : 指定返回类型
+func add(a, b):int {
     return a + b
 }
 
-// 方式3：使用 -> 指定返回类型
-func add(a, b) -> int {
+// 方式3：函数签名完整
+func add(a:int, b:int):int {
     return a + b
 }
 
-// 方式4：函数签名完整
-func add(a:int, b:int) -> int {
-    return a + b
-}
-
-// 方式5：参数列表后返回注解 + 表达式体（隐式返回）
+// 方式4：参数列表后返回注解 + 表达式体（隐式返回）
 func Square(x:int):int -> x * x
 ```
 
-返回注解可写在参数列表后的 `:类型`（推荐，如 `func Square(x:int):int -> x * x`），旧写法 `-> 类型` 继续兼容。显式 `func` 的普通函数、对象方法与扩展方法支持 `-> 表达式` 表达式体，等价于单条 `return 表达式`；`void` 表达式体隐式结束。异步函数、生成器、构造函数与接口声明不支持表达式体；重复返回注解报语法错误。
+返回注解只能写在参数列表后的 `:类型`（如 `func Square(x:int):int -> x * x`）。具名函数支持 `-> 表达式` 表达式体，等价于单条 `return 表达式`；`void` 表达式体隐式结束。异步函数、生成器、构造函数与接口声明不支持表达式体；重复返回注解报语法错误。
 
 #### 5.6.2 参数和默认值
 
@@ -1624,12 +1618,12 @@ func greet(name:string, age:int) {
 }
 
 // 有默认值
-func greet(name:string, greeting: "Hello") {
+func greet(name:string, greeting <- "Hello") {
     PrintLine(greeting + ", " + name)
 }
 
 // 混合使用
-func configure(host:string, port: 8080, debug: false) {
+func configure(host:string, port <- 8080, debug <- false) {
     // ...
 }
 ```
@@ -1643,7 +1637,7 @@ Old8Lang 支持使用 `params` 关键字声明可变参数，允许函数接受�
 **语法规则**：
 
 ```old8
-func functionName(params paramName:array<T>) -> returnType {
+func functionName(params paramName:array<T>):returnType {
     // 函数体
 }
 ```
@@ -1660,7 +1654,7 @@ func functionName(params paramName:array<T>) -> returnType {
 
 ```old8
 // 定义可变参数函数
-func sum(params args:array<int>) -> int {
+func sum(params args:array<int>):int {
     result:int <- 0
     for arg in args {
         result <- result + arg
@@ -1678,7 +1672,7 @@ total3 <- sum(10, 20, 30, 40, 50)  // 传入 5 个参数，result = 150
 
 ```old8
 // params 参数必须在最后
-func format(prefix:string, params items:array<string>) -> string {
+func format(prefix:string, params items:array<string>):string {
     result:string <- prefix
     for item in items {
         result <- result + "_" + item
@@ -1695,7 +1689,7 @@ str3 <- format("prefix", "item1", "item2")   // "prefix_item1_item2"
 **访问 params 数组**：
 
 ```old8
-func describe(params values:array<int>) -> void {
+func describe(params values:array<int>):void {
     count <- len(values)  // 获取参数数量
     PrintLine("收到 " + count.ToStr() + " 个参数")
 
@@ -1716,7 +1710,7 @@ describe(10, 20, 30)
 
 ```old8
 // 字符串类型的可变参数
-func concat(separator:string, params words:array<string>) -> string {
+func concat(separator:string, params words:array<string>):string {
     if len(words) == 0 {
         return ""
     }
@@ -1730,7 +1724,7 @@ func concat(separator:string, params words:array<string>) -> string {
 text <- concat(", ", "apple", "banana", "cherry")  // "apple, banana, cherry"
 
 // 双精度类型的可变参数
-func average(params numbers:array<double>) -> double {
+func average(params numbers:array<double>):double {
     if len(numbers) == 0 {
         return 0.0
     }
@@ -1750,17 +1744,17 @@ avg <- average(1.5, 2.5, 3.5, 4.5)  // 3.0
 
 ```old8
 // ✅ 正确：显式声明为数组类型
-func sum(params args:array<int>) -> int {
+func sum(params args:array<int>):int {
     // ...
 }
 
 // ❌ 错误：缺少类型注解
-func sum(params args) -> int {
+func sum(params args):int {
     // ...
 }
 
 // ❌ 错误：类型不是数组
-func sum(params args:list<int>) -> int {
+func sum(params args:list<int>):int {
     // ...
 }
 ```
@@ -1775,11 +1769,10 @@ func sum(params args:list<int>) -> int {
 
 1. **所有参数必须有类型信息**
    - 显式类型注解：`param:int`
-   - 或提供默认值用于类型推断：`param: 123`
+   - 或提供默认值用于类型推断：`param <- 123`（IL 模式仍要求显式类型注解）
 
 2. **返回类型必须显式声明**
-   - 使用 `->` 指定返回类型
-   - 或使用返回类型注解语法：`func name:int(...)`
+   - 在参数列表后使用 `:类型` 指定返回类型，如 `func name(...):int`
 
 3. **Lambda 参数类型必须显式声明**
    - Lambda 不支持默认值推断
@@ -1788,12 +1781,12 @@ func sum(params args:list<int>) -> int {
 
 ```old8
 // ✅ 完整类型注解
-func calculate(x:int, y:int) -> int {
+func calculate(x:int, y:int):int {
     return x + y
 }
 
 // ✅ 使用默认值推断参数类型
-func process(value: 0, name: "default") -> string {
+func process(value <- 0, name <- "default"):string {
     return name
 }
 
@@ -1801,7 +1794,7 @@ func process(value: 0, name: "default") -> string {
 multiply <- (a:int, b:int) -> a * b
 
 // ✅ void 返回类型
-func printMsg(msg:string) -> void {
+func printMsg(msg:string):void {
     PrintLine(msg)
 }
 ```
@@ -1815,7 +1808,7 @@ func add(a:int, b:int) {
 }
 
 // ❌ 参数既没有类型也没有默认值
-func process(a, b) -> int {
+func process(a, b):int {
     return a + b
 }
 
@@ -1832,7 +1825,7 @@ transform <- (x) -> x * 2
 **语法格式**：
 
 ```old8
-func functionName<TypeParam1, TypeParam2, ...>(params) -> ReturnType {
+func functionName<TypeParam1, TypeParam2, ...>(params):ReturnType {
     // 函数体
 }
 ```
@@ -1841,7 +1834,7 @@ func functionName<TypeParam1, TypeParam2, ...>(params) -> ReturnType {
 
 ```old8
 // 泛型函数：返回传入的值
-func identity<T>(value:T) -> T {
+func identity<T>(value:T):T {
     return value
 }
 
@@ -1855,7 +1848,7 @@ doubleResult <- identity<double>(3.14)    // 返回 3.14 (double)
 
 ```old8
 // 泛型函数：创建键值对字符串
-func makePair<K, V>(key:K, value:V) -> string {
+func makePair<K, V>(key:K, value:V):string {
     return key.ToStr() + ":" + value.ToStr()
 }
 
@@ -1895,23 +1888,23 @@ Old8Lang 支持以下五种泛型约束类型：
 
 ```old8
 // 类型名称约束 - 要求实现接口
-func process<T: IComparable>(value: T) -> T {
+func process<T: IComparable>(value: T):T {
     // T 必须实现 IComparable 接口
     return value
 }
 
 // new() 约束 - 要求类型实参有无参构造函数
-func createInstance<T: new()>(defaultValue: T) -> T {
+func createInstance<T: new()>(defaultValue: T):T {
     return defaultValue
 }
 
 // class 约束 - 要求是引用类型
-func processRef<T: class>(item: T) -> T {
+func processRef<T: class>(item: T):T {
     return item
 }
 
 // struct 约束 - 要求是值类型
-func processValue<T: struct>(item: T) -> T {
+func processValue<T: struct>(item: T):T {
     return item
 }
 ```
@@ -1929,17 +1922,17 @@ class Container<T: ISerializable & ICloneable> {
 }
 
 // class 和 new() 组合 - 引用类型且有无参构造函数
-func create<T: class & new()>(fallback: T) -> T {
+func create<T: class & new()>(fallback: T):T {
     return fallback
 }
 
 // 使用 | 符号组合约束（满足任一即可）
-func create<T: class | new()>(fallback: T) -> T {
+func create<T: class | new()>(fallback: T):T {
     return fallback
 }
 
 // 类型名称与特殊约束组合
-func process<T: class & IComparable>(value: T) -> T {
+func process<T: class & IComparable>(value: T):T {
     return value
 }
 ```
@@ -1948,40 +1941,40 @@ func process<T: class & IComparable>(value: T) -> T {
 
 ```old8
 // 使用 where 子句指定约束
-func sort<T>(items: List<T>) -> List<T> where T: IComparable {
+func sort<T>(items: List<T>):List<T> where T: IComparable {
     // T 必须实现 IComparable 接口
     return items
 }
 
 // where 子句中的 new() 约束
-func createInstance<T>(defaultValue: T) -> T where T: new() {
+func createInstance<T>(defaultValue: T):T where T: new() {
     return defaultValue
 }
 
 // where 子句中的 class 约束
-func handleRef<T>(item: T) -> T where T: class {
+func handleRef<T>(item: T):T where T: class {
     return item
 }
 
 // where 子句中的 struct 约束
-func handleValue<T>(item: T) -> T where T: struct {
+func handleValue<T>(item: T):T where T: struct {
     return item
 }
 
 // 多个类型参数的 where 约束
-func merge<K, V>(key: K, value: V) -> any where K: IComparable, V: ISerializable {
+func merge<K, V>(key: K, value: V):any where K: IComparable, V: ISerializable {
     // K 必须实现 IComparable，V 必须实现 ISerializable
     return null
 }
 
 // 混合约束语法
-func complexFunc<T: IComparable>(value: T) -> T where T: ICloneable {
+func complexFunc<T: IComparable>(value: T):T where T: ICloneable {
     // T 必须同时实现 IComparable 和 ICloneable
     return value
 }
 
 // where 子句中的组合约束
-func create<T>(fallback: T) -> T where T: class & new() {
+func create<T>(fallback: T):T where T: class & new() {
     return fallback
 }
 ```
@@ -1993,11 +1986,11 @@ func create<T>(fallback: T) -> T where T: class & new() {
 class Factory<T: new()> {
     private defaultValue: T
 
-    func init(v: T) -> void {
+    func init(v: T) {
         this.defaultValue <- v
     }
 
-    func create() -> T {
+    func create():T {
         return this.defaultValue
     }
 }
@@ -2006,11 +1999,11 @@ class Factory<T: new()> {
 class RefContainer<T: class> {
     private value: T
 
-    func init(v: T) -> void {
+    func init(v: T) {
         this.value <- v
     }
 
-    func getValue() -> T {
+    func getValue():T {
         return this.value
     }
 }
@@ -2019,11 +2012,11 @@ class RefContainer<T: class> {
 class ValueHolder<T: struct> {
     private value: T
 
-    func init(v: T) -> void {
+    func init(v: T) {
         this.value <- v
     }
 
-    func getValue() -> T {
+    func getValue():T {
         return this.value
     }
 }
@@ -2041,12 +2034,13 @@ class ValueHolder<T: struct> {
 
 ```old8
 // 错误示例 - 约束冲突
-func invalid<T: class & struct>(item: T) -> T {  // 编译错误
+func invalid<T: class & struct>(item: T):T {
+  // 编译错误
     return item
 }
 
 // 正确示例 - 无冲突
-func valid<T: class & new()>(fallback: T) -> T {
+func valid<T: class & new()>(fallback: T):T {
     return fallback
 }
 ```
@@ -2073,11 +2067,11 @@ class Box<T?> {
         this.value <- v
     }
 
-    func getValue() -> T? {
+    func getValue():T? {
         return this.value
     }
 
-    func hasValue() -> bool {
+    func hasValue():bool {
         return this.value != null
     }
 }
@@ -2087,7 +2081,7 @@ box1 <- Box(123)      // T? 推断为 int?
 box2 <- Box(null)     // T? 允许 null 值
 
 // 定义可空类型参数的泛型函数
-func identity<T?>(value: T?) -> T? {
+func identity<T?>(value: T?):T? {
     return value
 }
 
@@ -2116,13 +2110,13 @@ class OptionalValue<T?: IComparable> {
         this.data <- d
     }
 
-    func hasValue() -> bool {
+    func hasValue():bool {
         return this.data != null
     }
 }
 
 // 可空类型参数与 where 子句结合
-func process<T?>(value: T?) -> T? where T: IValue {
+func process<T?>(value: T?):T? where T: IValue {
     return value
 }
 ```
@@ -2139,17 +2133,17 @@ func process<T?>(value: T?) -> T? where T: IValue {
 
 ```old8
 // 获取第一个元素
-func getFirst<T>(a:T, b:T) -> T {
+func getFirst<T>(a:T, b:T):T {
     return a
 }
 
 // 包装值并转换为字符串
-func wrap<T>(value:T) -> string {
+func wrap<T>(value:T):string {
     return "[" + value.ToStr() + "]"
 }
 
 // 组合多个类型参数
-func combine<A, B, C>(a:A, b:B, c:C) -> string {
+func combine<A, B, C>(a:A, b:B, c:C):string {
     return a.ToStr() + "-" + b.ToStr() + "-" + c.ToStr()
 }
 
@@ -2180,7 +2174,8 @@ single <- (_:int) -> 41         // 单个 `_` 也是弃元
 pair <- (_, _) -> 42            // 全部弃元
 mixed <- (a:int, _, b:int) -> a + b
 
-func ignoreFirst(_, b) {        // 具名函数同样适用
+func ignoreFirst(_, b) {
+    // 具名函数同样适用
     return b
 }
 ```
@@ -2295,12 +2290,12 @@ class Example {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-类声明支持**冒号继承列表**（推荐），在一个列表内统一书写单基类、多接口与多 mixin，按符号实际声明种类自动分类，不依赖名称惯例或首项位置，同类项保留源码顺序；既有 `extends` / `implements` / `with` 写法完整保留（同一类头不可混写两种形式）：
+类声明统一使用**冒号继承列表**，在一个列表内书写单基类、多接口与多 mixin，按符号实际声明种类自动分类，不依赖名称惯例或首项位置，同类项保留源码顺序；继承列表位于泛型约束之前：
 
 ```old8
 // Base 是类，Drawable 是接口，Logger、Serializable 是 mixin
 class A : Base, Drawable, Logger, Serializable {
-    func draw() -> string {
+    func draw():string {
         return "A"
     }
 }
@@ -2310,9 +2305,8 @@ class OnlyInterface : Drawable { }
 class OnlyMixin : Logger, Serializable { }
 
 // 带 where 约束的泛型类冒号继承
-class NamedBox<T> where T: struct : Box<T>, Drawable, Logger { }
+class NamedBox<T> : Box<T>, Drawable, Logger where T: struct { }
 
-// 兼容写法继续有效
 class Animal {
     public name <- ""
     
@@ -2321,7 +2315,7 @@ class Animal {
     }
 }
 
-class Dog extends Animal {
+class Dog : Animal {
     func speak() {
         PrintLine("Woof!")
     }
@@ -2338,9 +2332,9 @@ class Box<T> {
     val: T <- 3
 }
 
-class Child<T> extends Box<T> { }   // 父类实参可省略：extends Box 等价 extends Box<T>
-class IntBox extends Box<int> { }   // 解析期拒绝：非泛型子类不能直接继承泛型特化
-class ObjBox extends Box { }        // 父类类型参数按动态类型处理（val 视为 object）
+class Child<T> : Box<T> { }   // 父类实参可省略：: Box 等价 : Box<T>
+class IntBox : Box<int> { }   // 解析期拒绝：非泛型子类不能直接继承泛型特化
+class ObjBox : Box { }        // 父类类型参数按动态类型处理（val 视为 object）
 ```
 
 `ObjBox` 这类非泛型子类继承裸泛型父类时，父类未绑定的类型参数按动态类型
@@ -2368,11 +2362,11 @@ class ClassName<TypeParam1, TypeParam2, ...> {
 class Box<T> {
     private value:T
 
-    func set(v:T) -> void {
+    func set(v:T):void {
         this.value <- v
     }
 
-    func get() -> T {
+    func get():T {
         return this.value
     }
 }
@@ -2396,16 +2390,16 @@ class Pair<K, V> {
     private key:K
     private value:V
 
-    func set(k:K, v:V) -> void {
+    func set(k:K, v:V):void {
         this.key <- k
         this.value <- v
     }
 
-    func getKey() -> K {
+    func getKey():K {
         return this.key
     }
 
-    func getValue() -> V {
+    func getValue():V {
         return this.value
     }
 }
@@ -2427,7 +2421,7 @@ class Wrapper<T> {
         this.wrapped <- w
     }
 
-    func unwrap() -> T {
+    func unwrap():T {
         return this.wrapped
     }
 }
@@ -2460,7 +2454,7 @@ class SortedList<T: IComparable> {
 
 // new() 约束 - 要求有无参构造函数
 class Factory<T: new()> {
-    func create() -> T {
+    func create():T {
         return T()
     }
 }
@@ -2469,7 +2463,7 @@ class Factory<T: new()> {
 class RefContainer<T: class> {
     private value: T
 
-    func init(v: T) -> void {
+    func init(v: T) {
         this.value <- v
     }
 }
@@ -2478,7 +2472,7 @@ class RefContainer<T: class> {
 class ValueHolder<T: struct> {
     private value: T
 
-    func init(v: T) -> void {
+    func init(v: T) {
         this.value <- v
     }
 }
@@ -2491,14 +2485,14 @@ class Cache<T: ISerializable & ICloneable> {
         this.data <- value.clone()
     }
 
-    func serialize() -> string {
+    func serialize():string {
         return this.data.serialize()
     }
 }
 
 // class 和 new() 组合约束
 class ObjectFactory<T: class & new()> {
-    func createNew() -> T {
+    func createNew():T {
         return T()
     }
 }
@@ -2522,18 +2516,18 @@ class Stack<T> {
         this.items <- {}
     }
 
-    func push(item:T) -> void {
+    func push(item:T):void {
         this.items <- this.items.Add(item)
     }
 
-    func pop() -> T {
+    func pop():T {
         lastIndex <- this.items.Count() - 1
         item <- this.items[lastIndex]
         this.items.RemoveAt(lastIndex)
         return item
     }
 
-    func peek() -> T {
+    func peek():T {
         return this.items[-1]
     }
 }
@@ -2567,7 +2561,7 @@ mixin Serializable {
     }
 }
 
-class User extends BaseClass with Logger, Serializable {
+class User : BaseClass, Logger, Serializable {
     public name <- ""
     
     func init(n:string) {
@@ -2588,19 +2582,19 @@ user.log("Doing something")
 
 ```old8
 interface Drawable {
-    func draw() -> void
+    func draw():void
 }
 
 interface Resizable {
-    func resize(width:int, height:int) -> void
+    func resize(width:int, height:int):void
 }
 
-class Rectangle implements Drawable, Resizable {
-    func draw() -> void {
+class Rectangle : Drawable, Resizable {
+    func draw():void {
         PrintLine("Drawing rectangle")
     }
     
-    func resize(width:int, height:int) -> void {
+    func resize(width:int, height:int):void {
         PrintLine("Resizing to " + width.ToStr() + "x" + height.ToStr())
     }
 }
@@ -2625,9 +2619,9 @@ Old8Lang 支持 Python 风格的运算符重载，允许用户为自定义类定
 | `%` | `_mod(other)` | 取模运算 |
 | `^` | `_pow(other)` | 幂运算 |
 | `-x` | `_neg()` | 一元负号运算 |
-| `!x` / `not x` | `_not()` | 逻辑非运算（须返回 `bool`） |
+| `not x` | `_not()` | 逻辑非运算（须返回 `bool`） |
 | `==` | `_eq(other)` | 相等比较 |
-| `!=` | 自动实现 | 自动通过 `!_eq(other)` 实现 |
+| `!=` | 自动实现 | 自动通过 `not _eq(other)` 实现 |
 | `<` | `_lt(other)` | 小于比较 |
 | `>` | `_gt(other)` | 大于比较 |
 | `<=` | `_le(other)` | 小于等于比较 |
@@ -2642,24 +2636,24 @@ class Vector {
     public x
     public y
 
-    init(x, y) {
+    func init(x, y) {
         this.x <- x
         this.y <- y
     }
 
     // 向量加法
-    _add(other) {
+    func _add(other) {
         return Vector(this.x + other.x, this.y + other.y)
     }
 
     // 向量数乘
-    _mul(scalar) {
+    func _mul(scalar) {
         return Vector(this.x * scalar, this.y * scalar)
     }
 
     // 相等比较
-    _eq(other) {
-        return this.x == other.x && this.y == other.y
+    func _eq(other) {
+        return this.x == other.x and this.y == other.y
     }
 }
 
@@ -2681,18 +2675,18 @@ if v1 == v2 {        // 调用 v1._eq(v2)
 class SparseArray {
     private data
 
-    init() {
+    func init() {
         this.data <- {"dummy": 0}
     }
 
     // 索引获取：arr[index]
-    _getitem(index) {
+    func _getitem(index) {
         key <- index.ToStr()
         return this.data[key]
     }
 
     // 索引设置：arr[index] <- value
-    _setitem(index, value) {
+    func _setitem(index, value) {
         key <- index.ToStr()
         this.data[key] <- value
     }
@@ -2723,7 +2717,7 @@ val1 <- arr[0]       // 调用 arr._getitem(0)
 
 ```old8
 extension TargetType {
-    func methodName(params) -> ReturnType {
+    func methodName(params):ReturnType {
         // 方法体
         // 使用 this 关键字访问实例
     }
@@ -2735,11 +2729,11 @@ extension TargetType {
 ```old8
 // 为 int 类型添加扩展方法
 extension int {
-    func double() -> int {
+    func double():int {
         return this * 2
     }
 
-    func isEven() -> bool {
+    func isEven():bool {
         return this % 2 == 0
     }
 }
@@ -2754,7 +2748,7 @@ isEven <- x.isEven()       // false
 
 ```old8
 extension string {
-    func repeat(n:int) -> string {
+    func repeat(n:int):string {
         result <- ""
         i <- 0
         while i < n {
@@ -2764,7 +2758,7 @@ extension string {
         return result
     }
 
-    func reverse() -> string {
+    func reverse():string {
         chars <- this.ToCharArray()
         reversed <- []
         for i in [this.Length() - 1 ~ 0] {
@@ -2784,7 +2778,7 @@ reversed <- text.reverse()    // "olleH"
 
 ```old8
 extension list {
-    func sum() -> int {
+    func sum():int {
         total <- 0
         for item in this {
             total <- total + item
@@ -2792,7 +2786,7 @@ extension list {
         return total
     }
 
-    func average() -> double {
+    func average():double {
         if this.Count() == 0 {
             return 0.0
         }
@@ -2816,14 +2810,14 @@ avg <- numbers.average()      // 3.0
 ```old8
 // 为泛型类型添加扩展方法
 extension list<T> {
-    func first() -> T {
+    func first():T {
         if this.Count() > 0 {
             return this[0]
         }
         return null
     }
 
-    func last() -> T {
+    func last():T {
         if this.Count() > 0 {
             return this[this.Count() - 1]
         }
@@ -2839,14 +2833,14 @@ extension list<T> {
 ```old8
 // new() 约束：类型必须有无参构造函数
 extension list<T: new()> {
-    func createDefault() -> T {
+    func createDefault():T {
         return T()
     }
 }
 
 // class 约束：类型必须是引用类型
 extension list<T: class> {
-    func filterNull() -> list<T> {
+    func filterNull():list<T> {
         result <- []
         for item in this {
             if item != null {
@@ -2859,21 +2853,21 @@ extension list<T: class> {
 
 // struct 约束：类型必须是值类型
 extension list<T: struct> {
-    func sumValues() -> T {
+    func sumValues():T {
         // 仅适用于值类型
     }
 }
 
 // 类型约束：类型必须实现特定接口或继承特定类
 extension list<T: IComparable> {
-    func sortItems() -> list<T> {
+    func sortItems():list<T> {
         // 使用 IComparable 接口排序
     }
 }
 
 // 多重约束：使用 & 组合多个约束
 extension list<T: class & new()> {
-    func createInstances(count:int) -> list<T> {
+    func createInstances(count:int):list<T> {
         result <- []
         for i in [0 ~ count] {
             result.Add(T())
@@ -2890,7 +2884,7 @@ extension list<T: class & new()> {
 ```old8
 // 使用 where 子句指定约束
 extension list<T> where T: class & new() {
-    func populate(count:int) -> void {
+    func populate(count:int):void {
         for i in [0 ~ count] {
             this.Add(T())
         }
@@ -2899,7 +2893,7 @@ extension list<T> where T: class & new() {
 
 // 多个类型参数的约束
 extension dict<K, V> where K: class, V: struct {
-    func getOrDefault(key:K, defaultValue:V) -> V {
+    func getOrDefault(key:K, defaultValue:V):V {
         if this.ContainsKey(key) {
             return this[key]
         }
@@ -2933,7 +2927,7 @@ extension dict<K, V> where K: class, V: struct {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-属性用类型注解和访问器声明，支持自动属性、`get/set/init`、`=>` 表达式访问器、计算属性和 `required`。`record`、`required` 是正式保留关键字，使用专用 Token，不能作为变量、参数、成员或函数名，也没有转义写法；`get`、`set`、`init`、`nameof`、`dsl` 是统一登记的上下文关键字，仍可作普通标识符；`value` 是 `set`/`init` 访问器内的隐式参数名，不是关键字。类成员误写 `function` 会在解析期提示改用 `func`，`function` 本身仍是类型名且可作普通标识符。`init` 只在构造及对象初始化器阶段可写，`set`/`init` 块内的隐式 `value` 表示传入值；计算属性（`=>`）只读，写入报 `FIELD_NOT_DECLARED_ERROR`。
+属性用类型注解和访问器声明，支持自动属性、`get/set/init`、`->` 短体访问器、计算属性和 `required`。`record`、`required` 是正式保留关键字，使用专用 Token，不能作为变量、参数、成员或函数名，也没有转义写法；`get`、`set`、`init`、`nameof`、`dsl` 是统一登记的上下文关键字，仍可作普通标识符；`value` 是 `set`/`init` 访问器内的隐式参数名，不是关键字。类成员误写 `function` 会在解析期提示改用 `func`，`function` 本身仍是类型名且可作普通标识符。`init` 只在构造及对象初始化器阶段可写，`set`/`init` 块内的隐式 `value` 表示传入值；计算属性（`->`）只读，写入报 `FIELD_NOT_DECLARED_ERROR`。
 
 ```old8
 class Account {
@@ -2941,7 +2935,7 @@ class Account {
     public id:int { get; init; }
     public name:string { get; private set; } <- "none"
     public required token:string { get; init; }
-    public isEmpty:bool => this._balance == 0.0
+    public isEmpty:bool -> this._balance == 0.0
     public balance:double {
         get { return this._balance }
         set { this._balance <- value }
@@ -2953,7 +2947,7 @@ a.balance <- 20.0
 a.balance +<- 5.0
 ```
 
-对象初始化器写在构造调用之后：`Type(args) { member <- expr, ... }`。初始化项按书写顺序执行，重复成员为解析期错误；缺少 `required` 成员报 `INVALID_OPERATION_ERROR`。嵌套初始化可写为 `Outer() { inner <- Inner() { x <- 9 } }`。构造失败不会使已逸出的对象保持可写 `init` 状态。独立语句、空初始化器与泛型初始化器均受支持。类成员中的 `init` 方法仍是既有构造协议（`func init(...)` 或省略 `func` 的 `init(...)`），与属性访问器 `get/set/init` 共存于同一类而不改变各自语义。
+对象初始化器写在构造调用之后：`Type(args) { member <- expr, ... }`。初始化项按书写顺序执行，重复成员为解析期错误；缺少 `required` 成员报 `INVALID_OPERATION_ERROR`。嵌套初始化可写为 `Outer() { inner <- Inner() { x <- 9 } }`。构造失败不会使已逸出的对象保持可写 `init` 状态。独立语句、空初始化器与泛型初始化器均受支持。类成员中的 `init` 方法仍是构造协议（`func init(...)`），与属性访问器 `get/set/init` 共存于同一类而不改变各自语义。
 
 #### 5.7.10 记录（record）
 
@@ -2963,7 +2957,7 @@ a.balance +<- 5.0
 
 ```old8
 record User(id:int, name:string) {
-    public func Label() -> string => this.name + "#" + this.id.ToStr()
+    public func Label():string -> this.name + "#" + this.id.ToStr()
 }
 
 a <- User(1, "Ada")
@@ -3177,13 +3171,13 @@ enum LogLevel {
     Error
 }
 
-func log(level:int, message:string) -> void {
-    levelName <- match level {
+func log(level:int, message:string):void {
+    levelName <- switch level {
         case 0 -> "DEBUG"
         case 1 -> "INFO"
         case 2 -> "WARNING"
         case 3 -> "ERROR"
-        case _ -> "UNKNOWN"
+        default -> "UNKNOWN"
     }
     PrintLine("[" + levelName + "] " + message)
 }
@@ -3267,7 +3261,7 @@ PrintLine(nextCode.ToStr())  // 输出: 2
 
 ```old8
 // 定义异步函数
-async func fetchData() -> string {
+async func fetchData():string {
     return "Data from server"
 }
 
@@ -3349,7 +3343,7 @@ first <- await Task.WhenAny([asyncFunc1(), asyncFunc2()])
 `Task.Retry(factory, attempts, delay, shouldRetry)` 调用异步任务工厂并重试失败任务；`task.WithTimeout(ms)` 可为等待设置超时，超时与业务异常、取消分别抛出 `TIMEOUT_ERROR`、原业务错误和 `OPERATION_CANCELLED_ERROR`。`attempts <= 0` 或负超时报 `ARGUMENT_ERROR`。
 
 ```old8
-func retryable(e) -> bool => e.Type == "ValueError"
+func retryable(e):bool -> e.Type == "ValueError"
 result <- await Task.Retry(work, attempts: 3, delay: 100, shouldRetry: retryable).WithTimeout(2000)
 ```
 
@@ -3391,7 +3385,7 @@ t.Join()
 线程函数的返回值可以通过 `Join()` 取回：
 
 ```old8
-func compute(x:int) -> int {
+func compute(x:int):int {
     return x * 2
 }
 
@@ -3445,40 +3439,40 @@ PrintLine(t.IsAlive().ToStr())
 ```old8
 try {
     result <- 10 / 0
-} catch (e) {
+} catch e {
     PrintLine("Caught error: " + e)
 } finally {
     PrintLine("Cleanup")
 }
 ```
 
-**类型化 catch**（三模式一致）：`catch (错误类型 变量名)` 只捕获匹配的错误，按错误的类型名与继承链判断；
-不带类型的 `catch (e)` / `catch` 捕获所有异常，`catch (Exception e)` 兜底非语言异常（如宿主异常包装后的错误）。
+**类型化 catch**（三模式一致）：`catch 错误类型 变量名` 只捕获匹配的错误，按错误的类型名与继承链判断；
+不带类型的 `catch e` / `catch` 捕获所有异常，`catch e:Exception` 兜底非语言异常（如宿主异常包装后的错误）。
 
 ```old8
 try {
     result <- 10 / 0
-} catch (ZeroDivisionError e) {
+} catch e:ZeroDivisionError {
     PrintLine(e.ErrorCode)   // ZERO_DIVISION_ERROR
-} catch (RuntimeError e) {   // 父类型同样命中
+} catch e:RuntimeError {   // 父类型同样命中
     PrintLine("runtime")
-} catch (Exception e) {
+} catch e:Exception {
     PrintLine("other")
 }
 ```
 
-**联合捕获、弃元与过滤**（2026-12-16，三模式一致）：一个 `catch` 头可用 `|` 列出多个类型，
-变量写在类型列表之后；省略变量或写 `_` 表示不绑定；`where 条件` 在类型匹配后进一步筛选。
+**联合捕获、无绑定捕获与过滤**（2026-12-16，三模式一致）：一个 `catch` 头可用 `|` 列出多个类型，
+变量写在类型列表之前（`catch e:ValueError | TypeError`）；省略变量（`catch :KeyError`）表示不绑定；`where 条件` 在类型匹配后进一步筛选。
 过滤条件按候选顺序执行，只有首次匹配且条件为真的处理器生效；条件非布尔或求值抛错按“不匹配”处理。
 
 ```old8
 try {
     throw ValueError("bad")
-} catch (ValueError | TypeError e) where e.Message != "" {
+} catch e:ValueError | TypeError where e.Message != "" {
     PrintLine(e.ErrorCode)
-} catch (KeyError) {          // 省略变量
+} catch :KeyError {          // 省略变量
     PrintLine("key")
-} catch (RuntimeError _) {    // 弃元
+} catch :RuntimeError {    // 弃元
     PrintLine("runtime")
 }
 ```
@@ -3492,7 +3486,7 @@ try {
 ```old8
 try {
     PrintLine("ok")
-} catch (ValueError e) {
+} catch e:ValueError {
     PrintLine("caught")
 } else {
     PrintLine("else")   // 仅 try 正常完成时输出
@@ -3506,7 +3500,7 @@ try {
 优先级固定为：异常 > `return` > `break`/`continue`。
 
 ```old8
-func demo() -> int {
+func demo():int {
     try {
         return 1
     } finally {
@@ -3544,7 +3538,7 @@ func divide(a:int, b:int) {
 ```old8
 try {
     throw ValueError("origin")
-} catch (ValueError e) {
+} catch e:ValueError {
     throw                 // 重抛原记录
 }
 ```
@@ -3556,7 +3550,7 @@ try {
 ```old8
 try {
     throw TypeError("outer") from ValueError("why")
-} catch (TypeError e) {
+} catch e:TypeError {
     PrintLine(e.Cause.Message)   // why
 }
 
@@ -3568,16 +3562,16 @@ throw AttributeError("suppressed") from null   // e.Cause == null
 **模式支持**: `[✅ | ✅ | ✅]`
 
 （2026-12-16）`throw 值 [from 原因]` 可出现在三个受限表达式位置：`??` 的末项、三元的两个结果分支、
-`match`/`switch` 的结果位。其余表达式位置仍为语法错误。仅在对应分支实际执行时求值。
+`switch` 的结果位。其余表达式位置仍为语法错误。仅在对应分支实际执行时求值。
 
 ```old8
 name <- input ?? throw ValueError("missing")
 
 status <- ok ? "ready" : throw StateError("denied")
 
-message <- match code {
+message <- switch code {
     case 0 -> "ok"
-    case _ -> throw HttpError("failed", statusCode: code)
+    default -> throw HttpError("failed", statusCode: code)
 }
 ```
 
@@ -3731,9 +3725,9 @@ extern "Data.dll" DataClass as DC    // 别名用 as，`-> 别名` 的写法不�
 ```old8
 // 导入 System.Math 类的静态方法
 extern "C#:System" Math {
-    func Pow(x:double, y:double) -> double,
-    func Sqrt(x:double) -> double,
-    func Abs(value:double) -> double
+    func Pow(x:double, y:double):double,
+    func Sqrt(x:double):double,
+    func Abs(value:double):double
 }
 
 // 调用导入的方法
@@ -3746,8 +3740,8 @@ PrintLine("2^10 = " + result.ToStr())  // 输出: 2^10 = 1024
 ```old8
 // 使用 dotnetdll: 前缀导入自定义 DLL
 extern "dotnetdll:MyLibrary.dll" MyMathClass {
-    func Add(a:int, b:int) -> int,
-    func Multiply(a:int, b:int) -> int
+    func Add(a:int, b:int):int,
+    func Multiply(a:int, b:int):int
 }
 
 // 调用导入的方法
@@ -3759,8 +3753,8 @@ product <- Multiply(5, 6)
 
 ```old8
 extern "C#:System" Math {
-    func Pow(x:double, y:double) -> double as Power,
-    func Sqrt(x:double) -> double as SquareRoot
+    func Pow(x:double, y:double):double as Power,
+    func Sqrt(x:double):double as SquareRoot
 }
 
 // 使用别名调用
@@ -3771,7 +3765,7 @@ result <- Power(2.0, 8.0)
 
 ```old8
 extern "C#:System" Math {
-    func Pow(x:double, y:double) -> double
+    func Pow(x:double, y:double):double
 }
 
 // 使用命名参数（可以乱序）
@@ -3793,12 +3787,12 @@ result <- Pow(2.0, y: 4.0)  // 2^4 = 16.0
 ```old8
 // .NET 托管 DLL（使用反射加载）
 extern "dotnetdll:MyLibrary.dll" MyClass {
-    func MyMethod(x:int) -> int
+    func MyMethod(x:int):int
 }
 
 // C/C++ 非托管 DLL（使用 P/Invoke）
 extern "kernel32.dll" stdcall {
-    func GetCurrentProcessId() -> int
+    func GetCurrentProcessId():int
 }
 ```
 
@@ -3812,22 +3806,22 @@ extern "kernel32.dll" stdcall {
 
 ```old8
 // 默认使用 cdecl 调用约定
-extern "msvcrt.dll" func abs(x:int) -> int
+extern "msvcrt.dll" func abs(x:int):int
 
 // 指定 cdecl 调用约定
-extern "msvcrt.dll" cdecl func printf(format:string) -> int
+extern "msvcrt.dll" cdecl func printf(format:string):int
 
 // 指定 stdcall 调用约定（Windows API 常用）
-extern "kernel32.dll" stdcall func GetCurrentThreadId() -> int
+extern "kernel32.dll" stdcall func GetCurrentThreadId():int
 
 // 指定 winapi 调用约定（等同于 stdcall）
-extern "user32.dll" winapi func MessageBoxA(hWnd:int, text:string, caption:string, type:int) -> int
+extern "user32.dll" winapi func MessageBoxA(hWnd:int, text:string, caption:string, type:int):int
 ```
 
 #### 5.16.2 带别名的函数导入
 
 ```old8
-extern "kernel32.dll" func GetCurrentProcessId() -> int as GetProcId
+extern "kernel32.dll" func GetCurrentProcessId():int as GetProcId
 ```
 
 #### 5.16.3 批量函数导入（块语法）
@@ -3835,14 +3829,14 @@ extern "kernel32.dll" func GetCurrentProcessId() -> int as GetProcId
 ```old8
 // 多个函数共享相同的 DLL 和默认调用约定
 extern "user32.dll" {
-    func MessageBoxA(hWnd:int, text:string, caption:string, type:int) -> int,
-    func MessageBoxW(hWnd:int, text:string, caption:string, type:int) -> int
+    func MessageBoxA(hWnd:int, text:string, caption:string, type:int):int,
+    func MessageBoxW(hWnd:int, text:string, caption:string, type:int):int
 }
 
 // 可以为单个函数指定不同的调用约定
 extern "kernel32.dll" stdcall {
-    func Sleep(milliseconds:int) -> void as SleepMs,
-    cdecl func GetCurrentThreadId() -> int as GetTid
+    func Sleep(milliseconds:int):void as SleepMs,
+    cdecl func GetCurrentThreadId():int as GetTid
 }
 ```
 
@@ -3875,9 +3869,9 @@ extern "kernel32.dll" stdcall {
 ```old8
 // 导入 Windows API 函数
 extern "kernel32.dll" stdcall {
-    func GetCurrentThreadId() -> int,
-    func GetCurrentProcessId() -> int,
-    func Sleep(milliseconds:int) -> void
+    func GetCurrentThreadId():int,
+    func GetCurrentProcessId():int,
+    func Sleep(milliseconds:int):void
 }
 
 // 调用导入的函数
@@ -3898,27 +3892,27 @@ Old8Lang 支持使用 `extern` 语句导入 Python 函数，通过 Python.NET (p
 **1. Python 脚本文件（.py 扩展名）**：
 ```old8
 extern "path/to/script.py" {
-    func add(a:int, b:int) -> int,
-    func greet(name:string) -> string
+    func add(a:int, b:int):int,
+    func greet(name:string):string
 }
 ```
 
 **2. Python 脚本文件（py: 前缀）**：
 ```old8
 extern "py:path/to/script.py" {
-    func multiply(a:int, b:int) -> int
+    func multiply(a:int, b:int):int
 }
 ```
 
 **3. Python 全局模块（pymodule: 前缀）**：
 ```old8
 extern "pymodule:math" {
-    func sqrt(x:double) -> double,
-    func pow(base:double, exp:double) -> double
+    func sqrt(x:double):double,
+    func pow(base:double, exp:double):double
 }
 
 extern "pymodule:numpy" {
-    func array(data:object) -> object
+    func array(data:object):object
 }
 ```
 
@@ -3927,16 +3921,16 @@ extern "pymodule:numpy" {
 **基本语法**：
 ```old8
 extern "Python路径或模块名" {
-    func 函数名(参数列表) -> 返回类型,
-    func 函数名(参数列表) -> 返回类型 as 别名
+    func 函数名(参数列表):返回类型,
+    func 函数名(参数列表):返回类型 as 别名
 }
 ```
 
 **别名支持**：
 ```old8
 extern "math_utils.py" {
-    func add(a:int, b:int) -> int,
-    func multiply(a:int, b:int) -> int as mul
+    func add(a:int, b:int):int,
+    func multiply(a:int, b:int):int as mul
 }
 
 // 调用
@@ -3986,9 +3980,9 @@ Old8Lang 代码:
 ```old8
 // 导入 Python 函数
 extern "math_utils.py" {
-    func add(a:int, b:int) -> int,
-    func subtract(a:int, b:int) -> int as sub,
-    func greet(name:string) -> string
+    func add(a:int, b:int):int,
+    func subtract(a:int, b:int):int as sub,
+    func greet(name:string):string
 }
 
 // 调用 Python 函数
@@ -4005,10 +3999,10 @@ PrintLine(greeting)              // 输出: Hello, Old8Lang!
 ```old8
 // 导入 Python math 模块
 extern "pymodule:math" {
-    func sqrt(x:double) -> double,
-    func pow(base:double, exp:double) -> double,
-    func sin(x:double) -> double,
-    func cos(x:double) -> double
+    func sqrt(x:double):double,
+    func pow(base:double, exp:double):double,
+    func sin(x:double):double,
+    func cos(x:double):double
 }
 
 // 使用 Python math 函数
@@ -4037,9 +4031,9 @@ def process_dict(data):
 Old8Lang 代码:
 ```old8
 extern "data_utils.py" {
-    func sum_list(numbers:object) -> int,
-    func create_dict() -> object,
-    func process_dict(data:object) -> string
+    func sum_list(numbers:object):int,
+    func create_dict():object,
+    func process_dict(data:object):string
 }
 
 // 调用带列表参数的函数
@@ -4094,7 +4088,7 @@ PrintLine("Language: " + name)
 ```old8
 // ❌ 错误：参数缺少类型注解
 extern "script.py" {
-    func calculate(x, y) -> int  // 编译错误
+    func calculate(x, y):int  // 编译错误
 }
 
 // ❌ 错误：返回类型缺失
@@ -4110,8 +4104,8 @@ extern "script.py" {
 ```old8
 // ✅ 正确：完整的类型注解
 extern "script.py" {
-    func calculate(x:int, y:int) -> int,
-    func getValue(x:int) -> string
+    func calculate(x:int, y:int):int,
+    func getValue(x:int):string
 }
 
 // ✅ 使用解释器模式运行
@@ -4139,7 +4133,7 @@ x <- 3.14    // 改变为 double
 x:int <- 10
 
 // 函数参数类型注解
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
@@ -4261,7 +4255,7 @@ nullable <- "test"                 // ✅ string 赋值给 string?
 3. **函数参数和返回值**：
 ```old8
 // 函数参数支持联合类型
-func process(x: int | string) -> void {
+func process(x: int | string):void {
     PrintLine(x.ToStr())
 }
 
@@ -4269,7 +4263,7 @@ process(123)      // ✅ 传入 int
 process("hello")  // ✅ 传入 string
 
 // 函数返回值支持联合类型
-func getValue(flag: bool) -> int | string {
+func getValue(flag: bool):int | string {
     if flag {
         return 123
     } else {
@@ -4319,7 +4313,7 @@ map: Map<string, int | string> <- {"age": 25, "name": "Alice"}
 1. **泛型约束**（最常用）：
 ```old8
 // 泛型类型必须同时实现多个接口
-func sort<T>(items: List<T>) -> List<T> where T: IComparable & ICloneable {
+func sort<T>(items: List<T>):List<T> where T: IComparable & ICloneable {
     // T 必须同时实现 IComparable 和 ICloneable
     // 实现排序逻辑...
 }
@@ -4337,7 +4331,7 @@ class Box<T: ISerializable & IDisposable> {
 2. **函数参数**：
 ```old8
 // 参数必须满足多个接口
-func process(obj: IReadable & IWritable) -> void {
+func process(obj: IReadable & IWritable):void {
     // obj 必须同时实现 IReadable 和 IWritable
 }
 ```
@@ -4378,7 +4372,7 @@ d <- c as int         // string → int
 ### 6.1 斐波那契数列
 
 ```old8
-func fibonacci(n:int) -> int {
+func fibonacci(n:int):int {
     if n <= 1 {
         return n
     }
@@ -4404,7 +4398,7 @@ class Shape {
     }
 }
 
-class Circle extends Shape {
+class Circle : Shape {
     public radius <- 0.0
     
     func init(n:string, r:double) {
@@ -4424,7 +4418,7 @@ PrintLine("Area: " + circle.getArea().ToStr())
 ### 6.3 异步编程
 
 ```old8
-async func downloadData() -> string {
+async func downloadData():string {
     await Task.Delay(1000)
     return "Downloaded data"
 }
@@ -4452,7 +4446,7 @@ func divide(a:int, b:int) {
 try {
     result <- divide(10, 2)
     PrintLine("Result: " + result.ToStr())
-} catch (e) {
+} catch e {
     PrintLine("Error: " + e)
 } finally {
     PrintLine("Done")
@@ -4531,19 +4525,19 @@ Old8Lang 支持类似于 C# 的预编译指令，用于条件编译。
 #define DEBUG
 #define FEATURE_A
 
-#if DEBUG && FEATURE_A
+#if DEBUG and FEATURE_A
     PrintLine("DEBUG 和 FEATURE_A 都已启用")
 #endif
 
-#if DEBUG || RELEASE
+#if DEBUG or RELEASE
     PrintLine("DEBUG 或 RELEASE 至少一个启用")
 #endif
 
-#if !PRODUCTION
+#if not PRODUCTION
     PrintLine("非生产环境")
 #endif
 
-#if DEBUG && (FEATURE_A || FEATURE_B)
+#if DEBUG and (FEATURE_A or FEATURE_B)
     PrintLine("复杂条件")
 #endif
 ```

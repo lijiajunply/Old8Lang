@@ -139,7 +139,7 @@ public class ReflectionMetadataCrossModeTests
             class Animal {
                 public name <- "x"
             }
-            class Dog extends Animal {
+            class Dog : Animal {
                 public breed <- "y"
             }
             PrintLine(GetClassInfo(Dog())["baseClass"].ToStr())
@@ -156,7 +156,7 @@ public class ReflectionMetadataCrossModeTests
     {
         // 显式 extends LangObject 在三种模式都能运行，反射必须原样返回而不是当成「无父类」。
         const string code = """"
-            class ExplicitBase extends LangObject {
+            class ExplicitBase : LangObject {
                 public x:int <- 1
             }
             info <- GetClassInfo(ExplicitBase())

@@ -70,7 +70,7 @@ public class ContextualKeywordLanguageServerTests
         var accessorExpression = ContextualLabels(await CompleteAtAsync("""
             class C {
                 public x:int {
-                    get => <CURSOR>
+                    get -> <CURSOR>
                 }
             }
             """));
@@ -104,7 +104,7 @@ public class ContextualKeywordLanguageServerTests
     {
         var variableItems = await CompleteAtAsync("""
             init <- 1
-            func useIt() -> int {
+            func useIt():int {
                 return ini<CURSOR>
             }
             """);
@@ -114,7 +114,7 @@ public class ContextualKeywordLanguageServerTests
         var memberItems = await CompleteAtAsync("""
             class C {
                 public get:int <- 1
-                public func useIt() -> int {
+                public func useIt():int {
                     return this.<CURSOR>
                 }
             }
@@ -191,17 +191,17 @@ public class ContextualKeywordLanguageServerTests
             class C {
                 public _v:int <- 1
                 public value:int {
-                    get => this._v
+                    get -> this._v
                     set { this._v <- value }
                 }
                 public func nameof(x:int):int -> x + 1
-                public func callIt() -> int { return this.nameof(4) }
+                public func callIt():int { return this.nameof(4) }
             }
             v <- 9
             n <- nameof(v)
-            extern "msvcrt.dll" cdecl func printf(format:string) -> int
+            extern "msvcrt.dll" cdecl func printf(format:string):int
             extern "kernel32.dll" stdcall {
-                cdecl func GetCurrentThreadId() -> int as GetTid
+                cdecl func GetCurrentThreadId():int as GetTid
             }
             """;
         var tokens = await GetSemanticTokensAsync(code, "file:///contextual_syntax.old8");
@@ -340,7 +340,7 @@ public class ContextualKeywordLanguageServerTests
                 Idle
                 Done(value:string)
             }
-            func show(s:State) -> string {
+            func show(s:State):string {
                 return switch s {
                     case State.Idle -> "idle"
                     case State.Done(v) -> v
@@ -363,7 +363,7 @@ public class ContextualKeywordLanguageServerTests
         const string code = """
             func floorAt(x:int, lower:int):int
                 requires { lower >= 0 }
-                ensures { result >= lower && result >= x }
+                ensures { result >= lower and result >= x }
             {
                 result <- x
                 return result
@@ -415,7 +415,7 @@ public class ContextualKeywordLanguageServerTests
                 Idle
                 Done(value:string)
             }
-            func show(s:LoadState) -> string {
+            func show(s:LoadState):string {
                 return switch s {
                     case LoadState.Idle -> "idle"
                     case LoadState.Done(v) -> v

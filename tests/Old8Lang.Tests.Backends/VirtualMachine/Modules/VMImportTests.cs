@@ -63,7 +63,7 @@ public class VMImportTests
         {
             File.WriteAllText(Path.Combine(directory.FullName, "var_fixture.old8"), """
                 helpValue <- 21
-                func helpDouble(x:int) -> int {
+                func helpDouble(x:int):int {
                     return x * 2
                 }
                 """);
@@ -135,7 +135,7 @@ public class VMImportTests
                     }
                 }
 
-                class Pair extends BasePair {
+                class Pair : BasePair {
                     first <- 1
                 }
                 """);
@@ -167,7 +167,7 @@ public class VMImportTests
         {
             // 创建模块文件
             var moduleCode = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 ";
@@ -177,7 +177,7 @@ func add(a:int, b:int) -> int {
             var mainCode = @"
 import { add } from ""test_module""
 
-func main() -> void {
+func main():void {
     result <- add(10, 20)
     PrintLine(result.ToStr())
 }
@@ -208,7 +208,7 @@ main()
         {
             // 创建模块文件
             var moduleCode = @"
-func multiply(a:int, b:int) -> int {
+func multiply(a:int, b:int):int {
     return a * b
 }
 ";
@@ -218,7 +218,7 @@ func multiply(a:int, b:int) -> int {
             var mainCode = @"
 import { multiply as mul } from ""math_module""
 
-func main() -> void {
+func main():void {
     result <- mul(5, 6)
     PrintLine(result.ToStr())
 }
@@ -248,11 +248,11 @@ main()
         {
             // 创建模块文件
             var moduleCode = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
-func subtract(a:int, b:int) -> int {
+func subtract(a:int, b:int):int {
     return a - b
 }
 ";
@@ -262,7 +262,7 @@ func subtract(a:int, b:int) -> int {
             var mainCode = @"
 import { add, subtract } from ""calc_module""
 
-func main() -> void {
+func main():void {
     result1 <- add(100, 50)
     result2 <- subtract(100, 50)
     PrintLine(result1.ToStr())
@@ -306,7 +306,7 @@ class Point {
         this.y <- y
     }
 
-    func distance() -> int {
+    func distance():int {
         return this.x * this.x + this.y * this.y
     }
 }
@@ -317,7 +317,7 @@ class Point {
             var mainCode = @"
 import { Point } from ""geometry_module""
 
-func main() -> void {
+func main():void {
     p <- Point(3, 4)
     dist <- p.distance()
     PrintLine(dist.ToStr())
@@ -348,7 +348,7 @@ main()
         {
             // 创建基础模块
             var baseModuleCode = @"
-func twice(x:int) -> int {
+func twice(x:int):int {
     return x * 2
 }
 ";
@@ -358,7 +358,7 @@ func twice(x:int) -> int {
             var middleModuleCode = @"
 import { twice } from ""base_module""
 
-func quadruple(x:int) -> int {
+func quadruple(x:int):int {
     return twice(twice(x))
 }
 ";
@@ -368,7 +368,7 @@ func quadruple(x:int) -> int {
             var mainCode = @"
 import { quadruple } from ""middle_module""
 
-func main() -> void {
+func main():void {
     result <- quadruple(5)
     PrintLine(result.ToStr())
 }

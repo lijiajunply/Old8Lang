@@ -19,15 +19,15 @@ public class ModuleAliasBareNameLeakCrossModeTests
         base <- 41
         other <- 7
 
-        func bumpB() -> int {
+        func bumpB():int {
             return base + 1
         }
 
-        func hello() -> string {
+        func hello():string {
             return "ok"
         }
 
-        func greet(x: string) -> string {
+        func greet(x: string):string {
             return "hi " + x
         }
         """;

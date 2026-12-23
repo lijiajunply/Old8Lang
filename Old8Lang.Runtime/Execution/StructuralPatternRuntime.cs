@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Reflection;
+using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
@@ -7,6 +8,9 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 using Old8Lang.Runtime;
+using Old8Lang.Interpreter;
+using Old8Lang.Runtime.IlSupport;
+using Old8Lang.Bytecode.Core;
 
 namespace Old8Lang.Execution;
 
@@ -22,10 +26,11 @@ public static class StructuralPatternRuntime
     public static Dictionary<string, object?>? TryMatch(
         StructuralPattern pattern,
         object? value,
-        Func<string, UnionPatternResolution?>? resolveUnionType = null)
+        Func<string, UnionPatternResolution?>? resolveUnionType = null,
+        VariateManager? manager = null)
     {
         var bindings = new Dictionary<string, object?>(StringComparer.Ordinal);
-        return TryMatchPattern(pattern, value, bindings, resolveUnionType) ? bindings : null;
+        return TryMatchPattern(pattern, value, bindings, resolveUnionType, manager) ? bindings : null;
     }
 
     /// <summary>把原始绑定转换为解释器使用的语言值绑定（保留已是 LangValueType 的引用）。</summary>
@@ -67,6 +72,14 @@ public static class StructuralPatternRuntime
                 foreach (var payload in unionPattern.PayloadPatterns)
                     CollectBindingNames(payload, names);
                 break;
+            case StructuralTypePattern typed:
+                if (!string.IsNullOrEmpty(typed.BindingName) && typed.BindingName != "_")
+                    names.Add(typed.BindingName);
+                break;
+            case StructuralTuplePattern tuple:
+                foreach (var element in tuple.Elements)
+                    CollectBindingNames(element, names);
+                break;
         }
     }
 
@@ -84,7 +97,8 @@ public static class StructuralPatternRuntime
 
     private static bool TryMatchPattern(StructuralPattern pattern, object? value,
         Dictionary<string, object?> bindings,
-        Func<string, UnionPatternResolution?>? resolveUnionType = null)
+        Func<string, UnionPatternResolution?>? resolveUnionType = null,
+        VariateManager? manager = null)
     {
         switch (pattern)
         {
@@ -95,11 +109,24 @@ public static class StructuralPatternRuntime
                 bindings[binding.Name] = value;
                 return true;
 
+            case StructuralTypePattern typed:
+                if (!IfPatternRuntime.IsTypeMatch(value, typed.TypeName, manager))
+                    return false;
+                if (!string.IsNullOrEmpty(typed.BindingName) && typed.BindingName != "_")
+                    bindings[typed.BindingName] = value;
+                return true;
+
+            case StructuralTuplePattern tuplePattern:
+                return TryMatchTuple(tuplePattern, value, bindings, resolveUnionType, manager);
+
+            case StructuralRangePattern rangePattern:
+                return TryMatchRange(rangePattern, value);
+
             case StructuralObjectPattern objectPattern:
-                return TryMatchObject(objectPattern, value, bindings, resolveUnionType);
+                return TryMatchObject(objectPattern, value, bindings, resolveUnionType, manager);
 
             case StructuralListPattern listPattern:
-                return TryMatchList(listPattern, value, bindings, resolveUnionType);
+                return TryMatchList(listPattern, value, bindings, resolveUnionType, manager);
 
             case StructuralRestPattern rest:
                 // 剩余捕获只由列表模式在末尾消费，单独出现属于解析器已拦截的形态。
@@ -111,7 +138,7 @@ public static class StructuralPatternRuntime
                 return LiteralEquals(literal.LiteralValue, value);
 
             case StructuralUnionPattern unionPattern:
-                return TryMatchUnion(unionPattern, value, bindings, resolveUnionType);
+                return TryMatchUnion(unionPattern, value, bindings, resolveUnionType, manager);
 
             default:
                 return false;
@@ -120,25 +147,34 @@ public static class StructuralPatternRuntime
 
     private static bool TryMatchUnion(StructuralUnionPattern pattern, object? value,
         Dictionary<string, object?> bindings,
-        Func<string, UnionPatternResolution?>? resolveUnionType = null)
+        Func<string, UnionPatternResolution?>? resolveUnionType = null,
+        VariateManager? manager = null)
     {
         if (!UnionRuntime.TryGetUnionParts(value, out var className, out var tagName,
                 out var tags, out var payload, out var identity, out var typeArguments))
             return false;
 
-        var resolved = resolveUnionType?.Invoke(pattern.TypeName);
-        if (resolved is not null)
+        if (!string.IsNullOrEmpty(pattern.DeclarationIdentity))
         {
-            // 解析到声明身份时按身份比较：不同模块的同名 union 互不匹配。
-            if (resolved.Identity is not null &&
-                !Equals(resolved.Identity, identity))
-                return false;
-            if (resolved.Identity is null && !UnionRuntime.MatchesTypeName(pattern.TypeName, className))
+            if (!string.Equals(pattern.DeclarationIdentity, identity?.ToString(), StringComparison.Ordinal))
                 return false;
         }
-        else if (!UnionRuntime.MatchesTypeName(pattern.TypeName, className))
+        else
         {
-            return false;
+            var resolved = resolveUnionType?.Invoke(pattern.TypeName);
+            if (resolved is not null)
+            {
+                // 解析到声明身份时按身份比较：不同模块的同名 union 互不匹配。
+                if (resolved.Identity is not null &&
+                    !Equals(resolved.Identity, identity))
+                    return false;
+                if (resolved.Identity is null && !UnionRuntime.MatchesTypeName(pattern.TypeName, className))
+                    return false;
+            }
+            else if (!UnionRuntime.MatchesTypeName(pattern.TypeName, className))
+            {
+                return false;
+            }
         }
 
         if (!UnionRuntime.TypeArgumentsMatch(pattern.TypeArguments, typeArguments))
@@ -158,7 +194,7 @@ public static class StructuralPatternRuntime
         var localBindings = new Dictionary<string, object?>(StringComparer.Ordinal);
         for (var i = 0; i < pattern.PayloadPatterns.Count; i++)
         {
-            if (!TryMatchPattern(pattern.PayloadPatterns[i], payload[i], localBindings, resolveUnionType))
+            if (!TryMatchPattern(pattern.PayloadPatterns[i], payload[i], localBindings, resolveUnionType, manager))
                 return false;
         }
         foreach (var (key, bound) in localBindings)
@@ -217,7 +253,8 @@ public static class StructuralPatternRuntime
 
     private static bool TryMatchObject(StructuralObjectPattern pattern, object? value,
         Dictionary<string, object?> bindings,
-        Func<string, UnionPatternResolution?>? resolveUnionType = null)
+        Func<string, UnionPatternResolution?>? resolveUnionType = null,
+        VariateManager? manager = null)
     {
         // 对象模式只接受类实例与字符串键字典；标量、数组、列表与 null（含 NullLangValue）不匹配，
         // 否则空模式 {} 会错误匹配任意值。
@@ -226,10 +263,10 @@ public static class StructuralPatternRuntime
 
         foreach (var field in pattern.Fields)
         {
-            if (!TryGetMember(value!, field.MemberName, pattern.Position, out var memberValue))
+            if (!TryGetMember(value!, field.MemberName, pattern.Position, manager, out var memberValue))
                 return false;
 
-            if (!TryMatchPattern(field.Target, memberValue, bindings, resolveUnionType))
+            if (!TryMatchPattern(field.Target, memberValue, bindings, resolveUnionType, manager))
                 return false;
         }
 
@@ -253,7 +290,8 @@ public static class StructuralPatternRuntime
 
     private static bool TryMatchList(StructuralListPattern pattern, object? value,
         Dictionary<string, object?> bindings,
-        Func<string, UnionPatternResolution?>? resolveUnionType = null)
+        Func<string, UnionPatternResolution?>? resolveUnionType = null,
+        VariateManager? manager = null)
     {
         if (!TryGetListItems(value, out var items))
             return false;
@@ -271,7 +309,7 @@ public static class StructuralPatternRuntime
 
         for (var i = 0; i < fixedCount; i++)
         {
-            if (!TryMatchPattern(pattern.Elements[i], items[i], bindings, resolveUnionType))
+            if (!TryMatchPattern(pattern.Elements[i], items[i], bindings, resolveUnionType, manager))
                 return false;
         }
 
@@ -286,7 +324,58 @@ public static class StructuralPatternRuntime
         return true;
     }
 
-    private static bool TryGetMember(object target, string memberName, SourcePosition position, out object? value)
+    private static bool TryMatchTuple(StructuralTuplePattern pattern, object? value,
+        Dictionary<string, object?> bindings,
+        Func<string, UnionPatternResolution?>? resolveUnionType,
+        VariateManager? manager)
+    {
+        IReadOnlyList<object?>? elements = null;
+        if (value is TupleLangValue tuple)
+        {
+            elements = [.. tuple.GetItems()];
+        }
+        else if (VmTupleShape.TryGetElements(value, out var vmElements))
+        {
+            elements = vmElements;
+        }
+        if (elements is null || elements.Count != pattern.Elements.Count)
+            return false;
+        for (var i = 0; i < pattern.Elements.Count; i++)
+        {
+            if (!TryMatchPattern(pattern.Elements[i], elements[i], bindings, resolveUnionType, manager))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool TryMatchRange(StructuralRangePattern pattern, object? value)
+    {
+        if (!TryNumeric(value, out var number) ||
+            !TryNumeric(pattern.Start, out var start) ||
+            !TryNumeric(pattern.End, out var end))
+            return false;
+        var aboveStart = pattern.IncludeStart ? number >= start : number > start;
+        var belowEnd = pattern.IncludeEnd ? number <= end : number < end;
+        return aboveStart && belowEnd;
+    }
+
+    private static bool TryNumeric(object? value, out double number)
+    {
+        switch (value)
+        {
+            case IntLangValue i: number = i.Value; return true;
+            case DoubleLangValue d: number = d.Value; return true;
+            case CharLangValue c: number = c.Value; return true;
+            case long l: number = l; return true;
+            case int n: number = n; return true;
+            case double x: number = x; return true;
+            case char ch: number = ch; return true;
+            default: number = 0; return false;
+        }
+    }
+
+    private static bool TryGetMember(object target, string memberName, SourcePosition position,
+        VariateManager? manager, out object? value)
     {
         switch (target)
         {
@@ -304,12 +393,20 @@ public static class StructuralPatternRuntime
                 return false;
 
             case AnyLangValue any:
+                if (any.Metadata.MethodTable.LookupMethod(PropertyRuntime.GetterName(memberName)) is { Count: > 0 })
+                {
+                    value = any.AccessMemberById(new LangId(memberName, position: position),
+                        manager ?? RuntimeGlobalWriter.CurrentManager ?? new VariateManager());
+                    return true;
+                }
+
                 if (any.InstanceData.TryGetValue(memberName, out var instanceValue))
                 {
                     var fieldDefinition = any.Metadata.FieldTable.LookupField(memberName);
                     if (fieldDefinition is not null && !fieldDefinition.IsAccessibleFrom(false))
                     {
-                        throw new AttributeError(position, memberName, any.ClassId.IdName);
+                        throw new AccessViolationError(position, memberName, any.ClassId.IdName,
+                            DescribeFieldModifier(fieldDefinition));
                     }
 
                     value = instanceValue;
@@ -320,13 +417,21 @@ public static class StructuralPatternRuntime
                 return false;
 
             case BytecodeObjectInstance vmObject:
+                if (VMContext.CurrentVM is { } vm &&
+                    vm.TryGetPropertyValue(vmObject, memberName, position, out var propertyValue))
+                {
+                    value = propertyValue;
+                    return true;
+                }
+
                 if (vmObject.TryGetFieldVmValue(memberName, out var vmValue))
                 {
                     var fieldMetadata = vmObject.Metadata?.Fields.FirstOrDefault(
                         field => string.Equals(field.Name, memberName, StringComparison.Ordinal));
                     if (fieldMetadata is not null && fieldMetadata.AccessModifier != AccessModifier.Public)
                     {
-                        throw new AttributeError(position, memberName, vmObject.ClassName);
+                        throw new AccessViolationError(position, memberName, vmObject.ClassName,
+                            fieldMetadata.AccessModifier == AccessModifier.Private ? "private" : "protected");
                     }
 
                     value = vmValue.ToObject();
@@ -338,19 +443,41 @@ public static class StructuralPatternRuntime
 
             case NativeAnyLangValue nativeAny:
                 // IL 编译出的类实例经 IlValueBridge 包装成 NativeAnyLangValue，
-                // 成员读取回落到原生对象（LangObject 子类）的字段。
+                // 成员读取回落到原生对象（LangObject 子类）的字段或属性 getter。
                 if (nativeAny.GetNativeObject() is { } nativeTarget)
                 {
-                    return TryGetMember(nativeTarget, memberName, position, out value);
+                    return TryGetMember(nativeTarget, memberName, position, manager, out value);
                 }
 
                 value = null;
                 return false;
 
             case Old8Lang.Runtime.IlSupport.IlClassInstance ilInstance:
+                if (ilInstance.GetFieldAccess(memberName) is { } fieldAccess &&
+                    fieldAccess != IlMemberAccess.Public)
+                {
+                    throw new AccessViolationError(position, memberName, ilInstance.ClassName,
+                        fieldAccess == IlMemberAccess.Private ? "private" : "protected");
+                }
+
                 if (ilInstance.TryGetField(memberName, out var ilValue))
                 {
                     value = ilValue;
+                    return true;
+                }
+
+                var ilGetterName = PropertyRuntime.GetterName(memberName);
+                if (ilInstance.GetMethodAccess(ilGetterName) is { } getterAccess &&
+                    getterAccess != IlMemberAccess.Public)
+                {
+                    throw new AccessViolationError(position, memberName, ilInstance.ClassName,
+                        getterAccess == IlMemberAccess.Private ? "private" : "protected");
+                }
+
+                if (ilInstance.TryInvokeMethodValue(ilGetterName,
+                        new IlCallArguments([], []), out var getterValue))
+                {
+                    value = getterValue;
                     return true;
                 }
 
@@ -358,7 +485,30 @@ public static class StructuralPatternRuntime
                 return false;
 
             case LangObject:
-                var field = target.GetType().GetField(
+                var type = target.GetType();
+                if (type.GetMethod(PropertyRuntime.GetterName(memberName),
+                        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
+                        BindingFlags.FlattenHierarchy) is { } getter)
+                {
+                    if (!getter.IsPublic)
+                    {
+                        throw new AccessViolationError(position, memberName, type.Name,
+                            getter.IsPrivate ? "private" : "protected");
+                    }
+
+                    try
+                    {
+                        value = getter.Invoke(target, null);
+                    }
+                    catch (TargetInvocationException ex) when (ex.InnerException is not null)
+                    {
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                        throw;
+                    }
+                    return true;
+                }
+
+                var field = type.GetField(
                     memberName,
                     BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.FlattenHierarchy);
                 if (field is not null)
@@ -366,7 +516,8 @@ public static class StructuralPatternRuntime
                     // 结构模式按外部访问处理：私有/受保护字段与普通成员访问一样报错，不能借模式绕过访问控制。
                     if (!field.IsPublic)
                     {
-                        throw new AttributeError(position, memberName, target.GetType().Name);
+                        throw new AccessViolationError(position, memberName, target.GetType().Name,
+                            field.IsPrivate ? "private" : "protected");
                     }
 
                     value = field.GetValue(target);
@@ -394,6 +545,9 @@ public static class StructuralPatternRuntime
                 return false;
         }
     }
+
+    private static string DescribeFieldModifier(FieldDefinition field) =>
+        field.HasModifier(AccessModifierType.Private) ? "private" : "protected";
 
     private static bool TryGetListItems(object? value, out IReadOnlyList<object?> items)
     {

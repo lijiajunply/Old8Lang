@@ -184,7 +184,7 @@ public class RoslynDiskCacheTests
     {
         WithTempCache(() =>
         {
-            const string code = "func work(x:int) -> int { return x + 1 }\nresult <- work(1)\n";
+            const string code = "func work(x:int):int { return x + 1 }\nresult <- work(1)\n";
             var previous = IlCompilerOptions.FunctionProfilingEnabled;
             try
             {

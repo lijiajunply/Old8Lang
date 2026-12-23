@@ -23,19 +23,19 @@ public partial class ClassesConformanceTests
                     private secret:int
                     static total:int <- 0
 
-                    func init(n:string) -> void {
+                    func init(n:string) {
                         this.name <- n
                         this.secret <- 10
                         Counter.total <- Counter.total + 1
                     }
 
-                    public func label() -> string {
+                    public func label():string {
                         return this.name + ":" + this.secret.ToStr()
                     }
                 }
                 class Bag {
                     public items <- {1, 2}
-                    public func add(v:int) -> void { this.items.Add(v) }
+                    public func add(v:int):void { this.items.Add(v) }
                 }
                 a <- Counter("a")
                 b <- Counter("b")
@@ -56,7 +56,7 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class Box {
                     public value:int <- 1
-                    func init() -> void {
+                    func init() {
                         this.missing <- 5
                     }
                 }
@@ -112,7 +112,7 @@ public partial class ClassesConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 class Weird {
-                    public func _() -> int { return 1 }
+                    public func _():int { return 1 }
                 }
                 PrintLine("after")
                 """,
@@ -130,19 +130,19 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class Animal {
                     public name:string
-                    func init(n:string) -> void { this.name <- n }
-                    public func describe() -> string { return "Animal:" + this.name }
-                    public func kind() -> string { return "animal" }
+                    func init(n:string) { this.name <- n }
+                    public func describe():string { return "Animal:" + this.name }
+                    public func kind():string { return "animal" }
                 }
-                class Dog extends Animal {
+                class Dog : Animal {
                     public breed:string
-                    func init(n:string, b:string) -> void {
+                    func init(n:string, b:string) {
                         super.init(n)
                         this.breed <- b
                     }
-                    public func describe() -> string { return "Dog:" + this.name }
-                    public func kind() -> string { return "dog" }
-                    public func baseDescribe() -> string { return super.describe() }
+                    public func describe():string { return "Dog:" + this.name }
+                    public func kind():string { return "dog" }
+                    public func baseDescribe():string { return super.describe() }
                 }
                 a <- Animal("Generic")
                 d <- Dog("Rex", "lab")
@@ -169,20 +169,20 @@ public partial class ClassesConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 interface IDescribable {
-                    func describe() -> string
+                    func describe():string
                 }
                 interface IResettable {
-                    func reset() -> string
+                    func reset():string
                 }
-                interface IResettableNamed extends IResettable {
-                    func nameOf() -> string
+                interface IResettableNamed : IResettable {
+                    func nameOf():string
                 }
-                class Widget implements IDescribable, IResettableNamed {
+                class Widget : IDescribable, IResettableNamed {
                     public tag:string
-                    func init(t:string) -> void { this.tag <- t }
-                    func describe() -> string { return "Widget:" + this.tag }
-                    func reset() -> string { this.tag <- "r"; return this.tag }
-                    func nameOf() -> string { return this.tag }
+                    func init(t:string) { this.tag <- t }
+                    func describe():string { return "Widget:" + this.tag }
+                    func reset():string { this.tag <- "r"; return this.tag }
+                    func nameOf():string { return this.tag }
                 }
                 w <- Widget("w")
                 a <- w.describe()
@@ -208,12 +208,12 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 mixin Tagged {
                     public tag:string <- "base"
-                    public func describeTag() -> string { return "tag:" + this.tag }
+                    public func describeTag():string { return "tag:" + this.tag }
                 }
                 mixin Counted {
-                    public func describeCount() -> string { return "count-" + this.name }
+                    public func describeCount():string { return "count-" + this.name }
                 }
-                class Multi with Tagged, Counted {
+                class Multi : Tagged, Counted {
                     public name:string <- "m"
                 }
                 m1 <- Multi()
@@ -232,14 +232,14 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class Box<T> {
                     public value:T
-                    func init(v:T) -> void { this.value <- v }
-                    public func get() -> T { return this.value }
+                    func init(v:T) { this.value <- v }
+                    public func get():T { return this.value }
                 }
                 class Holder<T> {
                     public value:T?
-                    func init(v:T?) -> void { this.value <- v }
-                    public func get() -> T? { return this.value }
-                    public func isNull() -> bool { return this.value == null }
+                    func init(v:T?) { this.value <- v }
+                    public func get():T? { return this.value }
+                    public func isNull():bool { return this.value == null }
                 }
                 a <- Box<int>(99)
                 b <- Box("ok")
@@ -260,17 +260,17 @@ public partial class ClassesConformanceTests
                 class Vec2 {
                     public x:int
                     public y:int
-                    func init(x:int, y:int) -> void { this.x <- x; this.y <- y }
-                    func _add(other:Vec2) -> Vec2 { return Vec2(this.x + other.x, this.y + other.y) }
-                    func _eq(other:Vec2) -> bool { return this.x == other.x and this.y == other.y }
-                    func _neg() -> Vec2 { return Vec2(-this.x, -this.y) }
-                    func _getitem(idx:int) -> int { if idx == 0 { return this.x } return this.y }
-                    func _setitem(idx:int, val:int) -> void { if idx == 0 { this.x <- val } else { this.y <- val } }
+                    func init(x:int, y:int) { this.x <- x; this.y <- y }
+                    func _add(other:Vec2):Vec2 { return Vec2(this.x + other.x, this.y + other.y) }
+                    func _eq(other:Vec2):bool { return this.x == other.x and this.y == other.y }
+                    func _neg():Vec2 { return Vec2(-this.x, -this.y) }
+                    func _getitem(idx:int):int { if idx == 0 { return this.x } return this.y }
+                    func _setitem(idx:int, val:int):void { if idx == 0 { this.x <- val } else { this.y <- val } }
                 }
                 class Wrap<T> {
                     public v:T
-                    func init(x:T) -> void { this.v <- x }
-                    func _add(other:Wrap<T>) -> int { return 1 }
+                    func init(x:T) { this.v <- x }
+                    func _add(other:Wrap<T>):int { return 1 }
                 }
                 v1 <- Vec2(1, 2)
                 v2 <- Vec2(3, 4)
@@ -356,7 +356,7 @@ public partial class ClassesConformanceTests
                     V1,
                     V2
                 }
-                func pick(flag:bool) -> Neg {
+                func pick(flag:bool):Neg {
                     if flag {
                         return Neg.Cold
                     }
@@ -403,7 +403,7 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class Counter2 {
                     static total:int <- 0
-                    func bump() -> int {
+                    func bump():int {
                         this.total <- this.total + 1
                         return this.total
                     }

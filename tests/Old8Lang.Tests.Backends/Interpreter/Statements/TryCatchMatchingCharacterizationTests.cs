@@ -33,9 +33,9 @@ public class TryCatchMatchingCharacterizationTests
         Assert.Equal("filtered:boom", Run("""
             try {
                 throw "boom"
-            } catch (e) where e == "boom" {
+            } catch e where e == "boom" {
                 PrintLine("filtered:" + e)
-            } catch (e) {
+            } catch e {
                 PrintLine("fallback")
             }
             """));
@@ -47,9 +47,9 @@ public class TryCatchMatchingCharacterizationTests
         Assert.Equal("fallback:boom", Run("""
             try {
                 throw "boom"
-            } catch (e) where e == "nope" {
+            } catch e where e == "nope" {
                 PrintLine("filtered")
-            } catch (e) {
+            } catch e {
                 PrintLine("fallback:" + e)
             }
             """));
@@ -61,8 +61,8 @@ public class TryCatchMatchingCharacterizationTests
         Assert.Equal("boom", Run("""
             try {
                 throw "boom"
-            } catch {
-                PrintLine(exception)
+            } catch e {
+                PrintLine(e)
             }
             """));
     }
@@ -74,10 +74,10 @@ public class TryCatchMatchingCharacterizationTests
             try {
                 try {
                     throw "boom"
-                } catch (KeyError e) {
+                } catch e:KeyError {
                     PrintLine("inner-wrong")
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("outer:" + e)
             }
             """));
@@ -89,9 +89,9 @@ public class TryCatchMatchingCharacterizationTests
         Assert.Equal("general:boom", Run("""
             try {
                 throw "boom"
-            } catch (KeyError e) {
+            } catch e:KeyError {
                 PrintLine("typed-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("general:" + e)
             }
             """));
@@ -104,7 +104,7 @@ public class TryCatchMatchingCharacterizationTests
             func gen() {
                 try {
                     throw "boom"
-                } catch (e) where e == "boom" {
+                } catch e where e == "boom" {
                     yield 1
                     yield 2
                 }
@@ -124,7 +124,7 @@ public class TryCatchMatchingCharacterizationTests
             try {
                 try {
                     throw "boom"
-                } catch (e) where e == "boom" {
+                } catch e where e == "boom" {
                     PrintLine("caught")
                 }
             } finally {

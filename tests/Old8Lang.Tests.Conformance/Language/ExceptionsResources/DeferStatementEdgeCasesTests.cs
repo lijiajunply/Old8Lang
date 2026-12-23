@@ -165,7 +165,7 @@ func test() {
 }
 try {
     test()
-} catch (e) {
+} catch e {
     // 捕获异常
 }
 ";
@@ -198,7 +198,7 @@ func test() {
 }
 try {
     test()
-} catch (e) {
+} catch e {
     // 捕获异常
 }
 ";
@@ -228,7 +228,7 @@ func test() {
     defer {
         try {
             throw ""error""
-        } catch (e) {
+        } catch e {
             result <- ""caught""
         }
     }
@@ -327,7 +327,7 @@ test()
         // Arrange
         var code = @"
 count <- 0
-func test(x:int) -> int {
+func test(x:int):int {
     defer count <- count + 1
     if x > 0 {
         return x
@@ -609,7 +609,7 @@ test(true)
         // Arrange
         var code = @"
 count <- 0
-func factorial(n:int) -> int {
+func factorial(n:int):int {
     defer count <- count + 1
     if n <= 1 {
         return 1

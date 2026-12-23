@@ -17,7 +17,7 @@ public class AsyncAwaitBasicsTests
     {
         // Arrange
         var code = @"
-async func fetchData() -> string {
+async func fetchData():string {
     return ""Data loaded""
 }
 
@@ -38,7 +38,7 @@ result <- fetchData()";
     {
         // Arrange
         var code = @"
-async func processData(data:string, factor:int) -> int {
+async func processData(data:string, factor:int):int {
     processed <- data.Length() * factor
     return processed
 }
@@ -67,11 +67,11 @@ result <- processData(""hello"", 2)";
                        PrintLine(processed)
                    }
 
-                   async func fetchData() -> string {
+                   async func fetchData():string {
                        return "Sample data"
                    }
 
-                   async func processData(input:string, multiplier:int) -> int {
+                   async func processData(input:string, multiplier:int):int {
                        return input.Length() * multiplier
                    }
                    
@@ -93,7 +93,7 @@ result <- processData(""hello"", 2)";
     {
         // Arrange
         var code = @"
-async func loadUserData(userId:int) -> dict {
+async func loadUserData(userId:int):dict {
     userInfo <- await getUserInfo(userId)
     userPosts <- await getUserPosts(userId)
     userComments <- await getUserComments(userId)
@@ -128,17 +128,17 @@ main()";
     {
         // Arrange
         var code = @"
-async func outerFunction() -> string {
+async func outerFunction():string {
     result1 <- await innerFunction1()
     result2 <- await innerFunction2(result1)
     return result2
 }
 
-async func innerFunction1() -> string {
+async func innerFunction1():string {
     return ""First""
 }
 
-async func innerFunction2(input:string) -> string {
+async func innerFunction2(input:string):string {
     return input + "" Second""
 }
 
@@ -163,23 +163,23 @@ finalResult <- await outerFunction()";
     {
         // Arrange
         var code = @"
-async func getStringData() -> string {
+async func getStringData():string {
     return ""Hello""
 }
 
-async func getIntData() -> int {
+async func getIntData():int {
     return 42
 }
 
-async func getBoolData() -> bool {
+async func getBoolData():bool {
     return true
 }
 
-async func getListData() -> list {
+async func getListData():list {
     return {1, 2, 3}
 }
 
-async func getDictData() -> dict {
+async func getDictData():dict {
     return {""key"": ""value""}
 }
 
@@ -204,16 +204,16 @@ result5 <- await getDictData()";
     {
         // Arrange
         var code = @"
-async func logMessage(message:string) -> void {
+async func logMessage(message:string):void {
     await writeLog(message)
     await notifySystem()
 }
 
-async func writeLog(message:string) -> void {
+async func writeLog(message:string):void {
     PrintLine(""Log: "" + message)
 }
 
-async func notifySystem() -> void {
+async func notifySystem():void {
     PrintLine(""System notified"")
 }
 
@@ -246,16 +246,16 @@ await logMessage(""Test message"")";
                            this.url <- url
                        }
 
-                       public async func load() -> string {
+                       public async func load():string {
                            response <- await fetchFromServer(this.url)
                            return response
                        }
 
-                       private async func fetchFromServer(url:string) -> string {
+                       private async func fetchFromServer(url:string):string {
                            return "Data from " + url
                        }
 
-                       public async func processAndLoad() -> string {
+                       public async func processAndLoad():string {
                            raw <- await this.load()
                            processed <- "Processed: " + raw
                            return processed
@@ -283,21 +283,21 @@ await logMessage(""Test message"")";
         // Arrange
         var code = """
                    class NetworkUtils {
-                       public static async func download(url:string) -> string {
+                       public static async func download(url:string):string {
                            response <- await httpRequest(url)
                            return response
                        }
 
-                       public static async func upload(url:string, data:string) -> bool {
+                       public static async func upload(url:string, data:string):bool {
                            success <- await sendRequest(url, data)
                            return success
                        }
 
-                       private static async func httpRequest(url:string) -> string {
+                       private static async func httpRequest(url:string):string {
                            return "Response from " + url
                        }
 
-                       private static async func sendRequest(url:string, data:string) -> bool {
+                       private static async func sendRequest(url:string, data:string):bool {
                            return true
                        }
                    }
@@ -347,7 +347,7 @@ func regularFunction() {
     return result
 }
 
-async func someAsyncCall() -> string {
+async func someAsyncCall():string {
     return ""result""
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -385,7 +385,7 @@ func async testFunc() -> string {  // async应该在func之前
     {
         // Arrange
         var code = @"
-async func testFunc() -> string {
+async func testFunc():string {
     result <- await
     return result
 }";
@@ -408,7 +408,7 @@ async func testFunc() -> string {
     {
         // Arrange
         var code = @"
-async func loadMultipleData(urls:list) -> list {
+async func loadMultipleData(urls:list):list {
     results <- {}
     for url in urls {
         data <- await fetchData(url)
@@ -417,7 +417,7 @@ async func loadMultipleData(urls:list) -> list {
     return results
 }
 
-async func fetchData(url:string) -> string {
+async func fetchData(url:string):string {
     return ""Data from "" + url
 }
 
@@ -439,7 +439,7 @@ allData <- await loadMultipleData(urls)";
     {
         // Arrange
         var code = @"
-async func conditionalLoad(dataType:string) -> string {
+async func conditionalLoad(dataType:string):string {
     if dataType == ""user"" {
         return await loadUserData()
     } else if dataType == ""post"" {
@@ -449,15 +449,15 @@ async func conditionalLoad(dataType:string) -> string {
     }
 }
 
-async func loadUserData() -> string {
+async func loadUserData():string {
     return ""User data""
 }
 
-async func loadPostData() -> string {
+async func loadPostData():string {
     return ""Post data""
 }
 
-async func loadDefaultData() -> string {
+async func loadDefaultData():string {
     return ""Default data""
 }
 

@@ -44,7 +44,7 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task MatchExpressionSnippet_ShouldBeAvailable()
+    public async Task SwitchExpressionSnippet_ShouldBeAvailable()
     {
         var code = @"";
         var uri = "file:///test.old8";
@@ -62,12 +62,14 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
-        var matchSnippet = items.FirstOrDefault(i => i.Label == "match" && i.Kind == CompletionItemKind.Snippet);
+        var switchSnippet = items.FirstOrDefault(i => i.Label == "switch" && i.Kind == CompletionItemKind.Snippet);
 
-        Assert.Contains(items, i => i.Label == "match" && i.Kind == CompletionItemKind.Snippet);         Assert.NotNull(matchSnippet);
-        Assert.Contains("match", matchSnippet.InsertText);
+        Assert.Contains(items, i => i.Label == "switch" && i.Kind == CompletionItemKind.Snippet);
+        Assert.NotNull(switchSnippet);
+        Assert.Contains("switch", switchSnippet.InsertText);
+        Assert.Contains("default", switchSnippet.InsertText);
 
-        _output.WriteLine($"Match snippet: {matchSnippet.InsertText}");
+        _output.WriteLine($"Switch snippet: {switchSnippet.InsertText}");
     }
 
     [Fact]

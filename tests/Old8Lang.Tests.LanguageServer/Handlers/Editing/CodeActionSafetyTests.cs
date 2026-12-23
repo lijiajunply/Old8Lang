@@ -377,7 +377,7 @@ public class CodeActionSafetyTests
     [Fact]
     public async Task ValueReadQuickFix_InsertsIndentedVariableBeforeLine()
     {
-        const string code = "func f() -> void {\n  result <- unknownVar\n}\n";
+        const string code = "func f():void {\n  result <- unknownVar\n}\n";
         var (_, _, actions) = await QueryAsync(code, "quickfix");
         var action = Assert.Single(actions, a => a.Title.Contains("定义变量"));
         var edit = SingleEdit(action.Edit);

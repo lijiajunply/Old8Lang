@@ -10,7 +10,7 @@ namespace Old8Lang.Tests.LanguageServer.Handlers.Visualization;
 public class SelectionRangeHandlerTests
 {
     private const string Source = """
-                                 func add(a: int, b: int) -> int {
+                                 func add(a: int, b: int):int {
                                      return a + b
                                  }
 

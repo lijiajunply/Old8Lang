@@ -192,7 +192,7 @@ public class VMMemoryUsageTests
                 public x:int <- 0
                 public y:int <- 0
 
-                public func init(x:int, y:int) -> void {
+                public func init(x:int, y:int) {
                     this.x <- x
                     this.y <- y
                 }
@@ -219,7 +219,7 @@ public class VMMemoryUsageTests
     public void MemoryUsage_Closure_MemoryIncreases()
     {
         var code = @"
-            func createClosure(x:int) -> int {
+            func createClosure(x:int):int {
                 return x * 2
             }
 
@@ -244,7 +244,7 @@ public class VMMemoryUsageTests
     public void MemoryUsage_Generator_MemoryEfficient()
     {
         var code = @"
-            func generate() -> void {
+            func generate():void {
                 for i <- 0, i < 1000, i++ {
                     yield i
                 }
@@ -271,7 +271,7 @@ public class VMMemoryUsageTests
     public void MemoryUsage_RecursiveCall_MemoryIncreases()
     {
         var code = @"
-            func factorial(n:int) -> int {
+            func factorial(n:int):int {
                 if n <= 1 {
                     return 1
                 }
@@ -296,7 +296,7 @@ public class VMMemoryUsageTests
     public void MemoryUsage_AsyncOperation_MemoryIncreases()
     {
         var code = @"
-            async func simpleAsync() -> int {
+            async func simpleAsync():int {
                 return 42
             }
 
@@ -327,7 +327,7 @@ public class VMMemoryUsageTests
     public void MemoryUsage_NestedScope_MemoryManaged()
     {
         var code = @"
-            func nested() -> void {
+            func nested():void {
                 x <- 1
                 {
                     y <- 2
@@ -379,7 +379,7 @@ public class VMMemoryUsageTests
             class Box {
                 public value:object <- null
 
-                public func init(value:object) -> void {
+                public func init(value:object) {
                     this.value <- value
                 }
             }
@@ -471,7 +471,7 @@ public class VMMemoryUsageTests
     public void MemoryUsage_Defer_MemoryManaged()
     {
         var code = @"
-            func process() -> void {
+            func process():void {
                 defer {
                 }
             }
@@ -496,7 +496,7 @@ public class VMMemoryUsageTests
     {
         var code = @"
             class Resource {
-                public func Dispose() -> void {
+                public func Dispose():void {
                 }
             }
 
@@ -520,7 +520,7 @@ public class VMMemoryUsageTests
     public void MemoryUsage_Lambda_MemoryIncreases()
     {
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
 
@@ -589,10 +589,10 @@ public class VMMemoryUsageTests
                 public name:string <- """"
             }
 
-            class Dog extends Animal {
+            class Dog : Animal {
                 public breed:string <- """"
 
-                public func init(name:string, breed:string) -> void {
+                public func init(name:string, breed:string) {
                     this.name <- name
                     this.breed <- breed
                 }
@@ -619,7 +619,7 @@ public class VMMemoryUsageTests
     public void MemoryUsage_ModuleImport_MemoryManaged()
     {
         var code = @"
-            func helper() -> int {
+            func helper():int {
                 return 42
             }
 
@@ -690,11 +690,11 @@ public class VMMemoryUsageTests
     {
         var code = @"
             class Resource {
-                public func Dispose() -> void {
+                public func Dispose():void {
                 }
             }
 
-            func useResources() -> void {
+            func useResources():void {
                 res1 <- Resource()
                 res2 <- Resource()
                 res3 <- Resource()

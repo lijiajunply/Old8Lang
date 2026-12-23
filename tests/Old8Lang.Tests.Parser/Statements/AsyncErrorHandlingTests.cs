@@ -17,16 +17,16 @@ public class AsyncErrorHandlingTests
     {
         // Arrange
         var code = @"
-async func safeLoadData(url:string) -> string {
+async func safeLoadData(url:string):string {
     try {
         data <- await fetchData(url)
         return data
-    } catch (error) {
+    } catch error {
         return ""Error: "" + error.ToStr()
     }
 }
 
-async func fetchData(url:string) -> string {
+async func fetchData(url:string):string {
     if url == ""bad_url"" {
         throw ""Invalid URL""
     }
@@ -51,25 +51,25 @@ result2 <- await safeLoadData(""bad_url"")";
     {
         // Arrange
         var code = @"
-async func robustLoad() -> string {
+async func robustLoad():string {
     try {
         user <- await loadUser()
         try {
             profile <- await loadProfile(user)
             return profile
-        } catch (profileError) {
+        } catch profileError {
             return ""Profile error: "" + profileError.ToStr()
         }
-    } catch (userError) {
+    } catch userError {
         return ""User error: "" + userError.ToStr()
     }
 }
 
-async func loadUser() -> string {
+async func loadUser():string {
     return ""User123""
 }
 
-async func loadProfile(user:string) -> string {
+async func loadProfile(user:string):string {
     if user == ""error"" {
         throw ""Profile not found""
     }
@@ -93,13 +93,13 @@ result <- await robustLoad()";
     {
         // Arrange
         var code = @"
-async func processDataWithCleanup() -> string {
+async func processDataWithCleanup():string {
     connection <- null
     try {
         connection <- await openConnection()
         data <- await fetchData(connection)
         return data
-    } catch (error) {
+    } catch error {
         return ""Error: "" + error.ToStr()
     } finally {
         if connection != null {
@@ -108,15 +108,15 @@ async func processDataWithCleanup() -> string {
     }
 }
 
-async func openConnection() -> string {
+async func openConnection():string {
     return ""Connection established""
 }
 
-async func fetchData(connection:string) -> string {
+async func fetchData(connection:string):string {
     return ""Data processed""
 }
 
-async func closeConnection(connection:string) -> void {
+async func closeConnection(connection:string):void {
     PrintLine(""Connection closed"")
 }
 
@@ -141,22 +141,22 @@ result <- await processDataWithCleanup()";
     {
         // Arrange
         var code = @"
-async func processData() -> string {
+async func processData():string {
     try {
         step1 <- await dangerousOperation1()
         step2 <- await dangerousOperation2(step1)
         return step2
-    } catch (error) {
+    } catch error {
         return ""Caught: "" + error.ToStr()
     }
 }
 
-async func dangerousOperation1() -> string {
+async func dangerousOperation1():string {
     // 可能抛出异常
     return ""Step1 result""
 }
 
-async func dangerousOperation2(input:string) -> string {
+async func dangerousOperation2(input:string):string {
     if input == ""error"" {
         throw ""Operation failed""
     }
@@ -180,26 +180,26 @@ result <- await processData()";
     {
         // Arrange
         var code = @"
-async func topFunction() -> string {
+async func topFunction():string {
     try {
         result <- await middleFunction()
         return result
-    } catch (error) {
+    } catch error {
         return ""Top level caught: "" + error.ToStr()
     }
 }
 
-async func middleFunction() -> string {
+async func middleFunction():string {
     try {
         result <- await bottomFunction()
         return result
-    } catch (error) {
+    } catch error {
         // 重新抛出异常或包装后抛出
         throw ""Middle wrapper: "" + error.ToStr()
     }
 }
 
-async func bottomFunction() -> string {
+async func bottomFunction():string {
     throw ""Original error""
 }
 
@@ -224,22 +224,22 @@ finalResult <- await topFunction()";
     {
         // Arrange
         var code = """
-                   async func loadWithTimeout(url:string, timeoutMs:int) -> string {
+                   async func loadWithTimeout(url:string, timeoutMs:int):string {
                        try {
                            result <- await fetchDataWithTimeout(url, timeoutMs)
                            return result
-                       } catch (error) {
+                       } catch error {
                            return "Timeout or error: " + error.ToStr()
                        }
                    }
 
-                   async func fetchDataWithTimeout(url:string, timeoutMs:int) -> string {
+                   async func fetchDataWithTimeout(url:string, timeoutMs:int):string {
                        // 模拟长时间操作
                        await simulateDelay(timeoutMs + 1000)  // 故意超时
                        return "Data from " + url
                    }
 
-                   async func simulateDelay(ms:int) -> void {
+                   async func simulateDelay(ms:int):void {
                        // 模拟延迟
                        PrintLine("Delaying for " + ms.ToStr() + " ms")
                    }
@@ -275,30 +275,30 @@ class CustomError {
         this.code <- code
     }
 
-    public func ToString() -> string {
+    public func ToString():string {
         return ""Error "" + this.code.ToStr() + "": "" + this.message
     }
 }
 
-async func validateAndProcess(data:int) -> string {
+async func validateAndProcess(data:int):string {
     try {
         await validateInput(data)
         result <- await processData(data)
         return result
-    } catch (CustomError error) {
+    } catch error:CustomError {
         return ""Custom error: "" + error.ToString()
-    } catch (error) {
+    } catch error {
         return ""Generic error: "" + error.ToStr()
     }
 }
 
-async func validateInput(data:int) -> void {
+async func validateInput(data:int):void {
     if data < 0 {
         throw CustomError(""Negative input not allowed"", 1001)
     }
 }
 
-async func processData(data:int) -> string {
+async func processData(data:int):string {
     return ""Processed: "" + data.ToStr()
 }
 
@@ -320,7 +320,7 @@ result2 <- await validateAndProcess(-5)";
     {
         // Arrange
         var code = @"
-async func processWithResourceManagement() -> string {
+async func processWithResourceManagement():string {
     resource1 <- null
     resource2 <- null
 
@@ -330,14 +330,14 @@ async func processWithResourceManagement() -> string {
 
         result <- await processWithResources(resource1, resource2)
         return result
-    } catch (error) {
+    } catch error {
         return ""Processing failed: "" + error.ToStr()
     } finally {
         try {
             if resource1 != null {
                 await releaseResource1(resource1)
             }
-        } catch (cleanupError) {
+        } catch cleanupError {
             PrintLine(""Resource1 cleanup error: "" + cleanupError.ToStr())
         }
 
@@ -345,29 +345,29 @@ async func processWithResourceManagement() -> string {
             if resource2 != null {
                 await releaseResource2(resource2)
             }
-        } catch (cleanupError) {
+        } catch cleanupError {
             PrintLine(""Resource2 cleanup error: "" + cleanupError.ToStr())
         }
     }
 }
 
-async func acquireResource1() -> string {
+async func acquireResource1():string {
     return ""Resource1""
 }
 
-async func acquireResource2() -> string {
+async func acquireResource2():string {
     return ""Resource2""
 }
 
-async func processWithResources(res1:string, res2:string) -> string {
+async func processWithResources(res1:string, res2:string):string {
     return res1 + "" + "" + res2
 }
 
-async func releaseResource1(resource:string) -> void {
+async func releaseResource1(resource:string):void {
     PrintLine(""Resource1 released"")
 }
 
-async func releaseResource2(resource:string) -> void {
+async func releaseResource2(resource:string):void {
     PrintLine(""Resource2 released"")
 }
 
@@ -392,7 +392,7 @@ result <- await processWithResourceManagement()";
     {
         // Arrange
         var code = @"
-async func testFunc() -> string {
+async func testFunc():string {
     try {
         data <- await fetchData()
         return data
@@ -413,7 +413,7 @@ async func testFunc() -> string {
     {
         // Arrange
         var code = @"
-async func testFunc() -> string {
+async func testFunc():string {
     await someOperation()
     throw  // 缺少异常值
 }";

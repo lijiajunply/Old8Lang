@@ -276,7 +276,7 @@ using mutex <- MutexCreate() {
     try {
         MutexLock(mutex)
         DoSomething()
-    } catch (e) {
+    } catch e {
         PrintLine(e)
     } finally {
         MutexUnlock(mutex)

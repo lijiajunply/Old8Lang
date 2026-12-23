@@ -431,16 +431,13 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
-    /// 解析 catch 子句应绑定的变量名：命名形式用自己的名字，裸 <c>catch { }</c> 或省略变量
-    /// 绑定隐含名 <c>exception</c>；显式 <c>_</c> 是弃元，返回 null 表示不绑定。
+    /// 解析 catch 子句应绑定的变量名：只有命名形式绑定；裸 <c>catch { }</c> 或省略变量不创建绑定。
     /// </summary>
     private static string? ResolveCatchVariableName(CatchClause clause)
     {
-        if (clause.BindingKind == CatchBindingKind.Discard)
-            return null;
         if (clause.BindingKind == CatchBindingKind.Named)
-            return string.IsNullOrEmpty(clause.Variable?.IdName) ? "exception" : clause.Variable!.IdName;
-        return "exception";
+            return string.IsNullOrEmpty(clause.Variable?.IdName) ? null : clause.Variable!.IdName;
+        return null;
     }
 
 

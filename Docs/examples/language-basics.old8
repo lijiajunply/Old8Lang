@@ -1,8 +1,8 @@
-#!encoding utf-8
-#!author Old8Lang
-#!version 1.0.0
-#!date 2026-12-18
-#!description Old8Lang 语言基础示例：词法、数据类型、表达式、语句、类型系统
+#not encoding utf-8
+#not author Old8Lang
+#not version 1.0.0
+#not date 2026-12-18
+#not description Old8Lang 语言基础示例：词法、数据类型、表达式、语句、类型系统
 
 // ============================================================
 // 使用说明：本文件是「语言基础」示例，可用解释模式运行：
@@ -71,7 +71,7 @@ PrintLine("arith=" + (5 + 3).ToStr() + "," + (5 - 3).ToStr() + "," + (5 * 3).ToS
 // 比较运算符
 PrintLine("cmp=" + (5 == 5).ToStr() + "," + (5 != 3).ToStr() + "," + (3 < 5).ToStr() + "," + (5 > 3).ToStr() + "," + (3 <= 5).ToStr() + "," + (5 >= 5).ToStr())
 // 逻辑运算符：and/&&、or/||、xor、not/!
-PrintLine("logic=" + (true and false).ToStr() + "," + (true && true).ToStr() + "," + (true or false).ToStr() + "," + (false || true).ToStr() + "," + (true xor false).ToStr() + "," + (not false).ToStr() + "," + (!false).ToStr())
+PrintLine("logic=" + (true and false).ToStr() + "," + (true and true).ToStr() + "," + (true or false).ToStr() + "," + (false or true).ToStr() + "," + (true xor false).ToStr() + "," + (not false).ToStr() + "," + (not false).ToStr())
 
 // ============================================================
 // 2. 数据类型

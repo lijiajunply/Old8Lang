@@ -1,3 +1,5 @@
+using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Execution;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.StaticValues;
@@ -100,6 +102,36 @@ public partial class VirtualMachine
         }
 
         return [.. ordered];
+    }
+
+    public UnionPatternResolution? ResolveUnionPatternType(string typeName) =>
+        ResolveVmUnionPatternType(typeName);
+
+    public bool TryGetPropertyValue(object instance, string propertyName, SourcePosition position, out object? value)
+    {
+        value = null;
+        if (instance is not Metadata.BytecodeObjectInstance bytecodeObject)
+            return false;
+        var className = bytecodeObject.Metadata?.Name ?? bytecodeObject.ClassName;
+        var classMetadata = bytecodeObject.Metadata ?? FindClassMetadata(className);
+        if (classMetadata is null)
+            return false;
+        var accessor = FindPropertyGetterInHierarchy(classMetadata, propertyName);
+        if (accessor is null)
+            return false;
+        var (declaringClass, getter) = accessor.Value;
+        if (getter.AccessModifier != AccessModifier.Public)
+        {
+            var allowDerived = getter.AccessModifier == AccessModifier.Protected;
+            if (!IsAccessAllowedFromCallStack(declaringClass.Name, allowDerived))
+            {
+                var modifierName = getter.AccessModifier == AccessModifier.Private ? "private" : "protected";
+                throw new AccessViolationError(position, propertyName, declaringClass.Name, modifierName);
+            }
+        }
+
+        value = ExecuteFunction(getter.Function, [bytecodeObject]);
+        return true;
     }
 
     public object? InvokeInstanceMethod(object instance, string methodName, object?[] args)

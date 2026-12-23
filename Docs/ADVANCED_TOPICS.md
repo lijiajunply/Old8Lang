@@ -115,8 +115,8 @@ public interface IExternProvider
 
 **示例：**
 ```old8lang
-extern "msvcrt.dll" func abs(x:int) -> int
-extern "kernel32.dll" stdcall func GetCurrentThreadId() -> int
+extern "msvcrt.dll" func abs(x:int):int
+extern "kernel32.dll" stdcall func GetCurrentThreadId():int
 ```
 
 #### 2. CSharpDllProvider（.NET 托管程序集）
@@ -129,7 +129,7 @@ extern "kernel32.dll" stdcall func GetCurrentThreadId() -> int
 **示例：**
 ```old8lang
 extern "C#:System" Math {
-    func Pow(x:double, y:double) -> double
+    func Pow(x:double, y:double):double
 }
 ```
 
@@ -150,14 +150,14 @@ extern "C#:System" Math {
 ```old8lang
 // Python 脚本文件
 extern "math_utils.py" {
-    func add(a:int, b:int) -> int,
-    func multiply(a:int, b:int) -> int
+    func add(a:int, b:int):int,
+    func multiply(a:int, b:int):int
 }
 
 // Python 标准库模块
 extern "pymodule:math" {
-    func sqrt(x:double) -> double,
-    func pow(base:double, exp:double) -> double
+    func sqrt(x:double):double,
+    func pow(base:double, exp:double):double
 }
 ```
 
@@ -178,14 +178,14 @@ extern "pymodule:math" {
 ```old8lang
 // JavaScript 脚本文件
 extern "math_utils.js" {
-    func add(a:int, b:int) -> int,
-    func multiply(a:int, b:int) -> int
+    func add(a:int, b:int):int,
+    func multiply(a:int, b:int):int
 }
 
 // 使用 js: 前缀
 extern "js:utils.js" {
-    func greet(name:string) -> string,
-    func getArray() -> object
+    func greet(name:string):string,
+    func getArray():object
 }
 ```
 
@@ -301,8 +301,8 @@ dotnet run --project apps/Old8Lang.App -- -s tests/TestFiles/Backends/Interprete
 ```old8lang
 // test_extern_factory.old8
 extern "pymodule:math" {
-    func sqrt(x:double) -> double,
-    func pow(base:double, exp:double) -> double
+    func sqrt(x:double):double,
+    func pow(base:double, exp:double):double
 }
 
 result <- sqrt(16.0)
@@ -472,7 +472,7 @@ config.DebugOutput = false;
 
 ```old8lang
 // 启用类型推断后，可省略类型注解
-func add(a, b) -> int {
+func add(a, b):int {
     return a + b
 }
 
@@ -493,7 +493,7 @@ func multiply(x:int, y:int) {
 
 ```old8lang
 // 从默认值推断参数类型
-func greet(name:string, message: "Hello") -> void {
+func greet(name:string, message <- "Hello"):void {
     // message 推断为 string 类型
     PrintLine(message + ", " + name)
 }
@@ -556,7 +556,7 @@ func greet(name:string, message: "Hello") -> void {
 // 启用类型推断
 // TypeInferenceConfig.Instance.EnableTypeInference = true;
 
-func add(a, b) -> int {
+func add(a, b):int {
     return a + b
 }
 
@@ -733,7 +733,7 @@ old8lang init
 // MyPackage/index.old8
 
 // 导出函数
-func greet(name:string) -> string {
+func greet(name:string):string {
     return "Hello, " + name + "!"
 }
 
@@ -742,7 +742,7 @@ version:const <- "1.0.0"
 
 // 导出类
 class Helper {
-    public func calculate(a:int, b:int) -> int {
+    public func calculate(a:int, b:int):int {
         return a + b
     }
 }
@@ -964,16 +964,16 @@ old8lang publish
 
 ```old8lang
 // ✅ 好的做法
-public func publicFunction() -> void {
+public func publicFunction():void {
     privateHelper()
 }
 
-func privateHelper() -> void {
+func privateHelper():void {
     // 内部使用，不导出
 }
 
 // ❌ 不好的做法 - 所有内容都默认导出
-func shouldBePrivate() -> void {
+func shouldBePrivate():void {
     // 这会被导出，可能造成命名冲突
 }
 ```
@@ -1186,7 +1186,7 @@ public partial class SwitchStatement(
 
 ```old8lang
 // test_switch.old8
-func getDayName(day: int) -> string {
+func getDayName(day: int):string {
     switch day {
         case 1 {
             return "Monday"

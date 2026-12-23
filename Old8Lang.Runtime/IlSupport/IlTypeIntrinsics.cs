@@ -49,6 +49,9 @@ public static class IlTypeIntrinsics
         }
 
         if (text.Length == 0) return true;
+        if (text.Length >= 2 && text[0] == '[' && text[^1] == ']')
+            return value is Array or ArrayLangValue or ListLangValue;
+        if (text.Contains("->", StringComparison.Ordinal)) return IsCallableValue(value);
         if (!HasTypeSyntaxSeparator(text) &&
             TryMatchSimpleNamed(value, text, out var simpleResult))
         {
@@ -60,6 +63,8 @@ public static class IlTypeIntrinsics
             if (IsNullValue(value)) return true;
             text = text[..^1].Trim();
             if (text.Length == 0) return true;
+            if (text.Length >= 2 && text[0] == '[' && text[^1] == ']')
+                return value is Array or ArrayLangValue or ListLangValue;
         }
 
         if (!HasTypeSyntaxSeparator(text) &&
@@ -302,6 +307,12 @@ public static class IlTypeIntrinsics
             default:
                 return false;
         }
+    }
+
+    private static bool IsCallableValue(object? value)
+    {
+        var unwrapped = UnwrapScalar(value);
+        return unwrapped is IlCallable or IlCallableFuncLangValue or Delegate or FuncLangValue;
     }
 
     private static bool IsIntLike(object? value) =>

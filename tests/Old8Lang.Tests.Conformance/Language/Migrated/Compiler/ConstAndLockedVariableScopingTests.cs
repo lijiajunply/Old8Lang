@@ -110,7 +110,7 @@ public class ConstAndLockedVariableScopingTests
     {
         const string code = """
             c : const <- 1
-            try { c <- 2; PrintLine("no-error") } catch (e) { PrintLine("caught") }
+            try { c <- 2; PrintLine("no-error") } catch e { PrintLine("caught") }
             PrintLine("c=" + c.ToStr())
             """;
 
@@ -123,7 +123,7 @@ public class ConstAndLockedVariableScopingTests
         const string code = """
             func f() {
               x : const <- 1
-              try { x <- 2; PrintLine("no-error") } catch (e) { PrintLine("caught") }
+              try { x <- 2; PrintLine("no-error") } catch e { PrintLine("caught") }
               PrintLine("x=" + x.ToStr())
             }
             f()
@@ -138,7 +138,7 @@ public class ConstAndLockedVariableScopingTests
         const string code = """
             c : const <- 1
             func f() {
-              try { c <- 2; PrintLine("no-error") } catch (e) { PrintLine("caught") }
+              try { c <- 2; PrintLine("no-error") } catch e { PrintLine("caught") }
             }
             f()
             PrintLine("c=" + c.ToStr())

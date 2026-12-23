@@ -110,7 +110,7 @@ public class VMExecutionPerformanceTests
     public void Performance_FunctionCall_SimpleCall()
     {
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
 
@@ -128,11 +128,11 @@ public class VMExecutionPerformanceTests
     public void Performance_FunctionCall_NestedCalls()
     {
         var code = @"
-            func add1(x:int) -> int {
+            func add1(x:int):int {
                 return x + 1
             }
 
-            func add2(x:int) -> int {
+            func add2(x:int):int {
                 return add1(add1(x))
             }
 
@@ -150,7 +150,7 @@ public class VMExecutionPerformanceTests
     public void Performance_FunctionCall_RecursiveCall()
     {
         var code = @"
-            func factorial(n:int) -> int {
+            func factorial(n:int):int {
                 if n <= 1 {
                     return 1
                 }
@@ -333,7 +333,7 @@ public class VMExecutionPerformanceTests
                 public x:int
                 public y:int
 
-                public func init(x:int, y:int) -> void {
+                public func init(x:int, y:int) {
                     this.x <- x
                     this.y <- y
                 }
@@ -354,7 +354,7 @@ public class VMExecutionPerformanceTests
     {
         var code = @"
             class Calculator {
-                public func add(a:int, b:int) -> int {
+                public func add(a:int, b:int):int {
                     return a + b
                 }
             }
@@ -396,7 +396,7 @@ public class VMExecutionPerformanceTests
     public void Performance_Lambda_HigherOrderFunction()
     {
         var code = @"
-            func map(arr, callback) -> void {
+            func map(arr, callback):void {
                 for i <- 0, i < len(arr), i++ {
                     arr[i] <- callback(arr[i])
                 }
@@ -424,7 +424,7 @@ public class VMExecutionPerformanceTests
     public void Performance_Async_AwaitOperation()
     {
         var code = @"
-            async func simpleAsync() -> int {
+            async func simpleAsync():int {
                 return 42
             }
 
@@ -444,7 +444,7 @@ public class VMExecutionPerformanceTests
     public void Performance_Async_MultipleAwait()
     {
         var code = @"
-            async func getValue(v:int) -> int {
+            async func getValue(v:int):int {
                 return v
             }
 
@@ -489,7 +489,7 @@ public class VMExecutionPerformanceTests
         var code = @"
             sum <- 0
             for i <- 0, i < 100, i++ {
-                result <- match i % 3 {
+                result <- switch i % 3 {
                     case 0 -> 0
                     case 1 -> 1
                     default -> 2
@@ -524,7 +524,7 @@ public class VMExecutionPerformanceTests
     public void Performance_Generic_GenericFunction()
     {
         var code = @"
-            func identity<T>(value:T) -> T {
+            func identity<T>(value:T):T {
                 return value
             }
 
@@ -545,7 +545,7 @@ public class VMExecutionPerformanceTests
             class Box<T> {
                 public value:T
 
-                public func init(value:T) -> void {
+                public func init(value:T) {
                     this.value <- value
                 }
             }
@@ -568,7 +568,7 @@ public class VMExecutionPerformanceTests
     public void Performance_Complex_Algorithm()
     {
         var code = @"
-            func fibonacci(n:int) -> int {
+            func fibonacci(n:int):int {
                 if n <= 1 {
                     return n
                 }
@@ -681,7 +681,7 @@ public class VMExecutionPerformanceTests
     public void Performance_Defer_DeferExecution()
     {
         var code = @"
-            func process() -> void {
+            func process():void {
                 defer {
                 }
             }
@@ -704,7 +704,7 @@ public class VMExecutionPerformanceTests
     {
         var code = @"
             class Resource {
-                public func Dispose() -> void {
+                public func Dispose():void {
                 }
             }
 

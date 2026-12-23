@@ -14,11 +14,15 @@ public class AsyncForInStatement(
     LangExpression expression,
     OldStatement body,
     SourcePosition position = default,
-    List<LangId>? additionalIds = null) : OldStatement(position)
+    List<LangId>? additionalIds = null,
+    LangExpression? filter = null) : OldStatement(position)
 {
     public LangId Id => id;
     public LangExpression Expression => expression;
     public OldStatement Body => body;
+
+    /// <summary>循环模式/守卫筛选表达式；匹配成功后每轮在循环绑定作用域内求值。</summary>
+    public LangExpression? Filter => filter;
 
     // 获取所有标识符，包括主标识符和附加标识符
     internal List<LangId> AllIds { get; } = [id, .. (additionalIds ?? [])];

@@ -84,7 +84,7 @@ public class NullReassignmentCrossModeTests
     {
         // 修复前：IL 把 y 固定在 int 槽位，getNull() 的 null 收敛成 0，判空输出 false。
         const string code = """
-            func getNull() -> object { return null }
+            func getNull():object { return null }
 
             y <- 5
             y <- getNull()
@@ -113,7 +113,7 @@ public class NullReassignmentCrossModeTests
     {
         // 修复前 IL 的 typeof(y) 是 Int（槽位仍是 int）。
         const string code = """
-            func getNull() -> object { return null }
+            func getNull():object { return null }
 
             y <- 5
             y <- getNull()
@@ -131,7 +131,7 @@ public class NullReassignmentCrossModeTests
         // 分支汇合先定下 int 槽位，之后的直线赋值带入 null：
         // 修复前 IL 把 null 拆箱成 0（甚至抛 NULL_REFERENCE_ERROR）。
         const string code = """
-            func getNull() -> object { return null }
+            func getNull():object { return null }
 
             y <- 0
             if true { y <- 1 } else { y <- 2 }
@@ -152,7 +152,7 @@ public class NullReassignmentCrossModeTests
     {
         // 循环体里的重赋值由槽位预计算汇合为 object，三模式都应判空成功。
         const string code = """
-            func getNull() -> object { return null }
+            func getNull():object { return null }
 
             y <- 5
             for i <- 0, i < 2, i <- i + 1 {
@@ -184,7 +184,7 @@ public class NullReassignmentCrossModeTests
     {
         // 拓宽成 object 槽位之后仍可写回标量并继续参与运算。
         const string code = """
-            func getNull() -> object { return null }
+            func getNull():object { return null }
 
             y <- 5
             y <- getNull()

@@ -29,3 +29,4 @@ func processValue(value:int?) -> void {
 func findValue(arr:list, target:int) -> int? {
     return null
 }
+error

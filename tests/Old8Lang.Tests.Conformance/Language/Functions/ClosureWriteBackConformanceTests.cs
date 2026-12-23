@@ -17,7 +17,7 @@ public class ClosureWriteBackConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             FileName = "closure_writeback_t23.old8",
             SourceCode = """
-                func make(seed:int) -> object {
+                func make(seed:int):object {
                     state:int <- seed
                     return () -> {
                         state <- state + 1
@@ -41,7 +41,7 @@ public class ClosureWriteBackConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             FileName = "closure_writeback_three.old8",
             SourceCode = """
-                func make(seed:int) -> object {
+                func make(seed:int):object {
                     state:int <- seed
                     return () -> {
                         state <- state + 1
@@ -77,7 +77,7 @@ public class ClosureWriteBackConformanceTests
                 g <- 10
                 class Box {
                     public v:int <- 20
-                    public func bump() -> object {
+                    public func bump():object {
                         g <- g + 1
                         this.v <- this.v + 2
                         return () -> {
@@ -103,7 +103,7 @@ public class ClosureWriteBackConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             FileName = "closure_param_shadow.old8",
             SourceCode = """
-                func make() -> object {
+                func make():object {
                     x <- 1
                     mid <- (x:int) -> {
                         return () -> { x <- x + 10; return x }
@@ -125,7 +125,7 @@ public class ClosureWriteBackConformanceTests
             ScenarioKind = ScenarioKind.Error,
             FileName = "closure_writeback_const.old8",
             SourceCode = """
-                func make() -> object {
+                func make():object {
                     c:const <- 10
                     return () -> {
                         c <- c + 1
@@ -150,7 +150,7 @@ public class ClosureWriteBackConformanceTests
             ScenarioKind = ScenarioKind.Error,
             FileName = "closure_writeback_nested_const.old8",
             SourceCode = """
-                func make() -> object {
+                func make():object {
                     c:const <- 10
                     return () -> {
                         return () -> {

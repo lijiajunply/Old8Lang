@@ -138,3 +138,4 @@ for i <- 0, i < 3, i <- i + 1 {
 PrintLine("\n" + "=".Repeat(50))
 PrintLine("所有函数调用语法测试完成！✓")
 PrintLine("=".Repeat(50))
+error

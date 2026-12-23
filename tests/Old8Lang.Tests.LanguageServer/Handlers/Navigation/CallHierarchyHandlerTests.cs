@@ -15,17 +15,17 @@ public class CallHierarchyHandlerTests
     public async Task PrepareAndIncomingOutgoingCalls_SingleFileFunctionsAndMethods()
     {
         var code =
-            "func leaf(x: int) -> int {\n" +
+            "func leaf(x: int):int {\n" +
             "    return x * 2\n" +
             "}\n" +
             "\n" +
-            "func middle(n: int) -> int {\n" +
+            "func middle(n: int):int {\n" +
             "    a <- leaf(n)\n" +
             "    b <- leaf(n + 1)\n" +
             "    return a + b\n" +
             "}\n" +
             "\n" +
-            "func entry() -> int {\n" +
+            "func entry():int {\n" +
             "    return middle(5)\n" +
             "}\n" +
             "\n" +
@@ -95,19 +95,19 @@ public class CallHierarchyHandlerTests
     {
         var libCode =
             "class Service {\n" +
-            "    public func format(v: int) -> string {\n" +
+            "    public func format(v: int):string {\n" +
             "        return v.ToStr()\n" +
             "    }\n" +
-            "    public func process(v: int) -> string {\n" +
+            "    public func process(v: int):string {\n" +
             "        return this.format(v)\n" +
             "    }\n" +
             "}\n" +
-            "func helper(x: int) -> int {\n" +
+            "func helper(x: int):int {\n" +
             "    return x + 1\n" +
             "}\n";
 
         var appCode =
-            "func run() -> string {\n" +
+            "func run():string {\n" +
             "    svc <- Service()\n" +
             "    n <- helper(10)\n" +
             "    return svc.process(n)\n" +
@@ -178,11 +178,11 @@ public class CallHierarchyHandlerTests
             var mainA = Path.Combine(rootA, "main.old8");
             var libB = Path.Combine(rootB, "lib.old8");
             var mainB = Path.Combine(rootB, "main.old8");
-            const string libSource = "func target() -> int {\n    return 1\n}\n";
+            const string libSource = "func target():int {\n    return 1\n}\n";
             File.WriteAllText(libA, libSource);
-            File.WriteAllText(mainA, "func callA() -> int {\n    return target()\n}\n");
+            File.WriteAllText(mainA, "func callA():int {\n    return target()\n}\n");
             File.WriteAllText(libB, libSource);
-            File.WriteAllText(mainB, "func callB() -> int {\n    return target()\n}\n");
+            File.WriteAllText(mainB, "func callB():int {\n    return target()\n}\n");
 
             var documentManager = new DocumentManager();
             var workspaceIndex = new WorkspaceIndex(documentManager);

@@ -364,7 +364,7 @@ positive <- numbers[4]
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     items:list<int> <- {""hello"", 2, 3}
     return items[0]
 }
@@ -389,7 +389,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     items:list<int> <- {1, 2, ""hello""}
     return items[0]
 }
@@ -414,7 +414,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     items:list<int> <- {1, ""hello"", 3}
     return items[0]
 }
@@ -439,7 +439,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     items:list<int> <- {""a"", ""b"", ""c""}
     return items.Count()
 }
@@ -465,7 +465,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     matrix:list<list<int>> <- {{1, 2}, {""a"", ""b""}}
     return matrix[0][0]
 }

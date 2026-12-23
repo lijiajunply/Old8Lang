@@ -6,17 +6,17 @@ class Box<T> {
     v:T <- null
     func init(v:T) { this.v <- v }
 }
-func ident<T>(x:T) -> T {
+func ident<T>(x:T):T {
     return x
 }
 PrintLine("valid-union:" + LoadState<string>.Done("ok").ToStr())
 PrintLine("valid-box:" + Box<int>(2).v.ToString())
 PrintLine("valid-fn:" + ident<int>(3).ToString())
 PrintLine("valid-null:" + Result<any, string>.Ok(null).IsSuccess().ToStr())
-func check(name, action) -> string {
+func check(name, action):string {
     try {
         return name + ":ok:" + action().ToStr()
-    } catch (e) {
+    } catch e {
         return name + ":" + typeof(e).Name
     }
 }

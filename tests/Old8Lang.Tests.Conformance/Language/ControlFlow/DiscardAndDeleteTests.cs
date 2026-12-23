@@ -60,7 +60,7 @@ public class DiscardAndDeleteTests
     {
         const string code = """
             count <- 0
-            func bump() -> int {
+            func bump():int {
                 count <- count + 1
                 return count
             }
@@ -77,7 +77,7 @@ public class DiscardAndDeleteTests
     {
         const string code = """
             total <- 0
-            func bump() -> void {
+            func bump():void {
                 total <- total + 1
             }
             _ <- bump()
@@ -98,7 +98,7 @@ public class DiscardAndDeleteTests
     {
         const string code = """
             total <- 0
-            async func bump() -> int {
+            async func bump():int {
                 total <- total + 1
                 return total
             }
@@ -114,7 +114,7 @@ public class DiscardAndDeleteTests
     {
         var bytecodeFile = new BytecodeCompiler().Compile(new LangInterpreter().Build("""
             total <- 0
-            async func bump() -> int {
+            async func bump():int {
                 total <- total + 1
                 return total
             }
@@ -160,7 +160,7 @@ public class DiscardAndDeleteTests
     public void NamedFunctionUnderscoreParameter_IsDiscard()
     {
         const string code = """
-            func ignoreFirst(_:int, b:int) -> int {
+            func ignoreFirst(_:int, b:int):int {
                 return b
             }
             Assert.Equal(42, ignoreFirst(1, 42))
@@ -173,7 +173,7 @@ public class DiscardAndDeleteTests
     public void NamedFunctionUnderscoreParameter_CannotBeRead()
     {
         AssertAllThreeModesThrow<Old8Exception>("""
-            func readFirst(_:int, b:int) -> int {
+            func readFirst(_:int, b:int):int {
                 return _
             }
             PrintLine(readFirst(1, 2))
@@ -391,7 +391,7 @@ public class DiscardAndDeleteTests
             caught <- false
             try {
                 throw "boom"
-            } catch (_) {
+            } catch {
                 caught <- true
             }
             Assert.True(caught)
@@ -422,7 +422,7 @@ public class DiscardAndDeleteTests
     [Fact]
     public void DeletingFunctionDeclaration_FailsInAllThreeModes()
     {
-        const string code = "func keep() -> int { return 1 }\ndel keep";
+        const string code = "func keep():int { return 1 }\ndel keep";
 
         var interp = new LangInterpreter();
         var interpreterError = Assert.Throws<NameError>(() => interp.Build(code).Run(interp.Manager));
@@ -618,7 +618,7 @@ public class DiscardAndDeleteTests
             caught <- false
             try {
                 del x
-            } catch (e) {
+            } catch e {
                 caught <- true
             }
             Assert.True(caught)
@@ -650,7 +650,7 @@ public class DiscardAndDeleteTests
             caught <- false
             try {
                 PrintLine(x)
-            } catch (e) {
+            } catch e {
                 caught <- true
             }
             Assert.True(caught)
@@ -665,7 +665,7 @@ public class DiscardAndDeleteTests
     public void AsyncFunction_DeleteAndRestoreAcrossStateMachine()
     {
         const string code = """
-            async func restore() -> int {
+            async func restore():int {
                 v:int <- 10
                 del v
                 v <- 20
@@ -681,7 +681,7 @@ public class DiscardAndDeleteTests
     public void SyncGenerator_DeleteAndRestoreAcrossYield()
     {
         const string code = """
-            func genValues() -> void {
+            func genValues():void {
                 v:int <- 1
                 del v
                 v <- 2
@@ -705,7 +705,7 @@ public class DiscardAndDeleteTests
         var bytecodeFile = new BytecodeCompiler().Compile(new LangInterpreter().Build("""
             x <- 1
             y <- x + 1
-            func read() -> int {
+            func read():int {
                 return y
             }
             result <- read()
@@ -886,7 +886,7 @@ public class DiscardAndDeleteTests
     public void PersistedDll_FunctionLocalDeleteAndRestore()
     {
         var (context, entryType) = CompilePersistedDll("""
-            func restoreValue() -> int {
+            func restoreValue():int {
                 v:int <- 10
                 del v
                 v <- 20
@@ -910,15 +910,15 @@ public class DiscardAndDeleteTests
         var (context, entryType) = CompilePersistedDll("""
             x <- 1
 
-            func deleteX() -> void {
+            func deleteX():void {
                 del x
             }
 
-            func restoreX() -> void {
+            func restoreX():void {
                 x <- 7
             }
 
-            func readX() -> int {
+            func readX():int {
                 return x
             }
             """);

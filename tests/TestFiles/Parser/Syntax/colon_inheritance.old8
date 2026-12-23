@@ -52,3 +52,4 @@ class Legacy extends Base implements Drawable with Logger, Serializable {
         return "Legacy"
     }
 }
+error

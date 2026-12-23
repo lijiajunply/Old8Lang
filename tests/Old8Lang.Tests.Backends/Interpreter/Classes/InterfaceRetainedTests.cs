@@ -20,26 +20,26 @@ public class InterfaceRetainedTests
         // Arrange
         var code = @"
             interface Loggable {
-                func Log(message:string) -> void {
+                func Log(message:string):void {
                     // Default implementation
                     PrintLine(""[LOG] "" + message)
                 }
             }
 
-            class User implements Loggable {
+            class User : Loggable {
                 public name <- """"
 
                 func init(n:string) {
                     name <- n
                 }
 
-                func Log(message:string) -> void {
+                func Log(message:string):void {
                     // Override default implementation
                     PrintLine(""[USER: "" + name + ""] "" + message)
                 }
             }
 
-            class Product implements Loggable {
+            class Product : Loggable {
                 public id <- 0
                 public name <- """"
 
@@ -95,10 +95,10 @@ public class InterfaceRetainedTests
         // Arrange
         var code = @"
             interface Runnable {
-                func Run() -> void
+                func Run():void
             }
 
-            class Machine implements Runnable {
+            class Machine : Runnable {
                 public name <- """"
                 public value <- 0
 
@@ -107,7 +107,7 @@ public class InterfaceRetainedTests
                     value <- 100
                 }
 
-                func Run() -> void {
+                func Run():void {
                     // Machine running logic
                 }
             }
@@ -154,17 +154,17 @@ public class InterfaceRetainedTests
         var code = """
 
                                interface Printable {
-                                   func Print() -> string
+                                   func Print():string
                                }
 
-                               class Document implements Printable {
+                               class Document : Printable {
                                    public content <- ""
 
                                    func init(text:string) {
                                        this.content <- text
                                    }
 
-                                   func Print() -> string {
+                                   func Print():string {
                                        return this.content
                                    }
                                }
@@ -181,8 +181,8 @@ public class InterfaceRetainedTests
                                printableDoc <- doc as Printable
                                printablePlain <- plain as Printable
 
-                               docResult <- if printableDoc != null then printableDoc.Print() else "null"
-                               plainResult <- if printablePlain != null then printablePlain.Print() else "null"
+                               docResult <- printableDoc != null ? printableDoc.Print() : "null"
+                               plainResult <- printablePlain != null ? printablePlain.Print() : "null"
                            
                    """;
         var interpreter = new LangInterpreter();
@@ -211,22 +211,22 @@ public class InterfaceRetainedTests
         // Arrange
         var code = @"
             interface Processor {
-                func Process(data:any) -> any
+                func Process(data:any):any
             }
 
-            class DataProcessor implements Processor {
-                func Process(data:any) -> any {
+            class DataProcessor : Processor {
+                func Process(data:any):any {
                     return ""Processed: "" + data.ToStr()
                 }
             }
 
-            class DataValidator implements Processor {
-                func Process(data:any) -> any {
+            class DataValidator : Processor {
+                func Process(data:any):any {
                     return data != null
                 }
             }
 
-            func ExecuteWithProcessor(processor:Processor, data:any) -> any {
+            func ExecuteWithProcessor(processor:Processor, data:any):any {
                 return processor.Process(data)
             }
 

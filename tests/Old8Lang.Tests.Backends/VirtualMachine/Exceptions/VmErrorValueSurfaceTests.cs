@@ -38,8 +38,8 @@ public class VmErrorValueSurfaceTests
     public void BareCatch_BindsImplicitExceptionName()
     {
         var code = @"
-            try { x <- 1 / 0 } catch {
-                PrintLine(""code="" + exception.ErrorCode)
+            try { x <- 1 / 0 } catch e {
+                PrintLine(""code="" + e.ErrorCode)
             }
         ";
 
@@ -50,7 +50,7 @@ public class VmErrorValueSurfaceTests
     public void DivisionByZero_ToStr_ReturnsBareMessage()
     {
         var code = @"
-            try { x <- 1 / 0 } catch (e) {
+            try { x <- 1 / 0 } catch e {
                 PrintLine(""str="" + e.ToStr())
             }
         ";
@@ -62,7 +62,7 @@ public class VmErrorValueSurfaceTests
     public void DivisionByZero_ToString_ReturnsBareMessage()
     {
         var code = @"
-            try { x <- 1 / 0 } catch (e) {
+            try { x <- 1 / 0 } catch e {
                 PrintLine(""str="" + e.ToString())
             }
         ";
@@ -76,10 +76,10 @@ public class VmErrorValueSurfaceTests
         var code = @"
             try {
                 throw ""boom""
-            } catch (e) {
+            } catch e {
                 try {
                     msg <- e.Message
-                } catch (x) {
+                } catch x {
                     PrintLine(""err="" + x.ErrorCode)
                 }
             }

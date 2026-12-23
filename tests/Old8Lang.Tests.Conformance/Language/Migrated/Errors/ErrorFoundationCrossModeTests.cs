@@ -134,22 +134,22 @@ public partial class ErrorFoundationCrossModeTests
     public void ConstructorValidation_PerMode()
     {
         const string code = """
-            try { e <- ValueError(); PrintLine("missing-ok") } catch (e) { PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode + ":" + (e.Line > 0).ToStr()) }
-            try { e <- ValueError("m", "") ; PrintLine("blank-ok") } catch (e) { PrintLine("blank:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError("m", "   ") ; PrintLine("space-ok") } catch (e) { PrintLine("space:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError(123) ; PrintLine("int-ok") } catch (e) { PrintLine("int:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError("m", 123) ; PrintLine("codeint-ok") } catch (e) { PrintLine("codeint:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError(null) ; PrintLine("nullmsg-ok") } catch (e) { PrintLine("nullmsg:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError("m", null) ; PrintLine("nullcode-ok") } catch (e) { PrintLine("nullcode:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError("m", "c", "extra") ; PrintLine("extra-ok") } catch (e) { PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError(message: "m", bad: 1) ; PrintLine("badname-ok") } catch (e) { PrintLine("badname:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError("m", message: "m2") ; PrintLine("dup-ok") } catch (e) { PrintLine("dup:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- ValueError(message: "a", message: "b") ; PrintLine("dupname-ok") } catch (e) { PrintLine("dupname:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- HttpError("m") ; PrintLine("h-missing-ok") } catch (e) { PrintLine("h-missing:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- HttpError("m", 99) ; PrintLine("h-99-ok") } catch (e) { PrintLine("h-99:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- HttpError("m", 600) ; PrintLine("h-600-ok") } catch (e) { PrintLine("h-600:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- HttpError("m", "404") ; PrintLine("h-str-ok") } catch (e) { PrintLine("h-str:" + typeof(e) + ":" + e.ErrorCode) }
-            try { e <- HttpError("m", 100, errorCode: "ok") ; PrintLine("h100:" + e.StatusCode.ToStr() + ":" + e.ErrorCode) } catch (e) { PrintLine("h100-err:" + typeof(e)) }
+            try { e <- ValueError(); PrintLine("missing-ok") } catch e { PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode + ":" + (e.Line > 0).ToStr()) }
+            try { e <- ValueError("m", "") ; PrintLine("blank-ok") } catch e { PrintLine("blank:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError("m", "   ") ; PrintLine("space-ok") } catch e { PrintLine("space:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError(123) ; PrintLine("int-ok") } catch e { PrintLine("int:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError("m", 123) ; PrintLine("codeint-ok") } catch e { PrintLine("codeint:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError(null) ; PrintLine("nullmsg-ok") } catch e { PrintLine("nullmsg:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError("m", null) ; PrintLine("nullcode-ok") } catch e { PrintLine("nullcode:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError("m", "c", "extra") ; PrintLine("extra-ok") } catch e { PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError(message: "m", bad: 1) ; PrintLine("badname-ok") } catch e { PrintLine("badname:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError("m", message: "m2") ; PrintLine("dup-ok") } catch e { PrintLine("dup:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- ValueError(message: "a", message: "b") ; PrintLine("dupname-ok") } catch e { PrintLine("dupname:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- HttpError("m") ; PrintLine("h-missing-ok") } catch e { PrintLine("h-missing:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- HttpError("m", 99) ; PrintLine("h-99-ok") } catch e { PrintLine("h-99:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- HttpError("m", 600) ; PrintLine("h-600-ok") } catch e { PrintLine("h-600:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- HttpError("m", "404") ; PrintLine("h-str-ok") } catch e { PrintLine("h-str:" + typeof(e) + ":" + e.ErrorCode) }
+            try { e <- HttpError("m", 100, errorCode: "ok") ; PrintLine("h100:" + e.StatusCode.ToStr() + ":" + e.ErrorCode) } catch e { PrintLine("h100-err:" + typeof(e)) }
             """;
 
         const string expected = """
@@ -187,7 +187,7 @@ public partial class ErrorFoundationCrossModeTests
             PrintLine("wrap-wrap:" + typeof(w2) + ":" + w2.Data["x"].ToStr())
             try {
                 throw err
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + typeof(e) + ":" + e.Message)
                 e.Data["y"] <- 9
             }
@@ -195,7 +195,7 @@ public partial class ErrorFoundationCrossModeTests
             err2 <- ValueError("red")
             try {
                 throw err2
-            } catch (e1) {
+            } catch e1 {
             }
             PrintLine("independent:" + err2.Data.Count.ToStr())
             standalone <- Exception.Wrap("stand")
@@ -227,10 +227,10 @@ public partial class ErrorFoundationCrossModeTests
         const string code = """
             try {
                 throw "dup"
-            } catch (outer) {
+            } catch outer {
                 try {
                     throw "dup"
-                } catch (inner) {
+                } catch inner {
                     wi <- Exception.Wrap(inner)
                     PrintLine("inner:" + wi.Line.ToStr() + ":" + wi.Message)
                 }
@@ -267,7 +267,7 @@ public partial class ErrorFoundationCrossModeTests
             PrintLine("dict-mut:" + d["b"].ToStr())
             class NoDisplay {
                 public X <- 3
-                public func ToStr() -> string {
+                public func ToStr():string {
                     throw ValueError("display-called")
                 }
             }
@@ -298,7 +298,7 @@ public partial class ErrorFoundationCrossModeTests
                 try {
                     yield 1
                     yield 2
-                } catch (e) {
+                } catch e {
                     PrintLine("CAUGHT:" + ("" + typeof(e)) + ":" + ("" + e))
                 } finally {
                     PrintLine("FINALLY")
@@ -331,17 +331,17 @@ public partial class ErrorFoundationCrossModeTests
             PrintLine(w.Message)
             try {
                 Exception.Wrap()
-            } catch (e) {
+            } catch e {
                 PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode)
             }
             try {
                 Exception.Wrap(1, 2)
-            } catch (e) {
+            } catch e {
                 PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode)
             }
             try {
                 Exception.Wrap(bad: 1)
-            } catch (e) {
+            } catch e {
                 PrintLine("badname:" + typeof(e) + ":" + e.ErrorCode)
             }
             """;

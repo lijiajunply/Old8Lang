@@ -14,18 +14,18 @@ public class ComplexImportScenariosTests(ITestOutputHelper output) : ModuleImpor
     {
         // Arrange - 创建主模块和子模块
         var subModule1Content = @"
-func getSubData1() -> string { return ""SubModule1 Data"" }
+func getSubData1():string { return ""SubModule1 Data"" }
 ";
 
         var subModule2Content = @"
-func getSubData2() -> string { return ""SubModule2 Data"" }
+func getSubData2():string { return ""SubModule2 Data"" }
 ";
 
         var mainModuleContent = @"
 import ""module_sub1"" as sub1
 import ""module_sub2"" as sub2
 
-func getCombinedData() -> string {
+func getCombinedData():string {
     return ""Combined data from all submodules""
 }
 ";
@@ -57,37 +57,37 @@ func getCombinedData() -> string {
     {
         // Arrange - 创建多级依赖树
         var leaf1Content = @"
-func leaf1Function() -> string { return ""Leaf1"" }
+func leaf1Function():string { return ""Leaf1"" }
 LEAF1_CONST:const <- 100
 ";
 
         var leaf2Content = @"
-func leaf2Function() -> string { return ""Leaf2"" }
+func leaf2Function():string { return ""Leaf2"" }
 LEAF2_CONST:const <- 200
 ";
 
         var leaf3Content = @"
-func leaf3Function() -> string { return ""Leaf3"" }
+func leaf3Function():string { return ""Leaf3"" }
 LEAF3_CONST:const <- 300
 ";
 
         var middle1Content = @"
 import ""tree_leaf1""
 import ""tree_leaf2""
-func middle1Function() -> string {
+func middle1Function():string {
     return ""Middle1: "" + leaf1Function() + "" + "" + leaf2Function()
 }
-func getMiddle1Sum() -> int {
+func getMiddle1Sum():int {
     return LEAF1_CONST + LEAF2_CONST
 }
 ";
 
         var middle2Content = @"
 import ""tree_leaf3""
-func middle2Function() -> string {
+func middle2Function():string {
     return ""Middle2: "" + leaf3Function()
 }
-func getMiddle2Value() -> int {
+func getMiddle2Value():int {
     return LEAF3_CONST
 }
 ";
@@ -95,10 +95,10 @@ func getMiddle2Value() -> int {
         var rootContent = @"
 import ""tree_middle1""
 import ""tree_middle2""
-func rootFunction() -> string {
+func rootFunction():string {
     return ""Root: "" + middle1Function() + "" + "" + middle2Function()
 }
-func getTotalSum() -> int {
+func getTotalSum():int {
     return getMiddle1Sum() + getMiddle2Value()
 }
 ";
@@ -132,20 +132,20 @@ result2 <- root.getTotalSum()
         // Arrange - 创建钻石依赖模式 A -> B,C -> D
         var moduleDContent = @"
 // 使用函数返回值而不是常量，避免多次导入常量冲突
-func getSharedValue() -> int { return 1000 }
-func incrementShared() -> int { return 1001 }
+func getSharedValue():int { return 1000 }
+func incrementShared():int { return 1001 }
 ";
 
         var moduleBContent = @"
 import ""diamond_d"" as d
-func getBValue() -> int {
+func getBValue():int {
     return d.getSharedValue() + 100
 }
 ";
 
         var moduleCContent = @"
 import ""diamond_d"" as d
-func getCValue() -> int {
+func getCValue():int {
     return d.getSharedValue() + 200
 }
 ";
@@ -154,10 +154,10 @@ func getCValue() -> int {
 import ""diamond_b"" as b
 import ""diamond_c"" as c
 import ""diamond_d"" as d
-func getCombinedValue() -> int {
+func getCombinedValue():int {
     return b.getBValue() + c.getCValue()
 }
-func getSharedFromBoth() -> int {
+func getSharedFromBoth():int {
     // 确保共享模块只加载一次
     return d.getSharedValue()
 }
@@ -189,13 +189,13 @@ result2 <- a.getSharedFromBoth()
     {
         // Arrange - 创建条件导入网络
         var baseModuleContent = @"
-func baseFunction() -> string { return ""Base"" }
+func baseFunction():string { return ""Base"" }
 BASE_CONST:const <- 10
 ";
 
         var enhancedModuleContent = @"
 import ""conditional_base""
-func enhancedFunction() -> string { return ""Enhanced: "" + baseFunction() }
+func enhancedFunction():string { return ""Enhanced: "" + baseFunction() }
 ENHANCED_CONST:const <- 100
 ";
 
@@ -234,29 +234,29 @@ if (is_debug_mode) {
         // Arrange - 模拟插件架构
         var pluginInterfaceContent = @"
 // 插件接口定义
-func initialize() -> string { return ""Plugin initialized"" }
-func execute(input:string) -> string { return ""Processed: "" + input }
-func cleanup() -> string { return ""Plugin cleaned up"" }
+func initialize():string { return ""Plugin initialized"" }
+func execute(input:string):string { return ""Processed: "" + input }
+func cleanup():string { return ""Plugin cleaned up"" }
 ";
 
         var pluginAContent = @"
 // 插件A实现
 import ""plugin_interface""
-func initialize() -> string { return ""Plugin A initialized"" }
-func execute(input:string) -> string { return ""Plugin A processed: "" + input }
-func cleanup() -> string { return ""Plugin A cleaned up"" }
+func initialize():string { return ""Plugin A initialized"" }
+func execute(input:string):string { return ""Plugin A processed: "" + input }
+func cleanup():string { return ""Plugin A cleaned up"" }
 ";
 
         var pluginBContent = @"
 // 插件B实现
 import ""plugin_interface""
-func initialize() -> string { return ""Plugin B initialized"" }
-func execute(input:string) -> string { return ""Plugin B processed: "" + input.ToUpper() }
-func cleanup() -> string { return ""Plugin B cleaned up"" }
+func initialize():string { return ""Plugin B initialized"" }
+func execute(input:string):string { return ""Plugin B processed: "" + input.ToUpper() }
+func cleanup():string { return ""Plugin B cleaned up"" }
 ";
 
         var pluginLoaderContent = @"
-func loadPlugin(pluginName:string) -> dict {
+func loadPlugin(pluginName:string):dict {
     if (pluginName == ""A"") {
         return {
             ""name"": ""Plugin A"",
@@ -304,28 +304,28 @@ result2 <- pluginB[""execute""](""test data"")
     {
         // Arrange - 模拟微服务架构
         var authServiceContent = @"
-func authenticate(token:string) -> bool {
+func authenticate(token:string):bool {
     return token == ""valid_token""
 }
-func getUserInfo(userId:int) -> dict {
+func getUserInfo(userId:int):dict {
     return {""id"": userId, ""name"": ""User "" + userId.ToStr()}
 }
 ";
 
         var dataServiceContent = @"
-func getData(userId:int) -> list {
+func getData(userId:int):list {
     return {{""item1""}, {""item2""}, {""item3""}}
 }
-func saveData(userId:int, data:list) -> bool {
+func saveData(userId:int, data:list):bool {
     return true
 }
 ";
 
         var notificationServiceContent = @"
-func sendNotification(userId:int, message:string) -> bool {
+func sendNotification(userId:int, message:string):bool {
     return true
 }
-func getNotifications(userId:int) -> list {
+func getNotifications(userId:int):list {
     return {{""Notification 1""}, {""Notification 2""}}
 }
 ";
@@ -335,7 +335,7 @@ import ""microservice_auth"" as auth
 import ""microservice_data"" as data
 import ""microservice_notification"" as notification
 
-func getUserDashboard(token:string, userId:int) -> dict {
+func getUserDashboard(token:string, userId:int):dict {
     if (auth.authenticate(token) == false) {
         return {""error"": ""Invalid token""}
     }
@@ -377,7 +377,7 @@ result <- gateway.getUserDashboard(""valid_token"", 123)
     {
         // Arrange - 模块工厂模式
         var factoryContent = @"
-func createCalculator(type:string) -> dict {
+func createCalculator(type:string):dict {
     if (type == ""basic"") {
         return {
             ""add"": (a:int, b:int) -> { return a + b },
@@ -430,12 +430,12 @@ result4 <- scientific_calc[""power""](2.0, 3.0)
         // Arrange - 混合使用即时导入和延迟导入
         var eagerModuleContent = @"
 EAGER_VALUE:const <- 100
-func eagerFunction() -> string { return ""Eager"" }
+func eagerFunction():string { return ""Eager"" }
 ";
 
         var lazyModuleContent = @"
 LAZY_VALUE:const <- 200
-func lazyFunction() -> string { return ""Lazy"" }
+func lazyFunction():string { return ""Lazy"" }
 ";
 
         var testContent = @"

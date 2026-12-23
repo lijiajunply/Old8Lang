@@ -59,7 +59,7 @@ public class VMForInDestructuringTests
         var output = ExecuteVm("""
             dict <- {"a": 1, "b": 2}
             total <- 0
-            for key, value in dict {
+            for (key, value) in dict {
                 total <- total + value
             }
             print(total)
@@ -92,7 +92,7 @@ public class VMForInDestructuringTests
     {
         var output = ExecuteVm("""
             pairs <- [("a", 1), ("b", 2)]
-            for key, value in pairs {
+            for (key, value) in pairs {
                 print(key + value.ToStr())
             }
             """);
@@ -106,7 +106,7 @@ public class VMForInDestructuringTests
         var output = ExecuteVm("""
             rows <- [(1, 2, 3), (4, 5, 6)]
             total <- 0
-            for a, b, c in rows {
+            for (a, b, c) in rows {
                 total <- total + a + b + c
             }
             print(total)
@@ -129,31 +129,29 @@ public class VMForInDestructuringTests
     }
 
     [Fact]
-    public void ForIn_TwoIdentifiersOverNonPairCollection_ReportsClearError()
+    public void ForIn_TwoIdentifiersOverNonPairCollection_FiltersNonPairs()
     {
-        var exception = Assert.Throws<Error.TypeError>(() =>
-            ExecuteVm("""
-                for a, b in [1, 2, 3] {
-                    print(a)
-                }
-                """));
-
-        // 报错应指向无法解构，而不是栈失衡或名称未定义
-        Assert.Contains("解构", exception.Message);
+        var output = ExecuteVm("""
+            for (a, b) in [1, 2, 3] {
+                print(a)
+            }
+            print("done")
+            """);
+        Assert.Equal("done", output);
     }
 
     [Theory]
     [InlineData("""
         dict <- {"a": 1, "b": 2}
         total <- 0
-        for key, value in dict {
+        for (key, value) in dict {
             total <- total + value
         }
         print(total)
         """)]
     [InlineData("""
         pairs <- [("a", 1), ("b", 2)]
-        for key, value in pairs {
+        for (key, value) in pairs {
             print(key + value.ToStr())
         }
         """)]
@@ -168,14 +166,14 @@ public class VMForInDestructuringTests
     // 迭代元素的第二个分量本身是元组时不得被展平
     [InlineData("""
         rows <- [(1, (2, 3)), (4, (5, 6))]
-        for a, b in rows {
+        for (a, b) in rows {
             print(a.ToStr() + "-" + b[0].ToStr() + b[1].ToStr())
         }
         """)]
     // 字典的值是元组
     [InlineData("""
         dict <- {"a": (1, 2)}
-        for key, value in dict {
+        for (key, value) in dict {
             print(key + value[0].ToStr() + value[1].ToStr())
         }
         """)]

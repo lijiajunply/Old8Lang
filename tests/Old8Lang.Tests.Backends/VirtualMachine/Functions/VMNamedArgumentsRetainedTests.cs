@@ -57,7 +57,7 @@ public class VMNamedArgumentsRetainedTests
     [Fact]
     public void UserNamedArguments_SurviveBytecodeSerialization()
     {
-        const string code = "func subtract(x:int, y:int) -> int { return x - y } result <- subtract(y: 3, x: 10)";
+        const string code = "func subtract(x:int, y:int):int { return x - y } result <- subtract(y: 3, x: 10)";
         var bytecode = CompileHelper.CompileToBytecode(code);
         var path = Path.Combine(Path.GetTempPath(), $"o8named_{Guid.NewGuid():N}.o8bc");
         try
@@ -85,7 +85,7 @@ public class VMNamedArgumentsRetainedTests
     public void NamedArguments_EmitsFunctionIndexOperand_AndExecutes()
     {
         var code = @"
-            func greet(name:string, age:int, message:string) -> string {
+            func greet(name:string, age:int, message:string):string {
                 return message + "", "" + name + ""! Age: "" + age.ToStr()
             }
             result <- greet(name: ""Bob"", age: 30, message: ""Hi"")

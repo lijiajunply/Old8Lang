@@ -38,23 +38,23 @@ public class E2ExecutionIntegrityRegressionsTests
                 func init(n:string) {
                     this.name <- n
                 }
-                func describe() -> string {
+                func describe():string {
                     return "Animal:" + this.name
                 }
             }
-            class Dog extends Animal {
+            class Dog : Animal {
                 func init(n:string) {
                     super.init(n)
                 }
-                func describe() -> string {
+                func describe():string {
                     return "Dog:" + this.name
                 }
-                func kind() -> string {
+                func kind():string {
                     return "dog"
                 }
             }
-            class Puppy extends Dog {
-                func kind() -> string {
+            class Puppy : Dog {
+                func kind():string {
                     return "puppy"
                 }
             }
@@ -71,17 +71,17 @@ public class E2ExecutionIntegrityRegressionsTests
     {
         const string code = """
             class A {
-                func viaSuper() -> string {
+                func viaSuper():string {
                     return "A-super"
                 }
             }
-            class B extends A {
-                func viaSuper() -> string {
+            class B : A {
+                func viaSuper():string {
                     return super.viaSuper() + "+B"
                 }
             }
-            class C extends B {
-                func viaSuper() -> string {
+            class C : B {
+                func viaSuper():string {
                     return super.viaSuper() + "+C"
                 }
             }
@@ -97,7 +97,7 @@ public class E2ExecutionIntegrityRegressionsTests
     {
         // GetType().Name 的跨模式返回值仍是 Todo 缺口，这里只锁定 IL 不再生成非法 IL。
         const string code = """
-            func typeName(value:int | string | bool) -> string {
+            func typeName(value:int | string | bool):string {
                 return value.GetType().Name
             }
             t1 <- typeName(42)
@@ -115,7 +115,7 @@ public class E2ExecutionIntegrityRegressionsTests
     public void T194_VoidComparedWithNull_AllModes()
     {
         const string code = """
-            func nothing() -> void {
+            func nothing():void {
             }
             x <- nothing() != null
             Assert.Equal(true, x)

@@ -11,7 +11,7 @@ public class GenericStaticMemberCrossModeTests
     private const string InstanceMethodCode = """
         class Counter<T> {
             public static count:int <- 0
-            public func poke() -> void {
+            public func poke():void {
                 Counter<T>.count <- Counter<T>.count + 1
             }
         }
@@ -61,7 +61,7 @@ public class GenericStaticMemberCrossModeTests
         const string code = """
             class Counter<T> {
                 public static count <- 0
-                public static func bump() -> int {
+                public static func bump():int {
                     Counter<T>.count <- Counter<T>.count + 1
                     return Counter<T>.count
                 }
@@ -88,7 +88,7 @@ public class GenericStaticMemberCrossModeTests
         const string code = """
             class Counter<T> {
                 public static count:int <- 0
-                public static func bump() -> int {
+                public static func bump():int {
                     Counter<T>.count <- Counter<T>.count + 1
                     return Counter<T>.count
                 }
@@ -113,7 +113,7 @@ public class GenericStaticMemberCrossModeTests
         const string code = """
             class Counter<T> {
                 public static count <- 0
-                public static func bump() -> int {
+                public static func bump():int {
                     Counter<T>.count <- Counter<T>.count + 1
                     return Counter<T>.count
                 }
@@ -148,7 +148,7 @@ public class GenericStaticMemberCrossModeTests
     {
         const string code = """
             class Box<T> {
-                public static func put(v:T) -> object {
+                public static func put(v:T):object {
                     return v
                 }
             }
@@ -171,7 +171,7 @@ public class GenericStaticMemberCrossModeTests
     {
         const string code = """
             class Box<T> {
-                public static func id(v:T) -> T {
+                public static func id(v:T):T {
                     return v
                 }
             }
@@ -194,7 +194,7 @@ public class GenericStaticMemberCrossModeTests
     {
         const string bareCallCode = """
             class Num<T> where T : struct {
-                public static func bump() -> int {
+                public static func bump():int {
                     return 1
                 }
             }
@@ -218,7 +218,7 @@ public class GenericStaticMemberCrossModeTests
 
         const string explicitCallCode = """
             class Num<T> where T : struct {
-                public static func bump() -> int {
+                public static func bump():int {
                     return 1
                 }
             }

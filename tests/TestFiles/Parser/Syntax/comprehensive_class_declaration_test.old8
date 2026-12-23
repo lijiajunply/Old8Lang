@@ -255,3 +255,4 @@ PrintLine("Instance 3 ID: " + instance3.getInstanceId().ToStr())
 PrintLine("\n" + "=".Repeat(60))
 PrintLine("所有类声明语法测试完成！✓")
 PrintLine("=".Repeat(60))
+error

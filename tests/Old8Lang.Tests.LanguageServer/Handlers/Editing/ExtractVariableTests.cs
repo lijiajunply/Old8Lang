@@ -56,7 +56,7 @@ public class ExtractVariableTests
     [Fact]
     public async Task SimpleAssignmentRhs_ExtractsVariableBeforeStatement()
     {
-        var code = "func demo() -> int {\n    alpha <- 1\n    beta <- 2\n    result <- alpha + beta\n    return result\n}\n";
+        var code = "func demo():int {\n    alpha <- 1\n    beta <- 2\n    result <- alpha + beta\n    return result\n}\n";
         var line = "    result <- alpha + beta";
         var start = line.IndexOf("alpha", StringComparison.Ordinal);
         var action = await RequestAsync(code, new Range(
@@ -88,7 +88,7 @@ public class ExtractVariableTests
     public async Task UnsafeSelections_AreNotOffered()
     {
         var code =
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    result <- alpha + beta\n" +
             "    obj.field <- alpha + beta\n" +
             "    if true {\n" +

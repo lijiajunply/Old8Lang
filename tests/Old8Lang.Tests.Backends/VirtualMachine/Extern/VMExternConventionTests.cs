@@ -70,7 +70,7 @@ public class VMExternConventionTests
     {
         var output = RunVm($$"""
             extern "{{CLibrary}}" {{convention}} {
-                func abs(x:int) -> int
+                func abs(x:int):int 
             }
             print(abs(-9))
             """);
@@ -85,7 +85,7 @@ public class VMExternConventionTests
     public void ExternCallingConvention_SingleFunctionForm_InvokesCorrectly(string convention)
     {
         var output = RunVm($$"""
-            extern "{{CLibrary}}" {{convention}} func abs(x:int) -> int
+            extern "{{CLibrary}}" {{convention}} func abs(x:int):int 
             print(abs(-11))
             """);
 
@@ -98,7 +98,7 @@ public class VMExternConventionTests
         // 块级给 cdecl，函数级显式写 stdcall，两者都必须能调通
         var output = RunVm($$"""
             extern "{{CLibrary}}" cdecl {
-                stdcall func abs(x:int) -> int
+                stdcall func abs(x:int):int 
             }
             print(abs(-13))
             """);
@@ -115,8 +115,8 @@ public class VMExternConventionTests
     {
         var output = RunVm($$"""
             extern "{{CLibrary}}" {
-                func abs(x:int) -> int
-                func labs(x:long) -> long
+                func abs(x:int):int 
+                func labs(x:long):long 
             }
             print(abs(-4))
             print(labs(-5))
@@ -130,7 +130,7 @@ public class VMExternConventionTests
     {
         var output = RunVm($$"""
             extern "{{CLibrary}}" {
-                func abs(x:int) -> int as absolute
+                func abs(x:int):int as absolute
             }
             print(absolute(-6))
             """);
@@ -143,10 +143,10 @@ public class VMExternConventionTests
     {
         var output = RunVm($$"""
             extern "{{CLibrary}}" {
-                func abs(x:int) -> int
+                func abs(x:int):int 
             }
             extern "{{CLibrary}}" {
-                func labs(x:long) -> long
+                func labs(x:long):long 
             }
             print(abs(-2))
             print(labs(-3))
@@ -165,7 +165,7 @@ public class VMExternConventionTests
         // cos(0.0) == 1.0，覆盖 double 参数的封送与 double 返回值的转换
         var output = RunVm($$"""
             extern "{{MathLibrary}}" {
-                func cos(x:double) -> double
+                func cos(x:double):double 
             }
             print(cos(0.0))
             """);
@@ -180,7 +180,7 @@ public class VMExternConventionTests
         // 这里统一用 llabs 验证完整的 long 参数封送与返回值转换。
         var output = RunVm($$"""
             extern "{{LongAbsLibrary}}" {
-                func llabs(x:long) -> long
+                func llabs(x:long):long 
             }
             print(llabs(-1234567890123))
             """);
@@ -198,7 +198,7 @@ public class VMExternConventionTests
         // 报错必须指向「加载不到库」，而不是退化成「名称未定义」之类的无关信息
         var exception = Assert.Throws<IOError>(() => RunVm("""
             extern "no_such_library_old8lang_test.dll" {
-                func abs(x:int) -> int
+                func abs(x:int):int
             }
             print(abs(-1))
             """));
@@ -212,7 +212,7 @@ public class VMExternConventionTests
     {
         var exception = Assert.Throws<MethodNotFoundError>(() => RunVm($$"""
             extern "{{CLibrary}}" {
-                func no_such_symbol_old8lang_test(x:int) -> int
+                func no_such_symbol_old8lang_test(x:int):int 
             }
             print(no_such_symbol_old8lang_test(-1))
             """));
@@ -230,7 +230,7 @@ public class VMExternConventionTests
         // 同一 extern 函数多次调用走的是缓存的函数指针与委托，结果必须一致
         var output = RunVm($$"""
             extern "{{CLibrary}}" {
-                func abs(x:int) -> int
+                func abs(x:int):int 
             }
             total <- 0
             for i in [1~5] {
@@ -247,9 +247,9 @@ public class VMExternConventionTests
     {
         var output = RunVm($$"""
             extern "{{CLibrary}}" {
-                func abs(x:int) -> int
+                func abs(x:int):int 
             }
-            func viaFunc(v) -> int {
+            func viaFunc(v):int {
                 return abs(-v)
             }
             f <- (v) -> abs(-v)

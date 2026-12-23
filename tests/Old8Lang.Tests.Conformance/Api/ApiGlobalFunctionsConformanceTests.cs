@@ -375,15 +375,15 @@ public class ApiGlobalFunctionsConformanceTests
             ScenarioIds = Dims(["API-GLB-001", "API-GLB-002", "API-GLB-003", "API-GLB-004", "API-GLB-005"], "normal", "return_value_and_type"),
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func twice(x:int) -> int {
+                async func twice(x:int):int {
                     await Task.Delay(1)
                     return x * 2
                 }
-                async func noop(x:int) -> int {
+                async func noop(x:int):int {
                     await Task.Delay(1)
                     return x
                 }
-                async func flow() -> int {
+                async func flow():int {
                     seq <- ParallelMap({1, 2, 3}, twice, 2, 2, true)
                     lst <- await ToListAsync(seq)
                     buf <- Buffer({1, 2, 3}, 2)
@@ -418,7 +418,7 @@ public class ApiGlobalFunctionsConformanceTests
             SourceCode = """
                 class Foo {
                     public x:int <- 1
-                    public func bar() -> int { return this.x + 1 }
+                    public func bar():int { return this.x + 1 }
                 }
                 f <- Foo()
                 t1 <- TypeOf(f).ToStr()
@@ -452,7 +452,7 @@ public class ApiGlobalFunctionsConformanceTests
             SourceCode = """
                 class Foo {
                     public x:int <- 1
-                    public func bar() -> int { return this.x + 1 }
+                    public func bar():int { return this.x + 1 }
                 }
                 f <- Foo()
                 mi <- GetMemberInfo(f, "bar")
@@ -698,27 +698,27 @@ public class ApiGlobalFunctionsConformanceTests
                 "API-GLB-093"], "invalid_args_negative"),
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
-                try { int("abc"); PrintLine("int=no") } catch (x) { PrintLine("int=err") }
-                try { double("abc"); PrintLine("double=no") } catch (x) { PrintLine("double=err") }
-                try { bool("notabool"); PrintLine("bool=no") } catch (x) { PrintLine("bool=err") }
-                try { Range("a", 2, 1); PrintLine("range=no") } catch (x) { PrintLine("range=err") }
-                try { ToList(42); PrintLine("tolist=no") } catch (x) { PrintLine("tolist=err") }
-                try { ToList(Where(42, (x) -> true)); PrintLine("where=no") } catch (x) { PrintLine("where=err") }
-                try { ToList(Select(42, (x) -> x)); PrintLine("select=no") } catch (x) { PrintLine("select=err") }
-                try { ToList(SelectMany(42, (x) -> [x])); PrintLine("selectmany=no") } catch (x) { PrintLine("selectmany=err") }
-                try { ToList(Take(42, 1)); PrintLine("take=no") } catch (x) { PrintLine("take=err") }
-                try { ToList(Skip(42, 1)); PrintLine("skip=no") } catch (x) { PrintLine("skip=err") }
-                try { Any(42); PrintLine("any=no") } catch (x) { PrintLine("any=err") }
-                try { Fold(42, (a, x) -> a); PrintLine("fold=no") } catch (x) { PrintLine("fold=err") }
-                try { ForEach(42, (x) -> PrintLine(x)); PrintLine("foreach=no") } catch (x) { PrintLine("foreach=err") }
-                try { JsonMinify(42); PrintLine("jmin=no") } catch (x) { PrintLine("jmin=err") }
-                try { JsonMerge(42, "{}"); PrintLine("jmerge=no") } catch (x) { PrintLine("jmerge=err") }
-                try { JsonGetValue(42, "a"); PrintLine("jget=no") } catch (x) { PrintLine("jget=err") }
-                try { JsonDeserialize(42); PrintLine("jdes=no") } catch (x) { PrintLine("jdes=err") }
-                try { JsonPrettify(42); PrintLine("jpre=no") } catch (x) { PrintLine("jpre=err") }
-                try { ListWithCapacity(-1); PrintLine("capneg=no") } catch (x) { PrintLine("capneg=err") }
-                try { ListWithCapacityHint(-1, 0); PrintLine("caphint=no") } catch (x) { PrintLine("caphint=err") }
-                try { GetFunctionInfo("nofn"); PrintLine("gfi=no") } catch (x) { PrintLine("gfi=err") }
+                try { int("abc"); PrintLine("int=no") } catch x { PrintLine("int=err") }
+                try { double("abc"); PrintLine("double=no") } catch x { PrintLine("double=err") }
+                try { bool("notabool"); PrintLine("bool=no") } catch x { PrintLine("bool=err") }
+                try { Range("a", 2, 1); PrintLine("range=no") } catch x { PrintLine("range=err") }
+                try { ToList(42); PrintLine("tolist=no") } catch x { PrintLine("tolist=err") }
+                try { ToList(Where(42, (x) -> true)); PrintLine("where=no") } catch x { PrintLine("where=err") }
+                try { ToList(Select(42, (x) -> x)); PrintLine("select=no") } catch x { PrintLine("select=err") }
+                try { ToList(SelectMany(42, (x) -> [x])); PrintLine("selectmany=no") } catch x { PrintLine("selectmany=err") }
+                try { ToList(Take(42, 1)); PrintLine("take=no") } catch x { PrintLine("take=err") }
+                try { ToList(Skip(42, 1)); PrintLine("skip=no") } catch x { PrintLine("skip=err") }
+                try { Any(42); PrintLine("any=no") } catch x { PrintLine("any=err") }
+                try { Fold(42, (a, x) -> a); PrintLine("fold=no") } catch x { PrintLine("fold=err") }
+                try { ForEach(42, (x) -> PrintLine(x)); PrintLine("foreach=no") } catch x { PrintLine("foreach=err") }
+                try { JsonMinify(42); PrintLine("jmin=no") } catch x { PrintLine("jmin=err") }
+                try { JsonMerge(42, "{}"); PrintLine("jmerge=no") } catch x { PrintLine("jmerge=err") }
+                try { JsonGetValue(42, "a"); PrintLine("jget=no") } catch x { PrintLine("jget=err") }
+                try { JsonDeserialize(42); PrintLine("jdes=no") } catch x { PrintLine("jdes=err") }
+                try { JsonPrettify(42); PrintLine("jpre=no") } catch x { PrintLine("jpre=err") }
+                try { ListWithCapacity(-1); PrintLine("capneg=no") } catch x { PrintLine("capneg=err") }
+                try { ListWithCapacityHint(-1, 0); PrintLine("caphint=no") } catch x { PrintLine("caphint=err") }
+                try { GetFunctionInfo("nofn"); PrintLine("gfi=no") } catch x { PrintLine("gfi=err") }
                 PrintLine("done")
                 """,
             CommonExpectation = ModeExpectation.Success(
@@ -764,11 +764,11 @@ public class ApiGlobalFunctionsConformanceTests
                     private secret:int <- 7
                     public name:string
 
-                    func init(n:string) -> void {
+                    func init(n:string) {
                         this.name <- n
                     }
 
-                    public func tag() -> string {
+                    public func tag():string {
                         return "item:" + this.name
                     }
                 }
@@ -811,17 +811,17 @@ public class ApiGlobalFunctionsConformanceTests
                     private code:int <- 12345
                     public label:string <- "Alice"
                     public active:bool <- true
-                    public func add(a:int, b:int) -> int { return a + b }
-                    public func calculate(a:int, b:int, c:int) -> int { return a + b * c }
-                    private func getSecret() -> int { return secret }
-                    public func greet() -> string { return "Hello, World!" }
-                    public func value() -> string { return "Value: 42" }
+                    public func add(a:int, b:int):int { return a + b }
+                    public func calculate(a:int, b:int, c:int):int { return a + b * c }
+                    private func getSecret():int { return secret }
+                    public func greet():string { return "Hello, World!" }
+                    public func value():string { return "Value: 42" }
                 }
                 class Person {
                     public name:string <- ""
                     public age:int <- 0
-                    public func init(n:string, a:int) -> void { name <- n; age <- a }
-                    public func greet() -> string { return "Hi " + name }
+                    public func init(n:string, a:int) { name <- n; age <- a }
+                    public func greet():string { return "Hi " + name }
                 }
                 c <- Calculator()
                 r1 <- InvokeMethod(c, "add", {10, 20})
@@ -851,14 +851,14 @@ public class ApiGlobalFunctionsConformanceTests
                 class Person {
                     private name:string <- "Unknown"
                     private age:int <- 0
-                    public func init(n:string, a:int) -> void {
+                    public func init(n:string, a:int) {
                         name <- n
                         age <- a
                     }
-                    public func greet() -> string {
+                    public func greet():string {
                         return "Hello, I am " + name
                     }
-                    private func getAge() -> int {
+                    private func getAge():int {
                         return age
                     }
                 }
@@ -874,20 +874,20 @@ public class ApiGlobalFunctionsConformanceTests
                 class Rectangle {
                     private width:int <- 0
                     private height:int <- 0
-                    public func init(w:int, h:int) -> void {
+                    public func init(w:int, h:int) {
                         width <- w
                         height <- h
                     }
-                    public func getArea() -> int {
+                    public func getArea():int {
                         return width * height
                     }
                 }
                 class Circle {
                     private radius:int <- 0
-                    public func init(r:int) -> void {
+                    public func init(r:int) {
                         radius <- r
                     }
-                    public func getArea() -> int {
+                    public func getArea():int {
                         return radius * radius * 3
                     }
                 }
@@ -897,11 +897,11 @@ public class ApiGlobalFunctionsConformanceTests
                 PrintLine("Circle area: " + InvokeMethod(circle, "getArea", {}).ToStr())
                 class Counter {
                     private count:int <- 0
-                    public func increment() -> int {
+                    public func increment():int {
                         count <- count + 1
                         return count
                     }
-                    public func getCount() -> int {
+                    public func getCount():int {
                         return count
                     }
                 }
@@ -925,11 +925,11 @@ public class ApiGlobalFunctionsConformanceTests
                 class Product {
                     public name:string <- ""
                     public price:int <- 0
-                    public func init(n:string, p:int) -> void {
+                    public func init(n:string, p:int) {
                         name <- n
                         price <- p
                     }
-                    public func getInfo() -> string {
+                    public func getInfo():string {
                         return name + ": " + price.ToStr()
                     }
                 }
@@ -972,11 +972,11 @@ public class ApiGlobalFunctionsConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 n <- 0
-                try { GetField(42, "x") } catch (e) { n <- n + 1 }
-                try { SetField(42, "x", 1) } catch (e) { n <- n + 1 }
-                try { GetClassInfo(42) } catch (e) { n <- n + 1 }
-                try { GetTypeInfo(42) } catch (e) { n <- n + 1 }
-                try { GetMemberInfo(42, "x") } catch (e) { n <- n + 1 }
+                try { GetField(42, "x") } catch e { n <- n + 1 }
+                try { SetField(42, "x", 1) } catch e { n <- n + 1 }
+                try { GetClassInfo(42) } catch e { n <- n + 1 }
+                try { GetTypeInfo(42) } catch e { n <- n + 1 }
+                try { GetMemberInfo(42, "x") } catch e { n <- n + 1 }
                 PrintLine("invalid=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "invalid=5\n")

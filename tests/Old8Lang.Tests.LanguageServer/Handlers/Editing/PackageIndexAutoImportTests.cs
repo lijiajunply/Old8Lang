@@ -43,8 +43,8 @@ public class PackageIndexAutoImportTests : IDisposable
         Write("o8package.json", "{\"projectName\":\"host\"}");
         Write("packages/demo/o8package.json", "{\"projectName\":\"demo\",\"version\":\"1.0.0\",\"main\":\"src/demo.old8\"}");
         packageEntry = Write("packages/demo/src/demo.old8",
-            "func demoFunc() -> string {\n    return \"demo\"\n}\n");
-        return Write("main.old8", "func demo() -> void {\n    PrintLine(demoFunc)\n}\n");
+            "func demoFunc():string {\n    return \"demo\"\n}\n");
+        return Write("main.old8", "func demo():void {\n    PrintLine(demoFunc)\n}\n");
     }
 
     private (DocumentManager Manager, WorkspaceIndex Index, string MainUri, string MainText, Old8Lang.LanguageServer.Models.DocumentParseResult Document)
@@ -121,9 +121,9 @@ public class PackageIndexAutoImportTests : IDisposable
     {
         Write("o8package.json", "{\"projectName\":\"host\"}");
         Write("packages/versioned@1.0.0/o8package.json", "{\"projectName\":\"versioned\",\"version\":\"1.0.0\",\"main\":\"index.old8\"}");
-        Write("packages/versioned@1.0.0/index.old8", "func oldFunc() -> int {\n    return 1\n}\n");
+        Write("packages/versioned@1.0.0/index.old8", "func oldFunc():int {\n    return 1\n}\n");
         Write("packages/versioned@2.0.0/o8package.json", "{\"projectName\":\"versioned\",\"version\":\"2.0.0\",\"main\":\"index.old8\"}");
-        Write("packages/versioned@2.0.0/index.old8", "func newFunc() -> int {\n    return 2\n}\n");
+        Write("packages/versioned@2.0.0/index.old8", "func newFunc():int {\n    return 2\n}\n");
         var mainPath = Write("main.old8", "PrintLine(1)\n");
 
         var manager = new DocumentManager();
@@ -141,10 +141,10 @@ public class PackageIndexAutoImportTests : IDisposable
     {
         Write("项目A/o8package.json", "{\"projectName\":\"A\"}");
         Write("项目A/packages/pkgA/o8package.json", "{\"projectName\":\"pkgA\",\"main\":\"index.old8\"}");
-        Write("项目A/packages/pkgA/index.old8", "func funcA() -> int {\n    return 1\n}\n");
+        Write("项目A/packages/pkgA/index.old8", "func funcA():int {\n    return 1\n}\n");
         Write("项目B/o8package.json", "{\"projectName\":\"B\"}");
         Write("项目B/packages/pkgB/o8package.json", "{\"projectName\":\"pkgB\",\"main\":\"index.old8\"}");
-        Write("项目B/packages/pkgB/index.old8", "func funcB() -> int {\n    return 2\n}\n");
+        Write("项目B/packages/pkgB/index.old8", "func funcB():int {\n    return 2\n}\n");
         var fileA = Write("项目A/main.old8", "PrintLine(1)\n");
         var fileB = Write("项目B/main.old8", "PrintLine(2)\n");
 
@@ -166,7 +166,7 @@ public class PackageIndexAutoImportTests : IDisposable
         CreateProject(out _);
         var main = Write(
             "main.old8",
-            "import \"demo\" as demo\nfunc demo() -> void {\n    PrintLine(demoFunc)\n}\n");
+            "import \"demo\" as demo\nfunc demo():void {\n    PrintLine(demoFunc)\n}\n");
         var mainText = File.ReadAllText(main);
         var (manager, index, mainUri, _, document) = OpenMain(main, mainText);
 
@@ -215,7 +215,7 @@ public class PackageIndexAutoImportTests : IDisposable
         Assert.True(index.GetStatus().InstalledPackageCount >= 1);
 
         File.WriteAllText(packageEntry,
-            "func upgradedFunc() -> string {\n    return \"upgraded package\"\n}\n");
+            "func upgradedFunc():string {\n    return \"upgraded package\"\n}\n");
 
         var second = index.GetInstalledPackages(mainPath).Single(package => package.PackageName == "demo");
         Assert.DoesNotContain("demoFunc", second.Exports.Keys);
@@ -223,7 +223,7 @@ public class PackageIndexAutoImportTests : IDisposable
 
         // 工作区显式失效同样清空包缓存
         index.Invalidate();
-        File.WriteAllText(packageEntry, "func afterInvalidate() -> int {\n    return 1\n}\n");
+        File.WriteAllText(packageEntry, "func afterInvalidate():int {\n    return 1\n}\n");
         var third = index.GetInstalledPackages(mainPath).Single(package => package.PackageName == "demo");
         Assert.Contains("afterInvalidate", third.Exports.Keys);
     }

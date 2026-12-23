@@ -17,10 +17,10 @@ public class ApiThreadInstanceConformanceTests
                 "API-INS-213", "API-INS-214"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
-                func work() -> int {
+                func work():int {
                     return 7
                 }
-                func nothing() -> void {
+                func nothing():void {
                 }
                 t1 <- spawn(work)
                 t1.Start()
@@ -58,10 +58,10 @@ public class ApiThreadInstanceConformanceTests
             ScenarioIds = ["API-INS-208:normal", "API-INS-209:normal", "API-INS-210:normal",
                 "API-INS-211:normal", "API-INS-212:normal", "API-INS-213:normal", "API-INS-214:normal"],
             SourceCode = """
-                func work() -> int {
+                func work():int {
                     return 7
                 }
-                func nothing() -> void {
+                func nothing():void {
                 }
                 t1 <- spawn(work)
                 t1.Start()
@@ -99,10 +99,10 @@ public class ApiThreadInstanceConformanceTests
             ScenarioIds = ["API-INS-208:boundary", "API-INS-209:boundary", "API-INS-210:boundary",
                 "API-INS-211:boundary", "API-INS-212:boundary", "API-INS-213:boundary", "API-INS-214:boundary"],
             SourceCode = """
-                func work() -> int {
+                func work():int {
                     return 7
                 }
-                func nothing() -> void {
+                func nothing():void {
                 }
                 t1 <- spawn(work)
                 t1.Start()
@@ -123,7 +123,7 @@ public class ApiThreadInstanceConformanceTests
                 try {
                   t5.Start()
                   PrintLine("timeout0=" + t5.Join().ToStr())
-                } catch (e) {
+                } catch e {
                   PrintLine("timeout0-err")
                 }
                 t6 <- spawn(nothing)
@@ -146,7 +146,7 @@ public class ApiThreadInstanceConformanceTests
             ScenarioIds = ["API-INS-208:normal", "API-INS-209:boundary"],
             ScenarioKind = ScenarioKind.Boundary,
             SourceCode = """
-                func work() -> int {
+                func work():int {
                     PrintLine("ran")
                     return 42
                 }
@@ -170,7 +170,7 @@ public class ApiThreadInstanceConformanceTests
             ScenarioIds = ["API-INS-208:error_propagation"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
-                func failingTask() -> int {
+                func failingTask():int {
                     throw "Task failed"
                 }
                 t <- spawn(failingTask)
@@ -178,7 +178,7 @@ public class ApiThreadInstanceConformanceTests
                 caught <- ""
                 try {
                     t.Join()
-                } catch (e) {
+                } catch e {
                     caught <- e.ToStr()
                 }
                 PrintLine($"caught={caught}")
@@ -196,7 +196,7 @@ public class ApiThreadInstanceConformanceTests
                 t2 <- spawn((x:int) -> x * 2, 21)
                 t2.Start()
                 PrintLine($"lambda={t2.Join()}")
-                func sq(n:int) -> int {
+                func sq(n:int):int {
                     return n * n
                 }
                 t3 <- spawn(sq, 5)
@@ -204,7 +204,7 @@ public class ApiThreadInstanceConformanceTests
                 t4 <- spawn(sq, 10)
                 t4.Start()
                 PrintLine($"multi={t3.Join() + t4.Join()}")
-                func coord() -> int {
+                func coord():int {
                     a <- spawn(sq, 3)
                     a.Start()
                     b <- spawn(sq, 4)
@@ -215,7 +215,7 @@ public class ApiThreadInstanceConformanceTests
                 t5.Start()
                 PrintLine($"nested={t5.Join()}")
                 x <- Lock(0)
-                func setx() -> void {
+                func setx():void {
                     x.Set(9)
                 }
                 t6 <- spawn(setx)

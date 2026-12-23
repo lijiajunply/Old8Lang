@@ -27,7 +27,7 @@ public class MixinFieldTopLevelReferenceGlobalAnalysisTests
             mixin M {
                 public y:int <- x
             }
-            class C with M {}
+            class C : M {}
             c <- C()
             r <- c.y
             """, "mixin_field");
@@ -38,7 +38,7 @@ public class MixinFieldTopLevelReferenceGlobalAnalysisTests
     {
         CompileAndRun("""
             x <- 1
-            add(a: int) -> int { return a + x }
+            func add(a:int):int { return a + x }
             r <- add(2)
             """, "omitted_func");
     }
@@ -48,7 +48,7 @@ public class MixinFieldTopLevelReferenceGlobalAnalysisTests
     {
         CompileAndRun("""
             x <- 1
-            f <- (b: int) -> int { return b + x }
+            f <- (b:int):int -> { return b + x }
             r <- f(2)
             """, "lambda");
     }

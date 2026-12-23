@@ -15,7 +15,7 @@ public class GenericVoidFunctionIlTests
         }
 
         // 显式注解为 void 的泛型函数
-        func announce<T>(value:T) -> void {
+        func announce<T>(value:T):void {
             PrintLine("announce: " + value)
         }
 

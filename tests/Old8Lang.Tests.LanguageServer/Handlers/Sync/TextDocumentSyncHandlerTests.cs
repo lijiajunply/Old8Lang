@@ -33,12 +33,12 @@ public class TextDocumentSyncHandlerTests
         var documentManager = new DocumentManager();
 
         // Act - Test document creation
-        var result = documentManager.UpdateDocument("file:///test.old8", "func test() -> int { return 42 }");
+        var result = documentManager.UpdateDocument("file:///test.old8", "func test():int { return 42 }");
 
         // Assert
         Assert.NotNull(result);
         Assert.Equal("file:///test.old8", result.Uri);
-        Assert.Equal("func test() -> int { return 42 }", result.Text);
+        Assert.Equal("func test():int { return 42 }", result.Text);
         Assert.NotNull(result.Tokens);
         Assert.NotNull(result.Ast);
         Assert.NotNull(result.SymbolTable);
@@ -59,7 +59,7 @@ public class TextDocumentSyncHandlerTests
     {
         // Arrange
         var documentManager = new DocumentManager();
-        var invalidCode = @"func testFunction() -> int {
+        var invalidCode = @"func testFunction():int {
     return 42
     // Missing closing brace";
 
@@ -83,8 +83,8 @@ public class TextDocumentSyncHandlerTests
         var documentManager = new DocumentManager();
 
         // Act
-        var result1 = documentManager.UpdateDocument("file:///test1.old8", "func test1() -> int { return 1 }");
-        var result2 = documentManager.UpdateDocument("file:///test2.old8", "func test2() -> int { return 2 }");
+        var result1 = documentManager.UpdateDocument("file:///test1.old8", "func test1():int { return 1 }");
+        var result2 = documentManager.UpdateDocument("file:///test2.old8", "func test2():int { return 2 }");
 
         // Assert
         Assert.NotNull(result1);
@@ -132,22 +132,22 @@ public class TextDocumentSyncHandlerTests
         var documentManager = new DocumentManager();
 
         // Add initial document
-        var result1 = documentManager.UpdateDocument("file:///test.old8", "func original() -> int { return 1 }");
+        var result1 = documentManager.UpdateDocument("file:///test.old8", "func original():int { return 1 }");
         Assert.NotNull(result1);
-        Assert.Equal("func original() -> int { return 1 }", result1.Text);
+        Assert.Equal("func original():int { return 1 }", result1.Text);
 
         // Act - Update with new content
-        var result2 = documentManager.UpdateDocument("file:///test.old8", "func updated() -> int { return 2 }");
+        var result2 = documentManager.UpdateDocument("file:///test.old8", "func updated():int { return 2 }");
 
         // Assert
         Assert.NotNull(result2);
-        Assert.Equal("func updated() -> int { return 2 }", result2.Text);
+        Assert.Equal("func updated():int { return 2 }", result2.Text);
 
         // Should be same document instance (updated in place)
         var retrieved = documentManager.GetDocument("file:///test.old8");
         Assert.NotNull(retrieved);
         Assert.Same(result2, retrieved);
-        Assert.Equal("func updated() -> int { return 2 }", retrieved.Text);
+        Assert.Equal("func updated():int { return 2 }", retrieved.Text);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class TextDocumentSyncHandlerTests
     {
         // Arrange & Act
         var documentManager = new DocumentManager();
-        var code = @"func test() -> int {
+        var code = @"func test():int {
     return 42
 }
 

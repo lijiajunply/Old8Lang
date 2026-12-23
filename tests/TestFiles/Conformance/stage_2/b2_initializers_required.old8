@@ -1,7 +1,7 @@
 class Base {
     public required a:int { get; init; }
 }
-class Child extends Base {
+class Child : Base {
     public required b:string { get; init; }
     public c:int { get; init; } <- 3
 }

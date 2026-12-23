@@ -37,7 +37,7 @@ public class TypedCatchCrossModeTests
         const string code = """
             try {
                 x <- 10 / 0
-            } catch (ZeroDivisionError e) {
+            } catch e:ZeroDivisionError {
                 PrintLine("typed:" + e.ErrorCode)
             }
             """;
@@ -50,7 +50,7 @@ public class TypedCatchCrossModeTests
         const string code = """
             try {
                 x <- 10 / 0
-            } catch (RuntimeError e) {
+            } catch e:RuntimeError {
                 PrintLine("base:" + e.ErrorCode)
             }
             """;
@@ -64,10 +64,10 @@ public class TypedCatchCrossModeTests
             try {
                 try {
                     x <- 10 / 0
-                } catch (KeyError e) {
+                } catch e:KeyError {
                     PrintLine("inner-wrong")
                 }
-            } catch (ZeroDivisionError e) {
+            } catch e:ZeroDivisionError {
                 PrintLine("outer:" + e.ErrorCode)
             }
             """;
@@ -80,9 +80,9 @@ public class TypedCatchCrossModeTests
         const string code = """
             try {
                 x <- 10 / 0
-            } catch (DivideByZeroException e) {
+            } catch e:DivideByZeroException {
                 PrintLine("clr")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("fallback:" + e.ErrorCode)
             }
             """;
@@ -95,9 +95,9 @@ public class TypedCatchCrossModeTests
         const string code = """
             try {
                 throw "boom"
-            } catch (ZeroDivisionError e) {
+            } catch e:ZeroDivisionError {
                 PrintLine("wrong")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("thrown:" + e)
             }
             """;

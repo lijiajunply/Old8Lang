@@ -16,21 +16,21 @@ public class TypeHierarchyHandlerTests
     {
         var baseCode =
             "interface ISpeakable {\n" +
-            "    func speak() -> string\n" +
+            "    func speak():string \n" +
             "}\n" +
             "mixin Timestamped {\n" +
             "    public createdAt: int <- 0\n" +
             "}\n" +
-            "class Animal implements ISpeakable {\n" +
-            "    public func speak() -> string { return \"...\" }\n" +
+            "class Animal : ISpeakable {\n" +
+            "    public func speak():string { return \"...\" }\n" +
             "}\n";
 
         var derivedCode =
-            "class Dog extends Animal with Timestamped {\n" +
-            "    public func bark() -> string { return \"woof\" }\n" +
+            "class Dog : Animal, Timestamped {\n" +
+            "    public func bark():string { return \"woof\" }\n" +
             "}\n" +
-            "class Cat extends Animal {\n" +
-            "    public func meow() -> string { return \"meow\" }\n" +
+            "class Cat : Animal {\n" +
+            "    public func meow():string { return \"meow\" }\n" +
             "}\n" +
             "pet <- Dog()\n";
 
@@ -120,9 +120,9 @@ public class TypeHierarchyHandlerTests
             var baseB = Path.Combine(rootB, "base.old8");
             var derivedB = Path.Combine(rootB, "derived.old8");
             File.WriteAllText(baseA, "class Base {\n}\n");
-            File.WriteAllText(derivedA, "class DerivedA extends Base {\n}\n");
+            File.WriteAllText(derivedA, "class DerivedA : Base {\n}\n");
             File.WriteAllText(baseB, "class Base {\n}\n");
-            File.WriteAllText(derivedB, "class DerivedB extends Base {\n}\n");
+            File.WriteAllText(derivedB, "class DerivedB : Base {\n}\n");
 
             var documentManager = new DocumentManager();
             var workspaceIndex = new WorkspaceIndex(documentManager);

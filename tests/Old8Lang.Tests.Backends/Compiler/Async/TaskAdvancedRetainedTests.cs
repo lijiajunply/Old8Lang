@@ -33,7 +33,7 @@ public class TaskAdvancedRetainedTests
     {
         // Arrange
         var code = @"
-async func delayedTask() -> int {
+async func delayedTask():int {
     before <- GetMilliseconds()
     await Task.Delay(100)
     after <- GetMilliseconds()
@@ -125,23 +125,23 @@ for waitStep in [1~100] {
     {
         // Arrange
         var code = @"
-async func innerTask() -> int {
+async func innerTask():int {
     throw ""Inner error""
     return 0
 }
 
-async func outerTask() -> int {
+async func outerTask():int {
     try {
         return await innerTask()
-    } catch (e) {
+    } catch e {
         throw ""Outer error: "" + e
     }
 }
 
-async func main() -> int {
+async func main():int {
     try {
         return await outerTask()
-    } catch (e) {
+    } catch e {
         return -1
     }
 }

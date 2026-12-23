@@ -12,10 +12,10 @@ public class BindingsDebugVariableReadTests
         func demo() {
             values <- [1, 2, 3];
             [head, ..tail] <- values
-            r <- match values {
+            r <- switch values {
                 case [x, ..rest] -> x +
                     Len(rest)
-                case _ -> 0
+                default -> 0
             }
             PrintLine((r + Len(tail)).ToStr())
         }

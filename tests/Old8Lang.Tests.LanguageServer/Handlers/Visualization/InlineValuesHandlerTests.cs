@@ -20,7 +20,7 @@ public class InlineValuesHandlerTests
             "class Box {\n" +           // 0
             "    public size: int <- 0\n" + // 1
             "}\n" +                     // 2
-            "func calc(a: int, box: Box) -> int {\n" + // 3
+            "func calc(a: int, box: Box):int {\n" + // 3
             "    total <- a + box.size\n" + // 4
             "    afterStop <- total * 2\n" + // 5
             "    return afterStop\n" +   // 6
@@ -59,7 +59,7 @@ public class InlineValuesHandlerTests
     public async Task WithDebugSnapshot_EmitsInlineValueTextAndClearsOnResume()
     {
         var code =
-            "func add(x: int, y: int) -> int {\n" + // 0
+            "func add(x: int, y: int):int {\n" + // 0
             "    sum <- x + y\n" +                   // 1
             "    return sum\n" +                     // 2
             "}\n";
@@ -129,11 +129,11 @@ public class InlineValuesHandlerTests
     public async Task Snapshots_AreIsolatedByFrameAndSession_AndAmbiguousRequestsHideValues()
     {
         const string code =
-            "func outer(x: int) -> int {\n" + // 0
+            "func outer(x: int):int {\n" + // 0
             "    y <- x + 1\n" +             // 1
             "    return inner(x)\n" +         // 2
             "}\n" +                           // 3
-            "func inner(x: int) -> int {\n" + // 4
+            "func inner(x: int):int {\n" + // 4
             "    return x * 2\n" +            // 5
             "}\n";
         const string uri = "file:///frame-isolation.old8";
@@ -220,7 +220,7 @@ public class InlineValuesHandlerTests
     public async Task Snapshot_DocumentVersionMismatch_HidesInlineTextUntilCurrentVersionSnapshotArrives()
     {
         const string code =
-            "func calc(x: int) -> int {\n" +
+            "func calc(x: int):int {\n" +
             "    sum <- x + 1\n" +
             "    return sum\n" +
             "}\n";

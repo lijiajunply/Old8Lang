@@ -17,12 +17,11 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-            func processComparable<T>(value:T) -> T where T: IComparable {
+            func processComparable<T>(value:T):T where T: IComparable {
                 return value
             }
             
-            func processMultiple<T, U>(first:T, second:U) -> string 
-                where T: IComparable, U: ISerializable {
+            func processMultiple<T, U>(first:T, second:U):string where T: IComparable, U: ISerializable {
                 return first.ToStr() + ""|"" + second.ToStr()
             }
             
@@ -49,7 +48,7 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-            func filterList<T>(list:list<T>, predicate:(T) -> bool) -> list<T> {
+            func filterList<T>(list:list<T>, predicate:(T) -> bool):list<T> {
                 result <- {}
                 i <- 0
                 while i < list.Count() {
@@ -62,7 +61,7 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
                 return result
             }
             
-            func mapList<T, U>(list:list<T>, transform:(T) -> U) -> list<U> {
+            func mapList<T, U>(list:list<T>, transform:(T) -> U):list<U> {
                 result <- {}
                 i <- 0
                 while i < list.Count() {
@@ -96,7 +95,7 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-            func max<T>(a:T, b:T) -> T where T: IComparable {
+            func max<T>(a:T, b:T):T where T: IComparable {
                 if a > b {
                     return a
                 } else {
@@ -104,7 +103,7 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
                 }
             }
             
-            func min<T>(a:T, b:T) -> T where T: IComparable {
+            func min<T>(a:T, b:T):T where T: IComparable {
                 if a < b {
                     return a
                 } else {
@@ -138,8 +137,7 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-            func safeDivide<T>(numerator:T, denominator:T) -> T? 
-                where T: IComparable {
+            func safeDivide<T>(numerator:T, denominator:T):T? where T: IComparable {
                 if denominator == 0 {
                     return null
                 }
@@ -172,14 +170,14 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-            func factorial<T>(n:T) -> T where T: IComparable {
+            func factorial<T>(n:T):T where T: IComparable {
                 if n <= 1 {
                     return 1
                 }
                 return n * factorial<T>(n - 1)
             }
             
-            func sumRange<T>(start:T, end:T) -> T where T: IComparable {
+            func sumRange<T>(start:T, end:T):T where T: IComparable {
                 if start > end {
                     return 0
                 }
@@ -208,11 +206,11 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-            func compose<T, U, V>(f:function, g:function) -> function {
+            func compose<T, U, V>(f:function, g:function):function {
                 return (x:T) -> f(g(x))
             }
             
-            func pipe<T, U, V>(value:T, first:function, second:function) -> V {
+            func pipe<T, U, V>(value:T, first:function, second:function):V {
                 return second(first(value))
             }
             
@@ -245,15 +243,15 @@ public class GenericConstraintRegressionTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-            func process<T>(value:T) -> string {
+            func process<T>(value:T):string {
                 return ""generic: "" + value.ToStr()
             }
             
-            func process(value:int) -> string {
+            func process(value:int):string {
                 return ""int: "" + value.ToStr()
             }
             
-            func process(value:string) -> string {
+            func process(value:string):string {
                 return ""string: "" + value
             }
             

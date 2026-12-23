@@ -30,7 +30,7 @@ public class StaticSemanticTests
                 public name:string
                 public age:int
             }
-            func Names(users:list<User>) -> list<string> {
+            func Names(users:list<User>):list<string> {
                 return users.AsLazy()
                     .Where((u) -> u.age >= 18)
                     .Select((u) -> u.name)
@@ -46,10 +46,33 @@ public class StaticSemanticTests
     }
 
     [Fact]
+    public void ForInPatternBindings_AreVisibleToBodyAndGuard()
+    {
+        var source = """
+            func scan(pairs) {
+                total <- 0
+                for (k, v) in pairs if k > 0 {
+                    total <- total + k + v
+                }
+                return total
+            }
+            """;
+        var result = Analyze(source, TypeCheckLevel.Checked);
+        Assert.DoesNotContain(result.Diagnostics, d => d.IsError);
+        Assert.DoesNotContain(result.Evidence, e =>
+            e.Kind == "identifier" && (e.Name == "k" || e.Name == "v") &&
+            e.UnknownReason == SemanticUnknownReason.NoBinding);
+        Assert.Contains(result.Evidence, e =>
+            e.Kind == "identifier" && e.Name == "k" && e.SymbolIdentity is not null);
+        Assert.Contains(result.Evidence, e =>
+            e.Kind == "identifier" && e.Name == "v" && e.SymbolIdentity is not null);
+    }
+
+    [Fact]
     public void C1_TypeMismatch_ReturnIntRaisesProofDiagnostic()
     {
         var source = """
-            func bad() -> int {
+            func bad():int {
                 return "text"
             }
             """;
@@ -61,8 +84,8 @@ public class StaticSemanticTests
     public void C1_AmbiguousOverload_ReportsAmbiguousDiagnostic()
     {
         var source = """
-            func pick(x:int) -> int { return x }
-            func pick(x:string) -> string { return x }
+            func pick(x:int):int { return x }
+            func pick(x:string):string { return x }
             func test() {
                 r <- pick(dynamicValue)
             }
@@ -75,7 +98,7 @@ public class StaticSemanticTests
     public void C1_Recursion_Terminates()
     {
         var source = """
-            func fib(n:int) -> int {
+            func fib(n:int):int {
                 if n <= 1 {
                     return n
                 }
@@ -90,7 +113,7 @@ public class StaticSemanticTests
     public void C2_EarlyReturn_NullProof_NoFalsePositive()
     {
         var source = """
-            func lengthOf(s:string?) -> int {
+            func lengthOf(s:string?):int {
                 if s == null {
                     return 0
                 }
@@ -105,7 +128,7 @@ public class StaticSemanticTests
     public void C2_NullDereference_ReportsOnNullable()
     {
         var source = """
-            func broken(s:string?) -> int {
+            func broken(s:string?):int {
                 return s.Length
             }
             """;
@@ -117,7 +140,7 @@ public class StaticSemanticTests
     public void C2_Reassignment_WithdrawsProof()
     {
         var source = """
-            func broken() -> int {
+            func broken():int {
                 s:string? <- "x"
                 if s == null { return 0 }
                 s <- null
@@ -132,8 +155,8 @@ public class StaticSemanticTests
     public void C3_BoolMatch_MissingBranch()
     {
         var source = """
-            func f(b:bool) -> int {
-                return match b {
+            func f(b:bool):int {
+                return switch b {
                     case true -> 1
                 }
             }
@@ -148,8 +171,8 @@ public class StaticSemanticTests
     public void C3_BoolMatch_Exhaustive_NoDiagnostic()
     {
         var source = """
-            func f(b:bool) -> int {
-                return match b {
+            func f(b:bool):int {
+                return switch b {
                     case true -> 1
                     case false -> 0
                 }
@@ -163,8 +186,8 @@ public class StaticSemanticTests
     public void C3_GuardedBranch_DoesNotCoverDomain()
     {
         var source = """
-            func f(b:bool, flag:bool) -> int {
-                return match b {
+            func f(b:bool, flag:bool):int {
+                return switch b {
                     case value:bool if flag -> 1
                     case false -> 0
                 }
@@ -182,8 +205,8 @@ public class StaticSemanticTests
                 Red,
                 Blue
             }
-            func f(c:Color) -> int {
-                return match c {
+            func f(c:Color):int {
+                return switch c {
                     case Color.Red -> 1
                     case Color.Blue -> 2
                 }
@@ -199,22 +222,22 @@ public class StaticSemanticTests
     public void C3_UnreachableAfterWildcard_Reported()
     {
         var source = """
-            func f(x:int) -> int {
-                return match x {
-                    case _ -> 0
+            func f(x:int):int {
+                return switch x {
+                    default -> 0
                     case 1 -> 1
                 }
             }
             """;
         var result = Analyze(source);
-        Assert.Contains(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.Unreachable);
+        Assert.Contains(result.Diagnostics, d => d.Code == "O8-SYN-001" && d.Message.Contains("default"));
     }
 
     [Fact]
     public void Dynamic_SuppressesProofDiagnostics()
     {
         var source = """
-            func bad() -> int {
+            func bad():int {
                 return "text"
             }
             """;
@@ -227,7 +250,7 @@ public class StaticSemanticTests
     public void Checked_ProofError_IsWarning()
     {
         var source = """
-            func bad() -> int {
+            func bad():int {
                 return "text"
             }
             """;
@@ -245,7 +268,7 @@ public class StaticSemanticTests
                 public name:string
                 public age:int
             }
-            func Names(users:list<User>) -> list<string> {
+            func Names(users:list<User>):list<string> {
                 return users.AsLazy()
                     .Where((u:User) -> u.age >= 18)
                     .Select((u:User) -> u.name)
@@ -257,7 +280,7 @@ public class StaticSemanticTests
                 public name:string
                 public age:int
             }
-            func Names(users:list<User>) -> list<string> {
+            func Names(users:list<User>):list<string> {
                 return users.AsLazy()
                     .Where((u) -> u.age >= 18)
                     .Select((u) -> u.name)
@@ -277,7 +300,7 @@ public class StaticSemanticTests
     public void C2_AndShortCircuit_PremiseApplies()
     {
         var source = """
-            func safe(a:string?, b:string?) -> int {
+            func safe(a:string?, b:string?):int {
                 if a != null and b != null {
                     return a.Length + b.Length
                 }
@@ -292,7 +315,7 @@ public class StaticSemanticTests
     public void C2_ReassignmentInsideLoop_WithdrawsProof()
     {
         var source = """
-            func broken() -> int {
+            func broken():int {
                 s:string? <- "x"
                 if s == null { return 0 }
                 for i in [1, 2] {
@@ -313,11 +336,11 @@ public class StaticSemanticTests
                 Red,
                 Blue
             }
-            func f(c:Color) -> int {
-                return match c {
+            func f(c:Color):int {
+                return switch c {
                     case Color.Red -> 1
                     case Color.Blue -> 2
-                    case _ -> 0
+                    default -> 0
                 }
             }
             """;
@@ -332,7 +355,7 @@ public class StaticSemanticTests
     public void C3_LegacySwitchStatement_AllowsPartialCases()
     {
         var source = """
-            func f(x:int) -> int {
+            func f(x:int):int {
                 switch x {
                     case 1 {
                         return 10

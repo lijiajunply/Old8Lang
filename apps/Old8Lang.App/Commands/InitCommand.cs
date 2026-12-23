@@ -159,11 +159,11 @@ public class InitCommand : ICommand
             filesToEnsure.Add((normalizedMain, """
                 // 类库入口模块
 
-                func Add(a:int, b:int) -> int {
+                func Add(a:int, b:int):int {
                     return a + b
                 }
 
-                func Greet(name:string) -> string {
+                func Greet(name:string):string {
                     return "Hello, " + name + "!"
                 }
                 """));
@@ -201,7 +201,7 @@ public class InitCommand : ICommand
 
             filesToEnsure.Add((calcRelPath, """
                 // 示例业务模块
-                func Add(a:int, b:int) -> int {
+                func Add(a:int, b:int):int {
                     return a + b
                 }
                 """));

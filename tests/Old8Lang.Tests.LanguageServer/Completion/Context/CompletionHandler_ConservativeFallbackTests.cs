@@ -32,7 +32,7 @@ public class CompletionHandler_ConservativeFallbackTests
     {
         var (document, result, position) = await CompleteAsync("""
             <-
-            func greet(userName:string) -> void {
+            func greet(userName:string):void {
                 userAge <- 2
                 if (true) {
                     siblingOnly <- 3
@@ -65,10 +65,10 @@ public class CompletionHandler_ConservativeFallbackTests
     {
         var (document, result, _) = await CompleteAsync("""
             <-
-            func first(firstParam:string) -> void {
+            func first(firstParam:string):void {
                 firstLocal <- 1
             }
-            func second(secondParam:string) -> void {
+            func second(secondParam:string):void {
                 outer <- 1
                 if (true) {
                     inner <- 2
@@ -90,7 +90,7 @@ public class CompletionHandler_ConservativeFallbackTests
     {
         var (_, insideLoop, _) = await CompleteAsync("""
             <-
-            func greet(userName:string) -> void {
+            func greet(userName:string):void {
                 userAge: int <- 2
                 for index <- 0, index < 3, index <- index + 1 {
                     loopLocal <- index
@@ -106,7 +106,7 @@ public class CompletionHandler_ConservativeFallbackTests
 
         var (_, afterLoop, _) = await CompleteAsync("""
             <-
-            func greet(userName:string) -> void {
+            func greet(userName:string):void {
                 userAge: int <- 2
                 for index <- 0, index < 3, index <- index + 1 {
                     loopLocal <- index
@@ -121,7 +121,7 @@ public class CompletionHandler_ConservativeFallbackTests
 
         var (_, forIn, _) = await CompleteAsync("""
             <-
-            func consume(source:string) -> void {
+            func consume(source:string):void {
                 for item in source {
                     result <- |
                 }
@@ -137,10 +137,10 @@ public class CompletionHandler_ConservativeFallbackTests
     {
         var (document, result, _) = await CompleteAsync("""
             <-
-            func earlier() -> void {
+            func earlier():void {
                 value <-
             }
-            func later() -> void {
+            func later():void {
                 |
             }
             """);

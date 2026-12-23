@@ -505,7 +505,7 @@ public class LexicalConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 #define DEBUG
-                func getMode() -> string {
+                func getMode():string {
                 #if DEBUG
                     return "debug"
                 #else

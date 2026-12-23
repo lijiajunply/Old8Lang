@@ -21,20 +21,20 @@ public partial class ClassesConformanceTests
                 class Matrix<T> {
                     public rows:list
 
-                    func init() -> void {
+                    func init() {
                         this.rows <- {}
                     }
 
-                    func addRow(row:list) -> void {
+                    func addRow(row:list):void {
                         this.rows.Add(row)
                     }
 
-                    func get(row:int, col:int) -> T {
+                    func get(row:int, col:int):T {
                         rowData <- this.rows[row]
                         return rowData[col]
                     }
 
-                    func rowCount() -> int {
+                    func rowCount():int {
                         return this.rows.Count()
                     }
                 }
@@ -46,7 +46,7 @@ public partial class ClassesConformanceTests
                         this.groups <- dict()
                     }
 
-                    func addToGroup(key:K, value:V) -> void {
+                    func addToGroup(key:K, value:V):void {
                         if this.groups.ContainsKey(key) {
                             group1 <- this.groups[key]
                             group1.Add(value)
@@ -57,11 +57,11 @@ public partial class ClassesConformanceTests
                         }
                     }
 
-                    func getGroup(key:K) -> list {
+                    func getGroup(key:K):list {
                         return this.groups[key]
                     }
 
-                    func groupCount() -> int {
+                    func groupCount():int {
                         return this.groups.Count()
                     }
                 }
@@ -69,24 +69,24 @@ public partial class ClassesConformanceTests
                 class DataStore<K, V> {
                     public records:list
 
-                    func init() -> void {
+                    func init() {
                         this.records <- {}
                     }
 
-                    func addRecord(item:dict) -> void {
+                    func addRecord(item:dict):void {
                         this.records.Add(item)
                     }
 
-                    func getRecord(index:int) -> dict {
+                    func getRecord(index:int):dict {
                         return this.records[index]
                     }
 
-                    func recordCount() -> int {
+                    func recordCount():int {
                         return this.records.Count()
                     }
                 }
 
-                func createNestedList<T>() -> list {
+                func createNestedList<T>():list {
                     outer <- {}
                     inner1 <- {}
                     inner2 <- {}
@@ -95,7 +95,7 @@ public partial class ClassesConformanceTests
                     return outer
                 }
 
-                func flattenList<T>(nestedList:list) -> list {
+                func flattenList<T>(nestedList:list):list {
                     result <- {}
                     for innerList in nestedList {
                         for item in innerList {
@@ -148,17 +148,17 @@ public partial class ClassesConformanceTests
                 class Counter {
                     public static count:int <- 0
 
-                    public func init() -> void {
+                    public func init() {
                         Counter.count <- Counter.count + 1
                     }
                 }
 
                 class Math {
-                    public static func add(a:int, b:int) -> int {
+                    public static func add(a:int, b:int):int {
                         return a + b
                     }
 
-                    public static func multiply(a:int, b:int) -> int {
+                    public static func multiply(a:int, b:int):int {
                         return a * b
                     }
                 }
@@ -167,7 +167,7 @@ public partial class ClassesConformanceTests
                     public static appName:string <- "MyApp"
                     public static version:string <- "1.0"
 
-                    public func getInfo() -> string {
+                    public func getInfo():string {
                         return Config.appName + " v" + Config.version
                     }
                 }
@@ -175,12 +175,12 @@ public partial class ClassesConformanceTests
                 class Logger {
                     private static logCount:int <- 0
 
-                    public static func log(message:string) -> void {
+                    public static func log(message:string):void {
                         Logger.logCount <- Logger.logCount + 1
                         PrintLine("[" + Logger.logCount.ToStr() + "] " + message)
                     }
 
-                    public static func getLogCount() -> int {
+                    public static func getLogCount():int {
                         return Logger.logCount
                     }
                 }
@@ -189,20 +189,20 @@ public partial class ClassesConformanceTests
                     private name:string
                     private age:int
 
-                    private func init(n:string, a:int) -> void {
+                    private func init(n:string, a:int) {
                         this.name <- n
                         this.age <- a
                     }
 
-                    public static func create(n:string, a:int) -> Person {
+                    public static func create(n:string, a:int):Person {
                         return Person(n, a)
                     }
 
-                    public func getName() -> string {
+                    public func getName():string {
                         return this.name
                     }
 
-                    public func getAge() -> int {
+                    public func getAge():int {
                         return this.age
                     }
                 }
@@ -214,7 +214,7 @@ public partial class ClassesConformanceTests
                 }
 
                 class StringUtils {
-                    public static func reverse(str:string) -> string {
+                    public static func reverse(str:string):string {
                         result <- ""
                         for i in [str.Length - 1~0] {
                             result <- result + str[i]
@@ -222,11 +222,11 @@ public partial class ClassesConformanceTests
                         return result
                     }
 
-                    public static func toUpperCase(str:string) -> string {
+                    public static func toUpperCase(str:string):string {
                         return str.ToUpper()
                     }
 
-                    public static func toLowerCase(str:string) -> string {
+                    public static func toLowerCase(str:string):string {
                         return str.ToLower()
                     }
                 }
@@ -235,18 +235,18 @@ public partial class ClassesConformanceTests
                     private static instance:Singleton? <- null
                     private value:int
 
-                    private func init() -> void {
+                    private func init() {
                         this.value <- 42
                     }
 
-                    public static func getInstance() -> Singleton {
+                    public static func getInstance():Singleton {
                         if Singleton.instance == null {
                             Singleton.instance <- Singleton()
                         }
                         return Singleton.instance
                     }
 
-                    public func getValue() -> int {
+                    public func getValue():int {
                         return this.value
                     }
                 }
@@ -288,17 +288,17 @@ public partial class ClassesConformanceTests
                     private priv <- 200
                     protected prot <- 300
                     static stat <- 400
-                    func Sum() -> int {
+                    func Sum():int {
                         total <- this.pub + this.priv
                         total <- total + this.prot
                         return total + this.stat
                     }
-                    static func GetStat() -> int { return AccessMods.stat }
+                    static func GetStat():int { return AccessMods.stat }
                 }
                 class 计数器 {
                     public 名称:string <- ""
-                    func init(n:string) -> void { this.名称 <- n }
-                    func 增加(x:int) -> int { return x + 1 }
+                    func init(n:string) { this.名称 <- n }
+                    func 增加(x:int):int { return x + 1 }
                 }
                 a <- AccessMods()
                 c <- 计数器("测试")
@@ -316,19 +316,19 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class SB {
                     private content <- ""
-                    func Append(text:string) -> SB {
+                    func Append(text:string):SB {
                         this.content <- this.content + text
                         return this
                     }
-                    func AppendLine(text:string) -> SB {
+                    func AppendLine(text:string):SB {
                         this.content <- this.content + text + "|"
                         return this
                     }
-                    func ToString2() -> string { return this.content }
+                    func ToString2():string { return this.content }
                 }
                 class MathOps2 {
                     public result:double <- 1.0
-                    func Power(base:double, exponent:int) -> double {
+                    func Power(base:double, exponent:int):double {
                         this.result <- 1.0
                         for i <- 1, i <= exponent, i++ {
                             this.result <- this.result * base
@@ -338,9 +338,9 @@ public partial class ClassesConformanceTests
                 }
                 class DynBag {
                     public props
-                    func init() -> void { this.props <- dict() }
-                    func Set(name:string, value:any) -> void { this.props[name] <- value }
-                    func Has(name:string) -> bool { return this.props.ContainsKey(name) }
+                    func init() { this.props <- dict() }
+                    func Set(name:string, value:any):void { this.props[name] <- value }
+                    func Has(name:string):bool { return this.props.ContainsKey(name) }
                 }
                 b <- SB()
                 chain <- b.Append("Hello").AppendLine(" World").Append("!").ToString2()
@@ -365,29 +365,29 @@ public partial class ClassesConformanceTests
                     public host:string <- ""
                     public port:int <- 0
                     public debug:bool <- false
-                    func init(host: "localhost", port: 8080, debug: false) -> void {
+                    func init(host <- "localhost", port <- 8080, debug <- false) {
                         this.host <- host
                         this.port <- port
                         this.debug <- debug
                     }
-                    func Url() -> string {
+                    func Url():string {
                         return this.host + ":" + this.port.ToStr() + ":" + this.debug.ToStr()
                     }
                 }
                 class Node2 {
                     public name:string <- ""
                     public next <- null
-                    func init(n:string) -> void { this.name <- n }
-                    func SetNext(other:Node2) -> void { this.next <- other }
+                    func init(n:string) { this.name <- n }
+                    func SetNext(other:Node2):void { this.next <- other }
                 }
                 class Holder2 {
                     public items <- {}
                     public fn <- null
-                    func init(items:list, fn) -> void {
+                    func init(items:list, fn) {
                         this.items <- items
                         this.fn <- fn
                     }
-                    func Apply(x:int) -> int { return this.fn(x) }
+                    func Apply(x:int):int { return this.fn(x) }
                 }
                 s1 <- Server()
                 s2 <- Server("example.com")

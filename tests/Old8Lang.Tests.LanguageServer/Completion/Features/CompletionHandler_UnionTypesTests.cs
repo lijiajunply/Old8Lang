@@ -14,7 +14,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
     [Fact]
     public async Task UnionTypeSyntax_InTypeAnnotation()
     {
-        var code = @"func process(value:int? | string?) -> void {
+        var code = @"func process(value:int? | string?):void {
 }
 ";
         var uri = "file:///test.old8";
@@ -65,7 +65,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
     [Fact]
     public async Task UnionTypeSyntax_InFunctionParameter()
     {
-        var code = @"func process(value:int? | double?) -> void {
+        var code = @"func process(value:int? | double?):void {
 }
 ";
         var uri = "file:///test.old8";
@@ -89,7 +89,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
     [Fact]
     public async Task UnionTypeSyntax_InReturnType()
     {
-        var code = @"func getValue() -> int? | string? {
+        var code = @"func getValue():int? | string? {
 }
 ";
         var uri = "file:///test.old8";
@@ -113,10 +113,10 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
     [Fact]
     public async Task UnionTypeSyntax_InMatchExpression()
     {
-        var code = @"result <- match value {
+        var code = @"result <- switch value {
     case num:int? -> ""number""
     case str:string? -> ""string""
-    case _ -> ""other""
+    default -> ""other""
 }
 ";
         var uri = "file:///test.old8";
@@ -140,7 +140,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
     [Fact]
     public async Task IntersectionTypeSyntax_InTypeAnnotation()
     {
-        var code = @"func process(value: IComparable & ICloneable) -> void {
+        var code = @"func process(value: IComparable & ICloneable):void {
 }
 ";
         var uri = "file:///test.old8";
@@ -168,7 +168,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
     [Fact]
     public async Task IntersectionTypeSyntax_MultipleConstraints()
     {
-        var code = @"func process(value: ISerializable & ICloneable & IComparable) -> void {
+        var code = @"func process(value: ISerializable & ICloneable & IComparable):void {
 }
 ";
         var uri = "file:///test.old8";
@@ -217,7 +217,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
     [Fact]
     public async Task UnionAndIntersectionSyntax_InReturnType()
     {
-        var code = @"func get() -> (int? | string?) & IComparable {
+        var code = @"func get():(int? | string?) & IComparable {
 }
 ";
         var uri = "file:///test.old8";

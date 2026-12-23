@@ -62,22 +62,8 @@ public class ThrowExpressionS6Tests
     [Fact]
     public void ParseThrowExpression_S6_MatchAndSwitchResults()
     {
-        const string matchCode = """
-            func f(x) {
-                return match x {
-                    case 200 -> "ok"
-                    default -> throw StateError("bad")
-                }
-            }
-            """;
-
-        var matchProgram = ParserTestHost.Parse(matchCode);
-        var matchRet = Assert.IsType<ReturnStatement>(Assert.IsType<FuncInit>(matchProgram.ImportStatements[0]).Body[0]);
-        var matchExpr = Assert.IsType<MatchExpression>(matchRet.Expression);
-        Assert.False(matchExpr.IsSwitchSyntax);
-        Assert.Equal(2, matchExpr.Cases.Count);
-        Assert.IsType<ThrowExpression>(matchExpr.Cases[1].ResultExpression);
-        Assert.True(Assert.IsType<FuncInit>(matchProgram.ImportStatements[0]).Body.HasThrowExpression);
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(
+            "func f(x) { return match x { case 200 -> \"ok\" default -> throw StateError(\"bad\") } }"));
 
         const string switchCode = """
             func g(x) {
@@ -92,7 +78,9 @@ public class ThrowExpressionS6Tests
         var switchRet = Assert.IsType<ReturnStatement>(Assert.IsType<FuncInit>(switchProgram.ImportStatements[0]).Body[0]);
         var switchExpr = Assert.IsType<MatchExpression>(switchRet.Expression);
         Assert.True(switchExpr.IsSwitchSyntax);
+        Assert.Equal(2, switchExpr.Cases.Count);
         Assert.IsType<ThrowExpression>(switchExpr.Cases[1].ResultExpression);
+        Assert.True(Assert.IsType<FuncInit>(switchProgram.ImportStatements[0]).Body.HasThrowExpression);
     }
 
     [Fact]
@@ -180,10 +168,10 @@ public class ThrowExpressionS6Tests
         const string code = """
             try {
                 PrintLine(null ?? throw ValueError("t"))
-            } catch (e) { }
+            } catch e { }
             try {
                 PrintLine(null ?? throw ValueError("t2") from ValueError("c"))
-            } catch (e) { }
+            } catch e { }
             """;
 
         var program = ParserTestHost.Parse(code);

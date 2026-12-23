@@ -12,7 +12,7 @@ public class ParamsTests
     {
         // 测试基础 params 语法解析
         var code = @"
-func sum(params args:array<int>) -> int {
+func sum(params args:array<int>):int {
     return 0
 }
 ";
@@ -38,7 +38,7 @@ func sum(params args:array<int>) -> int {
     {
         // 测试 params 与普通参数混用
         var code = @"
-func format(fmt:string, params args:array<object>) -> string {
+func format(fmt:string, params args:array<object>):string {
     return fmt
 }
 ";
@@ -73,11 +73,11 @@ func format(fmt:string, params args:array<object>) -> string {
     {
         // 测试不同数组类型的 params 参数
         var code = @"
-func printStrings(params items:array<string>) -> void {
+func printStrings(params items:array<string>):void {
     return
 }
 
-func printDoubles(params values:array<double>) -> void {
+func printDoubles(params values:array<double>):void {
     return
 }
 ";

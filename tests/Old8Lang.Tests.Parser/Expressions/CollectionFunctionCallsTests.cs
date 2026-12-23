@@ -17,11 +17,11 @@ public class CollectionFunctionCallsTests
     {
         // Arrange
         var code = @"
-func greet(name) -> string {
+func greet(name):string {
     return ""Hello, "" + name
 }
 
-func add(a, b) -> int {
+func add(a, b):int {
     return a + b
 }
 
@@ -44,11 +44,11 @@ result2 <- funcList[1](5, 3)";
     {
         // Arrange
         var code = @"
-func double(x) -> int {
+func double(x):int {
     return x * 2
 }
 
-func triple(x) -> int {
+func triple(x):int {
     return x * 3
 }
 
@@ -75,11 +75,11 @@ result2 <- funcDict[""triple""](8)";
     {
         // Arrange
         var code = @"
-func square(x) -> int {
+func square(x):int {
     return x * x
 }
 
-func cube(x) -> int {
+func cube(x):int {
     return x * x * x
 }
 
@@ -102,15 +102,15 @@ result2 <- funcArray[1](3)";
     {
         // Arrange
         var code = @"
-func add(a, b) -> int {
+func add(a, b):int {
     return a + b
 }
 
-func multiply(a, b) -> int {
+func multiply(a, b):int {
     return a * b
 }
 
-func subtract(a, b) -> int {
+func subtract(a, b):int {
     return a - b
 }
 
@@ -304,10 +304,10 @@ func compose(f, g) {
     return (x) -> f(g(x))
 }
 
-func add1(x) -> int { return x + 1 }
-func multiply2(x) -> int { return x * 2 }
-func square(x) -> int { return x * x }
-func toString(x) -> string { return x.ToStr() }
+func add1(x):int { return x + 1 }
+func multiply2(x):int { return x * 2 }
+func square(x):int { return x * x }
+func toString(x):string { return x.ToStr() }
 
 // 创建函数组合
 composers <- [
@@ -427,7 +427,7 @@ emptyDict <- {}
     {
         // Arrange
         var code = @"
-func test(x) -> int {
+func test(x):int {
     return x * 2
 }
 
@@ -470,7 +470,7 @@ mixedList <- [1, 2, 3, ""hello"", true]
     {
         // Arrange
         var code = @"
-func add(a, b) -> int {
+func add(a, b):int {
     return a + b
 }
 

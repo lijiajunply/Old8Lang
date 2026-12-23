@@ -16,10 +16,10 @@ public class ExceptionLanguageSupportTests
     public async Task BusinessExceptionParameter_ShowsOwnFieldAndInheritedErrorMembers()
     {
         var code =
-            "class PaymentError extends RuntimeError {\n" +
+            "class PaymentError : RuntimeError {\n" +
             "    public code: string <- \"PAY\"\n" +
             "}\n" +
-            "func handle(payment: PaymentError) -> void {\n" +
+            "func handle(payment: PaymentError):void {\n" +
             "    own <- payment.<caret>\n" +
             "}\n";
 
@@ -34,10 +34,10 @@ public class ExceptionLanguageSupportTests
     public async Task TypedCatchVariable_ShowsConcreteErrorMembers()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    try {\n" +
             "        ValueError(\"bad\")\n" +
-            "    } catch (ValueError e) {\n" +
+            "    } catch e:ValueError {\n" +
             "        msg <- e.<caret>\n" +
             "    }\n" +
             "}\n";
@@ -53,10 +53,10 @@ public class ExceptionLanguageSupportTests
     public async Task UntypedCatchVariable_StaysDynamicWithoutErrorMembers()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    try {\n" +
             "        throw \"oops\"\n" +
-            "    } catch (e) {\n" +
+            "    } catch e {\n" +
             "        raw <- e.<caret>\n" +
             "    }\n" +
             "}\n";
@@ -78,10 +78,10 @@ public class ExceptionLanguageSupportTests
             "    public common <- 3\n" +
             "    public onlyWrite <- 4\n" +
             "}\n" +
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    try {\n" +
             "        throw ReadFailure()\n" +
-            "    } catch (ReadFailure | WriteFailure e) {\n" +
+            "    } catch e:ReadFailure | WriteFailure {\n" +
             "        value <- e.<caret>\n" +
             "    }\n" +
             "}\n";
@@ -96,7 +96,7 @@ public class ExceptionLanguageSupportTests
     public async Task AggregateErrorVariable_ShowsAggregateMembers()
     {
         var code =
-            "func collect() -> void {\n" +
+            "func collect():void {\n" +
             "    agg <- AggregateError(\"many\", [ValueError(\"a\")])\n" +
             "    n <- agg.<caret>\n" +
             "}\n";
@@ -112,7 +112,7 @@ public class ExceptionLanguageSupportTests
     public async Task HttpErrorVariable_ShowsStatusCode()
     {
         var code =
-            "func call() -> void {\n" +
+            "func call():void {\n" +
             "    err <- HttpError(\"bad\", 500)\n" +
             "    s <- err.<caret>\n" +
             "}\n";
@@ -126,7 +126,7 @@ public class ExceptionLanguageSupportTests
     public async Task ExceptionStaticCompletion_OffersWrapOnly()
     {
         var code =
-            "func wrapIt(value) -> void {\n" +
+            "func wrapIt(value):void {\n" +
             "    wrapped <- Exception.<caret>\n" +
             "}\n";
 
@@ -139,7 +139,7 @@ public class ExceptionLanguageSupportTests
     public async Task ArgumentErrorStaticCompletion_OffersGuards()
     {
         var code =
-            "func check(value) -> void {\n" +
+            "func check(value):void {\n" +
             "    ArgumentError.<caret>ThrowIfNull(value)\n" +
             "}\n";
 
@@ -154,13 +154,13 @@ public class ExceptionLanguageSupportTests
     public async Task CatchType_DefinitionTargetsClassDeclaration()
     {
         var code =
-            "class PaymentError extends RuntimeError {\n" +
+            "class PaymentError : RuntimeError {\n" +
             "    public code: string <- \"PAY\"\n" +
             "}\n" +
-            "func run() -> void {\n" +
+            "func run():void {\n" +
             "    try {\n" +
             "        throw PaymentError(\"x\")\n" +
-            "    } catch (<caret>PaymentError e) {\n" +
+            "    } catch e:<caret>PaymentError {\n" +
             "    }\n" +
             "}\n";
 
@@ -183,7 +183,7 @@ public class ExceptionLanguageSupportTests
     public async Task AggregateErrorConstructor_HasNamedParameterSignature()
     {
         var code =
-            "func collect() -> void {\n" +
+            "func collect():void {\n" +
             "    agg <- AggregateError(<caret>\"many\", [ValueError(\"a\")])\n" +
             "}\n";
 
@@ -198,7 +198,7 @@ public class ExceptionLanguageSupportTests
     public async Task HttpErrorConstructor_OrdersStatusCodeBeforeErrorCode()
     {
         var code =
-            "func call() -> void {\n" +
+            "func call():void {\n" +
             "    err <- HttpError(<caret>\"bad\", 500)\n" +
             "}\n";
 
@@ -216,7 +216,7 @@ public class ExceptionLanguageSupportTests
     public async Task ExceptionWrap_ResolvesStaticSignature()
     {
         var code =
-            "func wrapIt(value) -> void {\n" +
+            "func wrapIt(value):void {\n" +
             "    wrapped <- Exception.Wrap(<caret>)\n" +
             "}\n";
 
@@ -229,10 +229,10 @@ public class ExceptionLanguageSupportTests
     public void ErrorMembersDiagnostics_AcceptKnownAndRejectUnknown()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    try {\n" +
             "        ValueError(\"bad\")\n" +
-            "    } catch (ValueError e) {\n" +
+            "    } catch e:ValueError {\n" +
             "        x <- e.Message\n" +
             "        y <- e.NotAMember\n" +
             "    }\n" +
@@ -251,10 +251,10 @@ public class ExceptionLanguageSupportTests
     public async Task CatchFilter_SeesBoundErrorMembers()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    try {\n" +
             "        ValueError(\"bad\")\n" +
-            "    } catch (ValueError e) where e.<caret>Message == \"bad\" {\n" +
+            "    } catch e:ValueError where e.<caret>Message == \"bad\" {\n" +
             "        PrintLine(\"matched\")\n" +
             "    }\n" +
             "}\n";
@@ -268,13 +268,13 @@ public class ExceptionLanguageSupportTests
     public async Task ElseBranch_SeesTryLocals()
     {
         var code =
-            "class PaymentError extends RuntimeError {\n" +
+            "class PaymentError : RuntimeError {\n" +
             "    public code: string <- \"PAY\"\n" +
             "}\n" +
-            "func run() -> void {\n" +
+            "func run():void {\n" +
             "    try {\n" +
             "        p <- PaymentError(\"x\")\n" +
-            "    } catch (RuntimeError e) {\n" +
+            "    } catch e:RuntimeError {\n" +
             "    } else {\n" +
             "        v <- p.<caret>\n" +
             "    }\n" +
@@ -289,7 +289,7 @@ public class ExceptionLanguageSupportTests
     public async Task ArgumentErrorThrowIfNull_HasStaticSignature()
     {
         var code =
-            "func check(value) -> void {\n" +
+            "func check(value):void {\n" +
             "    ArgumentError.ThrowIfNull(<caret>value)\n" +
             "}\n";
 
@@ -302,12 +302,12 @@ public class ExceptionLanguageSupportTests
     public void ElseUndefinedLocal_ReportsDefiniteAssignmentDiagnostic()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    try {\n" +
             "        if true {\n" +
             "            value <- 1\n" +
             "        }\n" +
-            "    } catch (ValueError e) {\n" +
+            "    } catch e:ValueError {\n" +
             "    } else {\n" +
             "        PrintLine(value)\n" +
             "    }\n" +
@@ -325,12 +325,12 @@ public class ExceptionLanguageSupportTests
     public void ElseSwitchWithoutDefault_ReportsDefiniteAssignmentDiagnostic()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    try {\n" +
             "        switch 1 {\n" +
             "            case 1 { sx <- 1 }\n" +
             "        }\n" +
-            "    } catch (e) {\n" +
+            "    } catch e {\n" +
             "    } else {\n" +
             "        PrintLine(sx.ToStr())\n" +
             "    }\n" +
@@ -348,12 +348,12 @@ public class ExceptionLanguageSupportTests
     public void ElseAsyncForLoopVariable_ReportsDefiniteAssignmentDiagnostic()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    try {\n" +
             "        async for item in [1, 2] {\n" +
             "            PrintLine(item.ToStr())\n" +
             "        }\n" +
-            "    } catch (e) {\n" +
+            "    } catch e {\n" +
             "    } else {\n" +
             "        PrintLine(item.ToStr())\n" +
             "    }\n" +
@@ -371,22 +371,22 @@ public class ExceptionLanguageSupportTests
     public void ElseNestedInnerElseAndCatchFilter_NoDefiniteAssignmentDiagnostic()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    x <- 1\n" +
             "    try {\n" +
             "        try {\n" +
             "            y <- x + 1\n" +
-            "        } catch (ValueError e) {\n" +
+            "        } catch e:ValueError {\n" +
             "            y <- x + 2\n" +
             "        } else {\n" +
             "            y <- x + 3\n" +
             "        }\n" +
-            "    } catch (ValueError e) {\n" +
+            "    } catch e:ValueError {\n" +
             "    } else {\n" +
             "        PrintLine(y.ToStr())\n" +
             "        try {\n" +
             "            throw ValueError(\"q\")\n" +
-            "        } catch (ValueError e) where e.Message != \"\" && x > 0 {\n" +
+            "        } catch e:ValueError where e.Message != \"\" && x > 0 {\n" +
             "            PrintLine(e.Message)\n" +
             "        }\n" +
             "    }\n" +
@@ -402,11 +402,11 @@ public class ExceptionLanguageSupportTests
     public void CatchVariableShadowingOuterLocal_ReportsWarningAtBinding()
     {
         var code =
-            "func guard() -> void {\n" +
+            "func guard():void {\n" +
             "    e <- 1\n" +
             "    try {\n" +
             "        throw \"x\"\n" +
-            "    } catch (ValueError e) {\n" +
+            "    } catch e:ValueError {\n" +
             "        PrintLine(e)\n" +
             "    }\n" +
             "}\n";
@@ -417,19 +417,19 @@ public class ExceptionLanguageSupportTests
         var diagnostic = Assert.Single(document.Diagnostics, d => d.Message.Contains("遮挡"));
         Assert.Equal(Old8Lang.LanguageServer.Models.DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Equal(5, diagnostic.Line);
-        Assert.Equal(24, diagnostic.Column);
+        Assert.Equal(12, diagnostic.Column);
     }
 
     [Fact]
     public async Task HalfTypedCatchAndThrowFrom_DoNotBreakFollowingAnalysis()
     {
         var code =
-            "func broken() -> void {\n" +
+            "func broken():void {\n" +
             "    try {\n" +
             "        throw \"x\" from\n" +
             "    } catch (ValueError |\n" +
             "}\n" +
-            "func later() -> void {\n" +
+            "func later():void {\n" +
             "    <caret>\n" +
             "}\n";
 

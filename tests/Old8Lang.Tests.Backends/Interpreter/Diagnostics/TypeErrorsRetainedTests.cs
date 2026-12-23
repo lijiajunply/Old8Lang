@@ -169,7 +169,7 @@ public class TypeErrorsRetainedTests
     {
         // Arrange
         var code = @"
-            func test() -> int {
+            func test():int {
                 return 42
             }
             try {

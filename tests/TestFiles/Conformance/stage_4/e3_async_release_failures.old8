@@ -44,12 +44,12 @@ async func cleanupPrimary() {
         PrintLine("primary-body")
         await Task.Delay(1)
         throw ValueError("primary")
-    } catch (e) {
+    } catch e {
         primary <- e
     }
     try {
         await r.DisposeAsync()
-    } catch (ce) {
+    } catch ce {
         if primary != null {
             Error("清理失败: ", ce)
         } else {
@@ -75,12 +75,12 @@ async func cancelCleanup() {
     try {
         PrintLine("cancel-cleanup-body")
         throw OperationCancelledError("cancel2")
-    } catch (e) {
+    } catch e {
         primary <- e
     }
     try {
         await r.DisposeAsync()
-    } catch (ce) {
+    } catch ce {
         if primary != null {
             Error("清理失败: ", ce)
         } else {
@@ -91,10 +91,10 @@ async func cancelCleanup() {
         throw primary
     }
 }
-try { await bodyFail() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
-try { await cleanupFail() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await bodyFail() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await cleanupFail() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
 PrintLine("after-cleanup")
-try { await cleanupPrimary() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
-try { await cancelBody() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
-try { await cancelCleanup() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await cleanupPrimary() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await cancelBody() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await cancelCleanup() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
 PrintLine("STAGE4_E3_FAILURE_OK")

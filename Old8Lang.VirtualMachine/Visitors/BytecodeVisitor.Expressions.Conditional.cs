@@ -66,13 +66,23 @@ public partial class BytecodeVisitor
         {
             var matchCase = node.Cases[i];
 
-            // 检查是否是通配符或变量绑定（匹配所有）
+            // 检查是否是通配符或变量绑定（匹配所有；带守卫时仅守卫为真才命中）
             if (matchCase.IsWildcard || matchCase.IsVariableBinding)
             {
-                // 通配符或变量绑定：直接跳转到对应的 case
-                int jumpIndex = GetCurrentPosition();
-                Emit(OpCode.Jump, -1); // 占位，稍后修补
-                caseLabels.Add(jumpIndex);
+                if (matchCase.GuardCondition is not null)
+                {
+                    matchCase.GuardCondition.Accept(this);
+                    int guardJumpIndex = GetCurrentPosition();
+                    Emit(OpCode.JumpIfTrue, -1);
+                    caseLabels.Add(guardJumpIndex);
+                }
+                else
+                {
+                    // 通配符或变量绑定：直接跳转到对应的 case
+                    int jumpIndex = GetCurrentPosition();
+                    Emit(OpCode.Jump, -1); // 占位，稍后修补
+                    caseLabels.Add(jumpIndex);
+                }
                 continue;
             }
 

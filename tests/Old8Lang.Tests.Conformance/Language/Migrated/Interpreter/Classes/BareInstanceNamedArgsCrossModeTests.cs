@@ -48,8 +48,8 @@ public class BareInstanceNamedArgsCrossModeTests
     {
         const string code = """
             class Calc {
-                public func mul(a:int, b:int) -> int { return a * b }
-                public func compute() -> int {
+                public func mul(a:int, b:int):int { return a * b }
+                public func compute():int {
                     x <- mul(a: 2, b: 3)
                     return x + 1
                 }
@@ -68,9 +68,9 @@ public class BareInstanceNamedArgsCrossModeTests
     {
         const string code = """
             class Calc {
-                public func add(a:int, b:int) -> int { return a + b }
-                public func sub(a:int, b:int) -> int { return a - b }
-                public func compute() -> int {
+                public func add(a:int, b:int):int { return a + b }
+                public func sub(a:int, b:int):int { return a - b }
+                public func compute():int {
                     return add(1, b: 2) + sub(b: 2, a: 9)
                 }
             }
@@ -88,8 +88,8 @@ public class BareInstanceNamedArgsCrossModeTests
     {
         const string code = """
             class Secret {
-                private func hidden(a:int, b:int) -> int { return a * b }
-                public func reveal() -> int { return hidden(a: 6, b: 7) + 1 }
+                private func hidden(a:int, b:int):int { return a * b }
+                public func reveal():int { return hidden(a: 6, b: 7) + 1 }
             }
             PrintLine(Secret().reveal())
             """;
@@ -105,10 +105,10 @@ public class BareInstanceNamedArgsCrossModeTests
     {
         const string code = """
             class Base {
-                public func mul(a:int, b:int) -> int { return a * b }
+                public func mul(a:int, b:int):int { return a * b }
             }
-            class Derived extends Base {
-                public func compute() -> int { return mul(a: 2, b: 3) + 1 }
+            class Derived : Base {
+                public func compute():int { return mul(a: 2, b: 3) + 1 }
             }
             PrintLine(Derived().compute())
             """;
@@ -124,11 +124,11 @@ public class BareInstanceNamedArgsCrossModeTests
     {
         const string code = """
             class Base {
-                public func value(a:int, b:int) -> int { return a + b }
-                public func describe() -> int { return value(a: 2, b: 3) * 10 }
+                public func value(a:int, b:int):int { return a + b }
+                public func describe():int { return value(a: 2, b: 3) * 10 }
             }
-            class Derived extends Base {
-                public func value(a:int, b:int) -> int { return a * b }
+            class Derived : Base {
+                public func value(a:int, b:int):int { return a * b }
             }
             PrintLine(Derived().describe())
             """;
@@ -144,8 +144,8 @@ public class BareInstanceNamedArgsCrossModeTests
     {
         const string code = """
             class A {
-                public static func f() -> int { return 7 }
-                public func poke() -> int { return f() + 1 }
+                public static func f():int { return 7 }
+                public func poke():int { return f() + 1 }
             }
             a <- A()
             PrintLine(a.poke())
@@ -162,8 +162,8 @@ public class BareInstanceNamedArgsCrossModeTests
     {
         const string code = """
             class Calc {
-                public func mul(a:int, b:int) -> int { return a * b }
-                public func compute() -> int { return this.mul(a: 2, b: 3) + 1 }
+                public func mul(a:int, b:int):int { return a * b }
+                public func compute():int { return this.mul(a: 2, b: 3) + 1 }
             }
             PrintLine(Calc().compute())
             """;

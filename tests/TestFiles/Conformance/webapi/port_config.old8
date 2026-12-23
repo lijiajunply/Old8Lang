@@ -1,5 +1,5 @@
 // 共享文件契约 WEBAPI-PORT-001：端口配置缺失/空串走默认，非法值报错，无需启动网络服务。
-func Port(raw:string?) -> int {
+func Port(raw:string?):int {
     if IsNullOrEmpty(raw) {
         return 8080
     }
@@ -18,7 +18,7 @@ badPorts <- 0
 for bad in ["0", "65536", "abc"] {
     try {
         Port(bad)
-    } catch (e) {
+    } catch e {
         badPorts <- badPorts + 1
     }
 }

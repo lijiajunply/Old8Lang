@@ -19,7 +19,7 @@ public class GenericExtensionConstraintCrossModeTests
     /// <summary>约束满足：struct 约束 + int 列表。</summary>
     private const string SatisfiedListCode = """
         extension list<T: struct> {
-            func crossModeConstrainedSum() -> int {
+            func crossModeConstrainedSum():int {
                 total <- 0
                 for item in this {
                     total <- total + item
@@ -34,7 +34,7 @@ public class GenericExtensionConstraintCrossModeTests
     /// <summary>约束不满足：struct 约束 + string 列表。</summary>
     private const string ViolatedListCode = """
         extension list<T: struct> {
-            func crossModeConstrainedReject() -> int {
+            func crossModeConstrainedReject():int {
                 return 0
             }
         }
@@ -45,7 +45,7 @@ public class GenericExtensionConstraintCrossModeTests
     /// <summary>约束满足：struct 约束 + 数组目标。</summary>
     private const string SatisfiedArrayCode = """
         extension array<T: struct> {
-            func crossModeArrayFirst() -> int {
+            func crossModeArrayFirst():int {
                 return this[0]
             }
         }
@@ -56,7 +56,7 @@ public class GenericExtensionConstraintCrossModeTests
     /// <summary>约束不满足：struct 约束 + 字符串数组。</summary>
     private const string ViolatedArrayCode = """
         extension array<T: struct> {
-            func crossModeArrayReject() -> int {
+            func crossModeArrayReject():int {
                 return 0
             }
         }
@@ -105,7 +105,7 @@ public class GenericExtensionConstraintCrossModeTests
     {
         const string code = """
             extension list<T: struct> {
-                func crossModePollutionPick() -> int {
+                func crossModePollutionPick():int {
                     return this[0]
                 }
             }

@@ -34,6 +34,7 @@ public partial class PrimaryParser
     private BlockStatement ParseExpressionLambdaBody(SourcePosition position)
     {
         var throwTracking = Context.EnterThrowExpressionScope(functionScope: true);
+        var suppression = Context.EnterObjectInitializerSuppression();
         try
         {
             var expr = expressionParserFactory().ParseExpression();
@@ -46,6 +47,7 @@ public partial class PrimaryParser
         }
         finally
         {
+            Context.ExitObjectInitializerSuppression(suppression);
             Context.ExitThrowExpressionScope();
         }
     }
@@ -76,21 +78,23 @@ public partial class PrimaryParser
 
             // 检查是否有返回类型注解：():returnType -> ...
             LangId? returnTypeAnnotation = null;
-            if (CurrentToken.Type == LangTokenType.Colon && Peek().Type == LangTokenType.Identifier)
+            if (CurrentToken.Type == LangTokenType.Colon)
             {
+                var colonPosition = CreateSourcePosition(CurrentToken);
                 Expect(LangTokenType.Colon);
-                var returnTypeName = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-                returnTypeAnnotation = new LangId("", returnTypeName,  position: position);
+                var returnTypeName = functionParser.ParseComplexTypeAnnotation();
+                if (string.IsNullOrEmpty(returnTypeName))
+                    throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
+                returnTypeAnnotation = new LangId("", returnTypeName, position: position);
             }
 
             // 检查箭头符号
             if (CurrentToken.Type == LangTokenType.Arrow)
             {
+                var arrowPosition = CreateSourcePosition(CurrentToken);
                 Expect(LangTokenType.Arrow);
-
-                // 兼容箭头后直接写返回类型的形式：() -> void { ... }
-                returnTypeAnnotation ??= TryParseArrowReturnTypeAnnotation(position);
+                if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftBrace)
+                    throw CreateSyntaxError(arrowPosition, "->", "旧式箭头返回注解已移除，请把返回类型写在参数列表后（:T）");
 
                 BlockStatement block;
 
@@ -196,41 +200,21 @@ public partial class PrimaryParser
                 LangId? returnTypeAnnotation = null;
                 if (CurrentToken.Type == LangTokenType.Colon)
                 {
+                    var colonPosition = CreateSourcePosition(CurrentToken);
                     Expect(LangTokenType.Colon);
-
-                    // 解析简单返回类型注解
-                    if (CurrentToken.Type == LangTokenType.Identifier)
-                    {
-                        var returnTypeName = CurrentToken.Value;
-                        Expect(LangTokenType.Identifier);
-
-                        // 验证是否为支持的类型
-                        var supportedTypes = new[]
-                        {
-                            "int", "double", "string", "bool", "char", "void", "list", "dict",
-                            "any", "tuple", "array", "object", "function"
-                        };
-                        if (!supportedTypes.Contains(returnTypeName, StringComparer.OrdinalIgnoreCase))
-                        {
-                            throw CreateSyntaxError(
-                                $"不支持的返回类型注解: {returnTypeName}。支持的类型: int, double, string, bool, char, void, list, dict, any, tuple, array, object, function");
-                        }
-
-                        returnTypeAnnotation = new LangId("", returnTypeName,  position: position);
-                    }
-                    else
-                    {
-                        throw CreateSyntaxError($"期望返回类型名称，但得到 {CurrentToken.Type}");
-                    }
+                    var returnTypeName = functionParser.ParseComplexTypeAnnotation();
+                    if (string.IsNullOrEmpty(returnTypeName))
+                        throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
+                    returnTypeAnnotation = new LangId("", returnTypeName, position: position);
                 }
 
                 // 检查箭头符号
                 if (CurrentToken.Type == LangTokenType.Arrow)
                 {
+                    var arrowPosition = CreateSourcePosition(CurrentToken);
                     Expect(LangTokenType.Arrow);
-
-                    // 兼容箭头后直接写返回类型的形式：(params) -> void { ... }
-                    returnTypeAnnotation ??= TryParseArrowReturnTypeAnnotation(position);
+                    if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftBrace)
+                        throw CreateSyntaxError(arrowPosition, "->", "旧式箭头返回注解已移除，请把返回类型写在参数列表后（:T）");
 
                     BlockStatement block;
 
@@ -566,44 +550,5 @@ public partial class PrimaryParser
         return false;
     }
 
-    private LangId ParseLambdaParameter()
-    {
-        var identifierToken = CurrentToken;
-        var position = new SourcePosition(identifierToken.Line, identifierToken.Column,
-            tokenValue: identifierToken.Value);
-        var value = identifierToken.Value;
-
-        // 检查当前token是否是标识符或关键字
-        if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.Func or LangTokenType.Class
-            or LangTokenType.If or LangTokenType.Else or LangTokenType.While or LangTokenType.For
-            or LangTokenType.Return or LangTokenType.Import or LangTokenType.True or LangTokenType.False)
-        {
-            CurrentIndex++;
-        }
-        else
-        {
-            Expect(LangTokenType.Identifier);
-        }
-
-        // 处理类型注解：identifier:type (只支持简单类型)
-        var typeAnnotation = "";
-        if (CurrentToken.Type == LangTokenType.Colon)
-        {
-            Expect(LangTokenType.Colon);
-
-            // 解析简单类型注解
-            if (CurrentToken.Type == LangTokenType.Identifier)
-            {
-                typeAnnotation = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-
-            }
-            else
-            {
-                throw CreateSyntaxError($"期望类型名称，但得到 {CurrentToken.Type}");
-            }
-        }
-
-        return new LangId(value, typeAnnotation,  position: position);
-    }
+    private LangId ParseLambdaParameter() => functionParser.ParseTypedIdentifier(true);
 }

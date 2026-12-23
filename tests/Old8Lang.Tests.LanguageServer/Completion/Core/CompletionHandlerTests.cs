@@ -86,7 +86,7 @@ public class CompletionHandlerTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func testFunction(a:int, b:int) -> int {
+func testFunction(a:int, b:int):int {
     return a + b
 }
 
@@ -171,15 +171,15 @@ class User {
     public name:string
     private age:int
 
-    public func getName() -> string {
+    public func getName():string {
         return this.name
     }
 
-    private func getAge() -> int {
+    private func getAge():int {
         return this.age
     }
 
-    static func create() -> User {
+    static func create():User {
         return User()
     }
 }
@@ -249,7 +249,7 @@ x <- user.name
     {
         // Arrange
         var code = @"
-func myFunc() -> void { }
+func myFunc():void { }
 class MyClass { }
 myVar <- 123
 ";
@@ -304,7 +304,7 @@ myVar <- 123
         var code = @"
 /// 这是一个测试函数
 /// 用于计算两个数的和
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 ";

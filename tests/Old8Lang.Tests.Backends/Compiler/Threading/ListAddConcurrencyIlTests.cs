@@ -20,7 +20,7 @@ public class ListAddConcurrencyIlTests
             failed <- 0
             results:list <- {}
 
-            func adder(id:int) -> void {
+            func adder(id:int):void {
                 for i in [1~200] {
                     results.Add(id)
                 }
@@ -56,7 +56,7 @@ public class ListAddConcurrencyIlTests
             failed <- 0
             results:object <- {}
 
-            func adder(id:int) -> void {
+            func adder(id:int):void {
                 for i in [1~200] {
                     results.Add(id)
                 }

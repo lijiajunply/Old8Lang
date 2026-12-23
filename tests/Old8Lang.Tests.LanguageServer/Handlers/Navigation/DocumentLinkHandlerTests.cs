@@ -19,7 +19,7 @@ public class DocumentLinkHandlerTests(ITestOutputHelper testOutputHelper)
 import ""OS""
 import ""File""
 
-func test() -> void {
+func test():void {
     PrintLine(""test"")
 }
 ";
@@ -61,7 +61,7 @@ func test() -> void {
         var code = @"
 import ""./module.old8""
 
-func test() -> void {
+func test():void {
 }
 ";
         var documentManager = new DocumentManager();
@@ -96,7 +96,7 @@ func test() -> void {
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     a <- 10
 }
 ";
@@ -132,7 +132,7 @@ import ""OS""
 import ""File""
 import ""Math""
 
-func test() -> void {
+func test():void {
 }
 ";
         var documentManager = new DocumentManager();
@@ -214,7 +214,7 @@ func test() -> void {
         var code = @"
 import { OS } from ""OS""
 
-func test() -> void {
+func test():void {
 }
 ";
         var documentManager = new DocumentManager();

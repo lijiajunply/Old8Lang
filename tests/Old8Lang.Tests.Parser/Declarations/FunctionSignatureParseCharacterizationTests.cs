@@ -16,7 +16,7 @@ public class FunctionSignatureParseCharacterizationTests
     [Fact]
     public void Func_MultiParameterGenericColonReturnType_RecordsSignature()
     {
-        const string code = "func combine<T, U>: int(first:T, second:U) { return 1 }";
+        const string code = "func combine<T, U>(first:T, second:U):int { return 1 }";
         var program = ParserTestHost.Parse(code);
 
         var func = TopLevel(program).OfType<FuncInit>().Single();
@@ -31,7 +31,7 @@ public class FunctionSignatureParseCharacterizationTests
     [Fact]
     public void Func_ArrowComplexReturnType_RecordsAnnotation()
     {
-        const string code = "func names() -> list<int> { return {1} }";
+        const string code = "func names():list<int> { return {1} }";
         var program = ParserTestHost.Parse(code);
 
         var func = TopLevel(program).OfType<FuncInit>().Single();
@@ -41,7 +41,7 @@ public class FunctionSignatureParseCharacterizationTests
     [Fact]
     public void AsyncFunc_MultiParameterGenericColonReturnType_RecordsSignature()
     {
-        const string code = "async func fetch<T>: string(url:T, retries:int) { return url }";
+        const string code = "async func fetch<T>(url:T, retries:int):string { return url }";
         var program = ParserTestHost.Parse(code);
 
         var func = TopLevel(program).OfType<AsyncFuncInit>().Single();
@@ -56,7 +56,7 @@ public class FunctionSignatureParseCharacterizationTests
     [Fact]
     public void AsyncFunc_ArrowPlainIdentifier_RecordsReturnType()
     {
-        const string code = "async func tick(a:int) -> string { return \"x\" }";
+        const string code = "async func tick(a:int):string { return \"x\" }";
         var program = ParserTestHost.Parse(code);
 
         var func = TopLevel(program).OfType<AsyncFuncInit>().Single();
@@ -83,12 +83,11 @@ public class FunctionSignatureParseCharacterizationTests
     }
 
     [Theory]
-    [InlineData("func mix: int() -> string { return 1 }")]
-    [InlineData("async func mix: int() -> string { return 1 }")]
-    public void Func_DuplicateReturnType_ThrowsSameMessage(string code)
+    [InlineData("func mix: int() { return 1 }")]
+    [InlineData("async func mix: int() { return 1 }")]
+    public void Func_PrefixReturnType_IsRejected(string code)
     {
-        var error = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));
-        Assert.Contains("函数返回类型重复声明", error.Message);
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
     }
 
     [Theory]

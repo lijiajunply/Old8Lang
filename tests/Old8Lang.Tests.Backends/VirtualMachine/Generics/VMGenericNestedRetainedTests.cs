@@ -20,16 +20,16 @@ public class VMGenericNestedRetainedTests
             class Wrapper<T> {
                 public data:T
 
-                func init(d:T) -> void {
+                func init(d:T) {
                     this.data <- d
                 }
 
-                func getData() -> T {
+                func getData():T {
                     return this.data
                 }
             }
 
-            func wrapTwice<T>(value:T) -> Wrapper<Wrapper<T>> {
+            func wrapTwice<T>(value:T):Wrapper<Wrapper<T>> {
                 inner <- Wrapper<T>(value)
                 outer <- Wrapper<Wrapper<T>>(inner)
                 return outer
@@ -62,13 +62,13 @@ public class VMGenericNestedRetainedTests
                 public key:K
                 public value:V
 
-                func init(k:K, v:V) -> void {
+                func init(k:K, v:V) {
                     this.key <- k
                     this.value <- v
                 }
             }
 
-            func createNestedPairs<K, V>(k1:K, v1:V, k2:K, v2:V) -> Pair<K, Pair<K, V>> {
+            func createNestedPairs<K, V>(k1:K, v1:V, k2:K, v2:V):Pair<K, Pair<K, V>> {
                 innerPair <- Pair<K, V>(k2, v2)
                 outerPair <- Pair<K, Pair<K, V>>(k1, innerPair)
                 return outerPair

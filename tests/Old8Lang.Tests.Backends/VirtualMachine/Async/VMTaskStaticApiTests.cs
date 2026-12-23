@@ -52,7 +52,7 @@ public class VMTaskStaticApiTests
     public void TaskDelay_Await_CompletesAndReturnsVoid()
     {
         var bytecodeFile = Compile("""
-            async func work() -> int {
+            async func work():int {
                 await Task.Delay(1)
                 return 7
             }
@@ -182,7 +182,7 @@ public class VMTaskStaticApiTests
             result <- ""
             try {
                 await Task.FromException("boom")
-            } catch (e) {
+            } catch e {
                 result <- "caught: " + e.Message
             }
             """);
@@ -202,7 +202,7 @@ public class VMTaskStaticApiTests
                 await Task.Run(() -> {
                     throw "task failed"
                 })
-            } catch (e) {
+            } catch e {
                 result <- "caught"
             }
             """);
@@ -294,7 +294,7 @@ public class VMTaskStaticApiTests
 
             allTasks <- {t1(), t1()}
             Task.WaitAll(allTasks)
-            allDone <- allTasks[0].IsCompleted && allTasks[1].IsCompleted
+            allDone <- allTasks[0].IsCompleted and allTasks[1].IsCompleted
 
             anyTasks <- {t1(), t2()}
             firstIndex <- Task.WaitAny(anyTasks)

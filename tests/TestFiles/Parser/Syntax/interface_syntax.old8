@@ -24,3 +24,4 @@ class Rectangle implements IDrawable, IResizable {
         PrintLine("Resizing rectangle to " + width + "x" + height)
     }
 }
+error

@@ -14,10 +14,10 @@ public class AliasImportRetainedTests(ITestOutputHelper output) : ModuleImportTe
     {
         // Arrange
         var moduleContent = @"
-func calculateArea(radius:double) -> double {
+func calculateArea(radius:double):double {
     return 3.14159 * radius * radius
 }
-func calculatePerimeter(radius:double) -> double {
+func calculatePerimeter(radius:double):double {
     return 2 * 3.14159 * radius
 }
 ";
@@ -44,13 +44,13 @@ perimeter <- geo.calculatePerimeter(5.0)
     {
         // Arrange
         var mathContent = @"
-func add(a:double, b:double) -> double { return a + b }
-func multiply(a:double, b:double) -> double { return a * b }
+func add(a:double, b:double):double { return a + b }
+func multiply(a:double, b:double):double { return a * b }
 ";
 
         var stringContent = @"
-func concat(str1:string, str2:string) -> string { return str1 + str2 }
-func repeat(str:string, n:int) -> string {
+func concat(str1:string, str2:string):string { return str1 + str2 }
+func repeat(str:string, n:int):string {
     result <- str
     i <- 1
     while i < n {
@@ -88,14 +88,14 @@ string_result <- s.repeat(""Hello"", 3)
         // Arrange
         var moduleContent = """
 
-                            func processData(data:double) -> double {
+                            func processData(data:double):double {
                                 return data * 2
                             }
 
                             """;
         var testContent = """
 
-                          func processData(data:string) -> string {
+                          func processData(data:string):string {
                               return "local: " + data
                           }
 
@@ -126,7 +126,7 @@ string_result <- s.repeat(""Hello"", 3)
     {
         // Arrange
         var moduleContent = @"
-func getValue() -> int { return 42 }
+func getValue():int { return 42 }
 ";
         var testContent = $@"
 {importStatement}
@@ -150,14 +150,14 @@ result <- {aliasName}.getValue()
         // Arrange
         var nestedModuleContent = """
 
-                                  func getValue() -> int { return 100 }
+                                  func getValue():int { return 100 }
 
                                   """;
 
         var parentModuleContent = """
 
                                   import "nested_module" as nested
-                                  func getNestedValue() -> int {
+                                  func getNestedValue():int {
                                       return nested.getValue()
                                   }
 

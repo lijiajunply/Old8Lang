@@ -188,40 +188,46 @@ public partial class BytecodeVisitor
         // 创建循环标签
         var loopLabels = new LoopLabels { CatchDepth = _activeCatchHandlerCount };
         _loopLabels.Push(loopLabels);
-
-        int loopStart = GetCurrentPosition();
-        loopLabels.ContinueTarget = loopStart;
-
-        // 生成条件代码
-        expression.Accept(this);
-
-        // 如果条件为false,跳出循环
-        int jumpIfFalseIndex = GetCurrentPosition();
-        Emit(OpCode.JumpIfFalse, -1);
-
-        // 生成循环体代码（循环体是独立块作用域：体内首次声明的变量在循环结束后不可见）
-        CompileIsolatedBody(blockStatement);
-
-        // 跳回循环开始
-        Emit(OpCode.Jump, loopStart);
-
-        // 修补跳出循环的跳转
-        int loopEnd = GetCurrentPosition();
-        PatchJump(jumpIfFalseIndex, loopEnd);
-
-        // 修补所有break跳转
-        foreach (var breakJump in loopLabels.BreakJumps)
+        _compiler.EnterScope();
+        try
         {
-            PatchJump(breakJump, loopEnd);
-        }
+            int loopStart = GetCurrentPosition();
+            loopLabels.ContinueTarget = loopStart;
 
-        // 修补所有continue跳转
-        foreach (var continueJump in loopLabels.ContinueJumps)
+            // 生成条件代码（每轮在循环作用域内重新匹配并刷新模式绑定共享单元）
+            expression.Accept(this);
+
+            // 如果条件为false,跳出循环
+            int jumpIfFalseIndex = GetCurrentPosition();
+            Emit(ConditionJumpOpCode(expression), -1);
+
+            // 生成循环体代码（循环体是独立块作用域：体内首次声明的变量在循环结束后不可见）
+            CompileIsolatedBody(blockStatement);
+
+            // 跳回循环开始
+            Emit(OpCode.Jump, loopStart);
+
+            // 修补跳出循环的跳转
+            int loopEnd = GetCurrentPosition();
+            PatchJump(jumpIfFalseIndex, loopEnd);
+
+            // 修补所有break跳转
+            foreach (var breakJump in loopLabels.BreakJumps)
+            {
+                PatchJump(breakJump, loopEnd);
+            }
+
+            // 修补所有continue跳转
+            foreach (var continueJump in loopLabels.ContinueJumps)
+            {
+                PatchJump(continueJump, loopLabels.ContinueTarget);
+            }
+        }
+        finally
         {
-            PatchJump(continueJump, loopLabels.ContinueTarget);
+            _compiler.LeaveScope();
+            _loopLabels.Pop();
         }
-
-        _loopLabels.Pop();
 
         return null;
     }

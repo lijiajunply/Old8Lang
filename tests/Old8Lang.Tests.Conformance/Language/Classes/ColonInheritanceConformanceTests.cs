@@ -19,43 +19,43 @@ public class ColonInheritanceConformanceTests
             IncludeVmRoundTrip = true,
             SourceCode = """
                 class ForwardChild : Drawable, Logger, Base {
-                    public func draw() -> string {
+                    public func draw():string {
                         return "Forward:" + super.greet()
                     }
                 }
                 class Base {
                     public tag:string <- "base"
-                    public func greet() -> string {
+                    public func greet():string {
                         return "hi-" + this.tag
                     }
                 }
                 interface Drawable {
-                    func draw() -> string
+                    func draw():string
                 }
                 mixin Logger {
                     public count:int <- 0
-                    public func log(m:string) -> string {
+                    public func log(m:string):string {
                         this.count <- this.count + 1
                         return this.count.ToStr() + ":" + m
                     }
-                    public func who() -> string { return "Logger" }
+                    public func who():string { return "Logger" }
                 }
                 mixin Serializer {
-                    public func ser() -> string { return "ok" }
-                    public func who() -> string { return "Serializer" }
+                    public func ser():string { return "ok" }
+                    public func who():string { return "Serializer" }
                 }
                 class ColonFull : Base, Drawable, Logger, Serializer {
-                    public func draw() -> string {
+                    public func draw():string {
                         return "Full:" + super.greet()
                     }
                 }
-                class LegacyFull extends Base implements Drawable with Logger, Serializer {
-                    public func draw() -> string {
+                class LegacyFull : Base, Drawable, Logger, Serializer {
+                    public func draw():string {
                         return "Full:" + super.greet()
                     }
                 }
                 class OnlyI : Drawable {
-                    public func draw() -> string { return "only-i" }
+                    public func draw():string { return "only-i" }
                 }
                 class MixAB : Logger, Serializer {}
                 class MixBA : Serializer, Logger {}
@@ -68,7 +68,7 @@ public class ColonInheritanceConformanceTests
                 ab <- MixAB()
                 ba <- MixBA()
 
-                eq <- c1.draw() == l1.draw() && c1.ser() == l1.ser() && c1.who() == l1.who()
+                eq <- c1.draw() == l1.draw() and c1.ser() == l1.ser() and c1.who() == l1.who()
                 PrintLine(c1.draw() + "|" + c1.log("a") + "|" + c1.log("b") + "|" + c2.log("c") + "|" + fc.draw() + "|" + oi.draw() + "|" + ab.who() + "|" + ba.who() + "|" + eq.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
@@ -84,26 +84,26 @@ public class ColonInheritanceConformanceTests
             SourceCode = """
                 class Box<T> {
                     public item:T
-                    public func init(v:T) -> void {
+                    public func init(v:T) {
                         this.item <- v
                     }
-                    public func get() -> T {
+                    public func get():T {
                         return this.item
                     }
                 }
                 interface Describable {
-                    func desc() -> string
+                    func desc():string
                 }
                 mixin TagMixin {
-                    public func prefix() -> string { return "tag:" }
+                    public func prefix():string { return "tag:" }
                 }
-                class NamedBox<T> where T: struct : Box<T>, Describable, TagMixin {
+                class NamedBox<T> : Box<T>, Describable, TagMixin where T: struct {
                     public label:string <- ""
-                    public func init(v:T, l:string) -> void {
+                    public func init(v:T, l:string) {
                         super.init(v)
                         this.label <- l
                     }
-                    public func desc() -> string {
+                    public func desc():string {
                         return this.prefix() + this.label + "=" + this.get().ToStr()
                     }
                 }
@@ -121,18 +121,18 @@ public class ColonInheritanceConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Base {
-                    public func baseVal() -> int { return 10 }
+                    public func baseVal():int { return 10 }
                 }
                 mixin PlusMixin {
-                    public func addOne(x:int) -> int { return x + 1 }
+                    public func addOne(x:int):int { return x + 1 }
                 }
                 class Outer {
                     class Inner : Base, PlusMixin {
-                        public func run() -> int {
+                        public func run():int {
                             return this.addOne(this.baseVal())
                         }
                     }
-                    public static func Make() -> Inner {
+                    public static func Make():Inner {
                         return Inner()
                     }
                 }
@@ -153,20 +153,20 @@ public class ColonInheritanceConformanceTests
             {
                 ["colon_base_mod.old8"] = """
                     class ModBase {
-                        public func greet() -> string { return "mod-base" }
+                        public func greet():string { return "mod-base" }
                     }
                     interface ModDrawable {
-                        func draw() -> string
+                        func draw():string
                     }
                     mixin ModLogger {
-                        public func log(s:string) -> string { return "mod:" + s }
+                        public func log(s:string):string { return "mod:" + s }
                     }
                     """
             },
             SourceCode = """
                 import "colon_base_mod"
                 class Sub : ModBase, ModDrawable, ModLogger {
-                    public func draw() -> string {
+                    public func draw():string {
                         return this.log(super.greet())
                     }
                 }

@@ -40,14 +40,14 @@ holderReady <- CountDownLatchCreate(1)
 releaseHolder <- CountDownLatchCreate(1)
 tryResult <- Lock(true)
 
-func holder() -> void {
+func holder():void {
     MutexLock(mutex)
     CountDownLatchCountDown(holderReady)
     CountDownLatchWait(releaseHolder)
     MutexUnlock(mutex)
 }
 
-func contender() -> void {
+func contender():void {
     CountDownLatchWait(holderReady)
     acquired <- MutexTryLock(mutex, 30)
     tryResult.Set(acquired)
@@ -113,7 +113,7 @@ active <- AtomicIntCreate(0)
 maxActive <- AtomicIntCreate(0)
 completed <- AtomicIntCreate(0)
 
-func worker() -> void {
+func worker():void {
     SemaphoreAcquire(sem)
     try {
         cur <- AtomicIntIncrement(active)
@@ -178,7 +178,7 @@ casFail <- AtomicIntCompareAndSet(atom, 999, 100)
 casOk <- AtomicIntCompareAndSet(atom, 35, 100)
 afterCas <- AtomicIntGet(atom)
 
-func incWorker(times: int) -> void {
+func incWorker(times: int):void {
     for i <- 0, i < times, i++ {
         AtomicIntIncrement(atom)
     }
@@ -280,7 +280,7 @@ readerCount <- AtomicIntCreate(0)
 bothReadersEntered <- CountDownLatchCreate(2)
 allowReadersExit <- CountDownLatchCreate(1)
 
-func reader() -> void {
+func reader():void {
     ReadLockAcquire(rwLock)
     try {
         AtomicIntIncrement(readerCount)
@@ -347,7 +347,7 @@ latch <- CountDownLatchCreate(2)
 initialCount <- CountDownLatchGetCount(latch)
 timedOutEarly <- CountDownLatchWaitTimeout(latch, 20)
 
-func worker() -> void {
+func worker():void {
     CountDownLatchCountDown(latch)
 }
 
@@ -392,7 +392,7 @@ CyclicBarrierDispose(barrier)
 reuseBarrier <- CyclicBarrierCreate(2)
 rounds <- AtomicIntCreate(0)
 
-func runner() -> void {
+func runner():void {
     AtomicIntIncrement(rounds)
     CyclicBarrierAwait(reuseBarrier)
     AtomicIntIncrement(rounds)

@@ -74,7 +74,7 @@ b: double? | bool? <- 3.14";
     {
         // Arrange
         var code = @"
-func process(x: int | string) -> void {
+func process(x: int | string):void {
     PrintLine(x.ToStr())
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -93,7 +93,7 @@ func process(x: int | string) -> void {
     {
         // Arrange
         var code = @"
-func getValue(flag: bool) -> int | string {
+func getValue(flag: bool):int | string {
     if flag {
         return 123
     } else {
@@ -116,7 +116,7 @@ func getValue(flag: bool) -> int | string {
     {
         // Arrange
         var code = @"
-func process(a: int | string, b: double | bool, c: int | string | bool) -> void {
+func process(a: int | string, b: double | bool, c: int | string | bool):void {
     PrintLine(a.ToStr())
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -135,7 +135,7 @@ func process(a: int | string, b: double | bool, c: int | string | bool) -> void 
     {
         // Arrange
         var code = @"
-func transform(input: int | string) -> string | bool {
+func transform(input: int | string):string | bool {
     if input == 0 {
         return true
     }
@@ -186,14 +186,14 @@ class Container {
         // Arrange
         var code = @"
 class Processor {
-    func process(input: int | string) -> string | bool {
+    func process(input: int | string):string | bool {
         if input == 0 {
             return true
         }
         return ""result""
     }
 
-    func getValue() -> int | string | bool {
+    func getValue():int | string | bool {
         return 123
     }
 }";
@@ -258,11 +258,11 @@ complex: Map<string, List<int | bool>> <- {""data"": {1, true, 2}}";
         // Arrange
         var code = @"
 interface IA {
-    func methodA() -> void
+    func methodA():void
 }
 
 interface IB {
-    func methodB() -> void
+    func methodB():void
 }
 
 handler: IA & IB <- null";
@@ -282,9 +282,9 @@ handler: IA & IB <- null";
     {
         // Arrange
         var code = @"
-interface IA { func a() -> void }
-interface IB { func b() -> void }
-interface IC { func c() -> void }
+interface IA { func a():void }
+interface IB { func b():void }
+interface IC { func c():void }
 
 handler: IA & IB & IC <- null";
         var tokens = ParserTestHost.Tokenize(code);
@@ -308,17 +308,17 @@ handler: IA & IB & IC <- null";
         // Arrange
         var code = @"
 interface IComparable {
-    func compareTo(other: any) -> int
+    func compareTo(other: any):int
 }
 
 interface ICloneable {
-    func clone() -> any
+    func clone():any
 }
 
 class SortedList<T: IComparable & ICloneable> {
     items: list
 
-    func add(item: T) -> void {
+    func add(item: T):void {
         this.items.Add(item)
     }
 }";
@@ -339,14 +339,14 @@ class SortedList<T: IComparable & ICloneable> {
         // Arrange
         var code = @"
 interface IComparable {
-    func compareTo(other: any) -> int
+    func compareTo(other: any):int
 }
 
 interface ICloneable {
-    func clone() -> any
+    func clone():any
 }
 
-func sort<T>(items: list) -> list where T: IComparable & ICloneable {
+func sort<T>(items: list):list where T: IComparable & ICloneable {
     return items
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -366,14 +366,14 @@ func sort<T>(items: list) -> list where T: IComparable & ICloneable {
         // Arrange
         var code = @"
 interface IReadable {
-    func read() -> string
+    func read():string
 }
 
 interface IWritable {
-    func write(data: string) -> void
+    func write(data: string):void
 }
 
-func process(handler: IReadable & IWritable) -> void {
+func process(handler: IReadable & IWritable):void {
     data <- handler.read()
     handler.write(data)
 }";
@@ -397,8 +397,8 @@ func process(handler: IReadable & IWritable) -> void {
     {
         // Arrange
         var code = @"
-interface IA { func a() -> void }
-interface IB { func b() -> void }
+interface IA { func a():void }
+interface IB { func b():void }
 
 // 变量可以是 int 或 string
 value1: int | string <- 123
@@ -421,8 +421,8 @@ value2: IA & IB <- null";
     {
         // Arrange
         var code = @"
-interface IComparable { func compareTo(other: any) -> int }
-interface ICloneable { func clone() -> any }
+interface IComparable { func compareTo(other: any):int }
+interface ICloneable { func clone():any }
 
 // 泛型参数必须同时实现两个接口
 class Container<T: IComparable & ICloneable> {
@@ -512,11 +512,11 @@ a: int <- 123";
         // Arrange
         var code = @"
 interface IComparable {
-    func compareTo(other: any) -> int
+    func compareTo(other: any):int
 }
 
 interface ISerializable {
-    func serialize() -> string
+    func serialize():string
 }
 
 // 泛型类，T 必须同时实现两个接口
@@ -531,16 +531,16 @@ class DataStore<T: IComparable & ISerializable> {
         this.id <- identifier
     }
 
-    func getData() -> T | null {
+    func getData():T | null {
         return this.data
     }
 
-    func setData(value: T | null) -> void {
+    func setData(value: T | null):void {
         this.data <- value
     }
 
     // 参数可以是 int 或 string，返回值可以是 T 或 null
-    func findById(id: int | string) -> T | null {
+    func findById(id: int | string):T | null {
         if this.id == id {
             return this.data
         }
@@ -549,7 +549,7 @@ class DataStore<T: IComparable & ISerializable> {
 }
 
 // 函数参数和返回值都使用联合类型
-func processValue(input: int | string | bool) -> string | null {
+func processValue(input: int | string | bool):string | null {
     if input == null {
         return null
     }
@@ -591,7 +591,7 @@ a: int | <- 123";
     {
         // Arrange
         var code = @"
-interface IA { func a() -> void }
+interface IA { func a():void }
 
 a: IA & <- null";
         var tokens = ParserTestHost.Tokenize(code);

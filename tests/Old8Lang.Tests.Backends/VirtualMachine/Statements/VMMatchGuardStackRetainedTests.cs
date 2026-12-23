@@ -11,10 +11,10 @@ public class VMMatchGuardStackRetainedTests
     public void TypePatternGuard_NonMatchingType_FallsThroughToWildcard()
     {
         const string code = """
-            func judge(v:object) -> int {
-                return match v {
+            func judge(v:object):int {
+                return switch v {
                     case px:int if px > 10 -> px
-                    case _ -> 0
+                    default -> 0
                 }
             }
             Assert.Equal(0, judge("no"))

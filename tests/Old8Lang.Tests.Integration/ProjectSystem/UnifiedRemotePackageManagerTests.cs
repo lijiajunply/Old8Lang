@@ -126,7 +126,7 @@ public class UnifiedRemotePackageManagerTests
             }
             """);
             await File.WriteAllTextAsync(Path.Combine(srcPkgDir, "src", "index.old8"), """
-            func add_nums(a:int, b:int) -> int {
+            func add_nums(a:int, b:int):int {
                 return a + b
             }
             """);

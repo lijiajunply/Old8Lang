@@ -19,16 +19,16 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-001:normal", "SYN-FN-001:named_and_default_args", "SYN-FN-001:params_varargs", "SYN-FN-001:discard_param", "SYN-FN-001:recursion"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func greet(name:string, prefix: "Hi") -> string {
+                func greet(name:string, prefix <- "Hi"):string {
                     return prefix + ", " + name
                 }
-                func sum(params nums:array<int>) -> int {
+                func sum(params nums:array<int>):int {
                     total <- 0
                     for n in nums { total <- total + n }
                     return total
                 }
-                func keepSecond(_:int, b:int) -> int { return b }
-                func fact(n:int) -> int {
+                func keepSecond(_:int, b:int):int { return b }
+                func fact(n:int):int {
                     if n <= 1 { return 1 }
                     return n * fact(n - 1)
                 }
@@ -95,7 +95,7 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-003:read_capture"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func makeAdder(n:int) -> function {
+                func makeAdder(n:int):function {
                     return (x:int) -> x + n
                 }
                 add5 <- makeAdder(5)
@@ -115,7 +115,7 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:param_capture"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
-                func makeCounter(start:int) -> object {
+                func makeCounter(start:int):object {
                     count <- start
                     return () -> {
                         count <- count + 1
@@ -127,7 +127,7 @@ public class FunctionsConformanceTests
                 b <- counter()
                 other <- makeCounter(100)
                 c <- other()
-                func paramCapture(seed:int) -> object {
+                func paramCapture(seed:int):object {
                     return (delta:int) -> seed + delta
                 }
                 addSeed <- paramCapture(7)
@@ -156,7 +156,7 @@ public class FunctionsConformanceTests
                 }
                 @multiply(factor: 3)
                 @plusOne
-                func value(x:int) -> int { return x }
+                func value(x:int):int { return x }
                 r <- value(5)
                 PrintLine(r)
                 """,
@@ -172,8 +172,8 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-005:normal", "SYN-FN-005:explicit_type_args", "SYN-FN-005:inferred_type_args"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func identity<T>(value: T) -> T { return value }
-                func firstOf<T>(items:list<T>) -> T { return items[0] }
+                func identity<T>(value: T):T { return value }
+                func firstOf<T>(items:list<T>):T { return items[0] }
                 a <- identity(42)
                 b <- identity("ok")
                 c <- identity<int>(7)
@@ -198,12 +198,12 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 extension int {
-                    func doubled() -> int {
+                    func doubled():int {
                         return this * 2
                     }
                 }
                 extension string {
-                    func shout() -> string {
+                    func shout():string {
                         return this + "!"
                     }
                 }
@@ -235,10 +235,10 @@ public class FunctionsConformanceTests
             // 同名扩展不得覆盖内置原生方法；没有同名原生方法时扩展仍可调用。
             SourceCode = """
                 extension string {
-                    func ToStr() -> string {
+                    func ToStr():string {
                         return "ext"
                     }
-                    func shout() -> string {
+                    func shout():string {
                         return this + "!"
                     }
                 }
@@ -263,7 +263,7 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-001:missing_extra_duplicate_arg_negative"],
             // 缺参报错三模式错误码一致，消息措辞不同，仅断言公共片段；多传/重名参数的差异见 changes/Todo.md。
             SourceCode = """
-                func greet(name:string) -> string { return "Hi " + name }
+                func greet(name:string):string { return "Hi " + name }
                 PrintLine(greet())
                 """,
             CommonExpectation = ModeExpectation.ExpectError(
@@ -300,7 +300,7 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-FN-003:nested_closure_isolation"],
             SourceCode = """
-                func outer() -> object {
+                func outer():object {
                     a <- 1
                     return (b:int) -> {
                         return (c:int) -> a + b + c
@@ -321,7 +321,7 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-003:writeback_local_and_global", "SYN-FN-003:loop_capture_per_iteration"],
             SourceCode = """
                 g <- 0
-                func bumpGlobal() -> object {
+                func bumpGlobal():object {
                     return () -> {
                         g <- g + 1
                         return g
@@ -350,13 +350,13 @@ public class FunctionsConformanceTests
                     func init() {
                         this.count <- 0
                     }
-                    func createIncrementer() -> function {
+                    func createIncrementer():function {
                         return () -> {
                             this.count <- this.count + 1
                             return this.count
                         }
                     }
-                    func getCount() -> int { return this.count }
+                    func getCount():int { return this.count }
                 }
                 counter <- Counter()
                 incrementer <- counter.createIncrementer()
@@ -375,10 +375,10 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture"],
             SourceCode = """
                 scale <- 3
-                func namedScale(x:int) -> int { return x * scale }
-                func applyTyped(f:(int) -> int, x:int) -> int { return f(x) }
-                func wrapTyped(f:(int) -> int, bias:int) -> function { return (x:int) -> f(x) + bias }
-                func wrapUntyped(f:function, bias:int) -> function { return (x:int) -> f(x) + bias }
+                func namedScale(x:int):int { return x * scale }
+                func applyTyped(f:(int) -> int, x:int):int { return f(x) }
+                func wrapTyped(f:(int) -> int, bias:int):function { return (x:int) -> f(x) + bias }
+                func wrapUntyped(f:function, bias:int):function { return (x:int) -> f(x) + bias }
                 offset <- 4
                 addOffset <- (x:int) -> x + offset
                 a <- applyTyped(addOffset, 10)
@@ -397,14 +397,14 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:writeback_local_and_global"],
             SourceCode = """
                 total <- 10
-                func readTotal() -> int { return total }
-                func makeUpdater(step:int) -> function {
+                func readTotal():int { return total }
+                func makeUpdater(step:int):function {
                     return (times:int) -> {
                         total <- total + step * times
                         return total
                     }
                 }
-                func makeNestedReader() -> function {
+                func makeNestedReader():function {
                     return () -> (delta:int) -> total + delta
                 }
                 inc2 <- makeUpdater(2)
@@ -426,7 +426,7 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.SideEffect,
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture"],
             SourceCode = """
-                func map(list:list, transform:function) -> list {
+                func map(list:list, transform:function):list {
                     result <- {}
                     i <- 0
                     while i < list.Count() {
@@ -435,10 +435,10 @@ public class FunctionsConformanceTests
                     }
                     return result
                 }
-                func createMapper(factor:int) -> function {
+                func createMapper(factor:int):function {
                     return (input:list) -> map(input, (x:int) -> x * factor)
                 }
-                func createArrayProcessor() -> function {
+                func createArrayProcessor():function {
                     return (input:array) -> {
                         result <- {}
                         i <- 0
@@ -471,13 +471,13 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:nested_closure_isolation"],
             SourceCode = """
                 prefix <- "Hello"
-                func createGreeter() -> function {
+                func createGreeter():function {
                     return (name:string) -> prefix + ", " + name
                 }
                 greeter <- createGreeter()
                 s1 <- greeter("Alice")
                 debugMode <- true
-                func createLogger() -> function {
+                func createLogger():function {
                     return (message:string) -> {
                         if debugMode { return "[DEBUG] " + message }
                         return message
@@ -486,13 +486,13 @@ public class FunctionsConformanceTests
                 logger <- createLogger()
                 s2 <- logger("Test message")
                 config <- {"prefix": "Mr", "suffix": "Jr"}
-                func createNameFormatter() -> function {
+                func createNameFormatter():function {
                     return (first:string, last:string) -> config["prefix"] + ". " + first + " " + last + " " + config["suffix"]
                 }
                 formatter <- createNameFormatter()
                 s3 <- formatter("John", "Doe")
                 factors <- [2, 3, 5]
-                func createArrayMultiplier() -> function {
+                func createArrayMultiplier():function {
                     return (x:int) -> {
                         result <- x
                         for factor in factors {
@@ -504,7 +504,7 @@ public class FunctionsConformanceTests
                 mult <- createArrayMultiplier()
                 n1 <- mult(1)
                 outer <- 10
-                func createOuter() -> function {
+                func createOuter():function {
                     middle <- 5
                     return () -> {
                         inner <- 2
@@ -513,14 +513,14 @@ public class FunctionsConformanceTests
                 }
                 nested <- createOuter()()
                 n2 <- nested()
-                func add(a:int, b:int) -> int { return a + b }
-                func createAdder() -> function {
+                func add(a:int, b:int):int { return a + b }
+                func createAdder():function {
                     return (x:int) -> add(x, 10)
                 }
                 adder <- createAdder()
                 n3 <- adder(5)
                 threshold <- 50
-                func createThresholdChecker() -> function {
+                func createThresholdChecker():function {
                     return (value:int) -> {
                         if value > threshold { return "above threshold" }
                         else if value == threshold { return "at threshold" }
@@ -531,9 +531,9 @@ public class FunctionsConformanceTests
                 s4 <- checker(60)
                 s5 <- checker(50)
                 s6 <- checker(40)
-                func createRecursiveCounter() -> function {
+                func createRecursiveCounter():function {
                     counter <- 0
-                    func recursive(currentCounter:int) -> int {
+                    func recursive(currentCounter:int):int {
                         if currentCounter < 5 {
                             return recursive(currentCounter + 1)
                         }
@@ -543,12 +543,12 @@ public class FunctionsConformanceTests
                 }
                 n4 <- createRecursiveCounter()()
                 person <- {"name": "Alice", "age": 25}
-                func createPersonInfo() -> function {
+                func createPersonInfo():function {
                     return () -> person["name"] + " is " + person["age"].ToStr() + " years old"
                 }
                 s7 <- createPersonInfo()()
                 logMessages <- {}
-                func logMessage(message:string) -> string {
+                func logMessage(message:string):string {
                     logMessages.Add(message)
                     return "Logged: " + message
                 }
@@ -556,12 +556,12 @@ public class FunctionsConformanceTests
                 s9 <- logMessage("Second message")
                 logCount <- len(logMessages)
                 state <- 0
-                func createStateModifier() -> tuple {
-                    func increment() -> int {
+                func createStateModifier():tuple {
+                    func increment():int {
                         state <- state + 1
                         return state
                     }
-                    func decrement() -> int {
+                    func decrement():int {
                         state <- state - 1
                         return state
                     }
@@ -586,7 +586,7 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.SideEffect,
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:writeback_local_and_global", "SYN-FN-003:loop_capture_per_iteration"],
             SourceCode = """
-                func buildC() -> string {
+                func buildC():string {
                     fs <- {}
                     for i <- 0, i < 3, i++ {
                         fs.Add(() -> i)
@@ -598,7 +598,7 @@ public class FunctionsConformanceTests
                     return out
                 }
                 a <- buildC()
-                func buildForIn() -> string {
+                func buildForIn():string {
                     fs <- {}
                     for i in [0~2] {
                         fs.Add(() -> i)
@@ -626,14 +626,14 @@ public class FunctionsConformanceTests
                 for f in fs3 {
                     d <- d + f().ToStr()
                 }
-                func make() -> int {
+                func make():int {
                     cc <- 0
                     read <- () -> cc
                     cc <- 99
                     return read()
                 }
                 e <- make()
-                func makeCounter() -> function {
+                func makeCounter():function {
                     n <- 0
                     return () -> {
                         n <- n + 1
@@ -643,7 +643,7 @@ public class FunctionsConformanceTests
                 counter <- makeCounter()
                 f1 <- counter()
                 f2 <- counter()
-                func makePair() -> object {
+                func makePair():object {
                     c2 <- 0
                     inc <- () -> { c2 <- c2 + 1 }
                     read2 <- () -> c2
@@ -653,15 +653,15 @@ public class FunctionsConformanceTests
                     return read2()
                 }
                 g <- makePair()
-                func outerRead() -> int {
+                func outerRead():int {
                     base <- 100
-                    func inner() -> int { return base + 1 }
+                    func inner():int { return base + 1 }
                     return inner()
                 }
                 h <- outerRead()
-                func outerWrite() -> int {
+                func outerWrite():int {
                     total <- 0
-                    func bump() -> int {
+                    func bump():int {
                         total <- total + 10
                         return total
                     }
@@ -670,7 +670,7 @@ public class FunctionsConformanceTests
                     return total
                 }
                 i2 <- outerWrite()
-                func outerShare() -> int {
+                func outerShare():int {
                     total <- 0
                     func addTen() { total <- total + 10 }
                     func addFive() { total <- total + 5 }
@@ -680,7 +680,7 @@ public class FunctionsConformanceTests
                     return readL()
                 }
                 j <- outerShare()
-                func outerMixed() -> int {
+                func outerMixed():int {
                     total <- 0
                     inc <- () -> { total <- total + 1 }
                     func bump() { total <- total + 10 }
@@ -690,10 +690,10 @@ public class FunctionsConformanceTests
                 }
                 k <- outerMixed()
                 level1 <- 1
-                func createLevel1() -> function {
+                func createLevel1():function {
                     level2 <- 10
                     return () -> {
-                        func createLevel2() -> function {
+                        func createLevel2():function {
                             level3 <- 100
                             return () -> level1 + level2 + level3
                         }
@@ -702,7 +702,7 @@ public class FunctionsConformanceTests
                 }
                 l1 <- createLevel1()()
                 l <- l1()
-                func getOperation(op:string) -> function {
+                func getOperation(op:string):function {
                     if op == "double" { return (x:int) -> x * 2 }
                     return (x:int) -> x * 3
                 }
@@ -710,7 +710,7 @@ public class FunctionsConformanceTests
                 tripler <- getOperation("triple")
                 m1 <- doubler(5)
                 m2 <- tripler(5)
-                func runIndex() -> int {
+                func runIndex():int {
                     calls:list <- {0}
                     next <- () -> { calls[0] <- calls[0] + 1; return calls[0] }
                     next()
@@ -718,7 +718,7 @@ public class FunctionsConformanceTests
                     return calls[0]
                 }
                 n <- runIndex()
-                func runKey() -> int {
+                func runKey():int {
                     calls:list <- {0}
                     key:int <- 0
                     set <- () -> { calls[key] <- 9 }
@@ -726,7 +726,7 @@ public class FunctionsConformanceTests
                     return calls[0]
                 }
                 o <- runKey()
-                func runNestedKey() -> int {
+                func runNestedKey():int {
                     calls:list <- {{0}}
                     key:int <- 0
                     set <- () -> { calls[0][key] <- 9 }
@@ -750,7 +750,7 @@ public class FunctionsConformanceTests
                     return (x:int) -> "v:" + f(x).ToStr()
                 }
                 @tag
-                func num(x:int) -> int { return x + 1 }
+                func num(x:int):int { return x + 1 }
                 PrintLine(num(2))
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "v:3\n")
@@ -764,7 +764,7 @@ public class FunctionsConformanceTests
             SourceCode = """
                 func identity(f) { return f }
                 @identity
-                async func af(x:int) -> int { return x + 1 }
+                async func af(x:int):int { return x + 1 }
                 PrintLine((await af(2)).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "3\n")
@@ -776,7 +776,7 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-FN-005:nullable_type_param"],
             SourceCode = """
-                func maybe<T>(v: T?) -> T? { return v }
+                func maybe<T>(v: T?):T? { return v }
                 a <- maybe<int>(5)
                 PrintLine(a.ToStr())
                 """,
@@ -793,10 +793,10 @@ public class FunctionsConformanceTests
                 class C {
                     x <- 7
                 }
-                func passRef<T>(v:T) -> T where T: class {
+                func passRef<T>(v:T):T where T: class {
                     return v
                 }
-                func passVal<T>(v:T) -> T where T: struct {
+                func passVal<T>(v:T):T where T: struct {
                     return v
                 }
                 c <- passRef<C>(C())
@@ -811,8 +811,8 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-FN-005:forwarding_type_param"],
             SourceCode = """
-                func firstOf<T>(items:list<T>) -> T { return items[0] }
-                func wrap<T>(items:list<T>) -> T { return firstOf<T>(items) }
+                func firstOf<T>(items:list<T>):T { return items[0] }
+                func wrap<T>(items:list<T>):T { return firstOf<T>(items) }
                 PrintLine(wrap<int>({4, 5}).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "4\n")
@@ -825,7 +825,7 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-006:generic_extension_with_constraints"],
             SourceCode = """
                 extension list<T: struct> {
-                    func firstOr(fallback: T) -> T {
+                    func firstOr(fallback: T):T {
                         if this.Count() == 0 { return fallback }
                         return this[0]
                     }
@@ -843,33 +843,33 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-001:normal", "SYN-FN-001:named_and_default_args", "SYN-FN-001:params_varargs"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func toggle(value:bool, invert: true) -> bool {
+                func toggle(value:bool, invert <- true):bool {
                     if invert {
                         return not value
                     }
                     return value
                 }
-                func multiply(x:double, y: 2.5) -> double {
+                func multiply(x:double, y <- 2.5):double {
                     return x * y
                 }
-                func create(x: 1, y: 2, z: 3) -> int {
+                func create(x <- 1, y <- 2, z <- 3):int {
                     return x + y + z
                 }
-                func partial(a:int, b: 10, c: 20, d: 30) -> int {
+                func partial(a:int, b <- 10, c <- 20, d <- 30):int {
                     return a + b + c + d
                 }
-                func format(prefix:string, params args:array<string>) -> string {
+                func format(prefix:string, params args:array<string>):string {
                     result:string <- prefix
                     for arg in args {
                         result <- result + "_" + arg
                     }
                     return result
                 }
-                func getCount(params items:array<int>) -> int {
+                func getCount(params items:array<int>):int {
                     return len(items)
                 }
                 counter <- 0
-                func increment<T>(value:T) -> void {
+                func increment<T>(value:T):void {
                     counter <- counter + 1
                 }
                 increment<int>(1)
@@ -911,7 +911,7 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.Difference,
             // IL 要求 lambda 参数显式注解（MODE_SUPPORT 已知限制第 1 条），-f/-vm 接受省略注解的条件表达式体。
             SourceCode = """
-                absoluteValue <- (x) -> if x >= 0 then x else -x
+                absoluteValue <- (x) -> x >= 0 ? x : -x
                 PrintLine("abs=" + absoluteValue(10).ToStr() + "," + absoluteValue(-10).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "abs=10,10\n"),
@@ -931,31 +931,31 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-005:normal", "SYN-FN-005:explicit_type_args", "SYN-FN-005:inferred_type_args"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func makePair<K, V>(key:K, value:V) -> string {
+                func makePair<K, V>(key:K, value:V):string {
                     return key.ToStr() + ":" + value.ToStr()
                 }
-                func combine<A, B, C>(a:A, b:B, c:C) -> string {
+                func combine<A, B, C>(a:A, b:B, c:C):string {
                     return a.ToStr() + "-" + b.ToStr() + "-" + c.ToStr()
                 }
-                func getFirst<T>(array:array<T>) -> T? {
+                func getFirst<T>(array:array<T>):T? {
                     if array.Length == 0 {
                         return null
                     }
                     return array[0]
                 }
-                func getLast<T>(array:array<T>) -> T? {
+                func getLast<T>(array:array<T>):T? {
                     if array.Length == 0 {
                         return null
                     }
                     return array[array.Length - 1]
                 }
-                func swap<T>(a:T, b:T) -> list<T> {
+                func swap<T>(a:T, b:T):list<T> {
                     return {b, a}
                 }
-                func createTriple<T>(first:T, second:T, third:T) -> array<T> {
+                func createTriple<T>(first:T, second:T, third:T):array<T> {
                     return [first, second, third]
                 }
-                func pipe<T, U, V>(value:T, first:function, second:function) -> V {
+                func pipe<T, U, V>(value:T, first:function, second:function):V {
                     return second(first(value))
                 }
                 add5 <- (x:int) -> x + 5
@@ -1008,23 +1008,23 @@ public class FunctionsConformanceTests
                         return b + 1
                     }
 
-                    static func typed(a:int, b:int) -> int {
+                    static func typed(a:int, b:int):int {
                         return a * 10 + b
                     }
 
-                    static func withDefault(a:int, b: 7) -> int {
+                    static func withDefault(a:int, b <- 7):int {
                         return a * 10 + b
                     }
 
-                    static func discard(a:int, _:int, c:int) -> int {
+                    static func discard(a:int, _:int, c:int):int {
                         return a + c
                     }
 
-                    static func refParam(s:string) -> string {
+                    static func refParam(s:string):string {
                         return s + "!"
                     }
 
-                    func scaled(a:int, b: 3) -> int {
+                    func scaled(a:int, b <- 3):int {
                         return a * b
                     }
                 }
@@ -1046,7 +1046,7 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             // 对形参做算术自增必须写回形参本身，返回值反映循环结束状态。
             SourceCode = """
-                func count(i:int) -> int {
+                func count(i:int):int {
                     while i < 3 {
                         i <- i + 1
                     }
@@ -1067,10 +1067,10 @@ public class FunctionsConformanceTests
             SourceCode = """
                 b <- {12, 123, 1231}
                 b.Add(2)
-                func getLen() -> int {
+                func getLen():int {
                     return b.Count()
                 }
-                func apply(f:function, x:int, y:int) -> int {
+                func apply(f:function, x:int, y:int):int {
                     return f(x, y)
                 }
                 r1 <- getLen()
@@ -1089,13 +1089,13 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             // 内层形参与外层同名局部/字段同名时，内层按自身形参处理且不继承外层注解。
             SourceCode = """
-                func getNull() -> object {
+                func getNull():object {
                     return null
                 }
 
-                func outer() -> string {
+                func outer():string {
                     x:int <- 5
-                    func inner(x: object) -> string {
+                    func inner(x: object):string {
                         x <- getNull()
                         return "named-ok"
                     }
@@ -1111,8 +1111,8 @@ public class FunctionsConformanceTests
                     get <- "ok"
                 }
 
-                func wrap(b: object) -> object {
-                    func get() -> object {
+                func wrap(b: object):object {
+                    func get():object {
                         return b.get
                     }
                     return get()
@@ -1130,11 +1130,11 @@ public class FunctionsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             // 嵌套的隐式泛型实参推导：wrap(identity(x)) 在三种模式一致。
             SourceCode = """
-                func identity<T>(value:T) -> T {
+                func identity<T>(value:T):T {
                     return value
                 }
 
-                func wrap<T>(value:T) -> T {
+                func wrap<T>(value:T):T {
                     return value
                 }
 
@@ -1153,17 +1153,17 @@ public class FunctionsConformanceTests
                     public name:string
                     public age:int
 
-                    func init(n:string, a:int) -> void {
+                    func init(n:string, a:int) {
                         this.name <- n
                         this.age <- a
                     }
 
-                    func toString() -> string {
+                    func toString():string {
                         return this.name + "(" + this.age.ToStr() + ")"
                     }
                 }
 
-                func getValue<T?>(value:T?) -> string {
+                func getValue<T?>(value:T?):string {
                     if value == null {
                         return "null"
                     } else {
@@ -1171,7 +1171,7 @@ public class FunctionsConformanceTests
                     }
                 }
 
-                func processString<T?>(value:T?) -> string {
+                func processString<T?>(value:T?):string {
                     if value == null {
                         return "empty"
                     } else {
@@ -1179,7 +1179,7 @@ public class FunctionsConformanceTests
                     }
                 }
 
-                func getOrDefault<T?>(value:T?, defaultValue:T) -> T {
+                func getOrDefault<T?>(value:T?, defaultValue:T):T {
                     if value == null {
                         return defaultValue
                     } else {
@@ -1187,7 +1187,7 @@ public class FunctionsConformanceTests
                     }
                 }
 
-                func describePerson<T?>(person:T?) -> string {
+                func describePerson<T?>(person:T?):string {
                     if person == null {
                         return "No person"
                     } else {
@@ -1195,7 +1195,7 @@ public class FunctionsConformanceTests
                     }
                 }
 
-                func findFirst<T?>(items:list, predicate:any) -> T? {
+                func findFirst<T?>(items:list, predicate:any):T? {
                     for item in items {
                         if predicate(item) {
                             return item
@@ -1204,7 +1204,7 @@ public class FunctionsConformanceTests
                     return null
                 }
 
-                func identity<T?>(value:T?) -> T? {
+                func identity<T?>(value:T?):T? {
                     return value
                 }
 
@@ -1232,7 +1232,7 @@ public class FunctionsConformanceTests
                 class MyClass {
                     public value:int
 
-                    func init() -> void {
+                    func init() {
                         this.value <- 0
                     }
                 }
@@ -1240,11 +1240,11 @@ public class FunctionsConformanceTests
                 class RefContainer<T: class> {
                     public value:T
 
-                    func init(v:T) -> void {
+                    func init(v:T) {
                         this.value <- v
                     }
 
-                    func getValue() -> T {
+                    func getValue():T {
                         return this.value
                     }
                 }
@@ -1252,11 +1252,11 @@ public class FunctionsConformanceTests
                 class ValueHolder<T: struct> {
                     public value:T
 
-                    func init(v:T) -> void {
+                    func init(v:T) {
                         this.value <- v
                     }
 
-                    func getValue() -> T {
+                    func getValue():T {
                         return this.value
                     }
                 }
@@ -1264,11 +1264,11 @@ public class FunctionsConformanceTests
                 class Container<T: class> {
                     public value:T
 
-                    func init(v:T) -> void {
+                    func init(v:T) {
                         this.value <- v
                     }
 
-                    func getValue() -> T {
+                    func getValue():T {
                         return this.value
                     }
                 }
@@ -1276,48 +1276,48 @@ public class FunctionsConformanceTests
                 class Wrapper<T: struct> {
                     public value:T
 
-                    func init(v:T) -> void {
+                    func init(v:T) {
                         this.value <- v
                     }
 
-                    func getValue() -> T {
+                    func getValue():T {
                         return this.value
                     }
                 }
 
-                func createInstance<T: new()>(defaultValue:T) -> T {
+                func createInstance<T: new()>(defaultValue:T):T {
                     return defaultValue
                 }
 
-                func processNew<T>(value:T) -> T where T: new() {
+                func processNew<T>(value:T):T where T: new() {
                     return value
                 }
 
-                func processRef<T: class>(item:T) -> T {
+                func processRef<T: class>(item:T):T {
                     return item
                 }
 
-                func handleRef<T>(item:T) -> T where T: class {
+                func handleRef<T>(item:T):T where T: class {
                     return item
                 }
 
-                func processValue<T: struct>(item:T) -> T {
+                func processValue<T: struct>(item:T):T {
                     return item
                 }
 
-                func handleValue<T>(item:T) -> T where T: struct {
+                func handleValue<T>(item:T):T where T: struct {
                     return item
                 }
 
-                func create<T: class & new()>(item:T) -> T {
+                func create<T: class & new()>(item:T):T {
                     return item
                 }
 
-                func processMulti<T>(value:T) -> T where T: class {
+                func processMulti<T>(value:T):T where T: class {
                     return value
                 }
 
-                func combine<T: struct, U: class>(value:T, text:U) -> string {
+                func combine<T: struct, U: class>(value:T, text:U):string {
                     return text + ": " + value.ToStr()
                 }
 
@@ -1349,22 +1349,22 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-005:constraint_satisfaction_and_failure", "SYN-FN-005:explicit_type_args"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func createInstance<T: new()>(defaultValue:T) -> T {
+                func createInstance<T: new()>(defaultValue:T):T {
                     return defaultValue
                 }
-                func processRef<T: class>(item:T) -> T {
+                func processRef<T: class>(item:T):T {
                     return item
                 }
-                func processValue<T: struct>(item:T) -> T {
+                func processValue<T: struct>(item:T):T {
                     return item
                 }
-                func processNew<T>(value:T) -> T where T: new() {
+                func processNew<T>(value:T):T where T: new() {
                     return value
                 }
-                func handleRef<T>(item:T) -> T where T: class {
+                func handleRef<T>(item:T):T where T: class {
                     return item
                 }
-                func handleValue<T>(item:T) -> T where T: struct {
+                func handleValue<T>(item:T):T where T: struct {
                     return item
                 }
                 a <- createInstance<int>(42)
@@ -1385,10 +1385,10 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-004:normal", "SYN-FN-004:parameterized_decorator", "SYN-FN-004:stacked_order"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func identity(f:object) -> object { return f }
+                func identity(f:object):object { return f }
                 @identity
-                func test(x:int) -> int { return x * 2 }
-                func double(f:object) -> object {
+                func test(x:int):int { return x * 2 }
+                func double(f:object):object {
                     wrapper <- (x:int) -> {
                         result <- f(x)
                         return result * 2
@@ -1396,8 +1396,8 @@ public class FunctionsConformanceTests
                     return wrapper
                 }
                 @double
-                func getValue1(x:int) -> int { return x }
-                func multiply(factor:int) -> object {
+                func getValue1(x:int):int { return x }
+                func multiply(factor:int):object {
                     return (f:object) -> {
                         wrapper <- (x:int) -> {
                             result <- f(x)
@@ -1407,8 +1407,8 @@ public class FunctionsConformanceTests
                     }
                 }
                 @multiply(factor: 3)
-                func getValue2(x:int) -> int { return x }
-                func addOne(f:object) -> object {
+                func getValue2(x:int):int { return x }
+                func addOne(f:object):object {
                     wrapper <- (x:int) -> {
                         result <- f(x)
                         return result + 1
@@ -1417,7 +1417,7 @@ public class FunctionsConformanceTests
                 }
                 @double
                 @addOne
-                func getValue3(x:int) -> int { return x }
+                func getValue3(x:int):int { return x }
                 func add1(f) { return (x:int) -> f(x) + 1 }
                 func add2(f) { return (x:int) -> f(x) + 2 }
                 func add3(f) { return (x:int) -> f(x) + 3 }
@@ -1428,8 +1428,8 @@ public class FunctionsConformanceTests
                 @add3
                 @add2
                 @add1
-                func getValue4(x:int) -> int { return x }
-                func log(f:object) -> object {
+                func getValue4(x:int):int { return x }
+                func log(f:object):object {
                     wrapper <- (a:int, b:int) -> {
                         result <- f(a, b)
                         return result
@@ -1437,8 +1437,8 @@ public class FunctionsConformanceTests
                     return wrapper
                 }
                 @log
-                func add(a:int, b:int) -> int { return a + b }
-                func noParamDecorator(f:object) -> object {
+                func add(a:int, b:int):int { return a + b }
+                func noParamDecorator(f:object):object {
                     wrapper <- () -> {
                         result <- f()
                         return result + 10
@@ -1446,8 +1446,8 @@ public class FunctionsConformanceTests
                     return wrapper
                 }
                 @noParamDecorator
-                func getValue5() -> int { return 32 }
-                func stringify(f:object) -> object {
+                func getValue5():int { return 32 }
+                func stringify(f:object):object {
                     wrapper <- (x:int) -> {
                         result <- f(x)
                         return result.ToStr() + "!"
@@ -1455,9 +1455,9 @@ public class FunctionsConformanceTests
                     return wrapper
                 }
                 @stringify
-                func getValue6(x:int) -> int { return x * 2 }
+                func getValue6(x:int):int { return x * 2 }
                 multiplier <- 10
-                func useMultiplier(f:object) -> object {
+                func useMultiplier(f:object):object {
                     wrapper <- (x:int) -> {
                         result <- f(x)
                         return result * multiplier
@@ -1465,24 +1465,24 @@ public class FunctionsConformanceTests
                     return wrapper
                 }
                 @useMultiplier
-                func getValue7(x:int) -> int { return x }
+                func getValue7(x:int):int { return x }
                 @identity
-                func factorial(n:int) -> int {
+                func factorial(n:int):int {
                     if n <= 1 { return 1 }
                     return n * factorial(n - 1)
                 }
-                func twice(f:object) -> object { return (x:int) -> f(x) * 2 }
+                func twice(f:object):object { return (x:int) -> f(x) * 2 }
                 @twice
-                func getValue8(x:int) -> int { return x }
-                func caller(x:int) -> int { return getValue8(x) + 1 }
-                func doubleF(f:object) -> object { return (x:int) -> f(x) * 2 }
-                func tripleF(f:object) -> object { return (x:int) -> f(x) * 3 }
+                func getValue8(x:int):int { return x }
+                func caller(x:int):int { return getValue8(x) + 1 }
+                func doubleF(f:object):object { return (x:int) -> f(x) * 2 }
+                func tripleF(f:object):object { return (x:int) -> f(x) * 3 }
                 @doubleF
-                func func1(x:int) -> int { return x }
+                func func1(x:int):int { return x }
                 @tripleF
-                func func2(x:int) -> int { return x }
+                func func2(x:int):int { return x }
                 callCount <- 0
-                func cache(f:object) -> object {
+                func cache(f:object):object {
                     cacheDict <- dict()
                     wrapper <- (n:int) -> {
                         key <- n.ToStr()
@@ -1495,10 +1495,10 @@ public class FunctionsConformanceTests
                     return wrapper
                 }
                 @cache
-                func expensiveOp(n:int) -> int { return n * n }
+                func expensiveOp(n:int):int { return n * n }
                 @twice
-                func decorated(x:int) -> int { return x }
-                func applyIt(f:object, v:int) -> int { return f(v) }
+                func decorated(x:int):int { return x }
+                func applyIt(f:object, v:int):int { return f(v) }
                 ref1 <- decorated
                 PrintLine(test(5).ToStr() + "|" + getValue1(5).ToStr() + "|" + getValue2(5).ToStr() + "|" + getValue3(5).ToStr() + "|" + getValue4(0).ToStr())
                 PrintLine(add(3, 5).ToStr() + "|" + getValue5().ToStr() + "|" + getValue6(5) + "|" + getValue7(5).ToStr() + "|" + factorial(5).ToStr())
@@ -1518,14 +1518,14 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-004:async_decorator"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func asyncTwice(f:object) -> object {
+                func asyncTwice(f:object):object {
                     return async (x:int) -> {
                         v <- await f(x)
                         return v * 2
                     }
                 }
                 @asyncTwice
-                async func fetch(x:int) -> int { return x + 1 }
+                async func fetch(x:int):int { return x + 1 }
                 PrintLine((await fetch(10)).ToStr())
 
                 """,
@@ -1538,36 +1538,36 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-001:normal", "SYN-FN-001:named_and_default_args"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func greet(name:string, age:int, message:string) -> string {
+                func greet(name:string, age:int, message:string):string {
                     return message + ", " + name + "! Age: " + age.ToStr()
                 }
-                func calculate(x:int, y:int, operation:string) -> int {
+                func calculate(x:int, y:int, operation:string):int {
                     if operation == "add" { return x + y }
                     elif operation == "mul" { return x * y }
                     return x / y
                 }
-                func display(title:string, width: 800, height: 600) -> string {
+                func display(title:string, width <- 800, height <- 600):string {
                     return title + ": " + width.ToStr() + "x" + height.ToStr()
                 }
-                func compute(a:int, b:int, c:int) -> int { return a + b * c }
-                func tw(n:int) -> int { return n * 2 }
-                func add(x:int, y:int) -> int { return x + y }
-                func concat(first:string, second:string, sep:string) -> string { return first + sep + second }
-                func check(a:bool, b:bool, c:bool) -> string {
-                    if a && b && c { return "all true" }
-                    elif a || b || c { return "some true" }
+                func compute(a:int, b:int, c:int):int { return a + b * c }
+                func tw(n:int):int { return n * 2 }
+                func add(x:int, y:int):int { return x + y }
+                func concat(first:string, second:string, sep:string):string { return first + sep + second }
+                func check(a:bool, b:bool, c:bool):string {
+                    if a and b and c { return "all true" }
+                    elif a or b or c { return "some true" }
                     return "all false"
                 }
-                func calcD(x:double, y:double, z:double) -> double { return x * y + z }
-                func power(base:int, exp:int) -> int {
+                func calcD(x:double, y:double, z:double):double { return x * y + z }
+                func power(base:int, exp:int):int {
                     if exp == 0 { return 1 }
                     return base * power(base: base, exp: exp - 1)
                 }
-                func sum5(a:int, b:int, c:int, d:int, e:int) -> int { return a + b + c + d + e }
-                func multiply(a:int, b:int) -> int { return a * b }
-                func complex(p:int, q:int, r:int) -> int { return add(x: multiply(a: p, b: q), y: r) }
+                func sum5(a:int, b:int, c:int, d:int, e:int):int { return a + b + c + d + e }
+                func multiply(a:int, b:int):int { return a * b }
+                func complex(p:int, q:int, r:int):int { return add(x: multiply(a: p, b: q), y: r) }
                 class Calculator {
-                    func compute(x:int, y:int, op:string) -> int {
+                    func compute(x:int, y:int, op:string):int {
                         if op == "add" { return x + y }
                         return x * y
                     }
@@ -1588,7 +1588,7 @@ public class FunctionsConformanceTests
                 r12 <- calcD(z: 1.5, x: 2.5, y: 3.0)
                 mult <- (m:int, n:int) -> m * n
                 r13 <- mult(n: 7, m: 6)
-                func applyOp(x:int, y:int, operation:function) -> int { return operation(x, y) }
+                func applyOp(x:int, y:int, operation:function):int { return operation(x, y) }
                 adder <- (a:int, b:int) -> a + b
                 r14 <- applyOp(operation: adder, y: 20, x: 10)
                 calc <- Calculator()
@@ -1600,12 +1600,12 @@ public class FunctionsConformanceTests
                 PrintLine(r01 + "|" + r02 + "|" + r03.ToStr() + "|" + r04 + "|" + r05)
                 PrintLine(r06.ToStr() + "|" + r07.ToStr() + "|" + r08 + "|" + r09 + "," + r10 + "," + r11 + "|" + r12.ToStr())
                 PrintLine(r13.ToStr() + "|" + r14.ToStr() + "|" + r15.ToStr() + "|" + r16.ToStr() + "|" + r17.ToStr() + "|" + r18.ToStr() + "|" + r19.ToStr())
-                func emptyCall() -> int { return 42 }
-                func defaultsOnly(a: 1, b: 2, c: 3) -> int { return a + b + c }
-                func mixedReq(a:int, b: 10, c: 20) -> int { return a + b + c }
-                func doubleIt(value:int) -> int { return value * 2 }
-                func addVars(a:int, b:int) -> int { return a + b }
-                func nullCheck(value) -> string {
+                func emptyCall():int { return 42 }
+                func defaultsOnly(a <- 1, b <- 2, c <- 3):int { return a + b + c }
+                func mixedReq(a:int, b <- 10, c <- 20):int { return a + b + c }
+                func doubleIt(value:int):int { return value * 2 }
+                func addVars(a:int, b:int):int { return a + b }
+                func nullCheck(value):string {
                     if value == null { return "null" }
                     return "not null"
                 }
@@ -1630,7 +1630,7 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-001:missing_extra_duplicate_arg_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
-                func test(a:int, b:int) -> int { return a + b }
+                func test(a:int, b:int):int { return a + b }
                 PrintLine(test(a: 1, invalid: 2).ToStr())
 
                 """,
@@ -1654,11 +1654,11 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-001:normal"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
-                func readGlobal() -> int { return globalValue + 1 }
-                func writeGlobal() -> void { globalValue <- globalValue + 10 }
-                func readLater() -> int { return laterValue * 2 }
-                func readText() -> string { return textGlobal }
-                func readDouble() -> double { return doubleGlobal + 1.5 }
+                func readGlobal():int { return globalValue + 1 }
+                func writeGlobal():void { globalValue <- globalValue + 10 }
+                func readLater():int { return laterValue * 2 }
+                func readText():string { return textGlobal }
+                func readDouble():double { return doubleGlobal + 1.5 }
                 globalValue <- 5
                 laterValue <- 7
                 textGlobal <- "hello"
@@ -1672,14 +1672,14 @@ public class FunctionsConformanceTests
                 counter <- 0
                 for loopVar <- 1, loopVar <= 5, loopVar++ { counter <- counter + loopVar }
                 class Holder {
-                    func readIt() -> int { return globalValue }
-                    func writeIt() -> void { globalValue <- 42 }
+                    func readIt():int { return globalValue }
+                    func writeIt():void { globalValue <- 42 }
                 }
                 h <- Holder()
                 f1 <- h.readIt()
                 h.writeIt()
                 g <- globalValue
-                func shadow(globalValue:int) -> int { return globalValue * 2 }
+                func shadow(globalValue:int):int { return globalValue * 2 }
                 f2 <- shadow(3)
                 lambdaSees <- () -> {
                     localVal <- 1
@@ -1718,7 +1718,7 @@ public class FunctionsConformanceTests
 
                 @addOne
                 @scale(3)
-                async func compute(x:int) -> int {
+                async func compute(x:int):int {
                     await Task.Delay(5)
                     return x + 2
                 }
@@ -1736,7 +1736,7 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-001:parameter_type_mismatch_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
-                func addOne(x:int) -> int {
+                func addOne(x:int):int {
                     return x + 1
                 }
                 res <- addOne("hello")
@@ -1754,9 +1754,9 @@ public class FunctionsConformanceTests
             ScenarioIds = ["SYN-FN-003:escaping_named_closure"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
-                func makeCounter(seed: int) -> object {
+                func makeCounter(seed: int):object {
                     count <- seed
-                    func bump() -> int {
+                    func bump():int {
                         count <- count + 1
                         return count
                     }

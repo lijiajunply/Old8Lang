@@ -13,7 +13,7 @@ namespace Old8Lang.Tests.Backends.VirtualMachine.Generics;
 public class VMGenericImplicitVariableArgumentTests
 {
     private const string IdentityCode = """
-        func identity<T>(x:T) -> T {
+        func identity<T>(x:T):T {
             return x
         }
         """;

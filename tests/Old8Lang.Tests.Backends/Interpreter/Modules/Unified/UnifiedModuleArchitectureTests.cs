@@ -60,7 +60,7 @@ public class UnifiedModuleArchitectureTests(ITestOutputHelper output)
     {
         // Arrange
         var moduleContent = @"
-func testFunction() -> string {
+func testFunction():string {
     return ""Module function called""
 }
 

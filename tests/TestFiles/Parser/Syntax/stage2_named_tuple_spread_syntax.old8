@@ -12,3 +12,4 @@ func add(a:int, b:int, c:int, d:int):int -> a + b + c + d
 xs <- [1, 2]
 PrintLine(add(...xs, c: 3, d: 4))
 PrintLine(add(1, ...[2, 3], d: 4))
+error

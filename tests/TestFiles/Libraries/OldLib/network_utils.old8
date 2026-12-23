@@ -1,9 +1,9 @@
 // 网络工具模块模拟
-func Sqrt(x: double) -> double {
+func Sqrt(x: double):double {
     return x * 0.5  // 简化的平方根计算
 }
 
-func FetchData(url: string) -> string {
+func FetchData(url: string):string {
     return "Data from " + url
 }
 

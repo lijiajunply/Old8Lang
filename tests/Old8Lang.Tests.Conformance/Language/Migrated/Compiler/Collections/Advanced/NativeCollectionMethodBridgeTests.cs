@@ -173,12 +173,12 @@ public class NativeCollectionMethodBridgeTests
         VerifyInIlMode(@"
             d <- {""a"": 1, ""b"": 2}
             Assert.True(d.ContainsKey(""a""))
-            Assert.True(!d.ContainsKey(""z""))
+            Assert.True(not d.ContainsKey(""z""))
             Assert.True(d.ContainsValue(2))
             Assert.Equal(1, d.GetValue(""a""))
             Assert.Equal(99, d.GetOrElse(""z"", 99))
             Assert.Equal(2, d.Count())
-            Assert.True(!d.IsEmpty())
+            Assert.True(not d.IsEmpty())
         ");
     }
 
@@ -361,7 +361,7 @@ public class NativeCollectionMethodBridgeTests
             Assert.Equal(1, firstPair[1])
 
             Assert.True(d.Remove(""a""))
-            Assert.True(!d.ContainsKey(""a""))
+            Assert.True(not d.ContainsKey(""a""))
             Assert.Equal(1, d.Count())
 
             d.Clear()
@@ -375,7 +375,7 @@ public class NativeCollectionMethodBridgeTests
         VerifyInIlMode(@"
             d <- {""a"": 1, ""b"": 2}
             Assert.True(d.Delete(""a""))
-            Assert.True(!d.ContainsKey(""a""))
+            Assert.True(not d.ContainsKey(""a""))
             Assert.Equal(1, d.Count())
         ");
     }
@@ -496,7 +496,7 @@ public class NativeCollectionMethodBridgeTests
             h <- (42).ToHash()
             Assert.True(h == (42).ToHash())
             Assert.True((42).Equal(42))
-            Assert.True(!(42).Equal(43))
+            Assert.True(not (42).Equal(43))
             t <- (42).ToType()
             Assert.Equal(""Int"", t.ToStr())
 
@@ -532,7 +532,7 @@ public class NativeCollectionMethodBridgeTests
         VerifyInIlMode(@"
             items <- {1, 2, 3}
 
-            func hasItems(values:list) -> bool {
+            func hasItems(values:list):bool {
                 return values.Length > 0
             }
 

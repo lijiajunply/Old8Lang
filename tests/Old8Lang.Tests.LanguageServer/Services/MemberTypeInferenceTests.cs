@@ -17,7 +17,7 @@ public class MemberTypeInferenceTests
     {
         var code =
             "mixin Timestamped {\n" +
-            "    public func getTimestamp() -> int {\n" +
+            "    public func getTimestamp():int {\n" +
             "        return 123\n" +
             "    }\n" +
             "}\n" +
@@ -26,19 +26,19 @@ public class MemberTypeInferenceTests
             "    protected secretTag: string <- \"tag\"\n" +
             "    private internalId: int <- 1\n" +
             "    public static speciesCount <- 0\n" +
-            "    public func speak() -> string {\n" +
+            "    public func speak():string {\n" +
             "        return \"...\"\n" +
             "    }\n" +
             "}\n" +
-            "class Dog extends Animal with Timestamped {\n" +
-            "    public func bark() -> string {\n" +
+            "class Dog : Animal, Timestamped {\n" +
+            "    public func bark():string {\n" +
             "        return this.secretTag\n" +
             "    }\n" +
-            "    public func baseSpeak() -> string {\n" +
+            "    public func baseSpeak():string {\n" +
             "        return super.speak()\n" +
             "    }\n" +
             "}\n" +
-            "func main() -> void {\n" +
+            "func main():void {\n" +
             "    dog <- Dog()\n" +
             "    s <- dog.speak()\n" +
             "    t <- dog.getTimestamp()\n" +
@@ -112,14 +112,14 @@ public class MemberTypeInferenceTests
     {
         var code =
             "class Engine {\n" +
-            "    public func start(rpm: int, turbo: bool) -> bool {\n" +
+            "    public func start(rpm: int, turbo: bool):bool {\n" +
             "        return turbo\n" +
             "    }\n" +
             "}\n" +
             "class Car {\n" +
             "    public engine <- Engine()\n" +
             "}\n" +
-            "func drive() -> void {\n" +
+            "func drive():void {\n" +
             "    car <- Car()\n" +
             "    ok <- car.engine.start(3000, true)\n" +
             "}\n";
@@ -164,13 +164,13 @@ public class MemberTypeInferenceTests
         manager.UpdateDocument(modelUri,
             "class Account {\n" +
             "    public balance: double <- 0.0\n" +
-            "    public func deposit(amount: double) -> double {\n" +
+            "    public func deposit(amount: double):double {\n" +
             "        return this.balance + amount\n" +
             "    }\n" +
             "}\n");
 
         manager.UpdateDocument(appUri,
-            "func run() -> void {\n" +
+            "func run():void {\n" +
             "    acc <- Account()\n" +
             "    total <- acc.deposit(10.0)\n" +
             "}\n");
@@ -200,10 +200,10 @@ public class MemberTypeInferenceTests
     public void CyclicInheritance_DoesNotInfiniteLoop()
     {
         var code =
-            "class A extends B {\n" +
+            "class A : B {\n" +
             "    public a <- 1\n" +
             "}\n" +
-            "class B extends A {\n" +
+            "class B : A {\n" +
             "    public b <- 2\n" +
             "}\n";
 

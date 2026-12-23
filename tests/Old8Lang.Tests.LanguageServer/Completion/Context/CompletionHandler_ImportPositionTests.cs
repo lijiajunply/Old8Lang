@@ -39,7 +39,7 @@ public class CompletionHandler_ImportPositionTests
     public async Task IndentedFromWithoutImportIsNotTreatedAsImportPosition()
     {
         var (items, _) = await CompleteAsync(
-            "func main() -> void {\n    from |\n}",
+            "func main():void {\n    from |\n}",
             writeWorkspaceFile: true);
 
         Assert.DoesNotContain(items, item => item.Kind == CompletionItemKind.Module);
@@ -49,7 +49,7 @@ public class CompletionHandler_ImportPositionTests
     public async Task WordContainingImportDoesNotEnableFromModuleCompletion()
     {
         var (items, _) = await CompleteAsync(
-            "// important note\nfunc main() -> void {\n    from |\n}",
+            "// important note\nfunc main():void {\n    from |\n}",
             writeWorkspaceFile: true);
 
         Assert.DoesNotContain(items, item => item.Kind == CompletionItemKind.Module);
@@ -60,8 +60,8 @@ public class CompletionHandler_ImportPositionTests
     {
         var firstRoot = Directory.CreateTempSubdirectory("old8-import-first-").FullName;
         var secondRoot = Directory.CreateTempSubdirectory("old8-import-second-").FullName;
-        File.WriteAllText(Path.Combine(firstRoot, "ownLibrary.old8"), "func own() -> void {\n}\n");
-        File.WriteAllText(Path.Combine(secondRoot, "foreign.old8"), "func foreign() -> void {\n}\n");
+        File.WriteAllText(Path.Combine(firstRoot, "ownLibrary.old8"), "func own():void {\n}\n");
+        File.WriteAllText(Path.Combine(secondRoot, "foreign.old8"), "func foreign():void {\n}\n");
         var uri = new Uri(Path.Combine(firstRoot, "app.old8")).AbsoluteUri;
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, "import |");
@@ -87,8 +87,8 @@ public class CompletionHandler_ImportPositionTests
         Directory.CreateDirectory(packageA);
         Directory.CreateDirectory(packageB);
         File.WriteAllText(Path.Combine(packageA, "o8package.json"), "{\"projectName\":\"pkgA\"}");
-        File.WriteAllText(Path.Combine(packageA, "own.old8"), "func own() -> void {\n}\n");
-        File.WriteAllText(Path.Combine(packageB, "foreign.old8"), "func foreign() -> void {\n}\n");
+        File.WriteAllText(Path.Combine(packageA, "own.old8"), "func own():void {\n}\n");
+        File.WriteAllText(Path.Combine(packageB, "foreign.old8"), "func foreign():void {\n}\n");
         var uri = new Uri(Path.Combine(packageA, "app.old8")).AbsoluteUri;
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, "import |");
@@ -115,7 +115,7 @@ public class CompletionHandler_ImportPositionTests
         File.WriteAllText(
             Path.Combine(package, "o8package.json"),
             "{\"projectName\":\"demo\",\"version\":\"1.0.0\",\"main\":\"index.old8\"}");
-        File.WriteAllText(Path.Combine(package, "index.old8"), "func sampleExport() -> int {\n    return 1\n}\n");
+        File.WriteAllText(Path.Combine(package, "index.old8"), "func sampleExport():int {\n    return 1\n}\n");
         var uri = new Uri(Path.Combine(root, "app.old8")).AbsoluteUri;
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, "import |");
@@ -147,7 +147,7 @@ public class CompletionHandler_ImportPositionTests
             File.WriteAllText(Path.Combine(package, "o8package.json"), manifestText);
         }
 
-        File.WriteAllText(Path.Combine(package, "index.old8"), "func brokenExport() -> int {\n    return 1\n}\n");
+        File.WriteAllText(Path.Combine(package, "index.old8"), "func brokenExport():int {\n    return 1\n}\n");
         var uri = new Uri(Path.Combine(root, "app.old8")).AbsoluteUri;
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, "import |");
@@ -185,8 +185,8 @@ public class CompletionHandler_ImportPositionTests
         }
 
         var root = Directory.CreateTempSubdirectory("old8-import-escapes-").FullName;
-        File.WriteAllText(Path.Combine(root, "a\\b.old8"), "func slashName() -> void {\n}\n");
-        File.WriteAllText(Path.Combine(root, "a\"b.old8"), "func quoteName() -> void {\n}\n");
+        File.WriteAllText(Path.Combine(root, "a\\b.old8"), "func slashName():void {\n}\n");
+        File.WriteAllText(Path.Combine(root, "a\"b.old8"), "func quoteName():void {\n}\n");
         var uri = new Uri(Path.Combine(root, "app.old8")).AbsoluteUri;
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, "import |");
@@ -287,7 +287,7 @@ public class CompletionHandler_ImportPositionTests
         var root = Directory.CreateTempSubdirectory("old8-import-nested-").FullName;
         var helpers = Path.Combine(root, "helpers");
         Directory.CreateDirectory(helpers);
-        File.WriteAllText(Path.Combine(helpers, "library.old8"), "func helper() -> void {\n}\n");
+        File.WriteAllText(Path.Combine(helpers, "library.old8"), "func helper():void {\n}\n");
 
         foreach (var marked in new[] { "import \"./helpers/li|", "import helpers/li|" })
         {
@@ -337,7 +337,7 @@ public class CompletionHandler_ImportPositionTests
         var library = Path.Combine(root, "lib");
         Directory.CreateDirectory(source);
         Directory.CreateDirectory(library);
-        File.WriteAllText(Path.Combine(library, "library.old8"), "func helper() -> void {\n}\n");
+        File.WriteAllText(Path.Combine(library, "library.old8"), "func helper():void {\n}\n");
         var uri = new Uri(Path.Combine(source, "app.old8")).AbsoluteUri;
         var manager = new DocumentManager();
         var original = $"import {typedPrefix}";
@@ -371,7 +371,7 @@ public class CompletionHandler_ImportPositionTests
         var root = Directory.CreateTempSubdirectory("old8-import-completion-").FullName;
         if (writeWorkspaceFile)
         {
-            File.WriteAllText(Path.Combine(root, "library.old8"), "func helper() -> void {\n}\n");
+            File.WriteAllText(Path.Combine(root, "library.old8"), "func helper():void {\n}\n");
         }
 
         var uri = new Uri(Path.Combine(root, "app.old8")).AbsoluteUri;

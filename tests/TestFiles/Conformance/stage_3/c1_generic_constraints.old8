@@ -1,31 +1,31 @@
 // 第三阶段 C1 R2：泛型推断参数顺序、集合元素类型保留、嵌套与空集合
 record User(name:string, age:int) {}
 
-func MapRev<T, U>(selector:function<T, U>, value:T) -> U {
+func MapRev<T, U>(selector:function<T, U>, value:T):U {
     return selector(value)
 }
 
-func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+func MapList<T, U>(items:list<T>, selector:function<T, U>):list<U> {
     out <- {}
     for item in items { out.Add(selector(item)) }
     return out
 }
 
-func MapListRev<T, U>(selector:function<T, U>, items:list<T>) -> list<U> {
+func MapListRev<T, U>(selector:function<T, U>, items:list<T>):list<U> {
     out <- {}
     for item in items { out.Add(selector(item)) }
     return out
 }
 
-func ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>) -> U {
+func ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>):U {
     return g(f(value))
 }
 
-func NamesNested(groups:list<list<User>>) -> list<list<string>> {
+func NamesNested(groups:list<list<User>>):list<list<string>> {
     return MapList(groups, (g) -> MapList(g, (u) -> u.name))
 }
 
-func KeepOuter(groups:list<list<User>>) -> list<list<string>> {
+func KeepOuter(groups:list<list<User>>):list<list<string>> {
     out <- {}
     for row in groups {
         out.Add(MapList(row, (user) -> user.name))

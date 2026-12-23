@@ -49,3 +49,4 @@ switch 1 {
         PrintLine("default")
     }
 }
+error

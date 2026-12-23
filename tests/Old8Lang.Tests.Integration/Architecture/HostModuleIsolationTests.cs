@@ -180,7 +180,7 @@ public class HostModuleIsolationTests
     public void ClosureAndGeneratorBodies_SeeHostCatalog()
     {
         const string code = """
-            func closureImport() -> double {
+            func closureImport():double {
                 import HostOnlyMath
                 return HostOnlyMath.Abs(-5)
             }
@@ -205,7 +205,7 @@ public class HostModuleIsolationTests
     public void AsyncBodyAndAwait_SeeHostCatalog()
     {
         const string code = """
-            async func asyncImport() -> double {
+            async func asyncImport():double {
                 await Task.Delay(1)
                 import HostOnlyMath
                 return HostOnlyMath.Abs(-5)

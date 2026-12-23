@@ -41,7 +41,9 @@ public partial class BytecodeVisitor
                 Emit(OpCode.LoadLocal, resultLocal);
                 Emit(OpCode.LoadConst, _compiler.AddConstant(index));
                 Emit(OpCode.GetIndex);
-                Emit(OpCode.StoreLocal, _compiler.AllocateLocal(names[index]));
+                int bindingLocal = _compiler.DeclareLocalVariable(names[index]);
+                Emit(OpCode.RefreshLocalBinding, bindingLocal);
+                Emit(OpCode.StoreLocal, bindingLocal);
             }
             Emit(OpCode.LoadTrue);
             PatchJump(endJump, GetCurrentPosition());

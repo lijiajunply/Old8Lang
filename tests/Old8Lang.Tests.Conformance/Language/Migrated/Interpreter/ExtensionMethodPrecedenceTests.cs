@@ -22,7 +22,7 @@ public class ExtensionMethodPrecedenceTests
     {
         RunAllThreeModes("""
             extension string {
-                func ToStr() -> string {
+                func ToStr():string {
                     return "ext"
                 }
             }
@@ -36,7 +36,7 @@ public class ExtensionMethodPrecedenceTests
     {
         RunAllThreeModes("""
             extension string {
-                func shout() -> string {
+                func shout():string {
                     return this + "!"
                 }
             }
@@ -53,13 +53,13 @@ public class ExtensionMethodPrecedenceTests
         // 用例 A：同时覆盖原生 ToStr 并新增 Triple（进程级注册表应保持不受污染）
         RunAllThreeModes("""
             extension string {
-                func ToStr() -> string {
+                func ToStr():string {
                     return "ext-a"
                 }
             }
 
             extension int {
-                func Triple() -> int {
+                func Triple():int {
                     return this * 3
                 }
             }
@@ -83,7 +83,7 @@ public class ExtensionMethodPrecedenceTests
         // 用例 B：注册另一批扩展，不应受上一个会话的注册影响。
         RunAllThreeModes("""
             extension int {
-                func Quadruple() -> int {
+                func Quadruple():int {
                     return this * 4
                 }
             }

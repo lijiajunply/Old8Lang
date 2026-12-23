@@ -98,13 +98,13 @@ public class ApiMockStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Difference,
             SourceCode = """
                 n <- 0
-                try { m <- Mock.CreateMock(name: "m"); n <- n + 1 } catch (x) { }
-                try { m2 <- Mock.CreateMock("m2"); Mock.VerifyNotCalled(mock: m2, methodName: "foo"); n <- n + 1 } catch (x) { }
-                try { m3 <- Mock.CreateMock("m3"); Mock.VerifyCallCount(mock: m3, methodName: "foo", expectedCount: 0); n <- n + 1 } catch (x) { }
-                try { s <- Mock.CreateStub(name: "s"); n <- n + 1 } catch (x) { }
-                try { sp <- Mock.CreateSpy(name: "sp"); n <- n + 1 } catch (x) { }
-                try { w <- Mock.CreateMockWithReturns(name: "w", returns: {"b": 7}); n <- n + 1 } catch (x) { }
-                try { m4 <- Mock.CreateMock("m4"); Mock.GetCallSummary(mock: m4); n <- n + 1 } catch (x) { }
+                try { m <- Mock.CreateMock(name: "m"); n <- n + 1 } catch x { }
+                try { m2 <- Mock.CreateMock("m2"); Mock.VerifyNotCalled(mock: m2, methodName: "foo"); n <- n + 1 } catch x { }
+                try { m3 <- Mock.CreateMock("m3"); Mock.VerifyCallCount(mock: m3, methodName: "foo", expectedCount: 0); n <- n + 1 } catch x { }
+                try { s <- Mock.CreateStub(name: "s"); n <- n + 1 } catch x { }
+                try { sp <- Mock.CreateSpy(name: "sp"); n <- n + 1 } catch x { }
+                try { w <- Mock.CreateMockWithReturns(name: "w", returns: {"b": 7}); n <- n + 1 } catch x { }
+                try { m4 <- Mock.CreateMock("m4"); Mock.GetCallSummary(mock: m4); n <- n + 1 } catch x { }
                 PrintLine("n7=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "n7=6\n"),
@@ -132,18 +132,18 @@ public class ApiMockStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 n <- 0
-                try { Mock.CreateMock("a", "b") } catch (x) { n <- n + 1 }
-                try { Mock.VerifyCalled() } catch (x) { n <- n + 1 }
-                try { Mock.VerifyNotCalled() } catch (x) { n <- n + 1 }
-                try { Mock.VerifyCallCount() } catch (x) { n <- n + 1 }
-                try { Mock.VerifyCalledOnce() } catch (x) { n <- n + 1 }
-                try { Mock.VerifyLastCallArgs() } catch (x) { n <- n + 1 }
-                try { Mock.StubReturns() } catch (x) { n <- n + 1 }
-                try { Mock.GetCallSummary() } catch (x) { n <- n + 1 }
-                try { Mock.PrintCalls() } catch (x) { n <- n + 1 }
-                try { Mock.CreateStub("a", "b") } catch (x) { n <- n + 1 }
-                try { Mock.CreateSpy("a", "b") } catch (x) { n <- n + 1 }
-                try { Mock.CreateMockWithReturns("a", {}, 3) } catch (x) { n <- n + 1 }
+                try { Mock.CreateMock("a", "b") } catch x { n <- n + 1 }
+                try { Mock.VerifyCalled() } catch x { n <- n + 1 }
+                try { Mock.VerifyNotCalled() } catch x { n <- n + 1 }
+                try { Mock.VerifyCallCount() } catch x { n <- n + 1 }
+                try { Mock.VerifyCalledOnce() } catch x { n <- n + 1 }
+                try { Mock.VerifyLastCallArgs() } catch x { n <- n + 1 }
+                try { Mock.StubReturns() } catch x { n <- n + 1 }
+                try { Mock.GetCallSummary() } catch x { n <- n + 1 }
+                try { Mock.PrintCalls() } catch x { n <- n + 1 }
+                try { Mock.CreateStub("a", "b") } catch x { n <- n + 1 }
+                try { Mock.CreateSpy("a", "b") } catch x { n <- n + 1 }
+                try { Mock.CreateMockWithReturns("a", {}, 3) } catch x { n <- n + 1 }
                 PrintLine("inv=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "inv=12\n")

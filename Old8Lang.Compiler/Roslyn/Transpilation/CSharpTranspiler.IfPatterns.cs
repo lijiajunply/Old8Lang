@@ -98,7 +98,8 @@ public sealed partial class CSharpTranspiler
         }
     }
 
-    private void DeclarePatternBindings(CSharpSourceWriter writer, LangExpression condition)
+    private void DeclarePatternBindings(CSharpSourceWriter writer, LangExpression condition,
+        bool forceShadow = false)
     {
         var patterns = new List<PatternConditionExpression>();
         CollectPatternConditions(condition, patterns);
@@ -108,7 +109,7 @@ public sealed partial class CSharpTranspiler
             foreach (var name in pattern.BindingNames)
             {
                 if (name == "_" || !declared.Add(name)) continue;
-                if (FindLocal(name) is not null) continue;
+                if (!forceShadow && FindLocal(name) is not null) continue;
                 DeclareLocal(writer, name, null);
             }
         }
@@ -167,7 +168,7 @@ public sealed partial class CSharpTranspiler
         return string.Join(" && ", parts);
     }
 
-    private static string EmitPatternDescriptor(PatternConditionExpression pattern)
+    private string EmitPatternDescriptor(PatternConditionExpression pattern)
     {
         if (pattern.Structure is not null)
         {
@@ -179,7 +180,7 @@ public sealed partial class CSharpTranspiler
         return $"new object?[] {{ \"t\", {CSharpLiteralEncoder.String(typeName)}, {binding} }}";
     }
 
-    private static string EmitStructuralPatternDescriptor(StructuralPattern pattern)
+    private string EmitStructuralPatternDescriptor(StructuralPattern pattern)
     {
         return pattern switch
         {
@@ -207,7 +208,21 @@ public sealed partial class CSharpTranspiler
                 string.Join(", ", unionPattern.PayloadPatterns.Select(EmitStructuralPatternDescriptor)) +
                 " }, new object?[] { " +
                 string.Join(", ", unionPattern.TypeArguments.Select(CSharpLiteralEncoder.String)) +
+                $" }}, {(EmitUnionPatternIdentity(unionPattern.TypeName) ?? "null")} }}",
+            StructuralTypePattern typePattern =>
+                "new object?[] { \"t\", " +
+                $"{CSharpLiteralEncoder.String(typePattern.TypeName)}, " +
+                $"{(typePattern.BindingName is null ? "null" : CSharpLiteralEncoder.String(typePattern.BindingName))} }}",
+            StructuralTuplePattern tuplePattern =>
+                "new object?[] { \"p\", new object?[] { " +
+                string.Join(", ", tuplePattern.Elements.Select(EmitStructuralPatternDescriptor)) +
                 " } }",
+            StructuralRangePattern rangePattern =>
+                "new object?[] { \"g\", " +
+                $"{EmitStructuralLiteralDescriptor(rangePattern.Start)}, " +
+                $"{EmitStructuralLiteralDescriptor(rangePattern.End)}, " +
+                $"{(rangePattern.IncludeStart ? "true" : "false")}, " +
+                $"{(rangePattern.IncludeEnd ? "true" : "false")} }}",
             _ => "new object?[] { \"w\" }"
         };
     }

@@ -28,7 +28,7 @@ class Person {
         this.email <- email
     }
 
-    public func getDetails() -> string {
+    public func getDetails():string {
         return ""Name: "" + this.name + "", Age: "" + this.age.ToStr() + "", Email: "" + this.email
     }
 
@@ -73,7 +73,7 @@ class BankAccount {
         }
     }
 
-    public func withdraw(amount) -> bool {
+    public func withdraw(amount):bool {
         if amount > 0 and amount <= this.balance {
             this.balance <- this.balance - amount
             return true
@@ -81,11 +81,11 @@ class BankAccount {
         return false
     }
 
-    public func getBalance() -> double {
+    public func getBalance():double {
         return this.balance
     }
 
-    private func validateAmount(amount) -> bool {
+    private func validateAmount(amount):bool {
         return amount > 0 and amount <= 10000
     }
 }
@@ -114,21 +114,21 @@ class MathUtils {
     public static E <- 2.71828
     private static counter <- 0
 
-    public static func add(a, b) -> double {
+    public static func add(a, b):double {
         MathUtils.counter <- MathUtils.counter + 1
         return a + b
     }
 
-    public static func multiply(a, b) -> double {
+    public static func multiply(a, b):double {
         MathUtils.counter <- MathUtils.counter + 1
         return a * b
     }
 
-    public static func getOperationCount() -> int {
+    public static func getOperationCount():int {
         return MathUtils.counter
     }
 
-    public static func factorial(n) -> int {
+    public static func factorial(n):int {
         if n <= 1 {
             return 1
         } else {
@@ -163,7 +163,7 @@ class Logger {
     private static instanceCount <- 0
     public static version <- ""1.0.0""
 
-    public func constructor(maxSize: 100) {
+    public func constructor(maxSize <- 100) {
         this.maxSize <- maxSize
         this.logs <- {}
         Logger.instanceCount <- Logger.instanceCount + 1
@@ -173,7 +173,7 @@ class Logger {
         this.addLog(message)
     }
 
-    public func getLogs() -> list {
+    public func getLogs():list {
         return this.logs
     }
 
@@ -188,15 +188,15 @@ class Logger {
         this.logs.Push(""["" + DateTime.Now().ToStr() + ""] "" + message)
     }
 
-    private func formatMessage(message) -> string {
+    private func formatMessage(message):string {
         return ""["" + DateTime.Now().ToStr() + ""] "" + message
     }
 
-    public static func getInstanceCount() -> int {
+    public static func getInstanceCount():int {
         return Logger.instanceCount
     }
 
-    public static func getVersion() -> string {
+    public static func getVersion():string {
         return Logger.version
     }
 }
@@ -245,20 +245,20 @@ version <- Logger.getVersion()";
                            this.serialNumber <- "SN-" + Random().Next(10000, 99999).ToStr()
                        }
 
-                       public func getInfo() -> string {
+                       public func getInfo():string {
                            return this.year.ToStr() + " " + this.brand + " " + this.model
                        }
 
-                       protected func getSerialNumber() -> string {
+                       protected func getSerialNumber():string {
                            return this.serialNumber
                        }
 
-                       private func generateReport() -> string {
+                       private func generateReport():string {
                            return "Vehicle Report: " + this.getInfo()
                        }
                    }
 
-                   class Car extends Vehicle {
+                   class Car : Vehicle {
                        public doors
                        private fuelType
 
@@ -268,16 +268,16 @@ version <- Logger.getVersion()";
                            this.fuelType <- fuelType
                        }
 
-                       public func getDetailedInfo() -> string {
+                       public func getDetailedInfo():string {
                            return this.getInfo() + " (" + this.doors.ToStr() + " doors, " + this.fuelType + ")"
                        }
 
-                       public func getFullReport() -> string {
+                       public func getFullReport():string {
                            // 可以访问protected成员
                            return "Car: " + this.getDetailedInfo() + " Serial: " + this.getSerialNumber()
                        }
 
-                       private func calculateEfficiency() -> double {
+                       private func calculateEfficiency():double {
                            // 私有方法实现油耗计算
                            if this.fuelType == "electric" {
                                return 100.0
@@ -347,7 +347,7 @@ class ConfigManager {
         // 处理配置的私有逻辑
     }
 
-    public func getInstanceInfo() -> string {
+    public func getInstanceInfo():string {
         return ""Instance: "" + this.instanceName + "" (ID: "" + this.instanceId.ToStr() + "")""
     }
 }
@@ -390,11 +390,11 @@ class DefaultAccessClass {
     privateField // 应该使用默认访问级别
 
     // 没有明确指定访问修饰符的方法
-    publicMethod() {
+    func publicMethod() {
         return this.publicField
     }
 
-    privateMethod() {
+    func privateMethod() {
         return this.privateField
     }
 
@@ -433,19 +433,19 @@ class TypedAccessClass {
         this.doubleField <- doubleVal
     }
 
-    public func getIntValue() -> int {
+    public func getIntValue():int {
         return this.intField
     }
 
-    private func processString(input:string) -> string {
+    private func processString(input:string):string {
         return input.ToUpper()
     }
 
-    protected func calculateDouble(value:double) -> double {
+    protected func calculateDouble(value:double):double {
         return value * 2.0
     }
 
-    public static func toggleBool() -> bool {
+    public static func toggleBool():bool {
         TypedAccessClass.boolField <- not TypedAccessClass.boolField
         return TypedAccessClass.boolField
     }
@@ -476,7 +476,7 @@ newValue <- TypedAccessClass.toggleBool()";
         var code = """
                    class TestClass {
                        public private field  // 无效的组合访问修饰符
-                       public static private method() {  // 多个修饰符的顺序可能错误
+                       private func method() {  // 多个修饰符的顺序可能错误
                            return "test"
                        }
                    }

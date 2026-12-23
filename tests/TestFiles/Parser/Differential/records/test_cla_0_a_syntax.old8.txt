@@ -1,7 +1,7 @@
 parser-record v2
 file: test_cla_0_a_syntax.old8
-sha256: 4a601d04c58cbaadcaec72d1e5eadea232fd2e825017a1b6eb7a2a2b105208fd
-tokens: 41
+sha256: 3451ead999731d965c193188e3279f3a52db8073785230c8e47a1e6dcee36056
+tokens: 42
 token: Func 2 0 "func"
 token: Identifier 2 5 "testFunc"
 token: LeftParen 2 13 "("
@@ -43,51 +43,19 @@ token: String 12 10 "Result: "
 token: Plus 12 21 "+"
 token: Identifier 12 23 "result"
 token: RightParen 12 29 ")"
+token: Identifier 13 0 "error"
 headers: 0
 docs: 0
-tokens-after: 41
-token-after: Func 2 0 "func"
-token-after: Identifier 2 5 "testFunc"
-token-after: LeftParen 2 13 "("
-token-after: Identifier 2 14 "x"
-token-after: RightParen 2 15 ")"
-token-after: Arrow 2 17 "->"
-token-after: Identifier 2 20 "string"
-token-after: LeftBrace 2 27 "{"
-token-after: Return 3 4 "return"
-token-after: String 3 11 "Hello, "
-token-after: Plus 3 21 "+"
-token-after: Identifier 3 23 "x"
-token-after: Dot 3 24 "."
-token-after: Identifier 3 25 "ToStr"
-token-after: LeftParen 3 30 "("
-token-after: RightParen 3 31 ")"
-token-after: RightBrace 4 0 "}"
-token-after: Identifier 7 0 "funcList"
-token-after: Assignment 7 9 "<-"
-token-after: LeftBracket 7 12 "["
-token-after: Identifier 7 13 "testFunc"
-token-after: RightBracket 7 21 "]"
-token-after: Identifier 8 0 "PrintLine"
-token-after: LeftParen 8 9 "("
-token-after: String 8 10 "List created"
-token-after: RightParen 8 24 ")"
-token-after: Identifier 11 0 "result"
-token-after: Assignment 11 7 "<-"
-token-after: Identifier 11 10 "funcList"
-token-after: LeftBracket 11 18 "["
-token-after: Number 11 19 "0"
-token-after: RightBracket 11 20 "]"
-token-after: LeftParen 11 21 "("
-token-after: String 11 22 "World"
-token-after: RightParen 11 29 ")"
-token-after: Identifier 12 0 "PrintLine"
-token-after: LeftParen 12 9 "("
-token-after: String 12 10 "Result: "
-token-after: Plus 12 21 "+"
-token-after: Identifier 12 23 "result"
-token-after: RightParen 12 29 ")"
 stage: parse
-result: ok
-ast:
-BlockStatement{Count=4 EndPosition=@12:30 token=")" HasExplicitCauseThrowExpression=false HasThrowExpression=false ImportStatements=[FuncInit{Body=BlockStatement{Count=1 EndPosition=@4:0 token="}" HasExplicitCauseThrowExpression=false HasThrowExpression=false ImportStatements=[] OtherStatements=[ReturnStatement{Count=0 Expression=Operation{Left=ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="Hello, " Position=@3:11 token="Hello, "} LiteralValue="Hello, " Position=@3:11 token="Hello, "} Opera=LangTokenType.Plus Position=@3:21 token="+" Right=Operation{Left=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="x" IsParams=false Position=@3:23 token="x"} Opera=LangTokenType.Dot Position=@3:24 token="." Right=CallExpression{Arguments=[] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="ToStr" IsParams=false Position=@3:25 token="ToStr"} NamedArguments=[] Position=@3:25 token="ToStr"}}} Position=@3:4 token="return"}] Position=@2:27 token="{" Total=1} Count=0 Id=LangId{AssumptionType="string" ContextualKeyword=null DefaultValue=null IdName="testFunc" IsParams=false Position=@2:5 token="testFunc"} IsLambda=false Parameters=[LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="x" IsParams=false Position=@2:14 token="x"}] Position=@2:0 token="func" Syntax=FunctionSyntax{ArrowPosition=@2:17 token="->" Body=BlockStatement{Count=1 EndPosition=@4:0 token="}" HasExplicitCauseThrowExpression=false HasThrowExpression=false ImportStatements=[] OtherStatements=[ReturnStatement{Count=0 Expression=Operation{Left=ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="Hello, " Position=@3:11 token="Hello, "} LiteralValue="Hello, " Position=@3:11 token="Hello, "} Opera=LangTokenType.Plus Position=@3:21 token="+" Right=Operation{Left=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="x" IsParams=false Position=@3:23 token="x"} Opera=LangTokenType.Dot Position=@3:24 token="." Right=CallExpression{Arguments=[] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="ToStr" IsParams=false Position=@3:25 token="ToStr"} NamedArguments=[] Position=@3:25 token="ToStr"}}} Position=@3:4 token="return"}] Position=@2:27 token="{" Total=1} ContractClauses=[] Decorators=null DocComment=null ExpressionBodyEndPosition=null ExpressionBodyPosition=null GenericParameters=null Id=LangId{AssumptionType="string" ContextualKeyword=null DefaultValue=null IdName="testFunc" IsParams=false Position=@2:5 token="testFunc"} IsAsync=false IsDeclarationOnly=false IsExpressionBody=false Parameters=[LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="x" IsParams=false Position=@2:14 token="x"}] Position=@2:0 token="func"}}] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="funcList" IsParams=false Position=@7:0 token="funcList"} LeftExpression=null Position=@7:0 token="funcList" Value=ArrayLiteralExpression{Elements=[LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="testFunc" IsParams=false Position=@7:13 token="testFunc"}] Position=@7:12 token="["}}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="List created" Position=@8:10 token="List created"} LiteralValue="List created" Position=@8:10 token="List created"}] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@8:0 token="PrintLine"}, SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="result" IsParams=false Position=@11:0 token="result"} LeftExpression=null Position=@11:0 token="result" Value=FunctionCallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="World" Position=@11:22 token="World"} LiteralValue="World" Position=@11:22 token="World"}] FunctionExpression=IndexExpression{IsSafe=false Key=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=0 Position=@11:19 token="0"} LiteralValue=0 Position=@11:19 token="0"} Position=@11:18 token="[" Target=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="funcList" IsParams=false Position=@11:10 token="funcList"}} NamedArguments=[] Position=@11:21 token="("}}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[Operation{Left=ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="Result: " Position=@12:10 token="Result: "} LiteralValue="Result: " Position=@12:10 token="Result: "} Opera=LangTokenType.Plus Position=@12:21 token="+" Right=LangId{AssumptionType="" ContextualKeyword=ContextualKeywordType.Result DefaultValue=null IdName="result" IsParams=false Position=@12:23 token="result"}}] Id=LangId{AssumptionType="" ContextualKeyword=null DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@12:0 token="PrintLine"}] Position=@2:0 token="func" Total=5}
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 27
+error-token: "{"
+error-message: "函数表达式体只能包含单个表达式，不能包含额外语句"
+error-context-start: 1
+error-context: 3
+error-context-line: "// 测试 cla[0](a) 语法"
+error-context-line: "func testFunc(x) -> string {"
+error-context-line: "    return \"Hello, \" + x.ToStr()"

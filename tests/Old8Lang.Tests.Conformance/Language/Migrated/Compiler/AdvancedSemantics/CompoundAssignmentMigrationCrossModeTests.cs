@@ -69,7 +69,7 @@ public class CompoundAssignmentMigrationCrossModeTests
             box.v +<--3
             PrintLine("member:" + box.v.ToString())
             idx <- 0
-            func key() -> int {
+            func key():int {
                 idx <- idx + 1
                 return 0
             }

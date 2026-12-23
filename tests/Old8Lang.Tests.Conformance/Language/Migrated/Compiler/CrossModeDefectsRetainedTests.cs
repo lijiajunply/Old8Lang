@@ -35,12 +35,12 @@ public class CrossModeDefectsRetainedTests
     public void SteppedRange_AwaitsStepInIlMode()
     {
         const string code = """
-            async func getStep() -> int {
+            async func getStep():int {
                 await Task.Delay(1)
                 return 2
             }
 
-            async func checkRange() -> int {
+            async func checkRange():int {
                 values <- [1~10:await getStep()]
                 Assert.Equal(5, values.Length)
                 return values[4]
@@ -85,7 +85,7 @@ public class CrossModeDefectsRetainedTests
     {
         // IL 对递归泛型特化会打印 [DEBUG] Reusing existing specialization，仅保留递归路径。
         RunAllThreeModes("""
-            func countDown<T>(a:T, b:T) -> T {
+            func countDown<T>(a:T, b:T):T {
                 if a <= 0 {
                     return b
                 }
@@ -173,17 +173,17 @@ public class CrossModeDefectsRetainedTests
     {
         // 无注解写入也要遵守绑定注解：块作用域与闭包捕获槽都在写槽前拒绝，恢复后保持原值。
         RunAllThreeModes("""
-            func testBlock() -> int {
+            func testBlock():int {
                 x:int <- 1
                 try {
                     x <- "bad"
                     return -1
-                } catch (e) {
+                } catch e {
                     return x
                 }
             }
 
-            func testClosure() -> int {
+            func testClosure():int {
                 x:int <- 5
                 g <- () -> {
                     x <- "s"
@@ -191,7 +191,7 @@ public class CrossModeDefectsRetainedTests
                 try {
                     g()
                     return -1
-                } catch (e) {
+                } catch e {
                     return x
                 }
             }
@@ -212,25 +212,25 @@ public class CrossModeDefectsRetainedTests
         // 否则异常前压入的临时值会滞留在调用方已压入的操作数之上，让内联调用读到错位实参。
         // 这里把带守卫的调用直接作为两参函数的第二个实参，一旦残留就无法通过断言。
         RunAllThreeModes("""
-            func withWriteBackGuard() -> int {
+            func withWriteBackGuard():int {
                 x:int <- 1
                 try {
                     x <- "bad"
                     return -1
-                } catch (e) {
+                } catch e {
                     return x
                 }
             }
 
-            func withReturnGuard() -> int {
+            func withReturnGuard():int {
                 try {
                     return "bad"
-                } catch (e) {
+                } catch e {
                     return 2
                 }
             }
 
-            func withGuardedArgument() -> int {
+            func withGuardedArgument():int {
                 ref:int <- 3
                 f <- (v:string) -> {
                     ref <- v
@@ -238,7 +238,7 @@ public class CrossModeDefectsRetainedTests
                 try {
                     f("bad")
                     return -1
-                } catch (e) {
+                } catch e {
                     return ref
                 }
             }
@@ -254,7 +254,7 @@ public class CrossModeDefectsRetainedTests
     public void AnnotatedLocalWriteBack_Uncaught_ThrowsTypeMismatchInAllModes()
     {
         const string code = """
-            func explode() -> void {
+            func explode():void {
                 x:int <- 1
                 x <- "bad"
             }
@@ -295,7 +295,7 @@ public class CrossModeDefectsRetainedTests
     {
         // 多余实参不再被静默忽略：解释器/VM 在运行期报参数量错误，IL 在编译期报（阶段差异为文档既定项）。
         const string code = """
-            func f(a:int) -> int {
+            func f(a:int):int {
                 return a
             }
             f(1, 2)
@@ -399,7 +399,7 @@ public class CrossModeDefectsRetainedTests
     {
         // T173：where T: IComparable 必须识别内建标量的可比性，VM 不能只做约束名相等比较。
         const string code = """
-            func maxOf<T>(a:T, b:T) -> T where T: IComparable {
+            func maxOf<T>(a:T, b:T):T where T: IComparable {
                 if a > b {
                     return a
                 }
@@ -419,7 +419,7 @@ public class CrossModeDefectsRetainedTests
             class Widget {
                 public name <- "w"
             }
-            func keepRef<T>(item:T) -> T where T: class {
+            func keepRef<T>(item:T):T where T: class {
                 return item
             }
             w <- keepRef(Widget())
@@ -434,7 +434,7 @@ public class CrossModeDefectsRetainedTests
     {
         // T174：泛型形参出现在函数类型注解里时，VM 不能把它当成默认值表达式。
         const string code = """
-            func filterList<T>(items:list<T>, predicate:(T) -> bool) -> list<T> {
+            func filterList<T>(items:list<T>, predicate:(T) -> bool):list<T> {
                 result <- {}
                 i <- 0
                 while i < items.Count() {
@@ -459,7 +459,7 @@ public class CrossModeDefectsRetainedTests
     {
         // T044：约束不满足必须是结构化语言错误；解释器在运行期可被语言层捕获，IL/VM 为编译阶段同码错误。
         const string code = """
-            func keepRef<T>(item:T) -> T where T: class {
+            func keepRef<T>(item:T):T where T: class {
                 return item
             }
             r <- keepRef<int>(5)
@@ -483,7 +483,7 @@ public class CrossModeDefectsRetainedTests
         const string code = """
             d <- {"a": 1, "b": 2}
             total <- 0
-            for k, v in d {
+            for (k, v) in d {
                 if true {
                     total <- total + v
                 }
@@ -529,7 +529,7 @@ public class CrossModeDefectsRetainedTests
     [InlineData("PrintLine(\"abc\".Repeat(-1))", "INVALID_OPERATION_ERROR")]
     [InlineData("PrintLine((-4).Sqrt())", "INVALID_OPERATION_ERROR")]
     [InlineData("PrintLine((-1).ToChar())", "CAST_ERROR")]
-    [InlineData("r <- match 99 { case 1 -> \"one\"\n case 2 -> \"two\" }\nPrintLine(r)", "INVALID_OPERATION_ERROR")]
+    [InlineData("r <- switch 99 { case 1 -> \"one\"\n case 2 -> \"two\" }\nPrintLine(r)", "INVALID_OPERATION_ERROR")]
     public void StructuredErrorContracts_AreConsistentAcrossModes(string code, string expectedCode)
     {
         AssertErrorCodeInAllThreeModes(code, expectedCode);
@@ -568,11 +568,11 @@ public class CrossModeDefectsRetainedTests
         const string code = """
             class Box {
                 public v:int <- 1
-                public static func make() -> Box { return null }
+                public static func make():Box { return null }
             }
 
-            func makeString() -> string { return null }
-            func makeList() -> list { return null }
+            func makeString():string { return null }
+            func makeList():list { return null }
 
             Assert.Equal(true, Box.make() == null)
             Assert.Equal(true, makeString() == null)

@@ -27,7 +27,7 @@ public class ScopedReferencesHandlerTests
     public async Task FindReferences_TopLevelFunction_RespectsIncludeDeclaration()
     {
         var code =
-            "func helper() -> int {\n" +
+            "func helper():int {\n" +
             "    return 1\n" +
             "}\n" +
             "a <- helper()\n" +
@@ -62,11 +62,11 @@ public class ScopedReferencesHandlerTests
     {
         var code =
             "val <- 0\n" +
-            "func f1() -> int {\n" +
+            "func f1():int {\n" +
             "    val <- 10\n" +
             "    return val + val\n" +
             "}\n" +
-            "func f2() -> int {\n" +
+            "func f2():int {\n" +
             "    val <- 20\n" +
             "    return val\n" +
             "}\n" +

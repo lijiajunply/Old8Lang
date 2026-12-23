@@ -90,22 +90,22 @@ public class P1PilotConformanceTests
             trace <- ""
             calls <- 0
 
-            func probe(tag: string, result: bool) -> bool {
+            func probe(tag: string, result: bool):bool {
                 calls <- calls + 1
                 trace <- trace + tag + ";"
                 return result
             }
 
-            func fallbackVal(tag: string) -> string {
+            func fallbackVal(tag: string):string {
                 calls <- calls + 1
                 trace <- trace + tag + ";"
                 return "fb"
             }
 
-            r1 <- false && probe("A", true)
-            r2 <- true || probe("B", false)
-            r3 <- true && probe("C", true)
-            r4 <- false || probe("D", true)
+            r1 <- false and probe("A", true)
+            r2 <- true or probe("B", false)
+            r3 <- true and probe("C", true)
+            r4 <- false or probe("D", true)
 
             present <- "ok"
             missing <- null
@@ -139,7 +139,7 @@ public class P1PilotConformanceTests
         SourceCode = """
             import "Math"
 
-            func formatTag(prefix: string, code: 100, suffix: "end") -> string {
+            func formatTag(prefix: string, code <- 100, suffix <- "end"):string {
                 return $"{prefix}-{code}-{suffix}"
             }
 
@@ -174,7 +174,7 @@ public class P1PilotConformanceTests
             import { Sqrt, Pow as power } from "Math"
             import "Vector"
 
-            func roundTrip(s: string) -> string {
+            func roundTrip(s: string):string {
                 return c.XorDecrypt(c.XorEncrypt(s, "k"), "k")
             }
 
@@ -421,7 +421,7 @@ public class P1PilotConformanceTests
             ScenarioKind = ScenarioKind.Environment,
             EnvironmentDependencies = ["python_runtime"],
             SourceCode = """
-                extern "pymodule:math" func sqrt(x: double) -> double
+                extern "pymodule:math" func sqrt(x: double):double
                 r <- sqrt(9.0)
                 PrintLine(r)
                 """,

@@ -20,17 +20,17 @@ public class NestedModuleAliasFunctionCallCrossModeTests
 {
     private const string InnerModule = """
         base <- 41
-        func inner() -> int {
+        func inner():int {
             return 7
         }
-        func useBase() -> int {
+        func useBase():int {
             return base
         }
         """;
 
     private const string AliasModule = """
         import "./mod_c.old8" as c
-        func callInner() -> int {
+        func callInner():int {
             return c.inner()
         }
         """;
@@ -106,7 +106,7 @@ public class NestedModuleAliasFunctionCallCrossModeTests
     {
         const string aliasModule = """
             import "./mod_c.old8" as c
-            func doubled() -> int {
+            func doubled():int {
                 return c.inner() * 2 + 1
             }
             """;
@@ -123,7 +123,7 @@ public class NestedModuleAliasFunctionCallCrossModeTests
     {
         const string aliasModule = """
             import "./mod_c.old8" as c
-            func mixed() -> int {
+            func mixed():int {
                 return c.base + c.inner()
             }
             """;

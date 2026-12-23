@@ -121,7 +121,7 @@ public class FunctionCallRetainedTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-            func calculate(a:int, b:int, operation:string) -> int {
+            func calculate(a:int, b:int, operation:string):int {
                 if operation == ""add"" {
                     return a + b
                 } else if operation == ""multiply"" {
@@ -168,7 +168,7 @@ public class FunctionCallRetainedTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-            func createComplexData() -> tuple {
+            func createComplexData():tuple {
                 name <- ""Alice""
                 age <- 25
                 return (name, age)

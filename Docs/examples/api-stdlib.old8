@@ -1,8 +1,8 @@
-#!encoding utf-8
-#!author Old8Lang
-#!version 1.0.0
-#!date 2026-12-18
-#!description Old8Lang 标准库模块示例：Math、Time、File、Csv、Crypto、Regex、OS、Terminal、ColorfulTerminal、TemplateEngine
+#not encoding utf-8
+#not author Old8Lang
+#not version 1.0.0
+#not date 2026-12-18
+#not description Old8Lang 标准库模块示例：Math、Time、File、Csv、Crypto、Regex、OS、Terminal、ColorfulTerminal、TemplateEngine
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -32,7 +32,7 @@ PrintLine("math-hyper=" + Math.Sinh(0.0).ToStr() + "," + Math.Cosh(0.0).ToStr() 
 PrintLine("math-const=" + Math.GetPi().ToStr() + "," + Math.GetE().ToStr() + "," + Math.Gamma(5.0).ToStr() + "," + Math.Beta(2.0, 3.0).ToStr())
 demoMathRandom <- Math.Random()
 demoMathRandomInt <- Math.RandomInt(2, 5)
-PrintLine("math-random=" + (demoMathRandom >= 0.0 && demoMathRandom < 1.0).ToStr() + "," + (demoMathRandomInt >= 2 && demoMathRandomInt <= 5).ToStr())
+PrintLine("math-random=" + (demoMathRandom >= 0.0 and demoMathRandom < 1.0).ToStr() + "," + (demoMathRandomInt >= 2 and demoMathRandomInt <= 5).ToStr())
 PrintLine("math-convert=" + Math.DegreesToRadians(180.0).ToStr() + "," + Math.RadiansToDegrees(3.141592653589793).ToStr() + "," + Math.CelsiusToFahrenheit(0.0).ToStr() + "," + Math.FahrenheitToCelsius(32.0).ToStr() + "," + Math.MetersToFeet(1.0).ToStr() + "," + Math.FeetToMeters(1.0).ToStr() + "," + Math.KilogramsToPounds(1.0).ToStr() + "," + Math.PoundsToKilograms(1.0).ToStr())
 PrintLine("math-vector=" + Math.VectorMagnitude([3.0, 4.0]).ToStr() + "," + Math.VectorDotProduct([1.0, 2.0], [3.0, 4.0]).ToStr() + "," + Math.VectorAdd([[1.0, 2.0], [3.0, 4.0]]).ToStr() + "," + Math.VectorSubtract([1.0, 2.0], [3.0, 4.0]).ToStr())
 PrintLine("math-vector2=" + Math.VectorMultiply([1.0, 2.0], 2.0).ToStr() + "," + Math.VectorNormalize([3.0, 4.0]).ToStr() + "," + Math.VectorAngle([1.0, 0.0], [0.0, 1.0]).ToStr())
@@ -167,7 +167,7 @@ PrintLine("regex-replace=" + Regex.RegexReplace("a1b2", "[0-9]", "#") + "," + Re
 // ============================================================
 
 demoOsInfo <- OS.OsInfo()
-PrintLine("os-info=" + (demoOsInfo.Contains("MachineName") && demoOsInfo.Contains("UserName")).ToStr())
+PrintLine("os-info=" + (demoOsInfo.Contains("MachineName") and demoOsInfo.Contains("UserName")).ToStr())
 PrintLine("os-process=" + OS.Process("echo o8-examples-os"))
 
 // ============================================================

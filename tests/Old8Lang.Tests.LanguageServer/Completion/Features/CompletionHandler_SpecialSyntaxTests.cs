@@ -17,7 +17,7 @@ public class CompletionHandler_SpecialSyntaxTests(ITestOutputHelper output)
     /// 测试 match 表达式关键字补全
     /// </summary>
     [Fact]
-    public async Task TestMatchExpressionKeyword()
+    public async Task TestSwitchStatementKeyword()
     {
         // Arrange
         var code = "";
@@ -39,8 +39,9 @@ public class CompletionHandler_SpecialSyntaxTests(ITestOutputHelper output)
         Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
-        Assert.Contains(keywords, item => item.Label == "match");
-        _output.WriteLine("✓ 找到 match 关键字");
+        Assert.Contains(keywords, item => item.Label == "switch");
+        Assert.DoesNotContain(keywords, item => item.Label == "match");
+        _output.WriteLine("✓ 找到 switch 关键字");
     }
 
     /// <summary>
@@ -180,7 +181,7 @@ x <- Color.
     {
         // Arrange
         var code = @"
-result <- match value {
+result <- switch value {
 
 ";
         var documentManager = new DocumentManager();
@@ -388,7 +389,7 @@ using
     {
         // Arrange
         var code = @"
-func cleanup() -> void {
+func cleanup():void {
     PrintLine(""Cleaning up"")
 }
 
@@ -431,7 +432,7 @@ defer
     {
         // Arrange
         var code = @"
-result <- match value {
+result <- switch value {
     case 1 -> ""one""
     case
 ";
@@ -484,7 +485,7 @@ result <- match value {
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         // 特殊语法关键字
-        var specialKeywords = new[] { "match", "using", "select", "defer" };
+        var specialKeywords = new[] { "switch", "using", "select", "defer" };
 
         _output.WriteLine("验证特殊语法关键字:");
         foreach (var keyword in specialKeywords)

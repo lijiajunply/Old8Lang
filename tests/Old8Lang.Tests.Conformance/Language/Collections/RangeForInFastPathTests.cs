@@ -206,7 +206,7 @@ public class RangeForInFastPathTests
             for i in [1~5:0] {
                 bodyRuns <- bodyRuns + 1
             }
-        } catch (e) {
+        } catch e {
             caughtStep <- 1
         }
         Assert.Equal(1, caughtStep)
@@ -249,7 +249,7 @@ public class RangeForInFastPathTests
             for i in [0~2147483647] {
                 bodyRuns <- bodyRuns + 1
             }
-        } catch (e) {
+        } catch e {
             caught <- 1
         }
         Assert.Equal(1, caught)
@@ -270,7 +270,7 @@ public class RangeForInFastPathTests
                 for i in r {
                     bodyRuns <- bodyRuns + 1
                 }
-            } catch (e) {
+            } catch e {
                 caught <- 1
             }
             Assert.Equal(1, caught)

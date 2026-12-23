@@ -12,7 +12,7 @@ public class SequenceChainEditorTests
     private const string Uri = "file:///sequence-chain.old8";
 
     private static string CreateCode() =>
-        "func main() -> void {\n" +
+        "func main():void {\n" +
         "    values: list <- [1, 2, 3]\n" +
         "    l: LazySequence <- values.AsLazy()\n" +
         "    a: AsyncSequence <- values.AsAsync()\n" +

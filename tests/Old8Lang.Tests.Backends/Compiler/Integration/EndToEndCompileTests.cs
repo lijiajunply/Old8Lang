@@ -16,7 +16,7 @@ public class EndToEndCompileTests
     {
         // Arrange
         var testCode = """
-                       func test:int() {
+                       func test() {
                            a <- 123
                            b <- 456
                            c <- a + b
@@ -84,15 +84,15 @@ public class EndToEndCompileTests
                                }
                                
                                // 函数定义和调用
-                               func add:int(x:int, y:int) {
+                               func add(x:int, y:int) {
                                    return x + y
                                }
                                
-                               func multiply:int(x:int, y:int) {
+                               func multiply(x:int, y:int) {
                                    return x * y
                                }
                                
-                               func complex_calc:int(a:int, b:int, c:int) {
+                               func complex_calc(a:int, b:int, c:int) {
                                    temp <- add(a, b)
                                    return multiply(temp, c)
                                }
@@ -129,24 +129,24 @@ public class EndToEndCompileTests
                                class Person {
                                     name <- ""
                                     age <- 18
-                                   func init(name:string, age:int) -> void {
+                                   func init(name:string, age:int) {
                                        this.name <- name
                                        this.age <- age
                                    }
 
-                                   func get_name() -> string {
+                                   func get_name():string {
                                        return this.name
                                    }
 
-                                   func get_age() -> int {
+                                   func get_age():int {
                                        return this.age
                                    }
 
-                                   func set_age(new_age:int) -> void {
+                                   func set_age(new_age:int):void {
                                        this.age <- new_age
                                    }
 
-                                   func get_info() -> string {
+                                   func get_info():string {
                                        return this.name + " " + this.age
                                    }
                                }
@@ -289,12 +289,12 @@ public class EndToEndCompileTests
                                    for j in [0~2] {
                                        inner <- inner + 1
                                        
-                                       if i == 1 && j == 1 {
+                                       if i == 1 and j == 1 {
                                            // 跳过这个组合
                                            continue
                                        }
                                        
-                                       if i == 2 && j == 2 {
+                                       if i == 2 and j == 2 {
                                            // 提前退出内层循环
                                            break
                                        }
@@ -351,7 +351,7 @@ public class EndToEndCompileTests
         var code = """
 
                                // 测试阶乘函数
-                               func factorial(n:int) -> int {
+                               func factorial(n:int):int {
                                    if n <= 1 {
                                        return 1
                                    }
@@ -359,7 +359,7 @@ public class EndToEndCompileTests
                                }
                                
                                // 测试斐波那契数列
-                               func fibonacci(n:int) -> int {
+                               func fibonacci(n:int):int {
                                    if n <= 1 {
                                        return n
                                    }

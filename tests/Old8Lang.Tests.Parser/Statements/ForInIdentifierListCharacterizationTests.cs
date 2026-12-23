@@ -1,4 +1,5 @@
 using Old8Lang.AST;
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 
@@ -26,14 +27,15 @@ public class ForInIdentifierListCharacterizationTests
     }
 
     [Fact]
-    public void ForIn_MultipleIdentifiers_BindsAllIdsInOrder()
+    public void ForIn_TuplePattern_FiltersAndBindsNames()
     {
-        var program = ParserTestHost.Parse("for key, value in pairs { PrintLine(key) }");
+        var program = ParserTestHost.Parse("for (key, value) in pairs { PrintLine(key) }");
         var loop = LoopOf<ForInStatement>(program);
 
-        Assert.Equal(["key", "value"], loop.Ids.Select(id => id.IdName));
-        Assert.Equal(4, loop.Ids[0].Position.Column);
-        Assert.Equal(9, loop.Ids[1].Position.Column);
+        Assert.Single(loop.Ids);
+        Assert.IsType<BlockStatement>(loop.Body);
+        var condition = Assert.IsType<PatternConditionExpression>(loop.Filter);
+        Assert.Equal(["key", "value"], condition.BindingNames);
     }
 
     [Fact]
@@ -48,14 +50,15 @@ public class ForInIdentifierListCharacterizationTests
     }
 
     [Fact]
-    public void AsyncForIn_MultipleIdentifiers_BindsAllIdsInOrder()
+    public void AsyncForIn_TuplePattern_FiltersAndBindsNames()
     {
-        var program = ParserTestHost.Parse("async for key, value in stream { PrintLine(key) }");
+        var program = ParserTestHost.Parse("async for (key, value) in stream { PrintLine(key) }");
         var loop = LoopOf<AsyncForInStatement>(program);
 
-        Assert.Equal(["key", "value"], loop.Ids.Select(id => id.IdName));
-        Assert.Equal(10, loop.Ids[0].Position.Column);
-        Assert.Equal(15, loop.Ids[1].Position.Column);
+        Assert.Single(loop.Ids);
+        Assert.IsType<BlockStatement>(loop.Body);
+        var condition = Assert.IsType<PatternConditionExpression>(loop.Filter);
+        Assert.Equal(["key", "value"], condition.BindingNames);
     }
 
     [Theory]
@@ -64,7 +67,7 @@ public class ForInIdentifierListCharacterizationTests
     public void ForIn_NonIdentifier_ThrowsExpectedIdentifier(string code)
     {
         var error = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));
-        Assert.Contains("期望标识符", error.Message);
+        Assert.Contains("结构模式", error.Message);
         Assert.Equal(1, error.Position.Line);
     }
 }

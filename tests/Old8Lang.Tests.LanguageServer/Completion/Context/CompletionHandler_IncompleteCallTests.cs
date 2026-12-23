@@ -13,7 +13,7 @@ public class CompletionHandler_IncompleteCallTests
     public async Task UnclosedCallReturnsCurrentParametersAndLocalsWithoutChangingDocument(string call)
     {
         const string uri = "file:///incomplete-call.old8";
-        var marked = "func greet(userName:string) -> void {\n    userAge <- 2\n    " + call + "\n}";
+        var marked = "func greet(userName:string):void {\n    userAge <- 2\n    " + call + "\n}";
         var marker = marked.IndexOf('|');
         var before = marked[..marker];
         var text = marked.Remove(marker, 1);
@@ -38,8 +38,8 @@ public class CompletionHandler_IncompleteCallTests
     {
         const string uri = "file:///changed-call.old8";
         var manager = new DocumentManager();
-        manager.UpdateDocument(uri, "func greet(userName:string) -> void {\n    deleted <- 1\n    PrintLine(userName)\n}");
-        var text = "func greet(userName:string) -> void {\n    current <- 2\n    PrintLine(us\n}";
+        manager.UpdateDocument(uri, "func greet(userName:string):void {\n    deleted <- 1\n    PrintLine(userName)\n}");
+        var text = "func greet(userName:string):void {\n    current <- 2\n    PrintLine(us\n}";
         manager.UpdateDocument(uri, text);
         var result = await new CompletionHandler(manager).Handle(new CompletionParams
         {
@@ -56,7 +56,7 @@ public class CompletionHandler_IncompleteCallTests
     public async Task CancelledRecoveryLeavesDocumentCacheAndNextQueryIntact()
     {
         const string uri = "file:///cancelled-recovery.old8";
-        var marked = "func greet(userName:string) -> void {\n    userAge <- 2\n    PrintLine(us|\n}";
+        var marked = "func greet(userName:string):void {\n    userAge <- 2\n    PrintLine(us|\n}";
         var marker = marked.IndexOf('|');
         var before = marked[..marker];
         var text = marked.Remove(marker, 1);

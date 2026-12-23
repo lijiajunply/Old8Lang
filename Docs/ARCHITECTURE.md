@@ -497,7 +497,7 @@ Old8Lang 的 AST 节点分为两大类：
 | Operation | Operation.cs | 一元与二元运算（按 `Opera` 分派） | `a + b`, `-x`, `!flag` |
 | FunctionCallExpression | FunctionCallExpression.cs | 链式/任意表达式调用 | `obj.get()(arg)` |
 | CallExpression | CallExpression.cs（Syntax） | 标识符简单调用（求值时适配为运行时 Instance） | `print("hello")` |
-| LambdaExpression | LambdaExpression.cs（Syntax） | Lambda 表达式语法（求值时转换为函数值） | `(x) => x * 2` |
+| LambdaExpression | LambdaExpression.cs（Syntax） | Lambda 表达式语法（求值时转换为函数值） | `(x) -> x * 2` |
 | ArrayLiteralExpression | ArrayLiteralExpression.cs | 数组字面量 | `[1, 2, 3]` |
 | ListLiteralExpression | ListLiteralExpression.cs | 列表字面量 | `{1, 2, 3}` |
 | DictionaryLiteralExpression | DictionaryLiteralExpression.cs | 字典字面量 | `{"key": "value"}` |
@@ -505,7 +505,7 @@ Old8Lang 的 AST 节点分为两大类：
 | RangeLiteralExpression | RangeLiteralExpression.cs | 范围字面量 | `[0~10]`, `[0~<10:2]` |
 | IndexExpression | IndexExpression.cs | 索引访问 | `arr[0]`, `dict["key"]` |
 | SliceExpression | SliceExpression.cs | 切片访问 | `arr[1:3]` |
-| MatchExpression | MatchExpression.cs | 模式匹配 | `match x { case 1 -> "a" }` |
+| MatchExpression | MatchExpression.cs | 模式匹配 | `switch x { case 1 -> "a" }` |
 | ThisExpression / SuperExpression | ThisExpression.cs / SuperExpression.cs | `this` / `super` | `this.name` |
 | AwaitExpression | AwaitExpression.cs | 等待异步结果 | `await work()` |
 | TernaryExpression | TernaryExpression.cs | 三元运算 | `x > 0 ? 1 : -1` |
@@ -535,7 +535,7 @@ Old8Lang 的 AST 节点分为两大类：
 | AsyncFuncInit | AsyncFuncInit.cs（Syntax） | 异步函数声明 | `async func fetch() { ... }` |
 | ClassInit | ClassInit.cs（Syntax） | 类声明（承载 ClassSyntax，运行时模板按需创建） | `class Point { ... }` |
 | ReturnStatement | ReturnStatement.cs（Syntax） | 返回语句 | `return result` |
-| TryStatement | TryStatement.cs（Syntax） | 异常处理 | `try { ... } catch (e) { ... }` |
+| TryStatement | TryStatement.cs（Syntax） | 异常处理 | `try { ... } catch e { ... }` |
 | SwitchStatement | SwitchStatement.cs（Syntax） | 多分支选择 | `switch x { case 1 { ... } }` |
 | CaseStatement | SwitchStatement.cs（Syntax） | switch 分支 | `case 1 { ... }` |
 | SelectCase | SelectCase.cs（Syntax） | channel select 分支 | `case v <- ch { ... }` |
@@ -647,7 +647,7 @@ public class LangParser
 | StatementParser | StatementParser*.cs | 解析语句（赋值、控制流、特殊语句，多文件拆分） |
 | PrimaryParser | PrimaryParser*.cs | 解析基本表达式、字面量、模式匹配（多文件拆分） |
 | FunctionParser | FunctionParser.cs | 解析函数声明、参数默认值与泛型约束 |
-| ClassParser | ClassParser.cs | 解析类、接口、mixin 与 `with` 子句 |
+| ClassParser | ClassParser.cs | 解析类、接口、mixin 与冒号继承列表 |
 | ExtensionParser | ExtensionParser.cs | 解析扩展方法声明 |
 | LinqParser | LinqParser.cs | 解析 `select` / `from` / `where` 等查询子句 |
 
@@ -814,7 +814,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
 **示例**:
 ```old8lang
 // 泛型函数
-func map<T, R>(items: list<T>, fn) -> list<R> {
+func map<T, R>(items: list<T>, fn):list<R> {
     result <- {}
     for item in items {
         result.Add(fn(item))
@@ -823,7 +823,7 @@ func map<T, R>(items: list<T>, fn) -> list<R> {
 }
 
 numbers <- {1, 2, 3}
-// 泛型实参需显式给出；lambda 的箭头是 `->`，不是 `=>`
+// 泛型实参需显式给出；lambda 的箭头是 `->`，不是 `->`
 strings <- map<int, string>(numbers, (x) -> "Number: " + x.ToStr())
 PrintLine(strings.ToStr())
 ```

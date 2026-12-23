@@ -12,7 +12,7 @@ public class DocumentManagerTests
         var documentManager = new DocumentManager();
         var uri = "file:///test.old8";
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 ";
@@ -41,13 +41,13 @@ func testFunction() -> int {
         // Arrange
         var documentManager = new DocumentManager();
         var uri = "file:///test.old8";
-        var initialCode = "func initial() -> int { return 1 }";
+        var initialCode = "func initial():int { return 1 }";
         
         // First update
         var result1 = documentManager.UpdateDocument(uri, initialCode);
         Assert.NotNull(result1); Assert.NotNull(result1);
 
-        var newCode = "func updated() -> int { return 2 }";
+        var newCode = "func updated():int { return 2 }";
 
         // Act - Update existing document
         var result2 = documentManager.UpdateDocument(uri, newCode);
@@ -71,7 +71,7 @@ func testFunction() -> int {
         var documentManager = new DocumentManager();
         var uri = "file:///test.old8";
         var invalidCode = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
     // Missing closing brace
 ";
@@ -118,7 +118,7 @@ func testFunction() -> int {
         // Arrange
         var documentManager = new DocumentManager();
         var uri = "file:///test.old8";
-        var code = "func test() -> int { return 42 }";
+        var code = "func test():int { return 42 }";
         
         documentManager.UpdateDocument(uri, code);
 
@@ -151,7 +151,7 @@ func testFunction() -> int {
         // Arrange
         var documentManager = new DocumentManager();
         var uri = "file:///test.old8";
-        var code = "func test() -> int { return 42 }";
+        var code = "func test():int { return 42 }";
         
         documentManager.UpdateDocument(uri, code);
         Assert.NotNull(documentManager.GetDocument(uri)); // Verify it exists
@@ -186,8 +186,8 @@ func testFunction() -> int {
         var documentManager = new DocumentManager();
         var uri1 = "file:///test1.old8";
         var uri2 = "file:///test2.old8";
-        var code1 = "func test1() -> int { return 1 }";
-        var code2 = "func test2() -> int { return 2 }";
+        var code1 = "func test1():int { return 1 }";
+        var code2 = "func test2():int { return 2 }";
 
         // Act
         var result1 = documentManager.UpdateDocument(uri1, code1);
@@ -247,7 +247,7 @@ func testFunction() -> int {
         documentManager.DebugModeEnabled = true;
         
         var uri = "file:///test.old8";
-        var code = "func test() -> int { return 42 }";
+        var code = "func test():int { return 42 }";
 
         // Act
         var result = documentManager.UpdateDocument(uri, code);
@@ -270,7 +270,7 @@ func testFunction() -> int {
         documentManager.ProfilingEnabled = true;
         
         var uri = "file:///test.old8";
-        var code = "func test() -> int { return 42 }";
+        var code = "func test():int { return 42 }";
 
         // Act
         var result = documentManager.UpdateDocument(uri, code);
@@ -294,7 +294,7 @@ func testFunction() -> int {
         documentManager.ProfilingEnabled = true;
         
         var uri = "file:///test.old8";
-        var code = "func test() -> int { return 42 }";
+        var code = "func test():int { return 42 }";
 
         // Act
         var result = documentManager.UpdateDocument(uri, code);
@@ -319,12 +319,12 @@ func testFunction() -> int {
 class MathUtil {
     static PI <- 3.14159
     
-    static func circleArea(radius:double) -> double {
+    static func circleArea(radius:double):double {
         return MathUtil.PI * radius * radius
     }
 }
 
-func main() -> void {
+func main():void {
     area <- MathUtil.circleArea(5.0)
 }
 

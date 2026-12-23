@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "generatedDate": "2026-12-21",
+  "generatedDate": "2026-12-23",
   "phase": "P2",
   "sources": [
     "Docs/Old8Lang.ebnf",
@@ -372,7 +372,7 @@
     {
       "id": "SYN-OP-003",
       "family": "OperatorsAndAccess",
-      "name": "逻辑运算 (and/&&, or/||, xor, not/!) 与短路求值",
+      "name": "逻辑运算 (and, or, xor, not) 与短路求值",
       "ebnfRules": [
         "logicalExpression",
         "unaryExpression"
@@ -963,9 +963,11 @@
     {
       "id": "SYN-CTL-005",
       "family": "ScopeAndControlFlow",
-      "name": "for-in 迭代循环 (含多变量解构、范围快路径与弃元 _)",
+      "name": "for-in 循环模式 (同步/异步模式筛选、守卫、范围快路径与弃元 _)",
       "ebnfRules": [
-        "forInStatement"
+        "forInStatement",
+        "asyncForInStatement",
+        "loopPattern"
       ],
       "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
@@ -1067,9 +1069,10 @@
     {
       "id": "SYN-FN-001",
       "family": "FunctionsAndGenerics",
-      "name": "函数声明、调用、位置/命名/默认/可变参数与弃元形参",
+      "name": "函数声明、调用、位置/命名/默认/可变参数与弃元形参（统一 func 签名与 :T / -> 体）",
       "ebnfRules": [
         "functionDeclaration",
+        "functionSignature",
         "parameterList",
         "parameter",
         "functionCall",
@@ -1346,7 +1349,7 @@
     {
       "id": "SYN-OOP-002",
       "family": "ClassesAndOOP",
-      "name": "类继承 (冒号列表 : / extends)、方法覆盖与 super",
+      "name": "类继承 (冒号列表 :)、方法覆盖与 super",
       "ebnfRules": [
         "classDeclaration",
         "colonBaseTypeList",
@@ -1391,7 +1394,7 @@
     {
       "id": "SYN-OOP-003",
       "family": "ClassesAndOOP",
-      "name": "接口声明 (interface) 与实现 (implements，含默认方法)",
+      "name": "接口声明 (interface) 与冒号列表实现（含默认方法）",
       "ebnfRules": [
         "interfaceDeclaration",
         "interfaceBlock",
@@ -1559,14 +1562,14 @@
     {
       "id": "SYN-PAT-001",
       "family": "PatternQueryAndGenerators",
-      "name": "Switch / Match 基础模式 (常量/通配 _/变量绑定/范围/类型/guard/default)",
+      "name": "Switch 基础模式 (常量/通配 _/变量绑定/范围/类型/guard/default)",
       "ebnfRules": [
-        "matchExpression",
+        "switchExpression",
         "matchCase",
         "matchPattern",
         "rangePattern"
       ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-match-表达式",
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-switch-表达式",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1600,7 +1603,7 @@
     {
       "id": "SYN-PAT-002",
       "family": "PatternQueryAndGenerators",
-      "name": "Match 结构模式 (元组/列表 [head, ..tail]/对象 {k: p} 及嵌套)",
+      "name": "Switch 结构模式 (元组/列表 [head, ..tail]/对象 {k: p} 及嵌套)",
       "ebnfRules": [
         "tuplePattern",
         "listPattern",
@@ -1608,7 +1611,7 @@
         "objectPattern",
         "objectPatternField"
       ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-match-表达式",
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-switch-表达式",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1782,10 +1785,12 @@
     {
       "id": "SYN-ERR-001",
       "family": "ExceptionsResourcesAndAsync",
-      "name": "异常处理 (try / catch / finally / throw：裸重抛、from、联合捕获、where 与 else)",
+      "name": "异常处理 (try / catch / finally / throw：无括号捕获头、类型联合过滤、裸重抛、from、where 与 else)",
       "ebnfRules": [
         "tryStatement",
         "catchBlock",
+        "catchHeader",
+        "catchType",
         "throwStatement",
         "throwExpression"
       ],
@@ -2324,7 +2329,7 @@
     {
       "id": "SYN-OOP-008",
       "family": "ClassesAndOOP",
-      "name": "属性声明、访问器与优化初始化（get/set/init、权限、required、=> 访问器）",
+      "name": "属性声明、访问器与优化初始化（get/set/init、权限、required、-> 短体访问器）",
       "ebnfRules": [
         "propertyDeclaration",
         "accessor"

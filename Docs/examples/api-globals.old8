@@ -1,8 +1,8 @@
-#!encoding utf-8
-#!author Old8Lang
-#!version 1.0.0
-#!date 2026-12-18
-#!description Old8Lang 全局函数 API 示例：输出/类型/JSON/反射/并发原语/惰性序列/异步数据流
+#not encoding utf-8
+#not author Old8Lang
+#not version 1.0.0
+#not date 2026-12-18
+#not description Old8Lang 全局函数 API 示例：输出/类型/JSON/反射/并发原语/惰性序列/异步数据流
 
 // ============================================================
 // 使用说明：解释模式运行：

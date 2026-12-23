@@ -1,8 +1,8 @@
-#!encoding utf-8
-#!author Old8Lang
-#!version 1.0.0
-#!date 2026-12-18
-#!description Old8Lang 值 API 示例：Task/Thread、TaskCompletionSource、错误对象、DateTime 与 TimeSpan
+#not encoding utf-8
+#not author Old8Lang
+#not version 1.0.0
+#not date 2026-12-18
+#not description Old8Lang 值 API 示例：Task/Thread、TaskCompletionSource、错误对象、DateTime 与 TimeSpan
 
 // ============================================================
 // 使用说明：解释模式运行：

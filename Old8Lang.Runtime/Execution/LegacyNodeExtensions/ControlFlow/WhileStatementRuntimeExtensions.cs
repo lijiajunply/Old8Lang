@@ -128,6 +128,7 @@ internal static class WhileStatementRuntimeExtensions
         // 体内首次声明的变量属于循环作用域（整轮循环共享，循环结束后不可见），
         // 对已有外层变量的赋值仍然写穿（manager.Set 先向上查找已有绑定）。
         manager.AddChildren();
+        manager.BeginIterationScope();
         // 压入新的控制流状态
         manager.ControlFlowManager.PushState();
 

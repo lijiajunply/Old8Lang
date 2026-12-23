@@ -11,7 +11,7 @@ public class HoverHandlerTests
     {
         // Arrange
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
@@ -52,7 +52,7 @@ result <- add(1, 2) // 光标在 add 上
 class User {
     public name:string
     
-    func getName() -> string {
+    func getName():string {
         return this.name
     }
 }
@@ -126,7 +126,7 @@ result <- myVariable + 10 // 光标在 myVariable 上
 class User {
     public name:string
     
-    func getName() -> string {
+    func getName():string {
         return this.name
     }
 }
@@ -177,7 +177,7 @@ result <- user.getName() // 光标在 getName 上
         var code = @"
 /// 这是一个加法函数
 /// 计算两个整数的和
-func calculate(a:int, b:int) -> int {
+func calculate(a:int, b:int):int {
     return a + b
 }
 
@@ -218,7 +218,7 @@ result <- calculate(1, 2) // 光标在 calculate 上
         // Arrange
         var code = @"
 class MathUtil {
-    static func add(a:int, b:int) -> int {
+    static func add(a:int, b:int):int {
         return a + b
     }
 }
@@ -259,7 +259,7 @@ result <- MathUtil.add(1, 2) // 光标在 add 上
 class User {
     private name:string
     
-    private func getName() -> string {
+    private func getName():string {
         return this.name
     }
 }
@@ -372,7 +372,7 @@ PrintLine(""Hello"") // 光标在 PrintLine 上
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 ";

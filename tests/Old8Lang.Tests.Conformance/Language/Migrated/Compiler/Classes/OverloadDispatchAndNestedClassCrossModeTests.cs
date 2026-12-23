@@ -13,11 +13,11 @@ public class OverloadDispatchAndNestedClassCrossModeTests
     {
         const string code = """
             class Calc {
-                func add(a:int, b:int) -> int {
+                func add(a:int, b:int):int {
                     return a + b
                 }
 
-                func add(a:int, b:int, c:100) -> int {
+                func add(a:int, b:int, c <- 100):int {
                     return a + b + c
                 }
             }
@@ -38,11 +38,11 @@ public class OverloadDispatchAndNestedClassCrossModeTests
     {
         const string code = """
             class Calc {
-                func tag(v:int) -> string {
+                func tag(v:int):string {
                     return "int"
                 }
 
-                func tag(v:string) -> string {
+                func tag(v:string):string {
                     return "str"
                 }
             }
@@ -66,12 +66,12 @@ public class OverloadDispatchAndNestedClassCrossModeTests
                 class Inner {
                     public innerValue:int <- 7
 
-                    func Get() -> int {
+                    func Get():int {
                         return this.innerValue
                     }
                 }
 
-                public static func Make() -> Inner {
+                public static func Make():Inner {
                     return Inner()
                 }
             }
@@ -95,12 +95,12 @@ public class OverloadDispatchAndNestedClassCrossModeTests
                 class Inner {
                     public v:int <- 5
 
-                    func Get() -> int {
+                    func Get():int {
                         return this.v
                     }
                 }
 
-                func Make() -> Inner {
+                func Make():Inner {
                     return Inner()
                 }
             }
@@ -125,18 +125,18 @@ public class OverloadDispatchAndNestedClassCrossModeTests
                     class Inner {
                         public innerValue:int <- 21
 
-                        func Get() -> int {
+                        func Get():int {
                             return this.innerValue
                         }
                     }
 
-                    public func Build() -> int {
+                    public func Build():int {
                         i <- Inner()
                         return i.Get()
                     }
                 }
 
-                public func MakeMiddle() -> Middle {
+                public func MakeMiddle():Middle {
                     return Middle()
                 }
             }

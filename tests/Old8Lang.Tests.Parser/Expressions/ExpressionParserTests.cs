@@ -106,7 +106,7 @@ public class ExpressionParserTests
     public void ParseExpression_LogicalAndComparison_ParsesWithCorrectPrecedence()
     {
         // Arrange
-        var code = "result <- a > b && c < d";
+        var code = "result <- a > b and c < d";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -128,7 +128,7 @@ public class ExpressionParserTests
     public void ParseExpression_ComplexMixedOperators_ParsesWithCorrectPrecedence()
     {
         // Arrange
-        var code = "result <- 1 + 2 * 3 ^ 4 > 5 - 6 / 7 && 8 < 9";
+        var code = "result <- 1 + 2 * 3 ^ 4 > 5 - 6 / 7 and 8 < 9";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -220,7 +220,7 @@ public class ExpressionParserTests
     public void ParseExpression_LeftAssociativeLogicalAnd_ParsesCorrectly()
     {
         // Arrange
-        var code = "result <- a && b && c";
+        var code = "result <- a and b and c";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -242,7 +242,7 @@ public class ExpressionParserTests
     public void ParseExpression_LeftAssociativeLogicalOr_ParsesCorrectly()
     {
         // Arrange
-        var code = "result <- a || b || c";
+        var code = "result <- a or b or c";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -364,7 +364,7 @@ public class ExpressionParserTests
     public void ParseIfThenElseTernaryExpression_Simple_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- if a > b then x else y";
+        var code = "result <- a > b ? x : y";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -386,7 +386,7 @@ public class ExpressionParserTests
     public void ParseIfThenElseTernaryExpression_Nested_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- if a then if b then c else d else e";
+        var code = "result <- a ? (b ? c : d) : e";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -408,7 +408,7 @@ public class ExpressionParserTests
     public void ParseIfThenElseTernaryExpression_WithArithmetic_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- if a > 0 then a * 2 else a / 2";
+        var code = "result <- a > 0 ? a * 2 : a / 2";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -460,7 +460,7 @@ public class ExpressionParserTests
     public void ParseIfThenElseTernaryExpression_ComplexCondition_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- if x > 10 and x < 20 then \"in range\" else \"out of range\"";
+        var code = "result <- x > 10 and x < 20 ? \"in range\" : \"out of range\"";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -482,7 +482,7 @@ public class ExpressionParserTests
     public void ParseMixedTernaryExpression_IfThenElseWithQuestionColon_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- if a then b ? c : d else e";
+        var code = "result <- a ? b ? c : d : e";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -508,7 +508,7 @@ public class ExpressionParserTests
     public void ParseBoolOpera_ShortCircuitAnd_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- a && b";
+        var code = "result <- a and b";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -530,7 +530,7 @@ public class ExpressionParserTests
     public void ParseBoolOpera_ShortCircuitOr_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- a || b";
+        var code = "result <- a or b";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -552,7 +552,7 @@ public class ExpressionParserTests
     public void ParseBoolOpera_MixedAndOr_ParsesWithCorrectPrecedence()
     {
         // Arrange
-        var code = "result <- a || b && c";
+        var code = "result <- a or b and c";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -784,7 +784,7 @@ public class ExpressionParserTests
     public void ParseExpression_VeryComplexExpression_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- -a * b ^ 2 + c / d > e && f || not g ? x : y";
+        var code = "result <- -a * b ^ 2 + c / d > e and f or not g ? x : y";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 

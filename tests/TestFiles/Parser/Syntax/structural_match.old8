@@ -18,3 +18,4 @@ second <- match nested {
 }
 PrintLine(result + second)
 PrintLine(name)
+error

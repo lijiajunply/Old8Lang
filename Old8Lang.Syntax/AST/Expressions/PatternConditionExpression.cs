@@ -58,6 +58,18 @@ public sealed class PatternConditionExpression : Operation
                 if (listPattern.Rest is { IsDiscard: false } rest)
                     names.Add(rest.Name);
                 break;
+            case StructuralUnionPattern unionPattern:
+                foreach (var payload in unionPattern.PayloadPatterns)
+                    CollectNames(payload, names);
+                break;
+            case StructuralTypePattern typePattern:
+                if (!string.IsNullOrEmpty(typePattern.BindingName) && typePattern.BindingName != "_")
+                    names.Add(typePattern.BindingName);
+                break;
+            case StructuralTuplePattern tuplePattern:
+                foreach (var element in tuplePattern.Elements)
+                    CollectNames(element, names);
+                break;
         }
     }
 

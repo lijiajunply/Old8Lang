@@ -23,7 +23,7 @@ PrintLine(" 1.5 ".TryToDouble())
 PrintLine("NaN".TryToDouble())
 PrintLine("tRuE".TryToBool())
 PrintLine("0".TryToBool())
-func boom() -> string {
+func boom():string {
     throw "boom"
 }
 try {

@@ -12,16 +12,16 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func calculate() -> int {
+            func calculate():int {
                 return 0
             }
-            func calculate(x:int) -> int {
+            func calculate(x:int):int {
                 return x * 2
             }
-            func calculate(x:int, y:int) -> int {
+            func calculate(x:int, y:int):int {
                 return x + y
             }
-            func calculate(x:int, y:int, z:int) -> int {
+            func calculate(x:int, y:int, z:int):int {
                 return x * y * z
             }
             result1 <- calculate()
@@ -48,16 +48,16 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func process(value:int) -> string {
+            func process(value:int):string {
                 return ""Integer: "" + value.ToStr()
             }
-            func process(value:string) -> string {
+            func process(value:string):string {
                 return ""String: "" + value
             }
-            func process(value:double) -> string {
+            func process(value:double):string {
                 return ""Double: "" + value.ToStr()
             }
-            func process(value:bool) -> string {
+            func process(value:bool):string {
                 return ""Boolean: "" + value.ToStr()
             }
             result1 <- process(42)
@@ -84,16 +84,16 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func display(x:int, y:string) -> string {
+            func display(x:int, y:string):string {
                 return x.ToStr() + "" "" + y
             }
-            func display(x:string, y:int) -> string {
+            func display(x:string, y:int):string {
                 return x + "" "" + y.ToStr()
             }
-            func display(x:int, y:int) -> string {
+            func display(x:int, y:int):string {
                 return ""Numbers: "" + x.ToStr() + "", "" + y.ToStr()
             }
-            func display(x:string, y:string) -> string {
+            func display(x:string, y:string):string {
                 return ""Strings: "" + x + "", "" + y
             }
             result1 <- display(10, ""hello"")
@@ -122,7 +122,7 @@ public class FunctionOverloadTests
         // 注意：IL 模式下，数组元素类型在 for-in 循环中被推断为 object
         // 简化测试，避免使用 as 操作符
         var code = """
-                               func getArrayLength(numbers:array) -> int {
+                               func getArrayLength(numbers:array):int {
                                    count <- 0
                                    for item in numbers {
                                        count <- count + 1
@@ -157,13 +157,13 @@ public class FunctionOverloadTests
         // Arrange
         // 注意：IL 模式下，list[0] 返回 object 类型
         // 由于 as 操作符在 IL 模式下可能有问题，我们简化测试
-        var code = @"            func getFirstInt(list:list) -> object {
+        var code = @"            func getFirstInt(list:list):object {
                 return list[0]
             }
-            func getFirstString(list:list) -> object {
+            func getFirstString(list:list):object {
                 return list[0]
             }
-            func getFirstDouble(list:list) -> object {
+            func getFirstDouble(list:list):object {
                 return list[0]
             }
             intList <- {10, 20, 30}
@@ -192,13 +192,13 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func greet(name:string, greeting:string) -> string {
+            func greet(name:string, greeting:string):string {
                 return greeting + "", "" + name
             }
-            func greet(name:string, greeting:string, title:string) -> string {
+            func greet(name:string, greeting:string, title:string):string {
                 return greeting + "", "" + title + "" "" + name
             }
-            func greet(name:string) -> string {
+            func greet(name:string):string {
                 return ""Hello, "" + name
             }
             result1 <- greet(""Alice"", ""Hi"")
@@ -240,10 +240,10 @@ public class FunctionOverloadTests
                                        this.sound <- snd
                                    }
                                }
-                               func describePerson(obj:Person) -> string {
+                               func describePerson(obj:Person):string {
                                    return "Person: " + obj.name + ", age " + obj.age.ToStr()
                                }
-                               func describeAnimal(obj:Animal) -> string {
+                               func describeAnimal(obj:Animal):string {
                                    return "Animal: " + obj.species + ", says " + obj.sound
                                }
                                person <- Person("Alice", 30)
@@ -270,7 +270,7 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func calculate(x:int, y:int, operation:string) -> int {
+            func calculate(x:int, y:int, operation:string):int {
                 if operation == ""add"" {
                     return x + y
                 } else if operation == ""multiply"" {
@@ -279,10 +279,10 @@ public class FunctionOverloadTests
                     return x - y
                 }
             }
-            func calculate(x:int, y:int) -> int {
+            func calculate(x:int, y:int):int {
                 return x + y
             }
-            func calculate(x:int) -> int {
+            func calculate(x:int):int {
                 return x * 2
             }
             result1 <- calculate(10, 5)
@@ -308,19 +308,19 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func sum() -> int {
+            func sum():int {
                 return 0
             }
-            func sum(a:int) -> int {
+            func sum(a:int):int {
                 return a
             }
-            func sum(a:int, b:int) -> int {
+            func sum(a:int, b:int):int {
                 return a + b
             }
-            func sum(a:int, b:int, c:int) -> int {
+            func sum(a:int, b:int, c:int):int {
                 return a + b + c
             }
-            func sum(numbers:list) -> int {
+            func sum(numbers:list):int {
                 total <- 0
                 for num in numbers {
                     total <- total + num
@@ -352,13 +352,13 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func compare(a:int, b:int) -> bool {
+            func compare(a:int, b:int):bool {
                 return a > b
             }
-            func compare(a:string, b:string) -> bool {
+            func compare(a:string, b:string):bool {
                 return len(a) > len(b)
             }
-            func compare(a:double, b:double) -> bool {
+            func compare(a:double, b:double):bool {
                 return a > b
             }
             result1 <- compare(10, 5)
@@ -384,13 +384,13 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func configure(setting:string, value:bool) -> string {
+            func configure(setting:string, value:bool):string {
                 return setting + "" is "" + value.ToStr()
             }
-            func configure(setting:string, value:int) -> string {
+            func configure(setting:string, value:int):string {
                 return setting + "" = "" + value.ToStr()
             }
-            func configure(setting:string, value:string) -> string {
+            func configure(setting:string, value:string):string {
                 return setting + "" = '"" + value + ""'""
             }
             result1 <- configure(""debug"", true)
@@ -416,13 +416,13 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func process(ch:char) -> int {
+            func process(ch:char):int {
                 return ch.ToInt()
             }
-            func process(s:string) -> int {
+            func process(s:string):int {
                 return len(s)
             }
-            func process(i:int) -> int {
+            func process(i:int):int {
                 return i * 2
             }
             result1 <- process('A')
@@ -450,19 +450,19 @@ public class FunctionOverloadTests
         // 注意：IL 模式下，所有参数必须有类型注解
         // 简化测试，避免使用 as 操作符
         var code = @"
-            func safeGetInt(value:object, defaultValue:int) -> object {
+            func safeGetInt(value:object, defaultValue:int):object {
                 if value == null {
                     return defaultValue
                 }
                 return value
             }
-            func safeGetString(value:object, defaultValue:string) -> object {
+            func safeGetString(value:object, defaultValue:string):object {
                 if value == null {
                     return defaultValue
                 }
                 return value
             }
-            func safeGetBool(value:object, defaultValue:bool) -> object {
+            func safeGetBool(value:object, defaultValue:bool):object {
                 if value == null {
                     return defaultValue
                 }
@@ -494,16 +494,16 @@ public class FunctionOverloadTests
     {
         // Arrange
         var code = @"
-            func calculateDepth() -> int {
+            func calculateDepth():int {
                 return 1
             }
-            func calculateDepth(x:int) -> int {
+            func calculateDepth(x:int):int {
                 return 1 + calculateDepth()
             }
-            func calculateDepth(x:int, y:int) -> int {
+            func calculateDepth(x:int, y:int):int {
                 return 1 + calculateDepth(x)
             }
-            func calculateDepth(x:int, y:int, z:int) -> int {
+            func calculateDepth(x:int, y:int, z:int):int {
                 return 1 + calculateDepth(x, y)
             }
             result1 <- calculateDepth()

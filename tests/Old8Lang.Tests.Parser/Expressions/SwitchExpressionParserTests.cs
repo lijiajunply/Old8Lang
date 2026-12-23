@@ -43,10 +43,10 @@ public class SwitchExpressionParserTests
     public void ParseProgram_SwitchExpressionInReturnAndArgument_ParsesCorrectly()
     {
         var code = """
-            func describe(v:int) -> string {
+            func describe(v:int):string {
                 return switch v {
                     case 1 -> "one"
-                    case _ -> "other"
+                    default -> "other"
                 }
             }
             PrintLine(switch 2 { case 2 -> "two" default -> "x" })

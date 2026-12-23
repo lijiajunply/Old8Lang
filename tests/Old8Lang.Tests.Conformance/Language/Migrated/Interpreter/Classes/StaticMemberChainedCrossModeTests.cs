@@ -49,15 +49,15 @@ public class StaticMemberChainedCrossModeTests
     {
         const string code = """
             class Calculator {
-                public static func add(a:int, b:int) -> int {
+                public static func add(a:int, b:int):int {
                     return a + b
                 }
 
-                public static func multiply(a:int, b:int) -> int {
+                public static func multiply(a:int, b:int):int {
                     return a * b
                 }
 
-                public static func square(x:int) -> int {
+                public static func square(x:int):int {
                     return Calculator.multiply(x, x)
                 }
             }
@@ -79,19 +79,19 @@ public class StaticMemberChainedCrossModeTests
                 private static items:list<string>?
                 private static initialized:bool <- false
 
-                private static func ensureInitialized() -> void {
+                private static func ensureInitialized():void {
                     if Registry.initialized == false {
                         Registry.items <- {}
                         Registry.initialized <- true
                     }
                 }
 
-                public static func register(item:string) -> void {
+                public static func register(item:string):void {
                     Registry.ensureInitialized()
                     Registry.items.Add(item)
                 }
 
-                public static func getCount() -> int {
+                public static func getCount():int {
                     Registry.ensureInitialized()
                     return Registry.items.Count()
                 }
@@ -114,13 +114,13 @@ public class StaticMemberChainedCrossModeTests
     {
         const string code = """
             class Calculator {
-                public static func add(a:int, b:int) -> int {
+                public static func add(a:int, b:int):int {
                     return a + b
                 }
             }
 
             class Holder {
-                public static func compute(x:int) -> int {
+                public static func compute(x:int):int {
                     return Calculator.add(x, 10)
                 }
             }
@@ -139,14 +139,14 @@ public class StaticMemberChainedCrossModeTests
     {
         const string code = """
             class Calc {
-                public static func add(a:int, b:int) -> int {
+                public static func add(a:int, b:int):int {
                     return a + b
                 }
             }
 
             class Box {
                 public v:int <- 3
-                public func calc(x:int) -> int {
+                public func calc(x:int):int {
                     return Calc.add(this.v, x)
                 }
             }

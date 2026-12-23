@@ -50,7 +50,7 @@ public class VMExternTests
 
         var code = $@"
             extern ""{libName}"" {{
-                func abs(x:int) -> int
+                func abs(x:int):int 
             }}
 
             result <- abs(-42)
@@ -74,7 +74,7 @@ public class VMExternTests
 
         var code = $@"
             extern ""{libName}"" {{
-                func abs(x:int) -> int as absolute
+                func abs(x:int):int as absolute
             }}
 
             result <- absolute(-100)
@@ -101,7 +101,7 @@ public class VMExternTests
 
         var code = $@"
             extern ""{libName}"" {convention} {{
-                func {funcName}() -> int
+                func {funcName}():int
             }}
 
             pid <- {funcName}()

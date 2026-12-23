@@ -228,7 +228,7 @@ public class IlGenerationTests
     {
         // Arrange
         var code = @"
-            func test_return() -> int {
+            func test_return():int {
                 a <- 123
                 return a
             }
@@ -284,7 +284,7 @@ public class IlGenerationTests
     {
         // Arrange
         var code = """
-                               func add:int(a:int, b:int) {
+                               func add(a:int, b:int) {
                                    return a + b
                                }
                                result <- add(2, 3)
@@ -344,11 +344,11 @@ public class IlGenerationTests
         var code = @"
             class TestClass {
                 value:int <- -1
-                func init() -> void {
+                func init() {
                     this.value <- 0
                 }
 
-                func get_value() -> int {
+                func get_value():int {
                     return this.value
                 }
             }

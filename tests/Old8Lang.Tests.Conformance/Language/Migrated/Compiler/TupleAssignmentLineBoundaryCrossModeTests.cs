@@ -15,7 +15,7 @@ public class TupleAssignmentLineBoundaryCrossModeTests
     public void ConsecutiveTupleDestructuringAndCrossLineCalls_AllModes()
     {
         const string code = """
-            func combine(a, b) -> int {
+            func combine(a, b):int {
                 return a + b
             }
             payload <- (1, 2)

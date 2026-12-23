@@ -12,21 +12,21 @@ public class ThreadThenScopeIsolationRetainedTests
     public void ThenContinuation_OverlapsMainThreadCalls_DoesNotCorruptScopeStack()
     {
         const string code = """
-            func work() -> int {
+            func work():int {
                 return 7
             }
-            func contBody() -> int {
+            func contBody():int {
                 Thread.Sleep(50)
                 return 2
             }
-            func heavy() -> int {
+            func heavy():int {
                 return contBody()
             }
-            func slow() -> int {
+            func slow():int {
                 Thread.Sleep(120)
                 return 1
             }
-            func mainWork() -> int {
+            func mainWork():int {
                 acc <- 0
                 for k <- 0, k < 10, k <- k + 1 {
                     acc <- acc + slow()

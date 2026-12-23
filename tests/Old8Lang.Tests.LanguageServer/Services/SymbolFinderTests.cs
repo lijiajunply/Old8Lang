@@ -12,7 +12,7 @@ public class SymbolFinderTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func testFunction(a:int, b:int) -> int {
+func testFunction(a:int, b:int):int {
     return a + b
 }
 
@@ -49,7 +49,7 @@ result <- testFunction(1, 2)
     {
         // Arrange
         var code = @"
-func testFunction(a:int, b:int) -> int {
+func testFunction(a:int, b:int):int {
     return a + b
 }
 
@@ -201,7 +201,7 @@ instance <- TestClass()
 class User {
     public name:string
     
-    func getName() -> string {
+    func getName():string {
         return this.name
     }
 }
@@ -375,7 +375,7 @@ result <- undefinedVar + 10
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     return 42
 }
 ";
@@ -408,7 +408,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 
@@ -522,7 +522,7 @@ result <- 42
     {
         // Temporary test to understand token positions
         var code = @"
-func testFunction(a:int, b:int) -> int {
+func testFunction(a:int, b:int):int {
     return a + b
 }
 

@@ -42,7 +42,7 @@ public class ModuleImportCrossModeTests
         // 文件模块现在也提供模块符号视图，变量与函数经别名可用。
         const string module = """
             value <- 42
-            func twice(n:int) -> int { return n * 2 }
+            func twice(n:int):int { return n * 2 }
             """;
 
         const string code = """
@@ -64,7 +64,7 @@ public class ModuleImportCrossModeTests
     public void ConditionalImport_TakenBranchLoadsModuleAcrossModes()
     {
         const string module = """
-            func debugLog(message:string) -> string { return "[DEBUG] " + message }
+            func debugLog(message:string):string { return "[DEBUG] " + message }
             """;
 
         const string code = """
@@ -92,7 +92,7 @@ public class ModuleImportCrossModeTests
     public void ConditionalImport_SkippedBranchKeepsModuleUnusedAcrossModes()
     {
         const string module = """
-            func debugLog(message:string) -> string { return "[DEBUG] " + message }
+            func debugLog(message:string):string { return "[DEBUG] " + message }
             """;
 
         const string code = """

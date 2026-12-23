@@ -19,11 +19,11 @@ public class VMGenericConstraintExtensionRetainedTests
             class Factory<T: new()> {
                 public defaultValue:T
 
-                func init(v:T) -> void {
+                func init(v:T) {
                     this.defaultValue <- v
                 }
 
-                func getDefault() -> T {
+                func getDefault():T {
                     return this.defaultValue
                 }
             }
@@ -67,22 +67,22 @@ public class VMGenericConstraintExtensionRetainedTests
         // 测试约束与类型名称组合在虚拟机中执行
         var code = @"
             interface IProcessor {
-                func process() -> int
+                func process():int
             }
 
             class MyProcessor {
                 public value:int
 
-                func init(v:int) -> void {
+                func init(v:int) {
                     this.value <- v
                 }
 
-                func process() -> int {
+                func process():int {
                     return this.value * 2
                 }
             }
 
-            func execute<T: class & IProcessor>(item:T) -> int {
+            func execute<T: class & IProcessor>(item:T):int {
                 return item.process()
             }
 
@@ -116,7 +116,7 @@ public class VMGenericConstraintExtensionRetainedTests
     {
         // 测试 struct 约束传入引用类型应该报错
         var code = @"
-            func processValue<T: struct>(item:T) -> T {
+            func processValue<T: struct>(item:T):T {
                 return item
             }
 
@@ -140,7 +140,7 @@ public class VMGenericConstraintExtensionRetainedTests
     {
         // 测试 class 约束传入值类型应该报错
         var code = @"
-            func processRef<T: class>(item:T) -> T {
+            func processRef<T: class>(item:T):T {
                 return item
             }
 

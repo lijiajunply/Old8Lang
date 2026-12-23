@@ -15,7 +15,7 @@ public class CollectionPerformanceSmokeTests(ITestOutputHelper output)
     /// </summary>
     private const int TimeLimitMs = 2_000;
     private const string ListCode = """
-        func runList(n:int) -> int {
+        func runList(n:int):int {
             items:list <- {}
             i:int <- 0
             while i < n { items.Add(i); i <- i + 1 }
@@ -28,10 +28,10 @@ public class CollectionPerformanceSmokeTests(ITestOutputHelper output)
         """;
 
     private const string ClosureCode = """
-        func makeAdder(baseVal:int) -> object {
+        func makeAdder(baseVal:int):object {
             return (x:int) -> { return x + baseVal }
         }
-        func runClosures(n:int) -> int {
+        func runClosures(n:int):int {
             sum:int <- 0
             i:int <- 0
             while i < n {
@@ -64,13 +64,13 @@ public class CollectionPerformanceSmokeTests(ITestOutputHelper output)
             class Order {
                 public amount:int <- 0
                 public discount:int <- 0
-                func init(a:int, d:int) -> void { this.amount <- a; this.discount <- d }
-                public func net() -> int {
+                func init(a:int, d:int) { this.amount <- a; this.discount <- d }
+                public func net():int {
                     if this.amount > 50 { return this.amount - this.discount }
                     return this.amount
                 }
             }
-            func runOrders(n:int) -> int {
+            func runOrders(n:int):int {
                 orders:list <- {}
                 i:int <- 0
                 while i < n {

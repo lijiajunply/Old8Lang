@@ -3,7 +3,7 @@ union LoadState<T> {
     Busy(mark: int)
     Done(value: T)
 }
-func Describe(state: LoadState<string>) -> string {
+func Describe(state: LoadState<string>):string {
     return switch state {
         case LoadState.Idle -> "idle"
         case LoadState.Busy(n) -> "busy:" + n.ToString()
@@ -46,11 +46,11 @@ PrintLine(out2)
 j <- JsonSerialize(a)
 r <- JsonDeserializeRecord(j, LoadState<string>.Idle)
 PrintLine("roundtrip:" + (r == a).ToStr())
-func decode(text) -> string {
+func decode(text):string {
     try {
         res <- JsonDeserializeRecord(text, LoadState<string>.Idle)
         return "ok:" + res.ToStr()
-    } catch (err) {
+    } catch err {
         return "err:" + typeof(err).Name
     }
 }
@@ -64,5 +64,5 @@ PrintLine(decode("{\"$union\":\"LoadState\",\"$tag\":\"Done\",\"$payload\":{}}")
 try {
     bad <- LoadState<string>.Done(7)
     PrintLine("genarg:ok")
-} catch (err) { PrintLine("genarg:" + typeof(err).Name) }
+} catch err { PrintLine("genarg:" + typeof(err).Name) }
 PrintLine("STAGE4_E1_OK")

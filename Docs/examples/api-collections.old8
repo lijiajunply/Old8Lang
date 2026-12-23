@@ -1,8 +1,8 @@
-#!encoding utf-8
-#!author Old8Lang
-#!version 1.0.0
-#!date 2026-12-18
-#!description Old8Lang 实例方法 API 示例：通用值方法、字符串、列表、字典、数组、元组、字符、类型值
+#not encoding utf-8
+#not author Old8Lang
+#not version 1.0.0
+#not date 2026-12-18
+#not description Old8Lang 实例方法 API 示例：通用值方法、字符串、列表、字典、数组、元组、字符、类型值
 
 // ============================================================
 // 使用说明：解释模式运行：

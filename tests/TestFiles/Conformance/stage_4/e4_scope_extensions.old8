@@ -1,9 +1,9 @@
 import "./lib/scope_ext.old8"
-func inc(x:int) -> int {
+func inc(x:int):int {
     return x + 1
 }
 class Own {
-    func Let(f) -> string {
+    func Let(f):string {
         return "own"
     }
 }
@@ -12,7 +12,7 @@ class Box {
     func init(v) { this.v <- v }
 }
 count <- 0
-func mark(x) -> void {
+func mark(x):void {
     count <- count + 1
     PrintLine("mark:" + x.v.ToStr())
 }
@@ -41,7 +41,7 @@ own <- Own().Let((x) -> {
 PrintLine("own:" + own + "/" + ownCalls.ToStr())
 q <- from x in {1, 2, 3} let square <- x * x where square > 4 select square
 PrintLine("linq:" + q.ToStr())
-async func slow(x) -> int {
+async func slow(x):int {
     PrintLine("slow-start:" + x.ToStr())
     await Task.Delay(10)
     PrintLine("slow-end:" + x.ToStr())

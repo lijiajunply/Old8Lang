@@ -36,3 +36,4 @@ class TestClass {
 
 test <- TestClass()
 result2 <- await test.async_method()
+error

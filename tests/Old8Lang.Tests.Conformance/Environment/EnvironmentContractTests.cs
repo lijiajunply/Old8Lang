@@ -169,7 +169,7 @@ public class EnvironmentContractTests
         {
             var script = Path.Combine(directory.FullName, "probe.old8");
             File.WriteAllText(script,
-                "extern \"pymodule:math\" func sqrt(x: double) -> double\nr <- sqrt(9.0)\nPrintLine(r)\n");
+                "extern \"pymodule:math\" func sqrt(x: double):double\nr <- sqrt(9.0)\nPrintLine(r)\n");
             var outcome = RunProcess(
                 "dotnet",
                 [FindAppAssembly(), "-f", script],

@@ -45,12 +45,12 @@ public class InheritedStaticFieldCrossModeTests
             static count: int <- 5
         }
 
-        class B extends A {
-            func read() -> int {
+        class B : A {
+            func read():int {
                 return count
             }
 
-            func inc() -> int {
+            func inc():int {
                 count <- count + 1
                 return count
             }
@@ -77,17 +77,17 @@ public class InheritedStaticFieldCrossModeTests
         const string code = """
             class A {
                 static count: int <- 5
-                func read() -> int {
+                func read():int {
                     return count
                 }
-                func inc() -> int {
+                func inc():int {
                     count <- count + 1
                     return count
                 }
             }
 
-            class B extends A {
-                func setQualified(v: int) -> int {
+            class B : A {
+                func setQualified(v: int):int {
                     A.count <- v
                     return A.count
                 }
@@ -112,14 +112,14 @@ public class InheritedStaticFieldCrossModeTests
                 static count: int <- 1
             }
 
-            class B extends A {
+            class B : A {
             }
 
-            class C extends B {
-                func read() -> int {
+            class C : B {
+                func read():int {
                     return count
                 }
-                func inc() -> int {
+                func inc():int {
                     count <- count + 1
                     return count
                 }
@@ -143,11 +143,11 @@ public class InheritedStaticFieldCrossModeTests
                 static count: int <- 5
             }
 
-            class B extends A {
-                static func read() -> int {
+            class B : A {
+                static func read():int {
                     return count
                 }
-                static func inc() -> int {
+                static func inc():int {
                     count <- count + 1
                     return count
                 }
@@ -169,21 +169,21 @@ public class InheritedStaticFieldCrossModeTests
         const string code = """
             class A {
                 static count: int <- 5
-                func baseRead() -> int {
+                func baseRead():int {
                     return count
                 }
-                func baseInc() -> int {
+                func baseInc():int {
                     count <- count + 1
                     return count
                 }
             }
 
-            class B extends A {
+            class B : A {
                 static count: int <- 100
-                func childRead() -> int {
+                func childRead():int {
                     return count
                 }
-                func childInc() -> int {
+                func childInc():int {
                     count <- count + 10
                     return count
                 }

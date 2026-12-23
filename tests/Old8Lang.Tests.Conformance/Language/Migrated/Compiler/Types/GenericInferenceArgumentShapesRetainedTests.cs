@@ -17,7 +17,7 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 public class GenericInferenceArgumentShapesRetainedTests
 {
     private const string AnnotatedContainerCode = """
-        func identity<T>(value:T) -> T {
+        func identity<T>(value:T):T {
             return value
         }
 
@@ -32,7 +32,7 @@ public class GenericInferenceArgumentShapesRetainedTests
     private const string AnnotatedContainerExpected = "[1, 2, 3]\n{\"a\": 1, \"b\": 2}\n";
 
     private const string InferredArgumentCode = """
-        func identity<T>(value:T) -> T {
+        func identity<T>(value:T):T {
             return value
         }
 
@@ -54,11 +54,11 @@ public class GenericInferenceArgumentShapesRetainedTests
     private const string InferredArgumentExpected = "[1, 2, 3]\n{\"a\": 1, \"b\": 2}\n7\n[7, 8]\nxy\n6\n";
 
     private const string UninferableCode = """
-        func identity<T>(value:T) -> T {
+        func identity<T>(value:T):T {
             return value
         }
 
-        func add(a:int, b:int) -> int {
+        func add(a:int, b:int):int {
             return a + b
         }
 

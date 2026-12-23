@@ -1,10 +1,10 @@
-async func idAsync(v:int) -> int { return v }
-async func mul10(v) -> int { return v * 10 }
-async func workAsync(v:int) -> int { return v * 10 }
+async func idAsync(v:int):int { return v }
+async func mul10(v):int { return v * 10 }
+async func workAsync(v:int):int { return v * 10 }
 func wrapAsync(v) { return workAsync(v) }
 
 // M2.1 mixed sync/async factor late binding
-async func run() -> void {
+async func run():void {
     factor <- 2
     seq <- (x * factor for x in [1, 2])
     factor <- 10
@@ -88,7 +88,7 @@ try {
         return x
     }, 2, 2, true).ToListAsync()
     Assert.True(false)
-} catch (e) {
+} catch e {
     Assert.True(e != null)
 }
 
@@ -102,7 +102,7 @@ Assert.Equal(2, (await asyncGen.ToListAsync()).Count())
 asyncSecondError <- false
 try {
     await asyncGen.ToListAsync()
-} catch (e) {
+} catch e {
     asyncSecondError <- true
 }
 Assert.True(asyncSecondError)
@@ -121,7 +121,7 @@ Assert.Equal(2, (await single.ToListAsync()).Count())
 secondError <- false
 try {
     await single.ToListAsync()
-} catch (e) {
+} catch e {
     secondError <- true
 }
 Assert.True(secondError)
@@ -152,16 +152,16 @@ Assert.True(trace2.Count() <= 2)
 
 // validation at chain build and callback contract
 invalidCount <- 0
-try { bad1 <- arr.AsAsync().ParallelMap(async (x) -> x, 0, 2, true) } catch (e) { invalidCount <- invalidCount + 1 }
-try { bad2 <- arr.AsAsync().ParallelMap(async (x) -> x, 2, 0, true) } catch (e) { invalidCount <- invalidCount + 1 }
-try { bad3 <- arr.AsAsync().ParallelMap(async (x) -> x, 2, 2, 1) } catch (e) { invalidCount <- invalidCount + 1 }
-try { bad6 <- arr.AsAsync().Buffer(0) } catch (e) { invalidCount <- invalidCount + 1 }
+try { bad1 <- arr.AsAsync().ParallelMap(async (x) -> x, 0, 2, true) } catch e { invalidCount <- invalidCount + 1 }
+try { bad2 <- arr.AsAsync().ParallelMap(async (x) -> x, 2, 0, true) } catch e { invalidCount <- invalidCount + 1 }
+try { bad3 <- arr.AsAsync().ParallelMap(async (x) -> x, 2, 2, 1) } catch e { invalidCount <- invalidCount + 1 }
+try { bad6 <- arr.AsAsync().Buffer(0) } catch e { invalidCount <- invalidCount + 1 }
 Assert.Equal(4, invalidCount)
 
 cbNotTask <- false
 try {
     await arr.AsAsync().ParallelMap((x) -> x * 2, 2, 2, true).ToListAsync()
-} catch (e) {
+} catch e {
     cbNotTask <- true
 }
 Assert.True(cbNotTask)

@@ -20,7 +20,7 @@ public class ReflectionSemanticsCrossModeTests
                 public name <- "animal"
             }
 
-            class Dog extends Animal {
+            class Dog : Animal {
                 public breed <- "dog"
             }
 
@@ -39,12 +39,12 @@ public class ReflectionSemanticsCrossModeTests
                 static count <- 0
                 public label <- "counter"
 
-                static func increment() -> int {
+                static func increment():int {
                     count <- count + 1
                     return count
                 }
 
-                public func bump() -> int {
+                public func bump():int {
                     return count
                 }
             }

@@ -199,9 +199,7 @@ public class BasicParsingTests
             new("{", LangTokenType.LeftBrace, 1),
             new("}", LangTokenType.RightBrace, 1),
             new("catch", LangTokenType.Catch, 1),
-            new("(", LangTokenType.LeftParen, 1),
             new("e", LangTokenType.Identifier, 1),
-            new(")", LangTokenType.RightParen, 1),
             new("{", LangTokenType.LeftBrace, 1),
             new("}", LangTokenType.RightBrace, 1),
         };

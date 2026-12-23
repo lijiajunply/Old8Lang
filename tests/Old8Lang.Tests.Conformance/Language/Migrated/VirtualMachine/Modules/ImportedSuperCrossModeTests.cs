@@ -19,7 +19,7 @@ public class ImportedSuperCrossModeTests
 {
     private const string BaseModule = """
         class Base {
-            func get() -> string {
+            func get():string {
                 return "base-A"
             }
         }
@@ -157,8 +157,8 @@ public class ImportedSuperCrossModeTests
     {
         const string main = """
             import { Base } from "./base.old8"
-            class ChildExtends extends Base {
-                func get() -> string {
+            class ChildExtends : Base {
+                func get():string {
                     return super.get() + ":extends"
                 }
             }
@@ -175,7 +175,7 @@ public class ImportedSuperCrossModeTests
         const string main = """
             import { Base } from "./base.old8"
             class ChildColon : Base {
-                func get() -> string {
+                func get():string {
                     return super.get() + ":colon"
                 }
             }
@@ -191,7 +191,7 @@ public class ImportedSuperCrossModeTests
     {
         const string module = """
             mixin ModLogger {
-                func tag() -> string {
+                func tag():string {
                     return "log"
                 }
             }
@@ -199,7 +199,7 @@ public class ImportedSuperCrossModeTests
         const string main = """
             import { ModLogger as L } from "./ma.old8"
             class Sub : L {
-                func run() -> string {
+                func run():string {
                     return this.tag()
                 }
             }
@@ -215,12 +215,12 @@ public class ImportedSuperCrossModeTests
     {
         const string module = """
             class Base {
-                func greet() -> string {
+                func greet():string {
                     return "base"
                 }
             }
             mixin ModLogger {
-                func tag(s: string) -> string {
+                func tag(s: string):string {
                     return "log:" + s
                 }
             }
@@ -228,7 +228,7 @@ public class ImportedSuperCrossModeTests
         const string main = """
             import { Base, ModLogger as L } from "./ma.old8"
             class Sub : Base, L {
-                func run() -> string {
+                func run():string {
                     return this.tag(super.greet())
                 }
             }
@@ -250,7 +250,7 @@ public class ImportedSuperCrossModeTests
         const string main = """
             import "colon_base_mod"
             class Sub : ModBase, ModDrawable, ModLogger {
-                func draw() -> string {
+                func draw():string {
                     return this.log(super.greet())
                 }
             }
@@ -259,13 +259,13 @@ public class ImportedSuperCrossModeTests
             """;
         const string module = """
             class ModBase {
-                func greet() -> string { return "mod-base" }
+                func greet():string { return "mod-base" }
             }
             interface ModDrawable {
-                func draw() -> string
+                func draw():string
             }
             mixin ModLogger {
-                func log(s:string) -> string { return "mod:" + s }
+                func log(s:string):string { return "mod:" + s }
             }
             """;
 
@@ -282,8 +282,8 @@ public class ImportedSuperCrossModeTests
             """;
         const string derived = """
             import { Base } from "./base.old8"
-            class ChildInModule extends Base {
-                func get() -> string {
+            class ChildInModule : Base {
+                func get():string {
                     return super.get() + ":module"
                 }
             }
@@ -299,8 +299,8 @@ public class ImportedSuperCrossModeTests
     {
         const string main = """
             import { Mid } from "./mid.old8"
-            class Leaf extends Mid {
-                func get() -> string {
+            class Leaf : Mid {
+                func get():string {
                     return super.get() + ":leaf"
                 }
             }
@@ -309,8 +309,8 @@ public class ImportedSuperCrossModeTests
             """;
         const string mid = """
             import { Base } from "./base.old8"
-            class Mid extends Base {
-                func get() -> string {
+            class Mid : Base {
+                func get():string {
                     return super.get() + ":mid"
                 }
             }
@@ -325,19 +325,19 @@ public class ImportedSuperCrossModeTests
     public void ImportedParentMethod_CallsFunctionInOwnModule_AllModes()
     {
         const string baseModule = """
-            func tagA() -> string {
+            func tagA():string {
                 return "A"
             }
             class Base {
-                func withHelper() -> string {
+                func withHelper():string {
                     return tagA() + "-helper"
                 }
             }
             """;
         const string main = """
             import { Base } from "./base.old8"
-            class Child extends Base {
-                func get() -> string {
+            class Child : Base {
+                func get():string {
                     return super.withHelper() + ":child"
                 }
             }
@@ -349,11 +349,11 @@ public class ImportedSuperCrossModeTests
 
         const string localSameNameMain = """
             import { Base } from "./base.old8"
-            func tagA() -> string {
+            func tagA():string {
                 return "LOCAL"
             }
-            class Child extends Base {
-                func get() -> string {
+            class Child : Base {
+                func get():string {
                     return super.withHelper() + ":child"
                 }
             }
@@ -373,24 +373,24 @@ public class ImportedSuperCrossModeTests
     {
         const string moduleA = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "A"
                 }
             }
-            class Child extends Base {
-                func get() -> string {
+            class Child : Base {
+                func get():string {
                     return super.get() + "-child"
                 }
             }
             """;
         const string moduleC = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "C"
                 }
             }
-            class Child extends Base {
-                func get() -> string {
+            class Child : Base {
+                func get():string {
                     return super.get() + "-child"
                 }
             }
@@ -413,14 +413,14 @@ public class ImportedSuperCrossModeTests
     {
         const string baseOne = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "one"
                 }
             }
             """;
         const string baseTwo = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "two"
                 }
             }
@@ -428,13 +428,13 @@ public class ImportedSuperCrossModeTests
         const string main = """
             import { Base as BaseA } from "./base_one.old8"
             import { Base as BaseB } from "./base_two.old8"
-            class ChildA extends BaseA {
-                func get() -> string {
+            class ChildA : BaseA {
+                func get():string {
                     return super.get() + ":one"
                 }
             }
-            class ChildB extends BaseB {
-                func get() -> string {
+            class ChildB : BaseB {
+                func get():string {
                     return super.get() + ":two"
                 }
             }
@@ -448,13 +448,13 @@ public class ImportedSuperCrossModeTests
         const string reversed = """
             import { Base as BaseB } from "./base_two.old8"
             import { Base as BaseA } from "./base_one.old8"
-            class ChildB extends BaseB {
-                func get() -> string {
+            class ChildB : BaseB {
+                func get():string {
                     return super.get() + ":two"
                 }
             }
-            class ChildA extends BaseA {
-                func get() -> string {
+            class ChildA : BaseA {
+                func get():string {
                     return super.get() + ":one"
                 }
             }
@@ -474,12 +474,12 @@ public class ImportedSuperCrossModeTests
             """;
         const string mid = """
             import { Base } from "./base.old8"
-            func Leaf() -> string {
+            func Leaf():string {
                 return Base() + ":leaf"
             }
             """;
         const string baseModule = """
-            func Base() -> string {
+            func Base():string {
                 return "base"
             }
             """;
@@ -493,30 +493,30 @@ public class ImportedSuperCrossModeTests
     {
         const string baseOne = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "ONE"
                 }
             }
             """;
         const string baseTwo = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "TWO"
                 }
             }
             """;
         const string midOne = """
             import { Base } from "./base.old8"
-            class Child extends Base {
-                func get() -> string {
+            class Child : Base {
+                func get():string {
                     return super.get() + ":one"
                 }
             }
             """;
         const string midTwo = """
             import { Base } from "./base.old8"
-            class Child extends Base {
-                func get() -> string {
+            class Child : Base {
+                func get():string {
                     return super.get() + ":two"
                 }
             }
@@ -548,10 +548,10 @@ public class ImportedSuperCrossModeTests
         const string baseModule = """
             baseValue <- 43
             class Base {
-                func read() -> int {
+                func read():int {
                     return baseValue
                 }
-                func bump() -> int {
+                func bump():int {
                     baseValue <- baseValue + 1
                     return baseValue
                 }
@@ -580,7 +580,7 @@ public class ImportedSuperCrossModeTests
         const string module = """
             PrintLine("init")
             value <- 7
-            func get() -> int {
+            func get():int {
                 return value
             }
             """;
@@ -604,22 +604,22 @@ public class ImportedSuperCrossModeTests
         // 声明模块 mid_c 只导入 c.old8 的 Base；主文件先加载 a.old8 不能让 MidC 错绑 a.Base。
         const string moduleA = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "A"
                 }
             }
             """;
         const string moduleC = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "C"
                 }
             }
             """;
         const string moduleMidC = """
             import { Base } from "./c.old8"
-            class MidC extends Base {
-                func get() -> string {
+            class MidC : Base {
+                func get():string {
                     return super.get() + ":midC"
                 }
             }
@@ -647,32 +647,32 @@ public class ImportedSuperCrossModeTests
         // 父类与 mixin 都必须按 mid_c 自己的导入作用域解析到 c.old8。
         const string moduleA = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "A"
                 }
             }
             mixin Tag {
-                func tag() -> string {
+                func tag():string {
                     return "A-tag"
                 }
             }
             """;
         const string moduleC = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "C"
                 }
             }
             mixin Tag {
-                func tag() -> string {
+                func tag():string {
                     return "C-tag"
                 }
             }
             """;
         const string moduleMidC = """
             import { Base, Tag } from "./c.old8"
-            class MidC extends Base with Tag {
-                func get() -> string {
+            class MidC : Base, Tag {
+                func get():string {
                     return super.get() + ":midC"
                 }
             }
@@ -699,14 +699,14 @@ public class ImportedSuperCrossModeTests
     {
         const string moduleA = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "A"
                 }
             }
             """;
         const string moduleC = """
             class Base {
-                func get() -> string {
+                func get():string {
                     return "C"
                 }
             }
@@ -714,13 +714,13 @@ public class ImportedSuperCrossModeTests
         const string main = """
             import { Base as BaseA } from "./a.old8"
             import { Base as BaseC } from "./c.old8"
-            class ChildA extends BaseA {
-                func get() -> string {
+            class ChildA : BaseA {
+                func get():string {
                     return super.get() + "-childA"
                 }
             }
-            class ChildC extends BaseC {
-                func get() -> string {
+            class ChildC : BaseC {
+                func get():string {
                     return super.get() + "-childC"
                 }
             }
@@ -744,8 +744,8 @@ public class ImportedSuperCrossModeTests
     {
         const string main = """
             import { Base } from "./base.old8"
-            class Child extends Base {
-                func callMissing() -> string {
+            class Child : Base {
+                func callMissing():string {
                     return super.nope()
                 }
             }
@@ -762,8 +762,8 @@ public class ImportedSuperCrossModeTests
     {
         const string main = """
             import { Base } from "./base.old8"
-            class Child extends Base {
-                func callBad() -> string {
+            class Child : Base {
+                func callBad():string {
                     return super.get(1)
                 }
             }
@@ -782,7 +782,7 @@ public class ImportedSuperCrossModeTests
         const string main = """
             import { Base } from "./base.old8"
             class Alone {
-                func get() -> string {
+                func get():string {
                     return super.get()
                 }
             }

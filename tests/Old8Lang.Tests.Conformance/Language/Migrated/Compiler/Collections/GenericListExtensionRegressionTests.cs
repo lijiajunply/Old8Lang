@@ -8,7 +8,7 @@ public class GenericListExtensionRegressionTests
     {
         const string code = @"
 extension list<T> {
-    func phaseOneMaybeReceiver(flag: bool) -> object {
+    func phaseOneMaybeReceiver(flag: bool):object {
         if flag { return 7 }
         return this
     }
@@ -27,7 +27,7 @@ Assert.Equal(1, result.CompareTo(6))
     {
         const string code = @"
 extension list<T> {
-    func phaseOneCyclicArray() -> int { return 1 }
+    func phaseOneCyclicArray():int { return 1 }
 }
 items <- [null]
 items[0] <- items
@@ -49,7 +49,7 @@ Assert.Equal(1, items.Length())
     {
         const string code = @"
 extension list<T> where T: struct {
-    func phaseOneMixedConstraint() -> int { return 1 }
+    func phaseOneMixedConstraint():int { return 1 }
 }
 values <- {1, ""text""}
 values.phaseOneMixedConstraint()
@@ -62,7 +62,7 @@ values.phaseOneMixedConstraint()
     {
         const string code = @"
 extension int {
-    func phaseOneAdd(x: int) -> int { return this + x }
+    func phaseOneAdd(x: int):int { return this + x }
 }
 value <- 3
 Assert.Equal(8, value.phaseOneAdd(5))
@@ -75,7 +75,7 @@ Assert.Equal(8, value.phaseOneAdd(5))
     {
         const string code = @"
 extension list<T> {
-    func phaseOneAppend() -> void {
+    func phaseOneAppend():void {
         this.Add(4)
     }
 }
@@ -93,7 +93,7 @@ Assert.Equal(4, alias[3])
     {
         const string code = @"
 extension list<T> {
-    func phaseOneListSum() -> int {
+    func phaseOneListSum():int {
         total <- 0
         for item in this {
             total <- total + item
@@ -112,7 +112,7 @@ Assert.Equal(6, items.phaseOneListSum())
     {
         const string code = @"
 extension list<T> {
-    func phaseOneGrowFirst(value: int) -> list<T> {
+    func phaseOneGrowFirst(value: int):list<T> {
         this[0].Add(value)
         return this
     }
@@ -132,7 +132,7 @@ Assert.Equal({1, 2, 3, 4}, innerAlias)
     {
         const string code = @"
 extension list<T> {
-    func phaseOneAppendTo(other: list<int>) -> void {
+    func phaseOneAppendTo(other: list<int>):void {
         other.Add(9)
     }
 }
@@ -151,7 +151,7 @@ Assert.Equal(9, argument[1])
     {
         const string validCode = @"
 extension list<T> where T: struct {
-    func phaseOneValueOnly() -> int { return 1 }
+    func phaseOneValueOnly():int { return 1 }
 }
 values <- {1}
 Assert.Equal(1, values.phaseOneValueOnly())
@@ -160,7 +160,7 @@ Assert.Equal(1, values.phaseOneValueOnly())
 
         const string invalidCode = @"
 extension list<T> where T: struct {
-    func phaseOneStructOnly() -> int { return 1 }
+    func phaseOneStructOnly():int { return 1 }
 }
 values <- {""text""}
 values.phaseOneStructOnly()
@@ -170,7 +170,7 @@ values.phaseOneStructOnly()
 
         const string targetBindingCode = @"
 extension list<T> {
-    func phaseOneTypedReturn() -> T { return ""wrong"" }
+    func phaseOneTypedReturn():T { return ""wrong"" }
 }
 values <- {1}
 values.phaseOneTypedReturn()
@@ -184,11 +184,11 @@ values.phaseOneTypedReturn()
     {
         const string code = @"
 extension dict<K, V> {
-    func putAndReturn(key: K, val: V) -> dict<K, V> {
+    func putAndReturn(key: K, val: V):dict<K, V> {
         this[key] <- val
         return this
     }
-    func mutateNested(other: dict<string, int>) -> void {
+    func mutateNested(other: dict<string, int>):void {
         other[""added""] <- 99
     }
 }
@@ -213,7 +213,7 @@ Assert.Equal(99, otherAlias[""added""])
     {
         const string code = @"
 extension array<T> {
-    func setFirstAndReturn(val: T) -> array<T> {
+    func setFirstAndReturn(val: T):array<T> {
         this[0] <- val
         return this
     }
@@ -234,14 +234,14 @@ Assert.Equal(3, arr.Length())
     {
         const string code = @"
 extension list<T> where T: struct {
-    func countOrZero() -> int { return this.Count() }
-    func fallbackValue(v: int) -> T { return v }
+    func countOrZero():int { return this.Count() }
+    func fallbackValue(v: int):T { return v }
 }
 extension dict<K, V> where K: class, V: struct {
-    func entryCount() -> int { return this.Count() }
+    func entryCount():int { return this.Count() }
 }
 extension array<T> where T: struct {
-    func arrayLen() -> int { return this.Count() }
+    func arrayLen():int { return this.Count() }
 }
 emptyList <- {}
 emptyArr <- []
@@ -259,7 +259,7 @@ Assert.Equal(0, emptyDict.entryCount())
     {
         const string validCode = @"
 extension dict<K, V> where K: V {
-    func crossOk() -> int { return this.Count() }
+    func crossOk():int { return this.Count() }
 }
 d <- {1: 2, 3: 4}
 res <- d.crossOk()
@@ -277,7 +277,7 @@ Assert.Equal(2, res)
 
         const string invalidCode = @"
 extension dict<K, V> where K: V {
-    func crossFail() -> int { return this.Count() }
+    func crossFail():int { return this.Count() }
 }
 d <- {1: 2, 3: ""mismatch""}
 d.crossFail()
@@ -299,7 +299,7 @@ d.crossFail()
         // new() + class + struct 约束：string 没有无参构造，不满足 new()；int 满足 struct & new()
         const string validNew = @"
 extension list<T> where T: struct & new() {
-    func extNewValid(item: T) -> T { return item }
+    func extNewValid(item: T):T { return item }
 }
 nums <- {10, 20}
 Assert.Equal(30, nums.extNewValid(30))
@@ -310,7 +310,7 @@ Assert.Equal(30, nums.extNewValid(30))
         // 参数绑定违背 T = int
         const string badParam = @"
 extension list<T> {
-    func extParamCheck(item: T) -> void { this.Add(item) }
+    func extParamCheck(item: T):void { this.Add(item) }
 }
 nums <- {1, 2}
 nums.extParamCheck(""not an int"")
@@ -324,10 +324,10 @@ nums.extParamCheck(""not an int"")
         const string userClassNewValid = @"
 class WithDefault {
     public v: int
-    func init() -> void { this.v <- 1 }
+    func init() { this.v <- 1 }
 }
 extension list<T> where T: class & new() {
-    func extClassNewOk() -> int { return this.Count() }
+    func extClassNewOk():int { return this.Count() }
 }
 items <- {WithDefault()}
 Assert.Equal(1, items.extClassNewOk())
@@ -337,10 +337,10 @@ Assert.Equal(1, items.extClassNewOk())
         const string userClassNewInvalid = @"
 class NoDefault {
     public v: int
-    func init(x: int) -> void { this.v <- x }
+    func init(x: int) { this.v <- x }
 }
 extension list<T> where T: class & new() {
-    func extClassNewFail() -> int { return this.Count() }
+    func extClassNewFail():int { return this.Count() }
 }
 items <- {NoDefault(5)}
 items.extClassNewFail()
@@ -351,7 +351,7 @@ items.extClassNewFail()
         // VM class 约束拒绝值类型
         const string vmClassFail = @"
 extension list<T> where T: class {
-    func vmClassOnly() -> int { return 1 }
+    func vmClassOnly():int { return 1 }
 }
 nums <- {1, 2}
 nums.vmClassOnly()

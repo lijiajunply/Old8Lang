@@ -67,7 +67,7 @@ public class IlDiagnosticsAndDisassemblyTests
     [Fact]
     public void FunctionProfiling_RecordsCallCountAndAllocations()
     {
-        const string code = "func work(n:int) -> int {\n    return n + 1\n}\nPrintLine(work(41))\n";
+        const string code = "func work(n:int):int {\n    return n + 1\n}\nPrintLine(work(41))\n";
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code, "il_profile.old8");
 

@@ -21,11 +21,11 @@ func apply(func, a, b) {
     return func(a, b)
 }
 
-func add(x, y) -> int {
+func add(x, y):int {
     return x + y
 }
 
-func multiply(x, y) -> int {
+func multiply(x, y):int {
     return x * y
 }
 
@@ -76,7 +76,7 @@ result2 <- multiplier(6)";
     {
         // Arrange
         var code = @"
-func map(func, list) -> list {
+func map(func, list):list {
     result <- {}
     for item in list {
         result.Push(func(item))
@@ -84,7 +84,7 @@ func map(func, list) -> list {
     return result
 }
 
-func double(x) -> int {
+func double(x):int {
     return x * 2
 }
 
@@ -106,7 +106,7 @@ doubled <- map(double, numbers)";
     {
         // Arrange
         var code = @"
-func filter(predicate, list) -> list {
+func filter(predicate, list):list {
     result <- {}
     for item in list {
         if predicate(item) {
@@ -116,7 +116,7 @@ func filter(predicate, list) -> list {
     return result
 }
 
-func isEven(x) -> bool {
+func isEven(x):bool {
     return x % 2 == 0
 }
 
@@ -146,7 +146,7 @@ func reduce(func, list, initial) {
     return result
 }
 
-func add(a, b) -> int {
+func add(a, b):int {
     return a + b
 }
 
@@ -172,11 +172,11 @@ func compose(f, g) {
     return (x) -> f(g(x))
 }
 
-func add1(x) -> int {
+func add1(x):int {
     return x + 1
 }
 
-func multiply2(x) -> int {
+func multiply2(x):int {
     return x * 2
 }
 
@@ -205,11 +205,11 @@ func curry(binaryFunc) {
     return (a) -> (b) -> binaryFunc(a, b)
 }
 
-func add(a, b) -> int {
+func add(a, b):int {
     return a + b
 }
 
-func multiply(a, b) -> int {
+func multiply(a, b):int {
     return a * b
 }
 
@@ -241,7 +241,7 @@ result2 <- multiplyBy3(7) // 21";
     {
         // Arrange
         var code = @"
-func map(func, list) -> list {
+func map(func, list):list {
     result <- {}
     for item in list {
         result.Push(func(item))
@@ -249,7 +249,7 @@ func map(func, list) -> list {
     return result
 }
 
-func filter(predicate, list) -> list {
+func filter(predicate, list):list {
     result <- {}
     for item in list {
         if predicate(item) {
@@ -295,7 +295,7 @@ func repeat(func, n) {
     }
 }
 
-func add1(x) -> int {
+func add1(x):int {
     return x + 1
 }
 
@@ -328,15 +328,15 @@ result <- add5(10)";
                        }
                    }
 
-                   func double(x) -> int {
+                   func double(x):int {
                        return x * 2
                    }
 
-                   func add10(x) -> int {
+                   func add10(x):int {
                        return x + 10
                    }
 
-                   func toString(x) -> string {
+                   func toString(x):string {
                        return x.ToStr()
                    }
 

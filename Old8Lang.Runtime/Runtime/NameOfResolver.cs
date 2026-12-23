@@ -109,7 +109,10 @@ public static class NameOfResolver
             return true;
         }
 
-        if (metadata.MethodTable.LookupMethod(memberName) is { Count: > 0 } methods)
+        var methods = metadata.MethodTable.LookupMethod(memberName);
+        if (methods is not { Count: > 0 })
+            methods = metadata.MethodTable.LookupMethod(PropertyRuntime.GetterName(memberName));
+        if (methods is { Count: > 0 })
         {
             memberOwner = ResolveMethodOwner(manager, methods.Select(m => m.Implementation));
             return true;
@@ -126,7 +129,8 @@ public static class NameOfResolver
     {
         foreach (var pair in template.Variates)
         {
-            if (pair.Key.IdName != memberName)
+            if (pair.Key.IdName != memberName &&
+                pair.Key.IdName != PropertyRuntime.GetterName(memberName))
                 continue;
 
             memberOwner = ResolveDeclaredMemberOwner(manager, pair.Key, pair.Value);
@@ -135,7 +139,8 @@ public static class NameOfResolver
 
         foreach (var pair in template.StaticVariates)
         {
-            if (pair.Key.IdName != memberName)
+            if (pair.Key.IdName != memberName &&
+                pair.Key.IdName != PropertyRuntime.GetterName(memberName))
                 continue;
 
             memberOwner = ResolveDeclaredMemberOwner(manager, pair.Key, pair.Value);

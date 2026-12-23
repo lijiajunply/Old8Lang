@@ -109,15 +109,15 @@ public class IdeFormattingAndCodeActionTests
             Assert.True(client.IsRunning);
 
             var calls = string.Join("\n", Enumerable.Range(0, 205).Select(i => $"PrintLine(v{i})"));
-            var headerSource = "func f() -> void { // note\n    PrintLine(1)\n}";
+            var headerSource = "func f():void { // note\n    PrintLine(1)\n}";
             var samples = new (string Name, string Source, bool ExpectChange)[]
             {
                 ("empty", "", false),
                 ("no-newline", "x <- 1", false),
                 ("crlf", "x <- 1\r\n", false),
                 ("header-comment", headerSource, false),
-                ("many-calls", $"func add(a: int, b: int) -> int {{\n    return a + b\n}}\n{calls}\n", false),
-                ("misindented", "func f() -> void {\nPrintLine(1)\n}\n", true)
+                ("many-calls", $"func add(a: int, b: int):int {{\n    return a + b\n}}\n{calls}\n", false),
+                ("misindented", "func f():void {\nPrintLine(1)\n}\n", true)
             };
 
             foreach (var (name, source, expectChange) in samples)
@@ -178,7 +178,7 @@ public class IdeFormattingAndCodeActionTests
             await client.StartAsync(dir);
 
             const string source =
-                "func f() -> void { // trailing { comment\n" +
+                "func f():void { // trailing { comment\n" +
                 "x <- \"brace } and // not comment 🚀\"\n" +
                 "/* block { comment }\n" +
                 "still comment } */\n" +
@@ -192,16 +192,16 @@ public class IdeFormattingAndCodeActionTests
             Assert.Contains("    /* block { comment }\n", formatted);
             Assert.Contains("still comment } */\n", formatted);
             Assert.Contains("    PrintLine(x)\n", formatted);
-            Assert.Contains("func f() -> void { // trailing { comment\n", formatted);
+            Assert.Contains("func f():void { // trailing { comment\n", formatted);
 
             // 无尾换行文档的范围格式化：结束列为零时排除末行。
-            const string rangeSource = "func f() -> void {\nPrintLine(1)\nPrintLine(2)\n}";
+            const string rangeSource = "func f():void {\nPrintLine(1)\nPrintLine(2)\n}";
             var rangeFile = Path.Combine(dir, "range.old8");
             await client.DidOpenAsync(rangeFile, rangeSource, 1);
             var range = new LspRange(new LspPosition(1, 0), new LspPosition(2, 0));
             var rangeEdits = await client.RequestRangeFormattingAsync(rangeFile, range);
             Assert.True(TextEditApplier.TryApplyEdits(rangeSource, rangeEdits, out var ranged, out var rangeError), rangeError);
-            Assert.Equal("func f() -> void {\n    PrintLine(1)\nPrintLine(2)\n}", ranged);
+            Assert.Equal("func f():void {\n    PrintLine(1)\nPrintLine(2)\n}", ranged);
             await client.StopAsync();
         }
         finally
@@ -222,7 +222,7 @@ public class IdeFormattingAndCodeActionTests
             foreach (var callCount in new[] { 0, 1, 199, 200, 205 })
             {
                 var file = Path.Combine(dir, $"calls-{callCount}.old8");
-                var source = "func target() -> int {\n    return 1\n}\n" +
+                var source = "func target():int {\n    return 1\n}\n" +
                              string.Concat(Enumerable.Repeat("target()\n", callCount));
                 var diagnosticsTask = WaitForDiagnosticsAsync(client, file, 1);
                 await client.DidOpenAsync(file, source, 1);
@@ -345,8 +345,8 @@ public class IdeFormattingAndCodeActionTests
             var matchFile = Path.Combine(dir, "match.old8");
             const string matchSource = """
                                        #!typecheck strict
-                                       func flag(b: bool) -> string {
-                                           return match b {
+                                       func flag(b: bool):string {
+                                           return switch b {
                                                case true -> "yes"
                                            }
                                        }

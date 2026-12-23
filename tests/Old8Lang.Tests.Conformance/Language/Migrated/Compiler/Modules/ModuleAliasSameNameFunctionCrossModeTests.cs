@@ -17,25 +17,25 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 public class ModuleAliasSameNameFunctionCrossModeTests
 {
     private const string FunctionModuleA = """
-        func f() -> string {
+        func f():string {
             return "A"
         }
         """;
 
     private const string FunctionModuleB = """
-        func f() -> string {
+        func f():string {
             return "B"
         }
         """;
 
     private const string ObjectParamModule = """
-        func f(x: object) -> string {
+        func f(x: object):string {
             return "A"
         }
         """;
 
     private const string IntParamModule = """
-        func f(x: int) -> string {
+        func f(x: int):string {
             return "B"
         }
         """;
@@ -140,11 +140,11 @@ public class ModuleAliasSameNameFunctionCrossModeTests
         // T05：别名调用与本地同名函数互不覆盖；本地函数声明在导入前后都应保留本地调用。
         const string importFirst = """
             import "./same_a.old8" as a
-            func f() -> string {
+            func f():string {
                 return "LOCAL"
             }
             class Caller {
-                func callAlias() -> string {
+                func callAlias():string {
                     return a.f()
                 }
             }
@@ -152,12 +152,12 @@ public class ModuleAliasSameNameFunctionCrossModeTests
             PrintLine(f())
             """;
         const string localFirst = """
-            func f() -> string {
+            func f():string {
                 return "LOCAL"
             }
             import "./same_a.old8" as a
             class Caller {
-                func callAlias() -> string {
+                func callAlias():string {
                     return a.f()
                 }
             }

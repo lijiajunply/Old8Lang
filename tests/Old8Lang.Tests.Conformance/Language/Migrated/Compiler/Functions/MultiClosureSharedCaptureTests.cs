@@ -112,7 +112,7 @@ public class MultiClosureSharedCaptureTests
         yield return
         [
             """
-            func runPipeline(n:int) -> int {
+            func runPipeline(n:int):int {
                 threshold:int <- 30
                 discount:int <- 5
                 filterFn <- (amount:int) -> {
@@ -144,7 +144,7 @@ public class MultiClosureSharedCaptureTests
         yield return
         [
             """
-            func runShared() -> int {
+            func runShared():int {
                 x:int <- 1
                 f1 <- () -> {
                     x <- x + 10
@@ -170,7 +170,7 @@ public class MultiClosureSharedCaptureTests
         yield return
         [
             """
-            func runOuterWrite() -> int {
+            func runOuterWrite():int {
                 x:int <- 1
                 f1 <- () -> { return x }
                 y:int <- 2
@@ -188,7 +188,7 @@ public class MultiClosureSharedCaptureTests
         yield return
         [
             """
-            func computeIsolated(seed:int) -> int {
+            func computeIsolated(seed:int):int {
                 x:int <- seed
                 inc <- () -> {
                     x <- x + 1
@@ -213,7 +213,7 @@ public class MultiClosureSharedCaptureTests
         yield return
         [
             """
-            func runNestedWriteback() -> int {
+            func runNestedWriteback():int {
                 x:int <- 1
                 outer <- () -> {
                     inner <- () -> {
@@ -236,13 +236,13 @@ public class MultiClosureSharedCaptureTests
             """
             class EventSink {
                 public total:int <- 0
-                public func accumulate(v:int) -> int {
+                public func accumulate(v:int):int {
                     this.total <- this.total + v
                     return this.total
                 }
             }
 
-            func runEventCycle(n:int) -> int {
+            func runEventCycle(n:int):int {
                 sink:EventSink <- EventSink()
                 calls:int <- 0
                 onEvent <- (delta:int) -> {
@@ -272,7 +272,7 @@ public class MultiClosureSharedCaptureTests
                 public matched:int <- 0
             }
 
-            func runPrecreated(n:int) -> int {
+            func runPrecreated(n:int):int {
                 threshold:int <- 30
                 discount:int <- 5
                 stats:OrderStats <- OrderStats()
@@ -315,7 +315,7 @@ public class MultiClosureSharedCaptureTests
     public async Task EscapingMultiClosure_InstanceIsolation_ConsistentAcrossIlVmAndPersistedDll()
     {
         const string code = """
-            func makePair(seed:int) -> object {
+            func makePair(seed:int):object {
                 x:int <- seed
                 inc <- () -> {
                     x <- x + 1

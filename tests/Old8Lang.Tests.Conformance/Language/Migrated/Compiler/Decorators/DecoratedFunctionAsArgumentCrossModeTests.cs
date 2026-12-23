@@ -18,14 +18,14 @@ public class DecoratedFunctionAsArgumentCrossModeTests
     public void DecoratedFunctionAsArgument_AfterAsyncDecoratedFunction_ProducesSameResultInAllModes()
     {
         const string code = @"
-            func asyncTwice(f:object) -> object {
+            func asyncTwice(f:object):object {
                 return async (x:int) -> {
                     v <- await f(x)
                     return v * 2
                 }
             }
 
-            func syncDec(f:object) -> object {
+            func syncDec(f:object):object {
                 wrapper <- (x:int) -> {
                     r:int <- f(x)
                     return r + 1
@@ -33,15 +33,15 @@ public class DecoratedFunctionAsArgumentCrossModeTests
                 return wrapper
             }
 
-            func apply(f:object, x:int) -> object {
+            func apply(f:object, x:int):object {
                 return f(x)
             }
 
             @asyncTwice
-            async func fetch(x:int) -> int { return x + 1 }
+            async func fetch(x:int):int { return x + 1 }
 
             @syncDec
-            func base(x:int) -> int { return x * 2 }
+            func base(x:int):int { return x * 2 }
 
             Assert.Equal(11, apply(base, 5))
         ";
@@ -53,7 +53,7 @@ public class DecoratedFunctionAsArgumentCrossModeTests
     public void DecoratedFunctionAsArgument_WithoutAsyncDecorator_ProducesSameResultInAllModes()
     {
         const string code = @"
-            func syncDec(f:object) -> object {
+            func syncDec(f:object):object {
                 wrapper <- (x:int) -> {
                     r:int <- f(x)
                     return r + 1
@@ -61,12 +61,12 @@ public class DecoratedFunctionAsArgumentCrossModeTests
                 return wrapper
             }
 
-            func apply(f:object, x:int) -> object {
+            func apply(f:object, x:int):object {
                 return f(x)
             }
 
             @syncDec
-            func base(x:int) -> int { return x * 2 }
+            func base(x:int):int { return x * 2 }
 
             Assert.Equal(11, apply(base, 5))
         ";

@@ -62,10 +62,10 @@ public class SpreadRestStructuralLanguageSupportTests : IDisposable
     {
         const string code = """
             func classify(value) {
-                return match value {
+                return switch value {
                     case [x, ..rest] if x > 0 -> x + Len(rest)
                     case {name: n} -> n
-                    case _ -> 0
+                    default -> 0
                 }
             }
             PrintLine(classify([1, 2]).ToStr())
@@ -74,6 +74,30 @@ public class SpreadRestStructuralLanguageSupportTests : IDisposable
 
         var diagnostics = AnalyzeCode("structural_bindings.old8", code);
         Assert.DoesNotContain(diagnostics, d => d.Message.Contains("未定义的符号"));
+    }
+
+    [Fact]
+    public void ForInPatternBindings_NoUndefinedDiagnostics()
+    {
+        const string code = """
+            func scan(pairs) {
+                for (k, v) in pairs if k != "" {
+                    PrintLine(k)
+                    PrintLine(v)
+                }
+                async for (ak, av) in pairs if ak != "" {
+                    PrintLine(ak)
+                    PrintLine(av)
+                }
+            }
+            scan([("a", 1)])
+            """;
+
+        var diagnostics = AnalyzeCode("for_in_pattern_bindings.old8", code);
+        Assert.DoesNotContain(diagnostics, d => d.Message.Contains("未定义的符号 'k'"));
+        Assert.DoesNotContain(diagnostics, d => d.Message.Contains("未定义的符号 'v'"));
+        Assert.DoesNotContain(diagnostics, d => d.Message.Contains("未定义的符号 'ak'"));
+        Assert.DoesNotContain(diagnostics, d => d.Message.Contains("未定义的符号 'av'"));
     }
 
     [Fact]

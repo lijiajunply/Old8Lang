@@ -19,7 +19,7 @@ class RM {
         this.resources.Add(""a"")
         this.resources.Add(""b"")
     }
-    func has(name:string) -> bool {
+    func has(name:string):bool {
         i <- 0
         while i < this.resources.Count() {
             if this.resources[i] == name { return true }
@@ -50,27 +50,27 @@ class Level1 {
     func init(v:string) {
         this.trace <- ""L1:"" + v
     }
-    func describe() -> string {
+    func describe():string {
         return ""Level1""
     }
 }
 
-class Level2 extends Level1 {
+class Level2 : Level1 {
     func init(v:string) {
         super.init(v)
         this.trace <- this.trace + ""->L2""
     }
-    func describe() -> string {
+    func describe():string {
         return super.describe() + ""->Level2""
     }
 }
 
-class Level3 extends Level2 {
+class Level3 : Level2 {
     func init(v:string) {
         super.init(v)
         this.trace <- this.trace + ""->L3""
     }
-    func describe() -> string {
+    func describe():string {
         return super.describe() + ""->Level3""
     }
 }
@@ -130,13 +130,13 @@ row2 <- rows[2][""idx""]
     {
         var modA = @"
 offset <- 10
-func shift(x:int) -> int {
+func shift(x:int):int {
     return x + offset
 }
 ";
         var modB = @"
 offset <- 100
-func shift(x:int) -> int {
+func shift(x:int):int {
     return x + offset
 }
 ";
@@ -166,7 +166,7 @@ localOffset <- offset
     public void InfiniteRecursion_ThrowsCatchableRecursionErrorBeforeStackOverflow()
     {
         var code = @"
-func boom(n:int) -> int {
+func boom(n:int):int {
     return boom(n + 1)
 }
 boom(0)
@@ -219,7 +219,7 @@ doublePlusEnum <- 1.5 + Flags.Read
 class Animal {
     public name:string <- ""a""
 }
-class Dog extends Animal {
+class Dog : Animal {
     public breed:string <- ""husky""
 }
 class Cage<T, U> where T: U {

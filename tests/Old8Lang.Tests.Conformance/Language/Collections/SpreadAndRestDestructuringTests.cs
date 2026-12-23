@@ -95,7 +95,7 @@ public class SpreadAndRestDestructuringTests
         shortCaught <- 0
         try {
             [marker, secondTarget, ..leftover] <- [9]
-        } catch (e) {
+        } catch e {
             shortCaught <- 1
         }
         Assert.Equal(1, shortCaught)
@@ -105,7 +105,7 @@ public class SpreadAndRestDestructuringTests
         typeCaught <- 0
         try {
             [n1, ..r1] <- 42
-        } catch (e) {
+        } catch e {
             typeCaught <- 1
         }
         Assert.Equal(1, typeCaught)
@@ -115,7 +115,7 @@ public class SpreadAndRestDestructuringTests
         constCaught <- 0
         try {
             [ro, ..rt] <- [2, 3]
-        } catch (e) {
+        } catch e {
             constCaught <- 1
         }
         Assert.Equal(1, constCaught)
@@ -128,7 +128,7 @@ public class SpreadAndRestDestructuringTests
         partialCaught <- 0
         try {
             [partialFirst, constSecond, .._] <- [5, 6]
-        } catch (e) {
+        } catch e {
             partialCaught <- 1
         }
         Assert.Equal(1, partialCaught)
@@ -239,7 +239,7 @@ public class SpreadAndRestDestructuringTests
         stringCaught <- 0
         try {
             bad1 <- [1, ..."ab", later()]
-        } catch (e) {
+        } catch e {
             stringCaught <- 1
         }
         Assert.Equal(1, stringCaught)
@@ -248,7 +248,7 @@ public class SpreadAndRestDestructuringTests
         dictCaught <- 0
         try {
             bad2 <- [...{"a": 1}]
-        } catch (e) {
+        } catch e {
             dictCaught <- 1
         }
         Assert.Equal(1, dictCaught)
@@ -256,7 +256,7 @@ public class SpreadAndRestDestructuringTests
         nullCaught <- 0
         try {
             bad3 <- [...null]
-        } catch (e) {
+        } catch e {
             nullCaught <- 1
         }
         Assert.Equal(1, nullCaught)
@@ -264,11 +264,11 @@ public class SpreadAndRestDestructuringTests
 
     private const string AsyncSpreadRestCode = """
         // 展开来源含 await：求值顺序与快照时点
-        async func fetchItems() -> array {
+        async func fetchItems():array {
             return [2, 3]
         }
 
-        async func fetchVal() -> int {
+        async func fetchVal():int {
             return 20
         }
 
@@ -277,7 +277,7 @@ public class SpreadAndRestDestructuringTests
             return 0
         }
 
-        async func probeSpread() -> int {
+        async func probeSpread():int {
             arr <- [1, ...await fetchItems(), 4]
             Assert.Equal(4, Len(arr))
             Assert.Equal(1, arr[0])
@@ -294,7 +294,7 @@ public class SpreadAndRestDestructuringTests
             return Len(snap)
         }
 
-        async func probeRest() -> int {
+        async func probeRest():int {
             [h, ..t] <- [10, await fetchVal(), 30]
             Assert.Equal(10, h)
             Assert.Equal(2, Len(t))
@@ -336,7 +336,7 @@ public class SpreadAndRestDestructuringTests
             caught <- 0
             try {
                 [x, ..tail] <- ["bad", 2]
-            } catch (e) {
+            } catch e {
                 caught <- 1
             }
             Assert.Equal(1, caught)
@@ -358,9 +358,9 @@ public class SpreadAndRestDestructuringTests
             }
 
             func classify(v) {
-                return match v {
+                return switch v {
                     case {} -> "obj"
-                    case _ -> "other"
+                    default -> "other"
                 }
             }
 
@@ -386,9 +386,9 @@ public class SpreadAndRestDestructuringTests
             // 守卫失败：绑定不得改写外层同名变量
             func guardFail(v) {
                 x <- 100
-                r <- match v {
+                r <- switch v {
                     case [x, ..rest] if x > 10 -> x
-                    case _ -> x
+                    default -> x
                 }
                 return r
             }
@@ -397,9 +397,9 @@ public class SpreadAndRestDestructuringTests
             // 无守卫匹配：分支结束外层同名变量保持原值
             func shadowAfterMatch(v) {
                 x <- 100
-                r <- match v {
+                r <- switch v {
                     case [x, ..rest] -> x
-                    case _ -> 0
+                    default -> 0
                 }
                 Assert.Equal(1, r)
                 return x
@@ -409,9 +409,9 @@ public class SpreadAndRestDestructuringTests
             // 守卫通过：结果表达式使用遮蔽绑定，外层仍保持原值
             func guardPass(v) {
                 x <- 100
-                r <- match v {
+                r <- switch v {
                     case [x, .._] if x > 10 -> x
-                    case _ -> -1
+                    default -> -1
                 }
                 return [r, x]
             }
@@ -422,18 +422,18 @@ public class SpreadAndRestDestructuringTests
             // 对象模式守卫失败同样不污染外层
             func objectGuard(v) {
                 tag <- "outer"
-                r <- match v {
+                r <- switch v {
                     case {tag: tag} if tag == "no" -> tag
-                    case _ -> tag
+                    default -> tag
                 }
                 return r
             }
             Assert.Equal("outer", objectGuard({"tag": "inner"}))
 
             // 绑定在分支结果内可见
-            result <- match [5, 6] {
+            result <- switch [5, 6] {
                 case [a, b] if a < b -> [a, b, a + b]
-                case _ -> []
+                default -> []
             }
             Assert.Equal(11, result[2])
             """;
@@ -447,59 +447,59 @@ public class SpreadAndRestDestructuringTests
         // R2-High-1：结构模式绑定遮蔽带注解形参后，槽位映射与 LocalVarTypes 必须独立恢复，
         // 否则后续 ldarg 仍按 int 取值而类型推断按 object 处理，IL 会抛 InvalidProgramException。
         const string code = """
-            func intParam(v:object, px:int) -> string {
-                hit <- match v {
+            func intParam(v:object, px:int):string {
+                hit <- switch v {
                     case [px, .._] if px > 10 -> px
-                    case _ -> -1
+                    default -> -1
                 }
-                miss <- match v {
+                miss <- switch v {
                     case [px, .._] if px > 100 -> px
-                    case _ -> px
+                    default -> px
                 }
                 return hit.ToStr() + "," + miss.ToStr() + "," + px.ToStr()
             }
             Assert.Equal("-1,50,50", intParam([5, 6], 50))
             Assert.Equal("500,500,50", intParam([500, 6], 50))
 
-            func doubleParam(v:object, py:double) -> string {
-                objHit <- match v {
+            func doubleParam(v:object, py:double):string {
+                objHit <- switch v {
                     case {y: py} if py > 1.0 -> py
-                    case _ -> 0.0
+                    default -> 0.0
                 }
-                objMiss <- match v {
+                objMiss <- switch v {
                     case {y: py} if py > 100.0 -> py
-                    case _ -> py
+                    default -> py
                 }
                 return objHit.ToStr() + "," + objMiss.ToStr() + "," + py.ToStr()
             }
             Assert.Equal("2.5,7.5,7.5", doubleParam({"y": 2.5}, 7.5))
             Assert.Equal("0,7.5,7.5", doubleParam({"y": 0.5}, 7.5))
 
-            func strParam(v:object, ps:string) -> string {
-                hit <- match v {
+            func strParam(v:object, ps:string):string {
+                hit <- switch v {
                     case [ps, .._] if ps != "" -> ps
-                    case _ -> ps
+                    default -> ps
                 }
                 return hit + "," + ps
             }
             Assert.Equal("a,orig", strParam(["a"], "orig"))
             Assert.Equal("orig,orig", strParam({}, "orig"))
 
-            func nested(v:object, px:int) -> string {
-                r <- match v {
+            func nested(v:object, px:int):string {
+                r <- switch v {
                     case {items: [px, .._]} if px > 10 -> px
-                    case _ -> px
+                    default -> px
                 }
                 return r.ToStr() + "," + px.ToStr()
             }
             Assert.Equal("99,7", nested({"items": [99, 1]}, 7))
             Assert.Equal("7,7", nested({"items": [1]}, 7))
 
-            func constSameName(v:object) -> string {
+            func constSameName(v:object):string {
                 cx : const <- 300
-                r <- match v {
+                r <- switch v {
                     case [cx, .._] -> cx
-                    case _ -> cx
+                    default -> cx
                 }
                 return r.ToStr() + "," + cx.ToStr()
             }
@@ -507,11 +507,11 @@ public class SpreadAndRestDestructuringTests
             Assert.Equal("300,300", constSameName([]))
 
             // R3-High-1：闭包捕获的形参与结构模式绑定同名时，分支内绑定必须遮蔽捕获单元，退出后恢复。
-            func closureParam(v:object, px:int) -> string {
+            func closureParam(v:object, px:int):string {
                 get <- () -> px
-                r <- match v {
+                r <- switch v {
                     case [px, .._] -> px
-                    case _ -> -1
+                    default -> -1
                 }
                 return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
             }
@@ -528,28 +528,28 @@ public class SpreadAndRestDestructuringTests
         // R3-High-1/2：结构模式绑定与闭包捕获符号同名时，IL 分支编译窗口内必须屏蔽捕获单元，
         // 类型推断必须按 object 推断绑定；退出后捕获单元与后续读写仍指向原变量。
         const string code = """
-            func closureParam(v:object, px:int) -> string {
+            func closureParam(v:object, px:int):string {
                 get <- () -> px
-                hit <- match v {
+                hit <- switch v {
                     case [px, .._] if px > 10 -> px
-                    case _ -> -1
+                    default -> -1
                 }
-                miss <- match v {
+                miss <- switch v {
                     case [px, .._] if px > 100 -> px
-                    case _ -> px
+                    default -> px
                 }
                 return hit.ToStr() + "," + miss.ToStr() + "," + px.ToStr() + "," + get().ToStr()
             }
             Assert.Equal("99,60,60,60", closureParam([99, 4], 60))
             Assert.Equal("-1,60,60,60", closureParam([5, 4], 60))
 
-            func closureLocalRW(v:object) -> string {
+            func closureLocalRW(v:object):string {
                 x <- 60
                 get <- () -> x
                 set <- (n:int) -> { x <- n }
-                r <- match v {
+                r <- switch v {
                     case {x: x} if x > 10 -> x
-                    case _ -> -1
+                    default -> -1
                 }
                 set(70)
                 return r.ToStr() + "," + x.ToStr() + "," + get().ToStr()
@@ -557,14 +557,14 @@ public class SpreadAndRestDestructuringTests
             Assert.Equal("99,70,70", closureLocalRW({"x": 99}))
             Assert.Equal("-1,70,70", closureLocalRW({"x": 5}))
 
-            func nestedShadow(v:object, n:object, px:int) -> string {
+            func nestedShadow(v:object, n:object, px:int):string {
                 get <- () -> px
-                r <- match v {
-                    case [px, .._] -> match n {
+                r <- switch v {
+                    case [px, .._] -> switch n {
                         case [px, .._] -> px + 1
-                        case _ -> px
+                        default -> px
                     }
-                    case _ -> -1
+                    default -> -1
                 }
                 return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
             }
@@ -572,20 +572,20 @@ public class SpreadAndRestDestructuringTests
             Assert.Equal("10,60,60", nestedShadow([10], 7, 60))
             Assert.Equal("-1,60,60", nestedShadow([], [5], 60))
 
-            func listStr(v:object, ps:string) -> string {
-                r <- match v {
+            func listStr(v:object, ps:string):string {
+                r <- switch v {
                     case [ps, .._] -> ps
-                    case _ -> ps
+                    default -> ps
                 }
                 return r.ToStr() + "," + ps
             }
             Assert.Equal("1,orig", listStr([1, 2], "orig"))
             Assert.Equal("orig,orig", listStr([], "orig"))
 
-            func objStr(v:object, ps:string) -> string {
-                r <- match v {
+            func objStr(v:object, ps:string):string {
+                r <- switch v {
                     case {x: ps} -> ps
-                    case _ -> ps
+                    default -> ps
                 }
                 return r.ToStr() + "," + ps
             }
@@ -593,9 +593,9 @@ public class SpreadAndRestDestructuringTests
             Assert.Equal("orig,orig", objStr({}, "orig"))
 
             func dynNoAnno(v:object, ps:string) {
-                return match v {
+                return switch v {
                     case [ps, .._] -> ps
-                    case _ -> "none"
+                    default -> "none"
                 }
             }
             Assert.Equal("3", dynNoAnno([3, 4], "orig").ToStr())
@@ -612,11 +612,11 @@ public class SpreadAndRestDestructuringTests
         // 守卫命中/失败、嵌套 match 与闭包捕获都不能把分支 payload 按窄化类型强转，
         // 分支结束仍要恢复原窄化状态供 match 后读取。
         const string code = """
-            func narrowedShadow(x:object, v:object) -> string {
+            func narrowedShadow(x:object, v:object):string {
                 if (x is int) {
-                    r <- match v {
+                    r <- switch v {
                         case [x, .._] -> x
-                        case _ -> x
+                        default -> x
                     }
                     return r.ToStr() + "," + x.ToStr()
                 }
@@ -625,13 +625,13 @@ public class SpreadAndRestDestructuringTests
             Assert.Equal("hello,42", narrowedShadow(42, ["hello"]))
             Assert.Equal("42,42", narrowedShadow(42, []))
 
-            func narrowedList(v:object, x:object) -> string {
+            func narrowedList(v:object, x:object):string {
                 if (x is int) {
                     get <- () -> x
-                    r <- match v {
+                    r <- switch v {
                         case [x, .._] if x is string -> x
                         case [x, .._] -> x
-                        case _ -> x
+                        default -> x
                     }
                     return r.ToStr() + "," + x.ToStr() + "," + get().ToStr()
                 }
@@ -641,12 +641,12 @@ public class SpreadAndRestDestructuringTests
             Assert.Equal("9,42,42", narrowedList([9], 42))
             Assert.Equal("42,42,42", narrowedList([], 42))
 
-            func narrowedObj(v:object, x:object) -> string {
+            func narrowedObj(v:object, x:object):string {
                 if (x is int) {
-                    r <- match v {
+                    r <- switch v {
                         case {value: x} if x is string -> x
                         case {value: x} -> x
-                        case _ -> x
+                        default -> x
                     }
                     return r.ToStr() + "," + x.ToStr()
                 }
@@ -656,14 +656,14 @@ public class SpreadAndRestDestructuringTests
             Assert.Equal("7,42", narrowedObj({"value": 7}, 42))
             Assert.Equal("42,42", narrowedObj({}, 42))
 
-            func narrowedNested(v:object, w:object, x:object) -> string {
+            func narrowedNested(v:object, w:object, x:object):string {
                 if (x is int) {
-                    r <- match v {
-                        case [x, .._] -> match w {
+                    r <- switch v {
+                        case [x, .._] -> switch w {
                             case [x, .._] -> x
-                            case _ -> x
+                            default -> x
                         }
-                        case _ -> -1
+                        default -> -1
                     }
                     return r.ToStr() + "," + x.ToStr()
                 }
@@ -683,11 +683,11 @@ public class SpreadAndRestDestructuringTests
         // R4 审计补充：异步状态机把形参提升为字段后，同名结构模式绑定仍要遮蔽提升字段
         // 与删除检查，分支结果读取绑定槽位，退出后读取与闭包捕获回到原形参。
         const string code = """
-            async func asyncClosureShadow(v:object, px:int) -> string {
+            async func asyncClosureShadow(v:object, px:int):string {
                 get <- () -> px
-                r <- match v {
+                r <- switch v {
                     case [px, .._] -> px
-                    case _ -> -1
+                    default -> -1
                 }
                 return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
             }
@@ -695,10 +695,10 @@ public class SpreadAndRestDestructuringTests
             Assert.Equal("5,60,60", (await asyncClosureShadow([5, 4], 60)).ToStr())
 
             gx <- 100
-            async func asyncGlobalShadow(v:object) -> string {
-                r <- match v {
+            async func asyncGlobalShadow(v:object):string {
+                r <- switch v {
                     case [gx, .._] -> gx
-                    case _ -> gx
+                    default -> gx
                 }
                 return r.ToStr() + "," + gx.ToStr()
             }
@@ -716,28 +716,28 @@ public class SpreadAndRestDestructuringTests
         // 本用例聚焦 R2-High-1/R4 审计涉及的纯变量/类型匹配分支在解释器与 IL 的槽位/类型元数据恢复，
         // 包括同名闭包捕获与动态 payload 的结果类型推断。
         const string code = """
-            func aliasParam(v:object, px:int) -> string {
+            func aliasParam(v:object, px:int):string {
                 get <- () -> px
-                r <- match v {
+                r <- switch v {
                     case px -> px
                 }
                 return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
             }
             Assert.Equal("70,5,5", aliasParam(70, 5))
 
-            func aliasDyn(v:object, px:int) -> string {
-                r <- match v {
+            func aliasDyn(v:object, px:int):string {
+                r <- switch v {
                     case px -> px
                 }
                 return r.ToStr() + "," + px.ToStr()
             }
             Assert.Equal("hello,5", aliasDyn("hello", 5))
 
-            func typeNoGuard(v:object, px:int) -> string {
+            func typeNoGuard(v:object, px:int):string {
                 get <- () -> px
-                r <- match v {
+                r <- switch v {
                     case px:int -> px
-                    case _ -> px
+                    default -> px
                 }
                 return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
             }
@@ -758,10 +758,10 @@ public class SpreadAndRestDestructuringTests
     {
         const string code = """
             // 守卫引用形参
-            func check(v:object, limit:int) -> int {
-                return match v {
+            func check(v:object, limit:int):int {
+                return switch v {
                     case [x, .._] if x > limit -> x
-                    case _ -> -1
+                    default -> -1
                 }
             }
             Assert.Equal(20, check([20, 30], 10))
@@ -773,10 +773,10 @@ public class SpreadAndRestDestructuringTests
                 func init(b) {
                     this.bound <- b
                 }
-                func pick(v:object) -> int {
-                    return match v {
+                func pick(v:object):int {
+                    return switch v {
                         case {value: n} if n > this.bound -> n
-                        case _ -> -1
+                        default -> -1
                     }
                 }
             }
@@ -787,10 +787,10 @@ public class SpreadAndRestDestructuringTests
             func isBig(n) {
                 return n > 10
             }
-            func viaCall(v:object) -> int {
-                return match v {
+            func viaCall(v:object):int {
+                return switch v {
                     case [x, .._] if isBig(x) -> x
-                    case _ -> -1
+                    default -> -1
                 }
             }
             Assert.Equal(50, viaCall([50]))
@@ -799,9 +799,9 @@ public class SpreadAndRestDestructuringTests
             // 守卫捕获外层变量
             limit <- 15
             g <- (v:object) -> {
-                return match v {
+                return switch v {
                     case [x, .._] if x > limit -> x
-                    case _ -> -1
+                    default -> -1
                 }
             }
             Assert.Equal(100, g([100]))
@@ -823,16 +823,16 @@ public class SpreadAndRestDestructuringTests
             }
 
             values <- [1, 2, 3]
-            result <- match values {
+            result <- switch values {
                 case [] -> 0
                 case [only] -> only
                 case [head, ..tail] -> head + Len(tail)
-                case _ -> -1
+                default -> -1
             }
             box <- Box(7)
-            field <- match box {
+            field <- switch box {
                 case {value: v} -> v
-                case _ -> -1
+                default -> -1
             }
             PrintLine(result.ToStr())
             PrintLine(field.ToStr())

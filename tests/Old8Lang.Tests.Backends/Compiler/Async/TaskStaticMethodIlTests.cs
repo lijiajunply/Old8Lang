@@ -83,7 +83,7 @@ public class TaskStaticMethodIlTests
     {
         // Task.Run 会在线程池上调用函数值并等待结果；实参数组不能留下栈值。
         var code = @"
-            async func work(value:int) -> int {
+            async func work(value:int):int {
                 return value
             }
 

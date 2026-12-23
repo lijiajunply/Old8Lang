@@ -1,7 +1,7 @@
 import { Base } from "./super_base.old8"
 
-class ChildInModule extends Base {
-    func get() -> string {
+class ChildInModule : Base {
+    func get():string {
         return super.get() + ":module"
     }
 }

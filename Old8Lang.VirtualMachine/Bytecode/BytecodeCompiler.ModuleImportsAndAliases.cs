@@ -207,6 +207,11 @@ public partial class BytecodeCompiler
 
     private ResolvedInheritableSymbol ResolveInheritableSymbol(string name)
     {
+        if (name == "LangObject")
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.Class, name);
+        }
+
         if (ClassInheritanceClassifier.IsBuiltinNonInheritableName(name))
         {
             return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);

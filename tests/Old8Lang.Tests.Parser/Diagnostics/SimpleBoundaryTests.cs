@@ -306,7 +306,7 @@ isLess <- intVal < 100";
 // 零除法错误
 try {
     result <- 10 / 0
-} catch (error) {
+} catch error {
     divisionError <- error.ToStr()
 }
 
@@ -314,7 +314,7 @@ try {
 try {
     nullValue <- null
     result <- nullValue.ToStr()
-} catch (error) {
+} catch error {
     nullMethodError <- error.ToStr()
 }
 
@@ -322,14 +322,14 @@ try {
 try {
     emptyList <- {}
     element <- emptyList[0]
-} catch (error) {
+} catch error {
     emptyListError <- error.ToStr()
 }
 
 // 无效数值转换错误
 try {
     invalidInt <- ""abc"".ToInt()
-} catch (error) {
+} catch error {
     invalidIntError <- error.ToStr()
 }
 

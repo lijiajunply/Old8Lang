@@ -17,8 +17,8 @@ public class PatternQueryConformanceTests
             ScenarioIds = ["SYN-PAT-001:normal", "SYN-PAT-001:guard_true_false"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func bucket(v) -> string {
-                    return match v {
+                func bucket(v):string {
+                    return switch v {
                         case "hi" -> "greeting"
                         case s:string -> "str:" + s
                         case 0 -> "zero"
@@ -26,8 +26,8 @@ public class PatternQueryConformanceTests
                         default -> "other"
                     }
                 }
-                func size(v:int) -> string {
-                    return match v {
+                func size(v:int):string {
+                    return switch v {
                         case n:int if n > 100 -> "big"
                         case n:int -> "int"
                         default -> "other"
@@ -56,8 +56,8 @@ public class PatternQueryConformanceTests
                     public name:string
                     public age:int
                 }
-                func classify(v) -> string {
-                    return match v {
+                func classify(v):string {
+                    return switch v {
                         case [] -> "empty"
                         case [only] -> "one:" + only.ToStr()
                         case [head, ..tail] -> "head:" + head.ToStr() + "/" + tail.Count().ToStr()
@@ -252,8 +252,8 @@ public class PatternQueryConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-PAT-001:first_match_order"],
             SourceCode = """
-                func f(v) -> string {
-                    return match v {
+                func f(v):string {
+                    return switch v {
                         case 1 -> "one"
                         case n:int if n > 10 -> "big"
                         case n:int -> "int"
@@ -271,11 +271,11 @@ public class PatternQueryConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-PAT-002:nested_patterns"],
             SourceCode = """
-                r1 <- match [[1, 2], [3, 4]] {
+                r1 <- switch [[1, 2], [3, 4]] {
                     case [[a, b], [c, d]] -> a + b + c + d
                     default -> -1
                 }
-                r2 <- match {"pts": [1, 2]} {
+                r2 <- switch {"pts": [1, 2]} {
                     case {pts: [a, b]} -> a * 10 + b
                     default -> -2
                 }
@@ -407,34 +407,34 @@ public class PatternQueryConformanceTests
             ScenarioIds = ["SYN-PAT-001:normal"],
             SourceCode = """
                 enum Color { Red <- 0, Green <- 1, Blue <- 2 }
-                m1 <- match Color.Red {
+                m1 <- switch Color.Red {
                     case 0 -> "red"
                     case 1 -> "green"
-                    case _ -> "unknown"
+                    default -> "unknown"
                 }
-                m2 <- match 3.14 {
+                m2 <- switch 3.14 {
                     case 3.14 -> "pi"
-                    case _ -> "not pi"
+                    default -> "not pi"
                 }
-                m3 <- match 'a' {
+                m3 <- switch 'a' {
                     case 'a' -> "alpha"
-                    case _ -> "unknown"
+                    default -> "unknown"
                 }
-                func pick(v) -> string {
-                    return match v {
+                func pick(v):string {
+                    return switch v {
                         case "hi" -> "greeting"
                         case 'a' -> "char a"
-                        case _ -> "other"
+                        default -> "other"
                     }
                 }
                 m4 <- pick("hi")
-                m5 <- match 5 {
-                    case 1 -> match 1 {
+                m5 <- switch 5 {
+                    case 1 -> switch 1 {
                         case 0 -> "inner_zero"
-                        case _ -> "inner_other"
+                        default -> "inner_other"
                     }
                     case 2 -> "two"
-                    case _ -> "outer_other"
+                    default -> "outer_other"
                 }
                 PrintLine(m1 + "|" + m2 + "|" + m3 + "|" + m4 + "|" + m5)
                 """,
@@ -447,7 +447,7 @@ public class PatternQueryConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-PAT-003:normal"],
             SourceCode = """
-                func square(x: int) -> int {
+                func square(x: int):int {
                     return x * x
                 }
                 c1 <- [c for c in "hello"]
@@ -581,13 +581,13 @@ public class PatternQueryConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             // 三元与四元元组解构匹配：逐位绑定、字面量匹配与通配符在各模式一致。
             SourceCode = """
-                r3 <- match (1, 2, 3) {
+                r3 <- switch (1, 2, 3) {
                     case (x, y, z) -> x + y * 10 + z * 100
-                    case _ -> -1
+                    default -> -1
                 }
-                r4 <- match (10, 20, 30, 40) {
+                r4 <- switch (10, 20, 30, 40) {
                     case (10, a, _, b) -> a + b
-                    case _ -> -1
+                    default -> -1
                 }
                 PrintLine(r3.ToStr() + "," + r4.ToStr())
                 """,
@@ -733,7 +733,7 @@ public class PatternQueryConformanceTests
                 n1 <- cleanups.Count()
                 for v in gen() { break }
                 n2 <- cleanups.Count()
-                func takeFirst() -> int {
+                func takeFirst():int {
                     for v in gen() { return v }
                     return 0
                 }
@@ -742,7 +742,7 @@ public class PatternQueryConformanceTests
                 caught <- 0
                 try {
                     for v in gen() { throw "boom" }
-                } catch (e) {
+                } catch e {
                     caught <- 1
                 }
                 n4 <- cleanups.Count()
@@ -757,7 +757,7 @@ public class PatternQueryConformanceTests
                 caught2 <- 0
                 try {
                     for v in bad() { }
-                } catch (e) {
+                } catch e {
                     caught2 <- 1
                 }
                 n5 <- cleanups.Count()
@@ -795,7 +795,7 @@ public class PatternQueryConformanceTests
                 caught3 <- ""
                 try {
                     for v in genBadCleanup() { break }
-                } catch (e) {
+                } catch e {
                     caught3 <- e.ToStr()
                 }
                 PrintLine(total.ToStr() + "," + n1.ToStr() + "," + n2.ToStr() + "," + t.ToStr() + "," + n3.ToStr() + "," + caught.ToStr() + "," + n4.ToStr() + "," + caught2.ToStr() + "," + n5.ToStr() + "," + seen.ToStr() + "," + n6.ToStr() + "," + n7.ToStr() + "," + tail + "," + caught3)

@@ -17,7 +17,7 @@ class Counter {
         this.count <- -1
         try {
             this.get()
-        } catch (e) {
+        } catch e {
             PrintLine(e.ErrorCode)
             this.count <- 0
         }
@@ -33,26 +33,26 @@ c <- Counter()
 PrintLine(c.set(5).ToStr())
 try {
     c.set(-1)
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 PrintLine(c.get().ToStr())
 PrintLine(c.breakThenCall().ToStr())
 try {
     c.breakAtExit()
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 try {
     c.get()
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 
 c2 <- Counter()
 try {
     c2.count <- -1
-} catch (e) {
+} catch e {
     PrintLine("blocked")
 }
 PrintLine(c2.get().ToStr())
@@ -73,7 +73,7 @@ b <- Boxed(7)
 PrintLine(b.get().ToStr())
 try {
     Boxed(-1)
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 
@@ -83,7 +83,7 @@ class Broken {
 }
 try {
     Broken()
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 PrintLine("CONTRACT_INV_OK")

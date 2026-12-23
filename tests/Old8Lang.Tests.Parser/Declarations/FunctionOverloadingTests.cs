@@ -17,11 +17,11 @@ public class FunctionOverloadingTests
     {
         // Arrange
         var code = @"
-func add(a, b) -> int {
+func add(a, b):int {
     return a + b
 }
 
-func add(a, b, c) -> int {
+func add(a, b, c):int {
     return a + b + c
 }
 
@@ -43,15 +43,15 @@ result2 <- add(1, 2, 3)";
     {
         // Arrange
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
-func add(a:string, b:string) -> string {
+func add(a:string, b:string):string {
     return a + b
 }
 
-func add(a:double, b:double) -> double {
+func add(a:double, b:double):double {
     return a + b
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -70,19 +70,19 @@ func add(a:double, b:double) -> double {
     {
         // Arrange
         var code = @"
-func process(a) -> string {
+func process(a):string {
     return a.ToStr()
 }
 
-func process(a:int) -> int {
+func process(a:int):int {
     return a * 2
 }
 
-func process(a:string) -> string {
+func process(a:string):string {
     return ""Hello: "" + a
 }
 
-func process(a, b) -> string {
+func process(a, b):string {
     return a.ToStr() + "" + "" + b.ToStr()
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -101,15 +101,15 @@ func process(a, b) -> string {
     {
         // Arrange
         var code = @"
-func greet(name) -> string {
+func greet(name):string {
     return ""Hello, "" + name
 }
 
-func greet(name, message: ""Welcome"") -> string {
+func greet(name, message <- ""Welcome""):string {
     return message + "", "" + name
 }
 
-func greet(name, message, title: ""Mr."") -> string {
+func greet(name, message, title <- ""Mr.""):string {
     return title + "" "" + name + "" - "" + message
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -128,15 +128,15 @@ func greet(name, message, title: ""Mr."") -> string {
     {
         // Arrange
         var code = @"
-func calculate(a) -> int {
+func calculate(a):int {
     return a * 2
 }
 
-func calculate(a) -> string {
+func calculate(a):string {
     return ""Result: "" + (a * 2).ToStr()
 }
 
-func calculate(a) -> double {
+func calculate(a):double {
     return a * 2.5
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -156,19 +156,19 @@ func calculate(a) -> double {
         // Arrange
         var code = @"
 class Calculator {
-    func add(a, b) -> int {
+    func add(a, b):int {
         return a + b
     }
 
-    func add(a, b, c) -> int {
+    func add(a, b, c):int {
         return a + b + c
     }
 
-    func add(a:double, b:double) -> double {
+    func add(a:double, b:double):double {
         return a + b
     }
 
-    func add(a:string, b:string) -> string {
+    func add(a:string, b:string):string {
         return a + b
     }
 }";
@@ -189,7 +189,7 @@ class Calculator {
         // Arrange
         var code = @"
 class MathUtils {
-    public static func max(a, b) -> int {
+    public static func max(a, b):int {
         if a > b {
             return a
         } else {
@@ -197,7 +197,7 @@ class MathUtils {
         }
     }
 
-    public static func max(a, b, c) -> int {
+    public static func max(a, b, c):int {
         if a > b and a > c {
             return a
         } else if b > c {
@@ -207,7 +207,7 @@ class MathUtils {
         }
     }
 
-    public static func max(a:double, b:double) -> double {
+    public static func max(a:double, b:double):double {
         if a > b {
             return a
         } else {
@@ -236,11 +236,11 @@ class MathUtils {
         // Arrange
         var code = @"
 func outer(x) {
-    func inner(a) -> int {
+    func inner(a):int {
         return a + x
     }
 
-    func inner(a, b) -> int {
+    func inner(a, b):int {
         return a + b + x
     }
 
@@ -262,7 +262,7 @@ func outer(x) {
     {
         // Arrange
         var code = @"
-func factorial(n) -> int {
+func factorial(n):int {
     if n <= 1 {
         return 1
     } else {
@@ -270,7 +270,7 @@ func factorial(n) -> int {
     }
 }
 
-func factorial(n, acc) -> int {
+func factorial(n, acc):int {
     if n <= 1 {
         return acc
     } else {
@@ -297,15 +297,15 @@ func apply(func, a, b) {
     return func(a, b)
 }
 
-func add(x, y) -> int {
+func add(x, y):int {
     return x + y
 }
 
-func add(x, y, z) -> int {
+func add(x, y, z):int {
     return x + y + z
 }
 
-func multiply(x, y) -> int {
+func multiply(x, y):int {
     return x * y
 }
 
@@ -330,11 +330,11 @@ result <- apply(add, 5, 3)";
     {
         // Arrange
         var code = @"
-func test(a) -> int {
+func test(a):int {
     return 1
 }
 
-func test(b) -> string {
+func test(b):string {
     return ""test""
 }
 
@@ -356,15 +356,15 @@ result <- test(123)";
     {
         // Arrange
         var code = @"
-func process(a, b) -> int {
+func process(a, b):int {
     return a + b
 }
 
-func process(a, b, c) -> int {
+func process(a, b, c):int {
     return a + b + c
 }
 
-func process(a, b, c, d) -> int {
+func process(a, b, c, d):int {
     return a + b + c + d
 }
 
@@ -389,7 +389,7 @@ result <- process(1, 2, 3, 4, 5)";
     {
         // Arrange
         var code = """
-                   func test(a, b) -> int {
+                   func test(a, b):int {
                        return a + b
                    }
 

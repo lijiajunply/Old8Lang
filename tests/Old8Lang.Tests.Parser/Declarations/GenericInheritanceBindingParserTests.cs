@@ -16,7 +16,7 @@ public class GenericInheritanceBindingParserTests
             class Box<T> {
                 val: T
             }
-            class IntBox extends Box<int> {
+            class IntBox : Box<int> {
             }
             """;
 
@@ -35,7 +35,7 @@ public class GenericInheritanceBindingParserTests
             class Box<T> {
                 val: T
             }
-            class IntBox extends Box {
+            class IntBox : Box {
             }
             """;
 
@@ -47,8 +47,8 @@ public class GenericInheritanceBindingParserTests
     }
 
     [Theory]
-    [InlineData("class Child<T> extends Box<T> { }")]
-    [InlineData("class Child<T> extends Box { }")]
+    [InlineData("class Child<T> : Box<T> { }")]
+    [InlineData("class Child<T> : Box { }")]
     public void GenericChildOfGenericParent_Parses(string child)
     {
         var code = "class Box<T> {\n    val: T\n}\n" + child;
@@ -67,7 +67,7 @@ public class GenericInheritanceBindingParserTests
             class Base {
                 val: int <- 1
             }
-            class Child extends Base {
+            class Child : Base {
             }
             """;
 

@@ -52,6 +52,11 @@
   - **现状**：本轮拒绝批量写入 `excludedDimensions` 洗白，保留 catalog 真实状态；默认档 `--gate pr` 契约报告通过，严格档按既定策略失败并如实记录。
   - **待办**：按条目补真实三模式行为用例，或针对已知缺陷/平台环境建立正式分类与调度闭环后移出声明缺口。
 
+- [ ] **Profiler 报告生成与采样回调并发修改 MemoryHistory 偶发失败（非本轮引入）**
+  - **来源**：2026-12-23 语法精简修复的 Release 默认门禁复跑。
+  - **现象**：`PerformanceEvolutionTests.GenerateMarkdownReport_ShouldContainSessionAndFunctionRows` 报 `Collection was modified`，栈在 `PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks`（`session.MemoryHistory.Max`）；同一用例在 Debug/前一轮 Release 均通过。报告生成时采样回调仍在追加 `MemoryHistory`，缺少快照或同步。
+  - **待办**：在 `PerformanceCollector`/`AnalyzeMemoryUsageBottlenecks` 边界对 `MemoryHistory` 做快照或锁保护，避免并行/定时采样竞态；与本次语法改造无关，未顺手修改。
+
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
   - **待办**：复核该分配阈值与并行测试背景噪声敏感度，避免门禁偶发抖动。

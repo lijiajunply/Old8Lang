@@ -18,14 +18,14 @@ public class InterfaceAbstractClassInteractionTests
         var code = """
 
                    interface IComparable {
-                       func CompareTo(other) -> int
+                       func CompareTo(other):int
                    }
 
                    interface ICloneable {
-                       func Clone() -> object
+                       func Clone():object
                    }
 
-                   abstract class Shape implements IComparable, ICloneable {
+                   abstract class Shape : IComparable, ICloneable {
                        protected name
                        protected area
 
@@ -35,7 +35,7 @@ public class InterfaceAbstractClassInteractionTests
                        }
 
                        // IComparable 实现（提供默认实现）
-                       public func CompareTo(other) -> int {
+                       public func CompareTo(other):int {
                            if this.area < other.area {
                                return -1
                            } else if this.area > other.area {
@@ -46,16 +46,16 @@ public class InterfaceAbstractClassInteractionTests
                        }
 
                        // ICloneable 作为抽象方法，由子类实现
-                       abstract func Clone() -> object
+                       abstract func Clone():object
 
-                       abstract func CalculateArea() -> double
+                       abstract func CalculateArea():double
 
-                       public func GetInfo() -> string {
+                       public func GetInfo():string {
                            return "Shape: " + this.name + ", Area: " + this.area.ToStr()
                        }
                    }
 
-                   class Circle extends Shape {
+                   class Circle : Shape {
                        private radius
 
                        public func constructor(radius:double) {
@@ -64,17 +64,17 @@ public class InterfaceAbstractClassInteractionTests
                            this.CalculateArea()
                        }
 
-                       public func CalculateArea() -> double {
+                       public func CalculateArea():double {
                            this.area <- 3.14159 * this.radius * this.radius
                            return this.area
                        }
 
-                       public func Clone() -> object {
+                       public func Clone():object {
                            return Circle(this.radius)
                        }
                    }
 
-                   class Rectangle extends Shape {
+                   class Rectangle : Shape {
                        private width
                        private height
 
@@ -85,12 +85,12 @@ public class InterfaceAbstractClassInteractionTests
                            this.CalculateArea()
                        }
 
-                       public func CalculateArea() -> double {
+                       public func CalculateArea():double {
                            this.area <- this.width * this.height
                            return this.area
                        }
 
-                       public func Clone() -> object {
+                       public func Clone():object {
                            return Rectangle(this.width, this.height)
                        }
                    }
@@ -121,20 +121,20 @@ public class InterfaceAbstractClassInteractionTests
         var code = """
 
                    interface ISerializable {
-                       func Serialize() -> string
-                       func Deserialize(data:string) -> void
+                       func Serialize():string
+                       func Deserialize(data:string):void
                    }
 
                    interface IDisposable {
-                       func Dispose() -> void
+                       func Dispose():void
                    }
 
                    interface ILogger {
-                       func Log(message:string) -> void
-                       func GetLogs() -> list
+                       func Log(message:string):void
+                       func GetLogs():list
                    }
 
-                   abstract class Component implements IDisposable {
+                   abstract class Component : IDisposable {
                        protected name
                        protected isDisposed
 
@@ -143,18 +143,18 @@ public class InterfaceAbstractClassInteractionTests
                            this.isDisposed <- false
                        }
 
-                       public func Dispose() -> void {
+                       public func Dispose():void {
                            if not this.isDisposed {
                                this.isDisposed <- true
                                PrintLine("Component " + this.name + " disposed")
                            }
                        }
 
-                       abstract func Initialize() -> void
-                       abstract func Update() -> void
+                       abstract func Initialize():void
+                       abstract func Update():void
                    }
 
-                   abstract class NetworkComponent extends Component implements ISerializable {
+                   abstract class NetworkComponent : Component, ISerializable {
                        protected address
                        protected port
 
@@ -164,20 +164,20 @@ public class InterfaceAbstractClassInteractionTests
                            this.port <- port
                        }
 
-                       public func Serialize() -> string {
+                       public func Serialize():string {
                            return "Name:" + this.name + " Address:" + this.address + " Port:" + this.port.ToStr()
                        }
 
-                       public func Deserialize(data:string) -> void {
+                       public func Deserialize(data:string):void {
                            PrintLine("Deserializing network component: " + data)
                        }
 
-                       public func Update() -> void {
+                       public func Update():void {
                            PrintLine("Network component updating...")
                        }
                    }
 
-                   class Server extends NetworkComponent implements ILogger {
+                   class Server : NetworkComponent, ILogger {
                        private logs
                        private maxLogSize
 
@@ -187,27 +187,27 @@ public class InterfaceAbstractClassInteractionTests
                            this.maxLogSize <- 100
                        }
 
-                       public func Initialize() -> void {
+                       public func Initialize():void {
                            PrintLine("Server " + this.name + " initializing on " + this.address + ":" + this.port.ToStr())
                        }
 
-                       public func Update() -> void {
+                       public func Update():void {
                            super.Update()
                            PrintLine("Server processing requests...")
                        }
 
-                       public func Log(message:string) -> void {
+                       public func Log(message:string):void {
                            if this.logs.Count() < this.maxLogSize {
                                this.logs.Push(message)
                            }
                            PrintLine("[SERVER] " + message)
                        }
 
-                       public func GetLogs() -> list {
+                       public func GetLogs():list {
                            return this.logs
                        }
 
-                       public func Dispose() -> void {
+                       public func Dispose():void {
                            this.Log("Server shutting down...")
                            super.Dispose()
                        }
@@ -239,16 +239,16 @@ public class InterfaceAbstractClassInteractionTests
         var code = """
 
                    interface IDrawable {
-                       func Draw() -> void
-                       func GetArea() -> double
+                       func Draw():void
+                       func GetArea():double
                    }
 
                    interface IMovable {
-                       func Move(x:double, y:double) -> void
-                       func GetPosition() -> dict
+                       func Move(x:double, y:double):void
+                       func GetPosition():dict
                    }
 
-                   abstract class Shape implements IDrawable {
+                   abstract class Shape : IDrawable {
                        protected x
                        protected y
 
@@ -257,15 +257,15 @@ public class InterfaceAbstractClassInteractionTests
                            this.y <- y
                        }
 
-                       public func GetPosition() -> dict {
+                       public func GetPosition():dict {
                            return {"x": this.x, "y": this.y}
                        }
 
-                       abstract func Draw() -> void
-                       abstract func GetArea() -> double
+                       abstract func Draw():void
+                       abstract func GetArea():double
                    }
 
-                   class Circle extends Shape implements IMovable {
+                   class Circle : Shape, IMovable {
                        private radius
 
                        public func constructor(x:double, y:double, radius:double) {
@@ -273,21 +273,21 @@ public class InterfaceAbstractClassInteractionTests
                            this.radius <- radius
                        }
 
-                       public func Draw() -> void {
+                       public func Draw():void {
                            PrintLine("Drawing circle at (" + this.x.ToStr() + ", " + this.y.ToStr() + ") with radius " + this.radius.ToStr())
                        }
 
-                       public func GetArea() -> double {
+                       public func GetArea():double {
                            return 3.14159 * this.radius * this.radius
                        }
 
-                       public func Move(x:double, y:double) -> void {
+                       public func Move(x:double, y:double):void {
                            this.x <- this.x + x
                            this.y <- this.y + y
                        }
                    }
 
-                   class Rectangle extends Shape implements IMovable {
+                   class Rectangle : Shape, IMovable {
                        private width
                        private height
 
@@ -297,28 +297,28 @@ public class InterfaceAbstractClassInteractionTests
                            this.height <- height
                        }
 
-                       public func Draw() -> void {
+                       public func Draw():void {
                            PrintLine("Drawing rectangle at (" + this.x.ToStr() + ", " + this.y.ToStr() + ") with size " + this.width.ToStr() + "x" + this.height.ToStr())
                        }
 
-                       public func GetArea() -> double {
+                       public func GetArea():double {
                            return this.width * this.height
                        }
 
-                       public func Move(x:double, y:double) -> void {
+                       public func Move(x:double, y:double):void {
                            this.x <- this.x + x
                            this.y <- this.y + y
                        }
                    }
 
                    // 使用接口作为参数的函数
-                   func DrawAllShapes(shapes:list) -> void {
+                   func DrawAllShapes(shapes:list):void {
                        for shape in shapes {
                            shape.Draw()
                        }
                    }
 
-                   func GetLargestShape(shapes:list) -> IDrawable {
+                   func GetLargestShape(shapes:list):IDrawable {
                        largest <- null
                        largestArea <- -1
 
@@ -333,7 +333,7 @@ public class InterfaceAbstractClassInteractionTests
                        return largest
                    }
 
-                   func MoveAllMovableShapes(shapes:list, dx:double, dy:double) -> void {
+                   func MoveAllMovableShapes(shapes:list, dx:double, dy:double):void {
                        for shape in shapes {
                            shape.Move(dx, dy)
                        }
@@ -386,36 +386,36 @@ public class InterfaceAbstractClassInteractionTests
                        func GetLogLevel() -> string
 
                        // 默认实现（语法上支持，根据语言特性可能有不同实现方式）
-                       func LogError(message:string) -> void {
+                       func LogError(message:string):void {
                            Log("[ERROR] " + message)
                        }
 
-                       func LogWarning(message:string) -> void {
+                       func LogWarning(message:string):void {
                            Log("[WARNING] " + message)
                        }
                    }
 
-                   abstract class BaseLogger implements ILogger {
+                   abstract class BaseLogger : ILogger {
                        protected logLevel
 
                        public func constructor(level:string) {
                            this.logLevel <- level
                        }
 
-                       public func GetLogLevel() -> string {
+                       public func GetLogLevel():string {
                            return this.logLevel
                        }
 
-                       public func Log(message:string) -> void {
+                       public func Log(message:string):void {
                            PrintLine("[" + this.logLevel + "] " + message)
                        }
 
                        // 抽象方法，子类必须实现
-                       abstract func ClearLogs() -> void
-                       abstract func ExportLogs() -> string
+                       abstract func ClearLogs():void
+                       abstract func ExportLogs():string
                    }
 
-                   class FileLogger extends BaseLogger {
+                   class FileLogger : BaseLogger {
                        private fileName
                        private logs
 
@@ -425,12 +425,12 @@ public class InterfaceAbstractClassInteractionTests
                            this.logs <- {}
                        }
 
-                       public func ClearLogs() -> void {
+                       public func ClearLogs():void {
                            this.logs <- {}
                            PrintLine("File logs cleared")
                        }
 
-                       public func ExportLogs() -> string {
+                       public func ExportLogs():string {
                            content <- "File: " + this.fileName + "\nLogs:\n"
                            for log in this.logs {
                                content <- content + log + "\n"
@@ -438,13 +438,13 @@ public class InterfaceAbstractClassInteractionTests
                            return content
                        }
 
-                       public func WriteToFile(data:string) -> void {
+                       public func WriteToFile(data:string):void {
                            this.logs.Push(data)
                            Log("Written to file: " + this.fileName)
                        }
                    }
 
-                   class ConsoleLogger extends BaseLogger {
+                   class ConsoleLogger : BaseLogger {
                        private maxMessages
 
                        public func constructor(maxMessages:int) {
@@ -452,12 +452,12 @@ public class InterfaceAbstractClassInteractionTests
                            this.maxMessages <- maxMessages
                        }
 
-                       public func ClearLogs() -> void {
+                       public func ClearLogs():void {
                            // Console不需要清除日志
                            PrintLine("Console does not store logs")
                        }
 
-                       public func ExportLogs() -> string {
+                       public func ExportLogs():string {
                            return "Console logs cannot be exported"
                        }
                    }
@@ -498,13 +498,13 @@ public class InterfaceAbstractClassInteractionTests
         var code = """
 
                    interface IWorker {
-                       func Work() -> void
-                       func GetSalary() -> double
+                       func Work():void
+                       func GetSalary():double
                    }
 
                    interface IDriver {
-                       func Drive() -> void
-                       func GetLicense() -> string
+                       func Drive():void
+                       func GetLicense():string
                    }
 
                    abstract class Person {
@@ -516,16 +516,16 @@ public class InterfaceAbstractClassInteractionTests
                            this.age <- age
                        }
 
-                       public func GetName() -> string {
+                       public func GetName():string {
                            return this.name
                        }
 
-                       public func GetAge() -> int {
+                       public func GetAge():int {
                            return this.age
                        }
                    }
 
-                   class Employee extends Person implements IWorker {
+                   class Employee : Person, IWorker {
                        private salary
                        private position
 
@@ -535,16 +535,16 @@ public class InterfaceAbstractClassInteractionTests
                            this.position <- position
                        }
 
-                       public func Work() -> void {
+                       public func Work():void {
                            PrintLine(this.name + " is working as " + this.position)
                        }
 
-                       public func GetSalary() -> double {
+                       public func GetSalary():double {
                            return this.salary
                        }
                    }
 
-                   class Driver extends Person implements IDriver {
+                   class Driver : Person, IDriver {
                        private licenseNumber
                        private vehicleType
 
@@ -554,16 +554,16 @@ public class InterfaceAbstractClassInteractionTests
                            this.vehicleType <- vehicle
                        }
 
-                       public func Drive() -> void {
+                       public func Drive():void {
                            PrintLine(this.name + " is driving a " + this.vehicleType)
                        }
 
-                       public func GetLicense() -> string {
+                       public func GetLicense():string {
                            return this.licenseNumber
                        }
                    }
 
-                   class DeliveryDriver extends Driver implements IWorker {
+                   class DeliveryDriver : Driver, IWorker {
                        private salary
                        private deliveries
 
@@ -573,27 +573,27 @@ public class InterfaceAbstractClassInteractionTests
                            this.deliveries <- 0
                        }
 
-                       public func Work() -> void {
+                       public func Work():void {
                            this.deliveries <- this.deliveries + 1
                            PrintLine(this.name + " completed delivery #" + this.deliveries.ToStr())
                        }
 
-                       public func GetSalary() -> double {
+                       public func GetSalary():double {
                            return this.salary
                        }
 
-                       public func GetDeliveriesCount() -> int {
+                       public func GetDeliveriesCount():int {
                            return this.deliveries
                        }
                    }
 
                    // 类型检查函数
-                   func ProcessWorker(worker:IWorker) -> void {
+                   func ProcessWorker(worker:IWorker):void {
                        worker.Work()
                        PrintLine("Salary: $" + worker.GetSalary().ToStr())
                    }
 
-                   func ProcessDriver(driver:IDriver) -> void {
+                   func ProcessDriver(driver:IDriver):void {
                        driver.Drive()
                        PrintLine("License: " + driver.GetLicense())
                    }
@@ -631,18 +631,18 @@ public class InterfaceAbstractClassInteractionTests
         var code = """
 
                    interface ITestInterface {
-                       func Method1() -> void
-                       func Method2() -> string
+                       func Method1():void
+                       func Method2():string
                    }
 
-                   abstract class AbstractTest implements ITestInterface {
+                   abstract class AbstractTest : ITestInterface {
                        // 只实现了部分接口方法
-                       public func Method1() -> void {
+                       public func Method1():void {
                            PrintLine("Method1 implemented in abstract class")
                        }
 
                        // Method2 未实现，应该成为抽象方法
-                       // abstract func Method2() -> string
+                       // abstract func Method2():string
                    }
                    """;
 
@@ -664,12 +664,12 @@ public class InterfaceAbstractClassInteractionTests
         // Arrange
         var code = @"
 interface IInterface {
-    func DoSomething(param:int) -> string
+    func DoSomething(param:int):string
 }
 
-abstract class AbstractClass implements IInterface {
+abstract class AbstractClass : IInterface {
     // 参数类型或返回类型不匹配
-    public func DoSomething(param:string) -> void {
+    public func DoSomething(param:string):void {
         PrintLine(""Parameter type mismatch"")
     }
 }";

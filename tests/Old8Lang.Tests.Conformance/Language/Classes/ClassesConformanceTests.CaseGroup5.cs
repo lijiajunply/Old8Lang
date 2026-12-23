@@ -19,8 +19,8 @@ public partial class ClassesConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class GreeterD {
-                    func hello(name:string, title: "Mr.") -> string { return "Hi " + title + " " + name }
-                    func repeat(msg:string, times: 2) -> string {
+                    func hello(name:string, title <- "Mr."):string { return "Hi " + title + " " + name }
+                    func repeat(msg:string, times <- 2):string {
                         out <- ""
                         for i <- 1, i <= times, i++ { out <- out + msg }
                         return out
@@ -29,18 +29,18 @@ public partial class ClassesConformanceTests
                 class Statistics {
                     public count:int <- 0
                     public sum:int <- 0
-                    func init(values:list) -> void {
+                    func init(values:list) {
                         this.count <- len(values)
                         total <- 0
                         for v in values { total <- total + v }
                         this.sum <- total
                     }
-                    func Average() -> double { return this.sum / this.count }
+                    func Average():double { return this.sum / this.count }
                 }
                 class BankAccount {
                     public balance:double <- 0.0
                     public active:bool <- true
-                    func init(initial:double) -> void {
+                    func init(initial:double) {
                         if initial < 0 {
                             throw "Initial balance cannot be negative"
                         }
@@ -50,20 +50,20 @@ public partial class ClassesConformanceTests
                 class Address {
                     public street:string <- ""
                     public city:string <- ""
-                    func init(s:string, c:string) -> void {
+                    func init(s:string, c:string) {
                         this.street <- s
                         this.city <- c
                     }
-                    func Full() -> string { return this.street + "," + this.city }
+                    func Full():string { return this.street + "," + this.city }
                 }
                 class PersonN {
                     public name:string <- ""
                     public address:Address <- null
-                    func init(n:string, street:string, city:string) -> void {
+                    func init(n:string, street:string, city:string) {
                         this.name <- n
                         this.address <- Address(street, city)
                     }
-                    func Info() -> string { return this.name + "@" + this.address.Full() }
+                    func Info():string { return this.name + "@" + this.address.Full() }
                 }
                 g <- GreeterD()
                 a <- g.hello("Smith")
@@ -76,7 +76,7 @@ public partial class ClassesConformanceTests
                 msg <- ""
                 try {
                     bad <- BankAccount(-5.0)
-                } catch (e) {
+                } catch e {
                     caught <- true
                     msg <- "negative balance"
                 }
@@ -95,28 +95,28 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class MyValue {
                     public text:string <- "empty"
-                    func init() -> void { this.text <- "made" }
+                    func init() { this.text <- "made" }
                 }
                 class Factory3<T: new()> {
                     private defaultValue:T
-                    func init(v:T) -> void { this.defaultValue <- v }
-                    func getDefault() -> T { return this.defaultValue }
+                    func init(v:T) { this.defaultValue <- v }
+                    func getDefault():T { return this.defaultValue }
                 }
                 class Item {
                     public name:string <- "auto"
-                    func init() -> void { this.name <- "made" }
+                    func init() { this.name <- "made" }
                 }
                 class Repository<T: class & new()> {
                     private items:list
-                    func init() -> void { this.items <- {} }
-                    func add(item:T) -> void { this.items.Add(item) }
-                    func get(i:int) -> T { return this.items[i] }
-                    func count() -> int { return this.items.Count() }
+                    func init() { this.items <- {} }
+                    func add(item:T):void { this.items.Add(item) }
+                    func get(i:int):T { return this.items[i] }
+                    func count():int { return this.items.Count() }
                 }
                 class ValueHolder<T: struct> {
                     private value:T
-                    func init(v:T) -> void { this.value <- v }
-                    func getValue() -> T { return this.value }
+                    func init(v:T) { this.value <- v }
+                    func getValue():T { return this.value }
                 }
                 f <- Factory3<MyValue>(MyValue())
                 r <- f.getDefault()
@@ -140,33 +140,33 @@ public partial class ClassesConformanceTests
                 class Pair<T, U> {
                     public first:T
                     public second:U
-                    func init(a:T, b:U) -> void {
+                    func init(a:T, b:U) {
                         this.first <- a
                         this.second <- b
                     }
-                    func Swap() -> Pair<U, T> { return Pair<U, T>(this.second, this.first) }
+                    func Swap():Pair<U, T> { return Pair<U, T>(this.second, this.first) }
                 }
                 class Triple<A, B, C> {
                     public a:A
                     public b:B
                     public c:C
-                    func init(a:A, b:B, c:C) -> void { this.a <- a; this.b <- b; this.c <- c }
+                    func init(a:A, b:B, c:C) { this.a <- a; this.b <- b; this.c <- c }
                 }
                 class Maybe2<T?> {
                     public v:T?
-                    func init(x:T?) -> void { this.v <- x }
-                    func HasValue() -> bool { return this.v != null }
+                    func init(x:T?) { this.v <- x }
+                    func HasValue():bool { return this.v != null }
                 }
                 class Entry<K, V> {
                     public key:K
                     public value:V
-                    func init(k:K, v:V) -> void { this.key <- k; this.value <- v }
+                    func init(k:K, v:V) { this.key <- k; this.value <- v }
                 }
                 class Registry<T> {
                     public entries <- {}
-                    func init() -> void { this.entries <- dict() }
-                    func Put(key:string, e:T) -> void { this.entries[key] <- e }
-                    func Size() -> int { return this.entries.Count() }
+                    func init() { this.entries <- dict() }
+                    func Put(key:string, e:T):void { this.entries[key] <- e }
+                    func Size():int { return this.entries.Count() }
                 }
                 p <- Pair<string, int>("age", 25)
                 sp <- p.Swap()
@@ -192,20 +192,20 @@ public partial class ClassesConformanceTests
                 class Grandparent {
                     public generation:int <- 1
                     public parentField:string <- "gp"
-                    func GetGeneration() -> int { return 1 }
-                    func Label() -> string { return "gp-label" }
+                    func GetGeneration():int { return 1 }
+                    func Label():string { return "gp-label" }
                 }
-                class Parent extends Grandparent {
+                class Parent : Grandparent {
                     public generation:int <- 2
                     public parentField:string <- "parent"
-                    func GetGeneration() -> int { return 2 }
-                    func Label() -> string { return "parent-label" }
+                    func GetGeneration():int { return 2 }
+                    func Label():string { return "parent-label" }
                 }
-                class Child extends Parent {
+                class Child : Parent {
                     public generation:int <- 3
                     public childField:string <- "child"
-                    func GetGeneration() -> int { return 3 }
-                    func Label() -> string { return "child-label" }
+                    func GetGeneration():int { return 3 }
+                    func Label():string { return "child-label" }
                 }
                 c <- Child()
                 PrintLine($"{c.generation},{c.parentField},{c.childField},{c.GetGeneration()},{c.Label()}")
@@ -222,57 +222,57 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 interface Identifiable {
                     Id <- string
-                    func GetInfo() -> string
+                    func GetInfo():string
                 }
                 interface Factory2 {
-                    static func Create() -> int
-                    func Kind2() -> string
+                    static func Create():int
+                    func Kind2():string
                 }
-                class Employee implements Identifiable {
+                class Employee : Identifiable {
                     public Id:string <- ""
                     public name:string <- ""
-                    func init(id:string, n:string) -> void {
+                    func init(id:string, n:string) {
                         this.Id <- id
                         this.name <- n
                     }
-                    func GetInfo() -> string { return this.Id + ": " + this.name }
+                    func GetInfo():string { return this.Id + ": " + this.name }
                 }
-                class Widget implements Factory2 {
+                class Widget : Factory2 {
                     public id2:int <- 0
-                    func init() -> void { this.id2 <- 42 }
-                    static func Create() -> int { return 7 }
-                    func Kind2() -> string { return "Widget" }
+                    func init() { this.id2 <- 42 }
+                    static func Create():int { return 7 }
+                    func Kind2():string { return "Widget" }
                 }
                 interface ISwimmable {
-                    func Swim() -> string
+                    func Swim():string
                 }
                 class Animal2 {
                     public name:string <- ""
-                    func init(n:string) -> void { this.name <- n }
-                    func Kind() -> string { return "animal:" + this.name }
+                    func init(n:string) { this.name <- n }
+                    func Kind():string { return "animal:" + this.name }
                 }
-                class Duck extends Animal2 implements ISwimmable {
-                    func init(n:string) -> void { super.init(n) }
-                    func Swim() -> string { return this.name + " swims" }
+                class Duck : Animal2, ISwimmable {
+                    func init(n:string) { super.init(n) }
+                    func Swim():string { return this.name + " swims" }
                 }
                 interface IRepository {
-                    func save(item:object) -> void
-                    func getById(id:int) -> object?
-                    func getAll() -> list
+                    func save(item:object):void
+                    func getById(id:int):object?
+                    func getAll():list
                 }
-                class InMemoryRepository implements IRepository {
+                class InMemoryRepository : IRepository {
                     private items <- {}
                     private nextId <- 1
-                    func save(item:object) -> void {
+                    func save(item:object):void {
                         this.items.Add(item)
                     }
-                    func getById(id:int) -> object? {
-                        if id >= 0 && id < this.items.Count() {
+                    func getById(id:int):object? {
+                        if id >= 0 and id < this.items.Count() {
                             return this.items[id]
                         }
                         return null
                     }
-                    func getAll() -> list {
+                    func getAll():list {
                         return this.items
                     }
                 }
@@ -303,7 +303,7 @@ public partial class ClassesConformanceTests
                     public inner <- {}
                     public tags <- {}
                     public arr <- [1, 2, 3]
-                    func init() -> void {
+                    func init() {
                         this.inner <- {"k": 1}
                         this.tags <- {"a"}
                     }
@@ -315,14 +315,14 @@ public partial class ClassesConformanceTests
                         this.data_list <- {1, 2, 3}
                         this.data_dict <- {"key1": "value1", "key2": "value2"}
                     }
-                    func addItem(item:int) -> void {
+                    func addItem(item:int):void {
                         this.data_list.Add(item)
                     }
-                    func addDictEntry(key:string, value:string) -> void {
+                    func addDictEntry(key:string, value:string):void {
                         this.data_dict[key] <- value
                     }
-                    func getListCount() -> int { return this.data_list.Count() }
-                    func getDictValue(key:string) -> string {
+                    func getListCount():int { return this.data_list.Count() }
+                    func getDictValue(key:string):string {
                         return this.data_dict.GetOrElse(key, "default")
                     }
                 }
@@ -359,54 +359,54 @@ public partial class ClassesConformanceTests
                 result <- "none"
                 mixin Timed {
                     public createdAt:string <- ""
-                    func Timed() -> void { this.createdAt <- "stamped" }
+                    func Timed():void { this.createdAt <- "stamped" }
                 }
                 mixin Loggable {
-                    func Log(msg:string) -> string { return "[LOG] " + msg }
-                    func Report() -> void { result <- "reported" }
+                    func Log(msg:string):string { return "[LOG] " + msg }
+                    func Report():void { result <- "reported" }
                 }
                 class Animal3 {
                     public name:string <- ""
-                    func init(n:string) -> void { this.name <- n }
-                    func Speak() -> string { return this.name + " speaks" }
+                    func init(n:string) { this.name <- n }
+                    func Speak():string { return this.name + " speaks" }
                 }
-                class Job with Timed {
+                class Job : Timed {
                     public name:string <- ""
-                    func init(n:string) -> void {
+                    func init(n:string) {
                         this.name <- n
                         this.Timed()
                     }
                 }
-                class Dog extends Animal3 with Loggable {
-                    func init(n:string) -> void { super.init(n) }
+                class Dog : Animal3, Loggable {
+                    func init(n:string) { super.init(n) }
                 }
                 interface IPrintable {
-                    func print2() -> void
+                    func print2():void
                 }
                 mixin Loggable2 {
-                    func log2(message:string) -> void {
+                    func log2(message:string):void {
                         result1 <- "[LOG] " + message
                     }
                 }
                 result1 <- ""
-                class Article implements IPrintable with Loggable2 {
+                class Article : IPrintable, Loggable2 {
                     public content:string <- ""
-                    func init(c:string) -> void { this.content <- c }
-                    func print2() -> void {
+                    func init(c:string) { this.content <- c }
+                    func print2():void {
                         result2 <- "Printing: " + this.content
                     }
                 }
                 result2 <- ""
                 mixin Persistence {
                     public recordId:int <- 0
-                    func Save(id:int) -> string {
+                    func Save(id:int):string {
                         this.recordId <- id
                         return "saved:" + this.recordId.ToStr()
                     }
                 }
-                class DatabaseObject with Persistence {
+                class DatabaseObject : Persistence {
                 }
-                class FileSystemObject with Persistence {
+                class FileSystemObject : Persistence {
                 }
                 j <- Job("build")
                 dg <- Dog("Rex")

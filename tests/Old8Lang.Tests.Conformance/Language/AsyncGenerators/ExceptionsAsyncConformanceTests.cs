@@ -21,46 +21,46 @@ public class ExceptionsAsyncConformanceTests
                 try {
                     trace.Add("try")
                     throw "boom"
-                } catch (e) {
+                } catch e {
                     trace.Add("catch:" + e)
                 } finally {
                     trace.Add("finally")
                 }
                 try {
                     throw 42
-                } catch (e) {
+                } catch e {
                     trace.Add("num:" + e.ToStr())
                 }
                 try {
                     trace.Add("noerr")
-                } catch () {
+                } catch {
                     trace.Add("bad")
                 } finally {
                     trace.Add("f2")
                 }
-                func override() -> int {
+                func override():int {
                     try {
                         return 1
                     } finally {
                         return 2
                     }
                 }
-                func rethrow() -> string {
+                func rethrow():string {
                     try {
                         try {
                             throw "inner"
-                        } catch (e) {
+                        } catch e {
                             throw "outer"
                         }
-                    } catch (e) {
+                    } catch e {
                         return "caught-outer"
                     }
                 }
-                func preserved() -> string {
+                func preserved():string {
                     local <- "before"
                     try {
                         throw "x"
-                    } catch (e) {
+                    } catch e {
                         local <- local + ":" + e
                     }
                     return local
@@ -102,7 +102,7 @@ public class ExceptionsAsyncConformanceTests
                         trace.Add("in-try")
                         throw "boom"
                     }
-                } catch (e) {
+                } catch e {
                     trace.Add("caught:" + e)
                 }
                 using ch3 <- ChannelCreate() {
@@ -125,28 +125,28 @@ public class ExceptionsAsyncConformanceTests
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 log <- {}
-                func normal() -> int {
+                func normal():int {
                     defer { log.Add("d1") }
                     defer log.Add("d2")
                     log.Add("body")
                     return 7
                 }
-                func throwing() -> int {
+                func throwing():int {
                     defer { log.Add("d3") }
                     throw "boom"
                 }
-                func withBlock() -> int {
+                func withBlock():int {
                     defer { log.Add("d4") }
                     if true {
                         return 1
                     }
                     return 0
                 }
-                func withThrow() -> string {
+                func withThrow():string {
                     defer { log.Add("d5") }
                     try {
                         throw "x"
-                    } catch (e) {
+                    } catch e {
                         return "caught:" + e
                     }
                 }
@@ -154,7 +154,7 @@ public class ExceptionsAsyncConformanceTests
                 caught <- ""
                 try {
                     r2 <- throwing()
-                } catch (e) {
+                } catch e {
                     caught <- e
                 }
                 r3 <- withBlock()
@@ -171,23 +171,23 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-004:normal", "SYN-ERR-004:compound_expr_await"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func compute(n:int) -> int {
+                async func compute(n:int):int {
                     await Task.Delay(1)
                     return n * 2
                 }
-                async func combine() -> int {
+                async func combine():int {
                     a <- await compute(3)
                     b <- await compute(4)
                     sum <- (await compute(1)) + (await compute(2)) + a + b
                     return sum
                 }
-                async func guarded() -> string {
+                async func guarded():string {
                     trace <- ""
                     try {
                         trace <- trace + "t"
                         await Task.Delay(1)
                         throw "boom"
-                    } catch (e) {
+                    } catch e {
                         trace <- trace + "c:" + e
                     } finally {
                         trace <- trace + "f"
@@ -216,16 +216,16 @@ public class ExceptionsAsyncConformanceTests
                     yield 2
                     yield 3
                 }
-                async func consume() -> int {
+                async func consume():int {
                     total <- 0
                     async for item in asyncGen() {
                         total <- total + item
                     }
                     return total
                 }
-                async func consumeDict() -> int {
+                async func consumeDict():int {
                     total <- 0
-                    async for k, v in {"a": 1, "b": 2} {
+                    async for (k, v) in {"a": 1, "b": 2} {
                         total <- total + v
                     }
                     return total
@@ -292,7 +292,7 @@ public class ExceptionsAsyncConformanceTests
                     try {
                         trace <- trace + "b"
                         if i == 2 { throw "x" }
-                    } catch (e) {
+                    } catch e {
                         trace <- trace + "c"
                     } finally {
                         if i == 1 { continue }
@@ -326,7 +326,7 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-004:eager_start_without_await"],
             SourceCode = """
                 log <- ""
-                async func work() -> int {
+                async func work():int {
                     log <- log + "start;"
                     await Task.Delay(30)
                     log <- log + "end;"
@@ -346,7 +346,7 @@ public class ExceptionsAsyncConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-ERR-004:sync_and_async_completion"],
             SourceCode = """
-                async func q() -> int {
+                async func q():int {
                     return 5
                 }
                 t <- q()
@@ -362,7 +362,7 @@ public class ExceptionsAsyncConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-ERR-004:closure_capture_across_await"],
             SourceCode = """
-                async func f() -> int {
+                async func f():int {
                     x <- 1
                     g <- (unused:int) -> x + 1
                     await Task.Delay(1)
@@ -396,13 +396,13 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-004:try_catch_finally_using_await"],
             SourceCode = """
                 log <- ""
-                async func g() -> string {
+                async func g():string {
                     try {
                         using ch <- ChannelCreate() {
                             await Task.Delay(1)
                             throw "boom"
                         }
-                    } catch (e) {
+                    } catch e {
                         return "c:" + e
                     } finally {
                         log <- log + "f"
@@ -425,16 +425,16 @@ public class ExceptionsAsyncConformanceTests
                     yield 1
                     yield 2
                 }
-                async func run() -> int {
+                async func run():int {
                     n <- 0
                     async for _ in gen() {
                         n <- n + 1
                     }
                     return n
                 }
-                async func run2() -> int {
+                async func run2():int {
                     total <- 0
-                    async for _, v in {"a": 1, "b": 2} {
+                    async for (_, v) in {"a": 1, "b": 2} {
                         total <- total + v
                     }
                     return total
@@ -455,13 +455,13 @@ public class ExceptionsAsyncConformanceTests
                     throw "boom"
                     yield 2
                 }
-                async func run() -> string {
+                async func run():string {
                     total <- 0
                     try {
                         async for x in gen() {
                             total <- total + x
                         }
-                    } catch (e) {
+                    } catch e {
                         return "caught:" + e + ":" + total.ToStr()
                     }
                     return "noerr"
@@ -498,32 +498,32 @@ public class ExceptionsAsyncConformanceTests
                 trace <- {}
                 try {
                     throw true
-                } catch (e) {
+                } catch e {
                     trace.Add("bool:" + e.ToStr())
                 }
                 try {
                     throw 3.14159
-                } catch (e) {
+                } catch e {
                     trace.Add("double:" + e.ToStr())
                 }
                 try {
                     throw 'X'
-                } catch (e) {
+                } catch e {
                     trace.Add("char:" + e.ToStr())
                 }
                 try {
                     throw 42
-                } catch (e) {
+                } catch e {
                     trace.Add("int:" + e.ToStr())
                 }
                 try {
                     throw "msg"
-                } catch (e) {
+                } catch e {
                     trace.Add("str:" + e.ToStr())
                 }
                 try {
                     throw "computed:" + (10 / 2).ToStr()
-                } catch (e) {
+                } catch e {
                     trace.Add("expr:" + e)
                 }
                 PrintLine(trace.Join("|"))
@@ -539,12 +539,12 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-001:propagation_contexts"],
             SourceCode = """
                 class Base {
-                    public func work() -> int {
+                    public func work():int {
                         throw "base-error"
                     }
                 }
-                class Derived extends Base {
-                    public func work() -> int {
+                class Derived : Base {
+                    public func work():int {
                         return super.work()
                     }
                 }
@@ -554,17 +554,17 @@ public class ExceptionsAsyncConformanceTests
                             throw "bad-ctor"
                         }
                     }
-                    func fail() -> int {
+                    func fail():int {
                         throw "bad-method"
                     }
                 }
-                func div0() -> int {
+                func div0():int {
                     return 10 / 0
                 }
-                func mid() -> int {
+                func mid():int {
                     return div0() + 5
                 }
-                func rec(n:int) -> int {
+                func rec(n:int):int {
                     if n == 0 {
                         throw "bad-rec"
                     }
@@ -573,13 +573,13 @@ public class ExceptionsAsyncConformanceTests
                 trace <- {}
                 try {
                     m <- Maker(-1)
-                } catch (e) {
+                } catch e {
                     trace.Add("ctor:" + e)
                 }
                 m2 <- Maker(1)
                 try {
                     x <- m2.fail()
-                } catch (e) {
+                } catch e {
                     trace.Add("method:" + e)
                 }
                 f <- (x:int) -> {
@@ -590,7 +590,7 @@ public class ExceptionsAsyncConformanceTests
                 }
                 try {
                     y <- f(-1)
-                } catch (e) {
+                } catch e {
                     trace.Add("lambda:" + e)
                 }
                 try {
@@ -602,35 +602,35 @@ public class ExceptionsAsyncConformanceTests
                             trace.Add("no")
                         }
                     }
-                } catch (e) {
+                } catch e {
                     trace.Add("switch:" + e)
                 }
                 try {
                     z <- rec(3)
-                } catch (e) {
+                } catch e {
                     trace.Add("rec:" + e)
                 }
                 d <- Derived()
                 try {
                     q <- d.work()
-                } catch (e) {
+                } catch e {
                     trace.Add("super:" + e)
                 }
                 try {
                     w <- mid()
-                } catch (e) {
+                } catch e {
                     trace.Add("chain:div")
                 }
                 arr <- [1, 2, 3]
                 try {
                     v <- arr[10]
-                } catch (e) {
+                } catch e {
                     trace.Add("index")
                 }
                 try {
                     n <- null
                     v2 <- n.nonexistent
-                } catch (e) {
+                } catch e {
                     trace.Add("member")
                 }
                 count <- 0
@@ -641,32 +641,32 @@ public class ExceptionsAsyncConformanceTests
                             throw "loop-at-3"
                         }
                     }
-                } catch (e) {
+                } catch e {
                     trace.Add("for:" + e + ":" + count.ToStr())
                 }
                 try {
                     while true {
                         throw "while"
                     }
-                } catch (e) {
+                } catch e {
                     trace.Add("while:" + e)
                 }
                 try {
                     try {
                         throw "inner"
-                    } catch (e) {
+                    } catch e {
                         throw "outer:" + e
                     }
-                } catch (e) {
+                } catch e {
                     trace.Add("rethrow:" + e)
                 }
                 try {
                     try {
                         throw "a"
-                    } catch (e) {
+                    } catch e {
                         throw e
                     }
-                } catch (e) {
+                } catch e {
                     trace.Add("rethrow-same:" + e)
                 }
                 PrintLine(trace.Join("|"))
@@ -686,26 +686,26 @@ public class ExceptionsAsyncConformanceTests
                     try {
                         trace.Add("t")
                         throw "original"
-                    } catch (e) {
+                    } catch e {
                         trace.Add("c:" + e)
                     } finally {
                         trace.Add("f")
                         throw "finally-error"
                     }
-                } catch (e) {
+                } catch e {
                     trace.Add("outer:" + e)
                 }
-                func retTry() -> string {
+                func retTry():string {
                     try {
                         return "from-try"
                     } finally {
                         trace.Add("ft")
                     }
                 }
-                func retCatch() -> string {
+                func retCatch():string {
                     try {
                         throw "err"
-                    } catch (e) {
+                    } catch e {
                         return "from-catch:" + e
                     } finally {
                         trace.Add("fc")
@@ -725,7 +725,7 @@ public class ExceptionsAsyncConformanceTests
                     } finally {
                         log.Add("of")
                     }
-                } catch (e) {
+                } catch e {
                     log.Add("never")
                 }
                 i <- 0
@@ -740,7 +740,7 @@ public class ExceptionsAsyncConformanceTests
                         } finally {
                             total <- total + i
                         }
-                    } catch (e) {
+                    } catch e {
                         trace.Add("loop-catch:" + e)
                     }
                 }
@@ -751,7 +751,7 @@ public class ExceptionsAsyncConformanceTests
                         trace.Add("uf")
                     }
                     trace.Add("after")
-                } catch (e) {
+                } catch e {
                     trace.Add("caught:" + e)
                 }
                 PrintLine(trace.Join("|") + "#" + r1 + "|" + r2 + "|" + log.Join(",") + "|" + total.ToStr())
@@ -769,29 +769,29 @@ public class ExceptionsAsyncConformanceTests
                 values <- [1, 2, 3]
                 try {
                     v <- values[-5]
-                } catch (e) {
+                } catch e {
                     PrintLine("index-retains:" + e.ToStr().Contains("-5").ToStr())
                 }
                 try {
                     x <- null + 1
                     PrintLine("null-arith:no")
-                } catch (e) {
+                } catch e {
                     PrintLine("null-arith:caught")
                 }
                 try {
                     d <- {"a": 1}
                     q <- d["missing"]
                     PrintLine("dict-miss:no")
-                } catch (e) {
+                } catch e {
                     PrintLine("dict-miss:caught")
                 }
-                func risky(input:int) -> string {
+                func risky(input:int):string {
                     try {
                         if input == 0 {
                             throw "cannot be zero"
                         }
                         return "success: " + (10 / input).ToStr()
-                    } catch (e) {
+                    } catch e {
                         return "error: " + e
                     }
                 }
@@ -799,7 +799,7 @@ public class ExceptionsAsyncConformanceTests
                 PrintLine(risky(0))
                 try {
                     throw "unique sentinel"
-                } catch (e) {
+                } catch e {
                     PrintLine("msg-retains:" + e.ToStr().Contains("unique sentinel").ToStr())
                 }
                 """,
@@ -834,7 +834,7 @@ public class ExceptionsAsyncConformanceTests
                 u <- User("outer")
                 try {
                     await plainDot(null)
-                } catch (e) {
+                } catch e {
                 }
                 a <- u.name
                 b <- await plainDot(u)
@@ -892,7 +892,7 @@ public class ExceptionsAsyncConformanceTests
                         AtomicIntIncrement(counter2)
                         result2 <- AtomicIntGet(counter2)
                         throw "Test error"
-                    } catch (e) {
+                    } catch e {
                         errorCaught <- true
                     }
                 }
@@ -1033,7 +1033,7 @@ public class ExceptionsAsyncConformanceTests
                     case ch6 <- 100 -> {
                         try {
                             throw "Test error"
-                        } catch (e) {
+                        } catch e {
                             errorCaught <- true
                             r6 <- 99
                         }
@@ -1064,7 +1064,7 @@ public class ExceptionsAsyncConformanceTests
                         }
                     }
                 }
-                func selectReturn() -> int {
+                func selectReturn():int {
                     chx <- ChannelCreate()
                     ChannelSend(chx, 42)
                     select {
@@ -1092,27 +1092,27 @@ public class ExceptionsAsyncConformanceTests
                 result <- ""
                 result2 <- 0
                 result3 <- 0
-                func test1() -> void {
+                func test1():void {
                     x <- "initial"
                     defer result <- x
                     x <- "modified"
                 }
-                func test2() -> void {
+                func test2():void {
                     x <- 5
                     defer result2 <- x * 2
                     x <- 10
                 }
-                func add(a:int, b:int, c:int) -> void {
+                func add(a:int, b:int, c:int):void {
                     result3 <- a + b + c
                 }
-                func test3() -> void {
+                func test3():void {
                     defer add(10, 20, 30)
                 }
                 test1()
                 test2()
                 test3()
                 log <- {}
-                func du() -> string {
+                func du():string {
                     using ch <- ChannelCreate() {
                         defer log.Add("D")
                         log.Add("U")
@@ -1120,8 +1120,8 @@ public class ExceptionsAsyncConformanceTests
                     return "du"
                 }
                 r <- du()
-                func order() -> int {
-                    func inner() -> int {
+                func order():int {
+                    func inner():int {
                         defer log.Add("inner-defer")
                         log.Add("inner-body")
                         return 1
@@ -1145,12 +1145,12 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-004:closure_capture_across_await"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func inner() -> int {
+                async func inner():int {
                     await Task.Delay(5)
                     return 7
                 }
 
-                async func beforeAwait() -> int {
+                async func beforeAwait():int {
                     v:int <- 1
                     bump <- () -> { v <- 42 }
                     t <- inner()
@@ -1159,7 +1159,7 @@ public class ExceptionsAsyncConformanceTests
                     return (v ?? 0) + r
                 }
 
-                async func afterAwait() -> int {
+                async func afterAwait():int {
                     v:int <- 1
                     t <- inner()
                     r <- await t
@@ -1168,7 +1168,7 @@ public class ExceptionsAsyncConformanceTests
                     return (v ?? 0) + r
                 }
 
-                async func layered() -> int {
+                async func layered():int {
                     v:int <- 1
                     outer <- () -> {
                         mid <- () -> { v <- v + 10 }
@@ -1182,7 +1182,7 @@ public class ExceptionsAsyncConformanceTests
                     return (v ?? 0) + r
                 }
 
-                async func twoClosures() -> int {
+                async func twoClosures():int {
                     v:int <- 0
                     inc <- () -> { v <- v + 1 }
                     read <- () -> v
@@ -1193,7 +1193,7 @@ public class ExceptionsAsyncConformanceTests
                     return (read() ?? 0) * 10 + r
                 }
 
-                async func paramCase(n:int) -> int {
+                async func paramCase(n:int):int {
                     bump <- () -> { n <- n + 1 }
                     t <- inner()
                     r <- await t
@@ -1202,7 +1202,7 @@ public class ExceptionsAsyncConformanceTests
                     return (n ?? 0) + r
                 }
 
-                async func makeCounter() -> function {
+                async func makeCounter():function {
                     v:int <- 10
                     return () -> {
                         v <- v + 1
@@ -1228,24 +1228,24 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-004:normal"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func fetchData() -> string {
+                async func fetchData():string {
                     await Task.Delay(5)
                     return "Data from server"
                 }
 
-                async func calculateSum(a:int, b:int) -> int {
+                async func calculateSum(a:int, b:int):int {
                     await Task.Delay(5)
                     return a + b
                 }
 
                 executed <- false
 
-                async func processData() -> void {
+                async func processData():void {
                     await Task.Delay(5)
                     executed <- true
                 }
 
-                async func getValue(id:int) -> string {
+                async func getValue(id:int):string {
                     await Task.Delay(5)
                     return "value_" + id.ToStr()
                 }
@@ -1277,7 +1277,7 @@ public class ExceptionsAsyncConformanceTests
                 }
                 r1 <- await fn(7)
 
-                func makeAsyncAdder(n:int) -> function {
+                func makeAsyncAdder(n:int):function {
                     return async (x:int) -> {
                         await Task.Delay(5)
                         return x + n
@@ -1298,7 +1298,7 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-004:normal", "SYN-ERR-004:compound_expr_await"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func processItems(items:list) -> list {
+                async func processItems(items:list):list {
                     results <- {}
                     i <- 0
                     while i < items.Count() {
@@ -1311,22 +1311,22 @@ public class ExceptionsAsyncConformanceTests
                     return results
                 }
 
-                async func step1(data:int) -> int {
+                async func step1(data:int):int {
                     await Task.Delay(2)
                     return data * 2
                 }
 
-                async func step2(data:int) -> int {
+                async func step2(data:int):int {
                     await Task.Delay(2)
                     return data + 10
                 }
 
-                async func step3(data:int) -> string {
+                async func step3(data:int):string {
                     await Task.Delay(2)
                     return "result_" + data.ToStr()
                 }
 
-                async func conditionalOperation(useFast:bool) -> string {
+                async func conditionalOperation(useFast:bool):string {
                     if useFast {
                         await Task.Delay(2)
                         return "fast operation"
@@ -1336,7 +1336,7 @@ public class ExceptionsAsyncConformanceTests
                     }
                 }
 
-                async func processArray(data:array) -> list {
+                async func processArray(data:array):list {
                     results <- {}
                     i <- 0
                     while i < data.Length {
@@ -1349,18 +1349,18 @@ public class ExceptionsAsyncConformanceTests
                     return results
                 }
 
-                async func innerAsync(value:int) -> int {
+                async func innerAsync(value:int):int {
                     await Task.Delay(2)
                     return value * 3
                 }
 
-                async func middleAsync(value:int) -> int {
+                async func middleAsync(value:int):int {
                     innerResult <- await innerAsync(value)
                     await Task.Delay(2)
                     return innerResult + 5
                 }
 
-                async func outerAsync(value:int) -> string {
+                async func outerAsync(value:int):string {
                     middleResult <- await middleAsync(value)
                     await Task.Delay(2)
                     return "final_" + middleResult.ToStr()
@@ -1387,7 +1387,7 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-004:normal"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func processDictionary(data:dict) -> dict {
+                async func processDictionary(data:dict):dict {
                     results <- {"seed": 0}
                     keys <- {"key1", "key2", "key3"}
                     i <- 0
@@ -1415,38 +1415,38 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-004:normal"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func boolTask() -> bool {
+                async func boolTask():bool {
                     await Task.Delay(1)
                     return true
                 }
 
-                async func doubleTask() -> double {
+                async func doubleTask():double {
                     await Task.Delay(1)
                     return 3.14
                 }
 
-                async func charTask() -> char {
+                async func charTask():char {
                     return 'B'
                 }
 
-                async func listTask() -> list {
+                async func listTask():list {
                     return {10, 20, 30}
                 }
 
-                async func dictTask() -> dict {
+                async func dictTask():dict {
                     return {"k": 7}
                 }
 
-                async func stringTask() -> string {
+                async func stringTask():string {
                     return "abc"
                 }
 
-                async func mathTask(n:int) -> double {
+                async func mathTask(n:int):double {
                     await Task.Delay(1)
                     return n * 1.5
                 }
 
-                async func fib(n:int) -> int {
+                async func fib(n:int):int {
                     if n <= 1 {
                         return n
                     }
@@ -1496,7 +1496,7 @@ public class ExceptionsAsyncConformanceTests
                     }
                 }
 
-                async func consumeBreak() -> int {
+                async func consumeBreak():int {
                     sum <- 0
                     async for n in limited(5) {
                         sum <- sum + n
@@ -1521,7 +1521,7 @@ public class ExceptionsAsyncConformanceTests
                     }
                 }
 
-                async func consumeAll() -> int {
+                async func consumeAll():int {
                     n <- 0
                     async for v in resourceGen() {
                         n <- n + 1
@@ -1553,7 +1553,7 @@ public class ExceptionsAsyncConformanceTests
                     }
                 }
 
-                async func consume() -> string {
+                async func consume():string {
                     fruits <- {}
                     async for f in generateStrings() {
                         fruits.Add(f)
@@ -1587,7 +1587,7 @@ public class ExceptionsAsyncConformanceTests
                     }
                 }
 
-                async func consume() -> string {
+                async func consume():string {
                     fibList <- {}
                     async for x in fib(8) {
                         fibList.Add(x)
@@ -1622,7 +1622,7 @@ public class ExceptionsAsyncConformanceTests
                     }
                 }
 
-                async func consume() -> string {
+                async func consume():string {
                     stateList <- {}
                     async for s in stateful(1) {
                         stateList.Add(s)
@@ -1658,7 +1658,7 @@ public class ExceptionsAsyncConformanceTests
                     }
                 }
 
-                async func run() -> string {
+                async func run():string {
                     nestedList <- {}
                     async for y in outerGen() {
                         nestedList.Add(y)
@@ -1709,13 +1709,13 @@ public class ExceptionsAsyncConformanceTests
                         cleanups.Add("c")
                     }
                 }
-                async func consumeBreak() -> int {
+                async func consumeBreak():int {
                     async for v in produce() { break }
                     return 0
                 }
                 await consumeBreak()
                 n1 <- cleanups.Count()
-                async func consumeFull() -> int {
+                async func consumeFull():int {
                     total <- 0
                     async for v in produce() { total <- total + v }
                     return total
@@ -1733,7 +1733,7 @@ public class ExceptionsAsyncConformanceTests
             ScenarioIds = ["SYN-ERR-005:async_generator_declaration_compiles"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func agen() -> stream {
+                async func agen():stream {
                     yield 1
                 }
                 s <- agen()

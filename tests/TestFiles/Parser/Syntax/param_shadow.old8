@@ -172,3 +172,4 @@ PrintLine(narrowedObj({}, 42))
 PrintLine(narrowedNested([10], [6], 42))
 PrintLine(narrowedNested([10], [], 42))
 PrintLine(narrowedNested([], [6], 42))
+error

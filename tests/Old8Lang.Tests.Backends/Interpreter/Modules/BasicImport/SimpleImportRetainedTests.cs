@@ -13,10 +13,10 @@ public class SimpleImportRetainedTests(ITestOutputHelper output) : ModuleImportT
     {
         // Arrange
         var moduleContent = @"
-func add(a:double, b:double) -> double {
+func add(a:double, b:double):double {
     return a + b
 }
-func multiply(a:double, b:double) -> double {
+func multiply(a:double, b:double):double {
     return a * b
 }
 ";
@@ -90,7 +90,7 @@ result <- ""imported""
         var moduleContent = @"
 PI:const <- 3.14159
 E:const <- 2.71828
-func getPi() -> double {
+func getPi():double {
     return PI
 }
 ";
@@ -120,11 +120,11 @@ pi_func <- constants_module.getPi()
         // Arrange
         var moduleContent = @"
 counter <- 0
-func increment() -> int {
+func increment():int {
     counter <- counter + 1
     return counter
 }
-func getCounter() -> int {
+func getCounter():int {
     return counter
 }
 ";

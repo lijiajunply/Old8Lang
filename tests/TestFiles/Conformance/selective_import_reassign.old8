@@ -1,6 +1,6 @@
 // 共享文件契约 FILE-IMPORT-004：入口重赋值只改入口槽，模块函数仍读模块存储。
 import { base, moduleBase } from "./lib/selective_vars.old8"
-func readEntry() -> int {
+func readEntry():int {
     return base
 }
 PrintLine(readEntry())

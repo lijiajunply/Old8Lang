@@ -75,18 +75,18 @@ public class ArgumentGuardCrossModeTests
     public void ThrowIfNull_OnlyNullFails_AllModes()
     {
         const string code = """
-            try { ArgumentError.ThrowIfNull(null); PrintLine("null:ok") } catch (e) { PrintLine("null:" + typeof(e) + ":" + e.ErrorCode + ":" + (e.Line > 0).ToStr()) }
-            try { ArgumentError.ThrowIfNull(0); PrintLine("zero:ok") } catch (e) { PrintLine("zero:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNull(false); PrintLine("false:ok") } catch (e) { PrintLine("false:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNull(""); PrintLine("emptystr:ok") } catch (e) { PrintLine("emptystr:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNull([]); PrintLine("emptylist:ok") } catch (e) { PrintLine("emptylist:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNull(null); PrintLine("null:ok") } catch e { PrintLine("null:" + typeof(e) + ":" + e.ErrorCode + ":" + (e.Line > 0).ToStr()) }
+            try { ArgumentError.ThrowIfNull(0); PrintLine("zero:ok") } catch e { PrintLine("zero:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNull(false); PrintLine("false:ok") } catch e { PrintLine("false:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNull(""); PrintLine("emptystr:ok") } catch e { PrintLine("emptystr:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNull([]); PrintLine("emptylist:ok") } catch e { PrintLine("emptylist:" + typeof(e)) }
             d0 <- {}
-            try { ArgumentError.ThrowIfNull(d0); PrintLine("emptydict:ok") } catch (e) { PrintLine("emptydict:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNull(value: null); PrintLine("named:ok") } catch (e) { PrintLine("named:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNull(); PrintLine("missing:ok") } catch (e) { PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNull(1, 2); PrintLine("extra:ok") } catch (e) { PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNull(bad: 1); PrintLine("badname:ok") } catch (e) { PrintLine("badname:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNull(1, value: 1); PrintLine("conflict:ok") } catch (e) { PrintLine("conflict:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNull(d0); PrintLine("emptydict:ok") } catch e { PrintLine("emptydict:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNull(value: null); PrintLine("named:ok") } catch e { PrintLine("named:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNull(); PrintLine("missing:ok") } catch e { PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNull(1, 2); PrintLine("extra:ok") } catch e { PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNull(bad: 1); PrintLine("badname:ok") } catch e { PrintLine("badname:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNull(1, value: 1); PrintLine("conflict:ok") } catch e { PrintLine("conflict:" + typeof(e) + ":" + e.ErrorCode) }
             """;
 
         const string expected = """
@@ -111,21 +111,21 @@ public class ArgumentGuardCrossModeTests
     {
         const string code = """
             func pred(x) { PrintLine("enum:" + x.ToStr()); return x > 0 }
-            try { ArgumentError.ThrowIfEmpty(""); PrintLine("emptystr:ok") } catch (e) { PrintLine("emptystr:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfEmpty(" "); PrintLine("space:ok") } catch (e) { PrintLine("space:" + typeof(e)) }
-            try { ArgumentError.ThrowIfEmpty([]); PrintLine("emptylist:ok") } catch (e) { PrintLine("emptylist:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfEmpty([1]); PrintLine("list:ok") } catch (e) { PrintLine("list:" + typeof(e)) }
+            try { ArgumentError.ThrowIfEmpty(""); PrintLine("emptystr:ok") } catch e { PrintLine("emptystr:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfEmpty(" "); PrintLine("space:ok") } catch e { PrintLine("space:" + typeof(e)) }
+            try { ArgumentError.ThrowIfEmpty([]); PrintLine("emptylist:ok") } catch e { PrintLine("emptylist:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfEmpty([1]); PrintLine("list:ok") } catch e { PrintLine("list:" + typeof(e)) }
             d0 <- {}
             d1 <- {"k": 1}
-            try { ArgumentError.ThrowIfEmpty(d0); PrintLine("emptydict:ok") } catch (e) { PrintLine("emptydict:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfEmpty(d1); PrintLine("dict:ok") } catch (e) { PrintLine("dict:" + typeof(e)) }
+            try { ArgumentError.ThrowIfEmpty(d0); PrintLine("emptydict:ok") } catch e { PrintLine("emptydict:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfEmpty(d1); PrintLine("dict:ok") } catch e { PrintLine("dict:" + typeof(e)) }
             t <- (1, 2)
-            try { ArgumentError.ThrowIfEmpty(t); PrintLine("tuple:ok") } catch (e) { PrintLine("tuple:" + typeof(e)) }
-            try { ArgumentError.ThrowIfEmpty(null); PrintLine("null:ok") } catch (e) { PrintLine("null:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfEmpty(1); PrintLine("int:ok") } catch (e) { PrintLine("int:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfEmpty(true); PrintLine("bool:ok") } catch (e) { PrintLine("bool:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfEmpty(Where([1, 2], pred)); PrintLine("lazy:ok") } catch (e) { PrintLine("lazy:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfEmpty([1], [2]); PrintLine("extra:ok") } catch (e) { PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfEmpty(t); PrintLine("tuple:ok") } catch e { PrintLine("tuple:" + typeof(e)) }
+            try { ArgumentError.ThrowIfEmpty(null); PrintLine("null:ok") } catch e { PrintLine("null:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfEmpty(1); PrintLine("int:ok") } catch e { PrintLine("int:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfEmpty(true); PrintLine("bool:ok") } catch e { PrintLine("bool:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfEmpty(Where([1, 2], pred)); PrintLine("lazy:ok") } catch e { PrintLine("lazy:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfEmpty([1], [2]); PrintLine("extra:ok") } catch e { PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode) }
             """;
 
         const string expected = """
@@ -150,16 +150,16 @@ public class ArgumentGuardCrossModeTests
     public void ThrowIfNegative_NumbersOnly_AllModes()
     {
         const string code = """
-            try { ArgumentError.ThrowIfNegative(0); PrintLine("zero:ok") } catch (e) { PrintLine("zero:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNegative(-0.0); PrintLine("negzero:ok") } catch (e) { PrintLine("negzero:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNegative(1); PrintLine("one:ok") } catch (e) { PrintLine("one:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNegative(1.5); PrintLine("frac:ok") } catch (e) { PrintLine("frac:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNegative(-1); PrintLine("neg:ok") } catch (e) { PrintLine("neg:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNegative(-1.5); PrintLine("negfrac:ok") } catch (e) { PrintLine("negfrac:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNegative(true); PrintLine("bool:ok") } catch (e) { PrintLine("bool:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNegative("x"); PrintLine("str:ok") } catch (e) { PrintLine("str:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNegative(value: -2); PrintLine("named:ok") } catch (e) { PrintLine("named:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfNegative(); PrintLine("missing:ok") } catch (e) { PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNegative(0); PrintLine("zero:ok") } catch e { PrintLine("zero:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNegative(-0.0); PrintLine("negzero:ok") } catch e { PrintLine("negzero:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNegative(1); PrintLine("one:ok") } catch e { PrintLine("one:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNegative(1.5); PrintLine("frac:ok") } catch e { PrintLine("frac:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNegative(-1); PrintLine("neg:ok") } catch e { PrintLine("neg:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNegative(-1.5); PrintLine("negfrac:ok") } catch e { PrintLine("negfrac:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNegative(true); PrintLine("bool:ok") } catch e { PrintLine("bool:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNegative("x"); PrintLine("str:ok") } catch e { PrintLine("str:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNegative(value: -2); PrintLine("named:ok") } catch e { PrintLine("named:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfNegative(); PrintLine("missing:ok") } catch e { PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode) }
             """;
 
         const string expected = """
@@ -182,25 +182,25 @@ public class ArgumentGuardCrossModeTests
     public void ThrowIfOutOfRange_ClosedIntervalAndBounds_AllModes()
     {
         const string code = """
-            try { ArgumentError.ThrowIfOutOfRange(1, 1, 3); PrintLine("low:ok") } catch (e) { PrintLine("low:" + typeof(e)) }
-            try { ArgumentError.ThrowIfOutOfRange(3, 1, 3); PrintLine("high:ok") } catch (e) { PrintLine("high:" + typeof(e)) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 2, 2); PrintLine("equal:ok") } catch (e) { PrintLine("equal:" + typeof(e)) }
-            try { ArgumentError.ThrowIfOutOfRange(0, 1, 3); PrintLine("below:ok") } catch (e) { PrintLine("below:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(4, 1, 3); PrintLine("above:ok") } catch (e) { PrintLine("above:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 3, 1); PrintLine("reversed:ok") } catch (e) { PrintLine("reversed:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 3.0, 1.0); PrintLine("reversedreal:ok") } catch (e) { PrintLine("reversedreal:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(1.5, 1, 3); PrintLine("mixed:ok") } catch (e) { PrintLine("mixed:" + typeof(e)) }
-            try { ArgumentError.ThrowIfOutOfRange(3.5, 1, 3); PrintLine("mixedbad:ok") } catch (e) { PrintLine("mixedbad:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 1.0, 3.0); PrintLine("realmix:ok") } catch (e) { PrintLine("realmix:" + typeof(e)) }
-            try { ArgumentError.ThrowIfOutOfRange("x", 1, 3); PrintLine("str:ok") } catch (e) { PrintLine("str:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(true, 1, 3); PrintLine("bool:ok") } catch (e) { PrintLine("bool:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(2, "1", 3); PrintLine("strmin:ok") } catch (e) { PrintLine("strmin:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(max: 3, value: 2, min: 1); PrintLine("named:ok") } catch (e) { PrintLine("named:" + typeof(e)) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 1); PrintLine("missing:ok") } catch (e) { PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 1, 3, 9); PrintLine("extra:ok") } catch (e) { PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 1, bad: 3); PrintLine("badname:ok") } catch (e) { PrintLine("badname:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 1, value: 3); PrintLine("conflict:ok") } catch (e) { PrintLine("conflict:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(2, 1, min: 3, max: 2); PrintLine("dup:ok") } catch (e) { PrintLine("dup:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(1, 1, 3); PrintLine("low:ok") } catch e { PrintLine("low:" + typeof(e)) }
+            try { ArgumentError.ThrowIfOutOfRange(3, 1, 3); PrintLine("high:ok") } catch e { PrintLine("high:" + typeof(e)) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 2, 2); PrintLine("equal:ok") } catch e { PrintLine("equal:" + typeof(e)) }
+            try { ArgumentError.ThrowIfOutOfRange(0, 1, 3); PrintLine("below:ok") } catch e { PrintLine("below:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(4, 1, 3); PrintLine("above:ok") } catch e { PrintLine("above:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 3, 1); PrintLine("reversed:ok") } catch e { PrintLine("reversed:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 3.0, 1.0); PrintLine("reversedreal:ok") } catch e { PrintLine("reversedreal:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(1.5, 1, 3); PrintLine("mixed:ok") } catch e { PrintLine("mixed:" + typeof(e)) }
+            try { ArgumentError.ThrowIfOutOfRange(3.5, 1, 3); PrintLine("mixedbad:ok") } catch e { PrintLine("mixedbad:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 1.0, 3.0); PrintLine("realmix:ok") } catch e { PrintLine("realmix:" + typeof(e)) }
+            try { ArgumentError.ThrowIfOutOfRange("x", 1, 3); PrintLine("str:ok") } catch e { PrintLine("str:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(true, 1, 3); PrintLine("bool:ok") } catch e { PrintLine("bool:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(2, "1", 3); PrintLine("strmin:ok") } catch e { PrintLine("strmin:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(max: 3, value: 2, min: 1); PrintLine("named:ok") } catch e { PrintLine("named:" + typeof(e)) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 1); PrintLine("missing:ok") } catch e { PrintLine("missing:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 1, 3, 9); PrintLine("extra:ok") } catch e { PrintLine("extra:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 1, bad: 3); PrintLine("badname:ok") } catch e { PrintLine("badname:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 1, value: 3); PrintLine("conflict:ok") } catch e { PrintLine("conflict:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(2, 1, min: 3, max: 2); PrintLine("dup:ok") } catch e { PrintLine("dup:" + typeof(e) + ":" + e.ErrorCode) }
             """;
 
         const string expected = """
@@ -240,13 +240,13 @@ public class ArgumentGuardCrossModeTests
                 c.N <- c.N + 1
                 return x
             }
-            try { ArgumentError.ThrowIfNull(bump(7)); PrintLine("pass:ok") } catch (e) { PrintLine("pass:" + typeof(e)) }
-            try { ArgumentError.ThrowIfEmpty(bump("")); PrintLine("empty:ok") } catch (e) { PrintLine("empty:" + typeof(e)) }
-            try { ArgumentError.ThrowIfNegative(bump(-1)); PrintLine("neg:ok") } catch (e) { PrintLine("neg:" + typeof(e)) }
-            try { ArgumentError.ThrowIfOutOfRange(bump(9), 1, 3); PrintLine("range:ok") } catch (e) { PrintLine("range:" + typeof(e) + ":" + e.ErrorCode) }
-            try { ArgumentError.ThrowIfOutOfRange(bump(2), bump(1), bump(3)); PrintLine("multi:ok") } catch (e) { PrintLine("multi:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNull(bump(7)); PrintLine("pass:ok") } catch e { PrintLine("pass:" + typeof(e)) }
+            try { ArgumentError.ThrowIfEmpty(bump("")); PrintLine("empty:ok") } catch e { PrintLine("empty:" + typeof(e)) }
+            try { ArgumentError.ThrowIfNegative(bump(-1)); PrintLine("neg:ok") } catch e { PrintLine("neg:" + typeof(e)) }
+            try { ArgumentError.ThrowIfOutOfRange(bump(9), 1, 3); PrintLine("range:ok") } catch e { PrintLine("range:" + typeof(e) + ":" + e.ErrorCode) }
+            try { ArgumentError.ThrowIfOutOfRange(bump(2), bump(1), bump(3)); PrintLine("multi:ok") } catch e { PrintLine("multi:" + typeof(e)) }
             PrintLine("calls:" + c.N.ToStr())
-            try { ArgumentError.ThrowIfNull(null) } catch (e) { PrintLine("site:" + typeof(e) + ":" + (e.Line > 0).ToStr() + ":" + (e.Column > 0).ToStr()) }
+            try { ArgumentError.ThrowIfNull(null) } catch e { PrintLine("site:" + typeof(e) + ":" + (e.Line > 0).ToStr() + ":" + (e.Column > 0).ToStr()) }
             """;
 
         const string expected = """

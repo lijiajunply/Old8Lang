@@ -49,7 +49,7 @@
     {
       "id": "SV-IL-SUCCESS",
       "mode": "Il",
-      "source": "func add(a:int, b:int) -> int { return a + b }\nPrintLine(add(1, 2))\n",
+      "source": "func add(a:int, b:int):int { return a + b }\nPrintLine(add(1, 2))\n",
       "expectFailure": false,
       "expectedStage": "Execute"
     }

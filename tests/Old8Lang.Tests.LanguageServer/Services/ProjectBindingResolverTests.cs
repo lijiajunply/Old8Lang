@@ -53,11 +53,11 @@ public class ProjectBindingResolverTests : IDisposable
     public void TwoProjectsSameExport_ImportsResolveToOwnProject()
     {
         Write("项目 A/o8package.json", "{\"projectName\":\"a\"}");
-        var aLib = Write("项目 A/lib.old8", "func sharedExport() -> int {\n    return 1\n}\n");
+        var aLib = Write("项目 A/lib.old8", "func sharedExport():int {\n    return 1\n}\n");
         var aMain = Write("项目 A/main.old8",
             "import { sharedExport } from \"./lib.old8\"\nresult <- sharedExport()\n");
         Write("项目 B/o8package.json", "{\"projectName\":\"b\"}");
-        var bLib = Write("项目 B/lib.old8", "func sharedExport() -> int {\n    return 2\n}\n");
+        var bLib = Write("项目 B/lib.old8", "func sharedExport():int {\n    return 2\n}\n");
         var bMain = Write("项目 B/main.old8",
             "import { sharedExport } from \"./lib.old8\"\nresult <- sharedExport()\n");
 
@@ -104,8 +104,8 @@ public class ProjectBindingResolverTests : IDisposable
     public void LaterImportOverridesEarlierSameName()
     {
         Write("o8package.json", "{\"projectName\":\"override\"}");
-        var first = Write("first.old8", "func pick() -> int {\n    return 1\n}\n");
-        Write("second.old8", "func pick() -> int {\n    return 2\n}\n");
+        var first = Write("first.old8", "func pick():int {\n    return 1\n}\n");
+        Write("second.old8", "func pick():int {\n    return 2\n}\n");
         var main = Write("main.old8",
             "import { pick } from \"./first.old8\"\n" +
             "import { pick } from \"./second.old8\"\n" +
@@ -129,7 +129,7 @@ public class ProjectBindingResolverTests : IDisposable
     public async Task SelectiveAlias_DefinitionAndRenameStayLocal()
     {
         Write("o8package.json", "{\"projectName\":\"alias\"}");
-        var lib = Write("lib.old8", "func greet() -> string {\n    return \"hi\"\n}\n");
+        var lib = Write("lib.old8", "func greet():string {\n    return \"hi\"\n}\n");
         var main = Write("main.old8",
             "import { greet as hello } from \"./lib.old8\"\n" +
             "PrintLine(hello())\n");
@@ -197,7 +197,7 @@ public class ProjectBindingResolverTests : IDisposable
     public async Task ModuleAliasMember_ResolvesAndRenamesMemberAndAlias()
     {
         Write("o8package.json", "{\"projectName\":\"module-alias\"}");
-        var lib = Write("lib.old8", "func compute() -> int {\n    return 3\n}\n");
+        var lib = Write("lib.old8", "func compute():int {\n    return 3\n}\n");
         var main = Write("main.old8",
             "import \"./lib.old8\" as lib\n" +
             "value <- lib.compute()\n");
@@ -246,7 +246,7 @@ public class ProjectBindingResolverTests : IDisposable
     [Fact]
     public async Task StandaloneUniqueCandidate_IsSpeculativeAndCannotRename()
     {
-        var defs = Write("defs.old8", "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n");
+        var defs = Write("defs.old8", "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n");
         var usage = Write("usage.old8", "result <- sharedAdd(1, 2)\n");
 
         var manager = new DocumentManager();
@@ -287,8 +287,8 @@ public class ProjectBindingResolverTests : IDisposable
     [Fact]
     public void AmbiguousSameNameCandidates_ProduceNoBinding()
     {
-        Write("defs1.old8", "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n");
-        Write("defs2.old8", "func sharedAdd(a: int, b: int) -> int {\n    return a - b\n}\n");
+        Write("defs1.old8", "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n");
+        Write("defs2.old8", "func sharedAdd(a: int, b: int):int {\n    return a - b\n}\n");
         var usage = Write("usage.old8", "result <- sharedAdd(1, 2)\n");
 
         var manager = new DocumentManager();
@@ -307,10 +307,10 @@ public class ProjectBindingResolverTests : IDisposable
     public void Diagnostics_UseSharedBindingResolution()
     {
         Write("o8package.json", "{\"projectName\":\"diag\"}");
-        var lib = Write("lib.old8", "func greet() -> string {\n    return \"hi\"\n}\n");
+        var lib = Write("lib.old8", "func greet():string {\n    return \"hi\"\n}\n");
         var main = Write("main.old8",
             "import { missing } from \"./lib.old8\"\n" +
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    return unknownName\n" +
             "}\n");
 

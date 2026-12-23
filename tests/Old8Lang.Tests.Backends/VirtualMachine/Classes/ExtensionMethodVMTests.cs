@@ -16,7 +16,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func double() -> int {
+                func double():int {
                     return this * 2
                 }
             }
@@ -45,7 +45,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func add(n:int) -> int {
+                func add(n:int):int {
                     return this + n
                 }
             }
@@ -74,7 +74,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension string {
-                func repeat(n:int) -> string {
+                func repeat(n:int):string {
                     result <- """"
                     i <- 0
                     while i < n {
@@ -109,7 +109,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension list {
-                func sum() -> int {
+                func sum():int {
                     total <- 0
                     for item in this {
                         total <- total + item
@@ -188,15 +188,15 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func double() -> int {
+                func double():int {
                     return this * 2
                 }
 
-                func triple() -> int {
+                func triple():int {
                     return this * 3
                 }
 
-                func isEven() -> bool {
+                func isEven():bool {
                     return this % 2 == 0
                 }
             }
@@ -231,11 +231,11 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func add(n:int) -> int {
+                func add(n:int):int {
                     return this + n
                 }
 
-                func multiply(n:int) -> int {
+                func multiply(n:int):int {
                     return this * n
                 }
             }
@@ -264,11 +264,11 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func square() -> int {
+                func square():int {
                     return this * this
                 }
 
-                func cube() -> int {
+                func cube():int {
                     return this * this * this
                 }
             }
@@ -300,7 +300,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func between(min:int, max:int) -> bool {
+                func between(min:int, max:int):bool {
                     return this >= min and this <= max
                 }
             }
@@ -332,11 +332,11 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func toStr() -> string {
+                func toStr():string {
                     return this.ToStr()
                 }
 
-                func isPositive() -> bool {
+                func isPositive():bool {
                     return this > 0
                 }
             }
@@ -368,13 +368,13 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func getValue() -> int {
+                func getValue():int {
                     return this
                 }
             }
 
             extension string {
-                func getValue() -> string {
+                func getValue():string {
                     return this
                 }
             }
@@ -407,7 +407,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func factorial() -> int {
+                func factorial():int {
                     result <- 1
                     i <- 1
                     while i <= this {
@@ -441,12 +441,12 @@ public class ExtensionMethodVMTests
     {
         // Arrange
         var code = @"
-            func helper(n:int) -> int {
+            func helper(n:int):int {
                 return n * 2
             }
 
             extension int {
-                func doubleWithHelper() -> int {
+                func doubleWithHelper():int {
                     return helper(this)
                 }
             }
@@ -475,7 +475,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func abs() -> int {
+                func abs():int {
                     if this < 0 {
                         return -this
                     }
@@ -511,7 +511,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func sumUpTo() -> int {
+                func sumUpTo():int {
                     sum <- 0
                     for i in [1 ~ this] {
                         sum <- sum + i
@@ -544,7 +544,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension array {
-                func customSum() -> int {
+                func customSum():int {
                     total <- 0
                     for item in this {
                         total <- total + item
@@ -580,7 +580,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension list {
-                func sum() -> int {
+                func sum():int {
                     total <- 0
                     for item in this {
                         total <- total + item
@@ -613,7 +613,7 @@ public class ExtensionMethodVMTests
         // Arrange
         var code = @"
             extension int {
-                func identity() -> int {
+                func identity():int {
                     return this
                 }
             }

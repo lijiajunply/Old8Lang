@@ -112,7 +112,7 @@ public class ResultCrossModeTests
         PrintLine("map:" + mappedOk.GetOrNull()[0].ToStr() + "/" + mappedErr.IsFailure().ToStr() + "/" + mapCalls.ToStr())
         try {
             ok.Map((x) -> { throw ValueError("map-fail") })
-        } catch (e) { PrintLine("map-throw:" + e.Type + ":" + e.Message) }
+        } catch e { PrintLine("map-throw:" + e.Type + ":" + e.Message) }
         flatCalls <- 0
         flatOk <- ok.FlatMap((x) -> {
             flatCalls <- flatCalls + 1
@@ -125,10 +125,10 @@ public class ResultCrossModeTests
         PrintLine("flat:" + flatOk.GetOrNull().ToStr() + "/" + flatErr.IsFailure().ToStr() + "/" + flatCalls.ToStr())
         try {
             ok.FlatMap((x) -> 5)
-        } catch (e) { PrintLine("flat-invalid:" + e.Type) }
+        } catch e { PrintLine("flat-invalid:" + e.Type) }
         try {
             ok.FlatMap((x) -> { throw ValueError("flat-fail") })
-        } catch (e) { PrintLine("flat-throw:" + e.Type + ":" + e.Message) }
+        } catch e { PrintLine("flat-throw:" + e.Type + ":" + e.Message) }
         hookCount <- 0
         r1 <- ok.OnSuccess((v) -> {
             hookCount <- hookCount + v
@@ -145,11 +145,11 @@ public class ResultCrossModeTests
         PrintLine("hooks:" + hookCount.ToStr() + "/" + (r1 == ok).ToStr() + "/" + (r2 == err).ToStr())
         try {
             err.OnFailure((e) -> { throw ValueError("hook-fail") })
-        } catch (e) { PrintLine("hook-throw:" + e.Type + ":" + e.Message) }
+        } catch e { PrintLine("hook-throw:" + e.Type + ":" + e.Message) }
         PrintLine("throw-ok:" + ok.GetOrThrow().ToStr())
-        try { err.GetOrThrow() } catch (e) { PrintLine("throw:" + e.Type + ":" + e.Message) }
+        try { err.GetOrThrow() } catch e { PrintLine("throw:" + e.Type + ":" + e.Message) }
         errObj <- Result<int, any>.Err(ValueError("orig"))
-        try { errObj.GetOrThrow() } catch (e) { PrintLine("throw-lang:" + e.Type + ":" + e.Message) }
+        try { errObj.GetOrThrow() } catch e { PrintLine("throw-lang:" + e.Type + ":" + e.Message) }
         """;
 
     [Fact]
@@ -187,16 +187,16 @@ public class ResultCrossModeTests
             PrintLine("capture:" + capOk.IsSuccess().ToStr() + "/" + capOk.GetOrNull().ToStr() + "/" + capErr.IsFailure().ToStr() + "/" + capPayload.Type + ":" + capPayload.Message)
             try {
                 Result.Capture(() -> { throw OperationCancelledError("cancel") })
-            } catch (e) { PrintLine("capture-cancel:" + e.Type + ":" + e.Message) }
-            async func okAction() -> int {
+            } catch e { PrintLine("capture-cancel:" + e.Type + ":" + e.Message) }
+            async func okAction():int {
                 await Task.Delay(5)
                 return 21
             }
-            async func errAction() -> int {
+            async func errAction():int {
                 await Task.Delay(5)
                 throw ValueError("async-boom")
             }
-            async func cancelAction() -> int {
+            async func cancelAction():int {
                 await Task.Delay(5)
                 throw OperationCancelledError("async-cancel")
             }
@@ -209,7 +209,7 @@ public class ResultCrossModeTests
             PrintLine("async-capture:" + caOk.IsSuccess().ToStr() + "/" + caOk.GetOrNull().ToStr() + "/" + caErr.IsFailure().ToStr() + "/" + caPayload.Type + ":" + caPayload.Message)
             try {
                 await CaptureAsync(cancelAction)
-            } catch (e) { PrintLine("async-cancel:" + e.Type + ":" + e.Message) }
+            } catch e { PrintLine("async-cancel:" + e.Type + ":" + e.Message) }
             """;
         const string expected = """
             capture:true/42/true/ValueError:boom
@@ -228,20 +228,20 @@ public class ResultCrossModeTests
             try {
                 Result.Capture(() -> { throw InternalError("internal-boom") })
                 PrintLine("capture-internal:swallowed")
-            } catch (e) {
+            } catch e {
                 PrintLine("capture-internal:" + e.Type + ":" + e.Message)
             }
-            async func internalAction() -> int {
+            async func internalAction():int {
                 await Task.Delay(2)
                 throw InternalError("async-internal")
             }
             try {
                 await CaptureAsync(internalAction)
                 PrintLine("async-internal:swallowed")
-            } catch (e) {
+            } catch e {
                 PrintLine("async-internal:" + e.Type + ":" + e.Message)
             }
-            async func cancelByToken() -> int {
+            async func cancelByToken():int {
                 cts <- CancellationTokenSource()
                 cts.CancelAfter(10)
                 factory <- () -> Task.Delay(500, cts.Token)
@@ -250,7 +250,7 @@ public class ResultCrossModeTests
             try {
                 cancelled <- await CaptureAsync(cancelByToken)
                 PrintLine("capture-real-cancel:swallowed:" + cancelled.IsFailure().ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("capture-real-cancel:" + e.Type)
             }
             """;
@@ -271,7 +271,7 @@ public class ResultCrossModeTests
             try {
                 ok.FlatMap((x) -> Result<int, int>.Err(7))
                 PrintLine("badE:accepted")
-            } catch (e) {
+            } catch e {
                 PrintLine("badE:" + typeof(e).Name + ":" + e.Message)
             }
             anyOut <- ok.FlatMap((x) -> Result<string, any>.Ok("any-out"))
@@ -304,8 +304,8 @@ public class ResultCrossModeTests
     public void CaptureAsyncFunctionReferenceHigherOrderAndUserPreference_AllModes()
     {
         const string referenceCode = """
-            async func work() -> int { return 7 }
-            async func apply(fn) -> any { return await fn(work) }
+            async func work():int { return 7 }
+            async func apply(fn):any { return await fn(work) }
             capture <- CaptureAsync
             direct <- await CaptureAsync(work)
             viaRef <- await capture(work)
@@ -315,8 +315,8 @@ public class ResultCrossModeTests
         AssertAllModes("ref:7:7:7", referenceCode);
 
         const string userPriorityCode = """
-            async func CaptureAsync(action) -> int { return 99 }
-            async func work() -> int { return 7 }
+            async func CaptureAsync(action):int { return 99 }
+            async func work():int { return 7 }
             capture <- CaptureAsync
             r <- await capture(work)
             PrintLine("user:" + r.ToStr())
@@ -328,16 +328,16 @@ public class ResultCrossModeTests
     public void CaptureAsyncModuleIsolationAndSameNameBinding_AllModes()
     {
         const string builtinModule = """
-            async func work() -> int { return 5 }
-            async func runBuiltin() -> int {
+            async func work():int { return 5 }
+            async func runBuiltin():int {
                 c <- CaptureAsync
                 r <- await c(work)
                 return r.GetOrThrow()
             }
             """;
         const string userModule = """
-            async func CaptureAsync(action) -> int { return 88 }
-            async func runUser() -> int {
+            async func CaptureAsync(action):int { return 88 }
+            async func runUser():int {
                 c <- CaptureAsync
                 return await c(() -> 0)
             }
@@ -345,8 +345,8 @@ public class ResultCrossModeTests
         const string main = """
             import "./builtin.old8" as B
             import "./user.old8" as U
-            async func CaptureAsync(action) -> int { return 77 }
-            async func work() -> int { return 3 }
+            async func CaptureAsync(action):int { return 77 }
+            async func work():int { return 3 }
             capture <- CaptureAsync
             r <- await capture(work)
             rb <- await B.runBuiltin()

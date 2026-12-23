@@ -46,8 +46,8 @@ public class StaticBareNameNamedArgsCrossModeTests
     {
         const string code = """
             class Calc {
-                public static func add(a:int, b:int) -> int { return a + b }
-                public func compute() -> int { return add(a: 2, b: 3) + 1 }
+                public static func add(a:int, b:int):int { return a + b }
+                public func compute():int { return add(a: 2, b: 3) + 1 }
             }
             c <- Calc()
             PrintLine(c.compute())
@@ -64,8 +64,8 @@ public class StaticBareNameNamedArgsCrossModeTests
     {
         const string code = """
             class A {
-                public static func f() -> int { return 7 }
-                public static func g() -> int { return f() + 1 }
+                public static func f():int { return 7 }
+                public static func g():int { return f() + 1 }
             }
             PrintLine(A.g())
             """;
@@ -81,8 +81,8 @@ public class StaticBareNameNamedArgsCrossModeTests
     {
         const string code = """
             class B {
-                public static func twice(x:int) -> int { return x * 2 }
-                public static func run() -> int { return twice(3) + 1 }
+                public static func twice(x:int):int { return x * 2 }
+                public static func run():int { return twice(3) + 1 }
             }
             PrintLine(B.run())
             """;

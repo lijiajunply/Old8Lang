@@ -83,9 +83,9 @@ public class ApiTerminalModuleConformanceTests
             SourceCode = """
                 import Terminal
                 n <- 0
-                try { Terminal.Beep(1) } catch (x) { n <- n + 1 }
-                try { Terminal.ReadAscii(1) } catch (x) { n <- n + 1 }
-                try { Terminal.Title() } catch (x) { n <- n + 1 }
+                try { Terminal.Beep(1) } catch x { n <- n + 1 }
+                try { Terminal.ReadAscii(1) } catch x { n <- n + 1 }
+                try { Terminal.Title() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=3\n")

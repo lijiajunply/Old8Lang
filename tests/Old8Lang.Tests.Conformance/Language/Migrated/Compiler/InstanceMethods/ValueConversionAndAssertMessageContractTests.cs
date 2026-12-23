@@ -26,7 +26,7 @@ public class ValueConversionAndAssertMessageContractTests
     private const string AssertMessageCode = """
         try {
             Assert.Equal("x", "y")
-        } catch (e) {
+        } catch e {
             PrintLine(e.Message)
         }
 

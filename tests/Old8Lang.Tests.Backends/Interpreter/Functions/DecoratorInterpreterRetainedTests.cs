@@ -44,7 +44,7 @@ public class DecoratorInterpreterRetainedTests
             }
 
             @badDecorator
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
@@ -73,7 +73,7 @@ public class DecoratorInterpreterRetainedTests
             }
 
             @decorator
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
@@ -95,7 +95,7 @@ public class DecoratorInterpreterRetainedTests
         // 由于延迟装饰器应用，未定义的装饰器错误会在函数第一次被调用时抛出
         var code = @"
             @nonexistent
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
@@ -120,7 +120,7 @@ public class DecoratorInterpreterRetainedTests
             }
 
             @badDecorator(timeout: 60)
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 

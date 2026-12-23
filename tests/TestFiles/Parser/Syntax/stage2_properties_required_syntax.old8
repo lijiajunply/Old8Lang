@@ -38,3 +38,4 @@ a <- Account() { id <- 1, token <- "t" }
 a.balance <- 20.0
 b <- Outer() { inner <- Inner() { x <- 9 }, port <- 81 }
 PrintLine(b.port)
+error

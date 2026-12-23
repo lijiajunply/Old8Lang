@@ -13,20 +13,20 @@ namespace Old8Lang.Tests.Backends.Compiler.Generators;
 public class AsyncGeneratorSameProcessProbeTests
 {
     private const string FirstProgram = """
-        func add(a: int, b: int) -> int {
+        func add(a: int, b: int):int {
             return a + b
         }
         PrintLine(add(20, 22))
         """;
 
     private const string SecondProgram = """
-        async func produce() -> stream {
+        async func produce():stream {
             for i in [1~10] {
                 yield i
             }
         }
 
-        async func outer() -> stream {
+        async func outer():stream {
             async for v in produce() {
                 PrintLine("yield:" + v.ToStr())
                 yield v
@@ -34,7 +34,7 @@ public class AsyncGeneratorSameProcessProbeTests
             PrintLine("outer:end")
         }
 
-        async func consume() -> string {
+        async func consume():string {
             count <- 0
             total <- 0
             first <- 0

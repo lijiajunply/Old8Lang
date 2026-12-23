@@ -76,30 +76,30 @@ public class ApiAssertStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 n <- 0
-                try { Assert.Equal(expected: 1, actual: 1); n <- n + 1 } catch (x) { }
-                try { Assert.NotEqual(notExpected: 1, actual: 2); n <- n + 1 } catch (x) { }
-                try { Assert.True(condition: true); n <- n + 1 } catch (x) { }
-                try { Assert.False(condition: false); n <- n + 1 } catch (x) { }
-                try { Assert.Null(value: null); n <- n + 1 } catch (x) { }
-                try { Assert.NotNull(value: 1); n <- n + 1 } catch (x) { }
-                try { Assert.Greater(value: 2, other: 1); n <- n + 1 } catch (x) { }
-                try { Assert.GreaterOrEqual(value: 2, other: 2); n <- n + 1 } catch (x) { }
-                try { Assert.Less(value: 1, other: 2); n <- n + 1 } catch (x) { }
-                try { Assert.LessOrEqual(value: 2, other: 2); n <- n + 1 } catch (x) { }
-                try { Assert.Contains(text: "hello", substring: "lo"); n <- n + 1 } catch (x) { }
-                try { Assert.NotContains(text: "hello", substring: "zz"); n <- n + 1 } catch (x) { }
-                try { Assert.StartsWith(text: "hello", prefix: "he"); n <- n + 1 } catch (x) { }
-                try { Assert.EndsWith(text: "hello", suffix: "lo"); n <- n + 1 } catch (x) { }
-                try { Assert.Matches(text: "abc123", pattern: "^[a-z]+[0-9]+$"); n <- n + 1 } catch (x) { }
-                try { Assert.ContainsItem(collection: {1, 2}, item: 2); n <- n + 1 } catch (x) { }
-                try { Assert.NotContainsItem(collection: {1, 2}, item: 9); n <- n + 1 } catch (x) { }
-                try { Assert.Empty(collection: {}); n <- n + 1 } catch (x) { }
-                try { Assert.NotEmpty(collection: {1}); n <- n + 1 } catch (x) { }
-                try { Assert.Length(collection: {1, 2}, expectedLength: 2); n <- n + 1 } catch (x) { }
-                try { Assert.Throws(action: () -> { throw "b" }); n <- n + 1 } catch (x) { }
-                try { Assert.NotThrows(action: () -> { x <- 1 }); n <- n + 1 } catch (x) { }
-                try { Assert.InstanceOf(obj: 1, expectedType: "Int"); n <- n + 1 } catch (x) { }
-                try { Assert.NotInstanceOf(obj: 1, unexpectedType: "String"); n <- n + 1 } catch (x) { }
+                try { Assert.Equal(expected: 1, actual: 1); n <- n + 1 } catch x { }
+                try { Assert.NotEqual(notExpected: 1, actual: 2); n <- n + 1 } catch x { }
+                try { Assert.True(condition: true); n <- n + 1 } catch x { }
+                try { Assert.False(condition: false); n <- n + 1 } catch x { }
+                try { Assert.Null(value: null); n <- n + 1 } catch x { }
+                try { Assert.NotNull(value: 1); n <- n + 1 } catch x { }
+                try { Assert.Greater(value: 2, other: 1); n <- n + 1 } catch x { }
+                try { Assert.GreaterOrEqual(value: 2, other: 2); n <- n + 1 } catch x { }
+                try { Assert.Less(value: 1, other: 2); n <- n + 1 } catch x { }
+                try { Assert.LessOrEqual(value: 2, other: 2); n <- n + 1 } catch x { }
+                try { Assert.Contains(text: "hello", substring: "lo"); n <- n + 1 } catch x { }
+                try { Assert.NotContains(text: "hello", substring: "zz"); n <- n + 1 } catch x { }
+                try { Assert.StartsWith(text: "hello", prefix: "he"); n <- n + 1 } catch x { }
+                try { Assert.EndsWith(text: "hello", suffix: "lo"); n <- n + 1 } catch x { }
+                try { Assert.Matches(text: "abc123", pattern: "^[a-z]+[0-9]+$"); n <- n + 1 } catch x { }
+                try { Assert.ContainsItem(collection: {1, 2}, item: 2); n <- n + 1 } catch x { }
+                try { Assert.NotContainsItem(collection: {1, 2}, item: 9); n <- n + 1 } catch x { }
+                try { Assert.Empty(collection: {}); n <- n + 1 } catch x { }
+                try { Assert.NotEmpty(collection: {1}); n <- n + 1 } catch x { }
+                try { Assert.Length(collection: {1, 2}, expectedLength: 2); n <- n + 1 } catch x { }
+                try { Assert.Throws(action: () -> { throw "b" }); n <- n + 1 } catch x { }
+                try { Assert.NotThrows(action: () -> { x <- 1 }); n <- n + 1 } catch x { }
+                try { Assert.InstanceOf(obj: 1, expectedType: "Int"); n <- n + 1 } catch x { }
+                try { Assert.NotInstanceOf(obj: 1, unexpectedType: "String"); n <- n + 1 } catch x { }
                 PrintLine("named=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "named=24\n")
@@ -112,30 +112,30 @@ public class ApiAssertStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 n <- 0
-                try { Assert.Equal() } catch (x) { n <- n + 1 }
-                try { Assert.NotEqual() } catch (x) { n <- n + 1 }
-                try { Assert.True() } catch (x) { n <- n + 1 }
-                try { Assert.False() } catch (x) { n <- n + 1 }
-                try { Assert.Null() } catch (x) { n <- n + 1 }
-                try { Assert.NotNull() } catch (x) { n <- n + 1 }
-                try { Assert.Greater() } catch (x) { n <- n + 1 }
-                try { Assert.GreaterOrEqual() } catch (x) { n <- n + 1 }
-                try { Assert.Less() } catch (x) { n <- n + 1 }
-                try { Assert.LessOrEqual() } catch (x) { n <- n + 1 }
-                try { Assert.Contains() } catch (x) { n <- n + 1 }
-                try { Assert.NotContains() } catch (x) { n <- n + 1 }
-                try { Assert.StartsWith() } catch (x) { n <- n + 1 }
-                try { Assert.EndsWith() } catch (x) { n <- n + 1 }
-                try { Assert.Matches() } catch (x) { n <- n + 1 }
-                try { Assert.ContainsItem() } catch (x) { n <- n + 1 }
-                try { Assert.NotContainsItem() } catch (x) { n <- n + 1 }
-                try { Assert.Empty() } catch (x) { n <- n + 1 }
-                try { Assert.NotEmpty() } catch (x) { n <- n + 1 }
-                try { Assert.Length() } catch (x) { n <- n + 1 }
-                try { Assert.Throws() } catch (x) { n <- n + 1 }
-                try { Assert.NotThrows() } catch (x) { n <- n + 1 }
-                try { Assert.InstanceOf() } catch (x) { n <- n + 1 }
-                try { Assert.NotInstanceOf() } catch (x) { n <- n + 1 }
+                try { Assert.Equal() } catch x { n <- n + 1 }
+                try { Assert.NotEqual() } catch x { n <- n + 1 }
+                try { Assert.True() } catch x { n <- n + 1 }
+                try { Assert.False() } catch x { n <- n + 1 }
+                try { Assert.Null() } catch x { n <- n + 1 }
+                try { Assert.NotNull() } catch x { n <- n + 1 }
+                try { Assert.Greater() } catch x { n <- n + 1 }
+                try { Assert.GreaterOrEqual() } catch x { n <- n + 1 }
+                try { Assert.Less() } catch x { n <- n + 1 }
+                try { Assert.LessOrEqual() } catch x { n <- n + 1 }
+                try { Assert.Contains() } catch x { n <- n + 1 }
+                try { Assert.NotContains() } catch x { n <- n + 1 }
+                try { Assert.StartsWith() } catch x { n <- n + 1 }
+                try { Assert.EndsWith() } catch x { n <- n + 1 }
+                try { Assert.Matches() } catch x { n <- n + 1 }
+                try { Assert.ContainsItem() } catch x { n <- n + 1 }
+                try { Assert.NotContainsItem() } catch x { n <- n + 1 }
+                try { Assert.Empty() } catch x { n <- n + 1 }
+                try { Assert.NotEmpty() } catch x { n <- n + 1 }
+                try { Assert.Length() } catch x { n <- n + 1 }
+                try { Assert.Throws() } catch x { n <- n + 1 }
+                try { Assert.NotThrows() } catch x { n <- n + 1 }
+                try { Assert.InstanceOf() } catch x { n <- n + 1 }
+                try { Assert.NotInstanceOf() } catch x { n <- n + 1 }
                 PrintLine("invalid=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "invalid=24\n"),
@@ -156,30 +156,30 @@ public class ApiAssertStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 n <- 0
-                try { Assert.Equal(1, 2) } catch (x) { n <- n + 1 }
-                try { Assert.NotEqual(1, 1) } catch (x) { n <- n + 1 }
-                try { Assert.True(false) } catch (x) { n <- n + 1 }
-                try { Assert.False(true) } catch (x) { n <- n + 1 }
-                try { Assert.Null(1) } catch (x) { n <- n + 1 }
-                try { Assert.NotNull(null) } catch (x) { n <- n + 1 }
-                try { Assert.Greater(1, 2) } catch (x) { n <- n + 1 }
-                try { Assert.GreaterOrEqual(1, 2) } catch (x) { n <- n + 1 }
-                try { Assert.Less(2, 1) } catch (x) { n <- n + 1 }
-                try { Assert.LessOrEqual(2, 1) } catch (x) { n <- n + 1 }
-                try { Assert.Contains("hello", "zz") } catch (x) { n <- n + 1 }
-                try { Assert.NotContains("hello", "lo") } catch (x) { n <- n + 1 }
-                try { Assert.StartsWith("hello", "zz") } catch (x) { n <- n + 1 }
-                try { Assert.EndsWith("hello", "zz") } catch (x) { n <- n + 1 }
-                try { Assert.Matches("abc", "^[0-9]+$") } catch (x) { n <- n + 1 }
-                try { Assert.ContainsItem({1, 2}, 9) } catch (x) { n <- n + 1 }
-                try { Assert.NotContainsItem({1, 2}, 2) } catch (x) { n <- n + 1 }
-                try { Assert.Empty({1}) } catch (x) { n <- n + 1 }
-                try { Assert.NotEmpty({}) } catch (x) { n <- n + 1 }
-                try { Assert.Length({1, 2}, 3) } catch (x) { n <- n + 1 }
-                try { Assert.Throws(() -> { x <- 1 }) } catch (x) { n <- n + 1 }
-                try { Assert.NotThrows(() -> { throw "boom" }) } catch (x) { n <- n + 1 }
-                try { Assert.InstanceOf(1, "String") } catch (x) { n <- n + 1 }
-                try { Assert.NotInstanceOf(1, "Int") } catch (x) { n <- n + 1 }
+                try { Assert.Equal(1, 2) } catch x { n <- n + 1 }
+                try { Assert.NotEqual(1, 1) } catch x { n <- n + 1 }
+                try { Assert.True(false) } catch x { n <- n + 1 }
+                try { Assert.False(true) } catch x { n <- n + 1 }
+                try { Assert.Null(1) } catch x { n <- n + 1 }
+                try { Assert.NotNull(null) } catch x { n <- n + 1 }
+                try { Assert.Greater(1, 2) } catch x { n <- n + 1 }
+                try { Assert.GreaterOrEqual(1, 2) } catch x { n <- n + 1 }
+                try { Assert.Less(2, 1) } catch x { n <- n + 1 }
+                try { Assert.LessOrEqual(2, 1) } catch x { n <- n + 1 }
+                try { Assert.Contains("hello", "zz") } catch x { n <- n + 1 }
+                try { Assert.NotContains("hello", "lo") } catch x { n <- n + 1 }
+                try { Assert.StartsWith("hello", "zz") } catch x { n <- n + 1 }
+                try { Assert.EndsWith("hello", "zz") } catch x { n <- n + 1 }
+                try { Assert.Matches("abc", "^[0-9]+$") } catch x { n <- n + 1 }
+                try { Assert.ContainsItem({1, 2}, 9) } catch x { n <- n + 1 }
+                try { Assert.NotContainsItem({1, 2}, 2) } catch x { n <- n + 1 }
+                try { Assert.Empty({1}) } catch x { n <- n + 1 }
+                try { Assert.NotEmpty({}) } catch x { n <- n + 1 }
+                try { Assert.Length({1, 2}, 3) } catch x { n <- n + 1 }
+                try { Assert.Throws(() -> { x <- 1 }) } catch x { n <- n + 1 }
+                try { Assert.NotThrows(() -> { throw "boom" }) } catch x { n <- n + 1 }
+                try { Assert.InstanceOf(1, "String") } catch x { n <- n + 1 }
+                try { Assert.NotInstanceOf(1, "Int") } catch x { n <- n + 1 }
                 PrintLine("error=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "error=24\n")
@@ -199,7 +199,7 @@ public class ApiAssertStaticClassConformanceTests
                 msg <- ""
                 try {
                     Assert.Equal(1, 2, "mismatch")
-                } catch (e) {
+                } catch e {
                     caught <- true
                     msg <- e.ToStr()
                 }

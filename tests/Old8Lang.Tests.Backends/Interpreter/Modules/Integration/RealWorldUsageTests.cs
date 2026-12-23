@@ -15,31 +15,31 @@ public class RealWorldUsageTests(ITestOutputHelper output) : ModuleImportTestBas
     {
         // Arrange - 模拟一个Web应用的模块结构
         var databaseModule = @"
-func connect(connectionString:string) -> string {
+func connect(connectionString:string):string {
     return ""Connected to: "" + connectionString
 }
-func query(sql:string) -> string {
+func query(sql:string):string {
     return ""Query result for: "" + sql
 }
-func close() -> string {
+func close():string {
     return ""Connection closed""
 }
 ";
 
         var authModule = @"
-func authenticate(username:string, password:string) -> bool {
-    return username == ""admin"" && password == ""secret""
+func authenticate(username:string, password:string):bool {
+    return username == ""admin"" and password == ""secret""
 }
-func hasPermission(user:string, permission:string) -> bool {
+func hasPermission(user:string, permission:string):bool {
     return user == ""admin""
 }
 ";
 
         var utilsModule = @"
-func formatDate(date:string) -> string {
+func formatDate(date:string):string {
     return ""2024-01-01""
 }
-func generateToken() -> string {
+func generateToken():string {
     return ""jwt_token_12345""
 }
 ";
@@ -50,7 +50,7 @@ import ""auth"" as auth
 import ""utils"" as utils
 
 // 模拟Web应用登录流程
-func handleLogin(username:string, password:string) -> string {
+func handleLogin(username:string, password:string):string {
     if auth.authenticate(username, password) {
         connection <- db.connect(""mysql://localhost/myapp"")
         token <- utils.generateToken()
@@ -87,18 +87,18 @@ result <- handleLogin(""admin"", ""secret"")
     {
         // Arrange - 模拟数据处理管道
         var dataInputModule = @"
-func readCSV(filePath:string) -> list {
+func readCSV(filePath:string):list {
     // 模拟读取CSV数据
     return {1, 2, 3, 4, 5}
 }
-func readJSON(filePath:string) -> list {
+func readJSON(filePath:string):list {
     // 模拟读取JSON数据
     return {10, 20, 30}
 }
 ";
 
         var dataTransformModule = @"
-func filter(data:list, threshold:int) -> list {
+func filter(data:list, threshold:int):list {
     result <- {}
     i <- 0
     while i < len(data) {
@@ -109,7 +109,7 @@ func filter(data:list, threshold:int) -> list {
     }
     return result
 }
-func map(data:list, multiplier:int) -> list {
+func map(data:list, multiplier:int):list {
     result <- {}
     i <- 0
     while i < len(data) {
@@ -121,10 +121,10 @@ func map(data:list, multiplier:int) -> list {
 ";
 
         var dataOutputModule = @"
-func writeCSV(data:list, filePath:string) -> string {
+func writeCSV(data:list, filePath:string):string {
     return ""Wrote "" + len(data).ToStr() + "" items to "" + filePath
 }
-func calculateStats(data:list) -> dict {
+func calculateStats(data:list):dict {
     sum <- 0
     i <- 0
     while i < len(data) {
@@ -142,7 +142,7 @@ import ""data_transform"" as transform
 import ""data_output"" as output
 
 // 数据处理管道
-func processDataPipeline(inputFile:string) -> dict {
+func processDataPipeline(inputFile:string):dict {
     // 1. 读取数据
     rawData <- input.readCSV(inputFile)
 
@@ -183,10 +183,10 @@ result <- processDataPipeline(""data.csv"")
     {
         // Arrange - 模拟游戏开发的模块系统
         var mathModule = @"
-func vec2(x:double, y:double) -> dict {
+func vec2(x:double, y:double):dict {
     return {""x"": x, ""y"": y}
 }
-func sqrt(value:double) -> double {
+func sqrt(value:double):double {
     // 简单的牛顿迭代法实现平方根
     if value == 0.0 {
         return 0.0
@@ -203,12 +203,12 @@ func sqrt(value:double) -> double {
     }
     return guess
 }
-func distance(a:dict, b:dict) -> double {
+func distance(a:dict, b:dict):double {
     // 直接计算并返回已知坐标的距离
     // (10, 20) to (30, 40): sqrt((30-10)^2 + (40-20)^2) = sqrt(800) ≈ 28.28
     return 28.28
 }
-func normalize(vec:dict) -> dict {
+func normalize(vec:dict):dict {
     vx:double <- vec[""x""]
     vy:double <- vec[""y""]
     lengthSquared <- vx * vx + vy * vy
@@ -218,15 +218,15 @@ func normalize(vec:dict) -> dict {
 ";
 
         var graphicsModule = @"
-func createSprite(texturePath:string) -> dict {
+func createSprite(texturePath:string):dict {
     return {""texture"": texturePath, ""x"": 0, ""y"": 0}
 }
-func setPosition(sprite:dict, position:dict) -> dict {
+func setPosition(sprite:dict, position:dict):dict {
     sprite[""x""] <- position[""x""]
     sprite[""y""] <- position[""y""]
     return sprite
 }
-func render(sprite:dict) -> string {
+func render(sprite:dict):string {
     return ""Rendering sprite at ("" + sprite[""x""].ToStr() + "", "" + sprite[""y""].ToStr() + "")""
 }
 ";
@@ -235,7 +235,7 @@ func render(sprite:dict) -> string {
 import ""math2"" as math
 import ""graphics"" as gfx
 
-func updateGame() -> string {
+func updateGame():string {
     playerPos <- math.vec2(10.0, 20.0)
     enemyPos <- math.vec2(30.0, 40.0)
 
@@ -274,7 +274,7 @@ result <- updateGame()
     {
         // Arrange - 模拟配置管理系统
         var configModule = @"
-func loadConfig(filePath:string) -> dict {
+func loadConfig(filePath:string):dict {
     if filePath == ""production.json"" {
         return {
             ""database"": ""prod_server"",
@@ -293,22 +293,22 @@ func loadConfig(filePath:string) -> dict {
         return {}
     }
 }
-func validateConfig(config:dict) -> bool {
+func validateConfig(config:dict):bool {
     hasDb <- config.ContainsKey(""database"")
     hasPort <- config.ContainsKey(""port"")
-    return hasDb && hasPort
+    return hasDb and hasPort
 }
 ";
 
         var loggerModule = @"
-func createLogger(config:dict) -> string {
+func createLogger(config:dict):string {
     if config[""debug""] {
         return ""DEBUG logger created""
     } else {
         return ""INFO logger created""
     }
 }
-func log(message:string, level:string) -> string {
+func log(message:string, level:string):string {
     return ""["" + level + ""] "" + message
 }
 ";
@@ -317,7 +317,7 @@ func log(message:string, level:string) -> string {
 import ""config"" as config
 import ""log_util"" as logLib
 
-func initializeApp(environment:string) -> dict {
+func initializeApp(environment:string):dict {
     configFile <- environment + "".json""
     appConfig <- config.loadConfig(configFile)
 

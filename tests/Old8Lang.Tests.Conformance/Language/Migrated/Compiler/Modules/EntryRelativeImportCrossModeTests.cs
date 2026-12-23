@@ -26,7 +26,7 @@ public class EntryRelativeImportCrossModeTests
     private static readonly string[] Modes = [ModeInterpreter, ModeIl, ModeVm];
 
     private const string TwiceModule = """
-        func twice(n: int) -> int {
+        func twice(n: int):int {
             return n * 2
         }
         """;
@@ -97,7 +97,7 @@ public class EntryRelativeImportCrossModeTests
     {
         using var workspace = new Workspace();
         workspace.Write("entry/mod.old8", """
-            func marker() -> int {
+            func marker():int {
                 return 1
             }
             """);
@@ -108,7 +108,7 @@ public class EntryRelativeImportCrossModeTests
 
         // 工作目录下的同名模块内容不同；入口目录优先，结果必须是 1。
         workspace.Write("cwd/mod.old8", """
-            func marker() -> int {
+            func marker():int {
                 return 7
             }
             """);
@@ -127,13 +127,13 @@ public class EntryRelativeImportCrossModeTests
     {
         using var workspace = new Workspace();
         workspace.Write("entry/sub/b.old8", """
-            func getInner() -> int {
+            func getInner():int {
                 return 5
             }
             """);
         workspace.Write("entry/sub/a.old8", """
             import "./b.old8"
-            func getA() -> int {
+            func getA():int {
                 return getInner() + 10
             }
             """);
@@ -144,12 +144,12 @@ public class EntryRelativeImportCrossModeTests
 
         // 入口目录与工作目录各放一个同名诱饵模块：模块内导入必须按 sub/ 自身目录解析，结果 15。
         workspace.Write("entry/b.old8", """
-            func getInner() -> int {
+            func getInner():int {
                 return 100
             }
             """);
         workspace.Write("runner/b.old8", """
-            func getInner() -> int {
+            func getInner():int {
                 return 200
             }
             """);

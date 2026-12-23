@@ -12,13 +12,13 @@ public class DocumentParseResultTests
         var result = new DocumentParseResult
         {
             Uri = "file:///test.old8",
-            Text = "func test() -> int { return 42 }",
+            Text = "func test():int { return 42 }",
             Diagnostics = []
         };
 
         // Assert
         Assert.Equal("file:///test.old8", result.Uri);
-        Assert.Equal("func test() -> int { return 42 }", result.Text);
+        Assert.Equal("func test():int { return 42 }", result.Text);
         Assert.NotNull(result.Diagnostics);
         Assert.Empty(result.Diagnostics);
     }
@@ -59,7 +59,7 @@ public class DocumentParseResultTests
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 
@@ -100,7 +100,7 @@ variable <- ""test""
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 // Missing closing brace

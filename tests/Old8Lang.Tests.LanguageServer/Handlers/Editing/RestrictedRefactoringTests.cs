@@ -283,15 +283,15 @@ public class RestrictedRefactoringTests : IDisposable
     public async Task BatchFix_CaseCorrectionAndUniqueAutoImport_AreCombinedInVersionedEdit()
     {
         var main =
-            "func demo() -> void {\n" +
+            "func demo():void {\n" +
             "    PrintLine(Greet())\n" +
             "    PrintLine(helper())\n" +
             "}\n" +
-            "func greet() -> string {\n" +
+            "func greet():string {\n" +
             "    return \"hi\"\n" +
             "}\n";
         var (manager, _, mainUri, _, document) =
-            SetUpWorkspace(main, ("lib.old8", "func helper() -> string {\n    return \"help\"\n}\n"));
+            SetUpWorkspace(main, ("lib.old8", "func helper():string {\n    return \"help\"\n}\n"));
         Assert.NotEmpty(document.Diagnostics);
 
         var direct = LocalBatchFixAnalyzer.Analyze(document, manager.WorkspaceIndex);
@@ -323,13 +323,13 @@ public class RestrictedRefactoringTests : IDisposable
     public async Task BatchFix_AmbiguousImportSource_RefusesWholeGroupWithDisabledReason()
     {
         var main =
-            "func demo() -> void {\n" +
+            "func demo():void {\n" +
             "    PrintLine(helper())\n" +
             "}\n";
         var (manager, _, mainUri, _, document) = SetUpWorkspace(
             main,
-            ("first.old8", "func helper() -> int {\n    return 1\n}\n"),
-            ("second.old8", "func helper() -> int {\n    return 2\n}\n"));
+            ("first.old8", "func helper():int {\n    return 1\n}\n"),
+            ("second.old8", "func helper():int {\n    return 2\n}\n"));
         Assert.NotEmpty(document.Diagnostics);
 
         var direct = LocalBatchFixAnalyzer.Analyze(document, manager.WorkspaceIndex);
@@ -353,7 +353,7 @@ public class RestrictedRefactoringTests : IDisposable
     {
         const string uriText = "file:///inline.old8";
         var code =
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    value <- 42\n" +
             "    return value + 1\n" +
             "}\n";
@@ -371,7 +371,7 @@ public class RestrictedRefactoringTests : IDisposable
         var edits = change.Edits.ToList();
         var applied = Apply(code, edits);
         Assert.Equal(
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    return 42 + 1\n" +
             "}\n",
             applied);
@@ -380,10 +380,10 @@ public class RestrictedRefactoringTests : IDisposable
     }
 
     [Theory]
-    [InlineData("func demo() -> int {\n    value <- GetValue()\n    return value\n}\n", "纯标量字面量")]
-    [InlineData("func demo() -> int {\n    value <- 42\n    return value + value\n}\n", "读取 2 次")]
-    [InlineData("func demo() -> int {\n    value <- 42\n    value <- 43\n    return value\n}\n", "重新赋值")]
-    [InlineData("func demo() -> int {\n    // note\n    value <- 42\n    return value\n}\n", "注释")]
+    [InlineData("func demo():int {\n    value <- GetValue()\n    return value\n}\n", "纯标量字面量")]
+    [InlineData("func demo():int {\n    value <- 42\n    return value + value\n}\n", "读取 2 次")]
+    [InlineData("func demo():int {\n    value <- 42\n    value <- 43\n    return value\n}\n", "重新赋值")]
+    [InlineData("func demo():int {\n    // note\n    value <- 42\n    return value\n}\n", "注释")]
     [InlineData("value <- 42\nPrintLine(value)\n", "顶层变量")]
     public async Task InlineVariable_UnsafeCandidates_AreDisabledWithReasonAndZeroEdits(string code, string expectedReason)
     {
@@ -409,7 +409,7 @@ public class RestrictedRefactoringTests : IDisposable
     public async Task InlineVariable_ParameterAndMultilineSelection_AreNotOffered()
     {
         const string uriText = "file:///inline-not-offered.old8";
-        var paramCode = "func demo(value: int) -> int {\n    return value\n}\n";
+        var paramCode = "func demo(value: int):int {\n    return value\n}\n";
         var manager = new DocumentManager();
         var document = manager.UpdateDocument(uriText, paramCode);
         var paramResult = InlineVariableAnalyzer.Analyze(document, TokenRange(paramCode, "value"));
@@ -422,7 +422,7 @@ public class RestrictedRefactoringTests : IDisposable
         Assert.Null(disabled.Edit);
         Assert.NotNull(disabled.Disabled);
 
-        var multilineCode = "func demo() -> int {\n    value <- 42\n    return value\n}\n";
+        var multilineCode = "func demo():int {\n    value <- 42\n    return value\n}\n";
         var multilineManager = new DocumentManager();
         multilineManager.UpdateDocument(uriText, multilineCode);
         var multilineRange = new Range(new Position(1, 4), new Position(2, 11));
@@ -435,10 +435,10 @@ public class RestrictedRefactoringTests : IDisposable
     {
         const string uriText = "file:///extract-semantic.old8";
         var code =
-            "func Compute(x: int) -> int {\n" +
+            "func Compute(x: int):int {\n" +
             "    return x\n" +
             "}\n" +
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    alpha <- 1\n" +
             "    result <- Compute(alpha)\n" +
             "    return result\n" +
@@ -454,7 +454,7 @@ public class RestrictedRefactoringTests : IDisposable
         Assert.Contains("调用", callAction.Disabled!.Reason);
 
         var unresolvedCode =
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    result <- missing + 1\n" +
             "    return result\n" +
             "}\n";

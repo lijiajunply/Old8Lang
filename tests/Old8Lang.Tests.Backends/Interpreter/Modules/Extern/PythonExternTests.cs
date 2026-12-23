@@ -32,9 +32,9 @@ def subtract(a, b):
 ";
         var old8Content = @"
 extern ""math_utils.py"" {
-    func add(a:int, b:int) -> int,
-    func multiply(a:int, b:int) -> int,
-    func subtract(a:int, b:int) -> int
+    func add(a:int, b:int):int,
+    func multiply(a:int, b:int):int,
+    func subtract(a:int, b:int):int
 }
 
 result1 <- add(10, 20)
@@ -74,9 +74,9 @@ def concat(a, b):
 ";
         var old8Content = @"
 extern ""string_utils.py"" {
-    func greet(name:string) -> string,
-    func to_upper(text:string) -> string,
-    func concat(a:string, b:string) -> string
+    func greet(name:string):string,
+    func to_upper(text:string):string,
+    func concat(a:string, b:string):string
 }
 
 result1 <- greet(""Old8Lang"")
@@ -113,8 +113,8 @@ def power(base, exp):
 ";
         var old8Content = @"
 extern ""math_advanced.py"" {
-    func divide(a:double, b:double) -> double,
-    func power(base:double, exp:double) -> double
+    func divide(a:double, b:double):double,
+    func power(base:double, exp:double):double
 }
 
 result1 <- divide(10.0, 4.0)
@@ -153,8 +153,8 @@ def is_odd(n):
 ";
         var old8Content = @"
 extern ""py:predicates.py"" {
-    func is_even(n:int) -> bool,
-    func is_odd(n:int) -> bool
+    func is_even(n:int):bool,
+    func is_odd(n:int):bool
 }
 
 result1 <- is_even(4)
@@ -190,10 +190,10 @@ result4 <- is_odd(8)
         // Arrange
         var old8Content = @"
 extern ""pymodule:math"" {
-    func sqrt(x:double) -> double,
-    func pow(base:double, exp:double) -> double,
-    func floor(x:double) -> int,
-    func ceil(x:double) -> int
+    func sqrt(x:double):double,
+    func pow(base:double, exp:double):double,
+    func floor(x:double):int,
+    func ceil(x:double):int
 }
 
 result1 <- sqrt(16.0)
@@ -233,7 +233,7 @@ def factorial(n):
     return n * factorial(n - 1)
 ";
         var old8Content = @"
-extern ""factorial.py"" func factorial(n:int) -> int
+extern ""factorial.py"" func factorial(n:int):int
 
 result <- factorial(5)
 ";
@@ -261,7 +261,7 @@ result <- factorial(5)
     {
         // Arrange
         var old8Content = @"
-extern ""nonexistent.py"" func test() -> void
+extern ""nonexistent.py"" func test():void
 ";
 
         CreateTempModuleFile("test_py_error_notfound.old8", old8Content);
@@ -282,7 +282,7 @@ def existing_function():
     return 42
 ";
         var old8Content = @"
-extern ""functions.py"" func non_existent_function() -> int
+extern ""functions.py"" func non_existent_function():int
 
 result <- non_existent_function()
 ";
@@ -302,7 +302,7 @@ result <- non_existent_function()
     {
         // Arrange
         var old8Content = @"
-extern ""pymodule:nonexistent_module"" func test() -> int
+extern ""pymodule:nonexistent_module"" func test():int
 
 result <- test()
 ";
@@ -337,8 +337,8 @@ def calculate(a, b, operation):
 ";
         var old8Content = @"
 extern ""mixed.py"" {
-    func format_message(name:string, age:int, is_student:bool) -> string,
-    func calculate(a:int, b:int, operation:string) -> int
+    func format_message(name:string, age:int, is_student:bool):string,
+    func calculate(a:int, b:int, operation:string):int
 }
 
 result1 <- format_message(""Alice"", 20, true)
@@ -371,8 +371,8 @@ def custom_add(a, b):
     return a + b
 ";
         var old8Content = @"
-extern ""custom_math.py"" func custom_add(a:int, b:int) -> int
-extern ""pymodule:math"" func sqrt(x:double) -> double
+extern ""custom_math.py"" func custom_add(a:int, b:int):int
+extern ""pymodule:math"" func sqrt(x:double):double
 
 result1 <- custom_add(10, 20)
 result2 <- sqrt(25.0)

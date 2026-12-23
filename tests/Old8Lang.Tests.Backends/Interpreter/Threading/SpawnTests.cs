@@ -14,7 +14,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func simpleTask() -> int {
+            func simpleTask():int {
                 return 42
             }
             task <- spawn(simpleTask)
@@ -39,7 +39,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func calculate(x:int, y:int) -> int {
+            func calculate(x:int, y:int):int {
                 return x * y
             }
             task <- spawn(calculate, 6, 7)
@@ -64,7 +64,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func getSquare(n:int) -> int {
+            func getSquare(n:int):int {
                 return n * n
             }
             task1 <- spawn(getSquare, 5)
@@ -129,7 +129,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func fibonacci(n:int) -> int {
+            func fibonacci(n:int):int {
                 if n <= 1 {
                     return n
                 }
@@ -157,7 +157,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func sumArray(arr:[int]) -> int {
+            func sumArray(arr:[int]):int {
                 sum <- 0
                 for num in arr {
                     sum <- sum + num
@@ -187,7 +187,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func reverseString(s:string) -> string {
+            func reverseString(s:string):string {
                 result <- """"
                 for i in [0~<len(s)] {
                     result <- s[i] + result
@@ -216,7 +216,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func processData(id:int, delay:int) -> string {
+            func processData(id:int, delay:int):string {
                 // Simulate processing delay
                 for i in [1~delay] {
                     // Busy wait
@@ -267,10 +267,10 @@ public class SpawnTests
                 func init() {
                     this.result <- 0
                 }
-                func compute(a:int, b:int) -> void {
+                func compute(a:int, b:int):void {
                     this.result <- a + b
                 }
-                func getResult() -> int {
+                func getResult():int {
                     return this.result
                 }
             }
@@ -299,10 +299,10 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func workerTask(n:int) -> int {
+            func workerTask(n:int):int {
                 return n * n
             }
-            func coordinatorTask() -> int {
+            func coordinatorTask():int {
                 task1 <- spawn(workerTask, 3)
             task1.Start()
                 task2 <- spawn(workerTask, 4)
@@ -333,7 +333,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func riskyTask() -> int {
+            func riskyTask():int {
                 throw ""Task failed""
             }
             result <- 0
@@ -363,10 +363,10 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func loadData() -> list {
+            func loadData():list {
                 return {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
             }
-            func filterEven(numbers:list) -> list {
+            func filterEven(numbers:list):list {
                 result <- {}
                 for num in numbers {
                     if num % 2 == 0 {
@@ -375,14 +375,14 @@ public class SpawnTests
                 }
                 return result
             }
-            func squareNumbers(numbers:list) -> list {
+            func squareNumbers(numbers:list):list {
                 result <- {}
                 for num in numbers {
                     result.Add(num * num)
                 }
                 return result
             }
-            func sumNumbers(numbers:list) -> int {
+            func sumNumbers(numbers:list):int {
                 sum <- 0
                 for num in numbers {
                     sum <- sum + num
@@ -421,14 +421,14 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func mapSquare(numbers:list) -> list {
+            func mapSquare(numbers:list):list {
                 result <- {}
                 for num in numbers {
                     result.Add(num * num)
                 }
                 return result
             }
-            func reduceSum(numbers:list) -> int {
+            func reduceSum(numbers:list):int {
                 sum <- 0
                 for num in numbers {
                     sum <- sum + num
@@ -461,13 +461,13 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func taskA() -> int {
+            func taskA():int {
                 return 10
             }
-            func taskB(dependency:int) -> int {
+            func taskB(dependency:int):int {
                 return dependency * 2
             }
-            func taskC(dependency:int) -> int {
+            func taskC(dependency:int):int {
                 return dependency + 5
             }
             taskA_handle <- spawn(taskA)
@@ -504,7 +504,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func longTask() -> string {
+            func longTask():string {
                 for i in [1~1000000] {
                     // Long computation
                 }
@@ -537,7 +537,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func computePartial(start:int, end:int) -> int {
+            func computePartial(start:int, end:int):int {
                 sum <- 0
                 for i in [start~end] {
                     sum <- sum + i
@@ -573,7 +573,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            async func asyncTask() -> string {
+            async func asyncTask():string {
                 await Task.Delay(100)
                 return ""Async completed""
             }
@@ -599,7 +599,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func recursiveTask(depth:int, maxDepth:int) -> int {
+            func recursiveTask(depth:int, maxDepth:int):int {
                 if depth >= maxDepth {
                     return 1
                 }
@@ -629,7 +629,7 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func simpleTask() -> string {
+            func simpleTask():string {
                 return ""Task completed""
             }
             task1 <- spawn(simpleTask)
@@ -661,10 +661,10 @@ public class SpawnTests
     {
         // Arrange
         var code = @"
-            func quickTask() -> string {
+            func quickTask():string {
                 return ""Done""
             }
-            func slowTask() -> string {
+            func slowTask():string {
                 for i in [1~10000] {
                     // Simulate work
                 }

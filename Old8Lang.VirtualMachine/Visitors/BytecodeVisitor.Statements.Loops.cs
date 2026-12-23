@@ -44,7 +44,7 @@ public partial class BytecodeVisitor
             return null;
         }
 
-        return CompileForInLoop(expression, body, node.Ids);
+        return CompileForInLoop(expression, body, node.Ids, node.Filter);
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ public partial class BytecodeVisitor
     /// 直接产出虚拟机栈上的原生值，因此不再需要单独的异步迭代指令。
     /// <paramref name="ids"/> 多于一个时按 <c>__for_in_unpack</c> 解构（如 <c>for k, v in dict</c>）。
     /// </remarks>
-    private Instruction? CompileForInLoop(LangExpression expression, OldStatement body, IReadOnlyList<LangId> ids)
+    private Instruction? CompileForInLoop(LangExpression expression, OldStatement body, IReadOnlyList<LangId> ids, LangExpression? filter)
     {
         bool isDestructuring = ids.Count > 1;
         var collectionTypeName = TryGetStaticTypeName(expression);
@@ -179,6 +179,14 @@ public partial class BytecodeVisitor
 
         // 此时栈上还有迭代器对象，需要弹出
         Emit(OpCode.Pop);
+
+        if (filter is not null)
+        {
+            filter.Accept(this);
+            int filterJump = GetCurrentPosition();
+            Emit(ConditionJumpOpCode(filter), -1);
+            PatchJump(filterJump, loopStart);
+        }
 
         // 执行循环体
         body.Accept(this);
@@ -366,7 +374,7 @@ public partial class BytecodeVisitor
             return null;
         }
 
-        return CompileForInLoop(expression, body, node.Ids);
+        return CompileForInLoop(expression, body, node.Ids, node.Filter);
     }
 
 

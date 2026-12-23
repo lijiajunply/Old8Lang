@@ -59,7 +59,7 @@ public class GenericParameterSharedParsingTests
     [Fact]
     public void Parse_Interface_MultipleTypeParameters_ParsesInlineConstraints()
     {
-        const string code = "interface IMapper<TSource, TTarget: IEntity> { func map(x:TSource) -> TTarget }";
+        const string code = "interface IMapper<TSource, TTarget: IEntity> { func map(x:TSource):TTarget }";
         var program = ParserTestHost.Parse(code);
 
         var classInit = Assert.IsType<ClassInit>(program.ImportStatements[0]);
@@ -76,7 +76,7 @@ public class GenericParameterSharedParsingTests
     [Fact]
     public void Parse_Function_MultipleTypeParameters_PreservesOrderAndPositions()
     {
-        const string code = "func zip<T, U>(a:T, b:U) -> T { return a }";
+        const string code = "func zip<T, U>(a:T, b:U):T { return a }";
         var program = ParserTestHost.Parse(code);
         var parameters = ParametersOf(program.ImportStatements[0]);
 
@@ -104,7 +104,7 @@ public class GenericParameterSharedParsingTests
     public void Parse_Function_NestedGenericAnnotations_KeepsTypeParameterList()
     {
         const string code =
-            "func flatten<T>(x:List<List<T>>) -> Dictionary<string, List<T>> { return null }";
+            "func flatten<T>(x:List<List<T>>):Dictionary<string, List<T>> { return null }";
         var program = ParserTestHost.Parse(code);
         var parameters = ParametersOf(program.ImportStatements[0]);
 
@@ -139,7 +139,7 @@ public class GenericParameterSharedParsingTests
     [Fact]
     public void Parse_Interface_NullableTypeParameter_SetsFlag()
     {
-        const string code = "interface IBox<T?> { func get() -> T }";
+        const string code = "interface IBox<T?> { func get():T }";
         var program = ParserTestHost.Parse(code);
         var parameters = ParametersOf(program.ImportStatements[0]);
 
@@ -150,7 +150,7 @@ public class GenericParameterSharedParsingTests
     [Fact]
     public void Parse_Function_NullableTypeParameterWithClassConstraint_SetsBoth()
     {
-        const string code = "func f<T?: class>(x:T) -> T { return x }";
+        const string code = "func f<T?: class>(x:T):T { return x }";
         var program = ParserTestHost.Parse(code);
         var parameter = Assert.Single(ParametersOf(program.ImportStatements[0]));
 
@@ -195,7 +195,7 @@ public class GenericParameterSharedParsingTests
     public void Parse_Function_WhereClauseMergesInlineConstraints()
     {
         const string code =
-            "func store<K: IComparable>(x:K) -> K where K: class & new() { return x }";
+            "func store<K: IComparable>(x:K):K where K: class & new() { return x }";
         var program = ParserTestHost.Parse(code);
         var parameter = Assert.Single(ParametersOf(program.ImportStatements[0]));
 
@@ -209,7 +209,7 @@ public class GenericParameterSharedParsingTests
     public void Parse_Extension_WhereClauseMergesTargetTypeConstraints()
     {
         const string code =
-            "extension Box<T: IComparable> where T: ICloneable { func get() -> T { return null } }";
+            "extension Box<T: IComparable> where T: ICloneable { func get():T { return null } }";
         var program = ParserTestHost.Parse(code);
         var parameter = Assert.Single(ParametersOf(program[0]));
 
@@ -231,8 +231,8 @@ public class GenericParameterSharedParsingTests
     [Fact]
     public void Parse_Function_WhereClauseMissingColon_ReportsColonExpectation()
     {
-        const string code = "func f<T>(x:T) -> T where T IComparable { return x }";
-        AssertSyntaxError(code, "期望 ':'", 1, 28);
+        const string code = "func f<T>(x:T):T where T IComparable { return x }";
+        AssertSyntaxError(code, "期望 ':'", 1, 25);
     }
 
     [Fact]
@@ -245,7 +245,7 @@ public class GenericParameterSharedParsingTests
     [Fact]
     public void Parse_Function_InlineConstraintMissingColon_ReportsClosingBracket()
     {
-        const string code = "func f<T IComparable>(x:T) -> T { return x }";
+        const string code = "func f<T IComparable>(x:T):T { return x }";
         AssertSyntaxError(code, "GreaterThan", 1, 9);
     }
 
@@ -270,8 +270,8 @@ public class GenericParameterSharedParsingTests
     [Fact]
     public void Parse_Function_WhereClauseUnknownTypeParameter_ReportsName()
     {
-        const string code = "func f<T>(x:T) -> T where U: IComparable { return x }";
-        AssertSyntaxError(code, "未定义的类型参数 'U'", 1, 27);
+        const string code = "func f<T>(x:T):T where U: IComparable { return x }";
+        AssertSyntaxError(code, "未定义的类型参数 'U'", 1, 24);
     }
 
     [Fact]
@@ -284,8 +284,8 @@ public class GenericParameterSharedParsingTests
     [Fact]
     public void Parse_Function_WhereClauseWithoutGenericParameters_ReportsFunctionRule()
     {
-        const string code = "func f() -> int where T: IComparable { return 1 }";
-        AssertSyntaxError(code, "where 子句只能用于泛型函数", 1, 16);
+        const string code = "func f():int where T: IComparable { return 1 }";
+        AssertSyntaxError(code, "where 子句只能用于泛型函数", 1, 13);
     }
 
     #endregion

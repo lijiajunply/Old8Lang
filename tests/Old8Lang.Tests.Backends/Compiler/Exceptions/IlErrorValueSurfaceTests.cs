@@ -24,10 +24,10 @@ public class IlErrorValueSurfaceTests
         CompileAndRun(@"
             try {
                 x <- 1 / 0
-            } catch {
-                Assert.Equal(""除零错误"", exception.Message)
-                Assert.Equal(""ZERO_DIVISION_ERROR"", exception.ErrorCode)
-                Assert.Equal(""ZeroDivisionError"", """" + typeof(exception))
+            } catch e {
+                Assert.Equal(""除零错误"", e.Message)
+                Assert.Equal(""ZERO_DIVISION_ERROR"", e.ErrorCode)
+                Assert.Equal(""ZeroDivisionError"", """" + typeof(e))
             }
             PrintLine(""done"")
         ");
@@ -39,7 +39,7 @@ public class IlErrorValueSurfaceTests
         CompileAndRun(@"
             try {
                 x <- 1 / 0
-            } catch (e) {
+            } catch e {
                 Assert.Equal(""除零错误"", e.Message)
                 Assert.Equal(""ZERO_DIVISION_ERROR"", e.ErrorCode)
                 Assert.Equal(""ZeroDivisionError"", """" + typeof(e))
@@ -55,10 +55,10 @@ public class IlErrorValueSurfaceTests
             try {
                 try {
                     throw ""boom""
-                } catch (e) {
+                } catch e {
                     msg <- e.Message
                 }
-            } catch (e) {
+            } catch e {
                 Assert.Equal(""ATTRIBUTE_ERROR"", e.ErrorCode)
                 Assert.Equal(""类型 'String' 没有属性 'Message'"", e.Message)
             }

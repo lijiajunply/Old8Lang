@@ -142,7 +142,7 @@ result3 <- operations[2](10, 5)";
     {
         // Arrange
         var code = @"
-func getOperationIndex(operation) -> int {
+func getOperationIndex(operation):int {
     if operation == ""add"" { return 0 }
     if operation == ""multiply"" { return 1 }
     if operation == ""subtract"" { return 2 }

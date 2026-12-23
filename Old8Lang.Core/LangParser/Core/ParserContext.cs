@@ -241,6 +241,40 @@ public class ParserContext
 
     public bool IsInsideInterfaceBody => _interfaceBodyDepth > 0;
 
+    private readonly Stack<int> _classBodyFunctionDepths = new();
+
+    /// <summary>进入类/接口/mixin 成员体解析（用于区分类内 init 构造协议与普通函数）。</summary>
+    public void EnterClassBody() => _classBodyFunctionDepths.Push(FunctionScopeDepth);
+
+    public void ExitClassBody()
+    {
+        if (_classBodyFunctionDepths.Count > 0) _classBodyFunctionDepths.Pop();
+    }
+
+    public bool IsInsideClassBody =>
+        _classBodyFunctionDepths.Count > 0 &&
+        FunctionScopeDepth == _classBodyFunctionDepths.Peek() &&
+        !IsInsideInterfaceBody;
+
+    private readonly Stack<int> _constructorBodyFunctionDepths = new();
+
+    /// <summary>进入构造方法体解析（用于限制构造函数 return 表达式）。</summary>
+    public void EnterConstructorBody() => _constructorBodyFunctionDepths.Push(FunctionScopeDepth);
+
+    public void ExitConstructorBody()
+    {
+        if (_constructorBodyFunctionDepths.Count > 0) _constructorBodyFunctionDepths.Pop();
+    }
+
+    public bool IsInsideConstructorBody =>
+        _constructorBodyFunctionDepths.Count > 0 &&
+        FunctionScopeDepth == _constructorBodyFunctionDepths.Peek();
+
+    private int _tempNameCounter;
+
+    /// <summary>生成解析器内部临时名字（不参与用户语法）。</summary>
+    public string CreateTempName(string prefix) => $"__o8_{prefix}_{++_tempNameCounter}";
+
     private readonly List<HashSet<string>> _ifConditionAllowed = [];
 
     public void EnterIfCondition()

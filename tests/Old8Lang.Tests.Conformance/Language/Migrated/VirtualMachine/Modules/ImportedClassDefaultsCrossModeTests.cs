@@ -24,7 +24,7 @@ public class ImportedClassDefaultsCrossModeTests
     private const string DerivedModule = """
         import { BaseBox } from "base_mod"
 
-        class Box extends BaseBox {
+        class Box : BaseBox {
             label <- "box"
         }
         """;

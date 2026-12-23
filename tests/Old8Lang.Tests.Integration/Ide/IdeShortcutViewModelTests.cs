@@ -456,9 +456,9 @@ public class IdeShortcutViewModelTests
         try
         {
             var file = Path.Combine(dir, "main.old8");
-            await File.WriteAllTextAsync(file, "main() { }\n");
+            await File.WriteAllTextAsync(file, "func main() { }\n");
             var vm = new MainViewModel();
-            var tab = new DocumentTabViewModel(file, "main() { }\n");
+            var tab = new DocumentTabViewModel(file, "func main() { }\n");
             vm.OpenTabs.Add(tab);
             vm.ActiveTab = tab;
 

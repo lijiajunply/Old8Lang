@@ -170,7 +170,7 @@ public class CompletionHandler_BoundaryTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     PrintLine(""test"")
 }
 ";
@@ -280,7 +280,7 @@ if true {
         var code = @"
 func manyParams(a:int, b:int, c:int, d:int, e:int,
                 f:int, g:int, h:int, i:int, j:int,
-                k:int, l:int, m:int, n:int, o:int) -> void {
+                k:int, l:int, m:int, n:int, o:int):void {
 }
 
 ";
@@ -347,7 +347,7 @@ func manyParams(a:int, b:int, c:int, d:int, e:int,
         var code = @"
 /// 这是一个中文文档注释
 /// 用于测试 Unicode 支持
-func 测试函数() -> void {
+func 测试函数():void {
     // 中文注释
     x <- 123
 }
@@ -496,7 +496,7 @@ func test( -> void {
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
 
 }
 ";
@@ -561,7 +561,7 @@ x <- ""line1\nline2\ttab\rcarriage\\backslash\""quote""
         var codeBuilder = new System.Text.StringBuilder();
         for (int i = 0; i < 100; i++)
         {
-            codeBuilder.AppendLine($"func func{i}() -> void {{ }}");
+            codeBuilder.AppendLine($"func func{i}():void {{ }}");
             codeBuilder.AppendLine($"x{i} <- {i}");
         }
 

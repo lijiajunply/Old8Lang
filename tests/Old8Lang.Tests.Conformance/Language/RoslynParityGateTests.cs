@@ -218,11 +218,11 @@ public class RoslynParityGateTests
             return x
         }
         PrintLine(floorAt(-3, 2).ToStr())
-        try { PrintLine(floorAt(4, -1).ToStr()) } catch (e) { PrintLine(e.ErrorCode) }
-        try { PrintLine(mutate(5).ToStr()) } catch (e) { PrintLine(e.ErrorCode) }
+        try { PrintLine(floorAt(4, -1).ToStr()) } catch e { PrintLine(e.ErrorCode) }
+        try { PrintLine(mutate(5).ToStr()) } catch e { PrintLine(e.ErrorCode) }
         try {
             floorAt(4, -1)
-        } catch (e) {
+        } catch e {
             PrintLine(e.ContractOwner)
             PrintLine(e.ClauseIndex.ToStr())
             PrintLine(e.ClauseText)
@@ -281,7 +281,7 @@ public class RoslynParityGateTests
         try {
             bad <- LoadState<string>.Done(7)
             PrintLine("bad")
-        } catch (e) {
+        } catch e {
             err <- typeof(e).Name
         }
         PrintLine(err)

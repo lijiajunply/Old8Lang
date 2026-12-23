@@ -14,7 +14,7 @@ public class CompletionHandler_ExpressionsTests(ITestOutputHelper output)
     [Fact]
     public async Task ArithmeticOperators_CompletionAvailable()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     a <- 10
     b <- 20
     result <- a + b
@@ -46,7 +46,7 @@ public class CompletionHandler_ExpressionsTests(ITestOutputHelper output)
     [Fact]
     public async Task ComparisonOperators_InContext()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     x <- 10
     if x > 5 {
         PrintLine(""x is greater"")
@@ -78,7 +78,7 @@ public class CompletionHandler_ExpressionsTests(ITestOutputHelper output)
     [Fact]
     public async Task LogicalOperators_InExpression()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     flag1 <- true
     flag2 <- false
     result <- flag1 and flag2
@@ -110,12 +110,12 @@ public class CompletionHandler_ExpressionsTests(ITestOutputHelper output)
     {
         var code = @"class Person {
     public name:string <- """"
-    func greet() -> void {
+    func greet():void {
         PrintLine(""Hello, "" + name)
     }
 }
 
-func main() -> void {
+func main():void {
     person:Person <- Person()
     person.greet()
 }
@@ -156,7 +156,7 @@ func main() -> void {
     [Fact]
     public async Task ArrayAccess_IndexOperator()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     arr <- [1, 2, 3, 4, 5]
     element <- arr[$10]
 }
@@ -186,7 +186,7 @@ func main() -> void {
     [Fact]
     public async Task DictionaryAccess_StringKey()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     dict <- {""name"": ""Alice"", ""age"": 30}
     name <- dict[""$1""]
 }
@@ -214,7 +214,7 @@ func main() -> void {
     [Fact]
     public async Task TypeConversion_AsOperator()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     a <- 123
     b <- a as double
     c <- b as int
@@ -245,7 +245,7 @@ func main() -> void {
     [Fact]
     public async Task TernaryOperator_InExpression()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     x <- 10
     max <- x > 5 ? x : 5
 }
@@ -274,7 +274,7 @@ func main() -> void {
     [Fact]
     public async Task StringTemplate_Interpolation()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     name <- ""Alice""
     age <- 30
     message <- $""My name is {$1} and I'm {$2} years old.""
@@ -304,7 +304,7 @@ func main() -> void {
     [Fact]
     public async Task LambdaExpression_InAssignment()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     square <- (x:int) -> x * x
     result <- square(5)
 }
@@ -334,12 +334,12 @@ func main() -> void {
     [Fact]
     public async Task MatchExpression_PatternCompletion()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     value <- 42
-    result <- match value {
+    result <- switch value {
         case 0 -> ""zero""
         case x -> ""The value is "" + x.ToStr()
-        case _ -> ""other""
+        default -> ""other""
     }
 }
 ";
@@ -370,19 +370,19 @@ func main() -> void {
         var code = @"class Outer {
     public inner:Inner <- null
 
-    func init() -> void {
+    func init() {
         inner <- Inner()
     }
 }
 
 class Inner {
     public value <- 0
-    func getValue() -> int {
+    func getValue():int {
         return value
     }
 }
 
-func main() -> void {
+func main():void {
     outer:Outer <- Outer()
     result <- outer.inner.getValue()
 }
@@ -415,7 +415,7 @@ func main() -> void {
     [Fact]
     public async Task ComplexExpression_NestedOperations()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     a <- 10
     b <- 20
     c <- 30
@@ -447,11 +447,11 @@ func main() -> void {
     [Fact]
     public async Task FunctionCallWithArguments_Completion()
     {
-        var code = @"func calculate(x:int, y:int) -> int {
+        var code = @"func calculate(x:int, y:int):int {
     return x + y
 }
 
-func main() -> void {
+func main():void {
     result <- calculate($1, $2)
 }
 ";
@@ -480,7 +480,7 @@ func main() -> void {
     [Fact]
     public async Task SliceOperation_ArraySlicing()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     arr <- [1, 2, 3, 4, 5]
     slice <- arr[1:3]
 }

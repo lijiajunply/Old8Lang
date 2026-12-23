@@ -87,7 +87,7 @@ public class VMP2RegressionTests
     public void AsyncFunction_ExplicitNull_KeepsNullResult()
     {
         var output = ExecuteVm("""
-            async func f() -> any {
+            async func f():any {
                 return null
             }
             t <- f()
@@ -289,7 +289,7 @@ public class VMP2RegressionTests
     public void Profiler_RecordsFunctionCallsAndInstructionCounts()
     {
         var (vm, _) = Compile("""
-            func add(a: int, b: int) -> int {
+            func add(a: int, b: int):int {
                 return a + b
             }
             PrintLine(add(2, 3).ToStr())
@@ -319,7 +319,7 @@ public class VMP2RegressionTests
     public void Debugger_PausesAtLineBreakpointAndCanContinue()
     {
         var code = """
-            func add(a: int, b: int) -> int {
+            func add(a: int, b: int):int {
                 c <- a + b
                 return c
             }

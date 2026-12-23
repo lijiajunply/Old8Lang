@@ -77,26 +77,26 @@ public class VectorNativeStaticCrossModeTests
             try {
                 v.GetHashCode(1)
                 PrintLine("hash-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("hash-caught")
             }
             try {
                 v.ToString(1)
                 PrintLine("str-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("str-caught")
             }
             try {
                 v.Normalize(1)
                 PrintLine("norm-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("norm-caught")
             }
             n <- Vector.VectorN(3.0, 4.0, 0.0)
             try {
                 n.ToArray(1)
                 PrintLine("arr-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("arr-caught")
             }
             """,
@@ -115,10 +115,10 @@ public class VectorNativeStaticCrossModeTests
             v <- Vector.Vector2(3.0, 4.0)
             n <- Vector.VectorN(3.0, 4.0, 0.0)
             caught <- 0
-            try { v.GetHashCode(1) } catch (e) { caught <- caught + 1 }
-            try { v.ToString(1) } catch (e) { caught <- caught + 1 }
-            try { v.Normalize(1) } catch (e) { caught <- caught + 1 }
-            try { n.ToArray(1) } catch (e) { caught <- caught + 1 }
+            try { v.GetHashCode(1) } catch e { caught <- caught + 1 }
+            try { v.ToString(1) } catch e { caught <- caught + 1 }
+            try { v.Normalize(1) } catch e { caught <- caught + 1 }
+            try { n.ToArray(1) } catch e { caught <- caught + 1 }
             PrintLine("caught=" + caught.ToStr())
             PrintLine("recover=" + v.ToString())
             PrintLine("arr=" + n.ToArray().Length.ToStr())
@@ -134,31 +134,31 @@ public class VectorNativeStaticCrossModeTests
             try {
                 Vector.Vector2(1.0)
                 PrintLine("v2half-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("v2half-caught")
             }
             try {
                 Vector.VectorN("x")
                 PrintLine("vnx-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("vnx-caught")
             }
             try {
                 Vector.VectorN.Unit()
                 PrintLine("unit0-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("unit0-caught")
             }
             try {
                 Vector.VectorN.Unit(3)
                 PrintLine("unit3-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("unit3-caught")
             }
             try {
                 Vector.VectorN.Unit(3, 9)
                 PrintLine("unit39-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("unit39-caught")
             }
             """,
@@ -193,7 +193,7 @@ public class VectorNativeStaticCrossModeTests
             try {
                 z.Normalize()
                 PrintLine("norm-ok")
-            } catch (e) {
+            } catch e {
                 PrintLine("norm-caught")
             }
             """,

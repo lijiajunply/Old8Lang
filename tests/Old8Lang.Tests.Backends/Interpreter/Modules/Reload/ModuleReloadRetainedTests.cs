@@ -61,7 +61,7 @@ public class ModuleReloadRetainedTests(ITestOutputHelper output) : ModuleImportT
     {
         var modulePath = CreateTempModuleFile("hot_reload_target.old8", @"
 VERSION <- 1
-func getMessage() -> string {
+func getMessage():string {
     return ""v1""
 }
 ");
@@ -81,7 +81,7 @@ func getMessage() -> string {
         // 修改磁盘文件为 v2，但未清缓存前仍命中旧缓存 AST
         File.WriteAllText(modulePath, @"
 VERSION <- 2
-func getMessage() -> string {
+func getMessage():string {
     return ""v2""
 }
 ");
@@ -110,13 +110,13 @@ func getMessage() -> string {
     public void ModuleReload_DependencyUpdatedAndReloaded_PropagatesNewValueToConsumer()
     {
         var leafPath = CreateTempModuleFile("reload_dep_leaf.old8", @"
-func getFactor() -> int {
+func getFactor():int {
     return 10
 }
 ");
         var consumerPath = CreateTempModuleFile("reload_dep_consumer.old8", @"
 import { getFactor } from ""reload_dep_leaf""
-func compute(x:int) -> int {
+func compute(x:int):int {
     return x * getFactor()
 }
 ");
@@ -134,7 +134,7 @@ func compute(x:int) -> int {
 
         // 更新底层依赖模块，使用无缓存加载器验证最新 AST 生效
         File.WriteAllText(leafPath, @"
-func getFactor() -> int {
+func getFactor():int {
     return 25
 }
 ");

@@ -31,7 +31,7 @@ public class LspProtocolEndToEndTests : IAsyncLifetime
     private string _helperFilePath = string.Empty;
 
     private const string HelperSource =
-        "func sharedSquare(n: int) -> int {\n" +
+        "func sharedSquare(n: int):int {\n" +
         "    return n * n\n" +
         "}\n";
 
@@ -41,18 +41,18 @@ public class LspProtocolEndToEndTests : IAsyncLifetime
         "/// 动物基类\n" +
         "class Animal {\n" +
         "    public static kind <- \"animal\"\n" +
-        "    public func speak() -> string {\n" +
+        "    public func speak():string {\n" +
         "        return \"...\"\n" +
         "    }\n" +
         "}\n" +
         "\n" +
-        "class Dog extends Animal {\n" +
-        "    public func bark(times: int) -> int {\n" +
+        "class Dog : Animal {\n" +
+        "    public func bark(times: int):int {\n" +
         "        return times\n" +
         "    }\n" +
         "}\n" +
         "\n" +
-        "func compute(a: int, b: int) -> int {\n" +
+        "func compute(a: int, b: int):int {\n" +
         "    sum <- a + b\n" +
         "    return sum\n" +
         "}\n" +

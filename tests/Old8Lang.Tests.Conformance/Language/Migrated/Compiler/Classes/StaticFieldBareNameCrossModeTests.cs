@@ -52,11 +52,11 @@ public class StaticFieldBareNameCrossModeTests
         const string code = """
             class Counter {
                 static count:int <- 0
-                func bump() -> int {
+                func bump():int {
                     count <- count + 1
                     return count
                 }
-                func get() -> int {
+                func get():int {
                     return count
                 }
             }
@@ -80,7 +80,7 @@ public class StaticFieldBareNameCrossModeTests
         const string code = """
             class S {
                 static count:int <- 7
-                func paramShadow(count:int) -> int {
+                func paramShadow(count:int):int {
                     return count
                 }
             }
@@ -101,7 +101,7 @@ public class StaticFieldBareNameCrossModeTests
         const string code = """
             class S {
                 static count:int <- 7
-                func reset() -> int {
+                func reset():int {
                     count <- 5
                     return count
                 }

@@ -95,16 +95,16 @@ async function testLspClientServerE2E() {
         'class Animal {',
         '    public name: string <- "a"',
         '    private secret: int <- 7',
-        '    public func speak() -> string {',
+        '    public func speak():string {',
         '        return this.name',
         '    }',
         '}',
-        'class Dog extends Animal {',
-        '    public func bark() -> string {',
+        'class Dog : Animal {',
+        '    public func bark():string {',
         '        return this.speak()',
         '    }',
         '}',
-        'func run(times: int) -> string {',
+        'func run(times: int):string {',
         '    dog <- Dog()',
         '    out <- dog.bark()',
         '    return out',
@@ -539,7 +539,7 @@ async function testDapClientServerE2E() {
     fs.writeFileSync(
         scriptPath,
         [
-            'func mul(x: int, y: int) -> int {',  // 1
+            'func mul(x: int, y: int):int {',  // 1
             '    prod <- x * y',                   // 2
             '    PrintLine(prod)',                 // 3
             '    return prod',                     // 4

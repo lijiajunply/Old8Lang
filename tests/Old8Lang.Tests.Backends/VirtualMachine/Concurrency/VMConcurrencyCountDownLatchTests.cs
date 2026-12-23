@@ -184,7 +184,7 @@ public class VMConcurrencyCountDownLatchTests
         var code = @"
             latch <- CountDownLatchCreate(3)
 
-            func worker(id:int) -> void {
+            func worker(id:int):void {
                 Sleep(50 * id)
                 PrintLine(""Worker "" + id.ToStr() + "" done"")
                 CountDownLatchCountDown(latch)
@@ -267,7 +267,7 @@ public class VMConcurrencyCountDownLatchTests
             startGate <- CountDownLatchCreate(1)
             counter <- AtomicIntCreate(0)
 
-            func worker() -> void {
+            func worker():void {
                 CountDownLatchWait(startGate)
                 AtomicIntIncrement(counter)
             }
@@ -304,7 +304,7 @@ public class VMConcurrencyCountDownLatchTests
             latch <- CountDownLatchCreate(1)
             results <- {}
 
-            func waiter(id:int) -> void {
+            func waiter(id:int):void {
                 CountDownLatchWait(latch)
                 results.Add(id)
             }

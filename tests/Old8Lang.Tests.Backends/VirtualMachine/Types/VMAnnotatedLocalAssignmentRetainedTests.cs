@@ -18,7 +18,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
     public void FunctionLocal_ReassignIncompatible_Throws()
     {
         const string code = """
-            func f() -> void {
+            func f():void {
                 x:int <- 1
                 x <- "bad"
                 PrintLine(x)
@@ -36,7 +36,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
     public void FunctionLocal_DoubleToInt_Throws()
     {
         const string code = """
-            func f() -> void {
+            func f():void {
                 x:int <- 1
                 x <- 2.5
                 PrintLine(x)
@@ -69,7 +69,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
     {
         // G1 契约：闭包写回外层带注解局部同样按注解校验（不再豁免）。
         const string code = """
-            func f() -> string {
+            func f():string {
                 x:int <- 1
                 g <- () -> { x <- "s"; return 0 }
                 g()
@@ -89,11 +89,11 @@ public class VMAnnotatedLocalAssignmentRetainedTests
     {
         // 守卫抛出前若不弹掉 Dup 副本，catch 后残值会顶替调用方已压入的实参。
         const string code = """
-            func thrower() -> int {
+            func thrower():int {
                 x:int <- 5
                 try {
                     x <- "bad"
-                } catch (e) {
+                } catch e {
                 }
                 return x
             }
@@ -107,7 +107,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
     public void Parameter_DoubleArgumentToIntParameter_Throws()
     {
         const string code = """
-            func takeInt(x:int) -> void {
+            func takeInt(x:int):void {
                 PrintLine(x)
             }
             takeInt(2.5)

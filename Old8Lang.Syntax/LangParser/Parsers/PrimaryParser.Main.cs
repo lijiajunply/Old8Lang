@@ -50,7 +50,7 @@ public partial class PrimaryParser(
         if (CurrentToken.Type == LangTokenType.Throw)
         {
             throw CreateSyntaxError(
-                "语法错误：throw 表达式只能出现在 '??' 末项、三元分支或 match/switch 结果位置；其他位置请使用 throw 语句。");
+                "语法错误：throw 表达式只能出现在 '??' 末项、三元分支或 switch 结果位置；其他位置请使用 throw 语句。");
         }
 
         if (CurrentToken.Type == LangTokenType.Yield && Context.IsInsideCatchFilter)
@@ -74,7 +74,7 @@ public partial class PrimaryParser(
             if (Context.IsInsideMatchGuard)
             {
                 throw CreateSyntaxError(
-                    "语法错误：match 守卫内不支持 await（守卫求值时 match 目标已在求值栈上，无法挂起）；请先在守卫前 await 并保存结果，再用该变量做守卫条件。");
+                    "语法错误：switch 守卫内不支持 await（守卫求值时 switch 目标已在求值栈上，无法挂起）；请先在守卫前 await 并保存结果，再用该变量做守卫条件。");
             }
 
             if (Context.IsInsideCatchFilter)
@@ -266,53 +266,23 @@ public partial class PrimaryParser(
             return new Operation(expr, LangTokenType.Minus, new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 1, position)), position);
         }
 
-        // 处理 match / switch 表达式
-        if (CurrentToken.Type is LangTokenType.Match or LangTokenType.Switch)
+        // 处理 switch 表达式（match 入口已移除）
+        if (CurrentToken.Type == LangTokenType.Match)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "match 表达式已移除，请改用 switch 表达式");
+        }
+
+        if (CurrentToken.Type == LangTokenType.Switch)
         {
             return ParseMatchExpression();
         }
 
-        // 处理 if-then-else 三元表达式
+        // 三元表达式只保留 '? :'；if ... then ... else 表达式入口已移除
         if (CurrentToken.Type == LangTokenType.If)
         {
-            var ifToken = CurrentToken;
-            var position = new SourcePosition(ifToken.Line, ifToken.Column, tokenValue: ifToken.Value);
-            Expect(LangTokenType.If);
-
-            // 解析条件表达式
-            var condition = expressionParserFactory().ParseExpression();
-
-            // 检查是否有 then 关键字
-            if (CurrentToken.Type == LangTokenType.Then)
-            {
-                Expect(LangTokenType.Then);
-
-                // 解析 true 分支表达式
-                var trueExpr = expressionParserFactory().ParseExpression();
-
-                // 检查是否有 else 关键字
-                if (CurrentToken.Type == LangTokenType.Else)
-                {
-                    Expect(LangTokenType.Else);
-
-                    // 解析 false 分支表达式
-                    var falseExpr = expressionParserFactory().ParseExpression();
-
-                    // 创建三元表达式节点
-                    // 语法：if condition then trueExpr else falseExpr
-                    return new TernaryExpression(condition, trueExpr, falseExpr, position);
-                }
-                else
-                {
-                    throw CreateSyntaxError(
-                        "语法错误：if-then-else 表达式不完整，缺少 'else' 和假值分支。建议：使用完整的 if-then-else 表达式格式 'if condition then trueValue else falseValue'。");
-                }
-            }
-            else
-            {
-                throw CreateSyntaxError(
-                    "语法错误：if 表达式后缺少 'then' 关键字。如果要使用 if-then-else 三元表达式，请使用格式 'if condition then value else value'。");
-            }
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "if-then-else 表达式已移除，请改用 '条件 ? 真值 : 假值'");
         }
 
         // 处理关键字作为标识符的情况

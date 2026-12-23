@@ -15,7 +15,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int) -> int {
+            func test(a:int, b:int):int {
                 return a + b
             }
             result <- test(a: 1, invalid: 2)
@@ -43,7 +43,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result <- test(a: 1, a: 2, c: 3)
@@ -71,7 +71,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result <- test(1, a: 2, c: 3)
@@ -103,7 +103,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result <- test(a: 1, c: 3)
@@ -132,7 +132,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int) -> int {
+            func test(a:int, b:int):int {
                 return a + b
             }
             result <- test()
@@ -165,7 +165,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func sum(params values:array<int>) -> int {
+            func sum(params values:array<int>):int {
                 result <- 0
                 for val in values {
                     result <- result + val
@@ -202,7 +202,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int) -> int {
+            func test(a:int, b:int):int {
                 return a + b
             }
             result <- test(a: 1, b: 2, c: 3)
@@ -230,7 +230,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test() -> int {
+            func test():int {
                 return 42
             }
             result <- test()
@@ -263,7 +263,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a: 1, b: 2, c: 3) -> int {
+            func test(a <- 1, b <- 2, c <- 3):int {
                 return a + b + c
             }
             result <- test()
@@ -287,7 +287,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b: 10, c: 20) -> int {
+            func test(a:int, b <- 10, c <- 20):int {
                 return a + b + c
             }
             result <- test(a: 5)
@@ -311,7 +311,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a: 1, b: 2, c: 3, d: 4) -> int {
+            func test(a <- 1, b <- 2, c <- 3, d <- 4):int {
                 return a + b + c + d
             }
             result <- test(b: 20, d: 40)
@@ -339,7 +339,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(value:int) -> int {
+            func test(value:int):int {
                 return value * 2
             }
             value <- 10
@@ -364,7 +364,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int) -> int {
+            func test(a:int, b:int):int {
                 return a + b
             }
             x <- 10
@@ -390,7 +390,7 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(value) -> string {
+            func test(value):string {
                 if value == null {
                     return ""null""
                 } else {
@@ -422,10 +422,10 @@ public class NamedArgumentsErrorTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int) -> int {
+            func test(a:int, b:int):int {
                 return a + b
             }
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result1 <- test(a: 1, b: 2)

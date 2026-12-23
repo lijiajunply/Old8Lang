@@ -167,7 +167,7 @@ public class VMConcurrencyReadWriteLockTests
             entered <- CountDownLatchCreate(3)
             overlapping <- AtomicIntCreate(0)
 
-            func reader(id:int) -> void {
+            func reader(id:int):void {
                 ReadLockAcquire(rwLock)
                 CountDownLatchCountDown(entered)
                 if CountDownLatchWaitTimeout(entered, 5000) {
@@ -298,7 +298,7 @@ public class VMConcurrencyReadWriteLockTests
         var code = @"
             rwLock <- ReadWriteLockCreate()
 
-            func criticalSection() -> void {
+            func criticalSection():void {
                 WriteLockAcquire(rwLock)
                 defer WriteLockRelease(rwLock)
                 PrintLine(""In critical section"")
@@ -327,7 +327,7 @@ public class VMConcurrencyReadWriteLockTests
             rwLock <- ReadWriteLockCreate()
             data <- 0
 
-            func writer() -> void {
+            func writer():void {
                 for i in [1~5] {
                     WriteLockAcquire(rwLock)
                     data <- data + 1
@@ -336,7 +336,7 @@ public class VMConcurrencyReadWriteLockTests
                 }
             }
 
-            func reader() -> void {
+            func reader():void {
                 for i in [1~5] {
                     ReadLockAcquire(rwLock)
                     val <- data

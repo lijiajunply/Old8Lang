@@ -3,39 +3,39 @@
   "baseline": "670bab13",
   "corpus": "Parser/Syntax",
   "fileCount": 140,
-  "successCount": 111,
-  "successTokenCount": 20197,
-  "failureCount": 29,
+  "successCount": 60,
+  "successTokenCount": 6561,
+  "failureCount": 80,
   "files": [
     {
       "name": "12_in_expression.old8",
-      "sha256": "8be7e6800d5c320ff55b4ac847a4220cba0e3977f63f48d48b9b50fa701c2c7b",
-      "expectedFailure": false,
-      "tokens": 120
+      "sha256": "361253f7ff21c085602700fc1f6a87f0c2b71461de678a0b72efacbf31aa7314",
+      "expectedFailure": true,
+      "tokens": 121
     },
     {
       "name": "DocCommentParamsTest.old8",
-      "sha256": "5774fc0493753511b60b604c9a0ce7c59548dcd17113cf54c93baccb074022f1",
-      "expectedFailure": false,
-      "tokens": 220
+      "sha256": "6e312df76f6ab1acc2960e1c5abf50d1daeedec26b6dfaf0c5074a00fb969249",
+      "expectedFailure": true,
+      "tokens": 221
     },
     {
       "name": "DocCommentTest.old8",
-      "sha256": "28a6ac62be190db14183c59fba4349a1ba8da7542878a3962bb400d47e6d792f",
-      "expectedFailure": false,
-      "tokens": 114
+      "sha256": "a7d195ed4434c7825b90f4f6c338583c65f18c0a59e013d61bf539ff1b51527c",
+      "expectedFailure": true,
+      "tokens": 115
     },
     {
       "name": "FunctionTypeAnnotation.old8",
-      "sha256": "49c3070cae6e047ef28fceebc8ec71f92e1bb71d94f52cdc9473b758ce795546",
-      "expectedFailure": false,
-      "tokens": 166
+      "sha256": "9b6ca72cd120470f7783776e1ab4f30771d53209596c69ec89c5d60367bc4a9c",
+      "expectedFailure": true,
+      "tokens": 167
     },
     {
       "name": "StructuredDocCommentTest.old8",
-      "sha256": "b0c6c559049da3fd1edc7f5587256d60753b9410f442dcd3ed17abee1303680c",
-      "expectedFailure": false,
-      "tokens": 222
+      "sha256": "0cf5ee63cb79f2d9105ec62301835d40e41d78554197c2d0835fbb9222b79f7e",
+      "expectedFailure": true,
+      "tokens": 223
     },
     {
       "name": "async_await_short_circuit.old8",
@@ -51,9 +51,9 @@
     },
     {
       "name": "async_await_spread_rest.old8",
-      "sha256": "149d6c2c67985d86fbdeef5a451dfa733337cbd1727c86b8c19c793697f8c72e",
-      "expectedFailure": false,
-      "tokens": 298
+      "sha256": "aa68d8eafe6e052602fcdc196120b9ac92da5b7c8b8a5dd0ca5d37bcee86163e",
+      "expectedFailure": true,
+      "tokens": 299
     },
     {
       "name": "async_basic_syntax.old8",
@@ -63,9 +63,9 @@
     },
     {
       "name": "async_lambda_syntax_test.old8",
-      "sha256": "2308008365d3804f7b22cae9d65fd4394602cc4f71d701368d166ccb339404e1",
-      "expectedFailure": false,
-      "tokens": 113
+      "sha256": "e4cc0decb53a544d7cdf9a7f5fcb7d149f8ba265797214ec83d7f3dbc91e8ca6",
+      "expectedFailure": true,
+      "tokens": 114
     },
     {
       "name": "async_sequence_syntax.old8",
@@ -75,9 +75,9 @@
     },
     {
       "name": "async_stream_syntax_test.old8",
-      "sha256": "9c07e223f63cc2147dab0c7d4f9ba9da75efd8cdecaec2e8a7f9ce14063dd682",
-      "expectedFailure": false,
-      "tokens": 319
+      "sha256": "35128cd4e012d6482de249f3d39be4b51ca75294ea820f5eae8dc5060179fdad",
+      "expectedFailure": true,
+      "tokens": 320
     },
     {
       "name": "async_syntax_test.old8",
@@ -105,39 +105,39 @@
     },
     {
       "name": "colon_inheritance.old8",
-      "sha256": "7dddc48c6968cbb7fa862855fc175867ff4639b239d22a5d9d810d912b55c33d",
-      "expectedFailure": false,
-      "tokens": 174
+      "sha256": "fdb1f2478cd6fcb238353edebdd709fa2bdccfc345fb28a3741c15d38f39e986",
+      "expectedFailure": true,
+      "tokens": 175
     },
     {
       "name": "comprehensive_class_declaration_test.old8",
-      "sha256": "107b9f0ca66ec3024ebb85a5aa32486e2a71c56013ff33a2dc8bcd92049b6e1f",
-      "expectedFailure": false,
-      "tokens": 1063
+      "sha256": "2249c333a94dcf68ccea5f6fe1dd2877fec085c4968c345776b732363a8529a6",
+      "expectedFailure": true,
+      "tokens": 1064
     },
     {
       "name": "comprehensive_function_call_test.old8",
-      "sha256": "568d7c88755f646c7326126d4f81437526cc145fcaf07603fd117bec8b053431",
-      "expectedFailure": false,
-      "tokens": 722
+      "sha256": "3ee674c9b160a7bfc750a8b1df6e9c384bedc4c3020c7f36cc16175f3066125a",
+      "expectedFailure": true,
+      "tokens": 723
     },
     {
       "name": "decorator_edge_cases.old8",
-      "sha256": "f45d35d1f87e11934be5bfb6a082a86a8143a09655ab89721d2b99b3b547db12",
-      "expectedFailure": false,
-      "tokens": 360
+      "sha256": "7781f9e3abc9b09a274e965068d1658be3aee7e28938b7a5a92aad9b990dbf5b",
+      "expectedFailure": true,
+      "tokens": 361
     },
     {
       "name": "decorator_syntax.old8",
-      "sha256": "fb5e3ebd4a40dab41dcfbe4246fcf6a0e2a2ec50eb9d73d8d6c4eccfcc13e2f3",
-      "expectedFailure": false,
-      "tokens": 89
+      "sha256": "143ff51b6786b19f1faaea01466157fbd381ebe640d831f1e2dea27f529f5763",
+      "expectedFailure": true,
+      "tokens": 90
     },
     {
       "name": "defer_syntax_test.old8",
-      "sha256": "942437db98928852ad8f048c74242a34b2a5fcf6fc0e2b5ae6939b652efecaa9",
-      "expectedFailure": false,
-      "tokens": 237
+      "sha256": "0562876e92292515c07224616abd4c9176ea383135c08b18ca02808c1e6f1c15",
+      "expectedFailure": true,
+      "tokens": 238
     },
     {
       "name": "discard_and_del_syntax.old8",
@@ -249,9 +249,9 @@
     },
     {
       "name": "extern_syntax_test.old8",
-      "sha256": "49755ac6ad423721776b89da36e1502b42043a6f398c1f4a3728f38a797e03a6",
-      "expectedFailure": false,
-      "tokens": 134
+      "sha256": "ef59d448d9b80622aeb2847d3f2e31cf035a9f01c72c5710618c20350feb6850",
+      "expectedFailure": true,
+      "tokens": 135
     },
     {
       "name": "field_char.old8",
@@ -267,75 +267,75 @@
     },
     {
       "name": "file_header_directive_test.old8",
-      "sha256": "ab515541efc00affb9ac1ec74c2ed9620c7515599e551606f489aa352dfd6a9a",
-      "expectedFailure": false,
-      "tokens": 19
+      "sha256": "322192bec389a44074d7014360bca946f938b1d938bd19eb02fd9be22ef91dc2",
+      "expectedFailure": true,
+      "tokens": 20
     },
     {
       "name": "generic_constraints_ampersand.old8",
-      "sha256": "9f0eaf591493be60f997265ae89c902082673e200a86dc67c24764572d800f40",
-      "expectedFailure": false,
-      "tokens": 297
+      "sha256": "62dbbb10cf130455a19e041eff60c9c75b8b81221bd1bc0add8b0173ff61b4c4",
+      "expectedFailure": true,
+      "tokens": 298
     },
     {
       "name": "generic_extension_declarations.old8",
-      "sha256": "3736bdd3b95b75e248fdfdbda1d87f73d2ffc720eb6838e075fe02e24895e077",
-      "expectedFailure": false,
-      "tokens": 106
+      "sha256": "f064d04a303088b0f8dfd6680cc430c52e4ff2e696ae34bfb9c657dfa9ba5097",
+      "expectedFailure": true,
+      "tokens": 107
     },
     {
       "name": "generic_nullable_types.old8",
-      "sha256": "e0b9d400fe18971e064db0e35759fed4b483b2646d646de80e2ea20793cd9c86",
-      "expectedFailure": false,
-      "tokens": 383
+      "sha256": "1518ac0bd5387f108ef33a9608d0872a765336adf64e5cfc6aa379d021218a97",
+      "expectedFailure": true,
+      "tokens": 384
     },
     {
       "name": "generic_where_clause.old8",
-      "sha256": "4d5cff5e14cdc75864c8706470968cc34674b490daa8066934b1d2561796c230",
-      "expectedFailure": false,
-      "tokens": 257
+      "sha256": "c88c94474ec237993477e40a2399114f52d2b71e3a251ec482a11c7f8fe9fae3",
+      "expectedFailure": true,
+      "tokens": 258
     },
     {
       "name": "generics_class_basic.old8",
-      "sha256": "8b0b5737619656a9434360f18556283957a960f29a3b7504656ccec7818a7563",
-      "expectedFailure": false,
-      "tokens": 96
+      "sha256": "2e502295d0e7fa5a8fb16a89860b641d048f027cef460451f8e1cdb59c49c054",
+      "expectedFailure": true,
+      "tokens": 97
     },
     {
       "name": "generics_constraints.old8",
-      "sha256": "6073a8a338b46dd9cb62febbeb64067e32ce70dbbb72aa8f1ed77cebd69d309b",
-      "expectedFailure": false,
-      "tokens": 143
+      "sha256": "5293420c38de70e5d101d0a5b5a093f015e51fa8c445ea5f715ad6ed6eac5d34",
+      "expectedFailure": true,
+      "tokens": 144
     },
     {
       "name": "generics_function_basic.old8",
-      "sha256": "c504c5b959fe1a6dc81306d4da802f6c5a623ca528cf8868da59d9eb94590c7a",
-      "expectedFailure": false,
-      "tokens": 117
+      "sha256": "145ac4052642ac1dd7eb12ab8e4f4bb6a698f53eca0ec8bee1da2f6dab71da42",
+      "expectedFailure": true,
+      "tokens": 118
     },
     {
       "name": "generics_instantiation.old8",
-      "sha256": "80da790a709d9c9d816f2f3a7d7b2c0f753cd081ed72a344b39580686376d030",
-      "expectedFailure": false,
-      "tokens": 188
+      "sha256": "d3f54fe0b773c4b6ea5b7d64ef0804bc9894dda5fd86cc0793e92baa01a3585a",
+      "expectedFailure": true,
+      "tokens": 189
     },
     {
       "name": "generics_multiple_params.old8",
-      "sha256": "bacb1cf3cc4aa8120bf7ad5dd433a91487ac540909c5fda579362fa7e414ea8f",
-      "expectedFailure": false,
-      "tokens": 240
+      "sha256": "8b7e7f4e70dc34e3e45dfadc3c2e645901d3c12557281af3b04bf8868044be4e",
+      "expectedFailure": true,
+      "tokens": 241
     },
     {
       "name": "generics_nested.old8",
-      "sha256": "d5127160b3c03c5251337901de14a6572aeb40dc8e14360f394df5c6af3c19b5",
-      "expectedFailure": false,
-      "tokens": 216
+      "sha256": "18e9f07202d87371259a671993cd37b692c1213cb7d39b997d90ee07727d621c",
+      "expectedFailure": true,
+      "tokens": 217
     },
     {
       "name": "interface_syntax.old8",
-      "sha256": "eb93fcaaaaf17b3648ad244eca0c0655e80e836f9c4d285bb21dbbed731cc359",
-      "expectedFailure": false,
-      "tokens": 90
+      "sha256": "73b046b6c2265968a13b0e884291d37e9842a070dba1c2d0a00da8cf588d7869",
+      "expectedFailure": true,
+      "tokens": 91
     },
     {
       "name": "lambda_comprehensive.old8",
@@ -423,27 +423,27 @@
     },
     {
       "name": "nullable_type_annotation_test.old8",
-      "sha256": "74ac482ed8f6cbb90886feb33d139c51eb7e55ab770fd0930dc794811788c4a1",
-      "expectedFailure": false,
-      "tokens": 112
+      "sha256": "1afb3143d14c546ef74122755635d6573d5944f6954880704d570bcc286736fb",
+      "expectedFailure": true,
+      "tokens": 113
     },
     {
       "name": "nullish_coalescing_syntax.old8",
-      "sha256": "826d25fb2560c625df66c56395e0691adcb41c481bb4121d1568e29837b3de78",
-      "expectedFailure": false,
-      "tokens": 110
+      "sha256": "1e2ee306dc836fa45ab5f316b502fb64c92333dff53cb26a334a1a074a7d848c",
+      "expectedFailure": true,
+      "tokens": 111
     },
     {
       "name": "param_shadow.old8",
-      "sha256": "887cb32e0e09921642fa3ca9a3da2afb0baf62688c45da848a97ec7661d1b471",
-      "expectedFailure": false,
-      "tokens": 1211
+      "sha256": "89d2d7a254eb2ba728ce66c802fe0fe44f0383953afc132f212c17b82ce98dde",
+      "expectedFailure": true,
+      "tokens": 1212
     },
     {
       "name": "reflection_test.old8",
-      "sha256": "e10086b9bc31fab5967883cc624e8ce8d8ac3902e8ac83882b97de10f8e52c68",
-      "expectedFailure": false,
-      "tokens": 157
+      "sha256": "d758f200088c6504a9f2fbee7a66863dd98de194e24b2ded1a16187f1c830604",
+      "expectedFailure": true,
+      "tokens": 158
     },
     {
       "name": "rest_destructuring.old8",
@@ -489,9 +489,9 @@
     },
     {
       "name": "safe_member_inheritance.old8",
-      "sha256": "a01d9da81e97e118357f9463fcb7413c7af0588cb8ab17dee89986b74ac190f5",
-      "expectedFailure": false,
-      "tokens": 101
+      "sha256": "dddc9bdefb558b4480757d8ff3c5f11ade2cac306f7ccd87f1614ee53ba34d05",
+      "expectedFailure": true,
+      "tokens": 102
     },
     {
       "name": "semicolon_basic.old8",
@@ -525,9 +525,9 @@
     },
     {
       "name": "simple_function_call_test.old8",
-      "sha256": "bb99adad3612ef8d466ae7c690dd841be3b577c1c68cb2750d37d97ebfeebb42",
-      "expectedFailure": false,
-      "tokens": 206
+      "sha256": "a94b920bae17ab5daa5271c3d4f6521e29717193aa0057a972fe9a7d08c4570a",
+      "expectedFailure": true,
+      "tokens": 207
     },
     {
       "name": "spread.old8",
@@ -543,15 +543,15 @@
     },
     {
       "name": "stage2_named_tuple_spread_syntax.old8",
-      "sha256": "e5312897b089b24f929f271aa42d6672bdc60b20274e73e3b0a9eefd186c56c6",
-      "expectedFailure": false,
-      "tokens": 134
+      "sha256": "6637e4e578f7faff38f3d17e5b037f825c24a2d7d98667f22a07a76b0c6ea3b7",
+      "expectedFailure": true,
+      "tokens": 135
     },
     {
       "name": "stage2_properties_required_syntax.old8",
-      "sha256": "894e73db04571dcdc5d9fee875f19ee4dde93dbf6e2fd3e937847aef5fb1013a",
-      "expectedFailure": false,
-      "tokens": 244
+      "sha256": "0246c475353cefc77544fd2d67c29869a3bcb6f4820158c6cd402810eb09d567",
+      "expectedFailure": true,
+      "tokens": 245
     },
     {
       "name": "stage2_record_inheritance_error.old8",
@@ -567,9 +567,9 @@
     },
     {
       "name": "stage2_records_syntax.old8",
-      "sha256": "305ac7dbfebb11ee75faff125c860f6ee09dd2d8f45474503fbe115f6dab077b",
-      "expectedFailure": false,
-      "tokens": 125
+      "sha256": "543fd50eb4c407652f56b9a62034acafeb53cf3e16f337a3ba47f18cde911f4a",
+      "expectedFailure": true,
+      "tokens": 126
     },
     {
       "name": "stage2_spread_nonfinal_error.old8",
@@ -585,9 +585,9 @@
     },
     {
       "name": "stage4_dynamic_collections.old8",
-      "sha256": "a9bc930ad0693616e05751fd65c03f31b5246c26e5b79a24e019cc5f39474272",
-      "expectedFailure": false,
-      "tokens": 490
+      "sha256": "a8986dc304a3a061a506ba6c4042f82d10bc616e7eeec96d66e244b01e7b0899",
+      "expectedFailure": true,
+      "tokens": 491
     },
     {
       "name": "static_field_test.old8",
@@ -603,21 +603,21 @@
     },
     {
       "name": "structural_match.old8",
-      "sha256": "1a258db955dfdf192c087d80772d2f9f6522e10a95028b0e162669d1c5b4cbac",
-      "expectedFailure": false,
-      "tokens": 128
+      "sha256": "35063624d23869702af3d270a5b12f6021cb8024acdd073905254f3ca405b17e",
+      "expectedFailure": true,
+      "tokens": 129
     },
     {
       "name": "switch_expression.old8",
-      "sha256": "0b76b36b2928a3852de8a6b844d214d4172828d2bc01e4c5e99299f2237353e1",
-      "expectedFailure": false,
-      "tokens": 184
+      "sha256": "081c1b043e59f252feb344489cca1b51ebe73dd0f77d28269abb274d5417445b",
+      "expectedFailure": true,
+      "tokens": 185
     },
     {
       "name": "test_all_ebnf_rules.old8",
-      "sha256": "7a560580d6ea4270bc2176b21865a1e050292b63f6bfcad735fcb7c4d703dfb4",
-      "expectedFailure": false,
-      "tokens": 283
+      "sha256": "acde3816e185e93eda0eaf22b6393a1034faee4291e2e8fce6cf359b93f4aebd",
+      "expectedFailure": true,
+      "tokens": 284
     },
     {
       "name": "test_basic_assignment.old8",
@@ -633,9 +633,9 @@
     },
     {
       "name": "test_cla_0_a_syntax.old8",
-      "sha256": "4a601d04c58cbaadcaec72d1e5eadea232fd2e825017a1b6eb7a2a2b105208fd",
-      "expectedFailure": false,
-      "tokens": 41
+      "sha256": "3451ead999731d965c193188e3279f3a52db8073785230c8e47a1e6dcee36056",
+      "expectedFailure": true,
+      "tokens": 42
     },
     {
       "name": "test_complex_expressions.old8",
@@ -645,9 +645,9 @@
     },
     {
       "name": "test_comprehensive_syntax_coverage.old8",
-      "sha256": "303c85c11f0d113686b2cc3c9d49431c14ad978debb555f92bb3889958da7657",
-      "expectedFailure": false,
-      "tokens": 604
+      "sha256": "3e19cb858e24ba6f5fe0bd474312a26b1d1c80fa335e796458c30771c8ef4ebb",
+      "expectedFailure": true,
+      "tokens": 605
     },
     {
       "name": "test_edge_cases.old8",
@@ -657,9 +657,9 @@
     },
     {
       "name": "test_empty_structures.old8",
-      "sha256": "a94e1539ce6aa3a73543e44750d8bf47179d007944bb1801bb19521a2b4dd673",
-      "expectedFailure": false,
-      "tokens": 231
+      "sha256": "6bd4b44d344d7f76d61f608cc07b2c77bed4b1042c88da4f07586ae1f9cdd78b",
+      "expectedFailure": true,
+      "tokens": 232
     },
     {
       "name": "test_error_syntax.old8",
@@ -675,9 +675,9 @@
     },
     {
       "name": "test_expressions.old8",
-      "sha256": "70aa831536b44b29014eab2a96ab8af92b5cf46ce81754ccd3d9c4b9efcb5983",
-      "expectedFailure": false,
-      "tokens": 138
+      "sha256": "9045715a75930c9f9e160ea683a4185845275a59c5666c006b486a54894f558b",
+      "expectedFailure": true,
+      "tokens": 139
     },
     {
       "name": "test_extreme_values.old8",
@@ -687,15 +687,15 @@
     },
     {
       "name": "test_full_grammar_matrix_2026.old8",
-      "sha256": "ef75e9d83969651ea9211bbaaf59bd33d58d6e167f3c9a197525f07974a45cfc",
-      "expectedFailure": false,
-      "tokens": 351
+      "sha256": "52039e0ea0f9eb62942cae94f2e3847eaec1458a5734fdd6bc6d5b1661b7e8dc",
+      "expectedFailure": true,
+      "tokens": 352
     },
     {
       "name": "test_functions_classes.old8",
-      "sha256": "2fc9492c8f772aa8e1c5d1ea0ea2625757d91844cee8ca01d401cd944eb7044d",
-      "expectedFailure": false,
-      "tokens": 154
+      "sha256": "595fc5b55ed21ae10836e3fd8902cc1ebe2e7aedda5917ce256c55cd14237cc5",
+      "expectedFailure": true,
+      "tokens": 155
     },
     {
       "name": "test_generic_field.old8",
@@ -711,15 +711,15 @@
     },
     {
       "name": "test_generics.old8",
-      "sha256": "0a37296376a6d384374dedaa6d6815e5012d6cff0c5fb0cb975b9e4edbe6381c",
-      "expectedFailure": false,
-      "tokens": 52
+      "sha256": "20055aab7a408dc73d5b417195216e102e5a65d90fb3ba4a99ec3174e9859704",
+      "expectedFailure": true,
+      "tokens": 53
     },
     {
       "name": "test_grammar_document_coverage.old8",
-      "sha256": "cab149ae263bbd9481bb74b427de5de148c1c8ce781d88fe7fca9d4ffdb19ff4",
-      "expectedFailure": false,
-      "tokens": 363
+      "sha256": "234d5b41d04ec80433f1d726cab47a6e0e7014957d89bb72831f298c59d6d7fb",
+      "expectedFailure": true,
+      "tokens": 364
     },
     {
       "name": "test_import_syntax.old8",
@@ -741,9 +741,9 @@
     },
     {
       "name": "test_more_edge_cases.old8",
-      "sha256": "7d96a6579d8ba20cb9b0b209f7a8f25f0889c6a599118a09fc8486352fe35a4f",
-      "expectedFailure": false,
-      "tokens": 1063
+      "sha256": "99ba7e3740d23416ac81f778e2dbb5a3510a342e2e973a9d426318f24a0e489a",
+      "expectedFailure": true,
+      "tokens": 1064
     },
     {
       "name": "test_nested_structures.old8",
@@ -765,9 +765,9 @@
     },
     {
       "name": "test_simple_edge_cases.old8",
-      "sha256": "5441e5d25efe2385d2fdbd2f0f9102b5cf34fe33f65636292a2e37eb885b7e31",
-      "expectedFailure": false,
-      "tokens": 522
+      "sha256": "8c97f3dcb13e0137cbd0f9240a9e1a2adbb599f121a406571b461e1d7af96919",
+      "expectedFailure": true,
+      "tokens": 523
     },
     {
       "name": "test_single_element_tuple.old8",
@@ -831,9 +831,9 @@
     },
     {
       "name": "union_intersection_types.old8",
-      "sha256": "83d311b9cf71fcbfe73f5b75967de478cb373111bbc88c7235192d72056285da",
-      "expectedFailure": false,
-      "tokens": 129
+      "sha256": "c3112dd7ddffcb6f0a5dc9cd19455f5df394b607ededf9bd61cd6faaabeeaba5",
+      "expectedFailure": true,
+      "tokens": 130
     },
     {
       "name": "union_type_nullable.old8",

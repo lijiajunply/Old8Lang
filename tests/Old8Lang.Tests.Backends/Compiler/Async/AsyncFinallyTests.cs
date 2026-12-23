@@ -19,10 +19,10 @@ public class AsyncFinallyTests
         var code = @"
             class Counter {
                 public static value <- 0
-                public static func bump() -> void { Counter.value <- Counter.value + 1 }
+                public static func bump():void { Counter.value <- Counter.value + 1 }
             }
 
-            async func work() -> int {
+            async func work():int {
                 try {
                     await Task.Delay(20)
                     return 1
@@ -33,7 +33,7 @@ public class AsyncFinallyTests
 
             work()
             waited <- 0
-            while Counter.value < 1 && waited < 5000 {
+            while Counter.value < 1 and waited < 5000 {
                 Thread.Sleep(10)
                 waited <- waited + 10
             }
@@ -49,10 +49,10 @@ public class AsyncFinallyTests
         var code = @"
             class Counter {
                 public static value <- 0
-                public static func bump() -> void { Counter.value <- Counter.value + 1 }
+                public static func bump():void { Counter.value <- Counter.value + 1 }
             }
 
-            async func work() -> int {
+            async func work():int {
                 try {
                     await Task.Delay(10)
                     throw ""boom""
@@ -64,14 +64,14 @@ public class AsyncFinallyTests
             async func runner() {
                 try {
                     await work()
-                } catch (e) {
+                } catch e {
                     Counter.bump()
                 }
             }
 
             runner()
             waited <- 0
-            while Counter.value < 2 && waited < 5000 {
+            while Counter.value < 2 and waited < 5000 {
                 Thread.Sleep(10)
                 waited <- waited + 10
             }

@@ -289,7 +289,7 @@ dotnet run --project Old8Lang.Benchmarks --configuration Release -- --vm-report-
 
 ```old8lang
 // 计算斐波那契数列（递归版本）
-func fib(n:int) -> int {
+func fib(n:int):int {
     if n <= 1 {
         return n
     }
@@ -318,7 +318,7 @@ func calculate(a, b) {
 
 **快**（显式类型）:
 ```old8lang
-func calculate(a:double, b:double) -> double {
+func calculate(a:double, b:double):double {
     return a * b + a / b
 }
 ```
@@ -331,12 +331,12 @@ IL 模式要求所有函数参数和返回值必须有类型标注:
 
 ```old8lang
 // ✅ 正确 - 完整类型标注
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
 // ✅ 正确 - 使用默认值推断类型
-func greet(name:string, prefix: "Hello") -> string {
+func greet(name:string, prefix <- "Hello"):string {
     return prefix + ", " + name
 }
 
@@ -375,14 +375,14 @@ for i in [0~1000] {
 ```old8lang
 globalCounter <- 0
 
-func increment() -> void {
+func increment():void {
     globalCounter <- globalCounter + 1  // 全局变量访问较慢
 }
 ```
 
 **快**（局部变量）:
 ```old8lang
-func processData() -> void {
+func processData():void {
     counter <- 0  // 局部变量访问快
     for i in [0~1000] {
         counter <- counter + 1
@@ -502,7 +502,7 @@ using mutex <- MutexCreate() {
 using mutex <- MutexCreate() {
     sharedQueue <- {}
 
-    async func producer() -> void {
+    async func producer():void {
         for i in [0~100] {
             MutexLock(mutex)
             sharedQueue.Add(i)
@@ -515,13 +515,13 @@ using mutex <- MutexCreate() {
 **推荐方式**（通道通信）:
 ```old8lang
 using ch <- ChannelCreateBounded(10) {
-    async func producer() -> void {
+    async func producer():void {
         for i in [0~100] {
             ChannelSend(ch, i)  // 无需显式锁
         }
     }
 
-    async func consumer() -> void {
+    async func consumer():void {
         while true {
             val <- ChannelTryReceive(ch, 100)
             if val == null { break }
@@ -639,7 +639,7 @@ for i in [0~n] {
 
 **慢**（深度递归）:
 ```old8lang
-func factorial(n:int) -> int {
+func factorial(n:int):int {
     if n <= 1 {
         return 1
     }
@@ -649,7 +649,7 @@ func factorial(n:int) -> int {
 
 **快**（迭代版本）:
 ```old8lang
-func factorial(n:int) -> int {
+func factorial(n:int):int {
     result <- 1
     for i in [1~n+1] {
         result <- result * i

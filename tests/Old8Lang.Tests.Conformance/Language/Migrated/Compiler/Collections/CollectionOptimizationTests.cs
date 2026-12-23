@@ -45,11 +45,11 @@ public class CollectionOptimizationTests
     public static IEnumerable<object[]> SemanticCases()
     {
         yield return ["""
-            func next(calls:list) -> int {
+            func next(calls:list):int {
                 calls[0] <- calls[0] + 1
                 return calls[0]
             }
-            func run() -> int {
+            func run():int {
                 values:list <- {}
                 alias:list <- values
                 calls:list <- {0}
@@ -63,13 +63,13 @@ public class CollectionOptimizationTests
                 Assert.Equal(4, values.Length)
                 Assert.Equal("text", values[1])
                 Assert.Equal(1.5, values[2])
-                Assert.True(!values.IsEmpty())
+                Assert.True(not values.IsEmpty())
                 return calls[0]
             }
             Assert.Equal(1, run())
             """];
         yield return ["""
-            func run() -> void {
+            func run():void {
                 values:list <- {1.0, 1.00000001, "x"}
                 alias:list <- values
                 Assert.Equal(1.00000001, values.Remove(1.00000001))
@@ -85,7 +85,7 @@ public class CollectionOptimizationTests
             class Pair {
                 public a:int <- 0
                 public b:int <- 0
-                func init() -> void { this.b <- 999 }
+                func init() { this.b <- 999 }
             }
             fields <- {"a": 7, "b": 8}
             pair <- fields as Pair
@@ -97,16 +97,16 @@ public class CollectionOptimizationTests
             """];
         yield return ["""
             class Bag {
-                public func Add(v:int) -> int { return v * 2 }
-                public func Count() -> int { return 42 }
+                public func Add(v:int):int { return v * 2 }
+                public func Count():int { return 42 }
             }
-            func make() -> object { return Bag() }
+            func make():object { return Bag() }
             bag <- make()
             Assert.Equal(6, bag.Add(3))
             Assert.Equal(42, bag.Count())
             """];
         yield return ["""
-            func sumValues() -> int {
+            func sumValues():int {
                 items:list <- {1, 2, 3}
                 left:int <- 0
                 right:int <- 0
@@ -156,7 +156,7 @@ public class CollectionOptimizationTests
     {
         string expression = reversed ? "items[0] + total" : "total + items[0]";
         string code = $$"""
-            func run() -> int {
+            func run():int {
                 items:list <- {1}
                 total:int <- 2147483647
                 total <- {{expression}}
@@ -193,8 +193,8 @@ public class CollectionOptimizationTests
             yield return semanticCase;
         }
         yield return ["""
-            func value() -> object { return 3 }
-            func sum() -> int {
+            func value():object { return 3 }
+            func sum():int {
                 total:int <- 0
                 i:int <- 0
                 while i < 100 {

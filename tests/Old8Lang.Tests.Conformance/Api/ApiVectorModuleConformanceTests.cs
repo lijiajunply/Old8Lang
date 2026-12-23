@@ -472,50 +472,50 @@ public class ApiVectorModuleConformanceTests
                 c <- Vector.Vector4(3.0, 4.0, 0.0, 0.0)
                 d <- Vector.VectorN(3)
                 n2 <- 0
-                try { a.Dot() } catch (x) { n2 <- n2 + 1 }
-                try { a.Cross() } catch (x) { n2 <- n2 + 1 }
-                try { a.Angle() } catch (x) { n2 <- n2 + 1 }
-                try { a.Distance() } catch (x) { n2 <- n2 + 1 }
-                try { a.Divide() } catch (x) { n2 <- n2 + 1 }
-                try { a.Lerp() } catch (x) { n2 <- n2 + 1 }
-                try { a.Multiply() } catch (x) { n2 <- n2 + 1 }
-                try { a.Project() } catch (x) { n2 <- n2 + 1 }
-                try { a.Reflect() } catch (x) { n2 <- n2 + 1 }
-                try { a.Equals() } catch (x) { n2 <- n2 + 1 }
+                try { a.Dot() } catch x { n2 <- n2 + 1 }
+                try { a.Cross() } catch x { n2 <- n2 + 1 }
+                try { a.Angle() } catch x { n2 <- n2 + 1 }
+                try { a.Distance() } catch x { n2 <- n2 + 1 }
+                try { a.Divide() } catch x { n2 <- n2 + 1 }
+                try { a.Lerp() } catch x { n2 <- n2 + 1 }
+                try { a.Multiply() } catch x { n2 <- n2 + 1 }
+                try { a.Project() } catch x { n2 <- n2 + 1 }
+                try { a.Reflect() } catch x { n2 <- n2 + 1 }
+                try { a.Equals() } catch x { n2 <- n2 + 1 }
                 PrintLine("v2arity=" + n2.ToStr())
                 n3 <- 0
-                try { b.Dot() } catch (x) { n3 <- n3 + 1 }
-                try { b.Cross() } catch (x) { n3 <- n3 + 1 }
-                try { b.Angle() } catch (x) { n3 <- n3 + 1 }
-                try { b.Distance() } catch (x) { n3 <- n3 + 1 }
-                try { b.Divide() } catch (x) { n3 <- n3 + 1 }
-                try { b.Lerp() } catch (x) { n3 <- n3 + 1 }
-                try { b.Multiply() } catch (x) { n3 <- n3 + 1 }
-                try { b.Project() } catch (x) { n3 <- n3 + 1 }
-                try { b.Reflect() } catch (x) { n3 <- n3 + 1 }
-                try { b.Equals() } catch (x) { n3 <- n3 + 1 }
+                try { b.Dot() } catch x { n3 <- n3 + 1 }
+                try { b.Cross() } catch x { n3 <- n3 + 1 }
+                try { b.Angle() } catch x { n3 <- n3 + 1 }
+                try { b.Distance() } catch x { n3 <- n3 + 1 }
+                try { b.Divide() } catch x { n3 <- n3 + 1 }
+                try { b.Lerp() } catch x { n3 <- n3 + 1 }
+                try { b.Multiply() } catch x { n3 <- n3 + 1 }
+                try { b.Project() } catch x { n3 <- n3 + 1 }
+                try { b.Reflect() } catch x { n3 <- n3 + 1 }
+                try { b.Equals() } catch x { n3 <- n3 + 1 }
                 PrintLine("v3arity=" + n3.ToStr())
                 n4 <- 0
-                try { c.Dot() } catch (x) { n4 <- n4 + 1 }
-                try { c.Angle() } catch (x) { n4 <- n4 + 1 }
-                try { c.Distance() } catch (x) { n4 <- n4 + 1 }
-                try { c.Divide() } catch (x) { n4 <- n4 + 1 }
-                try { c.Lerp() } catch (x) { n4 <- n4 + 1 }
-                try { c.Multiply() } catch (x) { n4 <- n4 + 1 }
-                try { c.Project() } catch (x) { n4 <- n4 + 1 }
-                try { c.Reflect() } catch (x) { n4 <- n4 + 1 }
-                try { c.Equals() } catch (x) { n4 <- n4 + 1 }
+                try { c.Dot() } catch x { n4 <- n4 + 1 }
+                try { c.Angle() } catch x { n4 <- n4 + 1 }
+                try { c.Distance() } catch x { n4 <- n4 + 1 }
+                try { c.Divide() } catch x { n4 <- n4 + 1 }
+                try { c.Lerp() } catch x { n4 <- n4 + 1 }
+                try { c.Multiply() } catch x { n4 <- n4 + 1 }
+                try { c.Project() } catch x { n4 <- n4 + 1 }
+                try { c.Reflect() } catch x { n4 <- n4 + 1 }
+                try { c.Equals() } catch x { n4 <- n4 + 1 }
                 PrintLine("v4arity=" + n4.ToStr())
                 nn <- 0
-                try { d.Dot() } catch (x) { nn <- nn + 1 }
-                try { d.Angle() } catch (x) { nn <- nn + 1 }
-                try { d.Distance() } catch (x) { nn <- nn + 1 }
-                try { d.Divide() } catch (x) { nn <- nn + 1 }
-                try { d.Lerp() } catch (x) { nn <- nn + 1 }
-                try { d.Multiply() } catch (x) { nn <- nn + 1 }
-                try { d.Project() } catch (x) { nn <- nn + 1 }
-                try { d.Reflect() } catch (x) { nn <- nn + 1 }
-                try { d.Equals() } catch (x) { nn <- nn + 1 }
+                try { d.Dot() } catch x { nn <- nn + 1 }
+                try { d.Angle() } catch x { nn <- nn + 1 }
+                try { d.Distance() } catch x { nn <- nn + 1 }
+                try { d.Divide() } catch x { nn <- nn + 1 }
+                try { d.Lerp() } catch x { nn <- nn + 1 }
+                try { d.Multiply() } catch x { nn <- nn + 1 }
+                try { d.Project() } catch x { nn <- nn + 1 }
+                try { d.Reflect() } catch x { nn <- nn + 1 }
+                try { d.Equals() } catch x { nn <- nn + 1 }
                 PrintLine("vnarity=" + nn.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
@@ -538,7 +538,7 @@ public class ApiVectorModuleConformanceTests
                 z <- Vector.VectorN(3)
                 try {
                     z.Normalize()
-                } catch (e) {
+                } catch e {
                     PrintLine("zero-caught")
                 }
                 """,
@@ -570,7 +570,7 @@ public class ApiVectorModuleConformanceTests
                 caught <- 0
                 try {
                     v.Normalize(1)
-                } catch (e) {
+                } catch e {
                     caught <- caught + 1
                 }
                 PrintLine("arg-caught=" + caught.ToStr())

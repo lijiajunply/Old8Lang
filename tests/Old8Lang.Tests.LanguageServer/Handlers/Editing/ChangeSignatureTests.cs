@@ -151,7 +151,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J1_FunctionPassedThroughVariable_DynamicCandidateVisibleAndApplyBlocked()
     {
         var code =
-            "func greet(name: string) -> string {\n" +
+            "func greet(name: string):string {\n" +
             "    return name\n" +
             "}\n" +
             "alias <- greet\n" +
@@ -184,7 +184,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J1_CleanFunction_ClassifiesDeclarationAndDirectCalls_PreviewIsReadOnly()
     {
         var code =
-            "func add(a: int, b: int) -> int {\n" +
+            "func add(a: int, b: int):int {\n" +
             "    return a + b\n" +
             "}\n" +
             "x <- add(1, 2)\n" +
@@ -230,7 +230,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J2_ParameterRename_SynchronizesDeclarationBodyAndNamedArguments_Versioned()
     {
         var code =
-            "func add(a: int, b: int) -> int {\n" +
+            "func add(a: int, b: int):int {\n" +
             "    return a + b\n" +
             "}\n" +
             "x <- add(1, 2)\n" +
@@ -271,7 +271,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J2_ParameterRename_FromNamedArgumentKey_SynchronizesWholeGroup()
     {
         var code =
-            "func add(a: int, b: int) -> int {\n" +
+            "func add(a: int, b: int):int {\n" +
             "    return a + b\n" +
             "}\n" +
             "x <- add(1, 2)\n" +
@@ -295,7 +295,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J2_ParameterRename_PublicFunction_BlockedWithZeroEdits()
     {
         var code =
-            "public func add(a: int) -> int {\n" +
+            "public func add(a: int):int {\n" +
             "    return a\n" +
             "}\n" +
             "x <- add(1)\n";
@@ -311,7 +311,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J2_ParameterRename_FunctionValueEscape_BlockedWithZeroEdits()
     {
         var code =
-            "func add(a: int) -> int {\n" +
+            "func add(a: int):int {\n" +
             "    return a\n" +
             "}\n" +
             "alias <- add\n" +
@@ -328,7 +328,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J2_ParameterRename_ExistingParameterAndBodyConflict_Blocked()
     {
         var parameterConflict =
-            "func add(a: int, b: int) -> int {\n" +
+            "func add(a: int, b: int):int {\n" +
             "    return a + b\n" +
             "}\n" +
             "x <- add(1, 2)\n";
@@ -337,7 +337,7 @@ public class ChangeSignatureTests : IDisposable
             manager, index, uri, FindPosition(parameterConflict, "a:"), "b"));
 
         var bodyConflict =
-            "func add(a: int) -> int {\n" +
+            "func add(a: int):int {\n" +
             "    total <- 1\n" +
             "    return a + total\n" +
             "}\n" +
@@ -351,7 +351,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J2_ParameterRename_UnresolvedNamedArgumentCallInBody_Blocked()
     {
         var code =
-            "func add(a: int) -> int {\n" +
+            "func add(a: int):int {\n" +
             "    x <- unknownCall(a: 1)\n" +
             "    return a\n" +
             "}\n" +
@@ -367,7 +367,7 @@ public class ChangeSignatureTests : IDisposable
     [Fact]
     public async Task J1J2_ExternalFileConsumer_ClassifiedUnwritableAndBlocksRename()
     {
-        var defs = "func add(a: int) -> int {\n    return a\n}\n";
+        var defs = "func add(a: int):int {\n    return a\n}\n";
         var usage =
             "import { add } from \"./left.old8\"\n" +
             "result <- add(1)\n";
@@ -402,7 +402,7 @@ public class ChangeSignatureTests : IDisposable
     public async Task J1J2_IncompleteIndex_BlocksPreviewAndRename()
     {
         var code =
-            "func add(a: int) -> int {\n" +
+            "func add(a: int):int {\n" +
             "    return a\n" +
             "}\n" +
             "x <- add(1)\n";
@@ -426,7 +426,7 @@ public class ChangeSignatureTests : IDisposable
     {
         var code =
             "class Greeter {\n" +
-            "    func greet(name: string) -> string {\n" +
+            "    func greet(name: string):string {\n" +
             "        return name\n" +
             "    }\n" +
             "}\n";

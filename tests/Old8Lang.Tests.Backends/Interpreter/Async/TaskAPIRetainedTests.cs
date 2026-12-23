@@ -215,7 +215,7 @@ public class TaskAPIRetainedTests
 
             allTasks <- {fastTask(), fastTask()}
             Task.WaitAll(allTasks)
-            allDone <- allTasks[0].IsCompleted && allTasks[1].IsCompleted
+            allDone <- allTasks[0].IsCompleted and allTasks[1].IsCompleted
 
             anyTasks <- {Task.Completed(), slowTask()}
             firstIndex <- Task.WaitAny(anyTasks)

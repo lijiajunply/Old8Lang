@@ -13,28 +13,28 @@ public class CompletionHandler_EditingMemberTests
     [InlineData("unknown.|\n")]
     public async Task UnknownReceiverDoesNotFallBackToGlobals(string tail)
     {
-        var items = await CompleteAsync("func main() -> void {\n    value <- " + tail);
+        var items = await CompleteAsync("func main():void {\n    value <- " + tail);
         Assert.Empty(items);
     }
 
     [Fact]
     public async Task NormalExpressionAfterMemberAccessStillOffersGlobals()
     {
-        var items = await CompleteAsync("func main() -> void {\n    value <- unknown.name\n    Pri|\n}");
+        var items = await CompleteAsync("func main():void {\n    value <- unknown.name\n    Pri|\n}");
         Assert.Contains(items, item => item.Label == "PrintLine");
     }
 
     [Fact]
     public async Task SameLineExpressionAfterKnownMemberDoesNotStayInMemberContext()
     {
-        var items = await CompleteAsync("class User {\n    public name <- \"\"\n}\nfunc main() -> void {\n    user <- User()\n    value <- user.name + Pri|\n}");
+        var items = await CompleteAsync("class User {\n    public name <- \"\"\n}\nfunc main():void {\n    user <- User()\n    value <- user.name + Pri|\n}");
         Assert.Contains(items, item => item.Label == "PrintLine");
     }
 
     [Fact]
     public async Task KnownReceiverKeepsItsAccessibleMembersWhileTypingPrefix()
     {
-        var items = await CompleteAsync("class User {\n    public name <- \"\"\n}\nfunc main() -> void {\n    user <- User()\n    value <- user.na|\n}");
+        var items = await CompleteAsync("class User {\n    public name <- \"\"\n}\nfunc main():void {\n    user <- User()\n    value <- user.na|\n}");
         Assert.Contains(items, item => item.Label == "name");
         Assert.DoesNotContain(items, item => item.Label == "PrintLine");
     }
@@ -42,7 +42,7 @@ public class CompletionHandler_EditingMemberTests
     [Fact]
     public async Task KnownReceiverOptionalAccessKeepsItsMembersWhileTypingPrefix()
     {
-        var items = await CompleteAsync("class User {\n    public name <- \"\"\n}\nfunc main() -> void {\n    user <- User()\n    value <- user?.na|\n}");
+        var items = await CompleteAsync("class User {\n    public name <- \"\"\n}\nfunc main():void {\n    user <- User()\n    value <- user?.na|\n}");
         Assert.Contains(items, item => item.Label == "name");
         Assert.DoesNotContain(items, item => item.Label == "PrintLine");
     }

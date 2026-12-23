@@ -23,7 +23,7 @@ public class AsyncFunctionRetainedTests
     {
         // Arrange
         var code = """
-                               async func failingFunction() -> int {
+                               async func failingFunction():int {
                                    await Task.Delay(10)
                                    throw "Async error occurred"
                                    return 42

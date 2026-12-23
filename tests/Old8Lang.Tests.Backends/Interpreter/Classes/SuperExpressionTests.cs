@@ -19,16 +19,16 @@ class Animal {
     func init(name:string) {
         this.name <- name
     }
-    func speak() -> string {
+    func speak():string {
         return this.name + "" makes a sound""
     }
 }
 
-class Dog extends Animal {
+class Dog : Animal {
     func init(name:string) {
         super.init(name)
     }
-    func speak() -> string {
+    func speak():string {
         return super.speak() + "" (bark)""
     }
 }
@@ -48,19 +48,19 @@ result <- dog.speak()
     {
         var code = @"
 class Calculator {
-    func compute(x:int) -> int {
+    func compute(x:int):int {
         return x * 2
     }
-    func compute(x:int, y:int) -> int {
+    func compute(x:int, y:int):int {
         return x + y
     }
 }
 
-class BonusCalculator extends Calculator {
-    func compute(x:int) -> int {
+class BonusCalculator : Calculator {
+    func compute(x:int):int {
         return super.compute(x) + 1
     }
-    func computeWithTwo(x:int, y:int) -> int {
+    func computeWithTwo(x:int, y:int):int {
         return super.compute(x, y) * 10
     }
 }
@@ -85,12 +85,12 @@ class BaseConfig {
     protected tag:string <- ""base-tag""
 }
 
-class DerivedConfig extends BaseConfig {
+class DerivedConfig : BaseConfig {
     public extra:int <- 8
-    func readParentFields() -> string {
+    func readParentFields():string {
         return super.tag + "":"" + super.baseValue.ToStr()
     }
-    func total() -> int {
+    func total():int {
         return super.baseValue + this.extra
     }
 }
@@ -117,7 +117,7 @@ class Person {
     }
 }
 
-class Student extends Person {
+class Student : Person {
     public grade:int <- 0
     func init(name:string, grade:int) {
         super.Person(name)
@@ -142,31 +142,31 @@ sgrade <- s.grade
         var code = @"
 class Level1 {
     public label:string <- """"
-    func baseLabel() -> string {
+    func baseLabel():string {
         return ""L1:"" + this.label
     }
-    func describe() -> string {
+    func describe():string {
         return ""L1:"" + this.label
     }
 }
 
-class Level2 extends Level1 {
+class Level2 : Level1 {
     func init(label:string) {
         this.label <- label
     }
-    func middleTag() -> string {
+    func middleTag():string {
         return this.baseLabel() + ""->L2""
     }
 }
 
-class Level3 extends Level2 {
+class Level3 : Level2 {
     func init(label:string) {
         super.init(label)
     }
-    func describeUpper() -> string {
+    func describeUpper():string {
         return super.middleTag().ToUpper() + ""->L3""
     }
-    func baseUpper() -> string {
+    func baseUpper():string {
         return super.describe().ToUpper()
     }
 }
@@ -189,7 +189,7 @@ inherited <- obj.baseUpper()
     {
         var code = @"
 class Standalone {
-    func test() -> void {
+    func test():void {
         super.init()
     }
 }
@@ -211,8 +211,8 @@ class Parent {
     public x:int <- 1
 }
 
-class Child extends Parent {
-    func badMethod() -> void {
+class Child : Parent {
+    func badMethod():void {
         super.noSuchMethod()
     }
 }
@@ -235,11 +235,11 @@ c.badMethod()
     {
         var code = @"
 class A {
-    func hello() -> string { return ""a"" }
+    func hello():string { return ""a"" }
 }
 
-class B extends A {
-    init() {
+class B : A {
+    func init() {
         super.init()
     }
 }
@@ -261,11 +261,11 @@ b <- B()
     {
         var code = @"
 class A { }
-class B extends A {
-    init() {
+class B : A {
+    func init() {
         try {
             super.init()
-        } catch (e) {
+        } catch e {
             PrintLine(""caught:"" + e.ErrorCode)
         }
     }

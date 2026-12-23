@@ -22,7 +22,7 @@ public class CompletionHandler_StressAndFuzzTests
         var uris = Enumerable.Range(0, 4).Select(i => $"file:///concurrent_{i}.old8").ToArray();
         foreach (var uri in uris)
         {
-            dm.UpdateDocument(uri, "func init() -> void { x <- 1 }\n");
+            dm.UpdateDocument(uri, "func init() { x <- 1 }\n");
         }
 
         var exceptions = new System.Collections.Concurrent.ConcurrentBag<Exception>();
@@ -39,7 +39,7 @@ public class CompletionHandler_StressAndFuzzTests
                         var code =
                             $"class C_{workerId}_{iter} {{\n" +
                             $"    public v_{iter}: int <- {iter}\n" +
-                            $"    public func m_{iter}() -> int {{ return this.v_{iter} }}\n" +
+                            $"    public func m_{iter}():int {{ return this.v_{iter} }}\n" +
                             $"}}\n" +
                             $"obj <- C_{workerId}_{iter}()\n" +
                             "res <- obj.\n";

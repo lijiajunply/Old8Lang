@@ -27,9 +27,9 @@ public class ExternCompilerTests
 
         // Arrange
         var code = @"
-extern ""msvcrt.dll"" func abs(x:int) -> int
+extern ""msvcrt.dll"" func abs(x:int):int
 
-func test() -> int {
+func test():int {
     return abs(-42)
 }
 
@@ -62,11 +62,11 @@ result <- test()
         // Arrange
         var code = @"
 extern ""kernel32.dll"" stdcall {
-    func GetCurrentThreadId() -> int,
-    func GetCurrentProcessId() -> int
+    func GetCurrentThreadId():int,
+    func GetCurrentProcessId():int
 }
 
-func getIds() -> int {
+func getIds():int {
     tid <- GetCurrentThreadId()
     pid <- GetCurrentProcessId()
     return tid + pid
@@ -105,9 +105,8 @@ result <- getIds()
         // Arrange
         var libName = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "libSystem.dylib" : "libc.so.6";
         var code = $@"
-extern ""{libName}"" func abs(x:int) -> int
-
-func test() -> int {{
+extern ""{libName}"" func abs(x:int):int 
+func test():int {{
     return abs(-100)
 }}
 
@@ -143,10 +142,10 @@ result <- test()
 
         // Arrange
         var code = @"
-extern ""msvcrt.dll"" cdecl func abs(x:int) -> int
-extern ""kernel32.dll"" stdcall func GetCurrentProcessId() -> int
+extern ""msvcrt.dll"" cdecl func abs(x:int):int
+extern ""kernel32.dll"" stdcall func GetCurrentProcessId():int
 
-func test() -> int {
+func test():int {
     a <- abs(-50)
     p <- GetCurrentProcessId()
     return a
@@ -185,11 +184,11 @@ result <- test()
         // Arrange
         var code = @"
 extern ""kernel32.dll"" stdcall {
-    func GetCurrentThreadId() -> int,
-    func GetCurrentProcessId() -> int
+    func GetCurrentThreadId():int,
+    func GetCurrentProcessId():int
 }
 
-func test() -> int {
+func test():int {
     tid <- GetCurrentThreadId()
     pid <- GetCurrentProcessId()
     return tid
@@ -221,9 +220,9 @@ result <- test()
     {
         // Arrange
         var code = @"
-extern ""test.py"" func test_func() -> int
+extern ""test.py"" func test_func():int
 
-func main() -> int {
+func main():int {
     return test_func()
 }
 
@@ -251,9 +250,9 @@ result <- main()
     {
         // Arrange
         var code = @"
-extern ""pymodule:math"" func sqrt(x:double) -> double
+extern ""pymodule:math"" func sqrt(x:double):double
 
-func main() -> double {
+func main():double {
     return sqrt(16.0)
 }
 
@@ -281,9 +280,9 @@ result <- main()
     {
         // Arrange
         var code = @"
-extern ""test.js"" func add(a:int, b:int) -> int
+extern ""test.js"" func add(a:int, b:int):int
 
-func main() -> int {
+func main():int {
     return add(1, 2)
 }
 
@@ -311,9 +310,9 @@ result <- main()
     {
         // Arrange
         var code = @"
-extern ""js:test.js"" func multiply(a:int, b:int) -> int
+extern ""js:test.js"" func multiply(a:int, b:int):int
 
-func main() -> int {
+func main():int {
     return multiply(3, 4)
 }
 
@@ -351,10 +350,10 @@ result <- main()
 
         // Arrange
         var code = @"
-extern ""msvcrt.dll"" func abs(x:int) -> int
-extern ""kernel32.dll"" stdcall func GetCurrentProcessId() -> int
+extern ""msvcrt.dll"" func abs(x:int):int
+extern ""kernel32.dll"" stdcall func GetCurrentProcessId():int
 
-func calculate() -> int {
+func calculate():int {
     a <- abs(-200)
     p <- GetCurrentProcessId()
     return a

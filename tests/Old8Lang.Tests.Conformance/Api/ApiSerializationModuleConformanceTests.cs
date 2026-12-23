@@ -113,10 +113,10 @@ public class ApiSerializationModuleConformanceTests
             SourceCode = """
                 import Serialization
                 n <- 0
-                try { Serialization.MsgPackSerialize() } catch (x) { n <- n + 1 }
-                try { Serialization.MsgPackToJson() } catch (x) { n <- n + 1 }
-                try { Serialization.DeepClone() } catch (x) { n <- n + 1 }
-                try { Serialization.MsgPackSerializeToFile() } catch (x) { n <- n + 1 }
+                try { Serialization.MsgPackSerialize() } catch x { n <- n + 1 }
+                try { Serialization.MsgPackToJson() } catch x { n <- n + 1 }
+                try { Serialization.DeepClone() } catch x { n <- n + 1 }
+                try { Serialization.MsgPackSerializeToFile() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
@@ -140,13 +140,13 @@ public class ApiSerializationModuleConformanceTests
                 import Serialization
                 b <- Serialization.MsgPackSerialize("hi")
                 n <- 0
-                try { Serialization.MsgPackDeserialize(b, "System.String") } catch (x) { n <- n + 1 }
-                try { Serialization.MsgPackDeserializeFromFile("o8conf-none.msgpack", "System.String") } catch (x) { n <- n + 1 }
-                try { Serialization.ProtobufDeserialize(b, "System.String") } catch (x) { n <- n + 1 }
-                try { Serialization.ProtobufDeserializeFromFile("o8conf-none.pb", "System.String") } catch (x) { n <- n + 1 }
-                try { Serialization.ProtobufSerialize({"a": 1}) } catch (x) { n <- n + 1 }
-                try { Serialization.ProtobufSerializeToFile({"a": 1}, "o8conf-none.pb") } catch (x) { n <- n + 1 }
-                try { Serialization.ProtobufToJson({"a": 1}) } catch (x) { n <- n + 1 }
+                try { Serialization.MsgPackDeserialize(b, "System.String") } catch x { n <- n + 1 }
+                try { Serialization.MsgPackDeserializeFromFile("o8conf-none.msgpack", "System.String") } catch x { n <- n + 1 }
+                try { Serialization.ProtobufDeserialize(b, "System.String") } catch x { n <- n + 1 }
+                try { Serialization.ProtobufDeserializeFromFile("o8conf-none.pb", "System.String") } catch x { n <- n + 1 }
+                try { Serialization.ProtobufSerialize({"a": 1}) } catch x { n <- n + 1 }
+                try { Serialization.ProtobufSerializeToFile({"a": 1}, "o8conf-none.pb") } catch x { n <- n + 1 }
+                try { Serialization.ProtobufToJson({"a": 1}) } catch x { n <- n + 1 }
                 PrintLine("hostonly=" + n.ToStr())
                 PrintLine("ser-host-done")
                 """,

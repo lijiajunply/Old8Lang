@@ -18,7 +18,7 @@ namespace Old8Lang.Tests.Backends.Compiler.Functions;
 public class CompilationSessionLifecycleTests
 {
     private const string MakeAdderCode = """
-        func makeAdder(n:int) -> function {
+        func makeAdder(n:int):function {
             return (x:int) -> {
                 return x + n
             }
@@ -28,10 +28,10 @@ public class CompilationSessionLifecycleTests
         """;
 
     private const string FunctionValueChainCode = """
-        func helper(x:int) -> int {
+        func helper(x:int):int {
             return x + 2
         }
-        func entry(x:int) -> int {
+        func entry(x:int):int {
             h <- helper
             return h(x)
         }
@@ -40,7 +40,7 @@ public class CompilationSessionLifecycleTests
         """;
 
     private const string NestedClosureCode = """
-        func makeOuter(a:int) -> object {
+        func makeOuter(a:int):object {
             return (b:int) -> {
                 return (c:int) -> {
                     return a + b + c
@@ -53,10 +53,10 @@ public class CompilationSessionLifecycleTests
     private const string ClassBoxCode = """
         class Box {
             public value:int <- 0
-            func init(v:int) -> void {
+            func init(v:int) {
                 this.value <- v
             }
-            func add(x:int) -> int {
+            func add(x:int):int {
                 return this.value + x
             }
         }
@@ -216,7 +216,7 @@ public class CompilationSessionLifecycleTests
     public async Task MultiHost_SameAsyncFunctionNames_RemainIsolatedAndDoNotLeakStaticDelegates()
     {
         const string hostACode = """
-            async func compute(x:int) -> int {
+            async func compute(x:int):int {
                 await Task.Delay(1)
                 return x + 100
             }
@@ -227,7 +227,7 @@ public class CompilationSessionLifecycleTests
             """;
 
         const string hostBCode = """
-            async func compute(x:int) -> int {
+            async func compute(x:int):int {
                 await Task.Delay(1)
                 return x * 10
             }
@@ -285,7 +285,7 @@ public class CompilationSessionLifecycleTests
                     var host = new Old8HostBuilder().Build();
                     var interp = host.CreateInterpreter();
                     var code = $$"""
-                        func makeOffset(n:int) -> function {
+                        func makeOffset(n:int):function {
                             return (x:int) -> { return x + n }
                         }
                         f <- makeOffset({{index * 10}})
@@ -321,15 +321,15 @@ public class CompilationSessionLifecycleTests
     private static async Task<WeakReference> RunAsyncNestedScenarioAsync()
     {
         const string nestedAsyncCode = """
-            async func addAsync(a:int, b:int) -> int {
+            async func addAsync(a:int, b:int):int {
                 await Task.Delay(1)
                 return a + b
             }
-            async func stepTwo(v:int, y:int) -> int {
+            async func stepTwo(v:int, y:int):int {
                 t2 <- await addAsync(v, y)
                 return t2
             }
-            func makeAsyncPipeline(baseVal:int) -> function {
+            func makeAsyncPipeline(baseVal:int):function {
                 return async (x:int) -> {
                     t1:int <- await addAsync(x, baseVal)
                     return await stepTwo(t1, 2)
@@ -339,7 +339,7 @@ public class CompilationSessionLifecycleTests
             """;
 
         const string conflictingAsyncCode = """
-            async func addAsync(a:int, b:int) -> int {
+            async func addAsync(a:int, b:int):int {
                 await Task.Delay(1)
                 return a * b * 999
             }

@@ -128,7 +128,7 @@ public class StaticClassNamedArgumentTests
             m <- Mock.CreateMock(name: "m")
             try {
                 Mock.VerifyCalled(mock: m, methodName: "foo")
-            } catch (e) {
+            } catch e {
                 PrintLine("verify=" + e.ErrorCode)
             }
             """;
@@ -144,7 +144,7 @@ public class StaticClassNamedArgumentTests
         const string code = """
             try {
                 Task.WaitAll([Task.FromException("e1")])
-            } catch (e) {
+            } catch e {
                 PrintLine("caught")
             }
             PrintLine("done")

@@ -134,18 +134,18 @@ public class ApiCryptoModuleConformanceTests
             SourceCode = """
                 import Crypto
                 n <- 0
-                try { Crypto.Base64Encode() } catch (x) { n <- n + 1 }
-                try { Crypto.Base64Decode() } catch (x) { n <- n + 1 }
-                try { Crypto.Sha256Hash() } catch (x) { n <- n + 1 }
-                try { Crypto.Sha512Hash() } catch (x) { n <- n + 1 }
-                try { Crypto.HmacSha256Hash() } catch (x) { n <- n + 1 }
-                try { Crypto.HmacSha512Hash() } catch (x) { n <- n + 1 }
-                try { Crypto.RsaEncrypt() } catch (x) { n <- n + 1 }
-                try { Crypto.RsaDecrypt() } catch (x) { n <- n + 1 }
-                try { Crypto.XorEncrypt() } catch (x) { n <- n + 1 }
-                try { Crypto.XorDecrypt() } catch (x) { n <- n + 1 }
-                try { Crypto.AesEncrypt() } catch (x) { n <- n + 1 }
-                try { Crypto.AesDecrypt() } catch (x) { n <- n + 1 }
+                try { Crypto.Base64Encode() } catch x { n <- n + 1 }
+                try { Crypto.Base64Decode() } catch x { n <- n + 1 }
+                try { Crypto.Sha256Hash() } catch x { n <- n + 1 }
+                try { Crypto.Sha512Hash() } catch x { n <- n + 1 }
+                try { Crypto.HmacSha256Hash() } catch x { n <- n + 1 }
+                try { Crypto.HmacSha512Hash() } catch x { n <- n + 1 }
+                try { Crypto.RsaEncrypt() } catch x { n <- n + 1 }
+                try { Crypto.RsaDecrypt() } catch x { n <- n + 1 }
+                try { Crypto.XorEncrypt() } catch x { n <- n + 1 }
+                try { Crypto.XorDecrypt() } catch x { n <- n + 1 }
+                try { Crypto.AesEncrypt() } catch x { n <- n + 1 }
+                try { Crypto.AesDecrypt() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=12\n")

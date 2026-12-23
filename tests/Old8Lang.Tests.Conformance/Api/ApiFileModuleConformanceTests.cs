@@ -45,7 +45,7 @@ public class ApiFileModuleConformanceTests
                 File.CopyFile(p, base + "/c.txt")
                 PrintLine("copied=" + File.FileExists(base + "/c.txt").ToStr())
                 File.RenameFile(base + "/c.txt", base + "/d.txt")
-                PrintLine("renamed=" + (File.FileExists(base + "/d.txt") && !File.FileExists(base + "/c.txt")).ToStr())
+                PrintLine("renamed=" + (File.FileExists(base + "/d.txt") and not File.FileExists(base + "/c.txt")).ToStr())
                 File.WriteAllBytes(base + "/e.bin", [65, 66, 67])
                 PrintLine("bytes=" + File.ReadAllBytes(base + "/e.bin").Length.ToStr())
                 File.AppendAllBytes(base + "/e.bin", [68])
@@ -68,7 +68,7 @@ public class ApiFileModuleConformanceTests
                 PrintLine("deleted=" + File.DirectoryExists(base + "/unz").ToStr())
                 File.CreateDirectory(base + "/m1")
                 File.MoveDirectory(base + "/m1", base + "/m2")
-                PrintLine("moved=" + (File.DirectoryExists(base + "/m2") && !File.DirectoryExists(base + "/m1")).ToStr())
+                PrintLine("moved=" + (File.DirectoryExists(base + "/m2") and not File.DirectoryExists(base + "/m1")).ToStr())
                 File.DeleteFile(p)
                 PrintLine("filedel=" + File.FileExists(p).ToStr())
                 File.DeleteDirectory(base, true)
@@ -113,7 +113,7 @@ public class ApiFileModuleConformanceTests
                 F.CopyFile(p, base + "/c.txt")
                 PrintLine("copied=" + F.FileExists(base + "/c.txt").ToStr())
                 F.RenameFile(base + "/c.txt", base + "/d.txt")
-                PrintLine("renamed=" + (F.FileExists(base + "/d.txt") && !F.FileExists(base + "/c.txt")).ToStr())
+                PrintLine("renamed=" + (F.FileExists(base + "/d.txt") and not F.FileExists(base + "/c.txt")).ToStr())
                 F.WriteAllBytes(base + "/e.bin", [65, 66, 67])
                 PrintLine("bytes=" + F.ReadAllBytes(base + "/e.bin").Length.ToStr())
                 F.AppendAllBytes(base + "/e.bin", [68])
@@ -137,7 +137,7 @@ public class ApiFileModuleConformanceTests
                 PrintLine("deleted=" + F.DirectoryExists(base + "/unz").ToStr())
                 F.CreateDirectory(base + "/m1")
                 F.MoveDirectory(base + "/m1", base + "/m2")
-                PrintLine("moved=" + (F.DirectoryExists(base + "/m2") && !F.DirectoryExists(base + "/m1")).ToStr())
+                PrintLine("moved=" + (F.DirectoryExists(base + "/m2") and not F.DirectoryExists(base + "/m1")).ToStr())
                 F.DeleteFile(p)
                 PrintLine("filedel=" + F.FileExists(p).ToStr())
                 F.DeleteDirectory(base, true)
@@ -237,37 +237,37 @@ public class ApiFileModuleConformanceTests
             SourceCode = """
                 import File
                 n <- 0
-                try { File.AppendAllBytes() } catch (x) { n <- n + 1 }
-                try { File.CompressZip() } catch (x) { n <- n + 1 }
-                try { File.CopyFile() } catch (x) { n <- n + 1 }
-                try { File.CreateDirectory() } catch (x) { n <- n + 1 }
-                try { File.DeleteDirectory() } catch (x) { n <- n + 1 }
-                try { File.DeleteFile() } catch (x) { n <- n + 1 }
-                try { File.DirectoryExists() } catch (x) { n <- n + 1 }
-                try { File.FileAppend() } catch (x) { n <- n + 1 }
-                try { File.FileAppendLines() } catch (x) { n <- n + 1 }
-                try { File.FileExists() } catch (x) { n <- n + 1 }
-                try { File.FileRead() } catch (x) { n <- n + 1 }
-                try { File.FileReadLines() } catch (x) { n <- n + 1 }
-                try { File.FileWrite() } catch (x) { n <- n + 1 }
-                try { File.FileWriteLines() } catch (x) { n <- n + 1 }
-                try { File.GetDirectories() } catch (x) { n <- n + 1 }
-                try { File.GetDirectoryInfo() } catch (x) { n <- n + 1 }
-                try { File.GetFileInfo() } catch (x) { n <- n + 1 }
-                try { File.GetFileSize() } catch (x) { n <- n + 1 }
-                try { File.GetFiles() } catch (x) { n <- n + 1 }
-                try { File.GetLastWriteTime() } catch (x) { n <- n + 1 }
-                try { File.MoveDirectory() } catch (x) { n <- n + 1 }
-                try { File.ReadAllBytes() } catch (x) { n <- n + 1 }
-                try { File.ReadXml() } catch (x) { n <- n + 1 }
-                try { File.ReadYaml() } catch (x) { n <- n + 1 }
-                try { File.RenameFile() } catch (x) { n <- n + 1 }
-                try { File.SetLastWriteTime() } catch (x) { n <- n + 1 }
-                try { File.UnpackZip() } catch (x) { n <- n + 1 }
-                try { File.WriteAllBytes() } catch (x) { n <- n + 1 }
-                try { File.WriteXml() } catch (x) { n <- n + 1 }
-                try { File.WriteYaml() } catch (x) { n <- n + 1 }
-                try { File.ZipReadAll() } catch (x) { n <- n + 1 }
+                try { File.AppendAllBytes() } catch x { n <- n + 1 }
+                try { File.CompressZip() } catch x { n <- n + 1 }
+                try { File.CopyFile() } catch x { n <- n + 1 }
+                try { File.CreateDirectory() } catch x { n <- n + 1 }
+                try { File.DeleteDirectory() } catch x { n <- n + 1 }
+                try { File.DeleteFile() } catch x { n <- n + 1 }
+                try { File.DirectoryExists() } catch x { n <- n + 1 }
+                try { File.FileAppend() } catch x { n <- n + 1 }
+                try { File.FileAppendLines() } catch x { n <- n + 1 }
+                try { File.FileExists() } catch x { n <- n + 1 }
+                try { File.FileRead() } catch x { n <- n + 1 }
+                try { File.FileReadLines() } catch x { n <- n + 1 }
+                try { File.FileWrite() } catch x { n <- n + 1 }
+                try { File.FileWriteLines() } catch x { n <- n + 1 }
+                try { File.GetDirectories() } catch x { n <- n + 1 }
+                try { File.GetDirectoryInfo() } catch x { n <- n + 1 }
+                try { File.GetFileInfo() } catch x { n <- n + 1 }
+                try { File.GetFileSize() } catch x { n <- n + 1 }
+                try { File.GetFiles() } catch x { n <- n + 1 }
+                try { File.GetLastWriteTime() } catch x { n <- n + 1 }
+                try { File.MoveDirectory() } catch x { n <- n + 1 }
+                try { File.ReadAllBytes() } catch x { n <- n + 1 }
+                try { File.ReadXml() } catch x { n <- n + 1 }
+                try { File.ReadYaml() } catch x { n <- n + 1 }
+                try { File.RenameFile() } catch x { n <- n + 1 }
+                try { File.SetLastWriteTime() } catch x { n <- n + 1 }
+                try { File.UnpackZip() } catch x { n <- n + 1 }
+                try { File.WriteAllBytes() } catch x { n <- n + 1 }
+                try { File.WriteXml() } catch x { n <- n + 1 }
+                try { File.WriteYaml() } catch x { n <- n + 1 }
+                try { File.ZipReadAll() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=31\n")

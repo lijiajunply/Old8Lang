@@ -22,15 +22,15 @@ public class VMStaticMemberRetainedTests
         // Arrange
         var code = @"
             class Calculator {
-                public static func add(a:int, b:int) -> int {
+                public static func add(a:int, b:int):int {
                     return a + b
                 }
 
-                public static func multiply(a:int, b:int) -> int {
+                public static func multiply(a:int, b:int):int {
                     return a * b
                 }
 
-                public static func square(x:int) -> int {
+                public static func square(x:int):int {
                     return Calculator.multiply(x, x)
                 }
             }
@@ -60,19 +60,19 @@ public class VMStaticMemberRetainedTests
                 private static items:list<string>?
                 private static initialized:bool <- false
 
-                private static func ensureInitialized() -> void {
+                private static func ensureInitialized():void {
                     if Registry.initialized == false {
                         Registry.items <- {}
                         Registry.initialized <- true
                     }
                 }
 
-                public static func register(item:string) -> void {
+                public static func register(item:string):void {
                     Registry.ensureInitialized()
                     Registry.items.Add(item)
                 }
 
-                public static func getCount() -> int {
+                public static func getCount():int {
                     Registry.ensureInitialized()
                     return Registry.items.Count()
                 }

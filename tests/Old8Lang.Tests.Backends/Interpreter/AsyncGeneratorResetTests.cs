@@ -15,7 +15,7 @@ public class AsyncGeneratorResetTests
     private const string Code = """
         started <- {}
         finished <- {}
-        func slow(x) -> int {
+        func slow(x):int {
             started.Add(x)
             if x == 2 {
                 Sleep(200)

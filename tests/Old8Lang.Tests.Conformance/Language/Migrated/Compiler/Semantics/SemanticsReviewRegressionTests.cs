@@ -46,7 +46,7 @@ public class SemanticsReviewRegressionTests
             class Missing {
                 public required host:string
             }
-            try { Missing(); PrintLine("bad") } catch (e) { PrintLine("missing=" + e.Type) }
+            try { Missing(); PrintLine("bad") } catch e { PrintLine("missing=" + e.Type) }
             class Defaulted {
                 public required host:string <- "default"
             }
@@ -63,8 +63,8 @@ public class SemanticsReviewRegressionTests
                 public required host:string
                 public required port:int { get; init; } <- 8080
                 public v:int {
-                    get => this._v
-                    set => this._v <- value
+                    get -> this._v
+                    set -> this._v <- value
                 }
                 private _v:int <- 1
             }
@@ -91,7 +91,7 @@ public class SemanticsReviewRegressionTests
                 public x:int <- 0
                 public func init(v:int) { this.x <- v }
             }
-            (a: A(2) { x <- 5 })
+            a: A <- A(2) { x <- 5 }
             PrintLine("standalone-ok")
             """;
         AssertAllModes(emptyAndStandalone, "empty-ok\nstandalone-ok\n");
@@ -102,7 +102,7 @@ public class SemanticsReviewRegressionTests
                 public func init() { this.x <- 3 }
             }
             c <- C()
-            try { PrintLine(c.x.ToStr()); PrintLine("read-ok") } catch (e) { PrintLine("read=" + e.Type) }
+            try { PrintLine(c.x.ToStr()); PrintLine("read-ok") } catch e { PrintLine("read=" + e.Type) }
             c.x <- 4
             PrintLine("write-ok")
             """;
@@ -122,7 +122,7 @@ public class SemanticsReviewRegressionTests
             PrintLine(t.UnixTimeMilliseconds.ToStr())
             PrintLine(t.ToUnixTimeMilliseconds().ToStr())
             PrintLine(TimeSpan.FromSeconds(300).Ticks.ToStr())
-            try { x <- TimeSpan.FromSeconds(1) / 0; PrintLine("bad-div") } catch (e) { PrintLine("div=" + e.Type) }
+            try { x <- TimeSpan.FromSeconds(1) / 0; PrintLine("bad-div") } catch e { PrintLine("div=" + e.Type) }
             DateTime.SetClock("2024-06-15T02:00:00+08:00")
             PrintLine(DateTime.Today().ToStr())
             DateTime.SetClock("2024-06-15T23:30:00-05:00")
@@ -146,14 +146,14 @@ public class SemanticsReviewRegressionTests
     {
         const string asyncCode = """
             DateTime.SetClock("2000-01-01T00:00:00+00:00")
-            async func readClock() -> string {
+            async func readClock():string {
                 return DateTime.Now().ToStr()
             }
             func runAsync() {
                 r <- await readClock()
                 PrintLine("same=" + r)
             }
-            try { runAsync() } catch (e) { PrintLine("err=" + e.Type) }
+            try { runAsync() } catch e { PrintLine("err=" + e.Type) }
             DateTime.ClearClock()
             """;
         try
@@ -162,7 +162,7 @@ public class SemanticsReviewRegressionTests
         }
         finally
         {
-            RunInterpreter("try { DateTime.SetClock(\"2000-01-01T00:00:00+00:00\"); throw ValueError(\"x\") } catch (e) { } DateTime.ClearClock()");
+            RunInterpreter("try { DateTime.SetClock(\"2000-01-01T00:00:00+00:00\"); throw ValueError(\"x\") } catch e { } DateTime.ClearClock()");
         }
         Assert.Equal("true\n", RunInterpreter("PrintLine((DateTime.Now().Year > 2000).ToStr())"));
     }
@@ -180,14 +180,14 @@ public class SemanticsReviewRegressionTests
                 public a:int <- 0
                 public func init() { this.a <- 1 }
             }
-            class Child extends Base {
+            class Child : Base {
                 public b:int <- 0
                 public func init() { this.b <- 2 }
             }
             ch <- Child()
             PrintLine(ch.a.ToStr() + "/" + ch.b.ToStr())
             init <- 42
-            func init(v:int) -> int { return v + 1 }
+            func init(v:int):int { return v + 1 }
             PrintLine(init.ToStr() + "/" + init(3).ToStr())
             class Coexist {
                 public v:int { get; init; }
@@ -203,8 +203,8 @@ public class SemanticsReviewRegressionTests
             init <- 4
             dsl <- 5
             function <- 6
-            func nameof(x) -> int { return x + 1 }
-            func sum(get:int, set:int, init:int, dsl:int, function:int) -> int {
+            func nameof(x):int { return x + 1 }
+            func sum(get:int, set:int, init:int, dsl:int, function:int):int {
                 return get + set + init + dsl + function
             }
             PrintLine(sum(1, 2, 3, 4, 5).ToStr() + "/" + nameof(99).ToStr())
@@ -224,14 +224,14 @@ public class SemanticsReviewRegressionTests
             PrintLine(c2.host + ":" + c2.port.ToStr())
             PrintLine(c3.host + ":" + c3.port.ToStr())
             record R(a:string, b:int <- 2) {
-                public func twice() -> int { return Config("x", port: 9).port + this.b }
+                public func twice():int { return Config("x", port: 9).port + this.b }
             }
             PrintLine(R("r").twice().ToStr())
             class S {
                 public a:string
                 public b:int
                 public c:int
-                public func init(a, b: 2, c: 3) {
+                public func init(a, b <- 2, c <- 3) {
                     this.a <- a
                     this.b <- b
                     this.c <- c
@@ -243,7 +243,7 @@ public class SemanticsReviewRegressionTests
             PrintLine(s2.a + ":" + s2.b.ToStr() + ":" + s2.c.ToStr())
             class O {
                 public x:int <- 1
-                public func init(x: 5) { this.x <- x }
+                public func init(x <- 5) { this.x <- x }
             }
             PrintLine(O().x.ToStr())
             PrintLine(O(x: 7).x.ToStr())
@@ -324,9 +324,9 @@ public class SemanticsReviewRegressionTests
                 public func init() { this.y <- 1; leaked <- this; throw ValueError("boom") }
                 public func mutate(v:int) { this.y <- v }
             }
-            try { Leak() } catch (e) { PrintLine("ctor=" + e.Type) }
-            try { leaked.y <- 2; PrintLine("write-ok") } catch (e) { PrintLine("write=" + e.Type) }
-            try { leaked.mutate(2); PrintLine("mutate-ok") } catch (e) { PrintLine("mutate=" + e.Type) }
+            try { Leak() } catch e { PrintLine("ctor=" + e.Type) }
+            try { leaked.y <- 2; PrintLine("write-ok") } catch e { PrintLine("write=" + e.Type) }
+            try { leaked.mutate(2); PrintLine("mutate-ok") } catch e { PrintLine("mutate=" + e.Type) }
             PrintLine(leaked.y.ToStr())
             """;
 
@@ -338,16 +338,16 @@ public class SemanticsReviewRegressionTests
     public void Review_InitOnlyGuard_InitializerThrowRejectsTypedLeak_AllModes()
     {
         const string code = """
-            func failInt() -> int { throw ValueError("initfail") }
+            func failInt():int { throw ValueError("initfail") }
             initLeaked:InitLeak? <- null
             class InitLeak {
                 public y:int { get; init; }
                 public func init() { this.y <- 3; initLeaked <- this }
                 public func mutate(v:int) { this.y <- v }
             }
-            try { x1 <- InitLeak() { y <- failInt() } } catch (e) { PrintLine("initthrow=" + e.Type) }
-            try { initLeaked.y <- 4; PrintLine("write-ok") } catch (e) { PrintLine("write=" + e.Type) }
-            try { initLeaked.mutate(4); PrintLine("mutate-ok") } catch (e) { PrintLine("mutate=" + e.Type) }
+            try { x1 <- InitLeak() { y <- failInt() } } catch e { PrintLine("initthrow=" + e.Type) }
+            try { initLeaked.y <- 4; PrintLine("write-ok") } catch e { PrintLine("write=" + e.Type) }
+            try { initLeaked.mutate(4); PrintLine("mutate-ok") } catch e { PrintLine("mutate=" + e.Type) }
             PrintLine(initLeaked.y.ToStr())
             """;
 
@@ -366,9 +366,9 @@ public class SemanticsReviewRegressionTests
                 public func mutate(v:int) { this.y <- v }
             }
             try { x <- SetLeak() { trigger <- 1 }; PrintLine("setter-ok") }
-            catch (e) { PrintLine("setterthrow=" + e.Type) }
-            try { setLeaked.y <- 6; PrintLine("write-ok") } catch (e) { PrintLine("write=" + e.Type) }
-            try { setLeaked.mutate(6); PrintLine("mutate-ok") } catch (e) { PrintLine("mutate=" + e.Type) }
+            catch e { PrintLine("setterthrow=" + e.Type) }
+            try { setLeaked.y <- 6; PrintLine("write-ok") } catch e { PrintLine("write=" + e.Type) }
+            try { setLeaked.mutate(6); PrintLine("mutate-ok") } catch e { PrintLine("mutate=" + e.Type) }
             PrintLine(setLeaked.y.ToStr())
             """;
         AssertAllModes(setterThrow,
@@ -379,16 +379,16 @@ public class SemanticsReviewRegressionTests
     public void Review_InitOnlyGuard_GenericConstructorAndInitializerThrowRejectTypedLeak_AllModes()
     {
         const string code = """
-            func failInt() -> int { throw ValueError("initfail") }
+            func failInt():int { throw ValueError("initfail") }
             gleaked:GBox<int>? <- null
             class GBox<T> {
                 public y:int { get; init; }
                 public func init(v:int) { this.y <- v; gleaked <- this; throw ValueError("g") }
                 public func mutate(v:int) { this.y <- v }
             }
-            try { GBox<int>(1) } catch (e) { PrintLine("gctor=" + e.Type) }
-            try { gleaked.y <- 5; PrintLine("gwrite-ok") } catch (e) { PrintLine("gwrite=" + e.Type) }
-            try { gleaked.mutate(5); PrintLine("gmutate-ok") } catch (e) { PrintLine("gmutate=" + e.Type) }
+            try { GBox<int>(1) } catch e { PrintLine("gctor=" + e.Type) }
+            try { gleaked.y <- 5; PrintLine("gwrite-ok") } catch e { PrintLine("gwrite=" + e.Type) }
+            try { gleaked.mutate(5); PrintLine("gmutate-ok") } catch e { PrintLine("gmutate=" + e.Type) }
             PrintLine(gleaked.y.ToStr())
             ginit:GInit<int>? <- null
             class GInit<T> {
@@ -396,9 +396,9 @@ public class SemanticsReviewRegressionTests
                 public func init() { this.y <- 6; ginit <- this }
                 public func mutate(v:int) { this.y <- v }
             }
-            try { x2 <- GInit<int>() { y <- failInt() } } catch (e) { PrintLine("ginitthrow=" + e.Type) }
-            try { ginit.y <- 7; PrintLine("ginitwrite-ok") } catch (e) { PrintLine("ginitwrite=" + e.Type) }
-            try { ginit.mutate(7); PrintLine("ginitmutate-ok") } catch (e) { PrintLine("ginitmutate=" + e.Type) }
+            try { x2 <- GInit<int>() { y <- failInt() } } catch e { PrintLine("ginitthrow=" + e.Type) }
+            try { ginit.y <- 7; PrintLine("ginitwrite-ok") } catch e { PrintLine("ginitwrite=" + e.Type) }
+            try { ginit.mutate(7); PrintLine("ginitmutate-ok") } catch e { PrintLine("ginitmutate=" + e.Type) }
             PrintLine(ginit.y.ToStr())
             """;
 
@@ -418,16 +418,16 @@ public class SemanticsReviewRegressionTests
                 public func mutate(v:int) { this.y <- v }
             }
             xs <- [1, 2]
-            try { SLeak(...xs) } catch (e) { PrintLine("sctor=" + e.Type) }
-            try { sleaked.y <- 8; PrintLine("swrite-ok") } catch (e) { PrintLine("swrite=" + e.Type) }
-            try { sleaked.mutate(8); PrintLine("smutate-ok") } catch (e) { PrintLine("smutate=" + e.Type) }
+            try { SLeak(...xs) } catch e { PrintLine("sctor=" + e.Type) }
+            try { sleaked.y <- 8; PrintLine("swrite-ok") } catch e { PrintLine("swrite=" + e.Type) }
+            try { sleaked.mutate(8); PrintLine("smutate-ok") } catch e { PrintLine("smutate=" + e.Type) }
             PrintLine(sleaked.y.ToStr())
             """;
         AssertAllModes(spread,
             "sctor=ValueError\nswrite=InvalidOperationError\nsmutate=InvalidOperationError\n3\n");
 
         const string nested = """
-            func failInt() -> int { throw ValueError("initfail") }
+            func failInt():int { throw ValueError("initfail") }
             oleaked:Outer? <- null
             ileaked:Inner? <- null
             class Inner {
@@ -441,11 +441,11 @@ public class SemanticsReviewRegressionTests
                 public func init() { oleaked <- this; this.child <- Inner() }
                 public func mutate(v:int) { this.tag <- v }
             }
-            try { x3 <- Outer() { tag <- failInt() } } catch (e) { PrintLine("outer=" + e.Type) }
-            try { oleaked.tag <- 2; PrintLine("outerwrite-ok") } catch (e) { PrintLine("outerwrite=" + e.Type) }
-            try { oleaked.mutate(2); PrintLine("outermutate-ok") } catch (e) { PrintLine("outermutate=" + e.Type) }
-            try { ileaked.v <- 12; PrintLine("innerwrite-ok") } catch (e) { PrintLine("innerwrite=" + e.Type) }
-            try { ileaked.mutate(12); PrintLine("innermutate-ok") } catch (e) { PrintLine("innermutate=" + e.Type) }
+            try { x3 <- Outer() { tag <- failInt() } } catch e { PrintLine("outer=" + e.Type) }
+            try { oleaked.tag <- 2; PrintLine("outerwrite-ok") } catch e { PrintLine("outerwrite=" + e.Type) }
+            try { oleaked.mutate(2); PrintLine("outermutate-ok") } catch e { PrintLine("outermutate=" + e.Type) }
+            try { ileaked.v <- 12; PrintLine("innerwrite-ok") } catch e { PrintLine("innerwrite=" + e.Type) }
+            try { ileaked.mutate(12); PrintLine("innermutate-ok") } catch e { PrintLine("innermutate=" + e.Type) }
             PrintLine(oleaked.tag.ToStr() + ":" + ileaked.v.ToStr())
             """;
         AssertAllModes(nested,
@@ -466,11 +466,11 @@ public class SemanticsReviewRegressionTests
                 public func init() { nestedLeaked <- this; this.child <- NInner() }
                 public func mutate(v:int) { this.tag <- v }
             }
-            try { NOuter() } catch (e) { PrintLine("nestctor=" + e.Type) }
-            try { nestedLeaked.tag <- 2; PrintLine("nouterwrite-ok") } catch (e) { PrintLine("nouterwrite=" + e.Type) }
-            try { nestedLeaked.mutate(2); PrintLine("noutersmutate-ok") } catch (e) { PrintLine("noutersmutate=" + e.Type) }
-            try { nestedInner.v <- 8; PrintLine("ninnerwrite-ok") } catch (e) { PrintLine("ninnerwrite=" + e.Type) }
-            try { nestedInner.mutate(8); PrintLine("ninnersmutate-ok") } catch (e) { PrintLine("ninnersmutate=" + e.Type) }
+            try { NOuter() } catch e { PrintLine("nestctor=" + e.Type) }
+            try { nestedLeaked.tag <- 2; PrintLine("nouterwrite-ok") } catch e { PrintLine("nouterwrite=" + e.Type) }
+            try { nestedLeaked.mutate(2); PrintLine("noutersmutate-ok") } catch e { PrintLine("noutersmutate=" + e.Type) }
+            try { nestedInner.v <- 8; PrintLine("ninnerwrite-ok") } catch e { PrintLine("ninnerwrite=" + e.Type) }
+            try { nestedInner.mutate(8); PrintLine("ninnersmutate-ok") } catch e { PrintLine("ninnersmutate=" + e.Type) }
             PrintLine(nestedLeaked.tag.ToStr() + ":" + nestedInner.v.ToStr())
             """;
         AssertAllModes(nestedConstructorFailure,
@@ -497,16 +497,16 @@ public class SemanticsReviewRegressionTests
             }
             b <- Box(1)
             func init(target) { target.x <- 999 }
-            try { init(b); PrintLine("top-ok") } catch (e) { PrintLine("top=" + e.Type) }
-            try { b.init(7); PrintLine("explicit-ok") } catch (e) { PrintLine("explicit=" + e.Type) }
+            try { init(b); PrintLine("top-ok") } catch e { PrintLine("top=" + e.Type) }
+            try { b.init(7); PrintLine("explicit-ok") } catch e { PrintLine("explicit=" + e.Type) }
             PrintLine(b.x.ToStr())
             leaked <- null
             class Leak {
                 public y:int { get; init; }
                 public func init() { this.y <- 1; leaked <- this; throw ValueError("boom") }
             }
-            try { Leak() } catch (e) { PrintLine("ctor=" + e.Type) }
-            try { leaked.y <- 2; PrintLine("leak-write-ok") } catch (e) { PrintLine("leak-write=" + e.Type) }
+            try { Leak() } catch e { PrintLine("ctor=" + e.Type) }
+            try { leaked.y <- 2; PrintLine("leak-write-ok") } catch e { PrintLine("leak-write=" + e.Type) }
             PrintLine(leaked.y.ToStr())
             """;
 
@@ -523,7 +523,7 @@ public class SemanticsReviewRegressionTests
                 public required host:string
                 public func init() { this.host <- "base" }
             }
-            class Child extends Base {
+            class Child : Base {
                 public func init() { super.init() }
             }
             PrintLine(Child().host)
@@ -531,23 +531,23 @@ public class SemanticsReviewRegressionTests
                 public required host:string
                 public func init() {}
             }
-            class Child2 extends Base2 {
+            class Child2 : Base2 {
                 public func init() { super.init() }
             }
-            try { Child2(); PrintLine("bad") } catch (e) { PrintLine("inherit=" + e.Type) }
+            try { Child2(); PrintLine("bad") } catch e { PrintLine("inherit=" + e.Type) }
             PrintLine(Child2() { host <- "h" }.host)
             class Base3 {
                 public required host:string
             }
-            class Child3 extends Base3 {
+            class Child3 : Base3 {
                 public func init() {}
             }
-            try { Child3(); PrintLine("bad") } catch (e) { PrintLine("inherited=" + e.Type) }
+            try { Child3(); PrintLine("bad") } catch e { PrintLine("inherited=" + e.Type) }
             PrintLine(Child3() { host <- "x" }.host)
             class Untyped {
                 public required item
             }
-            try { Untyped(); PrintLine("bad-untyped") } catch (e) { PrintLine("untyped=" + e.Type) }
+            try { Untyped(); PrintLine("bad-untyped") } catch e { PrintLine("untyped=" + e.Type) }
             PrintLine(Untyped() { item <- 3 }.item.ToStr())
             class UntypedDefault {
                 public required item <- 4
@@ -557,14 +557,14 @@ public class SemanticsReviewRegressionTests
                 public required host:string
                 public func init() { this.host <- "auto" }
             }
-            class Child4 extends Base4 {}
+            class Child4 : Base4 {}
             PrintLine(Child4().host)
             class Base5 {
                 public required host:string
                 public func init() {}
             }
-            class Child5 extends Base5 {}
-            try { Child5(); PrintLine("bad-noinit") } catch (e) { PrintLine("noinit=" + e.Type) }
+            class Child5 : Base5 {}
+            try { Child5(); PrintLine("bad-noinit") } catch e { PrintLine("noinit=" + e.Type) }
             PrintLine(Child5() { host <- "i" }.host)
             """;
 
@@ -577,16 +577,16 @@ public class SemanticsReviewRegressionTests
     public void Review_UserDefinedNameOf_LocalParameterOmittedAndScope_AllModes()
     {
         const string localAndParameter = """
-            func runLocal() -> int {
+            func runLocal():int {
                 nameof <- (x:int) -> x + 1
                 return nameof(7)
             }
             PrintLine("local=" + runLocal().ToStr())
-            func apply(nameof) -> int {
+            func apply(nameof):int {
                 return nameof(7)
             }
             PrintLine("param=" + apply((x:int) -> x + 2).ToStr())
-            func scopeCheck() -> string {
+            func scopeCheck():string {
                 nameof <- (x:int) -> x + 1
                 return nameof(3).ToStr()
             }
@@ -597,8 +597,8 @@ public class SemanticsReviewRegressionTests
         AssertAllModes(localAndParameter, "local=8\nparam=9\nscope=4\nbuiltin=v\n");
 
         const string localOmitted = """
-            func localOmitted() -> int {
-                nameof(x) { return x + 5 }
+            func localOmitted():int {
+                func nameof(x) { return x + 5 }
                 return nameof(1)
             }
             PrintLine("lomitted=" + localOmitted().ToStr())
@@ -608,7 +608,7 @@ public class SemanticsReviewRegressionTests
         AssertAllModes(localOmitted, "lomitted=6\nbuiltin=v\n");
 
         const string topLevelOmitted = """
-            nameof(x) { return x + 10 }
+            func nameof(x) { return x + 10 }
             PrintLine("omitted=" + nameof(7).ToStr())
             """;
         AssertAllModes(topLevelOmitted, "omitted=17\n");

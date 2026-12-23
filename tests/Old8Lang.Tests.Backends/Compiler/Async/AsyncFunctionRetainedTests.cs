@@ -21,7 +21,7 @@ public class AsyncFunctionRetainedTests
     {
         // Arrange
         var code = @"
-            async func processDictionary(data:dict) -> dict {
+            async func processDictionary(data:dict):dict {
                 results <- {}
                 
                 // 假设字典有迭代方法

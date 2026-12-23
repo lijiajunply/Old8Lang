@@ -27,7 +27,7 @@ public class VMCallOperandCompatibilityTests
     public void Call_Positional_OldOperandFormat_ExecutesCorrectly()
     {
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
 
@@ -53,7 +53,7 @@ public class VMCallOperandCompatibilityTests
     public void Call_Named_OldOperandFormat_ExecutesCorrectly()
     {
         var code = @"
-            func greet(name:string, age:int, message:string) -> string {
+            func greet(name:string, age:int, message:string):string {
                 return message + "", "" + name + ""! Age: "" + age.ToStr()
             }
 
@@ -79,11 +79,11 @@ public class VMCallOperandCompatibilityTests
     public void Call_FunctionIndexMismatch_FallsBackToFunctionName()
     {
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
 
-            func sub(a:int, b:int) -> int {
+            func sub(a:int, b:int):int {
                 return a - b
             }
 
@@ -110,7 +110,7 @@ public class VMCallOperandCompatibilityTests
     public void Call_Positional_NewOperandFormat_IncludesFunctionIndex_ExecutesCorrectly()
     {
         var code = @"
-            func mul(a:int, b:int) -> int {
+            func mul(a:int, b:int):int {
                 return a * b
             }
 
@@ -137,7 +137,7 @@ public class VMCallOperandCompatibilityTests
     public void Call_Named_InvalidFunctionIndex_FallsBackToFunctionName()
     {
         var code = @"
-            func greet(name:string, age:int, message:string) -> string {
+            func greet(name:string, age:int, message:string):string {
                 return message + "", "" + name + ""! Age: "" + age.ToStr()
             }
 

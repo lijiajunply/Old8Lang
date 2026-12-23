@@ -23,21 +23,21 @@ public class GenericClassRetainedTests
                     this.value <- value
                 }
                 
-                func getValue() -> T {
+                func getValue():T {
                     return this.value
                 }
                 
-                func setValue(newValue:T) -> void {
+                func setValue(newValue:T):void {
                     this.value <- newValue
                 }
             }
             
-            class ReadOnlyContainer<T> extends Container<T> {
+            class ReadOnlyContainer<T> : Container<T> {
                 func init(value:T) {
                     super.init(value)
                 }
                 
-                func setValue(newValue:T) -> void {
+                func setValue(newValue:T):void {
                 }
             }
             
@@ -63,16 +63,16 @@ public class GenericClassRetainedTests
             class Counter<T> {
                 public static count <- 0
                 
-                public static func increment() -> int {
+                public static func increment():int {
                     Counter.count <- Counter.count + 1
                     return Counter.count
                 }
                 
-                public static func getCount() -> int {
+                public static func getCount():int {
                     return Counter.count
                 }
                 
-                public static func reset() -> void {
+                public static func reset():void {
                     Counter.count <- 0
                 }
             }
@@ -114,7 +114,7 @@ public class GenericClassRetainedTests
             class Counter<T> {
                 public static count <- 0
 
-                public static func bump() -> int {
+                public static func bump():int {
                     Counter<T>.count <- Counter<T>.count + 1
                     return Counter<T>.count
                 }

@@ -53,8 +53,8 @@ public class MigratedCrossModeNegativeConformanceTests
                 """,
             SupportFiles = new Dictionary<string, string>
             {
-                ["a.old8"] = "import \"b\"\nfunc getA() -> int {\n    return 5\n}\n",
-                ["b.old8"] = "import \"a\"\nfunc getB() -> int {\n    return 15\n}\n"
+                ["a.old8"] = "import \"b\"\nfunc getA():int {\n    return 5\n}\n",
+                ["b.old8"] = "import \"a\"\nfunc getB():int {\n    return 15\n}\n"
             },
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
@@ -79,7 +79,7 @@ public class MigratedCrossModeNegativeConformanceTests
             ScenarioKind = ScenarioKind.Error,
             FileName = "duplicate_named_argument.old8",
             SourceCode = """
-                func f(a: 1, b: 2) -> int { return a + b }
+                func f(a <- 1, b <- 2):int { return a + b }
                 f(a: 1, a: 2, b: 3)
                 """,
             CommonExpectation = ModeExpectation.ExpectError(
@@ -157,7 +157,7 @@ public class MigratedCrossModeNegativeConformanceTests
                     name <- ""
                 }
                 person <- P()
-                func readPerson() -> object {
+                func readPerson():object {
                     return person
                 }
                 person <- null
@@ -177,7 +177,7 @@ public class MigratedCrossModeNegativeConformanceTests
             ScenarioKind = ScenarioKind.Error,
             FileName = "struct_constraint_negative.old8",
             SourceCode = """
-                func hold<T>(v:T) -> T where T: struct {
+                func hold<T>(v:T):T where T: struct {
                     z:T <- v
                     return z
                 }
@@ -206,7 +206,7 @@ public class MigratedCrossModeNegativeConformanceTests
             ScenarioKind = ScenarioKind.Error,
             FileName = "generic_forward_inference_negative.old8",
             SourceCode = """
-                func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+                func MapList<T, U>(items:list<T>, selector:function<T, U>):list<U> {
                     out <- {}
                     for item in items { out.Add(selector(item)) }
                     return out
@@ -247,7 +247,7 @@ public class MigratedCrossModeNegativeConformanceTests
             FileName = "bare_generic_static_constraint.old8",
             SourceCode = """
                 class Num<T> where T : struct {
-                    public static func bump() -> int {
+                    public static func bump():int {
                         return 1
                     }
                 }

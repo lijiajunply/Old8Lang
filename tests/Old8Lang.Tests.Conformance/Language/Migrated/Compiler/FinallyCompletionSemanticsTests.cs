@@ -29,11 +29,11 @@ public class FinallyCompletionSemanticsTests
     public void FinallyReturn_OverridesPendingReturn_AcrossAllThreeModes()
     {
         const string code = """
-            func f1() -> int {
+            func f1():int {
                 try { return 1 } finally { return 2 }
             }
 
-            func g1() -> int {
+            func g1():int {
                 a <- f1()
                 b <- f1()
                 return a + b
@@ -52,7 +52,7 @@ public class FinallyCompletionSemanticsTests
     public void FinallyCompletion_AppliesWhenTryCompletesNormally_AcrossAllThreeModes()
     {
         const string code = """
-            func normalFinish() -> int {
+            func normalFinish():int {
                 try {
                     x <- 1
                 } finally {
@@ -62,7 +62,7 @@ public class FinallyCompletionSemanticsTests
             }
             Assert.Equal(2, normalFinish())
 
-            func breakFromFinally() -> int {
+            func breakFromFinally():int {
                 i <- 0
                 while i < 3 {
                     i <- i + 1
@@ -76,7 +76,7 @@ public class FinallyCompletionSemanticsTests
             }
             Assert.Equal(1, breakFromFinally())
 
-            func continueFromFinally() -> int {
+            func continueFromFinally():int {
                 i <- 0
                 while i < 3 {
                     i <- i + 1
@@ -98,7 +98,7 @@ public class FinallyCompletionSemanticsTests
     public void PendingReturn_WinsOverFinallyBreakAndContinue_AcrossAllThreeModes()
     {
         const string code = """
-            func returnThenBreak() -> int {
+            func returnThenBreak():int {
                 i <- 0
                 while i < 3 {
                     i <- i + 1
@@ -108,7 +108,7 @@ public class FinallyCompletionSemanticsTests
             }
             Assert.Equal(1, returnThenBreak())
 
-            func returnThenContinue() -> int {
+            func returnThenContinue():int {
                 i <- 0
                 while i < 3 {
                     i <- i + 1
@@ -128,7 +128,7 @@ public class FinallyCompletionSemanticsTests
         // T20：catch 中含多条语句时也必须全部执行，try 之后语句不受 finally 完成标志影响。
         const string code = """
             after <- 0
-            func excThenReturn() -> int {
+            func excThenReturn():int {
                 try {
                     throw "orig"
                 } finally {
@@ -143,7 +143,7 @@ public class FinallyCompletionSemanticsTests
             tailRan <- false
             try {
                 v <- excThenReturn()
-            } catch (e) {
+            } catch e {
                 caught <- true
                 message <- e.ToStr()
                 tailRan <- true
@@ -153,7 +153,7 @@ public class FinallyCompletionSemanticsTests
             Assert.True(tailRan)
             Assert.Equal(0, after)
 
-            func excThenBreak() -> int {
+            func excThenBreak():int {
                 i <- 0
                 while i < 3 {
                     i <- i + 1
@@ -165,7 +165,7 @@ public class FinallyCompletionSemanticsTests
             caughtBreak <- false
             try {
                 v <- excThenBreak()
-            } catch (e) {
+            } catch e {
                 caughtBreak <- true
             }
             Assert.True(caughtBreak)
@@ -179,7 +179,7 @@ public class FinallyCompletionSemanticsTests
     {
         const string code = """
             hits <- 0
-            func nestedReturn() -> int {
+            func nestedReturn():int {
                 try {
                     return 1
                 } finally {
@@ -193,7 +193,7 @@ public class FinallyCompletionSemanticsTests
             Assert.Equal(5, nestedReturn())
             Assert.Equal(1, hits)
 
-            func innerFinallyReturn() -> int {
+            func innerFinallyReturn():int {
                 try { return 1 } finally {
                     try {
                     } finally {
@@ -233,7 +233,7 @@ public class FinallyCompletionSemanticsTests
         AssertIlCompileRejected(generatorCode);
 
         const string asyncCode = """
-            async func f() -> int {
+            async func f():int {
                 try {
                     return 1
                 } finally {

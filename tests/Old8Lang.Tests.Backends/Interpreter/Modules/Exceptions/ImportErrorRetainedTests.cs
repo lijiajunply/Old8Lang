@@ -57,7 +57,7 @@ result <- 42
     {
         // Arrange
         var runtimeErrorModuleContent = @"
-func divideByZero() -> double {
+func divideByZero():double {
     return 1.0 / 0.0
 }
 ";
@@ -95,8 +95,8 @@ result <- 42
                           try {
                               import "nonexistent.module"
                               result <- "Import successful"
-                          } catch {
-                              result <- "Import failed: " + exception
+                          } catch e {
+                              result <- "Import failed: " + e
                           }
                           """;
         CreateTempModuleFile("validation_test.old8", testContent);
@@ -149,7 +149,7 @@ result <- 42
         // Arrange
         var dependentModuleContent = @"
 import ""missing_dependency""
-func getValue() -> int {
+func getValue():int {
     return dependency.getValue()
 }
 ";
@@ -170,7 +170,7 @@ result <- dependent_module.getValue()
     {
         // Arrange - 创建一个只读模块文件（在某些系统上可能不支持）
         var moduleContent = @"
-func getValue() -> int { return 42 }
+func getValue():int { return 42 }
 ";
 
         var modulePath = CreateTempModuleFile("readonly_module.old8", moduleContent);
@@ -217,7 +217,7 @@ result <- readonly_module.getValue()
     {
         // Arrange - 创建一个大模块文件（模拟）
         var largeContent = string.Join("\n", Enumerable.Range(0, 10000)
-            .Select(i => $"func func{i}() -> int {{ return {i} }}"));
+            .Select(i => $"func func{i}():int {{ return {i} }}"));
 
         var testContent = @"
 import ""large_module""

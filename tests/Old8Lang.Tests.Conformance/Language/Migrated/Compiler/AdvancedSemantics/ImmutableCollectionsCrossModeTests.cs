@@ -67,11 +67,11 @@ public class ImmutableCollectionsCrossModeTests
         copy.Add(7)
         copy[0] <- 8
         PrintLine("copy:" + copy.ToStr() + "|frozen:" + frozen.ToStr())
-        try { frozen[0] <- 99; PrintLine("write:ok") } catch (e) { PrintLine("write:" + typeof(e).Name) }
-        try { frozen.Clear(); PrintLine("clear:ok") } catch (e) { PrintLine("clear:" + typeof(e).Name) }
-        try { frozen.Insert(0, 9); PrintLine("insert:ok") } catch (e) { PrintLine("insert:" + typeof(e).Name) }
-        try { frozen.Pop(); PrintLine("pop:ok") } catch (e) { PrintLine("pop:" + typeof(e).Name) }
-        try { frozen.RemoveAt(0); PrintLine("removeat:ok") } catch (e) { PrintLine("removeat:" + typeof(e).Name) }
+        try { frozen[0] <- 99; PrintLine("write:ok") } catch e { PrintLine("write:" + typeof(e).Name) }
+        try { frozen.Clear(); PrintLine("clear:ok") } catch e { PrintLine("clear:" + typeof(e).Name) }
+        try { frozen.Insert(0, 9); PrintLine("insert:ok") } catch e { PrintLine("insert:" + typeof(e).Name) }
+        try { frozen.Pop(); PrintLine("pop:ok") } catch e { PrintLine("pop:" + typeof(e).Name) }
+        try { frozen.RemoveAt(0); PrintLine("removeat:ok") } catch e { PrintLine("removeat:" + typeof(e).Name) }
         PrintLine("after-mutators:" + frozen.ToStr())
         d0 <- {"a": 1, "b": 2}
         fd <- d0.ToImmutableDictionary()
@@ -88,11 +88,11 @@ public class ImmutableCollectionsCrossModeTests
         dclone <- fd.Clone()
         dclone.Add("q", 4)
         PrintLine("dcopy:" + dcopy.ToStr() + "|dclone:" + dclone.ToStr() + "|fd:" + fd.ToStr())
-        try { fd["a"] <- 99; PrintLine("dwrite:ok") } catch (e) { PrintLine("dwrite:" + typeof(e).Name) }
-        try { fd.Add("a", 9); PrintLine("dup:ok") } catch (e) { PrintLine("dup:" + typeof(e).Name) }
-        try { fd.Clear(); PrintLine("dclear:ok") } catch (e) { PrintLine("dclear:" + typeof(e).Name) }
-        try { fd.Update("a", 0); PrintLine("dupdate:ok") } catch (e) { PrintLine("dupdate:" + typeof(e).Name) }
-        try { frozen.SetItem(99, 1); PrintLine("oob:ok") } catch (e) { PrintLine("oob:" + typeof(e).Name) }
+        try { fd["a"] <- 99; PrintLine("dwrite:ok") } catch e { PrintLine("dwrite:" + typeof(e).Name) }
+        try { fd.Add("a", 9); PrintLine("dup:ok") } catch e { PrintLine("dup:" + typeof(e).Name) }
+        try { fd.Clear(); PrintLine("dclear:ok") } catch e { PrintLine("dclear:" + typeof(e).Name) }
+        try { fd.Update("a", 0); PrintLine("dupdate:ok") } catch e { PrintLine("dupdate:" + typeof(e).Name) }
+        try { frozen.SetItem(99, 1); PrintLine("oob:ok") } catch e { PrintLine("oob:" + typeof(e).Name) }
         PrintLine("after-dmutators:" + fd.ToStr())
         class Item {
             v <- 0
@@ -126,13 +126,13 @@ public class ImmutableCollectionsCrossModeTests
         f <- {1, 2}.ToImmutableList()
         r <- addDyn(f)
         PrintLine("dyn-add:" + f.ToStr() + "|" + r.ToStr())
-        try { setDyn(f); PrintLine("set-ok") } catch (e) { PrintLine("set-err:" + e.Type) }
+        try { setDyn(f); PrintLine("set-ok") } catch e { PrintLine("set-err:" + e.Type) }
         PrintLine("dyn-after-set:" + f.ToStr())
         PrintLine("dyn-sum:" + iterateSum(f).ToStr())
         dd <- {"a": 1, "b": 2}.ToImmutableDictionary()
         dr <- dictAddDyn(dd)
         PrintLine("dyn-dadd:" + dd.ToStr() + "|" + dr.ToStr())
-        try { dictSetDyn(dd); PrintLine("dset-ok") } catch (e) { PrintLine("dset-err:" + e.Type) }
+        try { dictSetDyn(dd); PrintLine("dset-ok") } catch e { PrintLine("dset-err:" + e.Type) }
         PrintLine("dyn-after-dset:" + dd.ToStr())
         """;
 
@@ -240,10 +240,10 @@ public class ImmutableCollectionsCrossModeTests
             addedObj <- f.Add(obj)
             addedNull <- f.Add(null)
             PrintLine("add-obj:" + addedObj[2].v.ToStr() + "|add-null:" + (addedNull[2] == null).ToStr() + "|orig:" + f.Count.ToStr())
-            try { f.AddList({3}) } catch (e) { PrintLine("addlist:" + e.Type) }
+            try { f.AddList({3}) } catch e { PrintLine("addlist:" + e.Type) }
             d <- {"a": 1}.ToImmutableDictionary()
-            try { d.TryAdd("b", 2) } catch (e) { PrintLine("tryadd:" + e.Type) }
-            try { d.TryRemove("a") } catch (e) { PrintLine("tryremove:" + e.Type) }
+            try { d.TryAdd("b", 2) } catch e { PrintLine("tryadd:" + e.Type) }
+            try { d.TryRemove("a") } catch e { PrintLine("tryremove:" + e.Type) }
             m <- {"a": 1}
             PrintLine("mutable:" + m.TryAdd("b", 2).ToStr() + "/" + m.TryRemove("a").ToStr() + "/" + m.ToStr())
             """;

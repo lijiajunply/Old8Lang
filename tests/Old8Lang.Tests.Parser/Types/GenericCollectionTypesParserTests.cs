@@ -264,7 +264,7 @@ cube:list<list<list<int>>> <- {
     {
         // Arrange
         var code = @"
-func process(items:list<int>) -> int {
+func process(items:list<int>):int {
     return items.Count
 }
 ";
@@ -284,7 +284,7 @@ func process(items:list<int>) -> int {
     {
         // Arrange
         var code = @"
-func getNumbers() -> list<int> {
+func getNumbers():list<int> {
     return {1, 2, 3}
 }
 ";
@@ -304,7 +304,7 @@ func getNumbers() -> list<int> {
     {
         // Arrange
         var code = @"
-func transform(input:list<int>) -> list<string> {
+func transform(input:list<int>):list<string> {
     result:list<string> <- {}
     for num in input {
         result.Add(num.ToStr())
@@ -355,7 +355,7 @@ class Container {
         // Arrange
         var code = @"
 class DataProcessor {
-    func processItems(items:list<int>) -> list<int> {
+    func processItems(items:list<int>):list<int> {
         result:list<int> <- {}
         for item in items {
             result.Add(item * 2)
@@ -522,7 +522,7 @@ class Student {
     public score:int
 }
 
-func processStudents(students:list<Student>) -> int {
+func processStudents(students:list<Student>):int {
     return students.Count()
 }
 ";

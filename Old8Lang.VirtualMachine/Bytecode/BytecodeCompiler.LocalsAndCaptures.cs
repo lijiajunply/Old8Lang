@@ -1,3 +1,4 @@
+using Old8Lang.AST;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.Core;
@@ -480,8 +481,9 @@ public partial class BytecodeCompiler
                 return true;
             }
 
+            var getterName = PropertyRuntime.GetterName(memberName);
             var methods = metadata.Methods.Concat(metadata.StaticMethods)
-                .Where(m => m.Name == memberName).ToList();
+                .Where(m => m.Name == memberName || m.Name == getterName).ToList();
             if (methods.Count > 0)
             {
                 memberType = SingleNormalizedTypeName(methods.Select(m => m.Function.ReturnType));

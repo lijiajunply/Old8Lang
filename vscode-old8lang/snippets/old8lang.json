@@ -2,7 +2,7 @@
   "Function": {
     "prefix": ["func", "fn"],
     "body": [
-      "func ${1:name}(${2:args}) -> ${3:void} {",
+      "func ${1:name}(${2:args}):${3:void} {",
       "\t$0",
       "}"
     ],
@@ -11,7 +11,7 @@
   "Async Function": {
     "prefix": ["asyncfunc", "afunc"],
     "body": [
-      "async func ${1:name}(${2:args}) -> ${3:Task} {",
+      "async func ${1:name}(${2:args}):${3:Task} {",
       "\t$0",
       "}"
     ],
@@ -27,7 +27,7 @@
       "\t\tthis.${2:field} <- ${4:value}",
       "\t}",
       "",
-      "\tpublic func ${5:Method}() -> ${6:void} {",
+      "\tpublic func ${5:Method}():${6:void} {",
       "\t\t$0",
       "\t}",
       "}"
@@ -88,7 +88,7 @@
     "body": [
       "try {",
       "\t$1",
-      "} catch (${2:e}) {",
+      "} catch ${2:e} {",
       "\t$0",
       "}"
     ],
@@ -99,7 +99,7 @@
     "body": [
       "try {",
       "\t$1",
-      "} catch (${2:e}) {",
+      "} catch ${2:e} {",
       "\t$3",
       "} finally {",
       "\t$0",
@@ -129,7 +129,7 @@
       "\tdefault -> ${0:\"other\"}",
       "}"
     ],
-    "description": "switch 模式匹配表达式（与 match 等价）"
+    "description": "switch 模式匹配表达式"
   },
   "Import Module": {
     "prefix": ["import"],

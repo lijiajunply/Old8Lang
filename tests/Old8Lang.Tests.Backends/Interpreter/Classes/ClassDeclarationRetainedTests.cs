@@ -85,7 +85,7 @@ public class ClassDeclarationRetainedTests
                     }
                 }
 
-                func createInner() -> Inner {
+                func createInner():Inner {
                     return Inner()
                 }
             }

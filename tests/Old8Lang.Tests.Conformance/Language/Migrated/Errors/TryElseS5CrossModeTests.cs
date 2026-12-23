@@ -78,7 +78,7 @@ public class TryElseS5CrossModeTests
         const string code = """
             try {
                 PrintLine("try")
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
                 PrintLine("else")
@@ -88,7 +88,7 @@ public class TryElseS5CrossModeTests
 
             try {
                 throw ValueError("handled")
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch:" + e.Message)
             } else {
                 PrintLine("wrong")
@@ -99,14 +99,14 @@ public class TryElseS5CrossModeTests
             try {
                 try {
                     throw ValueError("unmatched")
-                } catch (KeyError e) {
+                } catch e:KeyError {
                     PrintLine("wrong")
                 } else {
                     PrintLine("wrong")
                 } finally {
                     PrintLine("finally3")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("outer:" + e.Message)
             }
             """;
@@ -121,7 +121,7 @@ public class TryElseS5CrossModeTests
             try {
                 try {
                     throw ValueError("rethrow-me")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("inner:" + e.Message)
                     throw
                 } else {
@@ -129,7 +129,7 @@ public class TryElseS5CrossModeTests
                 } finally {
                     PrintLine("inner-fin")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("outer:" + e.Message)
             }
             """;
@@ -141,10 +141,10 @@ public class TryElseS5CrossModeTests
     public void ReturnBreakContinueSkipElseAndCleanOnce_AllModes()
     {
         const string code = """
-            func f() -> int {
+            func f():int {
                 try {
                     return 4
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     PrintLine("wrong")
@@ -165,7 +165,7 @@ public class TryElseS5CrossModeTests
                         continue
                     }
                     PrintLine("never")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     PrintLine("wrong")
@@ -215,7 +215,7 @@ public class TryElseS5CrossModeTests
             }
             PrintLine("after-break:" + j.ToStr())
 
-            func f() -> int {
+            func f():int {
                 try {
                     try {
                         return 4
@@ -256,14 +256,14 @@ public class TryElseS5CrossModeTests
             try {
                 try {
                     PrintLine("try")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     throw ValueError("from-else")
                 } finally {
                     PrintLine("fin")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("outer:" + e.Message)
             }
             """;
@@ -275,12 +275,12 @@ public class TryElseS5CrossModeTests
             try {
                 try {
                     PrintLine("try")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     throw ValueError("no-fin")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("outer:" + e.Message)
             }
             """;
@@ -298,16 +298,16 @@ public class TryElseS5CrossModeTests
                 } else {
                     x <- 2
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
                 PrintLine("x:" + x.ToStr())
             }
 
-            func g() -> int {
+            func g():int {
                 try {
                     PrintLine("g-try")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     return 2
                 } else {
                     PrintLine("g-else")
@@ -328,7 +328,7 @@ public class TryElseS5CrossModeTests
                 if true {
                     x <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } else {
                 PrintLine(x)
@@ -353,21 +353,21 @@ public class TryElseS5CrossModeTests
             try {
                 try {
                     PrintLine("inner-try")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     PrintLine("inner-else")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
                 PrintLine("outer-else")
             }
 
-            func f() -> int {
+            func f():int {
                 try {
                     PrintLine("f-try")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     PrintLine("f-else")
@@ -391,7 +391,7 @@ public class TryElseS5CrossModeTests
                 {
                     blockValue <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong-block")
             } else {
                 PrintLine("block:" + blockValue.ToStr())
@@ -400,12 +400,12 @@ public class TryElseS5CrossModeTests
             try {
                 try {
                     nestedValue <- 2
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     nestedValue <- 3
                 } else {
                     nestedValue <- 4
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong-nested")
             } else {
                 PrintLine("nested:" + nestedValue.ToStr())
@@ -421,7 +421,7 @@ public class TryElseS5CrossModeTests
         const string code = """
             try {
                 (left, right) <- (1, 2)
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
                 PrintLine("sum:" + (left + right).ToStr())
@@ -439,11 +439,11 @@ public class TryElseS5CrossModeTests
                 if true {
                     value <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
-                PrintLine(match 1 {
-                    case _ -> value
+                PrintLine(switch 1 {
+                    default -> value
                 })
             }
             """;
@@ -458,7 +458,7 @@ public class TryElseS5CrossModeTests
                     if true {
                         value <- 1
                     }
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     defer {
@@ -477,7 +477,7 @@ public class TryElseS5CrossModeTests
                 if true {
                     value <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
                 using handle <- FileHandle("/tmp/unused.old8") {
@@ -495,10 +495,10 @@ public class TryElseS5CrossModeTests
     public void AsyncElseAfterAwaitRunsOnce_AllModes()
     {
         const string code = """
-            async func f() -> int {
+            async func f():int {
                 try {
                     await Task.Delay(1)
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     await Task.Delay(1)
@@ -518,10 +518,10 @@ public class TryElseS5CrossModeTests
     public void AsyncElseErrorCleansThenPropagates_AllModes()
     {
         const string code = """
-            async func f() -> int {
+            async func f():int {
                 try {
                     await Task.Delay(1)
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong")
                 } else {
                     await Task.Delay(1)
@@ -531,10 +531,10 @@ public class TryElseS5CrossModeTests
                 }
                 return 3
             }
-            async func g() -> int {
+            async func g():int {
                 try {
                     return await f()
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("outer:" + e.Message)
                 }
                 return 0
@@ -555,12 +555,12 @@ public class TryElseS5CrossModeTests
                     if true {
                         outer <- 2
                     }
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong-inner")
                 } else {
                     PrintLine("inner:" + outer.ToStr())
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong-outer")
             } else {
                 PrintLine("outer:" + outer.ToStr())
@@ -577,13 +577,13 @@ public class TryElseS5CrossModeTests
             try {
                 try {
                     x <- 4
-                } catch (TypeError e) {
+                } catch e:TypeError {
                     x <- 5
                     y <- x + 2
                 } else {
                     y <- x + 1
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("outer-catch")
             } else {
                 PrintLine("inner:" + y.ToStr())
@@ -592,12 +592,12 @@ public class TryElseS5CrossModeTests
             try {
                 try {
                     throw TypeError("t")
-                } catch (TypeError e) {
+                } catch e:TypeError {
                     z <- 7
                 } else {
                     z <- 8
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("outer-catch2")
             } else {
                 PrintLine("inner2:" + z.ToStr())
@@ -618,7 +618,7 @@ public class TryElseS5CrossModeTests
                     case 2 { sx <- 2 }
                     default { sx <- 3 }
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("switch-catch")
             } else {
                 PrintLine("switch:" + sx.ToStr())
@@ -637,7 +637,7 @@ public class TryElseS5CrossModeTests
                     case 1 { sx <- 1 }
                     case 2 { sx <- 2 }
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
                 PrintLine(sx.ToStr())
@@ -657,7 +657,7 @@ public class TryElseS5CrossModeTests
                 async for item in [1, 2] {
                     PrintLine(item.ToStr())
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
                 PrintLine(item.ToStr())
@@ -682,7 +682,7 @@ public class TryElseS5CrossModeTests
                 async for item in [1, 2] {
                     total <- total + item
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("wrong:" + e.Message)
             } else {
                 PrintLine("async-else:" + total.ToStr())
@@ -699,12 +699,12 @@ public class TryElseS5CrossModeTests
             x <- 1
             try {
                 PrintLine("outer-try")
-            } catch (e) {
+            } catch e {
                 PrintLine("outer-catch")
             } else {
                 try {
                     throw ValueError("q")
-                } catch (ValueError e) where e.Message != "" && x > 0 {
+                } catch e:ValueError where e.Message != "" and x > 0 {
                     PrintLine("filter:" + e.Message + ":" + x.ToStr())
                 }
             }
@@ -721,12 +721,12 @@ public class TryElseS5CrossModeTests
                 if true {
                     value <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } else {
                 try {
                     throw ValueError("q")
-                } catch (ValueError e) where value == 1 {
+                } catch e:ValueError where value == 1 {
                     PrintLine("filter-hit")
                 }
             }
@@ -749,7 +749,7 @@ public class TryElseS5CrossModeTests
                 if true {
                     value <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("wrong")
             } else {
                 result <- from item in [1, 2] where item > value select item

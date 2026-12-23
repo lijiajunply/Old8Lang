@@ -44,7 +44,7 @@ public class StringIterationCharSemanticsCrossModeTests
     public void DynamicStringSource_LoopVariableKeepsCharSemanticsInAllModes()
     {
         const string code = """
-            func dynText() -> object {
+            func dynText():object {
                 return "hi"
             }
             sum <- 0

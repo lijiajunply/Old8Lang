@@ -190,7 +190,7 @@ public class ApiValueInstancesConformanceTests
             SourceCode = """
                 class Foo {
                     public x:int <- 1
-                    public func bar() -> int { return this.x + 1 }
+                    public func bar():int { return this.x + 1 }
                 }
                 t <- TypeOf(Foo())
                 PrintLine("methods=" + t.GetMethodNames().Join(","))
@@ -215,7 +215,7 @@ public class ApiValueInstancesConformanceTests
             SourceCode = """
                 class Foo {
                     public x:int <- 1
-                    public func bar() -> int { return this.x + 1 }
+                    public func bar():int { return this.x + 1 }
                 }
                 f <- Foo()
                 t <- TypeOf(f)
@@ -239,7 +239,7 @@ public class ApiValueInstancesConformanceTests
             SourceCode = """
                 class Foo {
                     public x:int <- 1
-                    public func bar() -> int { return this.x + 1 }
+                    public func bar():int { return this.x + 1 }
                 }
                 t <- TypeOf(Foo())
                 m <- t.GetMethodNames()
@@ -364,7 +364,7 @@ public class ApiValueInstancesConformanceTests
                 lx <- lock(5)
                 try {
                     lx.Update(fail)
-                } catch (e) {
+                } catch e {
                     PrintLine("caught")
                 }
                 PrintLine("after=" + lx.Get().ToStr())
@@ -386,11 +386,11 @@ public class ApiValueInstancesConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             // lock 包装器解包成员与动态接收者调用：字符串成员、增量与 Value 读取在三端一致。
             SourceCode = """
-                func bump(l: object) -> int {
+                func bump(l: object):int {
                     return l.Increment()
                 }
 
-                func readVal(l: object) -> int {
+                func readVal(l: object):int {
                     return l.Value
                 }
 
@@ -420,7 +420,7 @@ public class ApiValueInstancesConformanceTests
                 class Animal {
                     public species <- "unknown"
                 }
-                class Dog extends Animal implements IDrawable, IMovable {
+                class Dog : Animal, IDrawable, IMovable {
                     public breed <- "unknown"
                     private secret <- 7
                     public func bark() {}

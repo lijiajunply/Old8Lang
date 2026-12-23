@@ -52,7 +52,7 @@ public class GlobalFunctionHostExceptionWrappingTests
             message <- ""
             try {
                 {{call}}
-            } catch (e) {
+            } catch e {
                 caught <- caught + 1
                 message <- e.ToStr()
             }
@@ -95,7 +95,7 @@ public class GlobalFunctionHostExceptionWrappingTests
             try {
                 Sleep(1.5)
                 finished <- true
-            } catch (e) {
+            } catch e {
                 finished <- false
             }
             """;

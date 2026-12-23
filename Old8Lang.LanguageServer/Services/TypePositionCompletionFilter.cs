@@ -75,6 +75,11 @@ public static partial class TypePositionCompletionFilter
             return true;
         }
 
+        if (IsFunctionReturnColon(document!, position) || IsFunctionReturnColonText(text, position))
+        {
+            return true;
+        }
+
         var openParen = prefix.LastIndexOf('(');
         var closeParen = prefix.LastIndexOf(')');
         if (openParen <= closeParen)
@@ -84,6 +89,160 @@ public static partial class TypePositionCompletionFilter
 
         var header = prefix[..openParen];
         return Regex.IsMatch(header, @"\bfunc\b", RegexOptions.IgnoreCase);
+    }
+
+    private static bool IsFunctionReturnColonText(string text, Position position)
+    {
+        var lines = text.Split('\n');
+        if (position.Line < 0 || position.Line >= lines.Length)
+        {
+            return false;
+        }
+
+        var prefixBuilder = new System.Text.StringBuilder();
+        for (var i = 0; i <= position.Line; i++)
+        {
+            var line = lines[i].TrimEnd('\r');
+            if (i == position.Line)
+            {
+                var character = Math.Min(position.Character, line.Length);
+                prefixBuilder.Append(line[..character]);
+            }
+            else
+            {
+                prefixBuilder.Append(line).Append('\n');
+            }
+        }
+
+        var prefix = prefixBuilder.ToString();
+        var lastFunc = prefix.LastIndexOf("func", StringComparison.Ordinal);
+        if (lastFunc < 0)
+        {
+            return false;
+        }
+
+        var lastBrace = Math.Max(prefix.LastIndexOf('{'), prefix.LastIndexOf('}'));
+        if (lastBrace > lastFunc)
+        {
+            return false;
+        }
+
+        var openParen = prefix.IndexOf('(', lastFunc);
+        if (openParen < 0)
+        {
+            return false;
+        }
+
+        var depth = 0;
+        var closeParen = -1;
+        for (var i = openParen; i < prefix.Length; i++)
+        {
+            if (prefix[i] == '(') depth++;
+            else if (prefix[i] == ')' && --depth == 0)
+            {
+                closeParen = i;
+                break;
+            }
+        }
+
+        if (closeParen < 0)
+        {
+            return false;
+        }
+
+        var colon = prefix.IndexOf(':', closeParen + 1);
+        if (colon < 0)
+        {
+            return false;
+        }
+
+        for (var i = colon + 1; i < prefix.Length; i++)
+        {
+            var c = prefix[i];
+            if (!(char.IsLetterOrDigit(c) || c is '_' or '<' or '>' or ',' or ' ' or '?' or '|' or '&' or '[' or ']'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsFunctionReturnColon(DocumentParseResult document, Position position)
+    {
+        if (document.Tokens is not { Count: > 0 } tokens)
+        {
+            return false;
+        }
+
+        var sawFunc = false;
+        var parenDepth = 0;
+        var sawParameterList = false;
+        var lastColon = false;
+        foreach (var token in tokens)
+        {
+            if (!IsBeforeCursor(token, position))
+            {
+                break;
+            }
+
+            if (token.Type == LangTokenType.Func)
+            {
+                sawFunc = true;
+                parenDepth = 0;
+                sawParameterList = false;
+                lastColon = false;
+                continue;
+            }
+
+            if (!sawFunc)
+            {
+                continue;
+            }
+
+            if (token.Type is LangTokenType.LeftBrace or LangTokenType.Semicolon)
+            {
+                sawFunc = false;
+                lastColon = false;
+                continue;
+            }
+
+            if (token.Type == LangTokenType.LeftParen)
+            {
+                parenDepth++;
+                lastColon = false;
+                continue;
+            }
+
+            if (token.Type == LangTokenType.RightParen && parenDepth > 0)
+            {
+                parenDepth--;
+                if (parenDepth == 0)
+                {
+                    sawParameterList = true;
+                }
+                lastColon = false;
+                continue;
+            }
+
+            if (parenDepth == 0 && sawParameterList && token.Type == LangTokenType.Colon)
+            {
+                lastColon = true;
+                continue;
+            }
+
+            if (token.Type is LangTokenType.Identifier or LangTokenType.LessThan or LangTokenType.GreaterThan
+                or LangTokenType.Comma or LangTokenType.Question or LangTokenType.Pipe or LangTokenType.Ampersand
+                or LangTokenType.LeftBracket or LangTokenType.RightBracket or LangTokenType.Null)
+            {
+                // part of a return type annotation following the colon
+                continue;
+            }
+
+            lastColon = false;
+        }
+
+        return lastColon;
     }
 
     private static bool IsFunctionDeclarationReturnArrow(

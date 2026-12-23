@@ -27,6 +27,11 @@ public partial class StatementParser
             return new ReturnStatement(new ScalarLiteralExpression(LiteralSyntax.Void(position)), position);
         }
 
+        if (Context.IsInsideConstructorBody)
+        {
+            throw CreateSyntaxError(position, "return", "构造方法只能使用空 return，不能返回表达式");
+        }
+
         var expression = _expressionParser.ParseExpression();
         return new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expression, position), position);
     }
@@ -174,60 +179,7 @@ public partial class StatementParser
 
     public OldStatement ParseIdentifierLeftParen()
     {
-        // 先保存当前位置
-        var savedIndex = CurrentIndex;
-
-        // 检查是否是函数定义：
-        // 1. 只有当标识符前面没有赋值符号时，才可能是函数定义
-        // 2. 如果前面有赋值符号（<-），则是函数调用
-        // 3. 只有当标识符后面跟着左括号，并且接下来有箭头或左大括号时，才是函数定义
-        // 已确定是调用时在试探范围之外直接解析，参数错误不会被吞掉后重复解析。
-        var isAfterAssignment = savedIndex > 0 && Tokens[savedIndex - 1].Type == LangTokenType.Assignment;
-        if (isAfterAssignment)
-        {
-            return ParseFuncRunStatement();
-        }
-
-        // 右括号后不是箭头或左大括号时不可能构成声明，直接按调用解析，
-        // 避免用异常回退探查合法调用。
-        if (!CouldBeFunctionDeclaration(savedIndex))
-        {
-            return ParseFuncRunStatement();
-        }
-
-        // 声明期的形参错误（重复形参名、params 位置）不能被下面的回退吞掉，
-        // 因此真正的函数声明解析放在推测范围之外执行。
-        var isFuncDeclaration = false;
-
-        try
-        {
-            // 解析标识符和左括号
-            _functionParser.ParseIdentifier();
-            Expect(LangTokenType.LeftParen);
-            _functionParser.ParseIdList();
-            Expect(LangTokenType.RightParen);
-
-            // 检查是否是函数定义：
-            // - 箭头函数：标识符( params ) -> block
-            // - 常规函数：标识符( params ) block（block必须是左大括号开始）
-            isFuncDeclaration = CurrentToken.Type is LangTokenType.Arrow or LangTokenType.LeftBrace
-                || (CurrentToken.Type == LangTokenType.Colon && IsColonFunctionDeclaration(savedIndex));
-
-            CurrentIndex = savedIndex;
-        }
-        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-        {
-            // 解析失败，回滚，尝试解析为函数调用
-            CurrentIndex = savedIndex;
-        }
-
-        if (isFuncDeclaration)
-        {
-            // 回滚到函数开始位置，完整解析函数定义
-            return _functionParser.ParseFuncDeclaration();
-        }
-
-        // 函数调用
+        // 具名函数声明必须使用 func；标识符后接括号一律按函数调用解析。
         return ParseFuncRunStatement();
     }
 

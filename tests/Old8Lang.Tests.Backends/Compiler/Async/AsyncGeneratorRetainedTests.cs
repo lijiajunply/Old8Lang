@@ -22,7 +22,7 @@ public class AsyncGeneratorRetainedTests
     {
         // Arrange
         var code = @"
-            async func processDataItem(item:int) -> string {
+            async func processDataItem(item:int):string {
                 await Task.Delay(20)
                 return ""processed_"" + item.ToStr()
             }

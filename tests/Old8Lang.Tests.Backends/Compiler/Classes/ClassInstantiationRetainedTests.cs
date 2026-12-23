@@ -28,21 +28,21 @@ public class ClassInstantiationRetainedTests
             class OverloadTest {
                 public value <- 0
                 
-                func process() -> string {
+                func process():string {
                     return ""no parameters""
                 }
                 
-                func process(input:int) -> string {
+                func process(input:int):string {
                     this.value <- input
                     return ""int: "" + input.ToStr()
                 }
                 
-                func process(input:string) -> string {
+                func process(input:string):string {
                     this.value <- input.Length()
                     return ""string: "" + input
                 }
                 
-                func getValue() -> int {
+                func getValue():int {
                     return this.value
                 }
             }

@@ -114,7 +114,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     public void TypeErrors_GenericFunctionTypeMismatch_ThrowsTypeException()
     {
         var code = @"
-            func identity<T>(value:T) -> T {
+            func identity<T>(value:T):T {
                 return value
             }
 
@@ -128,7 +128,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     public void TypeErrors_GenericConstraintViolation_ThrowsTypeException()
     {
         var code = @"
-            func process<T: int>(value:T) -> T {
+            func process<T: int>(value:T):T {
                 return value
             }
 
@@ -146,7 +146,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     public void TypeErrors_FunctionParameterTypeMismatch_ThrowsTypeException()
     {
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
 
@@ -164,7 +164,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
                 public x:int
                 public y:int
 
-                public func init(x:int, y:int) -> void {
+                public func init(x:int, y:int) {
                     this.x <- x
                     this.y <- y
                 }
@@ -184,7 +184,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     public void TypeErrors_FunctionReturnTypeMismatch_ThrowsTypeException()
     {
         var code = @"
-            func getNumber() -> int {
+            func getNumber():int {
                 return ""not an int""
             }
 
@@ -198,7 +198,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     public void TypeErrors_AsyncFunctionReturnTypeMismatch_ThrowsTypeException()
     {
         var code = @"
-            async func getData() -> int {
+            async func getData():int {
                 return ""not an int""
             }
 
@@ -213,11 +213,11 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     public void TypeErrors_LambdaReturnTypeMismatch_ThrowsTypeException()
     {
         var code = @"
-            func getNumber() -> int {
+            func getNumber():int {
                 return ""not an int""
             }
 
-            lambda <- () -> int {
+            lambda <- ():int -> {
                 return ""not an int""
             }
 
@@ -287,7 +287,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
         var code = @"
             a <- 10
             b <- 20
-            result <- a && b
+            result <- a and b
         ";
 
         AssertVMThrowsTypeException(code);
@@ -352,7 +352,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     {
         var code = @"
             class Calculator {
-                public func add(a:int, b:int) -> int {
+                public func add(a:int, b:int):int {
                     return a + b
                 }
             }
@@ -400,7 +400,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     public void TypeErrors_UnionTypeInvalidOperation_ThrowsTypeException()
     {
         var code = @"
-            func process(value:int | string) -> void {
+            func process(value:int | string):void {
                 if value is int {
                     PrintLine(""int:"" + value.ToStr())
                 } else {
@@ -427,7 +427,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
         // 可空值绑定为 null 时，ToStr() 走空值渲染返回 "null"，不抛类型错误；
         // 旧通用断言曾在吞异常兜底中掩盖了这个真实契约。
         var code = @"
-            func getNumber() -> int? {
+            func getNumber():int? {
                 return null
             }
 
@@ -442,7 +442,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     public void TypeErrors_NullableTypeNullCheck_Succeeds()
     {
         var code = @"
-            func getNumber() -> int? {
+            func getNumber():int? {
                 return null
             }
 
@@ -467,18 +467,18 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     {
         var code = @"
             class A {
-                public func methodA() -> string {
+                public func methodA():string {
                     return ""A""
                 }
             }
 
             class B {
-                public func methodB() -> string {
+                public func methodB():string {
                     return ""B""
                 }
             }
 
-            func process(value: A & B) -> void {
+            func process(value: A & B):void {
                 PrintLine(value.methodA())
                 PrintLine(value.methodB())
             }
@@ -524,12 +524,12 @@ public class VMTypeErrorTests(ITestOutputHelper output)
                 public real:double
                 public imag:double
 
-                public func init(real:double, imag:double) -> void {
+                public func init(real:double, imag:double) {
                     this.real <- real
                     this.imag <- imag
                 }
 
-                public func _add(other:Complex) -> Complex {
+                public func _add(other:Complex):Complex {
                     return Complex(this.real + other.real, this.imag + other.imag)
                 }
             }
@@ -555,7 +555,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     {
         // 虚拟机模式需要显式指定类型参数
         var code = @"
-            func process<T>(value:T) -> void {
+            func process<T>(value:T):void {
                 PrintLine(value.ToStr())
             }
 

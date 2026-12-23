@@ -13,14 +13,14 @@ public class LanguageServerIntegrationTests(ITestOutputHelper testOutputHelper)
         // Arrange
         var documentManager = new DocumentManager();
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
 class Calculator {
     public static PI <- 3.14159
     
-    static func multiply(x:int, y:int) -> int {
+    static func multiply(x:int, y:int):int {
         return x * y
     }
 }
@@ -87,7 +87,7 @@ pi <- Calculator.PI
     {
         // Arrange
         var documentManager = new DocumentManager();
-        var code = @"func testFunction() -> int {
+        var code = @"func testFunction():int {
     return 42
 }
 
@@ -151,7 +151,7 @@ reference <- testFunction()
 /// First number to add
 /// Second number to add  
 /// Returns the sum of both numbers
-func addNumbers(a:int, b:int) -> int {
+func addNumbers(a:int, b:int):int {
     return a + b
 }
 
@@ -200,7 +200,7 @@ class ValueHolder {
         // Arrange
         var documentManager = new DocumentManager();
         var originalCode = @"
-func originalFunction() -> int {
+func originalFunction():int {
     return 42
 }
 
@@ -260,15 +260,15 @@ result2 <- originalVar + 1
         var documentManager = new DocumentManager();
         var uri1 = "file:///test1.old8";
         var uri2 = "file:///test2.old8";
-        var code1 = "func test1() -> int { return 1 }";
-        var code2 = "func test2() -> int { return 2 }";
+        var code1 = "func test1():int { return 1 }";
+        var code2 = "func test2():int { return 2 }";
 
         // Act - Update multiple documents
         var result1 = documentManager.UpdateDocument(uri1, code1);
         var result2 = documentManager.UpdateDocument(uri2, code2);
 
         // Update first document again
-        var result1Updated = documentManager.UpdateDocument(uri1, "func updated1() -> int { return 10 }");
+        var result1Updated = documentManager.UpdateDocument(uri1, "func updated1():int { return 10 }");
 
         // Close second document
         documentManager.CloseDocument(uri2);
@@ -283,7 +283,7 @@ result2 <- originalVar + 1
         var stored2 = documentManager.GetDocument(uri2);
 
         Assert.NotNull(stored1); Assert.NotNull(stored1);
-        Assert.Equal("func updated1() -> int { return 10 }", stored1.Text);
+        Assert.Equal("func updated1():int { return 10 }", stored1.Text);
         Assert.Null(stored2); // Should be closed
 
         testOutputHelper.WriteLine($"Document 1: {stored1.Text}");
@@ -296,18 +296,18 @@ result2 <- originalVar + 1
         // Arrange
         var documentManager = new DocumentManager();
 var complexCode = @"
-func globalFunction(param:string) -> void {
+func globalFunction(param:string):void {
     PrintLine(param)
 }
 
 class GlobalClass {
     public static CONST <- 42
     
-    public func instanceMethod() -> string {
+    public func instanceMethod():string {
         return ""instance""
     }
     
-    static func staticMethod() -> string {
+    static func staticMethod():string {
         return ""static""
     }
 }
@@ -365,7 +365,7 @@ localVar <- ""local""
         // Arrange
         var documentManager = new DocumentManager();
         var codeWithErrors = @"
-func definedFunction() -> int {
+func definedFunction():int {
     return 42
 }
 
@@ -406,7 +406,7 @@ result3 <- undefinedVar + 1
         // Arrange
         var documentManager = new DocumentManager();
         var invalidCode = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 // Missing closing brace and syntax errors
 ";
@@ -440,7 +440,7 @@ var code = @"
 class Outer {
     public inner <- InnerClass()
     
-    public func createInner() -> InnerClass {
+    public func createInner():InnerClass {
         return InnerClass()
     }
 }
@@ -448,11 +448,11 @@ class Outer {
 class InnerClass {
     public value <- """"
     
-    public func getValue() -> string {
+    public func getValue():string {
         return this.value
     }
     
-    public static func getStaticValue() -> string {
+    public static func getStaticValue():string {
         return ""static""
     }
 }

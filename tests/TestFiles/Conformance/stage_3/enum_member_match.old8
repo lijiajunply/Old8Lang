@@ -1,12 +1,12 @@
-// 第三阶段 C3：枚举成员作为 match 常量模式的三模式共享契约
+// 第三阶段 C3：枚举成员作为 switch 常量模式的三模式共享契约
 enum Color {
     Red,
     Green,
     Blue
 }
 
-func Label(c: Color) -> string {
-    return match c {
+func Label(c: Color):string {
+    return switch c {
         case Color.Red -> "red"
         case Color.Green -> "green"
         case Color.Blue -> "blue"
@@ -19,7 +19,7 @@ PrintLine(Label(Color.Green))
 PrintLine(Label(Color.Blue))
 
 value <- Color.Red
-PrintLine(match value {
+PrintLine(switch value {
     case Color.Red -> "switch-red"
     case Color.Green -> "switch-green"
     case Color.Blue -> "switch-blue"

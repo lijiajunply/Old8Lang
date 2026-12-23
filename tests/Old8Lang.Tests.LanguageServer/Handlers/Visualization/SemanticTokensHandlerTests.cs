@@ -15,7 +15,7 @@ public class SemanticTokensHandlerTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     if true {
         a <- 10
     }
@@ -48,7 +48,7 @@ func test() -> void {
     {
         // Arrange
         var code = @"
-func calculate(x:int) -> int {
+func calculate(x:int):int {
     result <- x * 2
     return result
 }
@@ -81,7 +81,7 @@ func calculate(x:int) -> int {
         var code = @"
 class Person {
     public name:string
-    public func getName() -> string {
+    public func getName():string {
         return this.name
     }
 }
@@ -135,7 +135,7 @@ class Person {
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     a <- 10
     b <- 20
     c <- 30
@@ -173,7 +173,7 @@ func test() -> void {
             "none <- null\n" +
             "value <- none ?? 1\n" +
             "class User {\n" +
-            "    public func greet() -> int {\n" +
+            "    public func greet():int {\n" +
             "        return 1\n" +
             "    }\n" +
             "}\n" +

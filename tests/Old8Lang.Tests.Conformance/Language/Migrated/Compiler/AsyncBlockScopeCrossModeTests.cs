@@ -65,7 +65,7 @@ public class AsyncBlockScopeCrossModeTests
     public void BranchDeclaredVariable_IsNotVisibleAfterBranch_InAsyncFunction()
     {
         const string code = """
-            async func choose(useFast: bool) -> string {
+            async func choose(useFast: bool):string {
                 if useFast {
                     result <- "fast"
                 } else {
@@ -84,7 +84,7 @@ public class AsyncBlockScopeCrossModeTests
     public void NestedBranchDeclaredVariable_IsNotVisibleAfterBranch_InAsyncFunction()
     {
         const string code = """
-            async func nested() -> string {
+            async func nested():string {
                 if true {
                     if true {
                         deep <- "inner"
@@ -102,7 +102,7 @@ public class AsyncBlockScopeCrossModeTests
     public void WhileBodyDeclaredVariable_IsNotVisibleAfterLoop_InAsyncFunction()
     {
         const string code = """
-            async func f() -> string {
+            async func f():string {
                 i <- 0
                 while i < 2 {
                     inner <- i
@@ -121,7 +121,7 @@ public class AsyncBlockScopeCrossModeTests
     {
         // 对进入分支前已有绑定的赋值是写穿，不是块内新声明：三模式都要看到分支写入的值。
         const string code = """
-            async func pick(flag: bool) -> string {
+            async func pick(flag: bool):string {
                 msg <- "idle"
                 if flag {
                     msg <- "fast"
@@ -142,7 +142,7 @@ public class AsyncBlockScopeCrossModeTests
     public void BodyLocalVariable_UsableInsideAsyncBodyAcrossAwait()
     {
         const string code = """
-            async func run() -> string {
+            async func run():string {
                 picked <- "none"
                 if true {
                     local <- "L"
@@ -162,7 +162,7 @@ public class AsyncBlockScopeCrossModeTests
     {
         // 块结束后再以同名声明函数级变量：块内旧变量已不可见，新绑定从声明处开始生效。
         const string code = """
-            async func f() -> string {
+            async func f():string {
                 if true {
                     x <- "block"
                     PrintLine("in-block:" + x)

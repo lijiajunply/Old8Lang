@@ -85,38 +85,38 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             class ProbeBox {
                 public v:int
-                public func init(v:int) -> void {
+                public func init(v:int) {
                     this.v <- v
                 }
             }
 
             try {
                 throw null
-            } catch (e) {
+            } catch e {
                 PrintLine("null:" + (e == null).ToStr() + ":" + ("" + typeof(e)))
             }
 
             try {
                 throw ""
-            } catch (e) {
+            } catch e {
                 PrintLine("empty-str:" + (e == "").ToStr() + ":" + ("" + typeof(e)))
             }
 
             try {
                 throw 42
-            } catch (e) {
+            } catch e {
                 PrintLine("int:" + (e == 42).ToStr() + ":" + ("" + typeof(e)))
             }
 
             try {
                 throw true
-            } catch (e) {
+            } catch e {
                 PrintLine("bool:" + (e == true).ToStr() + ":" + ("" + typeof(e)))
             }
 
             try {
                 throw [1, 2, 3]
-            } catch (e) {
+            } catch e {
                 PrintLine("array:" + e[1].ToStr() + ":" + ("" + typeof(e)))
                 e[1] <- 9
                 PrintLine("array-mut:" + e[1].ToStr())
@@ -124,7 +124,7 @@ public partial class ExceptionBaselineCrossModeTests
 
             try {
                 throw {1, 2, 3}
-            } catch (e) {
+            } catch e {
                 PrintLine("list:" + e[1].ToStr() + ":" + ("" + typeof(e)))
                 e[1] <- 8
                 PrintLine("list-mut:" + e[1].ToStr())
@@ -132,7 +132,7 @@ public partial class ExceptionBaselineCrossModeTests
 
             try {
                 throw {"k": 7}
-            } catch (e) {
+            } catch e {
                 PrintLine("dict:" + e["k"].ToStr() + ":" + ("" + typeof(e)))
                 e["k"] <- 11
                 PrintLine("dict-mut:" + e["k"].ToStr())
@@ -141,7 +141,7 @@ public partial class ExceptionBaselineCrossModeTests
             shared <- ProbeBox(5)
             try {
                 throw shared
-            } catch (e) {
+            } catch e {
                 PrintLine("object:" + e.v.ToStr() + ":" + ("" + typeof(e)))
                 e.v <- 13
                 PrintLine("object-mut:" + e.v.ToStr())
@@ -174,39 +174,39 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             class ProbeBox {
                 public v:int
-                public func init(v:int) -> void {
+                public func init(v:int) {
                     this.v <- v
                 }
             }
 
             try {
                 throw null
-            } catch (e) {
+            } catch e {
                 PrintLine("null:" + (e == null).ToStr() + ":" + (null == e).ToStr())
             }
 
             try {
                 throw ""
-            } catch (e) {
+            } catch e {
                 PrintLine("empty-str:" + (e == "").ToStr() + ":" + ("" == e).ToStr())
             }
 
             try {
                 throw 42
-            } catch (e) {
+            } catch e {
                 PrintLine("int:" + (e == 42).ToStr() + ":" + (42 == e).ToStr())
             }
 
             try {
                 throw true
-            } catch (e) {
+            } catch e {
                 PrintLine("bool:" + (e == true).ToStr() + ":" + (true == e).ToStr())
             }
 
             shared <- ProbeBox(5)
             try {
                 throw shared
-            } catch (e) {
+            } catch e {
                 PrintLine("object:" + (e == shared).ToStr() + ":" + (shared == e).ToStr())
             }
             """;
@@ -229,26 +229,26 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 throw "b1"
             } catch {
-                PrintLine("bare:" + (exception == "b1").ToStr())
+                PrintLine("bare-hit")
             }
             try {
                 throw "b2"
-            } catch () {
-                PrintLine("empty:" + (exception == "b2").ToStr())
+            } catch {
+                PrintLine("empty-hit")
             }
             try {
                 throw "b3"
-            } catch (single) {
+            } catch single {
                 PrintLine("single:" + (single == "b3").ToStr())
             }
             try {
                 throw "b4"
-            } catch (_) {
+            } catch {
                 PrintLine("discard-hit")
             }
             """;
 
-        AssertAllModes("bare:true\nempty:true\nsingle:true\ndiscard-hit", code);
+        AssertAllModes("bare-hit\nempty-hit\nsingle:true\ndiscard-hit", code);
     }
 
     [Fact]
@@ -258,20 +258,20 @@ public partial class ExceptionBaselineCrossModeTests
             e <- "outer"
             try {
                 throw "e"
-            } catch (e) {
+            } catch e {
                 PrintLine("before:" + e.ToStr())
             }
             PrintLine("after:" + e.ToStr())
             exception <- "outer-ex"
             try {
                 throw "b"
-            } catch {
-                PrintLine("implicit:" + exception.ToStr())
+            } catch caught {
+                PrintLine("named:" + caught.ToStr())
             }
-            PrintLine("implicit-after:" + exception.ToStr())
+            PrintLine("named-after:" + exception.ToStr())
             """;
 
-        AssertAllModes("before:e\nafter:outer\nimplicit:b\nimplicit-after:outer-ex", code);
+        AssertAllModes("before:e\nafter:outer\nnamed:b\nnamed-after:outer-ex", code);
     }
 
     [Fact]
@@ -280,7 +280,7 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             try {
                 throw "e"
-            } catch (e) {
+            } catch e {
                 PrintLine("before:" + e.ToStr())
             }
             PrintLine("after:" + e.ToStr())
@@ -306,7 +306,7 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             try {
                 throw "d2"
-            } catch (_) {
+            } catch {
                 PrintLine("hit")
                 PrintLine(exception.ToStr())
             }
@@ -332,41 +332,41 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             try {
                 x <- 10 / 0
-            } catch (ZeroDivisionError e) {
+            } catch e:ZeroDivisionError {
                 PrintLine("zd-first:" + e.ErrorCode)
-            } catch (RuntimeError e) {
+            } catch e:RuntimeError {
                 PrintLine("rt-wrong:" + e.ErrorCode)
             }
 
             try {
                 x <- 10 / 0
-            } catch (RuntimeError e) {
+            } catch e:RuntimeError {
                 PrintLine("rt-first:" + e.ErrorCode)
-            } catch (ZeroDivisionError e) {
+            } catch e:ZeroDivisionError {
                 PrintLine("zd-wrong:" + e.ErrorCode)
             }
 
             try {
                 x <- 10 / 0
-            } catch (DivideByZeroException e) {
+            } catch e:DivideByZeroException {
                 PrintLine("clr-wrong")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("clr-fallback:" + e.ErrorCode)
             }
 
             try {
                 d <- {"a": 1}
                 x <- d["missing"]
-            } catch (KeyError e) {
+            } catch e:KeyError {
                 PrintLine("key-first:" + e.ErrorCode)
             }
 
             try {
                 x <- 10 / 2
                 throw "plain"
-            } catch (RuntimeError e) {
+            } catch e:RuntimeError {
                 PrintLine("plain-rt-wrong")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("plain-fallback:" + ("" + typeof(e)) + ":" + e)
             }
             """;
@@ -387,17 +387,17 @@ public partial class ExceptionBaselineCrossModeTests
     {
         const string code = """
             count <- 0
-            func bump(ok:bool) -> bool {
+            func bump(ok:bool):bool {
                 count <- count + 1
                 return ok
             }
-            func failFilter(x) -> bool {
+            func failFilter(x):bool {
                 throw "filter-boom"
             }
 
             try {
                 throw "orig"
-            } catch (e) where bump(true) {
+            } catch e where bump(true) {
                 PrintLine("true-hit:" + e)
             }
             PrintLine("count-true:" + count.ToStr())
@@ -405,9 +405,9 @@ public partial class ExceptionBaselineCrossModeTests
             count <- 0
             try {
                 throw "orig"
-            } catch (e) where bump(false) {
+            } catch e where bump(false) {
                 PrintLine("false-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("false-fallback:" + e)
             }
             PrintLine("count-false:" + count.ToStr())
@@ -415,9 +415,9 @@ public partial class ExceptionBaselineCrossModeTests
             count <- 0
             try {
                 throw "orig"
-            } catch (e) where count {
+            } catch e where count {
                 PrintLine("nonbool-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("nonbool-fallback:" + e)
             }
             PrintLine("count-nonbool:" + count.ToStr())
@@ -426,10 +426,10 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 try {
                     throw "orig"
-                } catch (e) where failFilter(e) {
+                } catch e where failFilter(e) {
                     PrintLine("throwfilter-wrong")
                 }
-            } catch (x) {
+            } catch x {
                 PrintLine("filter-throw:" + ("" + typeof(x)) + ":" + (x == "filter-boom").ToStr())
             }
             PrintLine("count-throw:" + count.ToStr())
@@ -453,7 +453,7 @@ public partial class ExceptionBaselineCrossModeTests
     public void Finally_OrderReturnAndSecondaryThrow_AllModes()
     {
         const string code = """
-            func tryReturn() -> int {
+            func tryReturn():int {
                 try {
                     PrintLine("try-before-return")
                     return 7
@@ -462,10 +462,10 @@ public partial class ExceptionBaselineCrossModeTests
                 }
             }
 
-            func catchReturn() -> int {
+            func catchReturn():int {
                 try {
                     throw "x"
-                } catch (e) {
+                } catch e {
                     PrintLine("catch-before-return")
                     return 8
                 } finally {
@@ -473,7 +473,7 @@ public partial class ExceptionBaselineCrossModeTests
                 }
             }
 
-            func finallyReturnNormal() -> int {
+            func finallyReturnNormal():int {
                 try {
                     return 1
                 } finally {
@@ -481,10 +481,10 @@ public partial class ExceptionBaselineCrossModeTests
                 }
             }
 
-            func finallyThrowOverrides() -> int {
+            func finallyThrowOverrides():int {
                 try {
                     throw "orig"
-                } catch (e) {
+                } catch e {
                     PrintLine("catch:" + e)
                     return 1
                 } finally {
@@ -498,7 +498,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 r4 <- finallyThrowOverrides()
                 PrintLine("r4-wrong:" + r4.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("r4-caught:" + e)
             }
 
@@ -509,7 +509,7 @@ public partial class ExceptionBaselineCrossModeTests
                     PrintLine("cleanup-runs")
                     throw "cleanup2"
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("outer:" + e)
             }
             """;
@@ -535,14 +535,14 @@ public partial class ExceptionBaselineCrossModeTests
     public void Finally_ReturnBreakContinueIgnoredDuringExceptionPropagation_AllModes()
     {
         const string code = """
-            func fReturn() -> int {
+            func fReturn():int {
                 try {
                     throw "orig"
                 } finally {
                     return 2
                 }
             }
-            func fBreak() -> int {
+            func fBreak():int {
                 i <- 0
                 while i < 2 {
                     i <- i + 1
@@ -554,7 +554,7 @@ public partial class ExceptionBaselineCrossModeTests
                 }
                 return 99
             }
-            func fContinue() -> int {
+            func fContinue():int {
                 i <- 0
                 while i < 2 {
                     i <- i + 1
@@ -569,19 +569,19 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 x <- fReturn()
                 PrintLine("ret:" + x.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("ret-caught-type:" + typeof(e) + ":" + e.ToStr())
             }
             try {
                 x <- fBreak()
                 PrintLine("brk:" + x.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("brk-caught-type:" + typeof(e) + ":" + e.ToStr())
             }
             try {
                 x <- fContinue()
                 PrintLine("cont:" + x.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("cont-caught-type:" + typeof(e) + ":" + e.ToStr())
             }
             """;
@@ -595,7 +595,7 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             try {
                 z <- 1 / 0
-            } catch (e) {
+            } catch e {
                 PrintLine("zd-type:" + typeof(e))
                 PrintLine("zd-str:" + e.ToStr())
                 PrintLine("zd-msg:" + e.Message)
@@ -604,29 +604,29 @@ public partial class ExceptionBaselineCrossModeTests
                     st <- e.StackTrace
                     PrintLine("zd-stack-type:" + typeof(st))
                     PrintLine("zd-stack-len:" + st.Length.ToStr())
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-stack-err:" + typeof(se) + ":" + se.Message)
                 }
             }
             try {
                 throw "raw"
-            } catch (e) {
+            } catch e {
                 PrintLine("raw-type:" + typeof(e))
                 PrintLine("raw-str:" + e.ToStr())
                 try {
                     PrintLine("raw-msg:" + e.Message)
-                } catch (me) {
+                } catch me {
                     PrintLine("raw-msg-err:" + typeof(me) + ":" + me.Message)
                 }
                 try {
                     PrintLine("raw-code:" + e.ErrorCode)
-                } catch (ce) {
+                } catch ce {
                     PrintLine("raw-code-err:" + typeof(ce) + ":" + ce.Message)
                 }
                 try {
                     st <- e.StackTrace
                     PrintLine("raw-stack-type:" + typeof(st))
-                } catch (se) {
+                } catch se {
                     PrintLine("raw-stack-err:" + typeof(se) + ":" + se.Message)
                 }
             }
@@ -663,75 +663,75 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             try {
                 z <- 1 / 0
-            } catch (e) {
+            } catch e {
                 PrintLine("zd-typeof:" + typeof(e))
                 PrintLine("zd-tostr:" + e.ToStr())
                 try {
                     PrintLine("zd-tostring:" + e.ToString())
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-tostring-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-gettype:" + e.GetType())
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-gettype-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-Message:" + e.Message)
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-Message-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-ErrorCode:" + e.ErrorCode)
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-ErrorCode-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-Type:" + e.Type)
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-Type-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-Position:" + e.Position)
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-Position-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-FriendlyMessage:" + e.FriendlyMessage)
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-FriendlyMessage-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-Timestamp-type:" + typeof(e.Timestamp))
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-Timestamp-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-RequestId-type:" + typeof(e.RequestId))
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-RequestId-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     s <- e.Suggestion
                     PrintLine("zd-Suggestion-type:" + typeof(s))
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-Suggestion-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     x <- e.Exception
                     PrintLine("zd-Exception-type:" + typeof(x))
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-Exception-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     st <- e.StackTrace
                     PrintLine("zd-StackTrace-type:" + typeof(st))
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-StackTrace-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("zd-Unknown:" + e.NoSuchMember)
-                } catch (se) {
+                } catch se {
                     PrintLine("zd-Unknown-err:" + typeof(se) + ":" + se.Message)
                 }
             }
@@ -777,22 +777,22 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             try {
                 throw "raw"
-            } catch (e) {
+            } catch e {
                 PrintLine("raw-typeof:" + typeof(e))
                 PrintLine("raw-tostr:" + e.ToStr())
                 PrintLine("raw-tostring:" + e.ToString())
                 PrintLine("raw-gettype:" + e.GetType())
-                try { PrintLine("raw-Message:" + e.Message) } catch (se) { PrintLine("raw-Message-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-ErrorCode:" + e.ErrorCode) } catch (se) { PrintLine("raw-ErrorCode-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-Type:" + e.Type) } catch (se) { PrintLine("raw-Type-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-Position:" + e.Position) } catch (se) { PrintLine("raw-Position-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-FriendlyMessage:" + e.FriendlyMessage) } catch (se) { PrintLine("raw-FriendlyMessage-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-Timestamp:" + e.Timestamp) } catch (se) { PrintLine("raw-Timestamp-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-RequestId:" + e.RequestId) } catch (se) { PrintLine("raw-RequestId-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-Suggestion:" + e.Suggestion) } catch (se) { PrintLine("raw-Suggestion-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-Exception:" + typeof(e.Exception)) } catch (se) { PrintLine("raw-Exception-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-StackTrace:" + typeof(e.StackTrace)) } catch (se) { PrintLine("raw-StackTrace-err:" + typeof(se) + ":" + se.Message) }
-                try { PrintLine("raw-Unknown:" + e.NoSuchMember) } catch (se) { PrintLine("raw-Unknown-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-Message:" + e.Message) } catch se { PrintLine("raw-Message-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-ErrorCode:" + e.ErrorCode) } catch se { PrintLine("raw-ErrorCode-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-Type:" + e.Type) } catch se { PrintLine("raw-Type-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-Position:" + e.Position) } catch se { PrintLine("raw-Position-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-FriendlyMessage:" + e.FriendlyMessage) } catch se { PrintLine("raw-FriendlyMessage-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-Timestamp:" + e.Timestamp) } catch se { PrintLine("raw-Timestamp-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-RequestId:" + e.RequestId) } catch se { PrintLine("raw-RequestId-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-Suggestion:" + e.Suggestion) } catch se { PrintLine("raw-Suggestion-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-Exception:" + typeof(e.Exception)) } catch se { PrintLine("raw-Exception-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-StackTrace:" + typeof(e.StackTrace)) } catch se { PrintLine("raw-StackTrace-err:" + typeof(se) + ":" + se.Message) }
+                try { PrintLine("raw-Unknown:" + e.NoSuchMember) } catch se { PrintLine("raw-Unknown-err:" + typeof(se) + ":" + se.Message) }
             }
             """;
 
@@ -821,10 +821,10 @@ public partial class ExceptionBaselineCrossModeTests
     public void ErrorMembers_AsyncAndRawPayload_PerMode()
     {
         const string code = """
-            async func work() -> int {
+            async func work():int {
                 try {
                     z <- 1 / 0
-                } catch (e) {
+                } catch e {
                     PrintLine("azd-type:" + typeof(e))
                     PrintLine("azd-str:" + e.ToStr())
                     PrintLine("azd-msg:" + e.Message)
@@ -832,29 +832,29 @@ public partial class ExceptionBaselineCrossModeTests
                     try {
                         st <- e.StackTrace
                         PrintLine("azd-stack-type:" + typeof(st))
-                    } catch (se) {
+                    } catch se {
                         PrintLine("azd-stack-err:" + typeof(se) + ":" + se.Message)
                     }
                 }
                 try {
                     throw "raw-async"
-                } catch (e) {
+                } catch e {
                     PrintLine("araw-type:" + typeof(e))
                     PrintLine("araw-str:" + e.ToStr())
                     try {
                         PrintLine("araw-msg:" + e.Message)
-                    } catch (me) {
+                    } catch me {
                         PrintLine("araw-msg-err:" + typeof(me) + ":" + me.Message)
                     }
                     try {
                         PrintLine("araw-code:" + e.ErrorCode)
-                    } catch (ce) {
+                    } catch ce {
                         PrintLine("araw-code-err:" + typeof(ce) + ":" + ce.Message)
                     }
                     try {
                         st <- e.StackTrace
                         PrintLine("araw-stack-type:" + typeof(st))
-                    } catch (se) {
+                    } catch se {
                         PrintLine("araw-stack-err:" + typeof(se) + ":" + se.Message)
                     }
                 }
@@ -895,11 +895,11 @@ public partial class ExceptionBaselineCrossModeTests
     public void ErrorMembers_AcrossAwait_RawPayloadVmWrapsCustomError()
     {
         const string code = """
-            async func badRawA() -> int {
+            async func badRawA():int {
                 await Task.Delay(1)
                 throw "await-raw"
             }
-            async func badZeroA() -> int {
+            async func badZeroA():int {
                 await Task.Delay(1)
                 z <- 1 / 0
                 return 0
@@ -907,24 +907,24 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 x <- await badRawA()
                 PrintLine("araw-res:" + x.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("araw-type:" + typeof(e))
                 PrintLine("araw-str:" + e.ToStr())
                 try {
                     PrintLine("araw-msg:" + e.Message)
-                } catch (me) {
+                } catch me {
                     PrintLine("araw-msg-err:" + typeof(me) + ":" + me.Message)
                 }
                 try {
                     PrintLine("araw-code:" + e.ErrorCode)
-                } catch (ce) {
+                } catch ce {
                     PrintLine("araw-code-err:" + typeof(ce) + ":" + ce.Message)
                 }
             }
             try {
                 x <- await badZeroA()
                 PrintLine("azero-res:" + x.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("azero-type:" + typeof(e))
                 PrintLine("azero-str:" + e.ToStr())
                 PrintLine("azero-msg:" + e.Message)
@@ -932,7 +932,7 @@ public partial class ExceptionBaselineCrossModeTests
                 try {
                     st <- e.StackTrace
                     PrintLine("azero-stack-type:" + typeof(st))
-                } catch (se) {
+                } catch se {
                     PrintLine("azero-stack-err:" + typeof(se) + ":" + se.Message)
                 }
             }
@@ -965,10 +965,10 @@ public partial class ExceptionBaselineCrossModeTests
     public void ErrorMembers_Thread_AllModes()
     {
         const string code = """
-            func work() -> int {
+            func work():int {
                 try {
                     z <- 1 / 0
-                } catch (e) {
+                } catch e {
                     PrintLine("tzd-type:" + typeof(e))
                     PrintLine("tzd-str:" + e.ToStr())
                     PrintLine("tzd-msg:" + e.Message)
@@ -976,29 +976,29 @@ public partial class ExceptionBaselineCrossModeTests
                     try {
                         st <- e.StackTrace
                         PrintLine("tzd-stack-type:" + typeof(st))
-                    } catch (se) {
+                    } catch se {
                         PrintLine("tzd-stack-err:" + typeof(se) + ":" + se.Message)
                     }
                 }
                 try {
                     throw "raw-thread"
-                } catch (e) {
+                } catch e {
                     PrintLine("traw-type:" + typeof(e))
                     PrintLine("traw-str:" + e.ToStr())
                     try {
                         PrintLine("traw-msg:" + e.Message)
-                    } catch (me) {
+                    } catch me {
                         PrintLine("traw-msg-err:" + typeof(me) + ":" + me.Message)
                     }
                     try {
                         PrintLine("traw-code:" + e.ErrorCode)
-                    } catch (ce) {
+                    } catch ce {
                         PrintLine("traw-code-err:" + typeof(ce) + ":" + ce.Message)
                     }
                     try {
                         st <- e.StackTrace
                         PrintLine("traw-stack-type:" + typeof(st))
-                    } catch (se) {
+                    } catch se {
                         PrintLine("traw-stack-err:" + typeof(se) + ":" + se.Message)
                     }
                 }
@@ -1039,10 +1039,10 @@ public partial class ExceptionBaselineCrossModeTests
     public void ErrorMembers_ThreadJoin_PerMode()
     {
         const string code = """
-            func badRaw() -> int {
+            func badRaw():int {
                 throw "join-raw"
             }
-            func badZero() -> int {
+            func badZero():int {
                 z <- 1 / 0
                 return 0
             }
@@ -1052,17 +1052,17 @@ public partial class ExceptionBaselineCrossModeTests
                 t1.Start()
                 x <- t1.Join()
                 PrintLine("jraw-res:" + x.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("jraw-type:" + typeof(e))
                 PrintLine("jraw-str:" + e.ToStr())
                 try {
                     PrintLine("jraw-msg:" + e.Message)
-                } catch (me) {
+                } catch me {
                     PrintLine("jraw-msg-err:" + typeof(me) + ":" + me.Message)
                 }
                 try {
                     PrintLine("jraw-code:" + e.ErrorCode)
-                } catch (ce) {
+                } catch ce {
                     PrintLine("jraw-code-err:" + typeof(ce) + ":" + ce.Message)
                 }
             }
@@ -1072,7 +1072,7 @@ public partial class ExceptionBaselineCrossModeTests
                 t2.Start()
                 x <- t2.Join()
                 PrintLine("jzero-res:" + x.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("jzero-type:" + typeof(e))
                 PrintLine("jzero-str:" + e.ToStr())
                 PrintLine("jzero-msg:" + e.Message)
@@ -1080,7 +1080,7 @@ public partial class ExceptionBaselineCrossModeTests
                 try {
                     st <- e.StackTrace
                     PrintLine("jzero-stack-type:" + typeof(st))
-                } catch (se) {
+                } catch se {
                     PrintLine("jzero-stack-err:" + typeof(se) + ":" + se.Message)
                 }
             }
@@ -1123,7 +1123,7 @@ public partial class ExceptionBaselineCrossModeTests
             func gen() {
                 try {
                     z <- 1 / 0
-                } catch (e) {
+                } catch e {
                     PrintLine("gzd-type:" + typeof(e))
                     PrintLine("gzd-str:" + e.ToStr())
                     PrintLine("gzd-msg:" + e.Message)
@@ -1131,29 +1131,29 @@ public partial class ExceptionBaselineCrossModeTests
                     try {
                         st <- e.StackTrace
                         PrintLine("gzd-stack-type:" + typeof(st))
-                    } catch (se) {
+                    } catch se {
                         PrintLine("gzd-stack-err:" + typeof(se) + ":" + se.Message)
                     }
                 }
                 try {
                     throw "raw-gen"
-                } catch (e) {
+                } catch e {
                     PrintLine("graw-type:" + typeof(e))
                     PrintLine("graw-str:" + e.ToStr())
                     try {
                         PrintLine("graw-msg:" + e.Message)
-                    } catch (me) {
+                    } catch me {
                         PrintLine("graw-msg-err:" + typeof(me) + ":" + me.Message)
                     }
                     try {
                         PrintLine("graw-code:" + e.ErrorCode)
-                    } catch (ce) {
+                    } catch ce {
                         PrintLine("graw-code-err:" + typeof(ce) + ":" + ce.Message)
                     }
                     try {
                         st <- e.StackTrace
                         PrintLine("graw-stack-type:" + typeof(st))
-                    } catch (se) {
+                    } catch se {
                         PrintLine("graw-stack-err:" + typeof(se) + ":" + se.Message)
                     }
                 }
@@ -1224,10 +1224,10 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             try {
                 z <- 1 / 0
-            } catch (e) {
+            } catch e {
                 try {
                     throw e
-                } catch (e2) {
+                } catch e2 {
                     PrintLine("inner-type:" + typeof(e2))
                     PrintLine("inner-str:" + e2.ToStr())
                     PrintLine("inner-msg:" + e2.Message)
@@ -1259,7 +1259,7 @@ public partial class ExceptionBaselineCrossModeTests
         AssertAllModes("class-error:Error:1", classCode);
 
         const string functionCode = """
-            func Error(x) -> string {
+            func Error(x):string {
                 return "shadowed:" + x
             }
             PrintLine(Error("arg"))
@@ -1276,14 +1276,14 @@ public partial class ExceptionBaselineCrossModeTests
             }
             try {
                 throw ValueError()
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("class-caught:" + typeof(e) + ":" + e.X.ToStr())
             }
             try {
                 throw ValueError()
-            } catch (RuntimeError e) {
+            } catch e:RuntimeError {
                 PrintLine("class-runtime-wrong")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("class-fallback:" + typeof(e))
             }
             """;
@@ -1304,7 +1304,7 @@ public partial class ExceptionBaselineCrossModeTests
             class ValueError {
                 public Tag <- "mod-cls"
             }
-            func RuntimeError() -> string {
+            func RuntimeError():string {
                 return "mod-rt-fn"
             }
             """;
@@ -1313,12 +1313,12 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 v <- mc.ValueError()
                 PrintLine("mod-class:" + typeof(v) + ":" + v.Tag)
-            } catch (e) {
+            } catch e {
                 PrintLine("mod-class-err:" + typeof(e) + ":" + e.Message)
             }
             try {
                 PrintLine("mod-rt-fn:" + mc.RuntimeError())
-            } catch (e) {
+            } catch e {
                 PrintLine("mod-rt-fn-err:" + typeof(e) + ":" + e.Message)
             }
             """;
@@ -1377,10 +1377,10 @@ public partial class ExceptionBaselineCrossModeTests
     public void ModuleSameNamedFunctions_ResolveThroughAlias_AllModes()
     {
         const string moduleCode = """
-            func Error(x: string) -> string {
+            func Error(x: string):string {
                 return "mod-error:" + x
             }
-            func ValueError(x: string) -> string {
+            func ValueError(x: string):string {
                 return "mod-value:" + x
             }
             tag <- "module-tag"

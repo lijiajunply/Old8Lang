@@ -15,7 +15,7 @@ public class FoldingRangeHandlerTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     a <- 10
     b <- 20
     PrintLine(a + b)
@@ -58,7 +58,7 @@ class Person {
     public name:string
     public age:int
 
-    public func getName() -> string {
+    public func getName():string {
         return this.name
     }
 }
@@ -96,7 +96,7 @@ class Person {
     {
         // Arrange
         var code = @"
-func outer() -> void {
+func outer():void {
     if true {
         for i in Range(0, 10, 1) {
             PrintLine(i)
@@ -141,7 +141,7 @@ func outer() -> void {
 /// Comment line 2
 /// Comment line 3
 
-func test() -> void {
+func test():void {
     a <- 10
 }
 ";
@@ -223,7 +223,7 @@ for i in Range(0, 10, 1) {
     {
         // Arrange
         var code = @"
-func test() -> void { a <- 10 }
+func test():void { a <- 10 }
 ";
         var documentManager = new DocumentManager();
         var uri = "file:///test.old8";
@@ -282,7 +282,7 @@ func test() -> void { a <- 10 }
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     try {
         a <- 10
     } catch e {
@@ -371,7 +371,7 @@ switch value {
         // Arrange
         var documentManager = new DocumentManager();
         var uri = "file:///folding-config.old8";
-        documentManager.UpdateDocument(uri, "func test() -> void {\n    a <- 10\n}\n");
+        documentManager.UpdateDocument(uri, "func test():void {\n    a <- 10\n}\n");
         var handler = new FoldingRangeHandler(documentManager);
 
         // Act

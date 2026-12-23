@@ -19,12 +19,12 @@ public class WorkspaceSymbolHandlerTests(ITestOutputHelper testOutputHelper)
         // 添加多个文档
         var file1 = "file:///test1.old8";
         var code1 = @"
-func calculateSum(a:int, b:int) -> int {
+func calculateSum(a:int, b:int):int {
     return a + b
 }
 
 class Calculator {
-    public func calculate() -> void {
+    public func calculate():void {
     }
 }
 ";
@@ -32,7 +32,7 @@ class Calculator {
 
         var file2 = "file:///test2.old8";
         var code2 = @"
-func calculateProduct(x:int, y:int) -> int {
+func calculateProduct(x:int, y:int):int {
     return x * y
 }
 ";
@@ -76,7 +76,7 @@ func calculateProduct(x:int, y:int) -> int {
 
         var uri = "file:///test.old8";
         var code = @"
-func MyFunction() -> void {
+func MyFunction():void {
 }
 
 class MyClass {
@@ -119,9 +119,9 @@ class MyClass {
 
         var uri = "file:///test.old8";
         var code = @"
-func func1() -> void {}
-func func2() -> void {}
-func func3() -> void {}
+func func1():void {}
+func func2():void {}
+func func3():void {}
 ";
         documentManager.UpdateDocument(uri, code);
 
@@ -153,11 +153,11 @@ func func3() -> void {}
 
         // 文档 1
         var file1 = "file:///file1.old8";
-        documentManager.UpdateDocument(file1, "func funcA() -> void {}");
+        documentManager.UpdateDocument(file1, "func funcA():void {}");
 
         // 文档 2
         var file2 = "file:///file2.old8";
-        documentManager.UpdateDocument(file2, "func funcB() -> void {}");
+        documentManager.UpdateDocument(file2, "func funcB():void {}");
 
         // 文档 3
         var file3 = "file:///file3.old8";
@@ -204,11 +204,11 @@ class Person {
     public name:string
     public age:int
 
-    public func getName() -> string {
+    public func getName():string {
         return this.name
     }
 
-    public func getAge() -> int {
+    public func getAge():int {
         return this.age
     }
 }
@@ -251,15 +251,15 @@ class Person {
 
         var uri = "file:///test.old8";
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
-func subtract(x:int, y:int) -> int {
+func subtract(x:int, y:int):int {
     return x - y
 }
 
-func addMany(values) -> int {
+func addMany(values):int {
     sum <- 0
     return sum
 }
@@ -325,13 +325,13 @@ func addMany(values) -> int {
         var code = @"
 PI <- 3.14159
 
-func calculate() -> void {
+func calculate():void {
 }
 
 class MyClass {
     public prop:int
 
-    public func method() -> void {
+    public func method():void {
     }
 }
 ";
@@ -373,7 +373,7 @@ class MyClass {
 
         var uri = "file:///test.old8";
         var code = @"
-func testFunc() -> void {
+func testFunc():void {
 }
 ";
         documentManager.UpdateDocument(uri, code);

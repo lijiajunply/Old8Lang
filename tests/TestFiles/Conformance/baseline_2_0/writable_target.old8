@@ -1,11 +1,11 @@
 class Box {
     content
-    init(v) { this.content <- v }
+    func init(v) { this.content <- v }
 }
 
 box <- Box(null)
 calls <- 0
-func load() -> int {
+func load():int {
     calls <- calls + 1
     return 7
 }

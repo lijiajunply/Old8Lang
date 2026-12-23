@@ -38,12 +38,12 @@ public class DecoratorCompilerRetainedTests
     {
         // Arrange
         var code = @"
-            func badDecorator(f:object) -> object {
+            func badDecorator(f:object):object {
                 return 123  // 返回非函数值
             }
 
             @badDecorator
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
@@ -75,7 +75,7 @@ public class DecoratorCompilerRetainedTests
         // Arrange
         var code = @"
             @nonexistent
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
         ";
@@ -93,12 +93,12 @@ public class DecoratorCompilerRetainedTests
     {
         // Arrange
         var code = @"
-            func badDecorator(timeout:int) -> object {
+            func badDecorator(timeout:int):object {
                 return 123  // 应该返回一个接受函数的函数
             }
 
             @badDecorator(timeout: 60)
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
@@ -137,7 +137,7 @@ public class DecoratorCompilerRetainedTests
         var code = @"
             counter:int <- 0
 
-            func decorator(f:object) -> object {
+            func decorator(f:object):object {
                 wrapper <- (x:int) -> {
                     counter <- counter + 1
                     f(x)
@@ -146,7 +146,7 @@ public class DecoratorCompilerRetainedTests
             }
 
             @decorator
-            func increment(x:int) -> void {
+            func increment(x:int):void {
                 counter <- counter + x
             }
 
@@ -173,7 +173,7 @@ public class DecoratorCompilerRetainedTests
     {
         // Arrange
         var code = @"
-            func typed_decorator(f:object) -> object {
+            func typed_decorator(f:object):object {
                 wrapper <- (x:int) -> {
                     result:int <- f(x)
                     return result * 2
@@ -182,7 +182,7 @@ public class DecoratorCompilerRetainedTests
             }
 
             @typed_decorator
-            func getValue(x:int) -> int {
+            func getValue(x:int):int {
                 return x
             }
 
@@ -205,7 +205,7 @@ public class DecoratorCompilerRetainedTests
     {
         // Arrange
         var code = @"
-            func to_string_decorator(f:object) -> object {
+            func to_string_decorator(f:object):object {
                 wrapper <- (x:int) -> {
                     result:int <- f(x)
                     return ""Result: "" + result.ToStr()
@@ -214,7 +214,7 @@ public class DecoratorCompilerRetainedTests
             }
 
             @to_string_decorator
-            func calculate(x:int) -> int {
+            func calculate(x:int):int {
                 return x * 2
             }
 

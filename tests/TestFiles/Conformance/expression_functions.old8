@@ -7,9 +7,9 @@ func SquareBlock(x:int):int {
     return x * x
 }
 func Fact(n:int):int -> n <= 1 ? 1 : n * Fact(n - 1)
-func AddDefault(x:int, y:2):int -> x + y
-func OldPrefix:int(x:int) { return x + 1 }
-func OldArrow(x:int) -> int { return x + 2 }
+func AddDefault(x:int, y <- 2):int -> x + y
+func OldPrefix(x:int):int { return x + 1 }
+func OldArrow(x:int):int { return x + 2 }
 func OldBare(x:int) { return x + 3 }
 
 DEFAULT_VALUE <- 5
@@ -20,7 +20,7 @@ func DefaultUpper() -> DEFAULT_VALUE
 
 class Box {
     base
-    init(v) { this.base <- v }
+    func init(v) { this.base <- v }
     func Add(x:int):int -> this.base + x
     func Block(x:int):int { return this.base + x }
 }

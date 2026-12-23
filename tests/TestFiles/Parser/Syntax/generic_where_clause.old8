@@ -64,3 +64,4 @@ func complexMerge<K, V>(key: K, value: V) -> any where K: IComparable & ICloneab
 PrintLine("测试7: 多类型参数多约束 where 子句 - 通过")
 
 PrintLine("\n所有 where 子句语法测试通过！✓")
+error

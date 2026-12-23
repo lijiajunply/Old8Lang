@@ -75,6 +75,12 @@ public partial class SymbolTableBuilder
             });
         }
 
+        if (forInStatement.Filter is not null)
+        {
+            DeclareIfPatternBindings(forInStatement.Filter, loopScope);
+            VisitExpressionForNestedScopes(forInStatement.Filter, loopScope);
+        }
+
         if (bodyBlock != null)
         {
             VisitBlockStatement(bodyBlock, loopScope);
@@ -106,6 +112,12 @@ public partial class SymbolTableBuilder
                 Location = CreateLocation(id.Position, id.IdName.Length, asyncForInStatement.Position),
                 HasExplicitTypeAnnotation = !string.IsNullOrEmpty(id.AssumptionType)
             });
+        }
+
+        if (asyncForInStatement.Filter is not null)
+        {
+            DeclareIfPatternBindings(asyncForInStatement.Filter, loopScope);
+            VisitExpressionForNestedScopes(asyncForInStatement.Filter, loopScope);
         }
 
         if (bodyBlock != null)

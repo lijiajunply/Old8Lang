@@ -37,7 +37,7 @@ public static class CrossModeScenarioCatalog
             OperationsCount: 50_000,
             OperationUnit: "iters",
             SourceCode: """
-                func sumLoop(n:int) -> int {
+                func sumLoop(n:int):int {
                     sum:int <- 0
                     i:int <- 0
                     while i < n {
@@ -69,11 +69,11 @@ public static class CrossModeScenarioCatalog
             OperationsCount: 30_000,
             OperationUnit: "calls",
             SourceCode: """
-                func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int {
+                func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int):int {
                     return a + b + c + d + e + f + g + h
                 }
 
-                func runCalls(n:int) -> int {
+                func runCalls(n:int):int {
                     sum:int <- 0
                     i:int <- 0
                     while i < n {
@@ -147,7 +147,7 @@ public static class CrossModeScenarioCatalog
             OperationsCount: 50_000,
             OperationUnit: "calls",
             SourceCode: """
-                func runCaptured(n:int) -> int {
+                func runCaptured(n:int):int {
                     f <- (x:int) -> { return x + 1 }
                     wrapper <- (x:int) -> { return f(x) }
                     sum:int <- 0
@@ -180,13 +180,13 @@ public static class CrossModeScenarioCatalog
             OperationsCount: 10_000,
             OperationUnit: "creates+calls",
             SourceCode: """
-                func makeAdder(baseVal:int) -> object {
+                func makeAdder(baseVal:int):object {
                     return (x:int) -> {
                         return x + baseVal
                     }
                 }
 
-                func runClosures(n:int) -> int {
+                func runClosures(n:int):int {
                     sum:int <- 0
                     i:int <- 0
                     while i < n {
@@ -221,13 +221,13 @@ public static class CrossModeScenarioCatalog
             SourceCode: """
                 class Counter {
                     public value:int <- 0
-                    public func add(delta:int) -> int {
+                    public func add(delta:int):int {
                         this.value <- this.value + delta
                         return this.value
                     }
                 }
 
-                func runObj(n:int) -> int {
+                func runObj(n:int):int {
                     c:Counter <- Counter()
                     i:int <- 0
                     while i < n {
@@ -260,16 +260,16 @@ public static class CrossModeScenarioCatalog
                 class Point {
                     public x:int <- 0
                     public y:int <- 0
-                    func init(px:int, py:int) -> void {
+                    func init(px:int, py:int) {
                         this.x <- px
                         this.y <- py
                     }
-                    public func sum() -> int {
+                    public func sum():int {
                         return this.x + this.y
                     }
                 }
 
-                func runPoints(n:int) -> int {
+                func runPoints(n:int):int {
                     total:int <- 0
                     i:int <- 0
                     while i < n {
@@ -302,28 +302,28 @@ public static class CrossModeScenarioCatalog
             OperationUnit: "calls",
             SourceCode: """
                 class Shape {
-                    public func score(x:int) -> int {
+                    public func score(x:int):int {
                         return x
                     }
                 }
 
-                class Circle extends Shape {
-                    public func score(x:int) -> int {
+                class Circle : Shape {
+                    public func score(x:int):int {
                         return x + 1
                     }
                 }
 
-                class Square extends Shape {
-                    public func score(x:int) -> int {
+                class Square : Shape {
+                    public func score(x:int):int {
                         return x + 2
                     }
                 }
 
-                func invokeScore(s:Shape, x:int) -> int {
+                func invokeScore(s:Shape, x:int):int {
                     return s.score(x)
                 }
 
-                func runPoly(n:int) -> int {
+                func runPoly(n:int):int {
                     c:Shape <- Circle()
                     sq:Shape <- Square()
                     sum:int <- 0
@@ -361,7 +361,7 @@ public static class CrossModeScenarioCatalog
             OperationsCount: 10_000,
             OperationUnit: "elements",
             SourceCode: """
-                func runList(n:int) -> int {
+                func runList(n:int):int {
                     items:list <- {}
                     i:int <- 0
                     while i < n {
@@ -416,7 +416,7 @@ public static class CrossModeScenarioCatalog
             OperationsCount: 2_000,
             OperationUnit: "concats",
             SourceCode: """
-                func runStr(n:int) -> int {
+                func runStr(n:int):int {
                     s:string <- ""
                     i:int <- 0
                     while i < n {
@@ -446,7 +446,7 @@ public static class CrossModeScenarioCatalog
             OperationsCount: 10_000,
             OperationUnit: "iters(2500 throws)",
             SourceCode: """
-                func runTryCatch(n:int) -> int {
+                func runTryCatch(n:int):int {
                     sum:int <- 0
                     i:int <- 0
                     while i < n {

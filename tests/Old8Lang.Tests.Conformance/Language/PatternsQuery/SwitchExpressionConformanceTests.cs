@@ -17,7 +17,7 @@ public class SwitchExpressionConformanceTests
             ScenarioIds = ["SYN-PAT-001:normal", "SYN-PAT-001:guard_true_false"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func bucketSwitch(v:int) -> string {
+                func bucketSwitch(v:int):string {
                     return switch v {
                         case 0 -> "zero"
                         case [1~3] -> "small"
@@ -26,8 +26,8 @@ public class SwitchExpressionConformanceTests
                         default -> "other"
                     }
                 }
-                func bucketMatch(v:int) -> string {
-                    return match v {
+                func bucketMatch(v:int):string {
+                    return switch v {
                         case 0 -> "zero"
                         case [1~3] -> "small"
                         case n:int if n > 100 -> "big"
@@ -35,7 +35,7 @@ public class SwitchExpressionConformanceTests
                         default -> "other"
                     }
                 }
-                eq <- bucketSwitch(0) == bucketMatch(0) && bucketSwitch(2) == bucketMatch(2) && bucketSwitch(50) == bucketMatch(50) && bucketSwitch(200) == bucketMatch(200)
+                eq <- bucketSwitch(0) == bucketMatch(0) and bucketSwitch(2) == bucketMatch(2) and bucketSwitch(50) == bucketMatch(50) and bucketSwitch(200) == bucketMatch(200)
                 PrintLine(bucketSwitch(0) + "," + bucketSwitch(2) + "," + bucketSwitch(50) + "," + bucketSwitch(200) + "," + eq.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
@@ -50,11 +50,11 @@ public class SwitchExpressionConformanceTests
             SourceCode = """
                 evalCount:int <- 0
                 sideEffect:int <- 0
-                func target(x:int) -> int {
+                func target(x:int):int {
                     evalCount <- evalCount + 1
                     return x
                 }
-                func arm(tag:int) -> string {
+                func arm(tag:int):string {
                     sideEffect <- sideEffect + tag
                     return "arm:" + tag.ToStr()
                 }

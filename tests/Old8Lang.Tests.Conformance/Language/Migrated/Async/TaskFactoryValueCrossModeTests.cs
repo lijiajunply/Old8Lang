@@ -142,7 +142,7 @@ public class TaskFactoryValueCrossModeTests
             try {
                 r <- Task.WhenAny([])
                 PrintLine("empty-ok:" + r.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("empty:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             f <- TaskCompletionSource()
@@ -151,7 +151,7 @@ public class TaskFactoryValueCrossModeTests
             try {
                 q <- wf.Result
                 PrintLine("fault-ok:" + q.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("fault:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             PrintLine("f-completed:" + f.Task.IsCompleted.ToStr() + ":wf-completed:" + wf.IsCompleted.ToStr())
@@ -161,7 +161,7 @@ public class TaskFactoryValueCrossModeTests
             try {
                 q2 <- wc.Result
                 PrintLine("cancel-ok:" + q2.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("cancel:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             PrintLine("c-completed:" + c.Task.IsCompleted.ToStr() + ":wc-completed:" + wc.IsCompleted.ToStr())
@@ -190,7 +190,7 @@ public class TaskFactoryValueCrossModeTests
             try {
                 await wf
                 PrintLine("fault-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("fault:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             c <- TaskCompletionSource()
@@ -199,7 +199,7 @@ public class TaskFactoryValueCrossModeTests
             try {
                 await wc
                 PrintLine("cancel-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("cancel:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             """;

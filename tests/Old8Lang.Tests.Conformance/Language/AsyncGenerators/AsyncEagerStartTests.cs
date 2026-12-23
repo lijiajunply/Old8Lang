@@ -28,7 +28,7 @@ public class AsyncEagerStartTests
         counter <- 0
         tcs <- TaskCompletionSource()
 
-        async func waitThenBump() -> int {
+        async func waitThenBump():int {
             counter <- counter + 1
             await tcs.Task
             counter <- counter + 1
@@ -48,12 +48,12 @@ public class AsyncEagerStartTests
     private const string CompletedAwaitStaysSynchronousCode = """
         counter <- 0
 
-        async func inner() -> int {
+        async func inner():int {
             counter <- counter + 1
             return 1
         }
 
-        async func outer() -> int {
+        async func outer():int {
             await inner()
             counter <- counter + 1
             return counter

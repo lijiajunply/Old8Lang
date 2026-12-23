@@ -306,19 +306,19 @@ public class ApiArrayInstanceConformanceTests
             ScenarioIds = [.. Dims(EmptyErrorApiIds, "empty_or_null_negative")],
             SourceCode = """
                 e <- []
-                try { e.Get(0); PrintLine("get=no") } catch (x) { PrintLine("get=err") }
-                try { e.Set(0, 1); PrintLine("set=no") } catch (x) { PrintLine("set=err") }
-                try { e.First(); PrintLine("first=no") } catch (x) { PrintLine("first=err") }
-                try { e.Last(); PrintLine("last=no") } catch (x) { PrintLine("last=err") }
-                try { e.Average(); PrintLine("avg=no") } catch (x) { PrintLine("avg=err") }
-                try { e.Min(); PrintLine("min=no") } catch (x) { PrintLine("min=err") }
-                try { e.Max(); PrintLine("max=no") } catch (x) { PrintLine("max=err") }
-                try { e.Reduce((a, x) -> a + x); PrintLine("reduce=no") } catch (x) { PrintLine("reduce=err") }
-                try { e.ElementAt(0); PrintLine("elementat=no") } catch (x) { PrintLine("elementat=err") }
-                try { e.Sum((x) -> x); PrintLine("sumsel=no") } catch (x) { PrintLine("sumsel=err") }
-                try { e.Average((x) -> x); PrintLine("avgs=no") } catch (x) { PrintLine("avgs=err") }
-                try { e.Min((x) -> x); PrintLine("mins=no") } catch (x) { PrintLine("mins=err") }
-                try { e.Max((x) -> x); PrintLine("maxs=no") } catch (x) { PrintLine("maxs=err") }
+                try { e.Get(0); PrintLine("get=no") } catch x { PrintLine("get=err") }
+                try { e.Set(0, 1); PrintLine("set=no") } catch x { PrintLine("set=err") }
+                try { e.First(); PrintLine("first=no") } catch x { PrintLine("first=err") }
+                try { e.Last(); PrintLine("last=no") } catch x { PrintLine("last=err") }
+                try { e.Average(); PrintLine("avg=no") } catch x { PrintLine("avg=err") }
+                try { e.Min(); PrintLine("min=no") } catch x { PrintLine("min=err") }
+                try { e.Max(); PrintLine("max=no") } catch x { PrintLine("max=err") }
+                try { e.Reduce((a, x) -> a + x); PrintLine("reduce=no") } catch x { PrintLine("reduce=err") }
+                try { e.ElementAt(0); PrintLine("elementat=no") } catch x { PrintLine("elementat=err") }
+                try { e.Sum((x) -> x); PrintLine("sumsel=no") } catch x { PrintLine("sumsel=err") }
+                try { e.Average((x) -> x); PrintLine("avgs=no") } catch x { PrintLine("avgs=err") }
+                try { e.Min((x) -> x); PrintLine("mins=no") } catch x { PrintLine("mins=err") }
+                try { e.Max((x) -> x); PrintLine("maxs=no") } catch x { PrintLine("maxs=err") }
                 PrintLine("done")
                 """,
             CommonExpectation = ModeExpectation.Success(

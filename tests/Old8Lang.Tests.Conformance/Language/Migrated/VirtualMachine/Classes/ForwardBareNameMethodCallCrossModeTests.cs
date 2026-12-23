@@ -52,11 +52,11 @@ public class ForwardBareNameMethodCallCrossModeTests
         // 实例方法 first 里裸名调用写在它后面的 second：VM 必须按 this 接收者分派。
         const string code = """
             class Holder {
-                func first() -> int {
+                func first():int {
                     return second()
                 }
 
-                func second() -> int {
+                func second():int {
                     return 7
                 }
             }
@@ -74,11 +74,11 @@ public class ForwardBareNameMethodCallCrossModeTests
         // 命名实参的裸名前向调用与显式 this.add(left: …) 同形态。
         const string code = """
             class Calc {
-                func total() -> int {
+                func total():int {
                     return add(left: 3, right: 4)
                 }
 
-                func add(left: int, right: int) -> int {
+                func add(left: int, right: int):int {
                     return left + right
                 }
             }
@@ -96,12 +96,12 @@ public class ForwardBareNameMethodCallCrossModeTests
         // 语句形式的裸名调用走 FuncRunStatement 分支，前向引用同样要命中。
         const string code = """
             class Holder {
-                func first() -> void {
+                func first():void {
                     second()
                     PrintLine("after")
                 }
 
-                func second() -> void {
+                func second():void {
                     PrintLine("second")
                 }
             }
@@ -118,14 +118,14 @@ public class ForwardBareNameMethodCallCrossModeTests
         // 两个方法以裸名互相调用：任一方编译时对方都必须已在方法表里。
         const string code = """
             class Counter {
-                func down(n: int) -> int {
+                func down(n: int):int {
                     if n <= 0 {
                         return 0
                     }
                     return up(n - 1)
                 }
 
-                func up(n: int) -> int {
+                func up(n: int):int {
                     if n <= 0 {
                         return 1
                     }
@@ -145,16 +145,16 @@ public class ForwardBareNameMethodCallCrossModeTests
         // mixin 方法体里的裸名前向调用：编译期沿 mixin 方法表解析，运行期经实现类分派。
         const string code = """
             mixin Greeter {
-                func greet() -> string {
+                func greet():string {
                     return "hi " + name()
                 }
 
-                func name() -> string {
+                func name():string {
                     return "o8"
                 }
             }
 
-            class Person with Greeter {
+            class Person : Greeter {
             }
 
             PrintLine(Person().greet())
@@ -168,16 +168,16 @@ public class ForwardBareNameMethodCallCrossModeTests
     {
         const string code = """
             mixin Adder {
-                func total() -> int {
+                func total():int {
                     return add(left: 3, right: 4)
                 }
 
-                func add(left: int, right: int) -> int {
+                func add(left: int, right: int):int {
                     return left + right
                 }
             }
 
-            class Calc with Adder {
+            class Calc : Adder {
             }
 
             PrintLine(Calc().total())

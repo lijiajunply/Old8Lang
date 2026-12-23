@@ -1,8 +1,8 @@
-#!encoding utf-8
-#!author Old8Lang
-#!version 1.0.0
-#!date 2026-12-18
-#!description Old8Lang 进阶语法示例：资源管理、select、defer、del、生成器、异步、多线程、导入与外部互操作
+#not encoding utf-8
+#not author Old8Lang
+#not version 1.0.0
+#not date 2026-12-18
+#not description Old8Lang 进阶语法示例：资源管理、select、defer、del、生成器、异步、多线程、导入与外部互操作
 
 // ============================================================
 // 使用说明：解释模式运行：

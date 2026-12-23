@@ -50,7 +50,7 @@ public class TypedClosureOptimizationTests
     public void TypedLocalClosure_DynamicRebindAcrossBranches_SafelyFallsBack()
     {
         const string code = """
-            func run(flag:bool) -> int {
+            func run(flag:bool):int {
                 fn <- (x:int) -> { return x + 10 }
                 if flag {
                     fn <- (x:int) -> { return x * 2 }
@@ -83,7 +83,7 @@ public class TypedClosureOptimizationTests
     public void TypedLocalClosure_NestedEscapingClosures_AndMultiArity()
     {
         const string code = """
-            func makeOuter(a:int) -> object {
+            func makeOuter(a:int):object {
                 return (b:int) -> {
                     return (c:int) -> {
                         return a + b + c
@@ -104,7 +104,7 @@ public class TypedClosureOptimizationTests
     }
 
     private const string CapturedDelegateCode = """
-        func runCaptured(n:int) -> int {
+        func runCaptured(n:int):int {
             f <- (x:int) -> { return x + 1 }
             wrapper <- (x:int) -> { return f(x) }
             sum:int <- 0
@@ -140,7 +140,7 @@ public class TypedClosureOptimizationTests
     public void TypedLocalClosure_DifferentParameterSignature_FallbackEvaluatesArgumentsOnce()
     {
         const string code = """
-            func run(flag:bool) -> int {
+            func run(flag:bool):int {
                 calls:int <- 0
                 next <- () -> { calls <- calls + 1; return calls }
                 fn <- (x:int) -> { return x + 10 }
@@ -159,8 +159,8 @@ public class TypedClosureOptimizationTests
     {
         yield return [CapturedDelegateCode, 1_250_025_000];
         yield return ["""
-            func choose() -> function { return (x:int) -> { return "value" } }
-            func run(flag:bool) -> object {
+            func choose():function { return (x:int) -> { return "value" } }
+            func run(flag:bool):object {
                 f <- (x:int) -> { return x + 1 }
                 if flag { f <- choose() }
                 wrapper <- (x:int) -> { return f(x) }
@@ -171,7 +171,7 @@ public class TypedClosureOptimizationTests
             result:int <- 1
             """, 1];
         yield return ["""
-            func run(flag:bool) -> object {
+            func run(flag:bool):object {
                 f <- (x:int) -> { return x + 1 }
                 if flag { f <- (x:int) -> { return "value" } }
                 wrapper <- (x:int) -> { return f(x) }
@@ -182,7 +182,7 @@ public class TypedClosureOptimizationTests
             result:int <- 1
             """, 1];
         yield return ["""
-            func run() -> int {
+            func run():int {
                 f <- (x:int, y:int) -> { return x * 10 + y }
                 wrapper <- () -> { return f(y:4, x:3) }
                 return wrapper()
@@ -190,7 +190,7 @@ public class TypedClosureOptimizationTests
             result:int <- run()
             """, 34];
         yield return ["""
-            func run(flag:bool) -> int {
+            func run(flag:bool):int {
                 f <- (x:int) -> { return x + 10 }
                 if flag { f <- (x:object) -> { return 20 } }
                 wrapper <- (x:int) -> { return f(x) }
@@ -199,7 +199,7 @@ public class TypedClosureOptimizationTests
             result:int <- run(false) * 100 + run(true)
             """, 1520];
         yield return ["""
-            func run() -> int {
+            func run():int {
                 f <- (x:int) -> { return x + 10 }
                 other <- (x:int) -> { return x * 2 }
                 wrapper <- (f:function) -> { return f(4) }
@@ -208,7 +208,7 @@ public class TypedClosureOptimizationTests
             result:int <- run()
             """, 8];
         yield return ["""
-            func make(n:int) -> object {
+            func make(n:int):object {
                 f <- (x:int) -> { return x + n }
                 return (x:int) -> { return f(x) }
             }
@@ -217,7 +217,7 @@ public class TypedClosureOptimizationTests
             result:int <- first(1) * 100 + second(2)
             """, 1122];
         yield return ["""
-            func run() -> int {
+            func run():int {
                 f <- (a:int, b:int, c:int, d:int, e:int, g:int, h:int, i:int) -> {
                     return a + b + c + d + e + g + h + i
                 }
@@ -227,7 +227,7 @@ public class TypedClosureOptimizationTests
             result:int <- run()
             """, 36];
         yield return ["""
-            func make() -> object {
+            func make():object {
                 state:int <- 0
                 return () -> { state <- state + 1; return state }
             }
@@ -239,7 +239,7 @@ public class TypedClosureOptimizationTests
     public static IEnumerable<object[]> WritableCaptureCases()
     {
         yield return ["""
-            func make() -> object {
+            func make():object {
                 f <- () -> { return 1 }
                 return (change:bool) -> {
                     if change { f <- () -> { return 2 } }
@@ -250,7 +250,7 @@ public class TypedClosureOptimizationTests
             result:int <- wrapper(false) * 100 + wrapper(true) * 10 + wrapper(false)
             """, 122];
         yield return ["""
-            func make(seed:int) -> object {
+            func make(seed:int):object {
                 state:int <- seed
                 return (early:bool) -> {
                     state <- state + 1
@@ -264,7 +264,7 @@ public class TypedClosureOptimizationTests
             result:int <- first(true) * 10000 + first(false) * 100 + second(true)
             """, 11301];
         yield return ["""
-            func make() -> object {
+            func make():object {
                 state:int <- 0
                 return (fail:bool) -> {
                     state <- state + 1
@@ -273,11 +273,11 @@ public class TypedClosureOptimizationTests
                 }
             }
             f <- make()
-            try { f(true) } catch (e) { }
+            try { f(true) } catch e { }
             result:int <- f(false)
             """, 2];
         yield return ["""
-            func make(seed:int) -> object {
+            func make(seed:int):object {
                 state:int <- seed
                 return () -> {
                     state <- state + 1
@@ -290,7 +290,7 @@ public class TypedClosureOptimizationTests
             result:int <- first() * 10000 + first() * 100 + second()
             """, 122232];
         yield return ["""
-            func make() -> object {
+            func make():object {
                 state:int <- 100
                 return (state:int) -> { state <- state + 1; return state }
             }
@@ -320,21 +320,21 @@ public class TypedClosureOptimizationTests
     [MemberData(nameof(PersistedDelegateCases))]
     public async Task CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(string code, int expected)
     {
-        await RunPersistedAsync(code + "\nfunc readResult() -> int { return result }\nPrintLine(readResult())", expected.ToString());
+        await RunPersistedAsync(code + "\nfunc readResult():int { return result }\nPrintLine(readResult())", expected.ToString());
     }
 
     [Fact]
     public async Task CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState()
     {
         var writableCase = CapturedDelegateCases().Last();
-        await RunPersistedAsync((string)writableCase[0] + "\nfunc readResult() -> int { return result }\nPrintLine(readResult())", "102");
+        await RunPersistedAsync((string)writableCase[0] + "\nfunc readResult():int { return result }\nPrintLine(readResult())", "102");
     }
 
     [Fact]
     public async Task TypedLocalClosure_PersistedDll_CompilesAndExecutesInIsolatedProcess()
     {
         const string code = """
-            func runLoop() -> int {
+            func runLoop():int {
                 a:int <- 3
                 b:int <- 4
                 adder <- (x:int) -> { return x + a + b }

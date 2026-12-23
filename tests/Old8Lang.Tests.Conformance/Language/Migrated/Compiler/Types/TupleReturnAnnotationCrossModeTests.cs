@@ -53,7 +53,7 @@ public class TupleReturnAnnotationCrossModeTests
     public void TupleIntReturnAnnotation_IsAcceptedByAllModes()
     {
         const string code = """
-            func pair() -> tuple<int, int> {
+            func pair():tuple<int, int> {
                 return (1, 2)
             }
             p <- pair()
@@ -67,13 +67,13 @@ public class TupleReturnAnnotationCrossModeTests
     public void TupleMixedElementReturnAnnotation_ChecksElementsInAllModes()
     {
         const string code = """
-            func mixed() -> tuple<string, int> {
+            func mixed():tuple<string, int> {
                 return ("a", 2)
             }
             m <- mixed()
             PrintLine(m[0] + ":" + m[1].ToStr())
 
-            func nested() -> tuple<tuple<int, int>, string> {
+            func nested():tuple<tuple<int, int>, string> {
                 return ((4, 5), "ok")
             }
             n <- nested()
@@ -88,7 +88,7 @@ public class TupleReturnAnnotationCrossModeTests
     public void GenericTupleReturnAnnotation_IsAcceptedByAllModes()
     {
         const string code = """
-            func make<T>(a: T, b: T) -> tuple<T, T> {
+            func make<T>(a: T, b: T):tuple<T, T> {
                 return (a, b)
             }
             q <- make(1, 2)
@@ -104,7 +104,7 @@ public class TupleReturnAnnotationCrossModeTests
         // 解释器目前对 `tuple<int, int> | null` 的返回注解仍判为不兼容（既有缺口，不随本修复处理），
         // 这里只锁定 VM 与 IL 的既有一致行为。
         const string code = """
-            func maybe(flag: bool) -> tuple<int, int> | null {
+            func maybe(flag: bool):tuple<int, int> | null {
                 if flag {
                     return (7, 8)
                 }
@@ -125,7 +125,7 @@ public class TupleReturnAnnotationCrossModeTests
     public void TupleReturnAnnotation_NonTupleReturn_StillReportsVmTypeError()
     {
         const string code = """
-            func bad() -> tuple<int, int> {
+            func bad():tuple<int, int> {
                 return 5
             }
             PrintLine(bad())
@@ -140,7 +140,7 @@ public class TupleReturnAnnotationCrossModeTests
     public void TupleReturnAnnotation_WrongElementType_StillReportsVmTypeError()
     {
         const string code = """
-            func wrong() -> tuple<int, string> {
+            func wrong():tuple<int, string> {
                 return (1, 2)
             }
             PrintLine(wrong())

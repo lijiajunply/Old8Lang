@@ -82,3 +82,4 @@ func testLinqJoinAndGroup() -> void {
          select doubled
     PrintLine(q.ToStr())
 }
+error

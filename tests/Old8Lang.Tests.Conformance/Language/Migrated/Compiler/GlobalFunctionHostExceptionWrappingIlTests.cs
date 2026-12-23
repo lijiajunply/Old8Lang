@@ -45,7 +45,7 @@ public class GlobalFunctionHostExceptionWrappingIlTests
             try {
                 ChannelSend(ch, 1)
                 PrintLine("sent")
-            } catch (e) {
+            } catch e {
                 PrintLine("code=" + e.ErrorCode)
                 PrintLine("msg=" + e.Message)
             }
@@ -74,7 +74,7 @@ public class GlobalFunctionHostExceptionWrappingIlTests
         const string code = """
             try {
                 PrintLine("nested=" + MutexTryLock(999, 10))
-            } catch (e) {
+            } catch e {
                 PrintLine("code=" + e.ErrorCode)
                 PrintLine("msg=" + e.Message)
             }
@@ -83,7 +83,7 @@ public class GlobalFunctionHostExceptionWrappingIlTests
                 if MutexTryLock(998, 10) {
                     r <- 2
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("cond-code=" + e.ErrorCode)
             }
             """;
@@ -108,7 +108,7 @@ public class GlobalFunctionHostExceptionWrappingIlTests
                 func Probe() {
                     try {
                         PrintLine("cls=" + MutexTryLock(999, 10))
-                    } catch (e) {
+                    } catch e {
                         PrintLine("cls-code=" + e.ErrorCode)
                         PrintLine("cls-msg=" + e.Message)
                     }
@@ -131,7 +131,7 @@ public class GlobalFunctionHostExceptionWrappingIlTests
         const string code = """
             try {
                 values <- Range(1, 10, 0)
-            } catch (e) {
+            } catch e {
                 PrintLine("code=" + e.ErrorCode)
                 PrintLine("msg=" + e.Message)
             }

@@ -88,7 +88,7 @@ public class TupleIndexAndCreateInstanceErrorTests
 
             class Y {
                 value: int
-                func init(a: 7) {
+                func init(a <- 7) {
                     this.value <- a
                 }
             }

@@ -267,7 +267,7 @@ PrintLine(c)
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     a <- 10
 }
 ";

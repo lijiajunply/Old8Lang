@@ -25,11 +25,11 @@ public class BuiltinShadowingTests
     }
 
     private const string ShadowCode = """
-        func double(x:int) -> int {
+        func double(x:int):int {
             return x * 2
         }
 
-        func area(r:double) -> double {
+        func area(r:double):double {
             return r * r
         }
 
@@ -46,7 +46,7 @@ public class BuiltinShadowingTests
         """;
 
     private const string LocalShadowErrorCode = """
-        func shadowLocal() -> int {
+        func shadowLocal():int {
             double <- 3
             return double(5)
         }

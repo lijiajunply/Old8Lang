@@ -47,3 +47,4 @@ Assert.Equal(3, n)
 total <- await probeRest()
 Assert.Equal(60, total)
 PrintLine("async_await_spread_rest: all assertions passed")
+error

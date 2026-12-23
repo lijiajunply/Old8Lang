@@ -152,7 +152,7 @@ public class UnionCrossModeTests
                 Held(value: T)
                 Failed(reason: string)
             }
-            func Describe(state: State<string>) -> string {
+            func Describe(state: State<string>):string {
                 return switch state {
                     case State.Idle -> "idle"
                     case State.Held(x) -> "held:" + x
@@ -192,7 +192,7 @@ public class UnionCrossModeTests
                 Ready
                 Held(value: string)
             }
-            func fromA() -> State {
+            func fromA():State {
                 return State.Held("a")
             }
             """;
@@ -201,7 +201,7 @@ public class UnionCrossModeTests
                 Ready
                 Held(value: string)
             }
-            func fromB() -> State {
+            func fromB():State {
                 return State.Held("a")
             }
             """;
@@ -268,11 +268,11 @@ public class UnionCrossModeTests
             PrintLine(j)
             r <- JsonDeserializeRecord(j, State<string>.Idle)
             PrintLine("roundtrip:" + (r == s).ToStr())
-            func decode(text) -> string {
+            func decode(text):string {
                 try {
                     res <- JsonDeserializeRecord(text, State<string>.Idle)
                     return "ok:" + res.ToStr()
-                } catch (e) {
+                } catch e {
                     return "err:" + typeof(e).Name
                 }
             }
@@ -324,11 +324,11 @@ public class UnionCrossModeTests
                 value: int <- 0
                 func init(v: int) { this.value <- v }
             }
-            func stateError(factory) -> string {
+            func stateError(factory):string {
                 try {
                     x <- factory()
                     return "ok:" + x.ToStr()
-                } catch (e) {
+                } catch e {
                     return "err:" + typeof(e).Name
                 }
             }
@@ -341,7 +341,7 @@ public class UnionCrossModeTests
             try {
                 x.init("Done", 9)
                 PrintLine("reinit:accepted")
-            } catch (e) {
+            } catch e {
                 PrintLine("reinit:" + typeof(e).Name)
             }
             PrintLine("after:" + x.ToStr())
@@ -383,11 +383,11 @@ public class UnionCrossModeTests
             j <- JsonSerialize(x)
             PrintLine(j)
             PrintLine("same:" + (JsonDeserializeRecord(j, A.State<string>.Idle) == x).ToStr())
-            func decode(text, template) -> string {
+            func decode(text, template):string {
                 try {
                     r <- JsonDeserializeRecord(text, template)
                     return "ok:" + r.ToStr()
-                } catch (e) {
+                } catch e {
                     return "err:" + typeof(e).Name
                 }
             }
@@ -429,7 +429,7 @@ public class UnionCrossModeTests
                 v:T <- null
                 func init(v:T) { this.v <- v }
             }
-            func ident<T>(x:T) -> T {
+            func ident<T>(x:T):T {
                 return x
             }
             PrintLine("valid-load:" + Load<string>.Done("ok").ToStr())
@@ -439,27 +439,27 @@ public class UnionCrossModeTests
             try {
                 x <- Load<string>.Done(7)
                 PrintLine("load-int:ok:" + x.ToStr())
-            } catch (e) { PrintLine("load-int:" + typeof(e).Name) }
+            } catch e { PrintLine("load-int:" + typeof(e).Name) }
             try {
                 x <- Load<int>.Done("bad")
                 PrintLine("load-str:ok:" + x.ToStr())
-            } catch (e) { PrintLine("load-str:" + typeof(e).Name) }
+            } catch e { PrintLine("load-str:" + typeof(e).Name) }
             try {
                 x <- Result<int, string>.Err(ValueError("kept"))
                 PrintLine("result-lang:ok:" + x.IsFailure().ToStr())
-            } catch (e) { PrintLine("result-lang:" + typeof(e).Name) }
+            } catch e { PrintLine("result-lang:" + typeof(e).Name) }
             try {
                 x <- Result<int, string>.Ok("str")
                 PrintLine("result-ok:ok:" + x.GetOrNull())
-            } catch (e) { PrintLine("result-ok:" + typeof(e).Name) }
+            } catch e { PrintLine("result-ok:" + typeof(e).Name) }
             try {
                 x <- Box<string>(7)
                 PrintLine("box-int:ok:" + x.v.ToStr())
-            } catch (e) { PrintLine("box-int:" + typeof(e).Name) }
+            } catch e { PrintLine("box-int:" + typeof(e).Name) }
             try {
                 x <- ident<int>("nope")
                 PrintLine("fn-str:ok:" + x.ToStr())
-            } catch (e) { PrintLine("fn-str:" + typeof(e).Name) }
+            } catch e { PrintLine("fn-str:" + typeof(e).Name) }
             """;
         const string expected = """
             valid-load:Load.Done("ok")
@@ -484,7 +484,7 @@ public class UnionCrossModeTests
                 Idle
                 Done(value: T)
             }
-            func fromA() -> LoadState<string> {
+            func fromA():LoadState<string> {
                 return LoadState<string>.Done("a")
             }
             """;
@@ -493,7 +493,7 @@ public class UnionCrossModeTests
                 Idle
                 Done(value: T)
             }
-            func fromB() -> LoadState<string> {
+            func fromB():LoadState<string> {
                 return LoadState<string>.Done("a")
             }
             """;
@@ -542,11 +542,11 @@ public class UnionCrossModeTests
             PrintLine(j)
             PrintLine("runtimeEq:" + (x == B.State<string>.Done("ok")).ToStr())
             PrintLine("sameDecl:" + (JsonDeserializeRecord(j, A.State<string>.Idle) == x).ToStr())
-            func decode(text, template) -> string {
+            func decode(text, template):string {
                 try {
                     r <- JsonDeserializeRecord(text, template)
                     return "ok:" + r.ToStr()
-                } catch (e) {
+                } catch e {
                     return "err:" + typeof(e).Name
                 }
             }
@@ -581,11 +581,11 @@ public class UnionCrossModeTests
             PrintLine("runtime:" + (x == y).ToStr())
             PrintLine("json:" + JsonMinify(JsonSerialize(x)))
             PrintLine("jsonP:" + JsonMinify(JsonSerialize(y)))
-            func decode(text, template) -> string {
+            func decode(text, template):string {
                 try {
                     r <- JsonDeserializeRecord(text, template)
                     return "ok:" + r.ToStr()
-                } catch (e) {
+                } catch e {
                     return "err:" + typeof(e).Name
                 }
             }
@@ -683,11 +683,11 @@ public class UnionCrossModeTests
             var escapedJson = oldJson.Replace("\\", "\\\\").Replace("\"", "\\\"");
             var movedLoadCode = """
                 import "./lib/state.old8" as S
-                func decode(text) -> string {
+                func decode(text):string {
                     try {
                         r <- JsonDeserializeRecord(text, S.State<string>.Idle)
                         return "ok:" + r.ToStr()
-                    } catch (e) {
+                    } catch e {
                         return "err:" + typeof(e).Name
                     }
                 }
@@ -718,11 +718,11 @@ public class UnionCrossModeTests
             j <- JsonSerialize(x)
             PrintLine("eq:" + (x == B.State<string>.Done("ok")).ToStr())
             PrintLine("same:" + (JsonDeserializeRecord(j, A.State<string>.Idle) == x).ToStr())
-            func decode(text, template) -> string {
+            func decode(text, template):string {
                 try {
                     r <- JsonDeserializeRecord(text, template)
                     return "ok:" + r.ToStr()
-                } catch (e) {
+                } catch e {
                     return "err:" + typeof(e).Name
                 }
             }
@@ -757,7 +757,7 @@ public class UnionCrossModeTests
             try {
                 wrong <- JsonDeserializeRecord(JsonSerialize(x), B.State<string>.Idle)
                 PrintLine("wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine(typeof(e).Name)
             }
             """;

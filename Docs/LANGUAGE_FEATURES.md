@@ -61,7 +61,7 @@ Old8Lang 支持三种执行模式，不同模式下某些语言特性的支持�
 
 ```old8lang
 // 泛型函数：类型参数在调用时显式给出
-func identity<T>(value: T) -> T {
+func identity<T>(value: T):T {
     return value
 }
 
@@ -72,11 +72,11 @@ str <- identity<string>("hello")
 class Box<T> {
     value: T
 
-    init(v: T) {
+    func init(v: T) {
         this.value <- v
     }
 
-    func getValue() -> T {
+    func getValue():T {
         return this.value
     }
 }
@@ -91,7 +91,7 @@ strBox <- Box<string>("world")
 IL 模式同样支持泛型函数和泛型类：类型参数可以显式写出，也可以按实参的静态类型推断；`where`/`new()`/`class`/`struct`/接口等泛型约束同样可用：
 
 ```old8lang
-func identity<T>(value: T) -> T {
+func identity<T>(value: T):T {
     return value
 }
 
@@ -110,18 +110,18 @@ class Vector {
     public x
     public y
 
-    init(x, y) {
+    func init(x, y) {
         this.x <- x
         this.y <- y
     }
 
     // 重载 + 运算符（Python 风格：以 _ 开头的特殊方法）
-    _add(other) {
+    func _add(other) {
         return Vector(this.x + other.x, this.y + other.y)
     }
 
     // 重载 * 运算符
-    _mul(scalar) {
+    func _mul(scalar) {
         return Vector(this.x * scalar, this.y * scalar)
     }
 }
@@ -141,17 +141,17 @@ class Vector {
     public x
     public y
 
-    init(x, y) {
+    func init(x, y) {
         this.x <- x
         this.y <- y
     }
 
     // IL 模式：使用显式方法
-    func add(other: Vector) -> Vector {
+    func add(other: Vector):Vector {
         return Vector(this.x + other.x, this.y + other.y)
     }
 
-    func multiply(scalar: int) -> Vector {
+    func multiply(scalar: int):Vector {
         return Vector(this.x * scalar, this.y * scalar)
     }
 }
@@ -171,8 +171,8 @@ v4 <- v1.multiply(2)
 ```old8lang
 // 导入 Python 模块（pymodule: 前缀指向 Python 标准库或已安装的包）
 extern "pymodule:math" {
-    func sqrt(x:double) -> double,
-    func pow(base:double, exp:double) -> double
+    func sqrt(x:double):double,
+    func pow(base:double, exp:double):double
 }
 
 // 调用 Python 函数
@@ -221,11 +221,11 @@ x: int <- 42
 y: string <- "hello"
 
 // 必须明确类型
-func processInt(value: int) -> int {
+func processInt(value: int):int {
     return value * 2
 }
 
-func processString(value: string) -> string {
+func processString(value: string):string {
     return value + " processed"
 }
 ```
@@ -257,10 +257,10 @@ Old8Lang 提供强大的模式匹配功能，支持多种模式类型。
 ### 基本语法
 
 ```old8lang
-result <- match value {
+result <- switch value {
     case pattern1 -> result1
     case pattern2 -> result2
-    case _ -> defaultResult   // 通配分支写作 `_`，不是 `default`
+    default -> defaultResult   // 无条件兜底使用 default
 }
 ```
 
@@ -313,7 +313,7 @@ select {
 `defer` 语句用于推迟函数的执行直到包含它的作用域（通常是函数）结束。常用于清理工作。
 
 ```old8lang
-func processFile(path:string) -> void {
+func processFile(path:string):void {
     file <- OpenFile(path)
     // 确保文件在函数退出时关闭，无论是否发生异常
     defer CloseFile(file)
@@ -354,13 +354,13 @@ Old8Lang 内置了丰富的并发编程支持。
 支持基于 `async` 和 `await` 的异步编程模型，简化非阻塞代码的编写。
 
 ```old8lang
-async func downloadUrl(url:string) -> string {
+async func downloadUrl(url:string):string {
     // 模拟网络请求
     await Sleep(1000)
     return "Content of " + url
 }
 
-async func main() -> void {
+async func main():void {
     print("Downloading...")
     content <- await downloadUrl("http://example.com")
     print("Done: " + content)
@@ -373,7 +373,7 @@ async func main() -> void {
 
 ```old8lang
 // 注意：函数不要命名为 range —— 那会遮蔽内置的范围表达式语法
-func numberRange(start:int, end:int) -> object {
+func numberRange(start:int, end:int):object {
     for i in [start~end] {
         yield i
     }
@@ -389,7 +389,7 @@ for num in numberRange(1, 5) {
 使用 `spawn` 关键字启动新的线程（或协程）。
 
 ```old8lang
-func worker(id:int) -> void {
+func worker(id:int):void {
     PrintLine("Worker " + id.ToStr() + " started")
 }
 
@@ -432,24 +432,24 @@ class Vector {
     public x
     public y
 
-    init(x, y) {
+    func init(x, y) {
         this.x <- x
         this.y <- y
     }
 
     // 向量加法
-    _add(other) {
+    func _add(other) {
         return Vector(this.x + other.x, this.y + other.y)
     }
 
     // 向量数乘
-    _mul(scalar) {
+    func _mul(scalar) {
         return Vector(this.x * scalar, this.y * scalar)
     }
 
     // 相等比较
-    _eq(other) {
-        return this.x == other.x && this.y == other.y
+    func _eq(other) {
+        return this.x == other.x and this.y == other.y
     }
 }
 
@@ -464,7 +464,7 @@ if v1 == v2 {        // 调用 v1._eq(v2)
     PrintLine("相等")
 }
 
-if v1 != v2 {        // 自动实现为 !v1._eq(v2)
+if v1 != v2 {        // 自动实现为 not v1._eq(v2)
     PrintLine("不相等")
 }
 ```
@@ -476,26 +476,26 @@ class Complex {
     public real
     public imag
 
-    init(real, imag) {
+    func init(real, imag) {
         this.real <- real
         this.imag <- imag
     }
 
     // 复数加法：(a + bi) + (c + di) = (a+c) + (b+d)i
-    _add(other) {
+    func _add(other) {
         return Complex(this.real + other.real, this.imag + other.imag)
     }
 
     // 复数乘法：(a + bi) * (c + di) = (ac-bd) + (ad+bc)i
-    _mul(other) {
+    func _mul(other) {
         newReal <- this.real * other.real - this.imag * other.imag
         newImag <- this.real * other.imag + this.imag * other.real
         return Complex(newReal, newImag)
     }
 
     // 相等比较
-    _eq(other) {
-        return this.real == other.real && this.imag == other.imag
+    func _eq(other) {
+        return this.real == other.real and this.imag == other.imag
     }
 }
 
@@ -530,19 +530,19 @@ class Point {
     public x
     public y
 
-    init(x, y) {
+    func init(x, y) {
         this.x <- x
         this.y <- y
     }
 
     // 按距离原点的距离比较
-    _lt(other) {
+    func _lt(other) {
         thisDistance <- this.x * this.x + this.y * this.y
         otherDistance <- other.x * other.x + other.y * other.y
         return thisDistance < otherDistance
     }
 
-    _gt(other) {
+    func _gt(other) {
         thisDistance <- this.x * this.x + this.y * this.y
         otherDistance <- other.x * other.x + other.y * other.y
         return thisDistance > otherDistance
@@ -564,7 +564,7 @@ if p1 < p2 {  // 调用 p1._lt(p2)
 ```old8lang
 class SimpleClass {
     public value
-    init(value) { this.value <- value }
+    func init(value) { this.value <- value }
 }
 
 obj1 <- SimpleClass(10)
@@ -572,7 +572,7 @@ obj2 <- SimpleClass(5)
 
 try {
     result <- obj1 + obj2  // 错误：未定义 _add 方法
-} catch (e) {
+} catch e {
     // 错误信息：类型 'SimpleClass' 不支持加法操作（未定义 _add 方法）
     PrintLine(e.ToStr())
 }
@@ -596,18 +596,18 @@ try {
 class SparseArray {
     private data
 
-    init() {
+    func init() {
         this.data <- {"dummy": 0}
     }
 
     // 索引获取：arr[index]
-    _getitem(index) {
+    func _getitem(index) {
         key <- index.ToStr()
         return this.data[key]
     }
 
     // 索引设置：arr[index] <- value
-    _setitem(index, value) {
+    func _setitem(index, value) {
         key <- index.ToStr()
         this.data[key] <- value
     }
@@ -636,7 +636,7 @@ Old8Lang 的类型系统非常灵活，支持多种组合类型。
 
 ```old8lang
 // x 可以是 int 或 string
-func printId(id: int | string) -> void {
+func printId(id: int | string):void {
     PrintLine("ID: " + id.ToStr())
 }
 ```
@@ -647,7 +647,7 @@ func printId(id: int | string) -> void {
 
 ```old8lang
 // obj 必须同时实现 IDrawable 和 IResizable
-func process(obj: IDrawable & IResizable) -> void {
+func process(obj: IDrawable & IResizable):void {
     obj.Draw()
     obj.Resize(100, 100)
 }
@@ -676,7 +676,7 @@ map: dict<string, int> <- {"one": 1}
 编译器可根据参数自动推断泛型类型。
 
 ```old8lang
-func identity<T>(val: T) -> T { return val }
+func identity<T>(val: T):T { return val }
 
 x <- identity(42) // 自动推断 T 为 int
 ```
@@ -705,7 +705,7 @@ class Counter {
 
     public func set(n:int):int
         requires { n >= 0 }
-        ensures { result == n && this.count == n }
+        ensures { result == n and this.count == n }
     {
         this.count <- n
         return this.count
@@ -740,7 +740,7 @@ Old8Lang 提供了强大的外部语言交互能力。
 
 ```old8lang
 // 导入 Windows Kernel32.dll
-extern "kernel32.dll" stdcall func GetTickCount() -> int
+extern "kernel32.dll" stdcall func GetTickCount():int
 
 start <- GetTickCount()
 ```
@@ -752,7 +752,7 @@ start <- GetTickCount()
 ```old8lang
 // 导入 Python 标准库 math
 extern "pymodule:math" {
-    func sqrt(x:double) -> double
+    func sqrt(x:double):double
 }
 
 result <- sqrt(16.0)   // 4.0
@@ -766,7 +766,7 @@ result <- sqrt(16.0)   // 4.0
 
 ```old8lang
 // 默认值写作 `参数名: 默认值`（注意不是类型注解）
-func window(title:string, width: 800, height: 600) -> void {
+func window(title:string, width <- 800, height <- 600):void {
     PrintLine(title + " " + width.ToStr() + "x" + height.ToStr())
 }
 

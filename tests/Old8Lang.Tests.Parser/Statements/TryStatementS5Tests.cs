@@ -14,9 +14,9 @@ public class TryStatementS5Tests
         const string code = """
             try {
                 PrintLine("try")
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch-1")
-            } catch (KeyError) {
+            } catch :KeyError {
                 PrintLine("catch-2")
             } else {
                 PrintLine("else")
@@ -45,7 +45,7 @@ public class TryStatementS5Tests
         const string code = """
             try {
                 PrintLine("try")
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } finally {
                 PrintLine("finally")
@@ -62,8 +62,8 @@ public class TryStatementS5Tests
 
     [Theory]
     [InlineData("else { PrintLine(\"else\") }", 2, "else", "至少一个 catch")]
-    [InlineData("catch (KeyError) { }\nelse { }\nelse { }", 4, "else", "只能有一个 else")]
-    [InlineData("catch (KeyError) { }\nelse { }\ncatch (ValueError) { }", 4, "catch", "必须位于所有 catch 子句之后")]
+    [InlineData("catch :KeyError { }\nelse { }\nelse { }", 4, "else", "只能有一个 else")]
+    [InlineData("catch :KeyError { }\nelse { }\ncatch :ValueError { }", 4, "catch", "必须位于所有 catch 子句之后")]
     public void ParseTryElse_S5_RejectsIllegalPlacementAtOffendingClause(
         string clauses, int expectedLine, string offendingToken, string messagePart)
     {
@@ -88,7 +88,7 @@ public class TryStatementS5Tests
     {
         const string code = """
             try { PrintLine("body") }
-            catch (ValueError e) { PrintLine("catch") }
+            catch e:ValueError { PrintLine("catch") }
             finally { PrintLine("finally") }
             else { PrintLine("else") }
             """;

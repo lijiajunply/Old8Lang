@@ -12,7 +12,7 @@ public class StructuredDisassemblyTests
     public void VmStructuredDisassembler_ProducesFunctionsOperandsAndBranchTargets()
     {
         var code = """
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 if a > b {
                     return a + b
                 }
@@ -40,7 +40,7 @@ public class StructuredDisassemblyTests
         try
         {
             var code = $$"""
-                func doubleVal(n:int) -> int {
+                func doubleVal(n:int):int {
                     return n * 2
                 }
                 res:int <- doubleVal(21)

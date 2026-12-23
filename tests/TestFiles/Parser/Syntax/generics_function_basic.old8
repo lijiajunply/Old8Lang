@@ -26,3 +26,4 @@ func getFirst<T>(list:List<T>) -> T {
 func maximum<T>(a:T, b:T) -> T {
     return a
 }
+error

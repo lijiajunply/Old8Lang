@@ -1,7 +1,7 @@
 import { Base } from "./super_base.old8"
 
-class Mid extends Base {
-    func get() -> string {
+class Mid : Base {
+    func get():string {
         return super.get() + ":mid"
     }
 }

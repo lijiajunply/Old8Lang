@@ -100,11 +100,11 @@ public class ScopeExtensionsCrossModeTests
     {
         const string main = """
             import "./ext.old8"
-            func inc(x:int) -> int {
+            func inc(x:int):int {
                 return x + 1
             }
             class Own {
-                func Let(f) -> string {
+                func Let(f):string {
                     return "own"
                 }
             }
@@ -113,7 +113,7 @@ public class ScopeExtensionsCrossModeTests
                 func init(v) { this.v <- v }
             }
             count <- 0
-            func mark(x) -> void {
+            func mark(x):void {
                 count <- count + 1
                 PrintLine("mark:" + x.v.ToStr())
             }
@@ -142,7 +142,7 @@ public class ScopeExtensionsCrossModeTests
             PrintLine("own:" + own + "/" + ownCalls.ToStr())
             q <- from x in {1, 2, 3} let square <- x * x where square > 4 select square
             PrintLine("linq:" + q.ToStr())
-            async func slow(x) -> int {
+            async func slow(x):int {
                 PrintLine("slow-start:" + x.ToStr())
                 await Task.Delay(10)
                 PrintLine("slow-end:" + x.ToStr())
@@ -174,7 +174,7 @@ public class ScopeExtensionsCrossModeTests
     public void WithoutImport_LetAndAlsoAreUnavailable_AllModes()
     {
         const string code = """
-            func inc(x:int) -> int {
+            func inc(x:int):int {
                 return x + 1
             }
             PrintLine(4.Let(inc).ToStr())
@@ -202,7 +202,7 @@ public class ScopeExtensionsCrossModeTests
             PrintLine(4.Let((x) -> x + 1).ToStr())
             """;
         const string unimported = """
-            func inc(x:int) -> int {
+            func inc(x:int):int {
                 return x + 1
             }
             PrintLine(4.Let(inc).ToStr())
@@ -264,7 +264,7 @@ public class ScopeExtensionsCrossModeTests
                 func init(v) { this.v <- v }
             }
             calls <- 0
-            func mark(x) -> void {
+            func mark(x):void {
                 calls <- calls + 1
             }
             PrintLine("let:" + 4.Let((x) -> x * 2).ToStr())

@@ -9,7 +9,7 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 public class GenericBodyLocalAnnotationSpecializationTests
 {
     private const string ExplicitCode = """
-        func relay<T>(x:T) -> T {
+        func relay<T>(x:T):T {
             y:T <- x
             return y
         }
@@ -19,7 +19,7 @@ public class GenericBodyLocalAnnotationSpecializationTests
         """;
 
     private const string ImplicitCode = """
-        func relay<T>(x:T) -> T {
+        func relay<T>(x:T):T {
             y:T <- x
             return y
         }
@@ -28,7 +28,7 @@ public class GenericBodyLocalAnnotationSpecializationTests
         """;
 
     private const string ListAndLoopCode = """
-        func firstOf<T>(items:list<T>) -> T {
+        func firstOf<T>(items:list<T>):T {
             total:T <- items[0]
             i <- 0
             while i < items.Count() {
@@ -38,7 +38,7 @@ public class GenericBodyLocalAnnotationSpecializationTests
             return total
         }
 
-        func tailSum<T>(items:list<T>) -> T where T: struct {
+        func tailSum<T>(items:list<T>):T where T: struct {
             acc:T <- items[0]
             for item in items {
                 acc <- acc + item
@@ -51,7 +51,7 @@ public class GenericBodyLocalAnnotationSpecializationTests
         """;
 
     private const string NullableLocalCode = """
-        func maybe<T>(x:T) -> T? {
+        func maybe<T>(x:T):T? {
             y:T? <- x
             return y
         }
@@ -60,7 +60,7 @@ public class GenericBodyLocalAnnotationSpecializationTests
         """;
 
     private const string ConstraintViolationCode = """
-        func hold<T>(v:T) -> T where T: struct {
+        func hold<T>(v:T):T where T: struct {
             z:T <- v
             return z
         }

@@ -12,7 +12,7 @@ public class PrintFormattingTests
     public void PrintAndPrintLine_FormatAllValuesWithLanguageRules()
     {
         const string code = @"
-            func part() -> int {
+            func part():int {
                 Print(""inner"")
                 return 3
             }

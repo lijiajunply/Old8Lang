@@ -37,6 +37,7 @@ internal static class ForInStatementRuntimeExtensions
                 ? new CharLangValue((char)number)
                 : new IntLangValue(number);
             manager.SetLocal(node.Id, current);
+            if (!LoopIterationFilter.ShouldRun(node, node.Filter, manager)) continue;
 
             node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -114,6 +115,7 @@ internal static class ForInStatementRuntimeExtensions
                             {
                                 // 赋值给标识符
                                 manager.SetLocal(node.Id, currentValue);
+                                if (!LoopIterationFilter.ShouldRun(node, node.Filter, manager)) continue;
 
                                 // 执行循环体
                                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -179,6 +181,7 @@ internal static class ForInStatementRuntimeExtensions
                             {
                                 // 赋值给标识符
                                 manager.SetLocal(node.Id, currentValue);
+                                if (!LoopIterationFilter.ShouldRun(node, node.Filter, manager)) continue;
 
                                 // 执行循环体
                                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -245,6 +248,7 @@ internal static class ForInStatementRuntimeExtensions
                                 // 赋值给标识符
                                 // 多个标识符的情况，只赋值给第一个
                                 manager.SetLocal(node.Id, currentValue);
+                                if (!LoopIterationFilter.ShouldRun(node, node.Filter, manager)) continue;
 
                                 // 执行循环体
                                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -295,6 +299,7 @@ internal static class ForInStatementRuntimeExtensions
                     foreach (var idValue in oldList.GetItems())
                     {
                         LoopVariableBinding.Bind(node.Ids, idValue, manager, localScope: true);
+                        if (!LoopIterationFilter.ShouldRun(node, node.Filter, manager)) continue;
 
                         // 执行循环体
                         node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -424,6 +429,7 @@ internal static class ForInStatementRuntimeExtensions
                             var idValue = items[i];
 
                             LoopVariableBinding.Bind(node.Ids, idValue, manager, localScope: false);
+                            if (!LoopIterationFilter.ShouldRun(node, node.Filter, manager)) continue;
 
                             // 清除 ExecutionPath，让新的迭代能够完整执行
                             // 关键修复：只有在从当前迭代内部的 yield 恢复时才保持 ExecutionPath
@@ -520,6 +526,7 @@ internal static class ForInStatementRuntimeExtensions
                         if (currentValue is not null and not VoidLangValue)
                         {
                             manager.Set(node.Id, currentValue);
+                            if (!LoopIterationFilter.ShouldRun(node, node.Filter, manager)) continue;
                             node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
                             if (context.HasYielded)
@@ -645,6 +652,7 @@ internal static class ForInStatementRuntimeExtensions
                         }
 
                         manager.Set(node.Id, currentValue);
+                        if (!LoopIterationFilter.ShouldRun(node, node.Filter, manager)) continue;
                     }
 
                     node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));

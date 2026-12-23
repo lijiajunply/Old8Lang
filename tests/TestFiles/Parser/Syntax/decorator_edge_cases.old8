@@ -100,3 +100,4 @@ func test16(x:int) -> int {
 }
 
 PrintLine("装饰器语法边界测试通过")
+error

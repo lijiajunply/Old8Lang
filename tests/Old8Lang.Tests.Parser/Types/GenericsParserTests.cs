@@ -20,11 +20,11 @@ public class GenericsParserTests
 class Box<T> {
     private value:T
 
-    func set(v:T) -> void {
+    func set(v:T):void {
         this.value <- v
     }
 
-    func get() -> T {
+    func get():T {
         return this.value
     }
 }
@@ -115,15 +115,15 @@ map:Dictionary<string, List<int>> <- {}
     {
         // Arrange
         var code = @"
-func identity<T>(value:T) -> T {
+func identity<T>(value:T):T {
     return value
 }
 
-func getFirst<T>(list:List<T>) -> T {
+func getFirst<T>(list:List<T>):T {
     return list[0]
 }
 
-func maximum<T>(a:T, b:T) -> T {
+func maximum<T>(a:T, b:T):T {
     return a
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -142,7 +142,7 @@ func maximum<T>(a:T, b:T) -> T {
     {
         // Arrange
         var code = @"
-func map<T, U>(source:List<T>, mapper:Func<T, U>) -> List<U> {
+func map<T, U>(source:List<T>, mapper:Func<T, U>):List<U> {
     result <- List<U>()
     for item in source {
         result.Add(mapper(item))
@@ -150,7 +150,7 @@ func map<T, U>(source:List<T>, mapper:Func<T, U>) -> List<U> {
     return result
 }
 
-func filter<T>(source:List<T>, predicate:Func<T, bool>) -> List<T> {
+func filter<T>(source:List<T>, predicate:Func<T, bool>):List<T> {
     result <- List<T>()
     for item in source {
         if predicate(item) {
@@ -182,7 +182,7 @@ func filter<T>(source:List<T>, predicate:Func<T, bool>) -> List<T> {
 class SortedList<T: IComparable> {
     private items:List<T>
 
-    func add(item:T) -> void {
+    func add(item:T):void {
         // implementation
     }
 }";
@@ -205,11 +205,11 @@ class SortedList<T: IComparable> {
 class Container<T: IComparable | ICloneable> {
     private value:T
 
-    func compare(other:T) -> int {
+    func compare(other:T):int {
         return this.value.CompareTo(other)
     }
 
-    func clone() -> T {
+    func clone():T {
         return this.value.Clone()
     }
 }";
@@ -231,12 +231,12 @@ class Container<T: IComparable | ICloneable> {
         var code = @"
 interface IRepository<T: IEntity> {
     func save(entity:T)
-    func findById(id:int) -> T
-    func findAll() -> List<T>
+    func findById(id:int):T
+    func findAll():List<T>
 }
 
 interface IEntity {
-    func getId() -> int
+    func getId():int
 }";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
@@ -261,11 +261,11 @@ interface IEntity {
 class Matrix<T> {
     private data:List<List<T>>
 
-    func getRow(index:int) -> List<T> {
+    func getRow(index:int):List<T> {
         return this.data[index]
     }
 
-    func getCell(row:int, col:int) -> T {
+    func getCell(row:int, col:int):T {
         return this.data[row][col]
     }
 }";
@@ -289,11 +289,11 @@ class ComplexContainer<T> {
     private map:Dictionary<string, List<T>>
     private matrix:List<List<List<T>>>
 
-    func get(key:string) -> List<T> {
+    func get(key:string):List<T> {
         return this.map[key]
     }
 
-    func getCube(x:int, y:int, z:int) -> T {
+    func getCube(x:int, y:int, z:int):T {
         return this.matrix[x][y][z]
     }
 }";
@@ -321,19 +321,19 @@ class Pair<K, V> {
     private key:K
     private value:V
 
-    func getKey() -> K {
+    func getKey():K {
         return this.key
     }
 
-    func getValue() -> V {
+    func getValue():V {
         return this.value
     }
 
-    func setKey(k:K) -> void {
+    func setKey(k:K):void {
         this.key <- k
     }
 
-    func setValue(v:V) -> void {
+    func setValue(v:V):void {
         this.value <- v
     }
 }";
@@ -358,15 +358,15 @@ class Triple<T1, T2, T3> {
     private second:T2
     private third:T3
 
-    func getFirst() -> T1 {
+    func getFirst():T1 {
         return this.first
     }
 
-    func getSecond() -> T2 {
+    func getSecond():T2 {
         return this.second
     }
 
-    func getThird() -> T3 {
+    func getThird():T3 {
         return this.third
     }
 }";
@@ -386,15 +386,15 @@ class Triple<T1, T2, T3> {
     {
         // Arrange
         var code = @"
-func createPair<T1, T2>(first:T1, second:T2) -> Pair<T1, T2> {
+func createPair<T1, T2>(first:T1, second:T2):Pair<T1, T2> {
     return null
 }
 
-func combine<T1, T2, T3>(a:T1, b:T2, c:T3) -> Triple<T1, T2, T3> {
+func combine<T1, T2, T3>(a:T1, b:T2, c:T3):Triple<T1, T2, T3> {
     return null
 }
 
-func transform<TInput, TOutput>(input:TInput, transformer:Func<TInput, TOutput>) -> TOutput {
+func transform<TInput, TOutput>(input:TInput, transformer:Func<TInput, TOutput>):TOutput {
     return transformer(input)
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -499,15 +499,15 @@ class Repository<T: IEntity> {
         this.items <- List<T>()
     }
 
-    func add(item:T) -> void {
+    func add(item:T):void {
         this.items.Add(item)
     }
 
-    func findAll() -> List<T> {
+    func findAll():List<T> {
         return this.items
     }
 
-    func findById(id:int) -> T {
+    func findById(id:int):T {
         for item in this.items {
             if item.getId() == id {
                 return item
@@ -517,11 +517,11 @@ class Repository<T: IEntity> {
     }
 }
 
-func createRepository<T: IEntity>() -> Repository<T> {
+func createRepository<T: IEntity>():Repository<T> {
     return Repository<T>()
 }
 
-func processItems<T: IEntity>(repo:Repository<T>, processor:Func<T, void>) -> void {
+func processItems<T: IEntity>(repo:Repository<T>, processor:Func<T, void>):void {
     items <- repo.findAll()
     for item in items {
         processor(item)
@@ -553,25 +553,25 @@ class Cache<K: IComparable, V> {
         this.keys <- List<K>()
     }
 
-    func put(key:K, value:V) -> void {
+    func put(key:K, value:V):void {
         if not this.data.ContainsKey(key) {
             this.keys.Add(key)
         }
         this.data[key] <- value
     }
 
-    func get(key:K) -> V {
+    func get(key:K):V {
         if this.data.ContainsKey(key) {
             return this.data[key]
         }
         return null
     }
 
-    func getAllKeys() -> List<K> {
+    func getAllKeys():List<K> {
         return this.keys
     }
 
-    func getAllValues() -> List<V> {
+    func getAllValues():List<V> {
         values <- List<V>()
         for key in this.keys {
             values.Add(this.data[key])
@@ -579,7 +579,7 @@ class Cache<K: IComparable, V> {
         return values
     }
 
-    func transform<U>(mapper:Func<V, U>) -> Cache<K, U> {
+    func transform<U>(mapper:Func<V, U>):Cache<K, U> {
         newCache <- Cache<K, U>()
         for key in this.keys {
             newCache.put(key, mapper(this.data[key]))
@@ -615,15 +615,15 @@ intCache <- stringCache.transform<int>((s) -> s.Length)
         // Arrange
         var code = @"
 interface IContainer<T> {
-    func add(item:T) -> void
-    func remove(item:T) -> bool
-    func contains(item:T) -> bool
-    func getAll() -> List<T>
+    func add(item:T):void
+    func remove(item:T):bool
+    func contains(item:T):bool
+    func getAll():List<T>
 }
 
 interface IMapper<TSource, TTarget> {
-    func map(source:TSource) -> TTarget
-    func mapList(sources:List<TSource>) -> List<TTarget>
+    func map(source:TSource):TTarget
+    func mapList(sources:List<TSource>):List<TTarget>
 }
 ";
         var tokens = ParserTestHost.Tokenize(code);

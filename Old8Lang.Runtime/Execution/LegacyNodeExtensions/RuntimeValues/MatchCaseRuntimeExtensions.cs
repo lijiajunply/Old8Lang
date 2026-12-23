@@ -136,7 +136,7 @@ internal static class MatchCaseRuntimeExtensions
             return false;
 
         var rawBindings = StructuralPatternRuntime.TryMatch(pattern, value,
-            name => ResolveUnionPatternType(manager, name));
+            name => ResolveUnionPatternType(manager, name), manager);
         if (rawBindings is null)
             return false;
 
@@ -187,7 +187,7 @@ internal static class MatchCaseRuntimeExtensions
         if (segments.Length == 1 && manager.ResolveTypeTemplate(typeName) is { } resolved)
             return new UnionPatternResolution(resolved.DeclarationIdentity, resolved.ClassName);
 
-        return null;
+        return Old8Lang.Bytecode.Core.VMContext.CurrentVM?.ResolveUnionPatternType(typeName);
     }
 
     /// <summary>
@@ -303,7 +303,12 @@ internal static class MatchCaseRuntimeExtensions
             switch (node.Type)
             {
                 case PatternType.Wildcard:
-                    // 通配符匹配所有值
+                    // 通配符匹配所有值；带守卫时仅守卫为真才匹配。
+                    if (node.GuardCondition is not null)
+                    {
+                        var wildcardGuard = node.GuardCondition.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        return wildcardGuard is BoolLangValue { Value: true };
+                    }
                     return true;
 
                 case PatternType.VariableBinding:

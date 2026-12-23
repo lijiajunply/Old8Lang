@@ -50,3 +50,4 @@ class Math {
 // 调用静态方法
 pi <- Math.PI()
 PrintLine(pi)
+error

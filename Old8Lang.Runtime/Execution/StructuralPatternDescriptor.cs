@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.Interpreter;
 
 namespace Old8Lang.Execution;
 
@@ -40,7 +41,22 @@ public static class StructuralPatternDescriptor
                 unionPattern.TypeName,
                 unionPattern.TagName,
                 unionPattern.PayloadPatterns.Select(element => (object?)Encode(element)).ToArray(),
-                unionPattern.TypeArguments.ToArray()
+                unionPattern.TypeArguments.ToArray(),
+                unionPattern.DeclarationIdentity
+            ],
+            StructuralTypePattern typePattern => ["t", typePattern.TypeName, typePattern.BindingName],
+            StructuralTuplePattern tuplePattern =>
+            [
+                "p",
+                tuplePattern.Elements.Select(element => (object?)Encode(element)).ToArray()
+            ],
+            StructuralRangePattern rangePattern =>
+            [
+                "g",
+                rangePattern.Start,
+                rangePattern.End,
+                rangePattern.IncludeStart,
+                rangePattern.IncludeEnd
             ],
             _ => throw new InvalidOperationException($"无法编码结构模式 {pattern.GetType().Name}")
         };
@@ -104,12 +120,33 @@ public static class StructuralPatternDescriptor
                 var typeArguments = descriptor.Length > 4 && descriptor[4] is object?[] args
                     ? args.Select(arg => arg?.ToString() ?? "").ToArray()
                     : null;
+                var identity = descriptor.Length > 5 ? descriptor[5] as string : null;
                 return new StructuralUnionPattern(
                     RequireText(descriptor, 1),
                     RequireText(descriptor, 2),
                     [.. payload.Select(element => Decode((object?[])element!))],
-                    typeArguments);
+                    typeArguments,
+                    identity);
             }
+
+            case "t":
+                return new StructuralTypePattern(
+                    RequireText(descriptor, 1),
+                    descriptor.Length > 2 ? descriptor[2] as string : null);
+
+            case "p":
+            {
+                var elements = (object?[])(descriptor[1]
+                                            ?? throw new InvalidOperationException("元组模式描述缺少元素表"));
+                return new StructuralTuplePattern(
+                    [.. elements.Select(element => Decode((object?[])element!))]);
+            }
+
+            case "g":
+                return new StructuralRangePattern(
+                    descriptor[1], descriptor[2],
+                    descriptor.Length <= 3 || descriptor[3] is not false,
+                    descriptor.Length <= 4 || descriptor[4] is not false);
 
             default:
                 throw new InvalidOperationException($"未知的结构模式描述标记 '{kind}'");
@@ -128,10 +165,11 @@ public static class StructuralPatternDescriptor
     public static object?[]? TryMatch(
         object?[] descriptor,
         object? value,
-        Func<string, UnionPatternResolution?>? resolveUnionType = null)
+        Func<string, UnionPatternResolution?>? resolveUnionType = null,
+        VariateManager? manager = null)
     {
         var pattern = Decode(descriptor);
-        var bindings = StructuralPatternRuntime.TryMatch(pattern, value, resolveUnionType);
+        var bindings = StructuralPatternRuntime.TryMatch(pattern, value, resolveUnionType, manager);
         if (bindings is null)
             return null;
 

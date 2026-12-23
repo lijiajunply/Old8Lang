@@ -40,8 +40,8 @@ public class CircularImportRetainedTests : IDisposable
     [Fact]
     public void CircularImport_IlReportsImportError_NoStackOverflow()
     {
-        WriteModule("a", "import \"b\"\nfunc getA() -> int {\n    return 5\n}\n");
-        WriteModule("b", "import \"a\"\nfunc getB() -> int {\n    return 15\n}\n");
+        WriteModule("a", "import \"b\"\nfunc getA():int {\n    return 5\n}\n");
+        WriteModule("b", "import \"a\"\nfunc getB():int {\n    return 15\n}\n");
         var mainPath = WriteModule("main", "import \"a\"\nPrintLine(getA())\n");
 
         var code = File.ReadAllText(mainPath);
@@ -53,8 +53,8 @@ public class CircularImportRetainedTests : IDisposable
     [Fact]
     public void CircularImport_VmReportsImportError_NoStackOverflow()
     {
-        WriteModule("a", "import \"b\"\nfunc getA() -> int {\n    return 5\n}\n");
-        WriteModule("b", "import \"a\"\nfunc getB() -> int {\n    return 15\n}\n");
+        WriteModule("a", "import \"b\"\nfunc getA():int {\n    return 5\n}\n");
+        WriteModule("b", "import \"a\"\nfunc getB():int {\n    return 15\n}\n");
         var mainPath = WriteModule("main", "import \"a\"\nPrintLine(getA())\n");
 
         var code = File.ReadAllText(mainPath);
@@ -66,7 +66,7 @@ public class CircularImportRetainedTests : IDisposable
     [Fact]
     public void NonCircularChain_StillImportsAndRuns()
     {
-        WriteModule("leaf", "func getLeaf() -> int {\n    return 3\n}\n");
+        WriteModule("leaf", "func getLeaf():int {\n    return 3\n}\n");
         var mainPath = WriteModule("main_ok", "import \"leaf\"\nAssert.Equal(3, getLeaf())\n");
 
         var code = File.ReadAllText(mainPath);

@@ -14,7 +14,7 @@ public class ExtensionMethodInterpreterTests
     {
         const string code = @"
 extension list<T> where T: struct {
-    func phaseOneInterpreterMixedConstraint() -> int { return 1 }
+    func phaseOneInterpreterMixedConstraint():int { return 1 }
 }
 values <- {1, ""text""}
 values.phaseOneInterpreterMixedConstraint()
@@ -28,7 +28,7 @@ values.phaseOneInterpreterMixedConstraint()
     {
         const string validCode = @"
 extension list<T> where T: struct {
-    func interpreterTargetValue() -> T { return this[0] }
+    func interpreterTargetValue():T { return this[0] }
 }
 values <- {7}
 result <- values.interpreterTargetValue()
@@ -41,7 +41,7 @@ result <- values.interpreterTargetValue()
 
         const string invalidCode = @"
 extension list<T> where T: struct {
-    func interpreterStructOnly() -> int { return 1 }
+    func interpreterStructOnly():int { return 1 }
 }
 values <- {""text""}
 values.interpreterStructOnly()
@@ -60,7 +60,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func double() -> int {
+                func double():int {
                     return this * 2
                 }
             }
@@ -90,7 +90,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func add(n:int) -> int {
+                func add(n:int):int {
                     return this + n
                 }
             }
@@ -120,7 +120,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension string {
-                func repeat(n:int) -> string {
+                func repeat(n:int):string {
                     result <- """"
                     i <- 0
                     while i < n {
@@ -156,7 +156,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension list {
-                func sum() -> int {
+                func sum():int {
                     total <- 0
                     for item in this {
                         total <- total + item
@@ -190,15 +190,15 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func double() -> int {
+                func double():int {
                     return this * 2
                 }
 
-                func triple() -> int {
+                func triple():int {
                     return this * 3
                 }
 
-                func isEven() -> bool {
+                func isEven():bool {
                     return this % 2 == 0
                 }
             }
@@ -233,11 +233,11 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func add(n:int) -> int {
+                func add(n:int):int {
                     return this + n
                 }
 
-                func multiply(n:int) -> int {
+                func multiply(n:int):int {
                     return this * n
                 }
             }
@@ -267,11 +267,11 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func square() -> int {
+                func square():int {
                     return this * this
                 }
 
-                func cube() -> int {
+                func cube():int {
                     return this * this * this
                 }
             }
@@ -303,7 +303,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func between(min:int, max:int) -> bool {
+                func between(min:int, max:int):bool {
                     return this >= min and this <= max
                 }
             }
@@ -335,11 +335,11 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func toStr() -> string {
+                func toStr():string {
                     return this.ToStr()
                 }
 
-                func isPositive() -> bool {
+                func isPositive():bool {
                     return this > 0
                 }
             }
@@ -372,13 +372,13 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func getValue() -> int {
+                func getValue():int {
                     return this
                 }
             }
 
             extension string {
-                func getValue() -> string {
+                func getValue():string {
                     return this
                 }
             }
@@ -413,7 +413,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func factorial() -> int {
+                func factorial():int {
                     result <- 1
                     i <- 1
                     while i <= this {
@@ -449,7 +449,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func doubleAndPrint() -> int {
+                func doubleAndPrint():int {
                     result <- this * 2
                     Print(result.ToStr())
                     return result
@@ -481,7 +481,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func abs() -> int {
+                func abs():int {
                     if this < 0 {
                         return -this
                     }
@@ -517,7 +517,7 @@ values.interpreterStructOnly()
         // Arrange
         var code = @"
             extension int {
-                func sumUpTo() -> int {
+                func sumUpTo():int {
                     sum <- 0
                     for i in [1 ~ this] {
                         sum <- sum + i

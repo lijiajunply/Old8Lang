@@ -30,7 +30,7 @@ public class PositionBasisTests(ITestOutputHelper o)
 {
     // 第 1 行（0 起始）为空行，所以源码第 2 行（1 起始）对应 LSP 的第 1 行。
     private const string Code =
-        "\nfunc testFunction(a:int, b:int) -> int {\n    return a + b\n}\n\nresult <- testFunction(1, 2)\n";
+        "\nfunc testFunction(a:int, b:int):int {\n    return a + b\n}\n\nresult <- testFunction(1, 2)\n";
 
     private const string Uri = "file:///position-basis.old8";
 
@@ -124,7 +124,7 @@ public class PositionBasisTests(ITestOutputHelper o)
         // 每个标记覆盖的源码片段必须正好是它标出的那个词元，
         // 列号只要偏移一格，取出来的片段就会错位。
         Assert.Equal(
-            ["func", "testFunction", "a", "int", "b", "int", "->", "int",
+            ["func", "testFunction", "a", "int", "b", "int", "int",
              "return", "a", "+", "b",
              "result", "<-", "testFunction", "1", "2"],
             decoded);
@@ -227,11 +227,11 @@ public class PositionBasisTests(ITestOutputHelper o)
         var code =
             "class Person {\n" +
             "    public name: string <- \"Alice\"\n" +
-            "    public func greet(prefix: string) -> string {\n" +
+            "    public func greet(prefix: string):string {\n" +
             "        return prefix + this.name\n" +
             "    }\n" +
             "}\n" +
-            "async func loadData(id: int) -> int {\n" +
+            "async func loadData(id: int):int {\n" +
             "    return id\n" +
             "}\n" +
             "typedVar: int <- 42\n";
@@ -275,11 +275,11 @@ public class PositionBasisTests(ITestOutputHelper o)
     public void Parser_RecordsBlockEndPositionsAndControlFlowBindingPositions()
     {
         var code =
-            "func demo() -> void {\n" +
+            "func demo():void {\n" +
             "    for item in [1, 2] {\n" +
             "        try {\n" +
             "            PrintLine(item)\n" +
-            "        } catch (err) {\n" +
+            "        } catch err {\n" +
             "            PrintLine(err)\n" +
             "        }\n" +
             "    }\n" +
@@ -322,7 +322,7 @@ public class PositionBasisTests(ITestOutputHelper o)
         {
             var helperPath = Path.Combine(root, "helper.old8");
             var mainPath = Path.Combine(root, "main.old8");
-            File.WriteAllText(helperPath, "func hi() -> void {}\n");
+            File.WriteAllText(helperPath, "func hi():void {}\n");
             var code = "import \"./helper.old8\"\n";
             File.WriteAllText(mainPath, code);
 

@@ -15,13 +15,13 @@ public class GenericLambdaComposeTests
     {
         // Arrange
         var code = """
-            func add5(x:int) -> int { return x + 5 }
-            func multiply2(x:int) -> int { return x * 2 }
-            func compose<T,U,V>(f:function, g:function) -> function {
+            func add5(x:int):int { return x + 5 }
+            func multiply2(x:int):int { return x * 2 }
+            func compose<T,U,V>(f:function, g:function):function {
                 return (x:T) -> f(g(x))
             }
-            func wrap(s:string) -> string { return "[" + s + "]" }
-            func bang(s:string) -> string { return s + "!" }
+            func wrap(s:string):string { return "[" + s + "]" }
+            func bang(s:string):string { return s + "!" }
 
             intComposed <- compose<int,int,int>(multiply2, add5)
             stringComposed <- compose<string,string,string>(bang, wrap)
@@ -47,7 +47,7 @@ public class GenericLambdaComposeTests
     {
         // Arrange
         var code = """
-            func makeAdder<T>(amount:T) -> function {
+            func makeAdder<T>(amount:T):function {
                 return (x:T) -> {
                     inner <- (y:T) -> y
                     return x + inner(amount)

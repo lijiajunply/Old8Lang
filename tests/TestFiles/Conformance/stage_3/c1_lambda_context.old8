@@ -1,11 +1,11 @@
 // 第三阶段 C1：显式/省略 Lambda 注解的调用上下文推断在三模式下输出一致
 record User(name:string, age:int) {}
 
-func NamesExplicit(users:list<User>) -> list<string> {
+func NamesExplicit(users:list<User>):list<string> {
     return users.AsLazy().Where((u:User) -> u.age >= 18).Select((u:User) -> u.name).ToList()
 }
 
-func NamesOmitted(users:list<User>) -> list<string> {
+func NamesOmitted(users:list<User>):list<string> {
     return users.AsLazy().Where((u) -> u.age >= 18).Select((u) -> u.name).ToList()
 }
 

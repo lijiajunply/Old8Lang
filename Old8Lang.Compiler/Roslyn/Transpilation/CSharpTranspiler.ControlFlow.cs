@@ -103,6 +103,7 @@ public sealed partial class CSharpTranspiler
                     }
                 }
 
+                EmitLoopFilter(writer, forIn.Filter);
                 var wrapForInSignals = HasFinallyControl(forIn.Body);
                 EmitLoopBodySignalsStart(writer, wrapForInSignals);
                 if (forIn.Body is BlockStatement block)
@@ -177,6 +178,7 @@ public sealed partial class CSharpTranspiler
                     }
                 }
 
+                EmitLoopFilter(writer, asyncForIn.Filter);
                 var wrapAsyncSignals = HasFinallyControl(asyncForIn.Body);
                 EmitLoopBodySignalsStart(writer, wrapAsyncSignals);
                 if (asyncForIn.Body is BlockStatement block)
@@ -209,6 +211,14 @@ public sealed partial class CSharpTranspiler
             writer.Dedent();
             writer.WriteLine("}");
         }
+    }
+
+    private void EmitLoopFilter(CSharpSourceWriter writer, LangExpression? filter)
+    {
+        if (filter is null) return;
+        DeclarePatternBindings(writer, filter, forceShadow: true);
+        var condition = EmitConditionExpression(filter);
+        writer.WriteLine($"if (!({condition})) continue;");
     }
 
     private void DeclareOrAssignLoopVar(CSharpSourceWriter writer, string name, string valueExpression)

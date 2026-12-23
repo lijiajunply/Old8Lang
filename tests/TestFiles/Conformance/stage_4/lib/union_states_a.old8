@@ -2,6 +2,6 @@ union LoadState<T> {
     Idle
     Done(value: T)
 }
-func fromA() -> LoadState<string> {
+func fromA():LoadState<string> {
     return LoadState<string>.Done("a")
 }

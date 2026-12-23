@@ -132,7 +132,7 @@ public class LspProtocolTests : IAsyncLifetime
     {
         var file = Path.Combine(_tempDir, "typed.old8");
         var uri = DocumentUri.FromFileSystemPath(file).ToString();
-        const string bad = "#!typecheck strict\nfunc f(a: int) -> int {\n    return \"x\"\n}\n";
+        const string bad = "#!typecheck strict\nfunc f(a: int):int {\n    return \"x\"\n}\n";
         File.WriteAllText(file, bad);
 
         await _client!.SendNotificationAsync("textDocument/didOpen", new JObject
@@ -154,7 +154,7 @@ public class LspProtocolTests : IAsyncLifetime
         Assert.Equal("Old8Lang Semantic", mismatch["source"]!.ToString());
         Assert.Equal(2, mismatch["range"]?["start"]?["line"]?.Value<int>());
 
-        const string good = "#!typecheck strict\nfunc f(a: int) -> int {\n    return 1\n}\n";
+        const string good = "#!typecheck strict\nfunc f(a: int):int {\n    return 1\n}\n";
         await _client.SendNotificationAsync("textDocument/didChange", new JObject
         {
             ["textDocument"] = new JObject { ["uri"] = uri, ["version"] = 2 },
@@ -174,8 +174,8 @@ public class LspProtocolTests : IAsyncLifetime
     {
         var file = Path.Combine(_tempDir, "rapid.old8");
         var uri = DocumentUri.FromFileSystemPath(file).ToString();
-        const string bad = "#!typecheck strict\nfunc f(a: int) -> int {\n    return \"x\"\n}\n";
-        const string good = "#!typecheck strict\nfunc f(a: int) -> int {\n    return 1\n}\n";
+        const string bad = "#!typecheck strict\nfunc f(a: int):int {\n    return \"x\"\n}\n";
+        const string good = "#!typecheck strict\nfunc f(a: int):int {\n    return 1\n}\n";
         File.WriteAllText(file, bad);
 
         await _client!.SendNotificationAsync("textDocument/didOpen", new JObject
@@ -214,8 +214,8 @@ public class LspProtocolTests : IAsyncLifetime
         var uri = DocumentUri.FromFileSystemPath(file).ToString();
         const string source = """
                               #!typecheck strict
-                              func flag(b: bool) -> string {
-                                  return match b {
+                              func flag(b: bool):string {
+                                  return switch b {
                                       case true -> "yes"
                                   }
                               }
@@ -400,7 +400,7 @@ public class LspProtocolTests : IAsyncLifetime
                               class User {
                                   public name:string
                               }
-                              func Names(users:list<User>) -> list<string> {
+                              func Names(users:list<User>):list<string> {
                                   return users.Select((u) -> u.name).ToList()
                               }
                               """;
@@ -531,7 +531,7 @@ public class LspProtocolTests : IAsyncLifetime
                               class Service {
                                   public required host:string { get; init; }
                               }
-                              func greet(name:string, count:int) -> string {
+                              func greet(name:string, count:int):string {
                                   return name
                               }
                               u <- User(id: 1, name: "a")
@@ -539,7 +539,7 @@ public class LspProtocolTests : IAsyncLifetime
                               w <- u.name
                               t <- (x: 1, y: "s")
                               tx <- t.x
-                              Service() { host <- "h" }
+                              func Service() { host <- "h" }
                               greet("a", 1)
                               """;
         File.WriteAllText(file, source);
@@ -665,7 +665,7 @@ public class LspProtocolTests : IAsyncLifetime
                                   public name:string
                                   public age:int
                               }
-                              func Names(users:list<User>) -> list<string> {
+                              func Names(users:list<User>):list<string> {
                                   return users.Select((u) -> u.name).ToList()
                               }
                               """;
@@ -712,10 +712,10 @@ public class LspProtocolTests : IAsyncLifetime
             "    Blue,\r\n" +
             "    Green\r\n" +
             "}\r\n" +
-            "func f(c:Color) -> string {\r\n" +
+            "func f(c:Color):string {\r\n" +
             "    note <- \"{ not a brace // string }\"\r\n" +
             "    // { comment brace }\r\n" +
-            "    return match c {\r\n" +
+            "    return switch c {\r\n" +
             "        case Color.Red -> \"red\"\r\n" +
             "    }\r\n" +
             "}\r\n";
@@ -753,7 +753,7 @@ public class LspProtocolTests : IAsyncLifetime
         var applied = ApplyLspEdits(source, textEdits);
         Assert.Contains("case Color.Blue", applied);
         Assert.Contains("case Color.Green", applied);
-        Assert.Contains("case _", applied);
+        Assert.Contains("default ->", applied);
         Assert.Contains("\r\n", applied);
 
         await _client.SendNotificationAsync("textDocument/didChange", new JObject
@@ -780,8 +780,8 @@ public class LspProtocolTests : IAsyncLifetime
         const string mainSource = """
                                    #!typecheck strict
                                    import "./model.old8"
-                                   func f(c:Color) -> int {
-                                       return match c {
+                                   func f(c:Color):int {
+                                       return switch c {
                                            case Color.Red -> 1
                                        }
                                    }
@@ -873,8 +873,8 @@ public class LspProtocolTests : IAsyncLifetime
         var uri = DocumentUri.FromFileSystemPath(file).ToString();
         const string source = """
                               #!typecheck strict
-                              func flag(b: bool) -> string {
-                                  return match b {
+                              func flag(b: bool):string {
+                                  return switch b {
                                       case true -> "yes"
                                   }
                               }

@@ -7,7 +7,7 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Functions;
 /// 回归缺陷：块内函数声明会被提升到同块赋值语句之前编译。类方法体的
 /// <c>LocalManager</c> 没有登记 <c>OwnBody</c>，闭包预扫描
 /// （<c>PreparePendingCaptureCells</c>）看不到方法体里稍后赋值的局部变量，
-/// 于是 <c>class C { func run() { y &lt;- 5; func inner() -> int { return y } } }</c>
+/// 于是 <c>class C { func run() { y &lt;- 5; func inner():int { return y } } }</c>
 /// 在 IL 模式报「变量 'y' 未声明」；解释器/虚拟机与同位置的 lambda 形态均正常。
 /// 用例同时覆盖三模式一致、读取/写回/多闭包共享/声明先于赋值，以及 lambda 形态不回归。
 /// </summary>
@@ -32,9 +32,9 @@ public class ClassMethodNestedNamedFunctionLocalCaptureTests
         [
             """
             class C {
-                func run() -> int {
+                func run():int {
                     y <- 5
-                    func inner() -> int { return y }
+                    func inner():int { return y }
                     return inner()
                 }
             }
@@ -48,7 +48,7 @@ public class ClassMethodNestedNamedFunctionLocalCaptureTests
         [
             """
             class C {
-                func run() -> int {
+                func run():int {
                     y <- 5
                     f <- (x: int) -> x + y
                     return f(1)
@@ -64,8 +64,8 @@ public class ClassMethodNestedNamedFunctionLocalCaptureTests
         [
             """
             class C {
-                func run(n: int) -> int {
-                    func inner() -> int { return n + 1 }
+                func run(n: int):int {
+                    func inner():int { return n + 1 }
                     return inner()
                 }
             }
@@ -79,9 +79,9 @@ public class ClassMethodNestedNamedFunctionLocalCaptureTests
         [
             """
             class C {
-                func run() -> int {
+                func run():int {
                     y <- 5
-                    func inc() -> int { y <- y + 1; return y }
+                    func inc():int { y <- y + 1; return y }
                     return inc()
                 }
             }
@@ -95,10 +95,10 @@ public class ClassMethodNestedNamedFunctionLocalCaptureTests
         [
             """
             class C {
-                func run() -> int {
+                func run():int {
                     a <- 3
-                    func first() -> int { return a }
-                    func second() -> int { return a * 2 }
+                    func first():int { return a }
+                    func second():int { return a * 2 }
                     return first() + second()
                 }
             }
@@ -112,8 +112,8 @@ public class ClassMethodNestedNamedFunctionLocalCaptureTests
         [
             """
             class C {
-                func run() -> int {
-                    func inner() -> int { return y }
+                func run():int {
+                    func inner():int { return y }
                     y <- 6
                     return inner()
                 }
@@ -129,9 +129,9 @@ public class ClassMethodNestedNamedFunctionLocalCaptureTests
             """
             class C {
                 value <- 100
-                func run() -> int {
+                func run():int {
                     y <- 5
-                    func inner() -> int { return this.value + y }
+                    func inner():int { return this.value + y }
                     return inner()
                 }
             }

@@ -48,3 +48,4 @@ PrintLine("double(8): " + result4.ToStr())
 PrintLine("triple(8): " + result5.ToStr())
 
 PrintLine("所有函数调用语法测试完成！✓")
+error

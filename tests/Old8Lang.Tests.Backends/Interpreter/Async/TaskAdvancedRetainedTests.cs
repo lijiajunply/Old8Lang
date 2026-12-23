@@ -33,7 +33,7 @@ public class TaskAdvancedRetainedTests
     {
         // Arrange
         var code = @"
-async func delayedTask() -> int {
+async func delayedTask():int {
     before <- GetMilliseconds()
     await Task.Delay(100)
     after <- GetMilliseconds()
@@ -70,7 +70,7 @@ token <- cts.Token
 
 // 有界等待取消计时器，避免负载高时固定睡眠不足导致抖动
 attempts <- 0
-while !token.IsCancellationRequested && attempts < 500 {
+while not token.IsCancellationRequested and attempts < 500 {
     Thread.Sleep(10)
     attempts <- attempts + 1
 }
@@ -109,23 +109,23 @@ cancelled <- token.IsCancellationRequested";
     {
         // Arrange
         var code = @"
-async func innerTask() -> int {
+async func innerTask():int {
     throw ""Inner error""
     return 0
 }
 
-async func outerTask() -> int {
+async func outerTask():int {
     try {
         return await innerTask()
-    } catch (e) {
+    } catch e {
         throw ""Outer error: "" + e
     }
 }
 
-async func main() -> int {
+async func main():int {
     try {
         return await outerTask()
-    } catch (e) {
+    } catch e {
         return -1
     }
 }

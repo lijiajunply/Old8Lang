@@ -26,20 +26,20 @@ public class MemberAccessRetainedTests
                     this.name <- name
                 }
                 
-                public func getName() -> string {
+                public func getName():string {
                     return this.name
                 }
                 
-                public func getArea() -> double {
+                public func getArea():double {
                     return this.area
                 }
                 
-                protected func setArea(area:double) -> void {
+                protected func setArea(area:double):void {
                     this.area <- area
                 }
             }
             
-            class Rectangle extends Shape {
+            class Rectangle : Shape {
                 private width <- 0.0
                 private height <- 0.0
                 
@@ -50,15 +50,15 @@ public class MemberAccessRetainedTests
                     this.setArea(width * height)
                 }
                 
-                public func getWidth() -> double {
+                public func getWidth():double {
                     return this.width
                 }
                 
-                public func getHeight() -> double {
+                public func getHeight():double {
                     return this.height
                 }
                 
-                public func getPerimeter() -> double {
+                public func getPerimeter():double {
                     return 2 * (this.width + this.height)
                 }
             }

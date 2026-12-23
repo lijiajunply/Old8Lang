@@ -63,11 +63,11 @@ public class ContractSyntaxTests
         var syntax = ParseFunction("""
             func ok(x:int, flag:bool):int
                 requires {
-                    x >= -1 &&
-                    (flag == true || !flag)
+                    x >= -1 and
+                    (flag == true or not flag)
                 }
                 requires { x <= 100 }
-                ensures { !(result < x) }
+                ensures { not (result < x) }
             {
                 return x
             }
@@ -171,7 +171,7 @@ public class ContractSyntaxTests
     [InlineData("@dec func f(x:int):int requires { x > 0 } { return x }", "带装饰器")]
     [InlineData("func f<T>(x:int):int requires { x > 0 } { return x }", "泛型函数暂不支持")]
     [InlineData("func f(x:int):int requires { x > 0 } -> x", "表达式体函数暂不支持")]
-    [InlineData("func f(x:int) -> int requires { x > 0 } { return x }", "旧式箭头返回函数暂不支持")]
+    [InlineData("func f(x:int) -> int requires { x > 0 } { return x }", "表达式体只能包含单个表达式")]
     [InlineData("func outer():int { func inner(x:int):int requires { x > 0 } { return x } return 1 }", "嵌套函数暂不支持")]
     [InlineData("interface I { func f(x:int):int requires { x > 0 } }", "接口方法声明暂不支持")]
     [InlineData("extern \"dll\" func f(x:int):int requires { x > 0 }", "extern 函数暂不支持")]

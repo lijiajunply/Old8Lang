@@ -425,7 +425,7 @@ try {
             throw ""Test error""
         }
     }
-} catch (e) {
+} catch e {
     errorCaught <- true
 }";
         var interpreter = new LangInterpreter();
@@ -464,7 +464,7 @@ try {
             }
         }
     }
-} catch (e) {
+} catch e {
     errorCaught <- true
 }";
         var interpreter = new LangInterpreter();

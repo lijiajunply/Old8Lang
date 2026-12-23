@@ -22,7 +22,7 @@ public class NativeModuleHostExceptionTests
         caught <- false
         try {
             {{call}}
-        } catch (e) {
+        } catch e {
             caught <- true
             Assert.Equal("{{expectedErrorCode}}", e.ErrorCode)
         }

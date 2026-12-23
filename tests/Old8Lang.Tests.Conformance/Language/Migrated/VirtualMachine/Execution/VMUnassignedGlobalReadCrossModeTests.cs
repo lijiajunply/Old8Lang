@@ -86,7 +86,7 @@ public class VMUnassignedGlobalReadCrossModeTests
             }
             try {
                 PrintLine(readX())
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             x <- 5

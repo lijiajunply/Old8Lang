@@ -16,7 +16,7 @@ public class ThrownValueFidelityTests
             result <- {}
             try {
                 throw [1, 2, 3, ""error""]
-            } catch (e) {
+            } catch e {
                 result <- e
             }
             Assert.Equal([1, 2, 3, ""error""], result)
@@ -40,7 +40,7 @@ public class ThrownValueFidelityTests
             result <- {}
             try {
                 throw {1, 2, 3, ""list error""}
-            } catch (e) {
+            } catch e {
                 result <- e
             }
             Assert.Equal({1, 2, 3, ""list error""}, result)
@@ -64,7 +64,7 @@ public class ThrownValueFidelityTests
             result <- {}
             try {
                 throw {""error"": ""division by zero"", ""code"": 500}
-            } catch (e) {
+            } catch e {
                 result <- e
             }
             Assert.Equal({""error"": ""division by zero"", ""code"": 500}, result)
@@ -88,7 +88,7 @@ public class ThrownValueFidelityTests
             result <- ""not null""
             try {
                 throw null
-            } catch (e) {
+            } catch e {
                 result <- ""caught null""
             }
             Assert.Equal(""caught null"", result)
@@ -120,7 +120,7 @@ public class ThrownValueFidelityTests
             result <- {}
             try {
                 throw error_obj
-            } catch (e) {
+            } catch e {
                 result <- e
             }
             
@@ -150,15 +150,15 @@ public class ThrownValueFidelityTests
                 try {
                     try {
                         throw 42  // 数字异常
-                    } catch (e) {
+                    } catch e {
                         result.Add(""level3: "" + e.ToStr())
                         throw ""level3 error""  // 转换为字符串异常
                     }
-                } catch (e) {
+                } catch e {
                     result.Add(""level2: "" + e)
                     throw [""error"", ""array"", e]  // 转换为数组异常
                 }
-            } catch (e) {
+            } catch e {
                 result.Add(""level1: "" + e.ToStr())
             }
             

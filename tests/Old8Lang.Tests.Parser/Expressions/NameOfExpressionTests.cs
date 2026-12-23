@@ -93,11 +93,11 @@ public class NameOfExpressionTests
     public void ParseNameOf_LocalDelegateAndParameterDelegate_FallBackToCallBinding()
     {
         var code = """
-            func runLocal() -> int {
+            func runLocal():int {
                 nameof <- (x:int) -> x + 1
                 return nameof(7)
             }
-            func apply(nameof) -> int {
+            func apply(nameof):int {
                 return nameof(7)
             }
             """;
@@ -119,7 +119,7 @@ public class NameOfExpressionTests
     public void ParseNameOf_OmittedFunctionDeclaration_FallsBackToCallBinding()
     {
         var code = """
-            nameof(x) { return x + 10 }
+            func nameof(x) { return x + 10 }
             r <- nameof(7)
             """;
 
@@ -136,11 +136,11 @@ public class NameOfExpressionTests
     public void ParseNameOf_LocalDeclarations_DoNotLeakOutsideLexicalScope()
     {
         var code = """
-            func localOmitted() -> int {
-                nameof(x) { return x + 5 }
+            func localOmitted():int {
+                func nameof(x) { return x + 5 }
                 return nameof(1)
             }
-            func scopedDelegate(v:int) -> int {
+            func scopedDelegate(v:int):int {
                 {
                     nameof <- (x:int) -> x + 1
                     PrintLine(nameof(3).ToStr())

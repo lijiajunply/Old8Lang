@@ -36,7 +36,7 @@ public class InterpreterExceptionBindingTests
         var code = @"
             try {
                 throw null
-            } catch (e) {
+            } catch e {
                 result <- ""Exception is null: "" + (e == null).ToStr()
             }
         ";
@@ -50,8 +50,8 @@ public class InterpreterExceptionBindingTests
         var code = @"
             try {
                 throw ""legacy""
-            } catch {
-                result <- ""caught: "" + exception.ToStr()
+            } catch e {
+                result <- ""caught: "" + e.ToStr()
             }
         ";
 
@@ -64,7 +64,7 @@ public class InterpreterExceptionBindingTests
         var code = @"
             try {
                 throw [1, 2, 3]
-            } catch (e) {
+            } catch e {
                 result <- e.ToStr() + ""|"" + e[1].ToStr()
             }
         ";
@@ -78,7 +78,7 @@ public class InterpreterExceptionBindingTests
         var code = @"
             try {
                 throw {""a"": 1}
-            } catch (e) {
+            } catch e {
                 result <- e.ToStr() + ""|"" + e[""a""].ToStr()
             }
         ";
@@ -92,11 +92,11 @@ public class InterpreterExceptionBindingTests
         var code = @"
             try {
                 throw ""boom""
-            } catch (e) {
+            } catch e {
                 try {
                     msg <- e.Message
                     message_error <- ""no error""
-                } catch (inner) {
+                } catch inner {
                     message_error <- ""ATTRIBUTE_ERROR:"" + inner.ErrorCode
                 }
                 result <- e.ToStr() + ""|"" + message_error + ""|"" + typeof(e)
@@ -112,7 +112,7 @@ public class InterpreterExceptionBindingTests
         var code = @"
             try {
                 x <- 1 / 0
-            } catch (e) {
+            } catch e {
                 result <- e.Message + ""|"" + e.ErrorCode + ""|"" + e.ToStr() + ""|"" + typeof(e)
             }
         ";
@@ -127,8 +127,8 @@ public class InterpreterExceptionBindingTests
         var code = @"
             try {
                 x <- 1 / 0
-            } catch {
-                result <- exception.Message + ""|"" + typeof(exception)
+            } catch e {
+                result <- e.Message + ""|"" + typeof(e)
             }
         ";
 
@@ -142,10 +142,10 @@ public class InterpreterExceptionBindingTests
             try {
                 try {
                     throw ""inner""
-                } catch (e) {
+                } catch e {
                     throw ""outer:"" + e
                 }
-            } catch (e) {
+            } catch e {
                 result <- e
             }
         ";
@@ -160,10 +160,10 @@ public class InterpreterExceptionBindingTests
             try {
                 try {
                     x <- 1 / 0
-                } catch (e) {
+                } catch e {
                     throw e
                 }
-            } catch (e2) {
+            } catch e2 {
                 result <- e2.ErrorCode + ""|"" + typeof(e2)
             }
         ";
@@ -175,7 +175,7 @@ public class InterpreterExceptionBindingTests
     public void ErrorPropagation_AssignmentError_PropagatesFromAssignment()
     {
         var code = @"
-            func assign_value(value) -> string {
+            func assign_value(value):string {
                 try {
                     items <- [1, 2, 3]
                     // 越界赋值应抛出可捕获的赋值错误
@@ -185,7 +185,7 @@ public class InterpreterExceptionBindingTests
                         items[0] <- 42
                     }
                     return ""Assignment successful: "" + items[0].ToStr()
-                } catch (e) {
+                } catch e {
                     return ""Assignment failed: "" + e
                 }
             }
@@ -219,7 +219,7 @@ public class InterpreterExceptionBindingTests
                 try {
                     // 内层不处理异常，让它冒泡
                     result <- 1 / 0
-                } catch (e1) {
+                } catch e1 {
                     // 检查异常类型，如果不是我们想要的类型就重新抛出
                     if typeof(e1) != ""ZeroDivisionError"" {
                         outer_result <- ""Should not reach here""
@@ -227,7 +227,7 @@ public class InterpreterExceptionBindingTests
                         throw e1; // 重新抛出除零错误
                     }
                 }
-            } catch (e2) {
+            } catch e2 {
                 outer_result <- ""Outer caught""
             }
 

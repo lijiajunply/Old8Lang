@@ -15,7 +15,7 @@ PrintLine(d.TryRemove("a"))
 PrintLine(d.TryRemove("n"))
 PrintLine(d.TryRemove("a"))
 calls <- 0
-func make() -> int {
+func make():int {
     calls <- calls + 1
     return 7
 }
@@ -26,7 +26,7 @@ d2 <- {"x": null, "seed": 0}
 d2.TryRemove("seed")
 PrintLine(d2.GetOrAdd("x", make))
 PrintLine(calls)
-func boom() -> int {
+func boom():int {
     throw "factory failed"
 }
 d3 <- {"seed": 0}
@@ -39,7 +39,7 @@ try {
 PrintLine(d3.TryGetValue("k"))
 d4 <- {"seed": 0}
 d4.TryRemove("seed")
-func writeSame() -> int {
+func writeSame():int {
     d4["k"] <- 99
     calls <- calls + 1
     return 5

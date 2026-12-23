@@ -203,7 +203,7 @@ class MyClass {
     public value <- 0
 }
 
-func test() -> void {
+func test():void {
     obj:M
 }
 ";
@@ -393,7 +393,7 @@ y <- x as
         // Arrange
         var code = @"
 interface IDrawable {
-    func draw() -> void
+    func draw():void
 }
 
 class MyClass implements

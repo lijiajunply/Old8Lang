@@ -40,15 +40,15 @@ public class VmOverloadDispatchTests
     public void GenericAndDedicatedOverloads_DedicatedWinsOnExactTypeMatch()
     {
         const string code = """
-            func process<T>(value:T) -> string {
+            func process<T>(value:T):string {
                 return "generic: " + value.ToStr()
             }
 
-            func process(value:int) -> string {
+            func process(value:int):string {
                 return "int: " + value.ToStr()
             }
 
-            func process(value:string) -> string {
+            func process(value:string):string {
                 return "string: " + value
             }
 
@@ -67,15 +67,15 @@ public class VmOverloadDispatchTests
     public void DedicatedOnlyOverloads_DispatchByParameterTypesAndCount()
     {
         const string code = """
-            func pick(value:int) -> string {
+            func pick(value:int):string {
                 return "int: " + value.ToStr()
             }
 
-            func pick(value:string) -> string {
+            func pick(value:string):string {
                 return "string: " + value
             }
 
-            func pick(a:int, b:int) -> string {
+            func pick(a:int, b:int):string {
                 return "two: " + (a + b).ToStr()
             }
 

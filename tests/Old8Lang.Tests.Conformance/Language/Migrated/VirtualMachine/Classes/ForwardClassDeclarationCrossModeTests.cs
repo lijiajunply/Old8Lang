@@ -51,7 +51,7 @@ public class ForwardClassDeclarationCrossModeTests
     {
         // 子类先声明且自身不声明 val：方法体裸名 val、继承来的 init 都要沿父链解析。
         const string code = """
-            class IntBox extends Box {
+            class IntBox : Box {
                 extra: int <- 2
 
                 func total() {
@@ -66,7 +66,7 @@ public class ForwardClassDeclarationCrossModeTests
                     val <- v
                 }
 
-                func label() -> string {
+                func label():string {
                     return "Box"
                 }
             }
@@ -85,22 +85,22 @@ public class ForwardClassDeclarationCrossModeTests
     {
         // 子类方法里的 hello() 是隐式 this 调用，super.hello() 走父链；父类写在最后。
         const string code = """
-            class Child extends Parent {
-                func hello() -> string {
+            class Child : Parent {
+                func hello():string {
                     return "child+" + super.hello()
                 }
 
-                func both() -> string {
+                func both():string {
                     return hello() + "/" + tag()
                 }
             }
 
             class Parent {
-                func hello() -> string {
+                func hello():string {
                     return "parent"
                 }
 
-                func tag() -> string {
+                func tag():string {
                     return "P"
                 }
             }
@@ -116,12 +116,12 @@ public class ForwardClassDeclarationCrossModeTests
     {
         // 静态方法/字段挂在父类上：实例方法体内裸名与 Child.tag() / Child.count 都要上溯父链。
         const string code = """
-            class Child extends Parent {
-                func read() -> int {
+            class Child : Parent {
+                func read():int {
                     return count
                 }
 
-                func tagOfParent() -> string {
+                func tagOfParent():string {
                     return tag()
                 }
             }
@@ -129,7 +129,7 @@ public class ForwardClassDeclarationCrossModeTests
             class Parent {
                 static count <- 5
 
-                static func tag() -> string {
+                static func tag():string {
                     return "P"
                 }
             }
@@ -151,7 +151,7 @@ public class ForwardClassDeclarationCrossModeTests
         // IL 后端在该形态仍把继承方法当无返回值（批次 45 §5.1 遗留的 IL 侧前向引用限制），
         // 这里只对齐解释器与 VM，IL 缺口单独跟踪。
         const string code = """
-            class Holder<T> extends Box {
+            class Holder<T> : Box {
                 extra: int <- 4
 
                 func total() {
@@ -179,7 +179,7 @@ public class ForwardClassDeclarationCrossModeTests
         // 非泛型子类继承写在后面的泛型父类：父类按 object 特化（Box$object），
         // 字段与方法沿特化父链解析。
         const string code = """
-            class IntBox extends Box {
+            class IntBox : Box {
                 extra: int <- 2
 
                 func total() {
@@ -206,7 +206,7 @@ public class ForwardClassDeclarationCrossModeTests
         // 外壳登记后要回填共享静态值字典，否则子类静态读写与 Box.count 各写各的。
         // IL 后端在该形态仍不支持（与 GenericChildBeforePlainParent 同一条遗留限制）。
         const string code = """
-            class IntBox extends Box {
+            class IntBox : Box {
                 func bump() {
                     count <- count + 1
                 }
@@ -238,13 +238,13 @@ public class ForwardClassDeclarationCrossModeTests
     {
         // 三级父链全部倒序声明：C -> B -> A，字段分散在祖父与父类上。
         const string code = """
-            class C extends B {
+            class C : B {
                 func sum() {
                     return a + b + c
                 }
             }
 
-            class B extends A {
+            class B : A {
                 b <- 2
             }
 
@@ -264,10 +264,10 @@ public class ForwardClassDeclarationCrossModeTests
     {
         // 解释器在该形态下是运行期栈溢出；VM 必须在编译期报可捕获的语言错误而不是挂死。
         const string code = """
-            class A extends B {
+            class A : B {
             }
 
-            class B extends A {
+            class B : A {
             }
 
             PrintLine(A())

@@ -34,7 +34,7 @@ public class UnionSemanticsTests
             Success(data:T)
             Failed(message:string)
         }
-        func Label(state:LoadState<string>) -> string {
+        func Label(state:LoadState<string>):string {
             return switch state {
                 case LoadState.Loading -> "loading"
                 case LoadState.Success(text) -> text
@@ -63,7 +63,7 @@ public class UnionSemanticsTests
                 Success(data:T)
                 Failed(message:string)
             }
-            func Label(state:LoadState<string>) -> string {
+            func Label(state:LoadState<string>):string {
                 return switch state {
                     case LoadState.Loading -> "loading"
                     case LoadState.Success(text) -> text
@@ -86,7 +86,7 @@ public class UnionSemanticsTests
                 Pair(a:int, b:int)
                 Empty
             }
-            func f(b:Box) -> int {
+            func f(b:Box):int {
                 return switch b {
                     case Box.Pair(x) -> 0
                     case Box.Empty -> 1
@@ -102,7 +102,7 @@ public class UnionSemanticsTests
                 Value(v:int)
                 Empty
             }
-            func f(b:Box) -> int {
+            func f(b:Box):int {
                 return switch b {
                     case Box.Value(1) -> 0
                     case Box.Empty -> 1
@@ -123,7 +123,7 @@ public class UnionSemanticsTests
                 Success(data:T)
                 Failed(message:string)
             }
-            func Label(state:LoadState<string>, verbose:bool) -> string {
+            func Label(state:LoadState<string>, verbose:bool):string {
                 return switch state {
                     case LoadState.Loading -> "loading"
                     case LoadState.Success(text) -> text
@@ -146,7 +146,7 @@ public class UnionSemanticsTests
                 Success(data:T)
                 Failed(message:string)
             }
-            func Label(state:LoadState<string>, verbose:bool) -> string {
+            func Label(state:LoadState<string>, verbose:bool):string {
                 return switch state {
                     case LoadState.Loading -> "loading"
                     case LoadState.Success(text) -> text
@@ -165,7 +165,7 @@ public class UnionSemanticsTests
                 Value(v:int)
                 Empty
             }
-            func f(b:Box) -> int {
+            func f(b:Box):int {
                 return switch b {
                     case Box.Value(v) -> v
                     case Box.Value(1) -> 1
@@ -183,7 +183,7 @@ public class UnionSemanticsTests
                 Idle
                 Done(value:T)
             }
-            func Label(state:LoadState<int>) -> string {
+            func Label(state:LoadState<int>):string {
                 return switch state {
                     case LoadState<string>.Done(v) -> "wrong"
                     case LoadState.Done(v) -> "done"
@@ -204,7 +204,7 @@ public class UnionSemanticsTests
                 Ready
                 Held(value:string)
             }
-            func f(s:State?) -> string {
+            func f(s:State?):string {
                 return switch s {
                     case State.Ready -> "ready"
                     case State.Held(v) -> v
@@ -220,7 +220,7 @@ public class UnionSemanticsTests
                 Ready
                 Held(value:string)
             }
-            func f(s:State?) -> string {
+            func f(s:State?):string {
                 return switch s {
                     case State.Ready -> "ready"
                     case State.Held(v) -> v
@@ -237,7 +237,7 @@ public class UnionSemanticsTests
                 Ready
                 Held(value:string)
             }
-            func f(s:State) -> string {
+            func f(s:State):string {
                 return switch s {
                     case State.Ready -> "ready"
                     case State.Held(v) -> v
@@ -279,19 +279,19 @@ public class UnionSemanticsTests
             import "./a.old8" as A
             import "./b.old8" as B
             import { State as AState } from "./a.old8"
-            func DescribeA(s:AState) -> string {
+            func DescribeA(s:AState):string {
                 return switch s {
                     case A.State.Ready -> "ready"
                     case A.State.Held(v) -> v
                 }
             }
-            func DescribeAlias(s:AState) -> string {
+            func DescribeAlias(s:AState):string {
                 return switch s {
                     case AState.Ready -> "ready"
                     case AState.Held(v) -> v
                 }
             }
-            func WrongModulePattern(s:AState) -> string {
+            func WrongModulePattern(s:AState):string {
                 return switch s {
                     case B.State.Ready -> "ready"
                     case B.State.Held(v) -> v

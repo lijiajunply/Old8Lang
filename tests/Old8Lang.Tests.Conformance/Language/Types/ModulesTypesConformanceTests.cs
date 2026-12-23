@@ -35,12 +35,12 @@ public class ModulesTypesConformanceTests
             SupportFiles = new Dictionary<string, string>
             {
                 ["modhelper.old8"] = """
-                    func helpDouble(x:int) -> int { return x * 2 }
+                    func helpDouble(x:int):int { return x * 2 }
                     helpValue <- 21
                     """,
                 ["varsonly.old8"] = """
                     varOnly <- 33
-                    func notImported() -> int { return 0 }
+                    func notImported():int { return 0 }
                     """
             },
             ObservedGlobals = ["a", "second"],
@@ -85,8 +85,8 @@ public class ModulesTypesConformanceTests
                 extern "Old8LangLib" MathLib Sqrt csqrt
                 extern "Old8LangLib" MathLib { Factorial }
                 extern "C#:System" Math {
-                    func Pow(x:double, y:double) -> double as Power,
-                    func Sqrt(x:double) -> double as Sq
+                    func Pow(x:double, y:double):double as Power,
+                    func Sqrt(x:double):double as Sq
                 }
                 a <- csqrt(25.0)
                 b <- Factorial(5)
@@ -131,9 +131,9 @@ public class ModulesTypesConformanceTests
             ScenarioIds = ["SYN-MOD-003:normal", "SYN-MOD-003:calling_conventions", "SYN-MOD-003:block_and_alias", "SYN-MOD-003:platform_env_dependent"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = $$"""
-                extern "{{NativeLibcName}}" func abs(x:int) -> int as cabs
+                extern "{{NativeLibcName}}" func abs(x:int):int as cabs
                 extern "{{NativeLibcName}}" cdecl {
-                    func abs(x:int) -> int as cabs2
+                    func abs(x:int):int as cabs2
                 }
                 a <- cabs(-5)
                 b <- cabs2(-9)
@@ -149,7 +149,7 @@ public class ModulesTypesConformanceTests
             ScenarioIds = ["SYN-MOD-003:missing_dll_or_symbol_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = $"""
-                extern "{NativeLibcName}" func definitely_not_a_symbol_98765() -> int
+                extern "{NativeLibcName}" func definitely_not_a_symbol_98765():int
                 x <- definitely_not_a_symbol_98765()
                 PrintLine(x)
                 """,
@@ -167,7 +167,7 @@ public class ModulesTypesConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 extern "pymodule:math" {
-                    func sqrt(x:double) -> double
+                    func sqrt(x:double):double
                 }
                 a <- sqrt(9.0)
                 PrintLine(a)
@@ -198,7 +198,7 @@ public class ModulesTypesConformanceTests
                 f:int|string <- null
                 items:list<int> <- {1, 2, 3}
                 m:dict<string, int> <- {"a": 1, "b": 2}
-                func describe(x:int|string) -> string { return x.ToStr() }
+                func describe(x:int|string):string { return x.ToStr() }
                 mv <- m["a"]
                 j1 <- describe(7)
                 j2 <- describe("z")
@@ -319,10 +319,10 @@ public class ModulesTypesConformanceTests
             {
                 ["a.old8"] = """
                     import "./b.old8"
-                    func af(x:int) -> int { return bf(x) + 1 }
+                    func af(x:int):int { return bf(x) + 1 }
                     """,
                 ["b.old8"] = """
-                    func bf(x:int) -> int { return x * 10 }
+                    func bf(x:int):int { return x * 10 }
                     """,
                 ["modprint.old8"] = """
                     PrintLine("loaded")
@@ -394,16 +394,16 @@ public class ModulesTypesConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-MOD-005:normal", "SYN-MOD-005:union_and_intersection_null_contract"],
             SourceCode = """
-                func process(x:int|string) -> string { return "V:" + x.ToStr() }
-                func combine(a:int|string, b:bool|double) -> string { return a.ToStr() + "-" + b.ToStr() }
-                func getValue(flag:bool) -> int|string {
+                func process(x:int|string):string { return "V:" + x.ToStr() }
+                func combine(a:int|string, b:bool|double):string { return a.ToStr() + "-" + b.ToStr() }
+                func getValue(flag:bool):int|string {
                     if flag { return 456 } else { return "text" }
                 }
                 class Container {
                     public data: int|string|bool
                     func init(v:int|string|bool) { this.data <- v }
-                    func setData(v:int|string|bool) -> void { this.data <- v }
-                    func getData() -> int|string|bool { return this.data }
+                    func setData(v:int|string|bool):void { this.data <- v }
+                    func getData():int|string|bool { return this.data }
                 }
                 a:int <- 1
                 b:string <- "s"
@@ -425,14 +425,14 @@ public class ModulesTypesConformanceTests
                 r5 <- getValue(true)
                 r6 <- getValue(false)
                 PrintLine($"{u1},{u2},{n},{nu},{nu2},{back}|{r1},{r2},{r3},{r4},{r5},{r6}|{c1.data},{c2.getData()},{c3.data}")
-                func processArray(arr:array<int | string>) -> int {
+                func processArray(arr:array<int | string>):int {
                     count <- 0
                     for item in arr {
                         count <- count + 1
                     }
                     return count
                 }
-                func processValue(value:int | string) -> string {
+                func processValue(value:int | string):string {
                     if value is int {
                         doubled <- value * 2
                         return "Doubled: " + doubled.ToStr()
@@ -461,75 +461,75 @@ public class ModulesTypesConformanceTests
             ScenarioIds = ["SYN-MOD-005:normal", "SYN-MOD-005:union_and_intersection_null_contract"],
             SourceCode = """
                 interface IBase {
-                    func baseMethod() -> string
+                    func baseMethod():string
                 }
-                interface IDerived1 extends IBase {
-                    func derived1Method() -> string
+                interface IDerived1 : IBase {
+                    func derived1Method():string
                 }
-                interface IDerived2 extends IBase {
-                    func derived2Method() -> string
+                interface IDerived2 : IBase {
+                    func derived2Method():string
                 }
-                class ComplexImpl implements IDerived1, IDerived2 {
-                    func baseMethod() -> string {
+                class ComplexImpl : IDerived1, IDerived2 {
+                    func baseMethod():string {
                         return "Base"
                     }
-                    func derived1Method() -> string {
+                    func derived1Method():string {
                         return "Derived1"
                     }
-                    func derived2Method() -> string {
+                    func derived2Method():string {
                         return "Derived2"
                     }
                 }
                 interface IDrawable {
-                    func draw() -> string
+                    func draw():string
                 }
                 interface IResizable {
-                    func resize(width:int, height:int) -> string
+                    func resize(width:int, height:int):string
                 }
                 interface IRotatable {
-                    func rotate(angle:int) -> string
+                    func rotate(angle:int):string
                 }
-                class Shape implements IDrawable, IResizable, IRotatable {
+                class Shape : IDrawable, IResizable, IRotatable {
                     public name:string
                     func init(n:string) {
                         name <- n
                     }
-                    func draw() -> string {
+                    func draw():string {
                         return "Drawing " + name
                     }
-                    func resize(width:int, height:int) -> string {
+                    func resize(width:int, height:int):string {
                         return name + " resized to " + width.ToStr() + "x" + height.ToStr()
                     }
-                    func rotate(angle:int) -> string {
+                    func rotate(angle:int):string {
                         return name + " rotated by " + angle.ToStr() + " degrees"
                     }
                 }
                 interface IA {
-                    func methodA() -> string
+                    func methodA():string
                 }
-                class PartialImpl implements IA {
-                    func methodA() -> string {
+                class PartialImpl : IA {
+                    func methodA():string {
                         return "Method A"
                     }
                 }
                 interface IProcessor {
-                    func process() -> string
+                    func process():string
                 }
-                class StringProcessor implements IProcessor {
+                class StringProcessor : IProcessor {
                     public data:string
                     func init(d:string) {
                         data <- d
                     }
-                    func process() -> string {
+                    func process():string {
                         return "Processed: " + data
                     }
                 }
-                class IntProcessor implements IProcessor {
+                class IntProcessor : IProcessor {
                     public data:int
                     func init(d:int) {
                         data <- d
                     }
-                    func process() -> string {
+                    func process():string {
                         return "Processed: " + data.ToStr()
                     }
                 }
@@ -552,12 +552,12 @@ public class ModulesTypesConformanceTests
                 }
                 interface IEmpty2 {
                 }
-                class EmptyImpl implements IEmpty1, IEmpty2 {
+                class EmptyImpl : IEmpty1, IEmpty2 {
                     public value: int
                     func init(v: int) {
                         value <- v
                     }
-                    func getValue() -> int {
+                    func getValue():int {
                         return value
                     }
                 }
@@ -585,7 +585,7 @@ public class ModulesTypesConformanceTests
                     func init(v:T) {
                         this.value <- v
                     }
-                    func unwrap() -> T {
+                    func unwrap():T {
                         return this.value
                     }
                 }
@@ -594,7 +594,7 @@ public class ModulesTypesConformanceTests
                     func init(v:T) {
                         this.value <- v
                     }
-                    func get() -> T {
+                    func get():T {
                         return this.value
                     }
                 }
@@ -608,17 +608,17 @@ public class ModulesTypesConformanceTests
                 }
                 class Holder {
                     private items:list<int>
-                    func setItems(v:list<int>) -> void {
+                    func setItems(v:list<int>):void {
                         this.items <- v
                     }
-                    func count() -> int {
+                    func count():int {
                         return this.items.Count()
                     }
                 }
-                func process(items:list<int>) -> int {
+                func process(items:list<int>):int {
                     return items.Count()
                 }
-                func getNumbers() -> list<int> {
+                func getNumbers():list<int> {
                     return {1, 2, 3}
                 }
                 items:list<int> <- {1, 2, 3, 4, 5}
@@ -681,10 +681,10 @@ public class ModulesTypesConformanceTests
                 lst <- {4,5}
                 asArr <- lst as array
                 chain <- ((123 as string) as double) as int
-                func convStr(s:string) -> int {
+                func convStr(s:string):int {
                     return s as int
                 }
-                func convDouble(v:double) -> string {
+                func convDouble(v:double):string {
                     return (v as int).ToStr()
                 }
                 r1 <- convStr("456")
@@ -716,30 +716,30 @@ public class ModulesTypesConformanceTests
             ScenarioKind = ScenarioKind.SideEffect,
             // 全局与字段的 int 槽位拒绝 null 写入且保留旧值；错误可在赋值处被同层 try/catch 捕获。
             SourceCode = """
-                func getNull() -> object {
+                func getNull():object {
                     return null
                 }
 
                 g:int <- 5
 
-                func clearG() -> void {
+                func clearG():void {
                     g <- null
                 }
 
                 try {
                     clearG()
-                } catch (e) {
+                } catch e {
                     PrintLine("write-rejected")
                 }
                 PrintLine((g ?? -1).ToStr())
 
                 class C {
                     public x:int <- 5
-                    func tryClear() -> string {
+                    func tryClear():string {
                         res <- "no-throw"
                         try {
                             x <- getNull()
-                        } catch (e) {
+                        } catch e {
                             res <- "caught:" + x.ToStr()
                         }
                         return res
@@ -758,7 +758,7 @@ public class ModulesTypesConformanceTests
             ScenarioKind = ScenarioKind.Error,
             // 动态 null 写入带注解局部/闭包/字段时，四种写入路径都报「类型不匹配」。
             SourceCode = """
-                func getNull() -> object {
+                func getNull():object {
                     return null
                 }
 
@@ -767,39 +767,39 @@ public class ModulesTypesConformanceTests
 
                 try {
                     x:int <- getNull()
-                } catch (e) {
+                } catch e {
                     n <- n + 1
                     if e.ToStr().Contains("类型不匹配") { m <- m + 1 }
                 }
 
-                func t1() -> void {
+                func t1():void {
                     y:int <- 5
                     y <- getNull() ?? getNull()
                     PrintLine(y)
                 }
-                try { t1() } catch (e) {
+                try { t1() } catch e {
                     n <- n + 1
                     if e.ToStr().Contains("类型不匹配") { m <- m + 1 }
                 }
 
-                func f() -> int {
+                func f():int {
                     z:int <- 5
                     g <- () -> { z <- getNull() }
                     g()
                     return z
                 }
-                try { f() } catch (e) {
+                try { f() } catch e {
                     n <- n + 1
                     if e.ToStr().Contains("类型不匹配") { m <- m + 1 }
                 }
 
                 class C5 {
                     public w:int <- 5
-                    func Clear() -> void {
+                    func Clear():void {
                         w <- getNull()
                     }
                 }
-                try { C5().Clear() } catch (e) {
+                try { C5().Clear() } catch e {
                     n <- n + 1
                     if e.ToStr().Contains("类型不匹配") { m <- m + 1 }
                 }
@@ -867,15 +867,15 @@ public class ModulesTypesConformanceTests
                     public score:int
                 }
 
-                func countInts(items:list<int>) -> int {
+                func countInts(items:list<int>):int {
                     return items.Count()
                 }
 
-                func getNumbers() -> list<int> {
+                func getNumbers():list<int> {
                     return {1, 2, 3}
                 }
 
-                func countStudents(students:list<Student>) -> int {
+                func countStudents(students:list<Student>):int {
                     return students.Count()
                 }
 
@@ -960,18 +960,18 @@ public class ModulesTypesConformanceTests
             ScenarioIds = ["SYN-MOD-005:normal"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func intToDouble() -> string {
+                func intToDouble():string {
                     x:double <- 1.0
                     x <- 2
                     return x.ToStr()
                 }
 
-                func doubleFromIntLiteral() -> int {
+                func doubleFromIntLiteral():int {
                     x:double <- 1
                     return x
                 }
 
-                func takeDouble(x:double) -> string {
+                func takeDouble(x:double):string {
                     return x.ToStr()
                 }
 
@@ -992,8 +992,8 @@ public class ModulesTypesConformanceTests
                 import "Math"
                 import "Math" as m
                 import { Sqrt } from "Math"
-                func root(x:int) -> double { return Sqrt(x) }
-                func nroot(x:int) -> double { return m.Sqrt(x) }
+                func root(x:int):double { return Sqrt(x) }
+                func nroot(x:int):double { return m.Sqrt(x) }
                 a <- Math.Pow(baseValue: 2, exponent: 3)
                 b <- Math.Pow(exponent: 2, baseValue: 3)
                 PrintLine("a=" + a.ToStr() + ",b=" + b.ToStr())
@@ -1018,9 +1018,9 @@ public class ModulesTypesConformanceTests
             {
                 ["wildmod.old8"] = """
                     class MathUtils {
-                        public static func add(a:int, b:int) -> int { return a + b }
+                        public static func add(a:int, b:int):int { return a + b }
                     }
-                    func helperFunction() -> string { return "Helper function" }
+                    func helperFunction():string { return "Helper function" }
 
                     """
             },
@@ -1042,10 +1042,10 @@ public class ModulesTypesConformanceTests
             SupportFiles = new Dictionary<string, string>
             {
                 ["forms.old8"] = """
-                    func alpha() -> int { return 1 }
-                    func beta() -> int { return 2 }
+                    func alpha():int { return 1 }
+                    func beta():int { return 2 }
                     class Calculator {
-                        public func add(a:int, b:int) -> int { return a + b }
+                        public func add(a:int, b:int):int { return a + b }
                     }
 
                     """
@@ -1066,7 +1066,7 @@ public class ModulesTypesConformanceTests
             SupportFiles = new Dictionary<string, string>
             {
                 ["nested/submodule/module.old8"] = """
-                    func deepFunction() -> string { return "Deep import successful" }
+                    func deepFunction():string { return "Deep import successful" }
 
                     """
             },
@@ -1091,7 +1091,7 @@ public class ModulesTypesConformanceTests
                     class Tick {
                         public first:int <- 1
                         public second:int <- 2
-                        func sum() -> int { return this.first + this.second }
+                        func sum():int { return this.first + this.second }
                     }
 
                     """
@@ -1138,8 +1138,8 @@ public class ModulesTypesConformanceTests
                 """,
             SupportFiles = new Dictionary<string, string>
             {
-                ["mod_a.old8"] = "x <- 10\nfunc readA() -> int { return x }\n",
-                ["mod_b.old8"] = "x <- 20\nfunc readB() -> int { return x }\n"
+                ["mod_a.old8"] = "x <- 10\nfunc readA():int { return x }\n",
+                ["mod_b.old8"] = "x <- 20\nfunc readB():int { return x }\n"
             },
             CommonExpectation = ModeExpectation.Success(stdout: "20\n10\n20\n")
         },

@@ -21,7 +21,7 @@ public class GenericTypeInferenceRetainedTests
     {
         // Arrange
         var code = @"
-            func identity<T>(value:T) -> T {
+            func identity<T>(value:T):T {
                 return value
             }
 

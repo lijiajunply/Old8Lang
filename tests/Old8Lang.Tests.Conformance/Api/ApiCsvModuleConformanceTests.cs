@@ -135,15 +135,15 @@ public class ApiCsvModuleConformanceTests
             SourceCode = """
                 import Csv
                 n <- 0
-                try { Csv.FormatCsvLine() } catch (x) { n <- n + 1 }
-                try { Csv.ReadCsv() } catch (x) { n <- n + 1 }
-                try { Csv.ParseCsvLine() } catch (x) { n <- n + 1 }
-                try { Csv.ReadCsvAsDictionary() } catch (x) { n <- n + 1 }
-                try { Csv.ParseCsvContent() } catch (x) { n <- n + 1 }
-                try { Csv.ConvertCsvToJson() } catch (x) { n <- n + 1 }
-                try { Csv.ConvertJsonToCsv() } catch (x) { n <- n + 1 }
-                try { Csv.ConvertCsvToJsonFile() } catch (x) { n <- n + 1 }
-                try { Csv.ConvertJsonToCsvFile() } catch (x) { n <- n + 1 }
+                try { Csv.FormatCsvLine() } catch x { n <- n + 1 }
+                try { Csv.ReadCsv() } catch x { n <- n + 1 }
+                try { Csv.ParseCsvLine() } catch x { n <- n + 1 }
+                try { Csv.ReadCsvAsDictionary() } catch x { n <- n + 1 }
+                try { Csv.ParseCsvContent() } catch x { n <- n + 1 }
+                try { Csv.ConvertCsvToJson() } catch x { n <- n + 1 }
+                try { Csv.ConvertJsonToCsv() } catch x { n <- n + 1 }
+                try { Csv.ConvertCsvToJsonFile() } catch x { n <- n + 1 }
+                try { Csv.ConvertJsonToCsvFile() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=9\n")

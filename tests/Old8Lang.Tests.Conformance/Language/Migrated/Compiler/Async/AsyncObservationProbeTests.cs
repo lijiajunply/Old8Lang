@@ -16,16 +16,16 @@ public class AsyncObservationProbeTests
             func init(n) {
                 this.name <- n
             }
-            func greet(s) -> string {
+            func greet(s):string {
                 return this.name + s
             }
         }
         target <- User("user")
-        async func swap(s: string) -> string {
+        async func swap(s: string):string {
             target <- null
             return s
         }
-        async func run() -> string {
+        async func run():string {
             recv <- target
             tmp <- await swap("!")
             return recv.greet(tmp)
@@ -40,15 +40,15 @@ public class AsyncObservationProbeTests
             func init(n) {
                 this.name <- n
             }
-            func greet(s) -> string {
+            func greet(s):string {
                 return this.name + s
             }
         }
         target <- User("user")
-        async func keep(s: string) -> string {
+        async func keep(s: string):string {
             return s
         }
-        async func run() -> string {
+        async func run():string {
             recv <- target
             tmp <- await keep("!")
             return recv.greet(tmp)
@@ -63,17 +63,17 @@ public class AsyncObservationProbeTests
             func init(n) {
                 this.name <- n
             }
-            func greet(s) -> string {
+            func greet(s):string {
                 return this.name + s
             }
         }
         target <- User("user")
-        async func suspendSwap(s: string) -> string {
+        async func suspendSwap(s: string):string {
             await Task.Delay(1)
             target <- null
             return s
         }
-        async func run() -> string {
+        async func run():string {
             recv <- target
             tmp <- await suspendSwap("!")
             return recv.greet(tmp)
@@ -86,7 +86,7 @@ public class AsyncObservationProbeTests
         counter <- 0
         tcs <- TaskCompletionSource()
 
-        async func waitThenBump() -> int {
+        async func waitThenBump():int {
             counter <- counter + 1
             await tcs.Task
             counter <- counter + 1

@@ -16,11 +16,11 @@ public class DocumentSymbolHandlerTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
-func subtract(x:int, y:int) -> int {
+func subtract(x:int, y:int):int {
     return x - y
 }
 ";
@@ -61,7 +61,7 @@ class Person {
     public name:string
     public age:int
 
-    public func getName() -> string {
+    public func getName():string {
         return this.name
     }
 }
@@ -69,7 +69,7 @@ class Person {
 class Animal {
     private species:string
 
-    public func getSpecies() -> string {
+    public func getSpecies():string {
         return this.species
     }
 }
@@ -172,12 +172,12 @@ c <- 3.14
         var code = @"
 PI <- 3.14159
 
-func calculate(x:int) -> double {
+func calculate(x:int):double {
     return x * PI
 }
 
 class Calculator {
-    public func add(a:int, b:int) -> int {
+    public func add(a:int, b:int):int {
         return a + b
     }
 }
@@ -270,7 +270,7 @@ class Calculator {
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
     a <- 1
 }
 ";
@@ -313,11 +313,11 @@ func test() -> void {
 class OuterClass {
     public x:int
 
-    public func method1() -> void {
+    public func method1():void {
         // 方法体
     }
 
-    public static func method2() -> void {
+    public static func method2():void {
         // 静态方法
     }
 }

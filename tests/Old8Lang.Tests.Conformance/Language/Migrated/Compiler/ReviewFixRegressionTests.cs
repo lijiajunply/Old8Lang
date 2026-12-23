@@ -11,7 +11,7 @@ public class ReviewFixRegressionTests
     {
         const string code = """
             calls <- 0
-            func Factory() -> int {
+            func Factory():int {
                 calls <- calls + 1
                 return 1
             }
@@ -19,7 +19,7 @@ public class ReviewFixRegressionTests
             caught <- false
             try {
                 d.GetOrAdd(null, Factory)
-            } catch (e) {
+            } catch e {
                 caught <- true
             }
             PrintLine(caught.ToStr() + ":" + calls.ToStr())

@@ -73,10 +73,10 @@ public class ApiRegexTemplateModuleConformanceTests
             SourceCode = """
                 import Regex
                 n <- 0
-                try { Regex.RegexIsMatch() } catch (x) { n <- n + 1 }
-                try { Regex.RegexMatch() } catch (x) { n <- n + 1 }
-                try { Regex.RegexMatches() } catch (x) { n <- n + 1 }
-                try { Regex.RegexReplace() } catch (x) { n <- n + 1 }
+                try { Regex.RegexIsMatch() } catch x { n <- n + 1 }
+                try { Regex.RegexMatch() } catch x { n <- n + 1 }
+                try { Regex.RegexMatches() } catch x { n <- n + 1 }
+                try { Regex.RegexReplace() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=4\n")
@@ -117,8 +117,8 @@ public class ApiRegexTemplateModuleConformanceTests
             SourceCode = """
                 import TemplateEngine
                 n <- 0
-                try { TemplateEngine.RenderHtml() } catch (x) { n <- n + 1 }
-                try { TemplateEngine.RenderConfig() } catch (x) { n <- n + 1 }
+                try { TemplateEngine.RenderHtml() } catch x { n <- n + 1 }
+                try { TemplateEngine.RenderConfig() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=2\n")

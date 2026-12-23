@@ -84,7 +84,7 @@ public class VMStaticClassAssertTests
             result <- ""
             try {
                 Assert.Equal(1, 2)
-            } catch (e) {
+            } catch e {
                 result <- "caught"
             }
             """));
@@ -303,7 +303,7 @@ public class VMStaticClassAssertTests
         // 被断言的调用在表达式求值中途抛异常时，求值栈必须回滚，
         // 否则调用方后续的取值会错位。
         var vm = new VM(Compile("""
-            func run() -> int {
+            func run():int {
                 Assert.Throws(() -> {
                     throw "boom"
                 })

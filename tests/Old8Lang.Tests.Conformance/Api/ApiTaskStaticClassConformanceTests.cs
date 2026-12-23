@@ -109,12 +109,12 @@ public class ApiTaskStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 n <- 0
-                try { Task.Delay(milliseconds: 1); n <- n + 1 } catch (x) { }
-                try { Task.FromResult(result: "a"); n <- n + 1 } catch (x) { }
-                try { Task.FromException(message: "e"); n <- n + 1 } catch (x) { }
-                try { Task.Run(action: () -> 1); n <- n + 1 } catch (x) { }
-                try { Task.StartNew(action: () -> 1); n <- n + 1 } catch (x) { }
-                try { Task.Factory.StartNew(action: () -> 1); n <- n + 1 } catch (x) { }
+                try { Task.Delay(milliseconds: 1); n <- n + 1 } catch x { }
+                try { Task.FromResult(result: "a"); n <- n + 1 } catch x { }
+                try { Task.FromException(message: "e"); n <- n + 1 } catch x { }
+                try { Task.Run(action: () -> 1); n <- n + 1 } catch x { }
+                try { Task.StartNew(action: () -> 1); n <- n + 1 } catch x { }
+                try { Task.Factory.StartNew(action: () -> 1); n <- n + 1 } catch x { }
                 PrintLine("n6=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "n6=6\n")
@@ -127,8 +127,8 @@ public class ApiTaskStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 n <- 0
-                try { Task.WhenAll(tasks: [Task.FromResult(1)]); n <- n + 1 } catch (x) { }
-                try { Task.WhenAny(tasks: [Task.FromResult(1)]); n <- n + 1 } catch (x) { }
+                try { Task.WhenAll(tasks: [Task.FromResult(1)]); n <- n + 1 } catch x { }
+                try { Task.WhenAny(tasks: [Task.FromResult(1)]); n <- n + 1 } catch x { }
                 PrintLine("n2=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "n2=2\n")
@@ -141,8 +141,8 @@ public class ApiTaskStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 n <- 0
-                try { Task.WaitAll(tasks: [Task.FromResult(1)]); n <- n + 1 } catch (x) { }
-                try { Task.WaitAny(tasks: [Task.FromResult(1)]); n <- n + 1 } catch (x) { }
+                try { Task.WaitAll(tasks: [Task.FromResult(1)]); n <- n + 1 } catch x { }
+                try { Task.WaitAny(tasks: [Task.FromResult(1)]); n <- n + 1 } catch x { }
                 PrintLine("n2=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "n2=2\n")
@@ -157,11 +157,11 @@ public class ApiTaskStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 n <- 0
-                try { Task.Delay(1, 2) } catch (x) { n <- n + 1 }
-                try { Task.FromResult(1, 2) } catch (x) { n <- n + 1 }
-                try { Task.FromException("e", 2) } catch (x) { n <- n + 1 }
-                try { Task.Run(() -> 1, 2) } catch (x) { n <- n + 1 }
-                try { Task.StartNew(() -> 1, 2) } catch (x) { n <- n + 1 }
+                try { Task.Delay(1, 2) } catch x { n <- n + 1 }
+                try { Task.FromResult(1, 2) } catch x { n <- n + 1 }
+                try { Task.FromException("e", 2) } catch x { n <- n + 1 }
+                try { Task.Run(() -> 1, 2) } catch x { n <- n + 1 }
+                try { Task.StartNew(() -> 1, 2) } catch x { n <- n + 1 }
                 PrintLine("inv=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "inv=5\n"),
@@ -181,8 +181,8 @@ public class ApiTaskStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 n <- 0
-                try { Task.WhenAll([Task.FromResult(1)], 2) } catch (x) { n <- n + 1 }
-                try { Task.WhenAny([Task.FromResult(1)], 2) } catch (x) { n <- n + 1 }
+                try { Task.WhenAll([Task.FromResult(1)], 2) } catch x { n <- n + 1 }
+                try { Task.WhenAny([Task.FromResult(1)], 2) } catch x { n <- n + 1 }
                 PrintLine("inv=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "inv=2\n"),
@@ -202,8 +202,8 @@ public class ApiTaskStaticClassConformanceTests
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 n <- 0
-                try { Task.WaitAll([Task.FromResult(1)], 2) } catch (x) { n <- n + 1 }
-                try { Task.WaitAny([Task.FromResult(1)], 2) } catch (x) { n <- n + 1 }
+                try { Task.WaitAll([Task.FromResult(1)], 2) } catch x { n <- n + 1 }
+                try { Task.WaitAny([Task.FromResult(1)], 2) } catch x { n <- n + 1 }
                 PrintLine("inv=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "inv=2\n"),
@@ -261,7 +261,7 @@ public class ApiTaskStaticClassConformanceTests
             ScenarioIds = ["API-STC-012:named_args"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                try { Thread.Sleep(milliseconds: 1); PrintLine("sleep-named-ok") } catch (x) { PrintLine("named-err") }
+                try { Thread.Sleep(milliseconds: 1); PrintLine("sleep-named-ok") } catch x { PrintLine("named-err") }
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "sleep-named-ok\n")
         },
@@ -317,7 +317,7 @@ public class ApiTaskStaticClassConformanceTests
             ApiIds = ["API-STC-002"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                async func work(n:int) -> int {
+                async func work(n:int):int {
                     await Task.Delay(2)
                     return n
                 }
@@ -341,39 +341,39 @@ public class ApiTaskStaticClassConformanceTests
             ApiIds = ["API-STC-002"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
-                async func successTask() -> int {
+                async func successTask():int {
                     return 42
                 }
 
-                async func failingTask() -> int {
+                async func failingTask():int {
                     throw "Task error"
                 }
 
-                async func whenAllFault() -> string {
+                async func whenAllFault():string {
                     t1 <- successTask()
                     t2 <- failingTask()
                     try {
                         results <- await Task.WhenAll({t1, t2})
                         return "noerr"
-                    } catch (e) {
+                    } catch e {
                         return "caught"
                     }
                 }
 
-                async func mayFail(shouldFail:bool) -> int {
+                async func mayFail(shouldFail:bool):int {
                     if shouldFail {
                         throw "Task error"
                     }
                     return 42
                 }
 
-                async func countErrors() -> int {
+                async func countErrors():int {
                     tasks <- {mayFail(true), mayFail(false), mayFail(true)}
                     errorCount <- 0
                     for task in tasks {
                         try {
                             result <- await task
-                        } catch (e) {
+                        } catch e {
                             errorCount <- errorCount + 1
                         }
                     }
@@ -395,7 +395,7 @@ public class ApiTaskStaticClassConformanceTests
             SourceCode = """
                 attempts <- 0
 
-                async func unreliableOperation() -> string {
+                async func unreliableOperation():string {
                     attempts <- attempts + 1
                     if attempts < 3 {
                         throw "operation failed"
@@ -403,7 +403,7 @@ public class ApiTaskStaticClassConformanceTests
                     return "success"
                 }
 
-                async func retryOperation() -> string {
+                async func retryOperation():string {
                     for i in [1~5] {
                         try {
                             return await unreliableOperation()
@@ -419,7 +419,7 @@ public class ApiTaskStaticClassConformanceTests
 
                 progress <- 0
 
-                async func operationWithProgress() -> string {
+                async func operationWithProgress():string {
                     for i in [1~10] {
                         await Task.Delay(1)
                         progress <- i * 10
@@ -429,7 +429,7 @@ public class ApiTaskStaticClassConformanceTests
 
                 resourceAcquired <- false
 
-                async func operationWithResource() -> string {
+                async func operationWithResource():string {
                     resourceAcquired <- true
                     try {
                         await Task.Delay(2)
@@ -439,7 +439,7 @@ public class ApiTaskStaticClassConformanceTests
                     }
                 }
 
-                async func externalServiceCall(param:string) -> string {
+                async func externalServiceCall(param:string):string {
                     await Task.Delay(2)
                     return "response for: " + param
                 }

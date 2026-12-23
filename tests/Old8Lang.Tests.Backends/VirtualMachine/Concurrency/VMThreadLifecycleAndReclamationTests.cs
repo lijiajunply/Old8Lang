@@ -44,7 +44,7 @@ public class VMThreadLifecycleAndReclamationTests
     public void Spawn_RepeatedJoinAndIsAliveAfterJoin_WorksConsistently()
     {
         var vm = ExecuteVm("""
-            func compute(x:int) -> int {
+            func compute(x:int):int {
                 return x * 3
             }
 
@@ -65,7 +65,7 @@ public class VMThreadLifecycleAndReclamationTests
     {
         var vm = ExecuteVm("""
             counter <- AtomicIntCreate(0)
-            func step() -> int {
+            func step():int {
                 return AtomicIntIncrement(counter)
             }
 
@@ -94,7 +94,7 @@ public class VMThreadLifecycleAndReclamationTests
     {
         var vm = ExecuteVm("""
             attempts <- AtomicIntCreate(0)
-            func flaky() -> int {
+            func flaky():int {
                 n <- AtomicIntIncrement(attempts)
                 if n < 3 {
                     throw "transient failure"
@@ -118,10 +118,10 @@ public class VMThreadLifecycleAndReclamationTests
     public void Spawn_ThenWithTimeoutAndCancel_WorkWithManagedOwnership()
     {
         var vm = ExecuteVm("""
-            func baseWork(x:int) -> int {
+            func baseWork(x:int):int {
                 return x + 10
             }
-            func doubleWork(x:int) -> int {
+            func doubleWork(x:int):int {
                 return x * 2
             }
 
@@ -143,7 +143,7 @@ public class VMThreadLifecycleAndReclamationTests
             cancelCaught <- false
             try {
                 t5.Join()
-            } catch (e) {
+            } catch e {
                 cancelCaught <- true
             }
             """);
@@ -157,7 +157,7 @@ public class VMThreadLifecycleAndReclamationTests
     public void Spawn_ExplicitDispose_InvalidatesSubsequentAccess()
     {
         var vm = ExecuteVm("""
-            func work() -> int { return 7 }
+            func work():int { return 7 }
             t <- spawn(work)
             t.Start()
             before <- t.Join()
@@ -166,7 +166,7 @@ public class VMThreadLifecycleAndReclamationTests
             joinAfterDisposeFailed <- false
             try {
                 t.Join()
-            } catch (e) {
+            } catch e {
                 joinAfterDisposeFailed <- true
             }
             """);
@@ -179,7 +179,7 @@ public class VMThreadLifecycleAndReclamationTests
     public void Spawn_UsingStatement_DisposesThreadAutomatically()
     {
         var vm = ExecuteVm("""
-            func work() -> int { return 21 }
+            func work():int { return 21 }
             result <- 0
             using t <- spawn(work) {
                 t.Start()
@@ -196,7 +196,7 @@ public class VMThreadLifecycleAndReclamationTests
         var vm = ExecuteVm("""
             done <- AtomicIntCreate(0)
             latch <- CountDownLatchCreate(8)
-            func worker() -> void {
+            func worker():void {
                 AtomicIntIncrement(done)
                 CountDownLatchCountDown(latch)
             }
@@ -235,7 +235,7 @@ public class VMThreadLifecycleAndReclamationTests
         CreateCompletedAndUnstartedThreadWeakRefs()
     {
         var vm = ExecuteVm("""
-            func work() -> int { return 123 }
+            func work():int { return 123 }
             completedThread <- spawn(work)
             completedThread.Start()
             r <- completedThread.Join()
@@ -294,7 +294,7 @@ public class VMThreadLifecycleAndReclamationTests
     public void Spawn_RepeatedJoinWithoutDispose_DoesNotLeakManagedHeap()
     {
         const string code = """
-            func work(x:int) -> int {
+            func work(x:int):int {
                 return x + 1
             }
 

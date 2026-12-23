@@ -95,7 +95,7 @@ public class AggregateErrorCrossModeTests
             PrintLine("dup:" + dupAgg.Count.ToStr() + ":" + dupAgg.Flatten().Count.ToStr())
             try {
                 throw agg
-            } catch (AggregateError e) {
+            } catch e:AggregateError {
                 PrintLine("caught:" + e.Message + ":" + e.Count.ToStr() + ":" + e.ErrorCode)
                 for item in e.Errors {
                     PrintLine("member:" + typeof(item).ToStr() + ":" + item.Message + ":" + item.ErrorCode)
@@ -103,9 +103,9 @@ public class AggregateErrorCrossModeTests
             }
             try {
                 throw agg
-            } catch (RuntimeError e) {
+            } catch e:RuntimeError {
                 PrintLine("runtime:wrong")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("base:" + typeof(e).ToStr())
             }
             """;
@@ -132,14 +132,14 @@ public class AggregateErrorCrossModeTests
     {
         const string code = """
             func positive(x) { return x > 0 }
-            try { AggregateError("empty", []) } catch (e) { PrintLine("empty:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
-            try { AggregateError("notlist", 1) } catch (e) { PrintLine("notlist:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
-            try { AggregateError("noterror", [1, 2]) } catch (e) { PrintLine("noterror:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
-            try { AggregateError("lazy", Where([1, 2], positive)) } catch (e) { PrintLine("lazy:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
-            try { AggregateError("missing") } catch (e) { PrintLine("missing:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
-            try { AggregateError("extra", [ValueError("x")], 3) } catch (e) { PrintLine("extra:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
-            try { AggregateError("conflict", [ValueError("x")], errors: [ValueError("y")]) } catch (e) { PrintLine("conflict:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
-            try { AggregateError("unknown", [ValueError("x")], bad: 1) } catch (e) { PrintLine("unknown:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
+            try { AggregateError("empty", []) } catch e { PrintLine("empty:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
+            try { AggregateError("notlist", 1) } catch e { PrintLine("notlist:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
+            try { AggregateError("noterror", [1, 2]) } catch e { PrintLine("noterror:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
+            try { AggregateError("lazy", Where([1, 2], positive)) } catch e { PrintLine("lazy:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
+            try { AggregateError("missing") } catch e { PrintLine("missing:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
+            try { AggregateError("extra", [ValueError("x")], 3) } catch e { PrintLine("extra:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
+            try { AggregateError("conflict", [ValueError("x")], errors: [ValueError("y")]) } catch e { PrintLine("conflict:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
+            try { AggregateError("unknown", [ValueError("x")], bad: 1) } catch e { PrintLine("unknown:" + typeof(e).ToStr() + ":" + e.ErrorCode) }
             """;
 
         const string expected = """
@@ -168,12 +168,12 @@ public class AggregateErrorCrossModeTests
             }
             try {
                 failA()
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 first <- e
             }
             try {
                 failB()
-            } catch (TypeError e) {
+            } catch e:TypeError {
                 second <- e
             }
             agg <- AggregateError("many", [first, second])
@@ -200,12 +200,12 @@ public class AggregateErrorCrossModeTests
             err <- ValueError("same")
             try {
                 throw err
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 first <- e
             }
             try {
                 throw err
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 second <- e
             }
             agg <- AggregateError("dup", [first, second])
@@ -232,10 +232,10 @@ public class AggregateErrorCrossModeTests
         const string code = """
             try {
                 throw ValueError("x")
-            } catch (e) {
-                try { PrintLine("wrong-errors:" + e.Errors.Count.ToStr()) } catch (inner) { PrintLine("errors:" + typeof(inner).ToStr() + ":" + inner.ErrorCode) }
-                try { PrintLine("wrong-count:" + e.Count.ToStr()) } catch (inner) { PrintLine("count:" + typeof(inner).ToStr() + ":" + inner.ErrorCode) }
-                try { PrintLine("wrong-flatten:" + e.Flatten().ToStr()) } catch (inner) { PrintLine("flatten:" + typeof(inner).ToStr() + ":" + inner.ErrorCode) }
+            } catch e {
+                try { PrintLine("wrong-errors:" + e.Errors.Count.ToStr()) } catch inner { PrintLine("errors:" + typeof(inner).ToStr() + ":" + inner.ErrorCode) }
+                try { PrintLine("wrong-count:" + e.Count.ToStr()) } catch inner { PrintLine("count:" + typeof(inner).ToStr() + ":" + inner.ErrorCode) }
+                try { PrintLine("wrong-flatten:" + e.Flatten().ToStr()) } catch inner { PrintLine("flatten:" + typeof(inner).ToStr() + ":" + inner.ErrorCode) }
                 PrintLine("plain:" + typeof(e).ToStr() + ":" + e.Message)
             }
             agg <- AggregateError("many", [ValueError("a"), TypeError("b")])
@@ -257,7 +257,7 @@ public class AggregateErrorCrossModeTests
         const string code = """
             agg <- AggregateError(message: "named", errors: [Exception.Wrap("raw-1"), Exception.Wrap(2)])
             PrintLine("named:" + agg.Message + ":" + agg.Count.ToStr() + ":" + agg.Errors[0].Message + ":" + agg.Errors[1].Message)
-            try { throw agg } catch (AggregateError e) { PrintLine("rethrow:" + e.Count.ToStr() + ":" + typeof(e.Errors[0]).ToStr()) }
+            try { throw agg } catch e:AggregateError { PrintLine("rethrow:" + e.Count.ToStr() + ":" + typeof(e.Errors[0]).ToStr()) }
             """;
 
         const string expected = """

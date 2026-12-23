@@ -1,8 +1,8 @@
-func square(x:double) -> double {
+func square(x:double):double {
     return x * x
 }
 
-func add(a:double, b:double) -> double {
+func add(a:double, b:double):double {
     return a + b
 }
 

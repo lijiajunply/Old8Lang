@@ -22,7 +22,7 @@ public class AsyncAwaitTryBlockTests
                 try {
                     value <- await Task.FromResult(1)
                     PrintLine(value)
-                } catch (e) {
+                } catch e {
                     PrintLine(e)
                 }
                 PrintLine(""done"")
@@ -65,7 +65,7 @@ public class AsyncAwaitTryBlockTests
                 try {
                     try {
                         await Task.FromResult(1)
-                    } catch (e) {
+                    } catch e {
                         PrintLine(e)
                     }
                 } finally {

@@ -122,6 +122,10 @@ public partial class SemanticAnalyzer
             {
                 AnalyzeExpression(forInStmt.Expression, currentScope, activeGenerics);
                 var loopScope = FindChildScopeAt(currentScope, forInStmt.Position, ScopeKind.Loop);
+                if (forInStmt.Filter is not null)
+                {
+                    AnalyzeExpression(forInStmt.Filter, loopScope, activeGenerics);
+                }
                 if (forInStmt.Body is BlockStatement fb)
                 {
                     AnalyzeBlock(fb, loopScope, enclosingCallable, activeGenerics);
@@ -137,6 +141,10 @@ public partial class SemanticAnalyzer
             {
                 AnalyzeExpression(asyncForInStmt.Expression, currentScope, activeGenerics);
                 var loopScope = FindChildScopeAt(currentScope, asyncForInStmt.Position, ScopeKind.Loop);
+                if (asyncForInStmt.Filter is not null)
+                {
+                    AnalyzeExpression(asyncForInStmt.Filter, loopScope, activeGenerics);
+                }
                 if (asyncForInStmt.Body is BlockStatement afb)
                 {
                     AnalyzeBlock(afb, loopScope, enclosingCallable, activeGenerics);

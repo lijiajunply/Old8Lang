@@ -14,7 +14,7 @@ public class CompletionHandler_ContextAwareTests(ITestOutputHelper output)
     [Fact]
     public async Task GlobalScope_ShouldHaveAllCompletions()
     {
-        var code = @"func globalFunc() -> void {
+        var code = @"func globalFunc():void {
     PrintLine(""global"")
 }
 
@@ -50,16 +50,16 @@ globalConst <- ""constant""
     {
         var code = @"class Calculator {
     public value <- 0
-    func add(x:int) -> void {
+    func add(x:int):void {
         this.value <- this.value + x
     }
 
-    public func getValue() -> int {
+    public func getValue():int {
         return this.value
     }
 }
 
-func test() -> void {
+func test():void {
     calc <- Calculator()
     calc.add(10)
     result <- calc.$1getValue()
@@ -97,13 +97,13 @@ func test() -> void {
     public async Task LocalVariableScope_ShouldShadowGlobalVariable()
     {
         // Line 0: global <- "hello"
-        // Line 1: func test() -> void {
+        // Line 1: func test():void {
         // Line 2:     global <- "world"
         // Line 3:     PrintLine(global + " + global)
         // Line 4: }
         var code = """
                    global <- "hello"
-                   func test() -> void {
+                   func test():void {
                        global1 <- "world"
                        PrintLine(global + global1)
                    }
@@ -134,12 +134,12 @@ func test() -> void {
     [Fact]
     public async Task FunctionParameterScope_ShouldShowParameters()
     {
-        var code = @"func process(value1:int, value2:int) -> void {
+        var code = @"func process(value1:int, value2:int):void {
     PrintLine(value1.ToStr())
     PrintLine(value2.ToStr())
 }
 
-func test() -> void {
+func test():void {
     process(10, 20)
 }
 ";
@@ -172,12 +172,12 @@ func test() -> void {
     {
         var code = @"class Test {
     private data <- ""secret""
-func getData() -> string {
+func getData():string {
         return this.data
     }
 }
 
-func main() -> void {
+func main():void {
     obj <- Test()
     secret <- obj.$1getData()
 }
@@ -216,14 +216,14 @@ func main() -> void {
     [Fact]
     public async Task TryCatchScope_ShouldOnlyShowException()
     {
-        var code = @"func riskyOperation() -> void {
+        var code = @"func riskyOperation():void {
     throw ""Error occurred""
 }
 
-func test() -> void {
+func test():void {
     try {
         riskyOperation()
-    } catch (e) {
+    } catch e {
         PrintLine(""Caught: "" + e)
     }
 }
@@ -251,12 +251,12 @@ func test() -> void {
     [Fact]
     public async Task LambdaCapture_ShouldShowCapturedVariables()
     {
-        // Line 0: func main() -> void {
+        // Line 0: func main():void {
         // Line 1:     numbers <- [1, 2, 3]
         // Line 2:     doubleValue <- 2
         // Line 3:     result <- numbers
         // Line 4: }
-        var code = @"func main() -> void {
+        var code = @"func main():void {
     numbers <- [1, 2, 3]
     doubleValue <- 2
     result <- numbers
@@ -289,14 +289,14 @@ func test() -> void {
     [Fact]
     public async Task ForLoopScope_ShouldShowIterationVariable()
     {
-        // Line 0: func countTo(n:int) -> int {
+        // Line 0: func countTo(n:int):int {
         // Line 1:     result <- 0
         // Line 2:     for i <- 0, i < n, i <- i + 1 {
         // Line 3:         result <- result + i
         // Line 4:     }
         // Line 5:     return result
         // Line 6: }
-        var code = @"func countTo(n:int) -> int {
+        var code = @"func countTo(n:int):int {
     result <- 0
     for i <- 0, i < n, i <- i + 1 {
         result <- result + i
@@ -332,14 +332,14 @@ func test() -> void {
         // Line 0: class Outer {
         // Line 1:     private inner <- 10
         // Line 2:
-        // Line 3:     func process() -> void {
+        // Line 3:     func process():void {
         // Line 4:         result <- inner + 1
         // Line 5:     }
         // Line 6: }
         var code = @"class Outer {
     private inner <- 10
 
-    func process() -> void {
+    func process():void {
         result <- inner + 1
     }
 }
@@ -373,7 +373,7 @@ func test() -> void {
         var code = @"
 data <- ""global data""
 
-func main() -> void {
+func main():void {
     data <- ""local data""
     PrintLine(data)
 }
@@ -405,11 +405,11 @@ func main() -> void {
     [Fact]
     public async Task FunctionBlockExpression_ShouldNotLeak()
     {
-        // Line 0: func process() -> void {
+        // Line 0: func process():void {
         // Line 1:     block <- 42
         // Line 2:     result <- block + 1
         // Line 3: }
-        var code = @"func process() -> void {
+        var code = @"func process():void {
     block <- 42
     result <- block + 1
 }
@@ -445,7 +445,7 @@ func main() -> void {
 import ""OS""
 import ""File""
 
-func main() -> void {
+func main():void {
     PrintLine(""MathLib.OSInfo()"")
     PrintLine(""OS.Platform"")
     PrintLine(""File.Exists(""test.txt"")
@@ -478,24 +478,24 @@ func main() -> void {
         // Line 0: class MyClass {
         // Line 1:     public value <- 10
         // Line 2:
-        // Line 3:     public func getValue() -> int {
+        // Line 3:     public func getValue():int {
         // Line 4:         return value
         // Line 5:     }
         // Line 6: }
         // Line 7:
-        // Line 8: func main() -> void {
+        // Line 8: func main():void {
         // Line 9:     obj <- MyClass()
         // Line 10:    PrintLine(obj.value.ToStr())
         // Line 11: }
         var code = @"class MyClass {
     public value <- 10
 
-    public func getValue() -> int {
+    public func getValue():int {
         return value
     }
 }
 
-func main() -> void {
+func main():void {
     obj <- MyClass()
     PrintLine(obj.value.ToStr())
 }
@@ -529,30 +529,30 @@ func main() -> void {
     public async Task MixinClassAndFunction_ShouldShowBoth()
     {
         // Line 0: class A {
-        // Line 1:     public func methodA() -> void {
+        // Line 1:     public func methodA():void {
         // Line 2:         PrintLine("A.methodA")
         // Line 3:     }
         // Line 4: }
         // Line 5:
-        // Line 6: func methodB() -> void {
+        // Line 6: func methodB():void {
         // Line 7:     PrintLine("B.methodB")
         // Line 8: }
         // Line 9:
-        // Line 10: func main() -> void {
+        // Line 10: func main():void {
         // Line 11:     a <- A()
         // Line 12:     methodB()
         // Line 13: }
         var code = @"class A {
-    public func methodA() -> void {
+    public func methodA():void {
         PrintLine(""A.methodA"")
     }
 }
 
-func methodB() -> void {
+func methodB():void {
     PrintLine(""B.methodB"")
 }
 
-func main() -> void {
+func main():void {
     a <- A()
     methodB()
 }
@@ -588,23 +588,23 @@ func main() -> void {
         // Line 0: class Container {
         // Line 1:     public static counter <- 0
         // Line 2:
-        // Line 3:     public static func increment() -> void {
+        // Line 3:     public static func increment():void {
         // Line 4:         counter <- counter + 1
         // Line 5:     }
         // Line 6: }
         // Line 7:
-        // Line 8: func main() -> void {
+        // Line 8: func main():void {
         // Line 9:     Container.increment()
         // Line 10: }
         var code = @"class Container {
     public static counter <- 0
 
-    public static func increment() -> void {
+    public static func increment():void {
         counter <- counter + 1
     }
 }
 
-func main() -> void {
+func main():void {
     Container.increment()
 }
 ";
@@ -638,7 +638,7 @@ func main() -> void {
     {
         var code = @"import ""MathLib""
 
-func main() -> void {
+func main():void {
     PrintLine(""Math.Sqrt"")
 }
 ";
@@ -667,12 +667,12 @@ func main() -> void {
     [Fact]
     public async Task LocalVariablesInFunction_ShouldBeVisible()
     {
-        // Line 0: func outer() -> void {
+        // Line 0: func outer():void {
         // Line 1:     blockVar <- "block variable"
         // Line 2:     innerVar <- "inner variable"
         // Line 3:     PrintLine(blockVar)
         // Line 4: }
-        var code = @"func outer() -> void {
+        var code = @"func outer():void {
     blockVar <- ""block variable""
     innerVar <- ""inner variable""
     PrintLine(blockVar)
@@ -713,7 +713,7 @@ x <- 10
 // x: 这是变量，不是函数
 x <- x + 1
 
-func myFunc() -> void {
+func myFunc():void {
     PrintLine(x.ToStr())
 }
 ";
@@ -745,7 +745,7 @@ func myFunc() -> void {
     public async Task StringLiteral_ShouldNotTriggerCompletion()
     {
         var code = @"
-func main() -> void {
+func main():void {
     message <- ""hello""
     PrintLine(message)
 }
@@ -776,7 +776,7 @@ func main() -> void {
     public async Task NumberLiteral_ShouldNotTriggerCompletion()
     {
         var code = @"
-func main() -> void {
+func main():void {
     count <- 0
     count <- count + 1
     PrintLine(count.ToStr())
@@ -812,7 +812,7 @@ func main() -> void {
 globalVar <- ""global""
 localVar <- ""local""
 
-func test() -> void {
+func test():void {
     localVar <- localVar + 1
     PrintLine(localVar.ToStr())
 }

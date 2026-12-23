@@ -4,13 +4,13 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261222T165700Z-11a7c6ac",
-    "catalogVersion": "04de478c315014d5"
+    "inventoryRunId": "20261223T013422Z-1195c0e0",
+    "catalogVersion": "b05f57a9c41a62ac"
   },
   "summary": {
     "entries": 978,
     "declarationEntries": 199,
-    "executableCases": 690,
+    "executableCases": 704,
     "applicableScenarios": 3091,
     "coveredScenarios": 2752,
     "declaredScenarios": 339,
@@ -11054,6 +11054,150 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-CTL-005-LOOP-CHAR-PATTERN": {
+      "caseId": "SYN-CTL-005-LOOP-CHAR-PATTERN",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:range_fast_path_and_char_range"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-005-LOOP-GETTER-ERROR": {
+      "caseId": "SYN-CTL-005-LOOP-GETTER-ERROR",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-005-LOOP-NONBOOL-GUARD-ERR": {
+      "caseId": "SYN-CTL-005-LOOP-NONBOOL-GUARD-ERR",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-005-LOOP-OBJ-PROP": {
+      "caseId": "SYN-CTL-005-LOOP-OBJ-PROP",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-005-LOOP-PRIVATE-FIELD-ERR": {
+      "caseId": "SYN-CTL-005-LOOP-PRIVATE-FIELD-ERR",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-005-LOOP-PRIVATE-PROPERTY-ERR": {
+      "caseId": "SYN-CTL-005-LOOP-PRIVATE-PROPERTY-ERR",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-005-LOOP-SHADOW-CLOSURE": {
+      "caseId": "SYN-CTL-005-LOOP-SHADOW-CLOSURE",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-005-LOOP-UNION-IDENTITY": {
+      "caseId": "SYN-CTL-005-LOOP-UNION-IDENTITY",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-CTL-005-N1": {
       "caseId": "SYN-CTL-005-N1",
       "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
@@ -11265,6 +11409,24 @@
       "scenarioIds": [
         "SYN-CTL-007:break_inside_switch_in_loop",
         "SYN-CTL-007:continue_inside_switch_in_loop"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-001-CATCH-TYPE-NO-BIND": {
+      "caseId": "SYN-ERR-001-CATCH-TYPE-NO-BIND",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-ERR-001"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-001:normal"
       ],
       "modes": [
         "Interpreter",
@@ -12031,6 +12193,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-FN-001-ARROW-TYPE-NONFUNC-ERR": {
+      "caseId": "SYN-FN-001-ARROW-TYPE-NONFUNC-ERR",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-FN-001"
+      ],
+      "scenarioIds": [
+        "SYN-FN-001:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-FN-001-BUILTIN-SHADOW-NEG": {
       "caseId": "SYN-FN-001-BUILTIN-SHADOW-NEG",
       "suite": "Old8Lang.Tests.Conformance.Language.Migrated.Compiler.MigratedNegativeExpectationConformanceTests",
@@ -12057,6 +12237,43 @@
       ],
       "scenarioIds": [
         "SYN-FN-001:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-001-DEFAULT-ANNOTATION-ERR": {
+      "caseId": "SYN-FN-001-DEFAULT-ANNOTATION-ERR",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-FN-001"
+      ],
+      "scenarioIds": [
+        "SYN-FN-001:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-001-DEFAULT-DYNAMIC": {
+      "caseId": "SYN-FN-001-DEFAULT-DYNAMIC",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-FN-001"
+      ],
+      "scenarioIds": [
+        "SYN-FN-001:normal",
+        "SYN-FN-001:named_and_default_args"
       ],
       "modes": [
         "Interpreter",
@@ -15187,6 +15404,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-OOP-002-MIXIN-CLASS-BASE-ERR": {
+      "caseId": "SYN-OOP-002-MIXIN-CLASS-BASE-ERR",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-OOP-002"
+      ],
+      "scenarioIds": [
+        "SYN-OOP-002:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-OOP-002-N1": {
       "caseId": "SYN-OOP-002-N1",
       "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
@@ -16885,6 +17120,24 @@
       "scenarioIds": [
         "SYN-PAT-002:normal",
         "SYN-PAT-002:nested_patterns"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-PAT-002-NESTED-LOOKAHEAD": {
+      "caseId": "SYN-PAT-002-NESTED-LOOKAHEAD",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LoopPatternAndSyntaxFixesConformanceTests",
+      "entryIds": [
+        "SYN-PAT-002"
+      ],
+      "scenarioIds": [
+        "SYN-PAT-002:normal"
       ],
       "modes": [
         "Interpreter",
@@ -19545,7 +19798,7 @@
       "id": "SYN-OP-003",
       "kind": "syntax",
       "family": "OperatorsAndAccess",
-      "name": "逻辑运算 (and/&&, or/||, xor, not/!) 与短路求值",
+      "name": "逻辑运算 (and, or, xor, not) 与短路求值",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -22809,7 +23062,7 @@
       "id": "SYN-CTL-005",
       "kind": "syntax",
       "family": "ScopeAndControlFlow",
-      "name": "for-in 迭代循环 (含多变量解构、范围快路径与弃元 _)",
+      "name": "for-in 循环模式 (同步/异步模式筛选、守卫、范围快路径与弃元 _)",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -22840,6 +23093,13 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-CTL-005-LOOP-GETTER-ERROR",
+            "SYN-CTL-005-LOOP-NONBOOL-GUARD-ERR",
+            "SYN-CTL-005-LOOP-OBJ-PROP",
+            "SYN-CTL-005-LOOP-PRIVATE-FIELD-ERR",
+            "SYN-CTL-005-LOOP-PRIVATE-PROPERTY-ERR",
+            "SYN-CTL-005-LOOP-SHADOW-CLOSURE",
+            "SYN-CTL-005-LOOP-UNION-IDENTITY",
             "SYN-CTL-005-N1"
           ]
         },
@@ -22858,6 +23118,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-CTL-005-LOOP-CHAR-PATTERN",
             "SYN-CTL-005-N1",
             "SYN-CTL-005-N2",
             "SYN-CTL-005-N3"
@@ -22917,6 +23178,110 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "SYN-CTL-005-LOOP-CHAR-PATTERN",
+          "scenarioIds": [
+            "SYN-CTL-005:range_fast_path_and_char_range"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-005-LOOP-GETTER-ERROR",
+          "scenarioIds": [
+            "SYN-CTL-005:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-005-LOOP-NONBOOL-GUARD-ERR",
+          "scenarioIds": [
+            "SYN-CTL-005:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-005-LOOP-OBJ-PROP",
+          "scenarioIds": [
+            "SYN-CTL-005:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-005-LOOP-PRIVATE-FIELD-ERR",
+          "scenarioIds": [
+            "SYN-CTL-005:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-005-LOOP-PRIVATE-PROPERTY-ERR",
+          "scenarioIds": [
+            "SYN-CTL-005:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-005-LOOP-SHADOW-CLOSURE",
+          "scenarioIds": [
+            "SYN-CTL-005:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-005-LOOP-UNION-IDENTITY",
+          "scenarioIds": [
+            "SYN-CTL-005:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "SYN-CTL-005-N1",
           "scenarioIds": [
@@ -23404,7 +23769,7 @@
       "id": "SYN-FN-001",
       "kind": "syntax",
       "family": "FunctionsAndGenerics",
-      "name": "函数声明、调用、位置/命名/默认/可变参数与弃元形参",
+      "name": "函数声明、调用、位置/命名/默认/可变参数与弃元形参（统一 func 签名与 :T / -> 体）",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -23433,7 +23798,10 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-FN-001-ARROW-TYPE-NONFUNC-ERR",
             "SYN-FN-001-CALLER-LOCAL-LEXICAL-ISOLATION",
+            "SYN-FN-001-DEFAULT-ANNOTATION-ERR",
+            "SYN-FN-001-DEFAULT-DYNAMIC",
             "SYN-FN-001-N1",
             "SYN-FN-001-N2",
             "SYN-FN-001-N3",
@@ -23448,6 +23816,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-FN-001-DEFAULT-DYNAMIC",
             "SYN-FN-001-N1",
             "SYN-FN-001-N2",
             "SYN-FN-001-N3",
@@ -23526,6 +23895,19 @@
       ],
       "cases": [
         {
+          "caseId": "SYN-FN-001-ARROW-TYPE-NONFUNC-ERR",
+          "scenarioIds": [
+            "SYN-FN-001:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "SYN-FN-001-BUILTIN-SHADOW-NEG",
           "scenarioIds": [
             "SYN-FN-001:lexical_shadow_builtin"
@@ -23542,6 +23924,33 @@
           "caseId": "SYN-FN-001-CALLER-LOCAL-LEXICAL-ISOLATION",
           "scenarioIds": [
             "SYN-FN-001:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-001-DEFAULT-ANNOTATION-ERR",
+          "scenarioIds": [
+            "SYN-FN-001:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-001-DEFAULT-DYNAMIC",
+          "scenarioIds": [
+            "SYN-FN-001:normal",
+            "SYN-FN-001:named_and_default_args"
           ],
           "modes": [
             "Interpreter",
@@ -25243,7 +25652,7 @@
       "id": "SYN-OOP-002",
       "kind": "syntax",
       "family": "ClassesAndOOP",
-      "name": "类继承 (冒号列表 : / extends)、方法覆盖与 super",
+      "name": "类继承 (冒号列表 :)、方法覆盖与 super",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -25281,6 +25690,7 @@
             "SYN-OOP-002-COL7-ERR-UNKNOWN",
             "SYN-OOP-002-COL8-ERR-SELF",
             "SYN-OOP-002-COL9-ERR-NONINHERITABLE",
+            "SYN-OOP-002-MIXIN-CLASS-BASE-ERR",
             "SYN-OOP-002-N1"
           ]
         },
@@ -25465,6 +25875,19 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "SYN-OOP-002-MIXIN-CLASS-BASE-ERR",
+          "scenarioIds": [
+            "SYN-OOP-002:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "SYN-OOP-002-N1",
           "scenarioIds": [
             "SYN-OOP-002:normal",
@@ -25512,7 +25935,7 @@
       "id": "SYN-OOP-003",
       "kind": "syntax",
       "family": "ClassesAndOOP",
-      "name": "接口声明 (interface) 与实现 (implements，含默认方法)",
+      "name": "接口声明 (interface) 与冒号列表实现（含默认方法）",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -26365,7 +26788,7 @@
       "id": "SYN-PAT-001",
       "kind": "syntax",
       "family": "PatternQueryAndGenerators",
-      "name": "Switch / Match 基础模式 (常量/通配 _/变量绑定/范围/类型/guard/default)",
+      "name": "Switch 基础模式 (常量/通配 _/变量绑定/范围/类型/guard/default)",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -26536,7 +26959,7 @@
       "id": "SYN-PAT-002",
       "kind": "syntax",
       "family": "PatternQueryAndGenerators",
-      "name": "Match 结构模式 (元组/列表 [head, ..tail]/对象 {k: p} 及嵌套)",
+      "name": "Switch 结构模式 (元组/列表 [head, ..tail]/对象 {k: p} 及嵌套)",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -26568,6 +26991,7 @@
           "caseIds": [
             "SYN-PAT-002-N1",
             "SYN-PAT-002-N3",
+            "SYN-PAT-002-NESTED-LOOKAHEAD",
             "SYN-PAT-002-SW3"
           ]
         },
@@ -26661,6 +27085,19 @@
           "scenarioIds": [
             "SYN-PAT-002:normal",
             "SYN-PAT-002:nested_patterns"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-PAT-002-NESTED-LOOKAHEAD",
+          "scenarioIds": [
+            "SYN-PAT-002:normal"
           ],
           "modes": [
             "Interpreter",
@@ -27464,7 +27901,7 @@
       "id": "SYN-ERR-001",
       "kind": "syntax",
       "family": "ExceptionsResourcesAndAsync",
-      "name": "异常处理 (try / catch / finally / throw：裸重抛、from、联合捕获、where 与 else)",
+      "name": "异常处理 (try / catch / finally / throw：无括号捕获头、类型联合过滤、裸重抛、from、where 与 else)",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -27494,6 +27931,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-ERR-001-CATCH-TYPE-NO-BIND",
             "SYN-ERR-001-N1"
           ]
         },
@@ -27607,6 +28045,19 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "SYN-ERR-001-CATCH-TYPE-NO-BIND",
+          "scenarioIds": [
+            "SYN-ERR-001:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "SYN-ERR-001-N1",
           "scenarioIds": [
@@ -30177,7 +30628,7 @@
       "id": "SYN-OOP-008",
       "kind": "syntax",
       "family": "ClassesAndOOP",
-      "name": "属性声明、访问器与优化初始化（get/set/init、权限、required、=> 访问器）",
+      "name": "属性声明、访问器与优化初始化（get/set/init、权限、required、-> 短体访问器）",
       "status": "MappedSpecialized",
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
       "declarationOnly": true,

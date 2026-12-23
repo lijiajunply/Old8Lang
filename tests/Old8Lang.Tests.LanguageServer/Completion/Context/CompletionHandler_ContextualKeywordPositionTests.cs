@@ -10,7 +10,7 @@ public class CompletionHandler_ContextualKeywordPositionTests
     public async Task BlockExpressionPositionAllowsExpressionContextualKeywords()
     {
         var items = await CompleteAsync("""
-            func main() -> void {
+            func main():void {
                 |
             }
             """);
@@ -37,7 +37,7 @@ public class CompletionHandler_ContextualKeywordPositionTests
     {
         var items = await CompleteAsync("""
             |
-            func main() -> void {
+            func main():void {
             }
             """);
 

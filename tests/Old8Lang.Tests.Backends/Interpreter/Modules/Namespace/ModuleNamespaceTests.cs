@@ -14,14 +14,14 @@ public class ModuleNamespaceTests(ITestOutputHelper output) : ModuleImportTestBa
         var alphaModule = @"
 VERSION <- ""1.0-alpha""
 
-func compute(x:int) -> int {
+func compute(x:int):int {
     return x + 10
 }
 ";
         var betaModule = @"
 VERSION <- ""2.0-beta""
 
-func compute(x:int) -> int {
+func compute(x:int):int {
     return x * 100
 }
 ";
@@ -59,19 +59,19 @@ class Multiplier {
     func init(f:int) {
         this.factor <- f
     }
-    func apply(v:int) -> int {
+    func apply(v:int):int {
         return v * this.factor
     }
 }
 
-func triple(x:int) -> int {
+func triple(x:int):int {
     return x * BASE_FACTOR
 }
 ";
         var serviceModule = @"
 import { triple, BASE_FACTOR, Multiplier } from ""ns_cross_base""
 
-func computeWithService(v:int) -> int {
+func computeWithService(v:int):int {
     m <- Multiplier(BASE_FACTOR + 1)
     return triple(v) + m.apply(v)
 }
@@ -97,13 +97,13 @@ result <- svc.computeWithService(5)
     public void ModuleNamespace_SymbolConflictResolvedByAliases_BothSymbolsCallable()
     {
         var modA = @"
-func format(s:string) -> string {
+func format(s:string):string {
     return ""[A]"" + s
 }
 TAG <- ""A""
 ";
         var modB = @"
-func format(s:string) -> string {
+func format(s:string):string {
     return ""[B]"" + s
 }
 TAG <- ""B""
@@ -133,12 +133,12 @@ combinedTag <- tagA + ""-"" + tagB
     public void ModuleNamespace_DirectImportConflict_LaterHoistedSelectiveImportWinsInScope()
     {
         var modA = @"
-func greet() -> string {
+func greet():string {
     return ""from A""
 }
 ";
         var modB = @"
-func greet() -> string {
+func greet():string {
     return ""from B""
 }
 ";
@@ -165,7 +165,7 @@ winner <- greet()
         var modCode = @"
 secret <- ""module-secret""
 
-func reveal() -> string {
+func reveal():string {
     return secret
 }
 ";

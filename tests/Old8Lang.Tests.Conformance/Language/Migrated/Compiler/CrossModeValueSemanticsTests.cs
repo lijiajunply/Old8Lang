@@ -19,10 +19,10 @@ public class CrossModeValueSemanticsTests
         // VM 曾按硬编码原生函数名表优先分派：同名用户函数被跳过（GetCurrentThreadId 返回真实线程号、
         // ToInt 落到「方法未找到」）。解释器/IL 一直按用户函数解析。
         RunAllThreeModes("""
-            func GetCurrentThreadId() -> int { return 99 }
+            func GetCurrentThreadId():int { return 99 }
             Assert.Equal(99, GetCurrentThreadId())
 
-            func ToInt(x: string) -> int { return 77 }
+            func ToInt(x: string):int { return 77 }
             Assert.Equal(77, ToInt("5"))
             """);
     }
@@ -105,7 +105,7 @@ public class CrossModeValueSemanticsTests
         // 只允许 int -> double 提升，反向需要显式 as int。
         RunAllThreeModes("""
             n <- 0
-            try { y: int <- 2.5 } catch (e) { n <- n + 1 }
+            try { y: int <- 2.5 } catch e { n <- n + 1 }
             Assert.Equal(1, n)
             """);
     }
@@ -154,26 +154,26 @@ public class CrossModeValueSemanticsTests
     public void TypeGuardAndCaseBindings_DoNotWriteThroughOuterVariables()
     {
         RunAllThreeModes("""
-            func aliasParam(v:object, px:int) -> string {
-                r <- match v {
+            func aliasParam(v:object, px:int):string {
+                r <- switch v {
                     case px -> px
                 }
                 return r.ToStr() + "," + px.ToStr()
             }
 
-            func typeNoGuard(v:object, px:int) -> string {
-                r <- match v {
+            func typeNoGuard(v:object, px:int):string {
+                r <- switch v {
                     case px:int -> px
-                    case _ -> px
+                    default -> px
                 }
                 return r.ToStr() + "," + px.ToStr()
             }
 
             func typeGuard(v) {
                 n <- 100
-                r <- match v {
+                r <- switch v {
                     case n:int if n > 10 -> n
-                    case _ -> n
+                    default -> n
                 }
                 return r
             }
@@ -191,9 +191,9 @@ public class CrossModeValueSemanticsTests
         RunAllThreeModes("""
             func tupleArm(v) {
                 a <- 10
-                r <- match v {
+                r <- switch v {
                     case (a, 2) -> 1
-                    case _ -> a
+                    default -> a
                 }
                 return r.ToStr() + "," + a.ToStr()
             }

@@ -17,7 +17,7 @@ public class CrossFileNavigationTests : IDisposable
     private readonly string _usageUri;
 
     private const string Definitions = """
-                                      func sharedAdd(a: int, b: int) -> int {
+                                      func sharedAdd(a: int, b: int):int {
                                           return a + b
                                       }
                                       """;

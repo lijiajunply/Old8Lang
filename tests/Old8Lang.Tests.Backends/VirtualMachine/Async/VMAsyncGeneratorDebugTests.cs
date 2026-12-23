@@ -14,7 +14,7 @@ public class VMAsyncGeneratorDebugTests(ITestOutputHelper output)
     {
         // Arrange
         var code = @"
-async func asyncRange(start:int, end:int) -> object {
+async func asyncRange(start:int, end:int):object {
     i <- start
     while i < end {
         yield i
@@ -61,7 +61,7 @@ gen <- asyncRange(1, 4)
     {
         // Arrange
         var code = @"
-async func asyncRange(start:int, end:int) -> object {
+async func asyncRange(start:int, end:int):object {
     i <- start
     while i < end {
         yield i

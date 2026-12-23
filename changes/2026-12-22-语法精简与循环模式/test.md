@@ -94,3 +94,65 @@ dotnet apps/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll -vm "$file"
 - 核验 `default` 唯一且末位、穷尽分支可省略兜底、继承列表先于 `where`、逻辑词短路、属性短体及 `new()` 约束。对应旧拼写须给出迁移诊断，保留预处理器、字符串与 DSL 的原文。
 - Conformance 覆盖缺字段与 getter 抛错、错误标签、空来源、守卫短路、每轮闭包、失败不泄漏、严格解构、异步枚举及提前退出清理。对照验证默认表达式副作用、异常过滤顺序和泛型继承顺序。
 - 登记 `tests/Catalog/syntax-catalog.json`，按语法、解释、IL、VM 逐级通过，执行 Conformance 项目、`python3 tools/dev_check.py` 和 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`。本轮不执行未来语法的验收。
+
+
+## 实现验收记录（2026-12-23）
+
+实现完成后按语法 → 解释 → IL → VM 顺序验证，并执行仓库门禁。
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 布局与规范门禁 | `python3 tools/dev_check.py` | 通过；0 警告、0 错误，Architecture 77/77 |
+| Parser | `dotnet test tests/Old8Lang.Tests.Parser --no-build --nologo` | 1412/1412 通过（含 `O8_PARSER_GOLDEN_REGEN=1` 重建差分金标准与清单） |
+| Runtime | `dotnet test tests/Old8Lang.Tests.Runtime --no-build --nologo` | 405/405 通过 |
+| Libraries | `dotnet test tests/Old8Lang.Tests.Libraries --no-build --nologo` | 170/170 通过 |
+| LanguageServer | `dotnet test tests/Old8Lang.Tests.LanguageServer --no-build --nologo` | 929/929 通过 |
+| Backends | `dotnet test tests/Old8Lang.Tests.Backends --no-build --nologo` | 1749/1749 通过 |
+| Integration | `dotnet test tests/Old8Lang.Tests.Integration --no-build --nologo` | 572/572 通过 |
+| Conformance（三模式） | `dotnet test tests/Old8Lang.Tests.Conformance --no-build --nologo` | 2790/2790 通过；含 `A6-D7-NAMEOF-001` 解释/IL/VM 三模式 |
+| 默认门禁 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 通过（exit 0，所有测试项目 0 失败） |
+
+验证重点：
+
+- `nameof` 属性 getter 别名在解释、IL、VM 三模式都只做声明解析并返回源码末段名称（`A6-D7-NAMEOF-001`）。
+- 函数签名、默认值、循环模式、`while` 条件绑定、`catch` 新捕获头、`switch`/`default`、冒号继承、属性 `->`、逻辑词与 `new()` 均按新语法与旧写法拒绝的正反例覆盖。
+- 历史冻结语料未批量改写，51 个旧正例已按语料规则追加 `error` 作为新诊断预期并更新差分基线。
+
+
+## 评审问题修复验证（2026-12-23）
+
+新增三模式 Conformance 套件 `LoopPatternAndSyntaxFixesConformanceTests`（13 项），覆盖：
+
+- 对象模式计算属性读取、缺字段跳过、getter 抛错传播；
+- `for n:int` / `for n in ... if ...` 同名外层变量遮蔽与每轮独立闭包，`while` 条件绑定闭合；
+- 跨模块同名 union 按声明身份过滤；
+- 字符范围与字符字面量模式、非布尔守卫错误；
+- 列表/对象嵌套前瞻与 `case _ if` 守卫；
+- `port <- 8080` 动态默认值与 `port:int <- 8080` 类型约束对照；
+- `catch :T` 不绑定与 `catch e:T` 绑定；
+- `mixin M : Base` 三模式拒绝；
+- `(int)->int` 函数类型拒绝非函数值。
+
+新增 Parser 边界用例 `ConstructorBoundaryTests`（5 项），覆盖 `static func init`、局部类构造限制、构造方法内嵌套 Lambda return、表达式体下一行独立块与带守卫通配分支。
+
+修复后回归结果：
+
+- `python3 tools/dev_check.py`：通过；布局检查通过（存量大文件行数均未增长），构建 0 警告 0 错误，Architecture 77/77。
+- Parser：1417/1417 通过。
+- Runtime：405/405 通过。
+- Backends：1749/1749 通过。
+- Libraries：170/170 通过。
+- LanguageServer：929/929 通过。
+- Integration：572/572 通过。
+- Conformance：2803/2803 通过（含新增 13 项）；已由 inventory 重新生成 `tests/Catalog/scenario-catalog.json`。
+- Release 默认门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`：exit 0，`conformance_report` 契约门禁通过。
+
+
+## 第二轮复核收口（2026-12-23）
+
+- 修复 VM 带守卫 `case _ if ...` 忽略守卫问题，Conformance 增加真/假守卫对照。
+- IL 生成类补齐字段/方法访问修饰符元数据，对象模式对 `IlClassInstance` 按外部访问检查 private/protected；新增 `SYN-CTL-005-LOOP-PRIVATE-PROPERTY-ERR` 三模式负例。
+- LSP `SymbolTableBuilder` / `SemanticAnalyzer` 与 `StaticSemanticAnalyzer` 接入 `ForInStatement.Filter` / `AsyncForInStatement.Filter`：注册模式绑定并分析守卫表达式；补 LSP 与静态语义单测。
+- `AsyncForInStatementRuntimeExtensions.cs` 由 985 行拆分为 875 行（新增同目录 `AsyncForInStatementRuntimeExtensions.GeneratorSync.cs` 112 行），满足存量文件只减不增规则。
+- 对象模式非公有成员（字段与属性 getter，含 `AnyLangValue`、`BytecodeObjectInstance`、`IlClassInstance`、`LangObject`）三模式统一抛 `AccessViolationError`（`ACCESS_VIOLATION_ERROR`），`LangObject` 反射调用属性 getter 时解包 `TargetInvocationException` 保留原始异常；新增 `SYN-CTL-005-LOOP-PRIVATE-FIELD-ERR` 与 `SYN-CTL-005-LOOP-PRIVATE-PROPERTY-ERR` 三模式负例，并重新生成 `tests/Catalog/scenario-catalog.json`（executableCases 704）。
+- 最终 Release 默认门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（runId `20261223T014046Z-f515efe0`）：exit 0；构建 0 警告 0 错误；总计 8049/8049 通过（Parser 1417、Conformance 2805、Runtime 406、Backends 1749、Libraries 170、LanguageServer 930、Integration 572，均 0 失败 0 跳过），`conformance_report` 契约门禁通过（scenarios mapped 2752/3091，executed 3028）。

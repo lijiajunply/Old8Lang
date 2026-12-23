@@ -15,11 +15,11 @@ public class AsyncUnsupportedAwaitTests
         var code = @"
             log <- """"
 
-            async func catchAwaitWork() -> string {
+            async func catchAwaitWork():string {
                 try {
                     await Task.Delay(10)
                     throw ""boom""
-                } catch (e) {
+                } catch e {
                     await Task.Delay(15)
                     log <- ""caught:"" + e.ToStr()
                     return ""recovered""
@@ -40,7 +40,7 @@ public class AsyncUnsupportedAwaitTests
         var code = @"
             cleaned <- false
 
-            async func finallyAwaitWork() -> string {
+            async func finallyAwaitWork():string {
                 try {
                     await Task.Delay(10)
                     return ""ok""
@@ -64,12 +64,12 @@ public class AsyncUnsupportedAwaitTests
         var code = @"
             steps <- {}
 
-            async func combinedCatchFinallyWork() -> string {
+            async func combinedCatchFinallyWork():string {
                 try {
                     steps.Add(""try"")
                     await Task.Delay(10)
                     throw ""err""
-                } catch (e) {
+                } catch e {
                     steps.Add(""catch_before"")
                     await Task.Delay(10)
                     steps.Add(""catch_after:"" + e.ToStr())
@@ -96,7 +96,7 @@ public class AsyncUnsupportedAwaitTests
             finallyRan <- false
             caught <- """"
 
-            async func inner() -> void {
+            async func inner():void {
                 try {
                     await Task.Delay(10)
                     throw ""unhandled""
@@ -106,10 +106,10 @@ public class AsyncUnsupportedAwaitTests
                 }
             }
 
-            async func outer() -> void {
+            async func outer():void {
                 try {
                     await inner()
-                } catch (e) {
+                } catch e {
                     caught <- e.ToStr()
                 }
             }
@@ -128,7 +128,7 @@ public class AsyncUnsupportedAwaitTests
         var code = @"
             order <- {}
 
-            async func nestedFinallyReturnWork() -> string {
+            async func nestedFinallyReturnWork():string {
                 try {
                     try {
                         await Task.Delay(10)
@@ -158,7 +158,7 @@ public class AsyncUnsupportedAwaitTests
             count <- 0
             finallyCount <- 0
 
-            async func breakFinallyLoopWork() -> void {
+            async func breakFinallyLoopWork():void {
                 i <- 0
                 while i < 5 {
                     try {
@@ -204,12 +204,12 @@ public class AsyncUnsupportedAwaitTests
     {
         // 表达式内部 await 现通过 AST 临时变量提升支持，挂起前求值栈为空。
         var code = @"
-            async func getNum(n:int) -> int {
+            async func getNum(n:int):int {
                 await Task.Delay(5)
                 return n
             }
 
-            async func work() -> int {
+            async func work():int {
                 PrintLine(await Task.FromResult(1))
                 sum <- 10 + (await getNum(5)) + (await getNum(7))
                 items <- {await getNum(1), await getNum(2)}

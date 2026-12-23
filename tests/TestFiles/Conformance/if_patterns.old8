@@ -8,7 +8,7 @@ class User {
     }
 }
 
-func IsAdult(user) -> bool {
+func IsAdult(user):bool {
     if user is {name: n, age: a} and a >= 18 {
         return n.Length > 0
     }
@@ -103,10 +103,10 @@ if arrTyped is typedArr:array {
     PrintLine("bad-typed-array")
 }
 
-async func FetchSeven() -> int {
+async func FetchSeven():int {
     return 7
 }
-async func CheckAwaitPattern() -> bool {
+async func CheckAwaitPattern():bool {
     if (await FetchSeven()) is n:int and n == 7 {
         return true
     }
@@ -115,11 +115,11 @@ async func CheckAwaitPattern() -> bool {
 Assert.True(await CheckAwaitPattern())
 
 fetchCalls <- 0
-async func FetchCounted() -> int {
+async func FetchCounted():int {
     fetchCalls <- fetchCalls + 1
     return 7
 }
-async func CheckAwaitRightPattern(ok:bool) -> bool {
+async func CheckAwaitRightPattern(ok:bool):bool {
     if ok and (await FetchCounted()) is n:int and n == 7 {
         Assert.Equal(7, n)
         return true
@@ -131,7 +131,7 @@ Assert.Equal(1, fetchCalls)
 Assert.False(await CheckAwaitRightPattern(false))
 Assert.Equal(1, fetchCalls)
 
-async func CheckAwaitRightBranches(ok:bool, second:bool) -> int {
+async func CheckAwaitRightBranches(ok:bool, second:bool):int {
     if ok and (await FetchCounted()) is n:int and n == 7 {
         return n
     } elif second and (await FetchCounted()) is m:int and m == 7 {

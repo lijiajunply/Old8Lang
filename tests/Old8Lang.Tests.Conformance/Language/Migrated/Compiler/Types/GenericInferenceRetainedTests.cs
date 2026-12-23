@@ -9,56 +9,56 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 public class GenericInferenceRetainedTests
 {
     private const string Code = """
-        func identity<T>(value:T) -> T {
+        func identity<T>(value:T):T {
             return value
         }
 
-        func second<T>(a:T, b:T) -> T {
+        func second<T>(a:T, b:T):T {
             return b
         }
 
-        func countDown<T>(a:T, b:T) -> T {
+        func countDown<T>(a:T, b:T):T {
             if a <= 0 {
                 return b
             }
             return countDown(a - 1, b)
         }
 
-        func wrap<T>(value:T) -> T {
+        func wrap<T>(value:T):T {
             return value
         }
 
-        func produce() -> string {
+        func produce():string {
             return "ok"
         }
 
-        func caller() -> string {
+        func caller():string {
             return identity(produce())
         }
 
-        func identityExplicit<T>(value:T) -> T {
+        func identityExplicit<T>(value:T):T {
             return value
         }
 
-        func relay<T>(value:T) -> T {
+        func relay<T>(value:T):T {
             return identityExplicit<T>(value)
         }
 
-        func makePair<K, V>(key:K, value:V) -> string {
+        func makePair<K, V>(key:K, value:V):string {
             return key.ToStr() + "," + value.ToStr()
         }
 
-        func getFirst<T>(arr:object) -> T {
+        func getFirst<T>(arr:object):T {
             return arr[0]
         }
 
         x:int <- 42
 
-        func fromParameter(v:double) -> double {
+        func fromParameter(v:double):double {
             return identity(v)
         }
 
-        func fromLocal() -> string {
+        func fromLocal():string {
             s:string <- "hi"
             return identity(s)
         }
@@ -117,39 +117,39 @@ public class GenericInferenceRetainedTests
     }
 
     private const string ForwardedCode = """
-        func MapList<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+        func MapList<A, B>(items:list<A>, fn:function<A, B>):list<B> {
             out <- {}
             for item in items { out.Add(fn(item)) }
             return out
         }
 
-        func ForwardDirect<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+        func ForwardDirect<A, B>(items:list<A>, fn:function<A, B>):list<B> {
             return MapList(items, fn)
         }
 
-        func ForwardMap<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+        func ForwardMap<A, B>(items:list<A>, fn:function<A, B>):list<B> {
             return MapList(items, (x) -> fn(x))
         }
 
-        func ForwardTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>) -> list<C> {
+        func ForwardTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>):list<C> {
             middle:list<B> <- ForwardDirect(items, f)
             return ForwardDirect(middle, g)
         }
 
-        func ForwardMapTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>) -> list<C> {
+        func ForwardMapTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>):list<C> {
             middle:list<B> <- ForwardMap(items, f)
             return ForwardMap(middle, g)
         }
 
-        func ApplyFn<A, B>(fn:function<A, B>, value:A) -> B {
+        func ApplyFn<A, B>(fn:function<A, B>, value:A):B {
             return fn(value)
         }
 
-        func ApplyWrapper<A, B>(fn:function<A, B>, value:A) -> B {
+        func ApplyWrapper<A, B>(fn:function<A, B>, value:A):B {
             return ApplyFn(fn, value)
         }
 
-        func UseLocal(nums:list<int>) -> list<int> {
+        func UseLocal(nums:list<int>):list<int> {
             step:function<int, int> <- (x:int) -> x + 5
             return ForwardDirect(nums, step)
         }
@@ -202,7 +202,7 @@ public class GenericInferenceRetainedTests
     public void ForwardedFunctionTypes_UnannotatedGenericForwarding_RejectsConservativelyInAllModes()
     {
         const string code = """
-            func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+            func MapList<T, U>(items:list<T>, selector:function<T, U>):list<U> {
                 out <- {}
                 for item in items { out.Add(selector(item)) }
                 return out

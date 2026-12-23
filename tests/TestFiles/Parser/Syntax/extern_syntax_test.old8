@@ -29,3 +29,4 @@ extern "kernel32.dll" func GetProcessorCount() -> int
 
 // 8. void 返回类型
 extern "msvcrt.dll" func exit(code:int) -> void
+error

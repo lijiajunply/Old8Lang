@@ -16,7 +16,7 @@ public class ILVerificationTests
     {
         // 测试正常情况：应该能通过IL验证
         var code = @"
-            func normal_function() -> void {
+            func normal_function():void {
                 a <- 123
                 b <- 456
                 c <- a + b
@@ -48,7 +48,7 @@ public class ILVerificationTests
         {
             // 测试正常情况：应该能通过编译
             var code = @"
-                func normal_function() -> void {
+                func normal_function():void {
                     a <- 123
                     b <- 456
                     c <- a + b
@@ -81,7 +81,7 @@ public class ILVerificationTests
     {
         // 这个测试主要验证IL验证器不会因为异常而崩溃
         var code = @"
-            func exception_test() -> void {
+            func exception_test():void {
                 a <- 123
                 PrintLine(a)
             }
@@ -145,7 +145,7 @@ public class ILVerificationTests
             }
 
             // 测试函数
-            func add(x:int, y:int) -> int {
+            func add(x:int, y:int):int {
                 return x + y
             }
 
@@ -177,16 +177,16 @@ public class ILVerificationTests
             class Person {
                 name:string <- """"
                 age:int <- -1
-                func init(name:string, age:int) -> void {
+                func init(name:string, age:int) {
                     this.name <- name
                     this.age <- age
                 }
 
-                func get_name() -> string {
+                func get_name():string {
                     return this.name
                 }
 
-                func get_age() -> int {
+                func get_age():int {
                     return this.age
                 }
             }

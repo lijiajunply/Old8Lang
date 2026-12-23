@@ -2,19 +2,21 @@
 class User {
     name
     age
-    init() {
+    func init() {
         this.name <- "Ada"
         this.age <- 20
     }
-    get Name() {
-        PrintLine("GETTER_CALLED")
-        return this.name
+    public Name:string {
+        get {
+            PrintLine("GETTER_CALLED")
+            return this.name
+        }
     }
 }
 
-class Child extends User {
+class Child : User {
     role
-    init() {
+    func init() {
         super.init()
         this.role <- "dev"
     }
@@ -22,18 +24,20 @@ class Child extends User {
 
 class Address {
     city
-    init() { this.city <- "Paris" }
+    func init() { this.city <- "Paris" }
 }
 
 class Profile {
     address:Address <- Address()
-    get Name() {
-        PrintLine("PROFILE_GETTER")
-        return "P"
+    public Name:string {
+        get {
+            PrintLine("PROFILE_GETTER")
+            return "P"
+        }
     }
 }
 
-func SideEffect() -> int {
+func SideEffect():int {
     PrintLine("CALLED")
     return 1
 }

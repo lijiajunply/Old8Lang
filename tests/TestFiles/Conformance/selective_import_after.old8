@@ -1,6 +1,6 @@
 // 共享文件契约 FILE-IMPORT-003：函数声明在改名选择性导入之后，入口函数读取别名 b。
 import { base as b } from "./lib/selective_vars.old8"
-func readB() -> int {
+func readB():int {
     return b
 }
 PrintLine(readB())

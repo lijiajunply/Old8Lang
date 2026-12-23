@@ -11,7 +11,7 @@ public class SymbolTableBuilderTests
     {
         // Arrange
         var code = @"
-func testFunction(a:int, b:int) -> int {
+func testFunction(a:int, b:int):int {
     return a + b
 }
 ";
@@ -39,7 +39,7 @@ func testFunction(a:int, b:int) -> int {
     {
         // Arrange
         var code = @"
-async func asyncFunction(data:string) -> void {
+async func asyncFunction(data:string):void {
     PrintLine(data)
 }
 ";
@@ -71,11 +71,11 @@ class User {
     public name:string
     private age:int
     
-    public func getName() -> string {
+    public func getName():string {
         return this.name
     }
     
-    private func getAge() -> int {
+    private func getAge():int {
         return this.age
     }
 }
@@ -144,7 +144,7 @@ class User {
         // Arrange
         var code = @"
 class MathUtil {
-    static func add(a:int, b:int) -> int {
+    static func add(a:int, b:int):int {
         return a + b
     }
     
@@ -245,12 +245,12 @@ user <- User() // Should infer type as User
     {
         // Arrange
         var code = @"
-func calculate(a:int, b:int) -> int {
+func calculate(a:int, b:int):int {
     return a + b
 }
 
 class Calculator {
-    public func multiply(a:int, b:int) -> int {
+    public func multiply(a:int, b:int):int {
         return a * b
     }
 }
@@ -301,7 +301,7 @@ PI <- 3.14159
 /// 参数 a: 第一个数
 /// 参数 b: 第二个数
 /// 返回: 两数之和
-func addWithDoc(a:int, b:int) -> int {
+func addWithDoc(a:int, b:int):int {
     return a + b
 }
 
@@ -313,7 +313,7 @@ class UserWithDoc {
     
     /// 获取用户姓名
     /// 返回: 用户姓名字符串
-    public func getName() -> string {
+    public func getName():string {
         return this.name
     }
 }
@@ -353,7 +353,7 @@ class UserWithDoc {
     {
         // Arrange
         var code = @"
-func testFunc() -> int {
+func testFunc():int {
     return 42
 }
 ";

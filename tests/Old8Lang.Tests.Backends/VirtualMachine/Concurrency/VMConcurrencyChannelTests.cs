@@ -214,14 +214,14 @@ public class VMConcurrencyChannelTests
             ch <- ChannelCreate()
             counter <- AtomicIntCreate(0)
 
-            func producer() -> void {
+            func producer():void {
                 for i in [1~5] {
                     ChannelSend(ch, i)
                 }
                 ChannelClose(ch)
             }
 
-            func consumer() -> void {
+            func consumer():void {
                 for i in [1~5] {
                     val <- ChannelReceive(ch)
                     AtomicIntIncrement(counter)
@@ -304,7 +304,7 @@ public class VMConcurrencyChannelTests
             ch <- ChannelCreate()
             counter <- AtomicIntCreate(0)
 
-            func producer() -> void {
+            func producer():void {
                 for i in [1~3] {
                     ChannelSend(ch, i)
                 }
@@ -347,13 +347,13 @@ public class VMConcurrencyChannelTests
             ch <- ChannelCreate()
             counter <- AtomicIntCreate(0)
 
-            func producer() -> void {
+            func producer():void {
                 for i in [1~10] {
                     ChannelSend(ch, i)
                 }
             }
 
-            func consumer() -> void {
+            func consumer():void {
                 for i in [1~5] {
                     val <- ChannelReceive(ch)
                     AtomicIntIncrement(counter)
@@ -430,14 +430,14 @@ public class VMConcurrencyChannelTests
             ch2 <- ChannelCreate()
             counter <- AtomicIntCreate(0)
 
-            func stage1() -> void {
+            func stage1():void {
                 for i in [1~5] {
                     ChannelSend(ch1, i)
                 }
                 ChannelClose(ch1)
             }
 
-            func stage2() -> void {
+            func stage2():void {
                 for i in [1~5] {
                     val <- ChannelReceive(ch1)
                     ChannelSend(ch2, val * 2)
@@ -445,7 +445,7 @@ public class VMConcurrencyChannelTests
                 ChannelClose(ch2)
             }
 
-            func stage3() -> void {
+            func stage3():void {
                 for i in [1~5] {
                     val <- ChannelReceive(ch2)
                     AtomicIntIncrement(counter)
@@ -487,7 +487,7 @@ public class VMConcurrencyChannelTests
         var code = """
             ch <- ChannelCreate()
             started <- AtomicIntCreate(0)
-            func receiver(ch:int, started:int) -> void {
+            func receiver(ch:int, started:int):void {
                 AtomicIntIncrement(started)
                 v <- null
                 v <- ChannelTryReceive(ch, -1)

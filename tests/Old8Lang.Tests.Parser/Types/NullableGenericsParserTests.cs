@@ -24,11 +24,11 @@ class Box<T?> {
         this.value <- v
     }
 
-    func getValue() -> T? {
+    func getValue():T? {
         return this.value
     }
 
-    func hasValue() -> bool {
+    func hasValue():bool {
         return this.value != null
     }
 }";
@@ -57,11 +57,11 @@ class Pair<K?, V?> {
         this.value <- v
     }
 
-    func getKey() -> K? {
+    func getKey():K? {
         return this.key
     }
 
-    func getValue() -> V? {
+    func getValue():V? {
         return this.value
     }
 }";
@@ -94,11 +94,11 @@ class Container<T, U?> {
         this.optional <- o
     }
 
-    func getRequired() -> T {
+    func getRequired():T {
         return this.requiredValue
     }
 
-    func getOptional() -> U? {
+    func getOptional():U? {
         return this.optional
     }
 }";
@@ -149,11 +149,11 @@ class Triple<T, U?, V> {
     {
         // Arrange
         var code = @"
-func identity<T?>(value: T?) -> T? {
+func identity<T?>(value: T?):T? {
     return value
 }
 
-func getOrDefault<T?>(value: T?, defaultVal: T?) -> T? {
+func getOrDefault<T?>(value: T?, defaultVal: T?):T? {
     if value != null {
         return value
     }
@@ -175,11 +175,11 @@ func getOrDefault<T?>(value: T?, defaultVal: T?) -> T? {
     {
         // Arrange
         var code = @"
-func wrap<T, U?>(requiredValue: T, optional: U?) -> Container<T, U?> {
+func wrap<T, U?>(requiredValue: T, optional: U?):Container<T, U?> {
     return null
 }
 
-func process<T, U?>(value: T, optionalValue: U?) -> T {
+func process<T, U?>(value: T, optionalValue: U?):T {
     return value
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -203,7 +203,7 @@ func process<T, U?>(value: T, optionalValue: U?) -> T {
         // Arrange
         var code = @"
 interface IValue {
-    func getValue() -> any
+    func getValue():any
 }
 
 class OptionalValue<T?: IValue> {
@@ -213,7 +213,7 @@ class OptionalValue<T?: IValue> {
         this.data <- d
     }
 
-    func hasValue() -> bool {
+    func hasValue():bool {
         return this.data != null
     }
 }";
@@ -234,11 +234,11 @@ class OptionalValue<T?: IValue> {
         // Arrange
         var code = @"
 interface IComparable {
-    func compareTo(other) -> int
+    func compareTo(other):int
 }
 
 interface ICloneable {
-    func clone() -> any
+    func clone():any
 }
 
 class OptionalContainer<T?: IComparable & ICloneable> {
@@ -248,7 +248,7 @@ class OptionalContainer<T?: IComparable & ICloneable> {
         this.value <- v
     }
 
-    func compare(other: T?) -> int {
+    func compare(other: T?):int {
         if this.value != null {
             return this.value.compareTo(other)
         }
@@ -276,14 +276,14 @@ class OptionalContainer<T?: IComparable & ICloneable> {
         // Arrange
         var code = @"
 interface IValue {
-    func getValue() -> any
+    func getValue():any
 }
 
-func process<T?>(value: T?) -> T? where T: IValue {
+func process<T?>(value: T?):T? where T: IValue {
     return value
 }
 
-func transform<T?>(input: T?) -> string where T: IValue {
+func transform<T?>(input: T?):string where T: IValue {
     if input != null {
         return input.getValue().ToStr()
     }
@@ -306,18 +306,18 @@ func transform<T?>(input: T?) -> string where T: IValue {
         // Arrange
         var code = @"
 interface IValue {
-    func getValue() -> any
+    func getValue():any
 }
 
 interface IComparable {
-    func compareTo(other) -> int
+    func compareTo(other):int
 }
 
-func combine<K?, V?>(key: K?, value: V?) -> any where K: IValue, V: IComparable {
+func combine<K?, V?>(key: K?, value: V?):any where K: IValue, V: IComparable {
     return null
 }
 
-func merge<T?, U?>(first: T?, second: U?) -> string where T: IValue, U: IValue {
+func merge<T?, U?>(first: T?, second: U?):string where T: IValue, U: IValue {
     return """"
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -337,14 +337,14 @@ func merge<T?, U?>(first: T?, second: U?) -> string where T: IValue, U: IValue {
         // Arrange
         var code = @"
 interface IValue {
-    func getValue() -> any
+    func getValue():any
 }
 
 interface IComparable {
-    func compareTo(other) -> int
+    func compareTo(other):int
 }
 
-func process<T, U?>(requiredValue: T, optional: U?) -> T where T: IComparable, U: IValue {
+func process<T, U?>(requiredValue: T, optional: U?):T where T: IComparable, U: IValue {
     return requiredValue
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -368,14 +368,14 @@ func process<T, U?>(requiredValue: T, optional: U?) -> T where T: IComparable, U
         // Arrange
         var code = @"
 interface IOptional<T?> {
-    func getValue() -> T?
-    func hasValue() -> bool
-    func getOrDefault(defaultValue: T?) -> T?
+    func getValue():T?
+    func hasValue():bool
+    func getOrDefault(defaultValue: T?):T?
 }
 
 interface IContainer<T?, U> {
-    func getOptional() -> T?
-    func getRequired() -> U
+    func getOptional():T?
+    func getRequired():U
 }";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
@@ -406,22 +406,22 @@ class Optional<T?> {
         this.hasVal <- v != null
     }
 
-    func hasValue() -> bool {
+    func hasValue():bool {
         return this.hasVal
     }
 
-    func getValue() -> T? {
+    func getValue():T? {
         return this.value
     }
 
-    func getOrDefault(defaultValue: T?) -> T? {
+    func getOrDefault(defaultValue: T?):T? {
         if this.hasVal {
             return this.value
         }
         return defaultValue
     }
 
-    func map<U?>(mapper: Func<T?, U?>) -> Optional<U?> {
+    func map<U?>(mapper: Func<T?, U?>):Optional<U?> {
         if this.hasVal {
             return Optional<U?>(mapper(this.value))
         }
@@ -455,11 +455,11 @@ class NestedOptional<T?> {
         this.data <- {}
     }
 
-    func add(item: T?) -> void {
+    func add(item: T?):void {
         this.data.Add(item)
     }
 
-    func getAll() -> List<T?> {
+    func getAll():List<T?> {
         return this.data
     }
 }
@@ -471,7 +471,7 @@ class ComplexContainer<T?, U?> {
         this.pairs <- {}
     }
 
-    func addPair(key: T?, value: U?) -> void {
+    func addPair(key: T?, value: U?):void {
         pair <- Pair<T?, U?>(key, value)
         this.pairs.Add(pair)
     }
@@ -497,7 +497,7 @@ class ComplexContainer<T?, U?> {
         // Arrange
         var code = @"
 interface IValue {
-    func getValue() -> any
+    func getValue():any
 }
 
 class Result<T?, E?> {
@@ -511,19 +511,19 @@ class Result<T?, E?> {
         this.error <- err
     }
 
-    func isSuccess() -> bool {
+    func isSuccess():bool {
         return this.success
     }
 
-    func getValue() -> T? {
+    func getValue():T? {
         return this.value
     }
 
-    func getError() -> E? {
+    func getError():E? {
         return this.error
     }
 
-    func map<U?>(mapper: Func<T?, U?>) -> Result<U?, E?> {
+    func map<U?>(mapper: Func<T?, U?>):Result<U?, E?> {
         if this.success {
             return Result<U?, E?>(true, mapper(this.value), null)
         }
@@ -531,11 +531,11 @@ class Result<T?, E?> {
     }
 }
 
-func tryParse<T?: IValue>(input: string) -> Result<T?, string> {
+func tryParse<T?: IValue>(input: string):Result<T?, string> {
     return Result<T?, string>(true, null, null)
 }
 
-func getOrElse<T?>(optional: T?, defaultValue: T?) -> T? {
+func getOrElse<T?>(optional: T?, defaultValue: T?):T? {
     if optional != null {
         return optional
     }
@@ -562,7 +562,7 @@ func getOrElse<T?>(optional: T?, defaultValue: T?) -> T? {
         // Arrange
         var code = @"
 interface IValue {
-    func getValue() -> any
+    func getValue():any
 }
 
 class Box<T: IValue?> {

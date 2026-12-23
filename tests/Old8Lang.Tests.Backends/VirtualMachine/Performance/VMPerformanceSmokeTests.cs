@@ -29,7 +29,7 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
     public void HighArgCount_CallHotPath_StaysWithinSmokeLimits()
     {
         var code = @"
-            func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int {
+            func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int):int {
                 return a + b + c + d + e + f + g + h
             }
 
@@ -132,13 +132,13 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
         var code = @"
             class Counter {
                 public value:int <- 0
-                public func add(delta:int) -> int {
+                public func add(delta:int):int {
                     this.value <- this.value + delta
                     return this.value
                 }
             }
 
-            func run(n:int) -> int {
+            func run(n:int):int {
                 c <- Counter()
                 i <- 0
                 while i < n {
@@ -169,7 +169,7 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
     public void SuperinstructionArithmeticLoop_StaysWithinSmokeLimits()
     {
         var code = @"
-            func sumLoop(n:int) -> int {
+            func sumLoop(n:int):int {
                 sum <- 0
                 i <- 0
                 while i < n {
@@ -251,7 +251,7 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
             "producerDone <- AtomicIntCreate(0)",
             "consumed <- AtomicIntCreate(0)",
             "",
-            "func producer(start:int, end:int) -> void {",
+            "func producer(start:int, end:int):void {",
             "    for i <- start, i < end, i <- i + 1 {",
             "        ChannelSend(ch, i)",
             "    }",
@@ -261,7 +261,7 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
             "    }",
             "}",
             "",
-            "func consumer() -> void {",
+            "func consumer():void {",
             "    while true {",
             "        v <- null",
             "        try {",

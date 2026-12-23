@@ -120,11 +120,11 @@
       "patterns": [
         {
           "name": "keyword.control.old8lang",
-          "match": "\\b(if|elif|else|for|while|for-in|in|switch|case|default|return|break|continue|try|catch|finally|throw|yield|using|defer|del|match)\\b"
+          "match": "\\b(if|elif|else|for|while|for-in|in|switch|case|default|return|break|continue|try|catch|finally|throw|yield|using|defer|del)\\b"
         },
         {
           "name": "keyword.other.old8lang",
-          "match": "\\b(func|class|interface|enum|extension|import|from|native|extern|async|await|extends|implements|mixin|with|where|new|struct|select|where|orderby|ascending|descending|group|by|join|on|into|let|params)\\b"
+          "match": "\\b(func|class|interface|enum|extension|import|from|native|extern|async|await|mixin|with|where|new|struct|select|where|orderby|ascending|descending|group|by|join|on|into|let|params)\\b"
         },
         {
           "name": "variable.language.old8lang",
@@ -341,10 +341,6 @@
         {
           "name": "keyword.operator.comparison.old8lang",
           "match": "==|!=|<=|>=|<|>"
-        },
-        {
-          "name": "keyword.operator.logical.old8lang",
-          "match": "&&|\\|\\||!"
         },
         {
           "name": "keyword.operator.arithmetic.old8lang",

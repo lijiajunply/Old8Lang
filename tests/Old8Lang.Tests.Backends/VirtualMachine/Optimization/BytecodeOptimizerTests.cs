@@ -29,7 +29,7 @@ public class BytecodeOptimizerTests
     public void ConstantFolding_FoldsArithmeticAndComparisonConstants()
     {
         const string code = """
-            func calc() -> int {
+            func calc():int {
                 a <- (10 + 20) * 3 - 5
                 return a
             }
@@ -54,7 +54,7 @@ public class BytecodeOptimizerTests
     public void DeadCodeElimination_RemovesUnreachableCodeAfterReturnAndConstBranch()
     {
         const string code = """
-            func test() -> int {
+            func test():int {
                 if false {
                     x <- 999
                     return x
@@ -80,7 +80,7 @@ public class BytecodeOptimizerTests
     public void SuperinstructionFusion_FusesLoopIncrementAccumulateAndBranch()
     {
         const string code = """
-            func sumTo(n: int) -> int {
+            func sumTo(n: int):int {
                 s <- 0
                 i <- 1
                 while i <= n {
@@ -106,7 +106,7 @@ public class BytecodeOptimizerTests
     public void Superinstructions_SurviveBytecodeSerializationRoundTrip()
     {
         const string code = """
-            func compute(n: int) -> int {
+            func compute(n: int):int {
                 total <- 0
                 i <- 0
                 while i < n {
@@ -139,12 +139,12 @@ public class BytecodeOptimizerTests
     public void Optimization_PreservesTryCatchFinallyExceptionTableOffsets()
     {
         const string code = """
-            func safeDiv(a: int, b: int) -> int {
+            func safeDiv(a: int, b: int):int {
                 out <- 0
                 try {
                     x <- 1 + 2
                     out <- a / b + x
-                } catch (e) {
+                } catch e {
                     out <- -1
                 } finally {
                     out <- out + 10

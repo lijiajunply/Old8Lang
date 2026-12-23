@@ -164,7 +164,7 @@ public class GuiRealWindowTests : IDisposable
             text <- Gui.State("")
 
             func Swap() {
-                swapped.Set(!swapped.Get())
+                swapped.Set(not swapped.Get())
             }
 
             func Children() {

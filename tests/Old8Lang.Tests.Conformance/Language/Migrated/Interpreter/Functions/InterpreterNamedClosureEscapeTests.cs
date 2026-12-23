@@ -39,9 +39,9 @@ public class InterpreterNamedClosureEscapeTests
     public void EscapedNamedFunction_WritesBackOuterLocal_InAllThreeModes()
     {
         const string code = """
-            func makeCounter(seed: int) -> object {
+            func makeCounter(seed: int):object {
                 count <- seed
-                func bump() -> int {
+                func bump():int {
                     count <- count + 1
                     return count
                 }
@@ -63,9 +63,9 @@ public class InterpreterNamedClosureEscapeTests
     public void EscapedNamedFunction_KeepsIndependentCapturePerOuterCall()
     {
         const string code = """
-            func makeCounter(seed: int) -> object {
+            func makeCounter(seed: int):object {
                 count <- seed
-                func bump() -> int {
+                func bump():int {
                     count <- count + 1
                     return count
                 }
@@ -86,9 +86,9 @@ public class InterpreterNamedClosureEscapeTests
     public void NonEscapingNestedCall_RemainsDirect()
     {
         const string code = """
-            func direct(seed: int) -> int {
+            func direct(seed: int):int {
                 count <- seed
-                func bump() -> int {
+                func bump():int {
                     count <- count + 1
                     return count
                 }
@@ -108,10 +108,10 @@ public class InterpreterNamedClosureEscapeTests
     public void EscapedFunctionReturningEscapedNestedFunction_MatchesVm()
     {
         const string code = """
-            func outer() -> object {
+            func outer():object {
                 x <- 7
-                func mid() -> object {
-                    func inner() -> int {
+                func mid():object {
+                    func inner():int {
                         x <- x + 1
                         return x
                     }

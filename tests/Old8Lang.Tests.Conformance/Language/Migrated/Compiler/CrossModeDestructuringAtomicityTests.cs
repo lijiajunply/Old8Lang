@@ -70,7 +70,7 @@ public class CrossModeDestructuringAtomicityTests
             c <- 3
             caught <- 0
             if true {
-                try { (a, (b, c)) <- (7, (8,)) } catch (e) { caught <- 1 }
+                try { (a, (b, c)) <- (7, (8,)) } catch e { caught <- 1 }
             }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr())
             """);
@@ -86,7 +86,7 @@ public class CrossModeDestructuringAtomicityTests
             c <- 3
             caught <- 0
             if true {
-                try { (a, (b, c)) <- (7, [8]) } catch (e) { caught <- 1 }
+                try { (a, (b, c)) <- (7, [8]) } catch e { caught <- 1 }
             }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr())
             """);
@@ -103,7 +103,7 @@ public class CrossModeDestructuringAtomicityTests
             d <- 4
             caught <- 0
             if true {
-                try { (a, (b, (c, d))) <- (5, (6, (7,))) } catch (e) { caught <- 1 }
+                try { (a, (b, (c, d))) <- (5, (6, (7,))) } catch e { caught <- 1 }
             }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr() + "|" + d.ToStr())
             """);
@@ -145,7 +145,7 @@ public class CrossModeDestructuringAtomicityTests
             b <- 2
             c <- 3
             caught <- 0
-            try { [a, b, c] <- [1, 2] } catch (e) { caught <- 1 }
+            try { [a, b, c] <- [1, 2] } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr())
             """);
     }
@@ -173,7 +173,7 @@ public class CrossModeDestructuringAtomicityTests
             b <- 2
             t <- 0
             caught <- 0
-            try { [n, a, b, ..t] <- [9] } catch (e) { caught <- 1 }
+            try { [n, a, b, ..t] <- [9] } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + n.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + t.ToStr())
             """);
     }

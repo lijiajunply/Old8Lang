@@ -52,7 +52,7 @@ public sealed class CatchClause
 
     public string? BoundName => BindingKind switch
     {
-        CatchBindingKind.Omitted => "exception",
+        CatchBindingKind.Omitted => null,
         CatchBindingKind.Discard => null,
         CatchBindingKind.Named => Variable?.IdName,
         _ => null

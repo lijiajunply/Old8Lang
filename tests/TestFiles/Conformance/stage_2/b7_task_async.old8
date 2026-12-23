@@ -1,29 +1,29 @@
 count <- 0
-async func flaky() -> int {
+async func flaky():int {
     count <- count + 1
     if count < 3 { throw ValueError("boom") }
     return count
 }
-func alwaysRetry(e) -> bool { return true }
-func neverRetry(e) -> bool { return false }
+func alwaysRetry(e):bool { return true }
+func neverRetry(e):bool { return false }
 r1 <- await Task.Retry(flaky, attempts: 4, delay: 0, shouldRetry: alwaysRetry)
 PrintLine(r1.ToStr() + "/" + count.ToStr())
 count2 <- 0
-async func alwaysFail() -> int {
+async func alwaysFail():int {
     count2 <- count2 + 1
     throw ValueError("bad")
 }
 try {
     await Task.Retry(alwaysFail, attempts: 5, delay: 0, shouldRetry: neverRetry)
     PrintLine("unexpected")
-} catch (e) {
+} catch e {
     PrintLine(e.Type + "/" + count2.ToStr())
 }
 count2 <- 0
 try {
     await Task.Retry(alwaysFail, attempts: 3, delay: 0, shouldRetry: alwaysRetry)
     PrintLine("unexpected2")
-} catch (e) {
+} catch e {
     PrintLine(e.Type + "/" + count2.ToStr())
 }
 r2 <- await Task.FromResult(5).WithTimeout(0)
@@ -31,13 +31,13 @@ PrintLine(r2.ToStr())
 try {
     await Task.Delay(200).WithTimeout(0)
     PrintLine("unexpected3")
-} catch (e) {
+} catch e {
     PrintLine(e.Type)
 }
 try {
     Task.FromResult(1).WithTimeout(-1)
     PrintLine("unexpected4")
-} catch (e) {
+} catch e {
     PrintLine(e.Type)
 }
 await Task.Delay(5).WithTimeout(500)

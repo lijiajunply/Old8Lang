@@ -27,7 +27,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
         var items = await CompleteAsync("""
             import "Net"
             app <- Net.WebApiServer()
-            func main() -> void {
+            func main():void {
                 app.|
             }
             """);
@@ -46,7 +46,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
         var items = await CompleteAsync("""
             import "Net" as net
             app <- net.WebApiServer()
-            func main() -> void {
+            func main():void {
                 app.Ge|
             }
             """);
@@ -60,7 +60,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
     {
         var items = await CompleteAsync("""
             import "Net"
-            func main() -> void {
+            func main():void {
                 server <- Net.|
             }
             """);
@@ -75,7 +75,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
         var items = await CompleteAsync("""
             import "Net"
             app <- Net.WebApiServer()
-            func main() -> void {
+            func main():void {
                 app.Ge|
             }
             """);
@@ -90,7 +90,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
         var items = await CompleteAsync("""
             import "Net"
             app <- Net.WebApiServer()
-            func main() -> void {
+            func main():void {
                 app?.Sto|
             }
             """);
@@ -104,7 +104,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
     {
         var items = await CompleteAsync("""
             import "Gui"
-            func main() -> void {
+            func main():void {
                 Gui.|
             }
             """);
@@ -121,10 +121,10 @@ public class CompletionHandler_StandardLibraryInstanceTests
         var items = await CompleteAsync("""
             class User {
                 public name <- ""
-                func Greet() -> void {
+                func Greet():void {
                 }
             }
-            func main() -> void {
+            func main():void {
                 user <- User()
                 user.|
             }
@@ -141,10 +141,10 @@ public class CompletionHandler_StandardLibraryInstanceTests
         var items = await CompleteAsync("""
             class User {
                 public name <- ""
-                func Greet() -> void {
+                func Greet():void {
                 }
             }
-            func main(user: User) -> void {
+            func main(user: User):void {
                 user.|
             }
             """);
@@ -158,7 +158,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
     public async Task TypedIntParameterAndInferredIntVariableMemberCompletion()
     {
         var parameterItems = await CompleteAsync("""
-            func Add(a:int, b:int) -> int {
+            func Add(a:int, b:int):int {
                 return a.|
             }
             """);
@@ -167,10 +167,10 @@ public class CompletionHandler_StandardLibraryInstanceTests
         Assert.DoesNotContain(parameterItems, item => item.Label == "PrintLine");
 
         var variableItems = await CompleteAsync("""
-            func Add(a:int, b:int) -> int {
+            func Add(a:int, b:int):int {
                 return a + b
             }
-            func main() -> void {
+            func main():void {
                 sum <- Add(2, 3)
                 sum.|
             }
@@ -183,7 +183,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
     public async Task TypedIntParameterMemberCompletionBeforeTrailingOperator()
     {
         var items = await CompleteAsync("""
-            func Add(a:int, b:int) -> int {
+            func Add(a:int, b:int):int {
                 return a.| + b
             }
             """);
@@ -197,7 +197,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
     public async Task StringParameterMemberCompletion()
     {
         var items = await CompleteAsync("""
-            func Show(text: string) -> void {
+            func Show(text: string):void {
                 text.|
             }
             """);
@@ -211,7 +211,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
     public async Task UntypedParameterGetsCommonValueMethodsOnly()
     {
         var items = await CompleteAsync("""
-            func Show(value) -> void {
+            func Show(value):void {
                 value.|
             }
             """);
@@ -238,7 +238,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
         var stateItems = await CompleteAsync("""
             import "Gui"
             count <- Gui.State(0)
-            func main() -> void {
+            func main():void {
                 count.|
             }
             """);
@@ -256,7 +256,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
             class Holder {
                 public name <- ""
             }
-            func main() -> void {
+            func main():void {
                 Net <- Holder()
                 result <- Net.|
             }
@@ -270,7 +270,7 @@ public class CompletionHandler_StandardLibraryInstanceTests
     public async Task UnknownStandaloneReceiverStillHasNoCompletionAndDocumentStaysUnchanged()
     {
         const string uri = "file:///unknown-standalone.old8";
-        const string text = "func main() -> void {\n    unknown.\n}";
+        const string text = "func main():void {\n    unknown.\n}";
         var manager = new DocumentManager();
         var original = manager.UpdateDocument(uri, text);
         var result = await new CompletionHandler(manager).Handle(new CompletionParams

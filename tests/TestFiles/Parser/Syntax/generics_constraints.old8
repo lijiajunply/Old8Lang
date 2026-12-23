@@ -38,3 +38,4 @@ interface IRepository<T: IEntity> {
     func save(entity:T) -> void
     func findById(id:int) -> T
 }
+error

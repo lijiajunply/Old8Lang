@@ -46,19 +46,19 @@ public class GenericClassRetainedTests
         // Arrange：不给显式类型参数，从构造函数实参推断 T，并验证它实现了接口约束
         var code = @"
             interface IShape {
-                func area() -> int {
+                func area():int {
                     return 0
                 }
             }
 
-            class Circle implements IShape {
+            class Circle : IShape {
                 public radius:int
 
-                func init(r:int) -> void {
+                func init(r:int) {
                     this.radius <- r
                 }
 
-                func area() -> int {
+                func area():int {
                     return this.radius * this.radius
                 }
             }
@@ -66,11 +66,11 @@ public class GenericClassRetainedTests
             class Holder<T: IShape> {
                 public value:T
 
-                func init(v:T) -> void {
+                func init(v:T) {
                     this.value <- v
                 }
 
-                func getArea() -> int {
+                func getArea():int {
                     return this.value.area()
                 }
             }
@@ -97,19 +97,19 @@ public class GenericClassRetainedTests
         // Arrange：显式类型参数同样要按接口实现校验约束
         var code = @"
             interface IShape {
-                func area() -> int {
+                func area():int {
                     return 0
                 }
             }
 
-            class Circle implements IShape {
+            class Circle : IShape {
                 public radius:int
 
-                func init(r:int) -> void {
+                func init(r:int) {
                     this.radius <- r
                 }
 
-                func area() -> int {
+                func area():int {
                     return this.radius * this.radius
                 }
             }
@@ -117,11 +117,11 @@ public class GenericClassRetainedTests
             class Holder<T: IShape> {
                 public value:T
 
-                func init(v:T) -> void {
+                func init(v:T) {
                     this.value <- v
                 }
 
-                func getArea() -> int {
+                func getArea():int {
                     return this.value.area()
                 }
             }

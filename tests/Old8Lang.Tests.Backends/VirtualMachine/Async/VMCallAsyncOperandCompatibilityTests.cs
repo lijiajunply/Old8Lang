@@ -27,7 +27,7 @@ public class VMCallAsyncOperandCompatibilityTests
     public void CallAsync_OldOperandFormat_ExecutesCorrectly()
     {
         var code = @"
-            async func add(a:int, b:int) -> int {
+            async func add(a:int, b:int):int {
                 return a + b
             }
 
@@ -54,7 +54,7 @@ public class VMCallAsyncOperandCompatibilityTests
     public void CallAsync_InvalidFunctionIndex_FallsBackToFunctionName()
     {
         var code = @"
-            async func add(a:int, b:int) -> int {
+            async func add(a:int, b:int):int {
                 return a + b
             }
 
@@ -77,7 +77,7 @@ public class VMCallAsyncOperandCompatibilityTests
     public void CallAsync_NewOperandFormat_IncludesFunctionIndex_ExecutesCorrectly()
     {
         var code = @"
-            async func mul(a:int, b:int) -> int {
+            async func mul(a:int, b:int):int {
                 return a * b
             }
 
@@ -105,7 +105,7 @@ public class VMCallAsyncOperandCompatibilityTests
     public void CallAsync_NegativeFunctionIndex_FallsBackToFunctionName()
     {
         var code = @"
-            async func add(a:int, b:int) -> int {
+            async func add(a:int, b:int):int {
                 return a + b
             }
 

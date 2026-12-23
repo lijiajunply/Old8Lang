@@ -14,7 +14,7 @@ public class TypeInferenceTests
     {
         // 测试从默认值推断参数类型
         var code = @"
-            func greet(name:string, greeting: ""Hello"") -> void {
+            func greet(name:string, greeting <- ""Hello""):void {
                 PrintLine(greeting + "", "" + name + ""!"")
             }
 
@@ -55,7 +55,7 @@ public class TypeInferenceTests
     {
         // 测试显式类型注解（不需要推断）
         var code = @"
-            func add(x:int, y:int) -> int {
+            func add(x:int, y:int):int {
                 return x + y
             }
 
@@ -93,7 +93,7 @@ public class TypeInferenceTests
     {
         // 测试混合类型注解（部分显式，部分推断）
         var code = @"
-            func calculate(x:int, y: 0, operation: ""add"") -> int {
+            func calculate(x:int, y <- 0, operation <- ""add""):int {
                 if operation == ""add"" {
                     return x + y
                 } elif operation == ""multiply"" {
@@ -140,7 +140,7 @@ public class TypeInferenceTests
     {
         // 测试禁用类型推断时需要显式注解
         var code = @"
-            func greet(name, greeting: ""Hello"") -> void {
+            func greet(name, greeting <- ""Hello""):void {
                 PrintLine(greeting + "", "" + name + ""!"")
             }
         ";
@@ -176,7 +176,7 @@ public class TypeInferenceTests
     {
         // 测试调试输出功能
         var code = @"
-            func add(x:int, y:int) -> int {
+            func add(x:int, y:int):int {
                 return x + y
             }
         ";

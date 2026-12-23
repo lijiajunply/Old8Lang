@@ -41,11 +41,11 @@ public class ImplicitThisMethodCallCrossModeTests
 
     private const string BareCallCode = """
         class A {
-            func value() -> int {
+            func value():int {
                 return 1
             }
 
-            func describe() -> int {
+            func describe():int {
                 return value() + 1
             }
         }
@@ -65,11 +65,11 @@ public class ImplicitThisMethodCallCrossModeTests
     {
         const string code = """
             class A {
-                func value() -> int {
+                func value():int {
                     return 1
                 }
 
-                func describe() -> int {
+                func describe():int {
                     return value()
                 }
             }
@@ -86,11 +86,11 @@ public class ImplicitThisMethodCallCrossModeTests
     {
         const string code = """
             class A {
-                func value() -> int {
+                func value():int {
                     return 1
                 }
 
-                func describe() -> int {
+                func describe():int {
                     value <- () -> 50
                     return value() + 1
                 }
@@ -107,16 +107,16 @@ public class ImplicitThisMethodCallCrossModeTests
     public void SameNameTopLevelFunction_InstanceMethodWins_AllModes()
     {
         const string code = """
-            func value() -> int {
+            func value():int {
                 return 100
             }
 
             class A {
-                func value() -> int {
+                func value():int {
                     return 1
                 }
 
-                func describe() -> int {
+                func describe():int {
                     return value() + 1
                 }
             }
@@ -134,8 +134,8 @@ public class ImplicitThisMethodCallCrossModeTests
         const string code = """
             class A {
                 x <- 1
-                func inc() -> void { x <- x + 1 }
-                func run() -> void {
+                func inc():void { x <- x + 1 }
+                func run():void {
                     inc()
                     PrintLine("after=" + x.ToString())
                 }
@@ -154,12 +154,12 @@ public class ImplicitThisMethodCallCrossModeTests
         const string code = """
             mixin Versioned {
                 public version <- 1
-                func IncrementVersion() -> void {
+                func IncrementVersion():void {
                     version <- version + 1
                 }
             }
-            class Document with Versioned {
-                func UpdateContent() -> void {
+            class Document : Versioned {
+                func UpdateContent():void {
                     IncrementVersion()
                 }
             }

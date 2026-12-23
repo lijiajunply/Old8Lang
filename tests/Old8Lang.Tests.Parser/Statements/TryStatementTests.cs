@@ -20,7 +20,7 @@ public class TryStatementTests
         var code = @"
 try {
     a <- 10
-} catch (e) {
+} catch e {
     b <- 20
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -46,9 +46,9 @@ try {
         var code = @"
 try {
     a <- 10 / 0
-} catch (e) where e.Code == 404 {
+} catch e where e.Code == 404 {
     PrintLine(""Not Found"")
-} catch (e) {
+} catch e {
     PrintLine(""Other Error"")
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -114,7 +114,7 @@ try {
         var code = @"
 try {
     a <- 10
-} catch (e) {
+} catch e {
     b <- 20
 } finally {
     c <- 30
@@ -168,7 +168,7 @@ try {
         var code = @"
 try {
     a <- 10
-} catch (e) {
+} catch e {
     b <- 20
 } finally
     c <- 30";
@@ -199,11 +199,11 @@ try {
         var code = @"
 try {
     a <- 10 / 0
-} catch (SyntaxError e) {
+} catch e:SyntaxError {
     PrintLine(""Syntax Error"")
-} catch (RuntimeError e) {
+} catch e:RuntimeError {
     PrintLine(""Runtime Error"")
-} catch (e) {
+} catch e {
     PrintLine(""Other Error"")
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -229,11 +229,11 @@ try {
         var code = @"
 try {
     a <- 10
-} catch (TypeError e) {
+} catch e:TypeError {
     b <- 1
-} catch (ValueError e) {
+} catch e:ValueError {
     b <- 2
-} catch (Exception e) {
+} catch e:Exception {
     b <- 3
 } finally {
     c <- 100
@@ -266,10 +266,10 @@ try {
 try {
     try {
         a <- 10 / 0
-    } catch (innerE) {
+    } catch innerE {
         PrintLine(innerE)
     }
-} catch (outerE) {
+} catch outerE {
     PrintLine(outerE)
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -296,12 +296,12 @@ try {
 try {
     try {
         a <- 10
-    } catch (e1) {
+    } catch e1 {
         b <- 20
     } finally {
         c <- 30
     }
-} catch (e2) {
+} catch e2 {
     d <- 40
 } finally {
     e <- 50
@@ -332,7 +332,7 @@ try {
         // Arrange
         var code = @"
 try
-catch (e) {
+catch e {
     a <- 10
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -392,7 +392,7 @@ try {
         var code = @"
 try {
     a <- 10
-} catch (e)";
+} catch e";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
@@ -410,7 +410,7 @@ try {
         var code = @"
 try {
     a <- 10
-} catch (e) {
+} catch e {
     b <- 20
 } finally";
         var tokens = ParserTestHost.Tokenize(code);
@@ -429,7 +429,7 @@ try {
         // Arrange
         var code = @"
 try {
-} catch (e) {
+} catch e {
     a <- 10
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -455,7 +455,7 @@ try {
         var code = @"
 try {
     a <- 10
-} catch (e) {
+} catch e {
 }";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
@@ -480,7 +480,7 @@ try {
         var code = @"
 try {
     a <- 10
-} catch (e) {
+} catch e {
     b <- 20
 } finally {
 }";
@@ -513,7 +513,7 @@ try {
     if x > 0 {
         a <- 10
     }
-} catch (e) {
+} catch e {
     if y > 0 {
         b <- 20
     }
@@ -543,7 +543,7 @@ try {
     for i <- 0, i < 10, i <- i + 1 {
         PrintLine(i)
     }
-} catch (e) {
+} catch e {
     while true {
         break
     }
@@ -571,7 +571,7 @@ try {
         var code = @"
 try {
     throw ""Error message""
-} catch (e) {
+} catch e {
     PrintLine(e)
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -597,7 +597,7 @@ try {
         var code = @"
 try {
     a <- 10 / 0
-} catch (e) {
+} catch e {
     PrintLine(e)
     throw e
 }";
@@ -629,7 +629,7 @@ try {
 func test() {
     try {
         return 10
-    } catch (e) {
+    } catch e {
         return 20
     }
 }";
@@ -654,14 +654,14 @@ func test() {
     public void ParseTryStatement_S0_CatchHeadsDisambiguateSingleNameAndDiscard()
     {
         var program = ParserTestHost.Parse("""
-            try { } catch (e) { }
-            try { } catch (_) { }
-            try { } catch () { }
+            try { } catch e { }
             try { } catch { }
-            try { } catch (ValueError) { }
-            try { } catch (ValueError e) { }
-            try { } catch (e) where e == "x" { }
-            try { } catch (Exception) { }
+            try { } catch { }
+            try { } catch { }
+            try { } catch :ValueError { }
+            try { } catch e:ValueError { }
+            try { } catch e where e == "x" { }
+            try { } catch :Exception { }
             """);
 
         Assert.Equal(8, program.Count);
@@ -683,7 +683,7 @@ func test() {
 
         var discard = statements[1].CatchClauses[0];
         Assert.Empty(discard.Types);
-        Assert.Equal(CatchBindingKind.Discard, discard.BindingKind);
+        Assert.Equal(CatchBindingKind.Omitted, discard.BindingKind);
         Assert.Null(discard.Variable);
 
         var emptyHead = statements[2].CatchClauses[0];
@@ -752,7 +752,7 @@ func test() {
             try {
                 throw
                     "multiline"
-            } catch (e) { }
+            } catch e { }
             """);
 
         var statement = Assert.IsType<TryStatement>(program[0]);
@@ -763,7 +763,7 @@ func test() {
 
         // S3 起裸 throw 仅能在 catch 处理体内使用，错误定位到 throw 本身（第 2 行）。
         var error = Assert.Throws<SyntaxError>(() =>
-            ParserTestHost.Parse("try {\n    throw\n} catch (e) { }"));
+            ParserTestHost.Parse("try {\n    throw\n} catch e { }"));
         Assert.Equal(2, error.Position.Line);
         Assert.Equal(SyntaxError.ErrorCode, ((Old8Exception)error).ErrorCode);
         Assert.Contains("裸 throw", error.Message);

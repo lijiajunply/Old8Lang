@@ -36,8 +36,8 @@ public class NestedGenericNamedFunctionInClassMethodTests
         [
             """
             class C {
-                func run() -> int {
-                    func identity<T>(x: T) -> T { return x }
+                func run():int {
+                    func identity<T>(x: T):T { return x }
                     return identity(5)
                 }
             }
@@ -51,8 +51,8 @@ public class NestedGenericNamedFunctionInClassMethodTests
         [
             """
             class C {
-                func run() -> int {
-                    func identity<T>(x: T) -> T { return x }
+                func run():int {
+                    func identity<T>(x: T):T { return x }
                     return identity<int>(7)
                 }
             }
@@ -66,8 +66,8 @@ public class NestedGenericNamedFunctionInClassMethodTests
         [
             """
             class C {
-                func run() -> int {
-                    func identity<T>(x: T) -> T { return x }
+                func run():int {
+                    func identity<T>(x: T):T { return x }
                     return identity<int>(2) + identity<int>(3)
                 }
             }
@@ -81,8 +81,8 @@ public class NestedGenericNamedFunctionInClassMethodTests
         [
             """
             class C {
-                func run() -> int {
-                    func identity<T>(x: T) -> T { return x }
+                func run():int {
+                    func identity<T>(x: T):T { return x }
                     a <- identity<int>(11)
                     b <- identity<string>("hi")
                     ok <- (b == "hi").ToInt()
@@ -99,8 +99,8 @@ public class NestedGenericNamedFunctionInClassMethodTests
         [
             """
             class C {
-                func run() -> int {
-                    func identity<T>(x: T) -> T { return x }
+                func run():int {
+                    func identity<T>(x: T):T { return x }
                     a <- identity(11)
                     b <- identity("hi")
                     ok <- (b == "hi").ToInt()
@@ -117,9 +117,9 @@ public class NestedGenericNamedFunctionInClassMethodTests
         [
             """
             class C {
-                func run() -> int {
+                func run():int {
                     f <- () -> {
-                        func identity<T>(x: T) -> T { return x }
+                        func identity<T>(x: T):T { return x }
                         return identity(9)
                     }
                     return f()

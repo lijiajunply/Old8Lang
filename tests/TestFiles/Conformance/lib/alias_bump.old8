@@ -1,6 +1,6 @@
 // 共享资源模块：类方法内模块别名调用入口依赖的模块变量与函数，不得作为测试入口单独执行。
 base <- 41
 
-func bumpB() -> int {
+func bumpB():int {
     return base + 1
 }

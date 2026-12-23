@@ -17,7 +17,7 @@ public class FunctionParameterValidationTests
     public void DuplicateParameterName_IsRejectedAtParseTime()
     {
         const string code = """
-            func bad(a:int, a:int) -> int {
+            func bad(a:int, a:int):int {
                 return a
             }
             """;
@@ -31,7 +31,7 @@ public class FunctionParameterValidationTests
     public void DuplicateParameterName_InAsyncFunction_IsRejectedAtParseTime()
     {
         const string code = """
-            async func bad(item:int, item:string) -> void {
+            async func bad(item:int, item:string):void {
                 return
             }
             """;
@@ -45,7 +45,7 @@ public class FunctionParameterValidationTests
     public void ParamsParameter_NotLast_IsRejectedAtParseTime()
     {
         const string code = """
-            func bad(params xs:array<int>, y:int) -> void {
+            func bad(params xs:array<int>, y:int):void {
                 return
             }
             """;
@@ -59,7 +59,7 @@ public class FunctionParameterValidationTests
     public void ParamsParameter_NonArrayType_IsRejectedAtParseTime()
     {
         const string code = """
-            func bad(params xs:int) -> void {
+            func bad(params xs:int):void {
                 return
             }
             """;

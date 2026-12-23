@@ -147,29 +147,29 @@ public class ApiTimeModuleConformanceTests
             SourceCode = """
                 import Time
                 n <- 0
-                try { Time.LocalToUtc() } catch (x) { n <- n + 1 }
-                try { Time.UtcToLocal() } catch (x) { n <- n + 1 }
-                try { Time.ConvertTimeBetweenTimeZones() } catch (x) { n <- n + 1 }
-                try { Time.Format() } catch (x) { n <- n + 1 }
-                try { Time.AddDays() } catch (x) { n <- n + 1 }
-                try { Time.AddHours() } catch (x) { n <- n + 1 }
-                try { Time.GetTimeInTimeZone() } catch (x) { n <- n + 1 }
-                try { Time.GetUnixTimeSeconds(1) } catch (x) { n <- n + 1 }
-                try { Time.GetUnixTimeMilliseconds(1) } catch (x) { n <- n + 1 }
-                try { Time.FromUnixTimeSeconds() } catch (x) { n <- n + 1 }
-                try { Time.FromUnixTimeMilliseconds() } catch (x) { n <- n + 1 }
-                try { Time.GetCommonFormats(1) } catch (x) { n <- n + 1 }
-                try { Time.TimeFormat(1) } catch (x) { n <- n + 1 }
-                try { Time.TimeStamp(1) } catch (x) { n <- n + 1 }
-                try { Time.AddMinutes() } catch (x) { n <- n + 1 }
-                try { Time.StartTimer(1) } catch (x) { n <- n + 1 }
-                try { Time.ResetTimer(1) } catch (x) { n <- n + 1 }
-                try { Time.GetElapsedMilliseconds(1) } catch (x) { n <- n + 1 }
-                try { Time.TimeStart(1) } catch (x) { n <- n + 1 }
-                try { Time.TimeStop(1) } catch (x) { n <- n + 1 }
-                try { Time.StopTimer(1) } catch (x) { n <- n + 1 }
-                try { Time.GetTimeNow() } catch (x) { n <- n + 1 }
-                try { Time.AddSeconds() } catch (x) { n <- n + 1 }
+                try { Time.LocalToUtc() } catch x { n <- n + 1 }
+                try { Time.UtcToLocal() } catch x { n <- n + 1 }
+                try { Time.ConvertTimeBetweenTimeZones() } catch x { n <- n + 1 }
+                try { Time.Format() } catch x { n <- n + 1 }
+                try { Time.AddDays() } catch x { n <- n + 1 }
+                try { Time.AddHours() } catch x { n <- n + 1 }
+                try { Time.GetTimeInTimeZone() } catch x { n <- n + 1 }
+                try { Time.GetUnixTimeSeconds(1) } catch x { n <- n + 1 }
+                try { Time.GetUnixTimeMilliseconds(1) } catch x { n <- n + 1 }
+                try { Time.FromUnixTimeSeconds() } catch x { n <- n + 1 }
+                try { Time.FromUnixTimeMilliseconds() } catch x { n <- n + 1 }
+                try { Time.GetCommonFormats(1) } catch x { n <- n + 1 }
+                try { Time.TimeFormat(1) } catch x { n <- n + 1 }
+                try { Time.TimeStamp(1) } catch x { n <- n + 1 }
+                try { Time.AddMinutes() } catch x { n <- n + 1 }
+                try { Time.StartTimer(1) } catch x { n <- n + 1 }
+                try { Time.ResetTimer(1) } catch x { n <- n + 1 }
+                try { Time.GetElapsedMilliseconds(1) } catch x { n <- n + 1 }
+                try { Time.TimeStart(1) } catch x { n <- n + 1 }
+                try { Time.TimeStop(1) } catch x { n <- n + 1 }
+                try { Time.StopTimer(1) } catch x { n <- n + 1 }
+                try { Time.GetTimeNow() } catch x { n <- n + 1 }
+                try { Time.AddSeconds() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=23\n")

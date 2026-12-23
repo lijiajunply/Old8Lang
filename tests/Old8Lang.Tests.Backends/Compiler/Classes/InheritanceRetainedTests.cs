@@ -20,12 +20,12 @@ public class InheritanceRetainedTests
                     this.speed <- speed
                 }
                 
-                func move() -> string {
+                func move():string {
                     return ""Moving at "" + this.speed.ToStr() + "" km/h""
                 }
             }
             
-            class Car extends Vehicle {
+            class Car : Vehicle {
                 public fuel <- 0
                 
                 func init(speed:int, fuel:int) {
@@ -33,12 +33,12 @@ public class InheritanceRetainedTests
                     this.fuel <- fuel
                 }
                 
-                func drive() -> string {
+                func drive():string {
                     return ""Driving with "" + this.fuel.ToStr() + ""L fuel""
                 }
             }
             
-            class ElectricCar extends Car {
+            class ElectricCar : Car {
                 public battery <- 0
                 
                 func init(speed:int, fuel:int, battery:int) {
@@ -46,7 +46,7 @@ public class InheritanceRetainedTests
                     this.battery <- battery
                 }
                 
-                func charge() -> string {
+                func charge():string {
                     return ""Charging to "" + this.battery.ToStr() + ""%""
                 }
             }
@@ -74,22 +74,22 @@ public class InheritanceRetainedTests
     {
         var code = @"
             class Parent {
-                func greet() -> string {
+                func greet():string {
                     return ""Hello from Parent""
                 }
                 
-                func process() -> string {
+                func process():string {
                     return ""Parent processing""
                 }
             }
             
-            class Child extends Parent {
-                func greet() -> string {
+            class Child : Parent {
+                func greet():string {
                     parentGreeting <- super.greet()
                     return parentGreeting + "" and Child""
                 }
                 
-                func process() -> string {
+                func process():string {
                     parentResult <- super.process()
                     return parentResult + "" enhanced by Child""
                 }
@@ -120,12 +120,12 @@ public class InheritanceRetainedTests
                     this.generation <- 1
                 }
                 
-                func getGeneration() -> string {
+                func getGeneration():string {
                     return ""Grandparent""
                 }
             }
             
-            class Parent extends Grandparent {
+            class Parent : Grandparent {
                 public parentField <- ""parent""
                 
                 func init() {
@@ -133,12 +133,12 @@ public class InheritanceRetainedTests
                     this.generation <- 2
                 }
                 
-                func getGeneration() -> string {
+                func getGeneration():string {
                     return ""Parent""
                 }
             }
             
-            class Child extends Parent {
+            class Child : Parent {
                 public childField <- ""child""
                 
                 func init() {
@@ -146,7 +146,7 @@ public class InheritanceRetainedTests
                     this.generation <- 3
                 }
                 
-                func getGeneration() -> string {
+                func getGeneration():string {
                     return ""Child""
                 }
             }

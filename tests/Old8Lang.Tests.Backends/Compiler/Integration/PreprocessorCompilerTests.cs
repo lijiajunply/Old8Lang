@@ -93,7 +93,7 @@ Assert.Equal(10, result)
         var code = @"
 #define DEBUG
 
-func getMode() -> string {
+func getMode():string {
     #if DEBUG
         return ""debug""
     #else

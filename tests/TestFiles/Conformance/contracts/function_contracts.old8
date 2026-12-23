@@ -42,7 +42,7 @@ func badReturn():int
 }
 try {
     badReturn()
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 PrintLine(retCalls.ToStr())
@@ -56,7 +56,7 @@ func guarded(x:int):int
 }
 try {
     guarded(-1)
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 PrintLine(side.ToStr())
@@ -73,7 +73,7 @@ func exceptionSkips():int
 }
 try {
     exceptionSkips()
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 
@@ -89,7 +89,7 @@ PrintLine(sumDown(3).ToStr())
 f <- floorAt
 try {
     f(1, -1)
-} catch (e) {
+} catch e {
     PrintLine(e.ErrorCode)
 }
 PrintLine("CONTRACT_FN_OK")

@@ -182,17 +182,17 @@ public class GuiVmBackendTests
         const string invalidArgs = """
             import "Gui"
             n <- 0
-            try { Gui.Text(123) } catch (e) { n <- n + 1 }
-            try { Gui.Button("x", 1) } catch (e) { n <- n + 1 }
-            try { Gui.VStack("bad") } catch (e) { n <- n + 1 }
-            try { Gui.HStack("bad") } catch (e) { n <- n + 1 }
-            try { Gui.State(true).Set(1) } catch (e) { n <- n + 1 }
-            try { Gui.TextField("h", 1) } catch (e) { n <- n + 1 }
-            try { Gui.Run(1, () -> {}) } catch (e) { n <- n + 1 }
-            try { Gui.Text("a").Spacing(1) } catch (e) { n <- n + 1 }
-            try { Gui.VStack([]).FontSize(1) } catch (e) { n <- n + 1 }
-            try { Gui.VStack([1]) } catch (e) { n <- n + 1 }
-            try { Gui.State(1).Bind() } catch (e) { n <- n + 1 }
+            try { Gui.Text(123) } catch e { n <- n + 1 }
+            try { Gui.Button("x", 1) } catch e { n <- n + 1 }
+            try { Gui.VStack("bad") } catch e { n <- n + 1 }
+            try { Gui.HStack("bad") } catch e { n <- n + 1 }
+            try { Gui.State(true).Set(1) } catch e { n <- n + 1 }
+            try { Gui.TextField("h", 1) } catch e { n <- n + 1 }
+            try { Gui.Run(1, () -> {}) } catch e { n <- n + 1 }
+            try { Gui.Text("a").Spacing(1) } catch e { n <- n + 1 }
+            try { Gui.VStack([]).FontSize(1) } catch e { n <- n + 1 }
+            try { Gui.VStack([1]) } catch e { n <- n + 1 }
+            try { Gui.State(1).Bind() } catch e { n <- n + 1 }
             """;
 
         var vmInvalid = RunVm(invalidArgs, null);
@@ -292,7 +292,7 @@ public class GuiVmBackendTests
             func Outer(a, b) {
                 try {
                     Gui.Run("Boom", Body)
-                } catch (e) {
+                } catch e {
                     caught <- "caught"
                 }
                 return a + b * 2

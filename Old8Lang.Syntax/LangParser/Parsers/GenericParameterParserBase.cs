@@ -168,13 +168,15 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
         // 检查 new() 约束
         if (CurrentToken.Type == LangTokenType.New)
         {
+            var newToken = CurrentToken;
             Expect(LangTokenType.New);
-            // 检查是否有括号 new()
-            if (CurrentToken.Type == LangTokenType.LeftParen)
+            if (CurrentToken.Type != LangTokenType.LeftParen)
             {
-                Expect(LangTokenType.LeftParen);
-                Expect(LangTokenType.RightParen);
+                throw CreateSyntaxError(CreateSourcePosition(newToken), newToken.Value,
+                    "无参构造约束请写 'new()'，不再支持裸 'new'");
             }
+            Expect(LangTokenType.LeftParen);
+            Expect(LangTokenType.RightParen);
             return GenericConstraint.CreateNew(position);
         }
 

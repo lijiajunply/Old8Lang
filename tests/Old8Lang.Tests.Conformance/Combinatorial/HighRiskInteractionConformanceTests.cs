@@ -49,7 +49,7 @@ public class HighRiskInteractionConformanceTests
             SourceCode = """
                 // return × try-finally、throw × try-finally、break × try-finally 的组合
                 pos <- 0
-                func retInTry() -> int {
+                func retInTry():int {
                     try {
                         return 1
                     } finally {
@@ -59,7 +59,7 @@ public class HighRiskInteractionConformanceTests
                 pos <- retInTry()
                 PrintLine("pos=" + pos.ToStr())
 
-                func throwInTry() -> int {
+                func throwInTry():int {
                     try {
                         throw "orig"
                     } finally {
@@ -70,7 +70,7 @@ public class HighRiskInteractionConformanceTests
                 }
                 try {
                     throwInTry()
-                } catch (e) {
+                } catch e {
                     PrintLine("neg=" + pos.ToStr() + "|" + e.ToStr())
                 }
 

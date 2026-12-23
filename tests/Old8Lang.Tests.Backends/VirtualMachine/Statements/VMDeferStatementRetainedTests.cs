@@ -37,7 +37,7 @@ public class VMDeferStatementRetainedTests
     {
         // Arrange
         var code = @"
-            func test() -> void {
+            func test():void {
                 for i in [1~3] {
                     defer PrintLine(""Defer "" + i.ToStr())
                     PrintLine(""Loop "" + i.ToStr())
@@ -62,7 +62,7 @@ public class VMDeferStatementRetainedTests
     {
         // Arrange
         var code = @"
-            func test() -> void {
+            func test():void {
                 defer {
                     PrintLine(""Defer 1"")
                 }
@@ -78,7 +78,7 @@ public class VMDeferStatementRetainedTests
 
             try {
                 test()
-            } catch (e) {
+            } catch e {
                 PrintLine(""Caught: "" + e)
             }
         ";

@@ -192,10 +192,10 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     public void StructuralMatch_ListObjectAndGuard_Parse()
     {
         const string code = """
-            r <- match value {
+            r <- switch value {
                 case [head, ..tail] -> head
                 case {name: n} if n != "" -> n
-                case _ -> 0
+                default -> 0
             }
             """;
 
@@ -217,9 +217,9 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     public void StructuralMatch_RangePattern_StillParsesAsRange()
     {
         const string code = """
-            r <- match value {
+            r <- switch value {
                 case [0~3] -> "low"
-                case _ -> "other"
+                default -> "other"
             }
             """;
 
@@ -234,9 +234,9 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     public void StructuralMatch_ListRestNotLast_Throws()
     {
         var error = ParseError("""
-            r <- match value {
+            r <- switch value {
                 case [a, ..rest, b] -> a
-                case _ -> 0
+                default -> 0
             }
             """);
         Assert.Contains("列表模式的剩余捕获", error.Message);
@@ -246,9 +246,9 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     public void StructuralMatch_RepeatedListRest_Throws()
     {
         var error = ParseError("""
-            r <- match value {
+            r <- switch value {
                 case [a, ..first, ..second] -> a
-                case _ -> 0
+                default -> 0
             }
             """);
         Assert.Contains("必须位于末尾", error.Message);
@@ -258,9 +258,9 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     public void StructuralMatch_DuplicateListBinding_Throws()
     {
         var error = ParseError("""
-            r <- match value {
+            r <- switch value {
                 case [a, a] -> a
-                case _ -> 0
+                default -> 0
             }
             """);
         Assert.Contains("结构模式中重复绑定变量", error.Message);
@@ -270,9 +270,9 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     public void StructuralMatch_DuplicateObjectBinding_Throws()
     {
         var error = ParseError("""
-            r <- match value {
+            r <- switch value {
                 case {x: a, y: a} -> a
-                case _ -> 0
+                default -> 0
             }
             """);
         Assert.Contains("结构模式中重复绑定变量", error.Message);
@@ -283,9 +283,9 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     {
         // 嵌套模式内部的非法剩余捕获必须给出模式错误，不得被“回退成表达式”吞掉
         var error = ParseError("""
-            r <- match value {
+            r <- switch value {
                 case {a: [..x, y]} -> 1
-                case _ -> 0
+                default -> 0
             }
             """);
         Assert.Contains("列表模式的剩余捕获", error.Message);
@@ -297,9 +297,9 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     {
         // 字面量键的花括号是字典值匹配，不是对象模式
         var program = Parse("""
-            r <- match value {
+            r <- switch value {
                 case {"a": 1} -> 1
-                case _ -> 0
+                default -> 0
             }
             """);
         var match = Assert.IsType<MatchExpression>(FirstSet(program).Value);

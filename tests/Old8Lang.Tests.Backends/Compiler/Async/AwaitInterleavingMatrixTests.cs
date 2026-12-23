@@ -20,16 +20,16 @@ namespace Old8Lang.Tests.Backends.Compiler.Async;
 public sealed partial class AwaitInterleavingMatrixTests : IDisposable
 {
     private const string Source = """
-        async func fastTask(signal:object) -> string { await signal; return "fast" }
-        async func slowTask(signal:object) -> string { await signal; return "slow" }
-        async func choose(useFast:bool, fast:object, slow:object) -> string {
+        async func fastTask(signal:object):string { await signal; return "fast" }
+        async func slowTask(signal:object):string { await signal; return "slow" }
+        async func choose(useFast:bool, fast:object, slow:object):string {
             // 分支内首次赋值属于块作用域（与解释器/VM 一致），先声明函数级变量再在分支里写穿。
             result <- ""
             if useFast { result <- await fastTask(fast) }
             else { result <- await slowTask(slow) }
             return result
         }
-        async func outer(useFast:bool, fast:object, slow:object) -> string {
+        async func outer(useFast:bool, fast:object, slow:object):string {
             merged <- await choose(useFast, fast, slow)
             return "outer:" + merged
         }
@@ -655,7 +655,7 @@ public sealed partial class AwaitInterleavingMatrixTests : IDisposable
     public async Task OutputCapture_BothConditionalBranches_ReturnAndPrintNonEmpty()
     {
         const string outputSource = """
-            async func branch(useFast: bool, fast: object, slow: object) -> string {
+            async func branch(useFast: bool, fast: object, slow: object):string {
                 result <- ""
                 if useFast {
                     result <- await fast

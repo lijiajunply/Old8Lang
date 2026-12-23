@@ -48,12 +48,12 @@ public class DecoratorErrorSemanticsCrossModeTests
 
     private const string NonFunctionDecoratorCode = """
         // 装饰器返回 int：不得当成函数绑定
-        func badDecorator(f:object) -> object {
+        func badDecorator(f:object):object {
             return 123
         }
 
         @badDecorator
-        func test(x:int) -> int {
+        func test(x:int):int {
             return x
         }
 
@@ -62,7 +62,7 @@ public class DecoratorErrorSemanticsCrossModeTests
 
     private const string WrongSignatureCode = """
         // 包装函数形参比原函数少：调用 test(5) 必须报参数错误，不能静默返回 42
-        func decorator(f:object) -> object {
+        func decorator(f:object):object {
             wrapper <- () -> {
                 return 42
             }
@@ -70,7 +70,7 @@ public class DecoratorErrorSemanticsCrossModeTests
         }
 
         @decorator
-        func test(x:int) -> int {
+        func test(x:int):int {
             return x
         }
 
@@ -79,7 +79,7 @@ public class DecoratorErrorSemanticsCrossModeTests
 
     private const string UndefinedDecoratorCode = """
         @nonexistent
-        func test(x:int) -> int {
+        func test(x:int):int {
             return x
         }
 
@@ -90,7 +90,7 @@ public class DecoratorErrorSemanticsCrossModeTests
         // 装饰 void 函数：包装函数体里裸调用 f(x)，闭包必须捕获形参 f
         counter:int <- 0
 
-        func decorator(f:object) -> object {
+        func decorator(f:object):object {
             wrapper <- (x:int) -> {
                 counter <- counter + 1
                 f(x)
@@ -99,7 +99,7 @@ public class DecoratorErrorSemanticsCrossModeTests
         }
 
         @decorator
-        func increment(x:int) -> void {
+        func increment(x:int):void {
             counter <- counter + x
         }
 
@@ -108,12 +108,12 @@ public class DecoratorErrorSemanticsCrossModeTests
         """;
 
     private const string NormalDecoratorCode = """
-        func twice(f:object) -> object {
+        func twice(f:object):object {
             return (x:int) -> f(x) * 2
         }
 
         @twice
-        func getValue(x:int) -> int {
+        func getValue(x:int):int {
             return x
         }
 
@@ -181,7 +181,7 @@ public class DecoratorErrorSemanticsCrossModeTests
     public void ArgumentError_IsCatchable_InterpreterAndVmOnly()
     {
         const string code = """
-            func decorator(f:object) -> object {
+            func decorator(f:object):object {
                 wrapper <- () -> {
                     return 42
                 }
@@ -189,13 +189,13 @@ public class DecoratorErrorSemanticsCrossModeTests
             }
 
             @decorator
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
             try {
                 PrintLine(test(5))
-            } catch (e) {
+            } catch e {
                 PrintLine("caught-argument")
             }
             """;
@@ -212,18 +212,18 @@ public class DecoratorErrorSemanticsCrossModeTests
     public void TypeError_IsCatchable_InterpreterAndVmOnly()
     {
         const string code = """
-            func badDecorator(f:object) -> object {
+            func badDecorator(f:object):object {
                 return 123
             }
 
             @badDecorator
-            func test(x:int) -> int {
+            func test(x:int):int {
                 return x
             }
 
             try {
                 PrintLine(test(5))
-            } catch (e) {
+            } catch e {
                 PrintLine("caught-type")
             }
             """;

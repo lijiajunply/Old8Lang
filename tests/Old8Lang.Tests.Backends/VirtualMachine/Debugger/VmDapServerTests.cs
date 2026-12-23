@@ -48,7 +48,7 @@ public class VmDapServerTests : IDisposable
     {
         var scriptPath = Path.Combine(_tempDir, "calc.old8");
         var source =
-            "func add(a: int, b: int) -> int {\n" +   // line 1
+            "func add(a: int, b: int):int {\n" +   // line 1
             "    total <- a + b\n" +                   // line 2
             "    doubled <- total * 2\n" +             // line 3
             "    return doubled\n" +                   // line 4
@@ -162,7 +162,7 @@ public class VmDapServerTests : IDisposable
 
         var evalBoolean = await client.SendRequestAsync("evaluate", new JsonObject
         {
-            ["expression"] = "!(total > g) && a is int",
+            ["expression"] = "not (total > g) and a is int",
             ["frameId"] = topFrameId
         });
         Assert.Equal("true", evalBoolean["body"]!["result"]!.GetValue<string>());
@@ -194,7 +194,7 @@ public class VmDapServerTests : IDisposable
     {
         var scriptPath = Path.Combine(_tempDir, "loop.old8");
         var source =
-            "func compute(n: int) -> int {\n" +    // line 1
+            "func compute(n: int):int {\n" +    // line 1
             "    sum <- 0\n" +                     // line 2
             "    for i <- 0, i < n, i <- i + 1 {\n" + // line 3
             "        sum <- sum + i\n" +           // line 4
@@ -407,7 +407,7 @@ public class VmDapServerTests : IDisposable
     {
         var libPath = Path.Combine(_tempDir, "mathlib.old8");
         var libSource =
-            "func addBoth(a: int, b: int) -> int {\n" + // line 1
+            "func addBoth(a: int, b: int):int {\n" + // line 1
             "    total <- a + b\n" +                    // line 2
             "    return total\n" +                      // line 3
             "}\n";                                      // line 4
@@ -465,7 +465,7 @@ public class VmDapServerTests : IDisposable
         var source =
             "try {\n" +                               // line 1
             "    throw \"boom\"\n" +                  // line 2
-            "} catch (e) {\n" +                        // line 3
+            "} catch e {\n" +                        // line 3
             "    PrintLine(\"caught \" + e)\n" +       // line 4
             "}\n";                                       // line 5
         File.WriteAllText(scriptPath, source);
@@ -501,7 +501,7 @@ public class VmDapServerTests : IDisposable
         var source =
             "try {\n" +
             "    throw \"boom\"\n" +
-            "} catch (e) {\n" +
+            "} catch e {\n" +
             "    PrintLine(e)\n" +
             "}\n" +
             "PrintLine(\"done\")\n";
@@ -736,11 +736,11 @@ public class VmDapServerTests : IDisposable
     {
         var scriptPath = Path.Combine(_tempDir, "interp_nested.old8");
         File.WriteAllText(scriptPath,
-            "func inner(a:int) -> int {\n" +
+            "func inner(a:int):int {\n" +
             "    b <- a + 1\n" +
             "    return b\n" +
             "}\n" +
-            "func outer() -> int {\n" +
+            "func outer():int {\n" +
             "    seed <- 10\n" +
             "    return inner(seed)\n" +
             "}\n" +
@@ -793,7 +793,7 @@ public class VmDapServerTests : IDisposable
     {
         var scriptPath = Path.Combine(_tempDir, "interp_stepin.old8");
         File.WriteAllText(scriptPath,
-            "func outer() -> int {\n" +
+            "func outer():int {\n" +
             "    seed <- 10\n" +
             "    return seed\n" +
             "}\n" +
@@ -840,7 +840,7 @@ public class VmDapServerTests : IDisposable
             "import \"interp_mathlib.old8\"\n" +
             "PrintLine(addBoth(2, 3))\n");
         File.WriteAllText(modulePath,
-            "func addBoth(a:int, b:int) -> int {\n" +
+            "func addBoth(a:int, b:int):int {\n" +
             "    return a + b\n" +
             "}\n");
 

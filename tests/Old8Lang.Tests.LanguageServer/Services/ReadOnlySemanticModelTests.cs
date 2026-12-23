@@ -72,7 +72,7 @@ public class ReadOnlySemanticModelTests : IDisposable
     {
         Write("o8package.json", """{ "projectName": "ready", "old8lang": { "runtime": "interpreter" } }""");
         var source = """
-                     func add(a: int, b: int) -> int {
+                     func add(a: int, b: int):int {
                          return a + b
                      }
                      result: int <- add(1, 2)
@@ -185,8 +185,8 @@ public class ReadOnlySemanticModelTests : IDisposable
     public void AmbiguityAndUnknown_ReportsCandidatesDiagnosticCodesAndDifferentialAlignment()
     {
         Write("o8package.json", """{ "projectName": "ambiguous", "old8lang": { "runtime": "interpreter" } }""");
-        Write("a.old8", "func shared() -> int {\n    return 1\n}\n");
-        Write("b.old8", "func shared() -> int {\n    return 2\n}\n");
+        Write("a.old8", "func shared():int {\n    return 1\n}\n");
+        Write("b.old8", "func shared():int {\n    return 2\n}\n");
         var source = "value <- shared()\nvalue <- missingName\n";
         var main = Write("main.old8", source);
         var manager = new DocumentManager();
@@ -241,7 +241,7 @@ public class ReadOnlySemanticModelTests : IDisposable
     public void SpeculativeBinding_MatchesExistingBinding_AndExplainsBuiltInDifference()
     {
         Write("o8package.json", """{ "projectName": "speculative", "old8lang": { "runtime": "interpreter" } }""");
-        var lib = Write("defs.old8", "func uniqueFn() -> string {\n    return \"ok\"\n}\n");
+        var lib = Write("defs.old8", "func uniqueFn():string {\n    return \"ok\"\n}\n");
         var source = "out <- uniqueFn()\nPrintLine(out)\n";
         var main = Write("main.old8", source);
         var manager = new DocumentManager();
@@ -294,7 +294,7 @@ public class ReadOnlySemanticModelTests : IDisposable
     {
         Write("o8package.json", """{ "projectName": "types", "old8lang": { "runtime": "interpreter" } }""");
         var source = """
-                     func takesDynamic(value) -> int {
+                     func takesDynamic(value):int {
                          return 1
                      }
                      result <- takesDynamic(1)
@@ -471,10 +471,10 @@ public class ReadOnlySemanticModelTests : IDisposable
     public void DifferentProjects_AreIsolatedInCandidatesIdentitiesConfigAndMode()
     {
         Write(Path.Combine("a", "o8package.json"), """{ "projectName": "a" }""");
-        var libA = Write(Path.Combine("a", "lib.old8"), "func shared() -> int {\n    return 1\n}\n");
+        var libA = Write(Path.Combine("a", "lib.old8"), "func shared():int {\n    return 1\n}\n");
         var mainA = Write(Path.Combine("a", "main.old8"), "value <- shared()\n");
         Write(Path.Combine("b", "o8package.json"), """{ "projectName": "b" }""");
-        var libB = Write(Path.Combine("b", "lib.old8"), "func shared() -> int {\n    return 2\n}\n");
+        var libB = Write(Path.Combine("b", "lib.old8"), "func shared():int {\n    return 2\n}\n");
         var mainB = Write(Path.Combine("b", "main.old8"), "value <- shared()\n");
         var rootA = Path.Combine(_root, "a");
         var rootB = Path.Combine(_root, "b");
@@ -523,11 +523,11 @@ public class ReadOnlySemanticModelTests : IDisposable
     public void Differential_AlignsFeatureRichCode_DetectsTamperingAndExplainsStaleModel()
     {
         Write("o8package.json", """{ "projectName": "differential", "old8lang": { "runtime": "interpreter" } }""");
-        Write("lib.old8", "func compute(a: int) -> int {\n    return a\n}\n");
+        Write("lib.old8", "func compute(a: int):int {\n    return a\n}\n");
         var source = """
                      import { compute as calc } from "./lib.old8"
                      import "./lib.old8" as mod
-                     func localAdd(x: int, y: int) -> int {
+                     func localAdd(x: int, y: int):int {
                          return x + y
                      }
                      total: int <- localAdd(1, 2)
@@ -647,7 +647,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         var rootB = Path.Combine(_root, "b");
         Write(Path.Combine("a", "o8package.json"), """{ "projectName": "a", "old8lang": { "runtime": "interpreter" } }""");
         Write(Path.Combine("b", "o8package.json"), """{ "projectName": "b", "old8lang": { "runtime": "interpreter" } }""");
-        var sourceA = "func ok() -> int {\n    return 1\n}\nvalue <- ok()\n";
+        var sourceA = "func ok():int {\n    return 1\n}\nvalue <- ok()\n";
         var mainA = Write(Path.Combine("a", "main.old8"), sourceA);
         Write(Path.Combine("b", "main.old8"), "value <- 1\n");
         var brokenB = Write(Path.Combine("b", "broken.old8"), "func broken( {\n");
@@ -698,7 +698,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         Write(Path.Combine("a", "o8package.json"), """{ "projectName": "a", "old8lang": { "runtime": "interpreter" } }""");
         Write(Path.Combine("b", "o8package.json"), """{ "projectName": "b", "old8lang": { "runtime": "interpreter" } }""");
         var lib = Write(Path.Combine("a", "lib.old8"),
-            "func compute(a: string) -> string {\n    return a\n}\n");
+            "func compute(a: string):string {\n    return a\n}\n");
         var source = "value: string <- compute(\"x\")\n";
         var main = Write(Path.Combine("a", "main.old8"), source);
         var manager = new DocumentManager();
@@ -713,7 +713,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         var beforeCall = FindOccurrence(before, "compute", 0);
         Assert.Equal("string", Assert.Single(beforeCall.Candidates).ReturnType);
 
-        File.WriteAllText(lib, "func compute(a: double) -> double {\n    return a\n}\n");
+        File.WriteAllText(lib, "func compute(a: double):double {\n    return a\n}\n");
         File.SetLastWriteTimeUtc(lib, DateTime.UtcNow.AddSeconds(2));
         index.SetRoots([rootA]);
         var after = ReadOnlySemanticModelBuilder.Build(document, index, store);
@@ -728,7 +728,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Contains("依赖导出版本", stale.StaleReason);
 
         var shared = Write(Path.Combine("b", "shared.old8"),
-            "func sharedFn() -> int {\n    return 1\n}\n");
+            "func sharedFn():int {\n    return 1\n}\n");
         var crossSource = "import { sharedFn } from \"../b/shared.old8\"\nvalue: int <- sharedFn()\n";
         var crossMain = Write(Path.Combine("a", "cross.old8"), crossSource);
         var crossDocument = manager.UpdateDocument(UriOf(crossMain), crossSource, documentVersion: 1);
@@ -736,7 +736,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         crossIndex.SetRoots([rootA, rootB]);
         var crossBefore = ReadOnlySemanticModelBuilder.Build(crossDocument, crossIndex, store);
 
-        File.WriteAllText(shared, "func sharedFn() -> string {\n    return \"1\"\n}\n");
+        File.WriteAllText(shared, "func sharedFn():string {\n    return \"1\"\n}\n");
         File.SetLastWriteTimeUtc(shared, DateTime.UtcNow.AddSeconds(2));
         crossIndex.SetRoots([rootA, rootB]);
         var crossAfter = ReadOnlySemanticModelBuilder.Build(crossDocument, crossIndex, store);
@@ -753,15 +753,15 @@ public class ReadOnlySemanticModelTests : IDisposable
         Write("o8package.json", """{ "projectName": "members", "old8lang": { "runtime": "interpreter" } }""");
         var source = """
                      class Base {
-                         func speak() -> string {
+                         func speak():string {
                              return "base"
                          }
                      }
-                     class Child extends Base {
-                         func speak() -> string {
+                     class Child : Base {
+                         func speak():string {
                              return super.speak()
                          }
-                         func selfSpeak() -> string {
+                         func selfSpeak():string {
                              return this.speak()
                          }
                      }
@@ -771,11 +771,11 @@ public class ReadOnlySemanticModelTests : IDisposable
                          func init(value: int) {
                              this.value <- value
                          }
-                         func get() -> int {
+                         func get():int {
                              return this.value
                          }
                      }
-                     func dynamicMember(x) -> int {
+                     func dynamicMember(x):int {
                          return x.foo()
                      }
                      child <- Child()
@@ -783,7 +783,7 @@ public class ReadOnlySemanticModelTests : IDisposable
                      counter <- Counter(2)
                      point <- Point(1, 2)
                      dynamicResult <- dynamicMember(1)
-                     func greet(name: string) -> string {
+                     func greet(name: string):string {
                          return name
                      }
                      named <- greet(name: "Bob")
@@ -961,7 +961,7 @@ public class ReadOnlySemanticModelTests : IDisposable
     [Fact]
     public void Differential_CoversCrossUriEmptyDocumentDuplicatesMismatchesAndStaleTampering()
     {
-        var source = "func f(a: int) -> int {\n    return a\n}\nvalue: int <- f(1)\n";
+        var source = "func f(a: int):int {\n    return a\n}\nvalue: int <- f(1)\n";
         var main = Write("main.old8", source);
         var manager = new DocumentManager();
         var document = manager.UpdateDocument(UriOf(main), source, documentVersion: 1);
@@ -1040,7 +1040,7 @@ public class ReadOnlySemanticModelTests : IDisposable
 
         var refreshed = manager.UpdateDocument(
             UriOf(main),
-            "func f(a: int) -> int {\n    return a\n}\nvalue: int <- f(2)\n",
+            "func f(a: int):int {\n    return a\n}\nvalue: int <- f(2)\n",
             documentVersion: 3);
         var staleTampered = model.Occurrences
             .Select(occurrence => occurrence == call
@@ -1117,7 +1117,7 @@ public class ReadOnlySemanticModelTests : IDisposable
     public void SharedStaticFrontend_AndLanguageServerDocumentParse_AgreeOnTokensAndStatements()
     {
         const string source = """
-            func add(a:int, b:int) -> int { return a + b }
+            func add(a:int, b:int):int { return a + b }
             result <- add(1, 2)
             """;
         var uri = "file:///shared-frontend.old8";
@@ -1137,7 +1137,7 @@ public class ReadOnlySemanticModelTests : IDisposable
     {
         const string source = """
             class User {
-                public func greet() -> int { return 1 }
+                public func greet():int { return 1 }
             }
             u <- User()
             x <- u.
@@ -1160,7 +1160,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         const string source = """
             class Greeter {
                 public prefix: string <- "hi"
-                public func greet(name: string) -> string { return name }
+                public func greet(name: string):string { return name }
             }
             g <- Greeter()
             msg <- g.greet("x")

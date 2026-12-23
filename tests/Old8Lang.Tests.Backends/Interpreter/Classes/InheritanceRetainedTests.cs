@@ -28,29 +28,29 @@ public class InheritanceRetainedTests
                                        this.speed <- this.speed + amount
                                    }
 
-                                   func getInfo() -> string {
+                                   func getInfo():string {
                                        return this.brand + " vehicle at " + this.speed + " km/h"
                                    }
                                }
 
-                               class Car extends Vehicle {
+                               class Car : Vehicle {
                                    public doors <- 4
 
-                                   func openDoors() -> string {
+                                   func openDoors():string {
                                        return "Opening " + this.doors + " doors"
                                    }
 
-                                   func getInfo() -> string {
+                                   func getInfo():string {
                                        return this.brand + " car with " + this.doors + " doors at " + this.speed + " km/h"
                                    }
                                }
 
-                               class SportsCar extends Car {
+                               class SportsCar : Car {
                                    func accelerate(amount) {
                                        this.speed <- this.speed + amount * 2  // Sports cars accelerate faster
                                    }
 
-                                   func turboBoost() -> string {
+                                   func turboBoost():string {
                                        this.speed <- this.speed + 50
                                        return "Turbo boost activated!"
                                    }
@@ -107,16 +107,16 @@ public class InheritanceRetainedTests
                                        this.salary <- s
                                    }
 
-                                   func calculateBonus() -> double {
+                                   func calculateBonus():double {
                                        return this.salary * 0.1  // 10% bonus for regular employee
                                    }
 
-                                   func getInfo() -> string {
+                                   func getInfo():string {
                                        return this.name + " earns " + this.salary + " with bonus " + this.calculateBonus()
                                    }
                                }
 
-                               class Manager extends Employee {
+                               class Manager : Employee {
                                    private teamSize <- 0
 
                                    func init(n:string, s:double, team:int) {
@@ -125,15 +125,15 @@ public class InheritanceRetainedTests
                                        this.teamSize <- team
                                    }
 
-                                   func calculateBonus() -> double {
+                                   func calculateBonus():double {
                                        return this.salary * 0.2 + this.teamSize * 100  // 20% bonus + team bonus
                                    }
 
-                                   func getTeamSize() -> int {
+                                   func getTeamSize():int {
                                        return this.teamSize
                                    }
 
-                                   func getInfo() -> string {
+                                   func getInfo():string {
                                        return this.name + " (Manager) with team of " + this.teamSize + " earns " + this.salary + " with bonus " + this.calculateBonus()
                                    }
                                }
@@ -185,12 +185,12 @@ public class InheritanceRetainedTests
                                        this.age <- a
                                    }
 
-                                   func getBasicInfo() -> string {
+                                   func getBasicInfo():string {
                                        return this.name + " is " + this.age + " years old"
                                    }
                                }
 
-                               class Student extends Person {
+                               class Student : Person {
                                    public studentId <- ""
                                    public grade <- 0
 
@@ -201,7 +201,7 @@ public class InheritanceRetainedTests
                                        this.grade <- g
                                    }
 
-                                   func getStudentInfo() -> string {
+                                   func getStudentInfo():string {
                                        return this.getBasicInfo() + ", Student ID: " + this.studentId + ", Grade: " + this.grade
                                    }
                                }

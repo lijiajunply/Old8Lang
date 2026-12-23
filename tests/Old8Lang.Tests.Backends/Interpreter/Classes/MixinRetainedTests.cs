@@ -17,17 +17,17 @@ public class MixinRetainedTests
         // Arrange
         var code = @"
             mixin Calculator {
-                func Add(a:double, b:double) -> double {
+                func Add(a:double, b:double):double {
                     return a + b
                 }
 
-                func Multiply(a:double, b:double) -> double {
+                func Multiply(a:double, b:double):double {
                     return a * b
                 }
             }
 
-            class AdvancedCalculator with Calculator {
-                func Add(a:double, b:double) -> double {
+            class AdvancedCalculator : Calculator {
+                func Add(a:double, b:double):double {
                     // Override with validation
                     if a < 0 or b < 0 {
                         return 0.0  // 确保返回double类型
@@ -35,7 +35,7 @@ public class MixinRetainedTests
                     return a + b  // 直接调用原始实现，避免无限递归
                 }
 
-                func AddAll(numbers:[double]) -> double {
+                func AddAll(numbers:[double]):double {
                     sum <- 0.0
                     for num in numbers {
                         sum <- sum + num
@@ -98,11 +98,11 @@ public class MixinRetainedTests
                     lastModified <- createdAt
                 }
 
-                func Touch() -> void {
+                func Touch():void {
                     lastModified <- 0  // Would normally be current time
                 }
 
-                func GetAge() -> int {
+                func GetAge():int {
                     return lastModified - createdAt
                 }
             }
@@ -116,13 +116,13 @@ public class MixinRetainedTests
                     history <- {""version 1""}
                 }
 
-                func IncrementVersion() -> void {
+                func IncrementVersion():void {
                     version <- version + 1
                     history.Add(""version "" + version.ToString())
                 }
             }
 
-            class Document with Timed, Versioned {
+            class Document : Timed, Versioned {
                 public content <- """"
 
                 func init(text:string) {
@@ -131,13 +131,13 @@ public class MixinRetainedTests
                     content <- text
                 }
 
-                func UpdateContent(newContent:string) -> void {
+                func UpdateContent(newContent:string):void {
                     content <- newContent
                     Touch()
                     IncrementVersion()
                 }
 
-                func GetInfo() -> string {
+                func GetInfo():string {
                     return ""Doc v"" + version.ToString() + "" (age: "" + GetAge().ToString() + "")""
                 }
             }
@@ -165,25 +165,25 @@ public class MixinRetainedTests
         // Arrange
         var code = @"
             mixin A {
-                func Method() -> string {
+                func Method():string {
                     return ""A""
                 }
             }
 
             mixin B {
-                func Method() -> string {
+                func Method():string {
                     return ""B""
                 }
             }
 
-            mixin C with A, B {
-                func Method() -> string {
+            mixin C : A, B {
+                func Method():string {
                     return ""C-""
                 }
             }
 
-            class TestClass with C, B, A {
-                func TestMethod() -> string {
+            class TestClass : C, B, A {
+                func TestMethod():string {
                     return ""Class-""
                 }
             }
@@ -218,24 +218,24 @@ public class MixinRetainedTests
             mixin CounterMixin {
                 static count <- 0
 
-                static func Increment() -> int {
+                static func Increment():int {
                     count <- count + 1
                     return count
                 }
 
-                static func GetCount() -> int {
+                static func GetCount():int {
                     return count
                 }
             }
 
-            class Counter with CounterMixin {
+            class Counter : CounterMixin {
                 public instanceId <- 0
 
                 func init() {
                     instanceId <- CounterMixin.Increment()
                 }
 
-                func GetInstanceId() -> int {
+                func GetInstanceId():int {
                     return instanceId
                 }
             }

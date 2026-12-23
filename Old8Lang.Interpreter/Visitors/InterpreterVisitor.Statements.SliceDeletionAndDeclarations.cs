@@ -372,6 +372,11 @@ partial class InterpreterVisitor
 
     private ResolvedInheritableSymbol ResolveInheritableSymbolForInterpreter(string name)
     {
+        if (name == "LangObject")
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.Class, name);
+        }
+
         if (ClassInheritanceClassifier.IsBuiltinNonInheritableName(name))
         {
             return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);

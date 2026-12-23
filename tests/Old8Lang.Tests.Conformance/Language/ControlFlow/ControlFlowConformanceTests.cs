@@ -18,15 +18,15 @@ public class ControlFlowConformanceTests
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 counter <- 0
-                func bump() -> int {
+                func bump():int {
                     counter <- counter + 1
                     return counter
                 }
                 a <- bump()
                 b <- bump()
-                func outer() -> int {
+                func outer():int {
                     local <- 1
-                    func inner() -> int {
+                    func inner():int {
                         local <- local + 10
                         return local
                     }
@@ -112,7 +112,7 @@ public class ControlFlowConformanceTests
             ScenarioIds = ["SYN-CTL-003:normal", "SYN-CTL-003:elif_chain", "SYN-CTL-003:nested_if"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func classify(n:int) -> string {
+                func classify(n:int):string {
                     if n < 0 {
                         return "neg"
                     } elif n == 0 {
@@ -189,7 +189,7 @@ public class ControlFlowConformanceTests
                 dict <- {"a": 1, "b": 2}
                 pairSum <- 0
                 keyText <- ""
-                for k, val in dict {
+                for (k, val) in dict {
                     pairSum <- pairSum + val
                     keyText <- keyText + k
                 }
@@ -217,7 +217,7 @@ public class ControlFlowConformanceTests
             ScenarioIds = ["SYN-CTL-006:normal", "SYN-CTL-006:default_fallback", "SYN-CTL-006:no_match_no_default", "SYN-CTL-006:string_and_int_cases"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func sw(n:int) -> string {
+                func sw(n:int):string {
                     res <- ""
                     switch n {
                         case 1 { res <- "one" }
@@ -267,8 +267,8 @@ public class ControlFlowConformanceTests
                         sum <- sum + i * 10 + j
                     }
                 }
-                func noop() -> void { return }
-                func val() -> int { return 7 }
+                func noop():void { return }
+                func val():int { return 7 }
                 noop()
                 PrintLine($"{log.Count()},{log[0]},{log[1]},{sum},{val()}")
                 """,
@@ -289,13 +289,13 @@ public class ControlFlowConformanceTests
             ScenarioIds = ["SYN-CTL-001:shadowing_and_writeback"],
             SourceCode = """
                 x <- 1
-                func shadowParam(x:int) -> int {
+                func shadowParam(x:int):int {
                     x <- 9
                     return x
                 }
                 r <- shadowParam(5)
                 g <- 0
-                func writeGlobal() -> void {
+                func writeGlobal():void {
                     g <- g + 1
                 }
                 writeGlobal()
@@ -328,7 +328,7 @@ public class ControlFlowConformanceTests
             ScenarioIds = ["SYN-CTL-002:discard_eval_once"],
             SourceCode = """
                 n <- 0
-                func f() -> int {
+                func f():int {
                     n <- n + 1
                     return 9
                 }
@@ -425,7 +425,7 @@ public class ControlFlowConformanceTests
                     if i % 2 == 0 { continue }
                     sum <- sum + i
                 }
-                func r() -> int { return 42 }
+                func r():int { return 42 }
                 PrintLine($"{sum},{r()}")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "4,42\n")
@@ -547,7 +547,7 @@ public class ControlFlowConformanceTests
             SourceCode = """
                 class EmptyClass {
                 }
-                func emptyFn() -> void {
+                func emptyFn():void {
                 }
                 if false {
                 }
@@ -573,11 +573,11 @@ public class ControlFlowConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             // del 之后再写入无注解的 null：局部与提升为全局槽位的变量都接受。
             SourceCode = """
-                func getNull() -> object {
+                func getNull():object {
                     return null
                 }
 
-                func tLocal() -> string {
+                func tLocal():string {
                     x:int <- 5
                     del x
                     x <- getNull()
@@ -585,7 +585,7 @@ public class ControlFlowConformanceTests
                 }
                 r1 <- tLocal()
 
-                func readG2() -> object {
+                func readG2():object {
                     return g2
                 }
 
@@ -604,20 +604,20 @@ public class ControlFlowConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             // 顶层 del 不清除闭包捕获的同名局部注解；del 后换类型重声明按新注解放行。
             SourceCode = """
-                func getNull() -> object {
+                func getNull():object {
                     return null
                 }
 
                 x:int <- 1
                 del x
 
-                func outer() -> string {
+                func outer():string {
                     x:int <- 10
                     f <- () -> { x <- getNull() }
                     try {
                         f()
                         return "ACCEPTED-BUG"
-                    } catch (e) {
+                    } catch e {
                         return "REJECTED:" + x.ToStr()
                     }
                 }
@@ -626,7 +626,7 @@ public class ControlFlowConformanceTests
 
                 g:int <- 5
 
-                func readG() -> object {
+                func readG():object {
                     return g
                 }
 
@@ -646,7 +646,7 @@ public class ControlFlowConformanceTests
             ScenarioKind = ScenarioKind.Error,
             // del 在未执行的死分支中，注解仍然有效：null 写入被拒绝。
             SourceCode = """
-                func getNull() -> object {
+                func getNull():object {
                     return null
                 }
 
@@ -670,11 +670,11 @@ public class ControlFlowConformanceTests
             ScenarioKind = ScenarioKind.Error,
             // del 后带注解的显式重声明重新启用校验，再次写入 null 必须报错。
             SourceCode = """
-                func getNull() -> object {
+                func getNull():object {
                     return null
                 }
 
-                func readG() -> object {
+                func readG():object {
                     return g
                 }
 
@@ -802,7 +802,7 @@ public class ControlFlowConformanceTests
             ScenarioIds = ["SYN-CTL-003:elif_chain", "SYN-CTL-003:if_expression", "SYN-CTL-003:function_and_array_conditions", "SYN-CTL-003:logical_operators"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func gradeOf(average) -> string {
+                func gradeOf(average):string {
                     grade <- ""
                     if average >= 90 {
                         grade <- "A"
@@ -816,8 +816,8 @@ public class ControlFlowConformanceTests
                     return grade
                 }
                 hasFailed <- false
-                status <- if hasFailed then "Needs Improvement" else "Pass"
-                func isEven(n:int) -> bool {
+                status <- hasFailed ? "Needs Improvement" : "Pass"
+                func isEven(n:int):bool {
                     return n % 2 == 0
                 }
                 cond <- false
@@ -847,7 +847,7 @@ public class ControlFlowConformanceTests
             ScenarioIds = ["SYN-CTL-007:return_exits_function_not_loop", "SYN-CTL-007:return_vs_break_continue_precedence", "SYN-CTL-007:nested_continue"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func loopBreak() -> int {
+                func loopBreak():int {
                     sum <- 0
                     for i <- 0, i < 10, i <- i + 1 {
                         if i == 5 {
@@ -857,7 +857,7 @@ public class ControlFlowConformanceTests
                     }
                     return sum
                 }
-                func whileBreak() -> int {
+                func whileBreak():int {
                     count <- 0
                     while true {
                         count <- count + 1
@@ -867,7 +867,7 @@ public class ControlFlowConformanceTests
                     }
                     return count
                 }
-                func continueSum() -> int {
+                func continueSum():int {
                     sum <- 0
                     for i <- 0, i < 10, i++ {
                         if i % 2 == 0 {
@@ -877,7 +877,7 @@ public class ControlFlowConformanceTests
                     }
                     return sum
                 }
-                func findFirst(target:int) -> int {
+                func findFirst(target:int):int {
                     arr <- [1, 5, 10, 15, 20]
                     for i <- 0, i < 5, i++ {
                         if arr[i] == target {
@@ -886,7 +886,7 @@ public class ControlFlowConformanceTests
                     }
                     return -1
                 }
-                func precedence() -> int {
+                func precedence():int {
                     for i <- 0, i < 5, i++ {
                         if i == 2 {
                             continue
@@ -900,7 +900,7 @@ public class ControlFlowConformanceTests
                     }
                     return 0
                 }
-                func inLoop() -> int {
+                func inLoop():int {
                     for i <- 0, i < 10, i++ {
                         if i == 3 {
                             return i * 10
@@ -908,7 +908,7 @@ public class ControlFlowConformanceTests
                     }
                     return -1
                 }
-                func nestedContinue() -> int {
+                func nestedContinue():int {
                     count <- 0
                     for i <- 0, i < 3, i++ {
                         for j <- 0, j < 4, j++ {
@@ -1036,7 +1036,7 @@ public class ControlFlowConformanceTests
                         r6 <- "other"
                     }
                 }
-                func getValue() -> int {
+                func getValue():int {
                     return 3
                 }
                 r7 <- "none"
@@ -1083,7 +1083,7 @@ public class ControlFlowConformanceTests
             ScenarioIds = ["SYN-CTL-006:return_inside_case", "SYN-CTL-006:empty_case_block", "SYN-CTL-006:case_null", "SYN-CTL-006:exception_propagation", "SYN-CTL-006:defer_with_return"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
-                func test(x:int) -> string {
+                func test(x:int):string {
                     switch x {
                         case 1 {
                             return "one"
@@ -1120,7 +1120,7 @@ public class ControlFlowConformanceTests
                             PrintLine("case 3")
                         }
                     }
-                } catch (e) {
+                } catch e {
                     caught <- "caught: " + e.ToStr()
                 }
                 n <- null
@@ -1137,7 +1137,7 @@ public class ControlFlowConformanceTests
                     }
                 }
                 deferLog <- ""
-                func test2(x:int) -> void {
+                func test2(x:int):void {
                     defer deferLog <- "defer cleanup"
                     switch x {
                         case 1 {
@@ -1189,7 +1189,7 @@ public class ControlFlowConformanceTests
                 PI:const <- 3.14159
                 RADIUS:const <- 10
                 DIAMETER:const <- RADIUS * 2
-                func scaled(factor:int) -> int { return DIAMETER * factor }
+                func scaled(factor:int):int { return DIAMETER * factor }
                 sum <- 0
                 for i <- 0, i < 3, i++ { sum <- sum + RADIUS }
                 PrintLine($"{DIAMETER},{scaled(3)},{sum}")

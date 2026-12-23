@@ -20,17 +20,17 @@ public class SelectiveImportInternalTypesCrossModeTests
                 this.value <- v
             }
 
-            func Get() -> int {
+            func Get():int {
                 return this.value
             }
         }
 
-        func UseHelper() -> int {
+        func UseHelper():int {
             h <- Helper(7)
             return h.Get()
         }
 
-        func MakeHelper(v) -> Helper {
+        func MakeHelper(v):Helper {
             return Helper(v)
         }
         """;

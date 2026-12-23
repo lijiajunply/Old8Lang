@@ -17,22 +17,22 @@ public class InterfaceBasicsTests
         // Arrange
         var code = """
                    interface IDrawable {
-                       func Draw() -> void
-                       func GetArea() -> double
+                       func Draw():void
+                       func GetArea():double
                    }
 
-                   class Circle implements IDrawable {
+                   class Circle : IDrawable {
                        public radius
 
                        public func constructor(radius:double) {
                            this.radius <- radius
                        }
 
-                       public func Draw() -> void {
+                       public func Draw():void {
                            PrintLine("Drawing a circle with radius " + this.radius.ToStr())
                        }
 
-                       public func GetArea() -> double {
+                       public func GetArea():double {
                            return 3.14159 * this.radius * this.radius
                        }
                    }
@@ -62,13 +62,13 @@ public class InterfaceBasicsTests
                        Name
                        Color
 
-                       func GetName() -> string
-                       func SetName(name:string) -> void
-                       func GetColor() -> string
-                       func SetColor(color:string) -> void
+                       func GetName():string
+                       func SetName(name:string):void
+                       func GetColor():string
+                       func SetColor(color:string):void
                    }
 
-                   class Rectangle implements IShape {
+                   class Rectangle : IShape {
                        public Name
                        public Color
                        public width
@@ -81,19 +81,19 @@ public class InterfaceBasicsTests
                            this.Color <- "Blue"
                        }
 
-                       public func GetName() -> string {
+                       public func GetName():string {
                            return this.Name
                        }
 
-                       public func SetName(name:string) -> void {
+                       public func SetName(name:string):void {
                            this.Name <- name
                        }
 
-                       public func GetColor() -> string {
+                       public func GetColor():string {
                            return this.Color
                        }
 
-                       public func SetColor(color:string) -> void {
+                       public func SetColor(color:string):void {
                            this.Color <- color
                        }
                    }
@@ -120,19 +120,19 @@ public class InterfaceBasicsTests
         var code = """
 
                    interface ISerializable {
-                       func Serialize() -> string
-                       func Deserialize(data:string) -> void
+                       func Serialize():string
+                       func Deserialize(data:string):void
                    }
 
                    interface ICloneable {
-                       func Clone() -> object
+                       func Clone():object
                    }
 
                    interface IDrawable {
-                       func Draw() -> void
+                       func Draw():void
                    }
 
-                   class ComplexObject implements ISerializable, ICloneable, IDrawable {
+                   class ComplexObject : ISerializable, ICloneable, IDrawable {
                        public id
                        public name
 
@@ -141,21 +141,21 @@ public class InterfaceBasicsTests
                            this.name <- name
                        }
 
-                       public func Serialize() -> string {
+                       public func Serialize():string {
                            return "ID:" + this.id.ToStr() + "Name:" + this.name
                        }
 
-                       public func Deserialize(data:string) -> void {
+                       public func Deserialize(data:string):void {
                            // 简化的反序列化逻辑
                            this.id <- 0
                            this.name <- data
                        }
 
-                       public func Clone() -> object {
+                       public func Clone():object {
                            return ComplexObject(this.id, this.name)
                        }
 
-                       public func Draw() -> void {
+                       public func Draw():void {
                            PrintLine("Drawing object: " + this.name)
                        }
                    }
@@ -183,17 +183,17 @@ public class InterfaceBasicsTests
         var code = @"
 interface IMammal {
     Name
-    func GiveBirth() -> void
-    func FeedMilk() -> void
-    func Eat() -> void
+    func GiveBirth():void
+    func FeedMilk():void
+    func Eat():void
 }
 
 interface IDomesticAnimal {
-    func Train() -> void
-    func Pet() -> void
+    func Train():void
+    func Pet():void
 }
 
-class Dog implements IMammal, IDomesticAnimal {
+class Dog : IMammal, IDomesticAnimal {
     public Name
     public breed
 
@@ -202,27 +202,27 @@ class Dog implements IMammal, IDomesticAnimal {
         this.breed <- breed
     }
 
-    public func MakeSound() -> void {
+    public func MakeSound():void {
         PrintLine(""Woof!"")
     }
 
-    public func Eat() -> void {
+    public func Eat():void {
         PrintLine(""Dog is eating"")
     }
 
-    public func GiveBirth() -> void {
+    public func GiveBirth():void {
         PrintLine(""Dog gives birth to puppies"")
     }
 
-    public func FeedMilk() -> void {
+    public func FeedMilk():void {
         PrintLine(""Dog feeds puppies"")
     }
 
-    public func Train() -> void {
+    public func Train():void {
         PrintLine(""Dog is training"")
     }
 
-    public func Pet() -> void {
+    public func Pet():void {
         PrintLine(""Dog is being petted"")
     }
 }
@@ -252,21 +252,21 @@ dog.Pet()";
                        public static LOG_LEVEL_INFO <- "INFO"
                        public static LOG_LEVEL_ERROR <- "ERROR"
 
-                       public static func Log(level:string, message:string) -> void
-                       public static func Error(message:string) -> void
-                       public static func Info(message:string) -> void
+                       public static func Log(level:string, message:string):void
+                       public static func Error(message:string):void
+                       public static func Info(message:string):void
                    }
 
-                   class ConsoleLogger implements ILogger {
-                       public static func Log(level:string, message:string) -> void {
+                   class ConsoleLogger : ILogger {
+                       public static func Log(level:string, message:string):void {
                            PrintLine("[" + level + "] " + message)
                        }
 
-                       public static func Error(message:string) -> void {
+                       public static func Error(message:string):void {
                            Log(LOG_LEVEL_ERROR, message)
                        }
 
-                       public static func Info(message:string) -> void {
+                       public static func Info(message:string):void {
                            Log(LOG_LEVEL_INFO, message)
                        }
                    }
@@ -295,21 +295,21 @@ dog.Pet()";
         // Arrange
         var code = @"
 interface ICalculator {
-    func Calculate(a:int, b:int) -> int
-    func Calculate(a:double, b:double) -> double
-    func Calculate(values:list) -> int
+    func Calculate(a:int, b:int):int
+    func Calculate(a:double, b:double):double
+    func Calculate(values:list):int
 }
 
-class SimpleCalculator implements ICalculator {
-    public func Calculate(a:int, b:int) -> int {
+class SimpleCalculator : ICalculator {
+    public func Calculate(a:int, b:int):int {
         return a + b
     }
 
-    public func Calculate(a:double, b:double) -> double {
+    public func Calculate(a:double, b:double):double {
         return a * b
     }
 
-    public func Calculate(values:list) -> int {
+    public func Calculate(values:list):int {
         sum <- 0
         for value in values {
             sum <- sum + value
@@ -344,54 +344,54 @@ listResult <- calc.Calculate({1, 2, 3, 4, 5})";
         var code = @"
 // 注意：这是泛型语法的测试，当前语言版本可能不支持泛型实现
 interface ICollection {
-    func Add(item) -> void
-    func Remove(item) -> bool
-    func Count() -> int
-    func Clear() -> void
+    func Add(item):void
+    func Remove(item):bool
+    func Count():int
+    func Clear():void
 }
 
 interface IList {
-    func Add(item) -> void
-    func Remove(item) -> void
-    func Clear() -> void
-    func Get(index:int) -> object
-    func Set(index:int, item) -> void
-    func IndexOf(item) -> int
+    func Add(item):void
+    func Remove(item):void
+    func Clear():void
+    func Get(index:int):object
+    func Set(index:int, item):void
+    func IndexOf(item):int
 }
 
-class List implements IList {
+class List : IList {
     private items
 
     public func constructor() {
         this.items <- {}
     }
 
-    public func Add(item) -> void {
+    public func Add(item):void {
         this.items.Push(item)
     }
 
-    public func Remove(item) -> bool {
+    public func Remove(item):bool {
         // 简化实现
         return true
     }
 
-    public func Count() -> int {
+    public func Count():int {
         return this.items.Count()
     }
 
-    public func Clear() -> void {
+    public func Clear():void {
         this.items <- {}
     }
 
-    public func Get(index:int) -> object {
+    public func Get(index:int):object {
         return this.items[index]
     }
 
-    public func Set(index:int, item) -> void {
+    public func Set(index:int, item):void {
         this.items[index] <- item
     }
 
-    public func IndexOf(item) -> int {
+    public func IndexOf(item):int {
         for i <- 0, i < this.items.Count(), i <- i + 1 {
             if this.items[i] == item {
                 return i
@@ -446,13 +446,13 @@ interface ITest {
         // Arrange
         var code = @"
 interface IRequired {
-    func Method1() -> void
-    func Method2() -> string
+    func Method1():void
+    func Method2():string
 }
 
-class IncompleteClass implements IRequired {
+class IncompleteClass : IRequired {
     // 只实现了Method1，缺少Method2
-    public func Method1() -> void {
+    public func Method1():void {
         PrintLine(""Method1 implemented"")
     }
 

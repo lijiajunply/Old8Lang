@@ -38,7 +38,7 @@ client <- Net.HttpWebClient()
 client.SetTimeout(5000)
 response <- client.GetAsync(""{server.BaseUrl}posts/1"")
 
-if !response.IsSuccessStatusCode {{
+if not response.IsSuccessStatusCode {{
     throw ""GET failed: "" + response.StatusCode.ToStr()
 }}
 PrintLine($""Status Code: {{response.StatusCode}}"")
@@ -69,7 +69,7 @@ postData <- {{
 jsonContent <- JsonSerialize(postData)
 response <- client.PostAsync(""{server.BaseUrl}posts"", jsonContent, ""application/json"")
 
-if !response.IsSuccessStatusCode {{
+if not response.IsSuccessStatusCode {{
     throw ""POST failed: "" + response.StatusCode.ToStr()
 }}
 PrintLine($""Status Code: {{response.StatusCode}}"")
@@ -93,7 +93,7 @@ client <- Net.WebApiClient(""{server.BaseUrl}"")
 client.SetTimeout(5000)
 response <- client.GetAsync(""posts/1"")
 
-if !response.IsSuccessStatusCode {{
+if not response.IsSuccessStatusCode {{
     throw ""WebApi GET failed: "" + response.StatusCode.ToStr()
 }}
 PrintLine($""Status Code: {{response.StatusCode}}"")
@@ -123,7 +123,7 @@ postData <- {{
 }}
 response <- client.PostAsync(""posts"", postData)
 
-if !response.IsSuccessStatusCode {{
+if not response.IsSuccessStatusCode {{
     throw ""WebApi POST failed: "" + response.StatusCode.ToStr()
 }}
 PrintLine($""Status Code: {{response.StatusCode}}"")
@@ -149,14 +149,14 @@ client.AddDefaultHeader(""Accept"", ""application/json"")
 client.SetTimeout(5000)
 
 response <- client.GetAsync(""{server.BaseUrl}posts/1"")
-if !response.IsSuccessStatusCode {{
+if not response.IsSuccessStatusCode {{
     throw ""First GET failed""
 }}
 PrintLine($""First request - Status: {{response.StatusCode}}"")
 
 client.RemoveDefaultHeader(""User-Agent"")
 response <- client.GetAsync(""{server.BaseUrl}posts/2"")
-if !response.IsSuccessStatusCode {{
+if not response.IsSuccessStatusCode {{
     throw ""Second GET failed""
 }}
 PrintLine($""Second request - Status: {{response.StatusCode}}"")
@@ -187,7 +187,7 @@ updateData <- {{
 jsonContent <- JsonSerialize(updateData)
 response <- client.PutAsync(""{server.BaseUrl}posts/1"", jsonContent, ""application/json"")
 
-if !response.IsSuccessStatusCode {{
+if not response.IsSuccessStatusCode {{
     throw ""PUT failed: "" + response.StatusCode.ToStr()
 }}
 PrintLine($""Status Code: {{response.StatusCode}}"")
@@ -210,7 +210,7 @@ client <- Net.HttpWebClient()
 client.SetTimeout(5000)
 response <- client.DeleteAsync(""{server.BaseUrl}posts/1"")
 
-if !response.IsSuccessStatusCode {{
+if not response.IsSuccessStatusCode {{
     throw ""DELETE failed: "" + response.StatusCode.ToStr()
 }}
 PrintLine($""Status Code: {{response.StatusCode}}"")

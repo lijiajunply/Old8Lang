@@ -165,7 +165,7 @@ public class AwaitUsingCrossModeTests
     public void ExplicitTryFinallyAwaitRelease_SuspensionAndExitPaths_AllModes()
     {
         const string code = ResourcePrelude + """
-            async func normalReturn() -> string {
+            async func normalReturn():string {
                 r <- Res("A", false)
                 try {
                     PrintLine("body-start")
@@ -202,7 +202,7 @@ public class AwaitUsingCrossModeTests
                 }
                 PrintLine("defer-after")
             }
-            async func resultRun() -> any {
+            async func resultRun():any {
                 r <- Res("E", false)
                 try {
                     PrintLine("result-body")
@@ -284,12 +284,12 @@ public class AwaitUsingCrossModeTests
                     PrintLine("primary-body")
                     await Task.Delay(1)
                     throw ValueError("primary")
-                } catch (e) {
+                } catch e {
                     primary <- e
                 }
                 try {
                     await r.DisposeAsync()
-                } catch (ce) {
+                } catch ce {
                     if primary != null {
                         Error("清理失败: ", ce)
                     } else {
@@ -300,10 +300,10 @@ public class AwaitUsingCrossModeTests
                     throw primary
                 }
             }
-            try { await bodyFail() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
-            try { await cleanupFail() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+            try { await bodyFail() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
+            try { await cleanupFail() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
             PrintLine("after-cleanup")
-            try { await cleanupPrimary() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+            try { await cleanupPrimary() } catch e { PrintLine("caught:" + e.Type + ":" + e.Message) }
             PrintLine("failure-matrix-done")
             """;
 

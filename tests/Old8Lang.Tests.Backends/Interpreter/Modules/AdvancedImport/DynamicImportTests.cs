@@ -36,10 +36,10 @@ public class DynamicImportTests(ITestOutputHelper output) : ModuleImportTestBase
         // Arrange
         var mathModule = """
 
-                         func add(a:double, b:double) -> double {
+                         func add(a:double, b:double):double {
                              return a + b
                          }
-                         func multiply(a:double, b:double) -> double {
+                         func multiply(a:double, b:double):double {
                              return a * b
                          }
                          PI:const <- 3.14159
@@ -73,19 +73,19 @@ public class DynamicImportTests(ITestOutputHelper output) : ModuleImportTestBase
     {
         // Arrange
         var basicMathModule = @"
-func calculate(x:int, y:int) -> int {
+func calculate(x:int, y:int):int {
     return x + y
 }
-func getName() -> string {
+func getName():string {
     return ""Basic Math""
 }
 ";
 
         var advancedMathModule = @"
-func calculate(x:double, y:double) -> double {
+func calculate(x:double, y:double):double {
     return x * y + 10.0
 }
-func getName() -> string {
+func getName():string {
     return ""Advanced Math""
 }
 ";
@@ -126,19 +126,19 @@ result2 <- math_engine.getName()
     {
         // Arrange
         var version1Module = @"
-func getVersion() -> string {
+func getVersion():string {
     return ""Version 1.0""
 }
-func process(data:string) -> string {
+func process(data:string):string {
     return ""Processed by v1: "" + data
 }
 ";
 
         var version2Module = @"
-func getVersion() -> string {
+func getVersion():string {
     return ""Version 2.0""
 }
-func process(data:string) -> string {
+func process(data:string):string {
     return ""Processed by v2: "" + data.ToUpper()
 }
 ";
@@ -204,16 +204,16 @@ try {
     {
         // Arrange
         var calculatorModule = @"
-func add(a:double, b:double) -> double {
+func add(a:double, b:double):double {
     return a + b
 }
-func subtract(a:double, b:double) -> double {
+func subtract(a:double, b:double):double {
     return a - b
 }
-func multiply(a:double, b:double) -> double {
+func multiply(a:double, b:double):double {
     return a * b
 }
-func divide(a:double, b:double) -> double {
+func divide(a:double, b:double):double {
     return a / b
 }
 ";
@@ -250,20 +250,20 @@ result3 <- calc.subtract(10.0, 3.0)
         {
             ["plugin1"] = """
 
-                          func getName() -> string { return "Plugin 1" }
-                          func getValue() -> int { return 100 }
+                          func getName():string { return "Plugin 1" }
+                          func getValue():int { return 100 }
 
                           """,
             ["plugin2"] = """
 
-                          func getName() -> string { return "Plugin 2" }
-                          func getValue() -> int { return 200 }
+                          func getName():string { return "Plugin 2" }
+                          func getValue():int { return 200 }
 
                           """,
             ["plugin3"] = """
 
-                          func getName() -> string { return "Plugin 3" }
-                          func getValue() -> int { return 300 }
+                          func getName():string { return "Plugin 3" }
+                          func getValue():int { return 300 }
 
                           """
         };
@@ -315,14 +315,14 @@ result3 <- calc.subtract(10.0, 3.0)
     {
         // Arrange
         var configModule = @"
-func getDatabaseConfig() -> dict {
+func getDatabaseConfig():dict {
     return {
         ""host"": ""localhost"",
         ""port"": 5432,
         ""name"": ""testdb""
     }
 }
-func getCacheConfig() -> dict {
+func getCacheConfig():dict {
     return {
         ""host"": ""localhost"",
         ""port"": 6379,
@@ -362,7 +362,7 @@ result3 <- cache_config[""ttl""]
     {
         // Arrange
         var moduleContent = @"
-func getModuleInfo() -> string {
+func getModuleInfo():string {
     return ""Absolute path module loaded""
 }
 const ABSOLUTE_CONST <- 42

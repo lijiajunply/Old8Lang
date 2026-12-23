@@ -119,6 +119,40 @@ public sealed partial class CSharpTranspiler
         writer.Dedent();
         writer.WriteLine("}");
         writer.WriteLine();
+        writer.WriteLine("public override global::Old8Lang.Runtime.IlSupport.IlMemberAccess? GetFieldAccess(string name) => name switch");
+        writer.WriteLine("{");
+        writer.Indent();
+        foreach (var field in instanceFields.Concat(staticFields))
+        {
+            writer.WriteLine(
+                $"{CSharpLiteralEncoder.String(field.Name)} => global::Old8Lang.Runtime.IlSupport.IlMemberAccess." +
+                $"{IlAccessMemberName(field.IsPrivate, field.IsProtected)},");
+        }
+
+        writer.WriteLine(parent is null
+            ? "    _ => null"
+            : "    _ => base.GetFieldAccess(name)");
+        writer.Dedent();
+        writer.WriteLine("};");
+        writer.WriteLine();
+        writer.WriteLine("public override global::Old8Lang.Runtime.IlSupport.IlMemberAccess? GetMethodAccess(string name) => name switch");
+        writer.WriteLine("{");
+        writer.Indent();
+        foreach (var methodGroup in decl.Methods.GroupBy(static method => method.Name, StringComparer.Ordinal))
+        {
+            var isPrivate = methodGroup.Any(static method => method.IsPrivate);
+            var isProtected = !isPrivate && methodGroup.Any(static method => method.IsProtected);
+            writer.WriteLine(
+                $"{CSharpLiteralEncoder.String(methodGroup.Key)} => global::Old8Lang.Runtime.IlSupport.IlMemberAccess." +
+                $"{IlAccessMemberName(isPrivate, isProtected)},");
+        }
+
+        writer.WriteLine(parent is null
+            ? "    _ => null"
+            : "    _ => base.GetMethodAccess(name)");
+        writer.Dedent();
+        writer.WriteLine("};");
+        writer.WriteLine();
         writer.WriteLine("public override bool HasMethodNamed(string name)");
         writer.WriteLine("{");
         writer.Indent();
@@ -192,6 +226,9 @@ public sealed partial class CSharpTranspiler
         writer.Dedent();
         writer.WriteLine("}");
     }
+
+    private static string IlAccessMemberName(bool isPrivate, bool isProtected) =>
+        isPrivate ? "Private" : isProtected ? "Protected" : "Public";
 
     private static void WriteJsonMembersOverride(CSharpSourceWriter writer, ClassDecl decl)
     {

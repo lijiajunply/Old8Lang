@@ -66,14 +66,6 @@ public class ClassParser(
             genericParameters = ParseGenericParameters();
         }
 
-        // 类的泛型参数和函数、扩展方法一样可以通过 where 子句补充约束。
-        // 这一子句必须在 extends / implements 之前解析，避免 where 被误当成
-        // 类体的起始位置而报“缺少左大括号”。
-        if (CurrentToken.Type == LangTokenType.Where)
-        {
-            ParseWhereClause(ref genericParameters);
-        }
-
         string? parentClassName = null;
         List<string>? parentGenericTypeParameters = null;
         List<string> mixinNames = [];
@@ -81,91 +73,38 @@ public class ClassParser(
         List<BaseTypeReference>? baseTypeReferences = null;
         var inheritanceSyntaxKind = ClassInheritanceSyntaxKind.Keyword;
 
-        // 冒号继承列表：class Name : Base, Interface1, Mixin1 {
+        // 所有继承头统一为冒号列表：class Name : Base, I, M { ... }
+        if (CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                $"继承位置不再使用 '{CurrentToken.Value}'，请统一改用冒号列表（: Base, Interface, Mixin）");
+        }
+
         if (CurrentToken.Type == LangTokenType.Colon)
         {
-            if (isMixin)
-            {
-                throw CreateSyntaxError("mixin 声明暂不支持冒号继承语法，请使用既有 extends / with 写法");
-            }
-
             inheritanceSyntaxKind = ClassInheritanceSyntaxKind.Colon;
             baseTypeReferences = ParseColonBaseTypeReferences();
+        }
 
-            if (CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+        if (CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+        {
+            throw CreateSyntaxError(
+                $"类 '{className}' 不能混写冒号继承与 '{CurrentToken.Value}' 子句；旧继承子句已移除，请统一使用冒号列表");
+        }
+
+        if (baseTypeReferences is not null && genericParameters is not { Count: > 0 })
+        {
+            var specialized = baseTypeReferences.FirstOrDefault(r => r.GenericTypeArguments is { Count: > 0 });
+            if (specialized is not null)
             {
-                throw CreateSyntaxError(
-                    $"类 '{className}' 不能混写冒号继承与 '{CurrentToken.Value}' 子句；请统一使用冒号列表或既有关键字写法");
+                throw CreateSyntaxError(specialized.Position, specialized.Name,
+                    $"非泛型类不能直接继承泛型父类的特化形态（: {specialized.Name}<...>）；请让子类声明类型参数，或改为继承非泛型父类");
             }
         }
-        else
+
+        if (CurrentToken.Type == LangTokenType.Where)
         {
-            var hasKeywordInheritance = false;
-
-            // 处理继承语法：class Name extends ParentClass {
-            if (CurrentToken is { Type: LangTokenType.Extends })
-            {
-                hasKeywordInheritance = true;
-                // 跳过 extends 关键字
-                Expect(LangTokenType.Extends);
-
-                // 获取父类名称
-                if (CurrentToken.Type == LangTokenType.Identifier)
-                {
-                    parentClassName = CurrentToken.Value;
-                    CurrentIndex++;
-
-                    // 处理父类的泛型参数（如果有）：extends List<T>
-                    if (CurrentToken.Type == LangTokenType.LessThan)
-                    {
-                        parentGenericTypeParameters = ParseGenericTypeArgumentList();
-                    }
-                }
-            }
-
-            // 语法文档里 extends 只写父类名（extends identifier）。父类是泛型类而实参省略时，
-            // 按位置把父类的类型参数绑定到子类声明的类型参数上（extends Base 等价 extends Base<T>），
-            // 与 extends Base<T> 走同一套替换逻辑，避免三后端各自解析出父类失败（批次 44）。
-            if (parentClassName != null &&
-                parentGenericTypeParameters is null &&
-                genericParameters is { Count: > 0 })
-            {
-                parentGenericTypeParameters = [.. genericParameters.Select(parameter => parameter.Name)];
-            }
-
-            // 非泛型子类直接继承泛型父类的显式特化（class IntBox extends Box<int>）：
-            // 三个后端都无法一致地把 <int> 落到父类特化（IL/VM 会丢失父链，解释器也不会替换父类
-            // 类型参数），批次 44 裁决为语法层拒绝，并提示让子类保留类型参数。
-            if (parentGenericTypeParameters is { Count: > 0 } &&
-                genericParameters is not { Count: > 0 })
-            {
-                throw CreateSyntaxError(
-                    $"非泛型类不能直接继承泛型父类的特化形态（extends {parentClassName}<...>）；" +
-                    $"请让子类声明类型参数（例如 class {className}<T> extends {parentClassName}<T>），" +
-                    "或改为继承非泛型父类");
-            }
-
-            // 处理 implements 子句：class Name implements Interface1, Interface2 {
-            if (CurrentToken is { Type: LangTokenType.Implements })
-            {
-                hasKeywordInheritance = true;
-                Expect(LangTokenType.Implements);
-                implementsNames.AddRange(ParseCommaSeparatedNames());
-            }
-
-            // 处理 with 子句：class Name extends ParentClass with Mixin1, Mixin2 {
-            if (CurrentToken is { Type: LangTokenType.With })
-            {
-                hasKeywordInheritance = true;
-                Expect(LangTokenType.With);
-                mixinNames.AddRange(ParseCommaSeparatedNames());
-            }
-
-            if (hasKeywordInheritance && CurrentToken.Type == LangTokenType.Colon)
-            {
-                throw CreateSyntaxError(
-                    $"类 '{className}' 不能混写既有继承关键字与冒号继承 ':'；请统一使用冒号列表或既有关键字写法");
-            }
+            ParseWhereClause(ref genericParameters);
         }
 
         var classBlock = ParseClassBlock(out var classInvariants);
@@ -770,32 +709,24 @@ public class ClassParser(
         }
 
         List<string> extendsNames = [];
+        List<BaseTypeReference>? interfaceBaseReferences = null;
+        var interfaceInheritanceKind = ClassInheritanceSyntaxKind.Keyword;
 
-        // 处理 extends 子句：interface Name extends Interface1, Interface2 {
-        // 接口可以继承多个父接口
-        if (CurrentToken is { Type: LangTokenType.Extends })
+        if (CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
         {
-            // 跳过 extends 关键字
-            Expect(LangTokenType.Extends);
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                $"接口继承不再使用 '{CurrentToken.Value}'，请统一改用冒号列表（: Interface1, Interface2）");
+        }
 
-            // 解析多个父接口，用逗号分隔
-            while (true)
-            {
-                if (CurrentToken.Type == LangTokenType.Identifier)
-                {
-                    extendsNames.Add(CurrentToken.Value);
-                    CurrentIndex++;
-                }
+        if (CurrentToken.Type == LangTokenType.Colon)
+        {
+            interfaceInheritanceKind = ClassInheritanceSyntaxKind.Colon;
+            interfaceBaseReferences = ParseColonBaseTypeReferences();
+        }
 
-                // 检查是否还有更多父接口
-                if (CurrentToken.Type == LangTokenType.Comma)
-                {
-                    CurrentIndex++;
-                    continue;
-                }
-
-                break;
-            }
+        if (CurrentToken.Type == LangTokenType.Where)
+        {
+            ParseWhereClause(ref genericParameters);
         }
 
         // 解析接口块
@@ -831,7 +762,9 @@ public class ClassParser(
             genericParameters: genericParameters,
             docComment: docComment,
             position: startPosition,
-            namePosition: interfaceNamePosition);
+            namePosition: interfaceNamePosition,
+            baseTypeReferences: interfaceBaseReferences,
+            inheritanceSyntaxKind: interfaceInheritanceKind);
 
         return new ClassInit(classSyntax, startPosition);
     }
@@ -891,6 +824,9 @@ public class ClassParser(
         invariants = [];
         var openBracePos = CreateSourcePosition(CurrentToken);
         Expect(LangTokenType.LeftBrace);
+        Context.EnterClassBody();
+        try
+        {
         List<IOldLangTree> statements = [];
         while (CurrentToken.Type != LangTokenType.RightBrace)
         {
@@ -1092,6 +1028,11 @@ public class ClassParser(
         var closeBracePos = CreateSourcePosition(CurrentToken);
         Expect(LangTokenType.RightBrace);
         return new BlockStatement(statements, openBracePos, closeBracePos);
+        }
+        finally
+        {
+            Context.ExitClassBody();
+        }
     }
 
     /// <summary>
@@ -1144,8 +1085,8 @@ public class ClassParser(
                 }
             }
 
-            // 属性声明：name:type { accessors } | name:type => expr
-            if (CurrentToken.Type is LangTokenType.LeftBrace or LangTokenType.FatArrow)
+            // 属性声明：name:type { accessors } | name:type -> expr
+            if (CurrentToken.Type is LangTokenType.LeftBrace or LangTokenType.Arrow or LangTokenType.FatArrow)
             {
                 if (fieldInfos.Count != 0)
                 {
@@ -1287,12 +1228,18 @@ public class ClassParser(
         }
 
         bool hasGetter = false, hasSetter = false, hasInit = false, computed = false;
+        bool hasShortGetter = false;
         BlockStatement? getterBody = null;
         SourcePosition getterPos = position;
         List<AccessModifierType> getterModifiers = [];
         List<AccessModifierType> effectiveSetterModifiers = [];
 
         if (CurrentToken.Type == LangTokenType.FatArrow)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "属性短体请使用 '->'，不再支持 '=>'");
+        }
+        if (CurrentToken.Type == LangTokenType.Arrow)
         {
             if (isRequired) throw CreateSyntaxError("required 不能用于计算属性");
             CurrentIndex++;
@@ -1327,6 +1274,11 @@ public class ClassParser(
                 bool autoAccessor = false;
                 if (CurrentToken.Type == LangTokenType.FatArrow)
                 {
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "访问器短体请使用 '->'，不再支持 '=>'");
+                }
+                if (CurrentToken.Type == LangTokenType.Arrow)
+                {
                     CurrentIndex++;
                     if (accessorIdentity == ContextualKeywordType.Get)
                         arrowExpr = expressionParserFactory().ParseExpression();
@@ -1354,7 +1306,10 @@ public class ClassParser(
                     getterPos = accessorPosition;
                     getterModifiers = [..accessorModifiers];
                     if (arrowExpr is not null)
+                    {
+                        hasShortGetter = true;
                         getterBody = ParseAccessorBlock(accessorPosition, arrowExpr);
+                    }
                     else if (autoAccessor)
                         getterBody = ParseAccessorBlock(accessorPosition, fieldAccess);
                     else
@@ -1404,6 +1359,9 @@ public class ClassParser(
 
         if (!hasGetter) throw CreateSyntaxError("属性必须声明可读的 get 访问器");
         if (hasSetter && hasInit) throw CreateSyntaxError("属性不能同时声明 set 和 init");
+        // 只有一个短 getter 的读写属性归并为纯计算属性，不生成隐藏存储。
+        if (hasShortGetter && !hasSetter && !hasInit)
+            computed = true;
         if (isRequired)
         {
             if (!hasSetter && !hasInit)
@@ -1553,19 +1511,8 @@ public class ClassParser(
 
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
-            if (!string.IsNullOrEmpty(returnType))
-                throw CreateSyntaxError("抽象方法不能重复声明返回类型");
-            Expect(LangTokenType.Arrow);
-
-            if (CurrentToken.Type == LangTokenType.Identifier)
-            {
-                returnType = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-            }
-            else
-            {
-                throw CreateSyntaxError($"期望返回类型，但得到 {CurrentToken.Type}");
-            }
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "抽象方法返回类型请写在参数列表后（:返回类型），不再支持 '->' 注解");
         }
 
         // 抽象方法不能有方法体

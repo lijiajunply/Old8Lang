@@ -108,13 +108,13 @@ public class IlAsyncGeneratorStreamTests
                 try {
                     yield 1
                     throw ""boom""
-                } catch (e) {
+                } catch e {
                     yield 99
                 }
                 yield 2
             }
 
-            async func main() -> int {
+            async func main():int {
                 sum <- 0
                 async for x in genWithCleanup(10) {
                     sum <- sum + x
@@ -151,7 +151,7 @@ public class IlAsyncGeneratorStreamTests
                 yield seed * 2
             }
 
-            async func consume(stream:object) -> int {
+            async func consume(stream:object):int {
                 acc <- 0
                 async for item in stream {
                     acc <- acc + item
@@ -159,7 +159,7 @@ public class IlAsyncGeneratorStreamTests
                 return acc
             }
 
-            async func fanOut(count:int) -> int {
+            async func fanOut(count:int):int {
                 streams <- {}
                 i <- 0
                 while i < count {

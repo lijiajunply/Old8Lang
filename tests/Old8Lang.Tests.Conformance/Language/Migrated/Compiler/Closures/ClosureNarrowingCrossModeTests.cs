@@ -48,7 +48,7 @@ public class ClosureNarrowingCrossModeTests
     public void CapturedParameter_IntNarrowing_MatchesAcrossModes()
     {
         const string code = """
-            func noMatch(x:object) -> string {
+            func noMatch(x:object):string {
                 get <- () -> x
                 if (x is int) {
                     return (x + 2).ToStr() + "," + get().ToStr()
@@ -68,7 +68,7 @@ public class ClosureNarrowingCrossModeTests
     public void CapturedLocal_IntNarrowing_MatchesAcrossModes()
     {
         const string code = """
-            func localCapture() -> string {
+            func localCapture():string {
                 v <- 42
                 get <- () -> v
                 if (v is int) {
@@ -89,7 +89,7 @@ public class ClosureNarrowingCrossModeTests
     public void CapturedParameter_StringNarrowing_MatchesAcrossModes()
     {
         const string code = """
-            func strBranch(x: object) -> string {
+            func strBranch(x: object):string {
                 get <- () -> x
                 if (x is string) {
                     return x + "!" + get()
@@ -110,7 +110,7 @@ public class ClosureNarrowingCrossModeTests
     public void CapturedParameter_NegatedNarrowing_MatchesAcrossModes()
     {
         const string code = """
-            func earlyExit(x: object) -> string {
+            func earlyExit(x: object):string {
                 get <- () -> x
                 if (x is not int) {
                     return "not int:" + get().ToStr()
@@ -131,7 +131,7 @@ public class ClosureNarrowingCrossModeTests
     public void NestedClosureCapture_IntNarrowing_MatchesAcrossModes()
     {
         const string code = """
-            func doubleLambda(x: object) -> string {
+            func doubleLambda(x: object):string {
                 outer <- () -> {
                     inner <- () -> x
                     if (x is int) {
@@ -159,7 +159,7 @@ public class ClosureNarrowingCrossModeTests
                 func init(b: int) {
                     this.base <- b
                 }
-                func run() -> string {
+                func run():string {
                     own <- this.base
                     get <- () -> own
                     if (own is int) {

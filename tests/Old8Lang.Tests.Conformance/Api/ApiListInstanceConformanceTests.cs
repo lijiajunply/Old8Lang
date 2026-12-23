@@ -284,7 +284,7 @@ public class ApiListInstanceConformanceTests
                 a.Add(1)
                 PrintLine("addEmpty=" + a.Join(","))
                 b <- {1, 2, 3}
-                try { b.Remove(9); PrintLine("removeMissing=no") } catch (e) { PrintLine("removeMissing=err") }
+                try { b.Remove(9); PrintLine("removeMissing=no") } catch e { PrintLine("removeMissing=err") }
                 br <- b.Remove(2)
                 PrintLine("removeHit=" + br.ToStr() + ":" + b.Join(","))
                 c <- {}
@@ -294,7 +294,7 @@ public class ApiListInstanceConformanceTests
                 d.Insert(2, 9)
                 d.Insert(-1, 8)
                 PrintLine("insertEnd=" + d.Join(","))
-                try { e1 <- {1, 2}; e1.RemoveAt(5); PrintLine("removeAtOver=no") } catch (x) { PrintLine("removeAtOver=err") }
+                try { e1 <- {1, 2}; e1.RemoveAt(5); PrintLine("removeAtOver=no") } catch x { PrintLine("removeAtOver=err") }
                 f <- {1, 2, 3}
                 f.RemoveAt(2)
                 f.RemoveAt(0)
@@ -315,7 +315,7 @@ public class ApiListInstanceConformanceTests
                 c2.Clear()
                 PrintLine("clearTwice=" + c2.Count().ToStr())
                 PrintLine("singleOne=" + {7}.Single().ToStr())
-                try { m <- {1, 2}.Single(); PrintLine("singleMulti=no") } catch (x) { PrintLine("singleMulti=err") }
+                try { m <- {1, 2}.Single(); PrintLine("singleMulti=no") } catch x { PrintLine("singleMulti=err") }
                 PrintLine("singleodMulti=" + {1, 2}.SingleOrDefault(0).ToStr())
                 PrintLine("isEmpty=" + {1}.IsEmpty().ToStr() + "," + {}.IsEmpty().ToStr())
                 PrintLine("takeLastOver=" + {1, 2, 3}.TakeLast(9).Join(",") + "|skipLastOver=" + {1, 2, 3}.SkipLast(9).Count().ToStr())
@@ -351,7 +351,7 @@ public class ApiListInstanceConformanceTests
                 cp <- {1, 2}.CartesianProduct({})
                 PrintLine("cartEmpty=" + cp.Count().ToStr())
                 PrintLine("combN=" + {1, 2}.Combinations(2).Count().ToStr() + "|comb0=" + {1}.Combinations(0).Count().ToStr())
-                try { PrintLine("combOver=" + {1}.Combinations(2).Count().ToStr()) } catch (x) { PrintLine("combOver=err") }
+                try { PrintLine("combOver=" + {1}.Combinations(2).Count().ToStr()) } catch x { PrintLine("combOver=err") }
                 PrintLine("twiNone=" + {1}.TakeWhileIndexed((x, i) -> false).Count().ToStr() + "|swiAll=" + {1, 2}.SkipWhileIndexed((x, i) -> true).Count().ToStr())
                 PrintLine("setEqSelf=" + {1, 2}.SetEquals({2, 1, 1}).ToStr())
                 PrintLine("ovEq=" + {1, 2}.Overlaps({2, 1}).ToStr())
@@ -519,22 +519,22 @@ public class ApiListInstanceConformanceTests
             ScenarioIds = [.. Dims(EmptyErrorApiIds, "empty_or_null_negative")],
             SourceCode = """
                 e <- {}
-                try { e.Remove(1); PrintLine("remove=no") } catch (x) { PrintLine("remove=err") }
-                try { e.RemoveAt(0); PrintLine("removeAt=no") } catch (x) { PrintLine("removeAt=err") }
-                try { e.Pop(); PrintLine("pop=no") } catch (x) { PrintLine("pop=err") }
-                try { e.Single(); PrintLine("single=no") } catch (x) { PrintLine("single=err") }
-                try { e.Combinations(1); PrintLine("comb=no") } catch (x) { PrintLine("comb=err") }
-                try { e.Reduce((a, x) -> a + x); PrintLine("reduce=no") } catch (x) { PrintLine("reduce=err") }
-                try { e.First(); PrintLine("first=no") } catch (x) { PrintLine("first=err") }
-                try { e.Last(); PrintLine("last=no") } catch (x) { PrintLine("last=err") }
-                try { e.Average(); PrintLine("avg=no") } catch (x) { PrintLine("avg=err") }
-                try { e.Min(); PrintLine("min=no") } catch (x) { PrintLine("min=err") }
-                try { e.Max(); PrintLine("max=no") } catch (x) { PrintLine("max=err") }
-                try { e.ElementAt(0); PrintLine("elementat=no") } catch (x) { PrintLine("elementat=err") }
-                try { e.Sum((x) -> x * 2); PrintLine("sumsel=no") } catch (x) { PrintLine("sumsel=err") }
-                try { e.Average((x) -> x * 2); PrintLine("avgs=no") } catch (x) { PrintLine("avgs=err") }
-                try { e.Min((x) -> x); PrintLine("mins=no") } catch (x) { PrintLine("mins=err") }
-                try { e.Max((x) -> x); PrintLine("maxs=no") } catch (x) { PrintLine("maxs=err") }
+                try { e.Remove(1); PrintLine("remove=no") } catch x { PrintLine("remove=err") }
+                try { e.RemoveAt(0); PrintLine("removeAt=no") } catch x { PrintLine("removeAt=err") }
+                try { e.Pop(); PrintLine("pop=no") } catch x { PrintLine("pop=err") }
+                try { e.Single(); PrintLine("single=no") } catch x { PrintLine("single=err") }
+                try { e.Combinations(1); PrintLine("comb=no") } catch x { PrintLine("comb=err") }
+                try { e.Reduce((a, x) -> a + x); PrintLine("reduce=no") } catch x { PrintLine("reduce=err") }
+                try { e.First(); PrintLine("first=no") } catch x { PrintLine("first=err") }
+                try { e.Last(); PrintLine("last=no") } catch x { PrintLine("last=err") }
+                try { e.Average(); PrintLine("avg=no") } catch x { PrintLine("avg=err") }
+                try { e.Min(); PrintLine("min=no") } catch x { PrintLine("min=err") }
+                try { e.Max(); PrintLine("max=no") } catch x { PrintLine("max=err") }
+                try { e.ElementAt(0); PrintLine("elementat=no") } catch x { PrintLine("elementat=err") }
+                try { e.Sum((x) -> x * 2); PrintLine("sumsel=no") } catch x { PrintLine("sumsel=err") }
+                try { e.Average((x) -> x * 2); PrintLine("avgs=no") } catch x { PrintLine("avgs=err") }
+                try { e.Min((x) -> x); PrintLine("mins=no") } catch x { PrintLine("mins=err") }
+                try { e.Max((x) -> x); PrintLine("maxs=no") } catch x { PrintLine("maxs=err") }
                 PrintLine("done")
                 """,
             CommonExpectation = ModeExpectation.Success(

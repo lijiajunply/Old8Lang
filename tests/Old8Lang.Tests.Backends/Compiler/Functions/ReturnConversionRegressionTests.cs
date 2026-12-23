@@ -9,7 +9,7 @@ public class ReturnConversionRegressionTests
     [Fact]
     public void StringReturn_UsesLanguageDisplayConversion()
     {
-        const string code = "func value() -> string { return 42 } Assert.Equal(\"42\", value())";
+        const string code = "func value():string { return 42 } Assert.Equal(\"42\", value())";
         var interpreter = new LangInterpreter();
         var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
         action();
@@ -24,7 +24,7 @@ public class ReturnConversionRegressionTests
     [InlineData("bool", "1", "true")]
     public void Return_ConvertsCompatibleValues(string type, string expression, string expected)
     {
-        var code = $"func value() -> {type} {{ return {expression} }} Assert.Equal({expected}, value())";
+        var code = $"func value():{type} {{ return {expression} }} Assert.Equal({expected}, value())";
         var interpreter = new LangInterpreter();
         Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
     }
@@ -33,7 +33,7 @@ public class ReturnConversionRegressionTests
     public void DynamicReturn_ConvertsDoubleToInt()
     {
         const string code = @"
-            func value() -> int {
+            func value():int {
                 values <- {3.9}
                 return values[0]
             }
@@ -47,7 +47,7 @@ public class ReturnConversionRegressionTests
     public void DynamicCharReturn_WorksAndRejectsInvalidType()
     {
         const string okCode = @"
-            func getChar() -> char {
+            func getChar():char {
                 values <- {'z'}
                 return values[0]
             }
@@ -57,7 +57,7 @@ public class ReturnConversionRegressionTests
         Old8Lang.Compiler.Compiler.Compile(interpreter.Build(okCode), "test", interpreter)();
 
         const string badCode = @"
-            func getChar() -> char {
+            func getChar():char {
                 values <- {65}
                 return values[0]
             }
@@ -72,7 +72,7 @@ public class ReturnConversionRegressionTests
     public void CharReturn_WithoutTrailingReturn_ProducesValidDefaultIl()
     {
         const string code = @"
-            func maybeChar(flag:bool) -> char {
+            func maybeChar(flag:bool):char {
                 if flag {
                     return 'k'
                 }
@@ -87,7 +87,7 @@ public class ReturnConversionRegressionTests
     public void NullableReturns_HandleValueNullTryFinallyAndRejectInvalidTypes()
     {
         const string okCode = @"
-            func maybeInt(flag:bool) -> int? {
+            func maybeInt(flag:bool):int? {
                 try {
                     if flag {
                         return 42
@@ -97,13 +97,13 @@ public class ReturnConversionRegressionTests
                     x <- 1
                 }
             }
-            func maybeDouble(flag:bool) -> double? {
+            func maybeDouble(flag:bool):double? {
                 if flag {
                     return 7
                 }
                 return null
             }
-            func maybeChar(flag:bool) -> char? {
+            func maybeChar(flag:bool):char? {
                 if flag {
                     return 'x'
                 }
@@ -120,7 +120,7 @@ public class ReturnConversionRegressionTests
         Old8Lang.Compiler.Compiler.Compile(interpreter.Build(okCode), "test", interpreter)();
 
         const string badCode = @"
-            func maybeInt() -> int? {
+            func maybeInt():int? {
                 return ""not a number""
             }
             maybeInt()
@@ -134,7 +134,7 @@ public class ReturnConversionRegressionTests
     public void GenericNullableReturn_HandlesValueAndNull()
     {
         const string code = @"
-            func pick<T>(flag:bool, v:T) -> T? {
+            func pick<T>(flag:bool, v:T):T? {
                 if flag {
                     return v
                 }
@@ -193,7 +193,7 @@ public class ReturnConversionRegressionTests
     [Fact]
     public void InvalidReturn_ThrowsLanguageError()
     {
-        const string code = "func value() -> int { return \"not a number\" } value()";
+        const string code = "func value():int { return \"not a number\" } value()";
         var interpreter = new LangInterpreter();
         var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
         Assert.ThrowsAny<Error.Old8Exception>(() => action());
@@ -202,7 +202,7 @@ public class ReturnConversionRegressionTests
     [Fact]
     public void InvalidDynamicReturn_ThrowsTypeError()
     {
-        const string code = "func value() -> int { values <- {\"bad\"} return values[0] } value()";
+        const string code = "func value():int { values <- {\"bad\"} return values[0] } value()";
         var interpreter = new LangInterpreter();
         var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
         Assert.Throws<Error.TypeError>(() => action());
@@ -212,7 +212,7 @@ public class ReturnConversionRegressionTests
     public void NumericReturnInTryFinally_IsConvertedBeforeLeaving()
     {
         const string code = @"
-            func value() -> double {
+            func value():double {
                 try { return 42 } finally { PrintLine(""finally"") }
             }
             PrintLine(value())

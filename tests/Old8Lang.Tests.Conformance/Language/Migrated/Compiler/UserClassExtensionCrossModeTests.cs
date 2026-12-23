@@ -17,16 +17,16 @@ public class UserClassExtensionCrossModeTests
     {
         const string code = """
             class Box {
-                func plain() -> string { return "plain" }
+                func plain():string { return "plain" }
             }
 
             extension Box {
-                func label() -> string { return "class" }
-                func tagged(suffix:string) -> string { return "class" + suffix }
+                func label():string { return "class" }
+                func tagged(suffix:string):string { return "class" + suffix }
             }
 
             extension string {
-                func shout() -> string { return this + "!" }
+                func shout():string { return this + "!" }
             }
 
             b <- Box()
@@ -44,11 +44,11 @@ public class UserClassExtensionCrossModeTests
     {
         const string code = """
             class Box {
-                func label() -> string { return "method" }
+                func label():string { return "method" }
             }
 
             extension Box {
-                func label() -> string { return "extension" }
+                func label():string { return "extension" }
             }
 
             b <- Box()

@@ -11,10 +11,10 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter.Threads;
 public class ThreadThenVoidResultCrossModeTests
 {
     private const string VoidContinuationCode = """
-        func work() -> void {
+        func work():void {
             PrintLine("work")
         }
-        func work2() -> void {
+        func work2():void {
             PrintLine("work2")
         }
         t <- spawn(work)
@@ -27,10 +27,10 @@ public class ThreadThenVoidResultCrossModeTests
         """;
 
     private const string IntContinuationCode = """
-        func work() -> int {
+        func work():int {
             return 7
         }
-        func work2() -> int {
+        func work2():int {
             return 41
         }
         t <- spawn(work)

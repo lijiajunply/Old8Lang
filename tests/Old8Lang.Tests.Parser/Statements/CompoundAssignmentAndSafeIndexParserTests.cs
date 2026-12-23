@@ -299,7 +299,7 @@ public class CompoundAssignmentAndSafeIndexParserTests
     [InlineData("v <- x?")]
     [InlineData("v <- (Read())?")]
     [InlineData("value?")]
-    [InlineData("func f() -> Result<int, string> { return x? }")]
+    [InlineData("func f():Result<int, string> { return x? }")]
     public void Parse_PostfixPropagationCandidateIsNotPublished(string code)
     {
         Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));

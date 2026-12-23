@@ -51,7 +51,7 @@ public class MigratedPhaseDifferenceConformanceTests
             ScenarioKind = ScenarioKind.Error,
             FileName = "async_branch_block_scope.old8",
             SourceCode = """
-                async func choose(useFast: bool) -> string {
+                async func choose(useFast: bool):string {
                     if useFast {
                         result <- "fast"
                     } else {
@@ -117,7 +117,7 @@ public class MigratedPhaseDifferenceConformanceTests
                     public func init() { this.x <- 3 }
                 }
                 c <- C()
-                try { PrintLine(c.x.ToStr()); PrintLine("read-ok") } catch (e) { PrintLine("read=" + e.Type) }
+                try { PrintLine(c.x.ToStr()); PrintLine("read-ok") } catch e { PrintLine("read=" + e.Type) }
                 c.x <- 4
                 PrintLine("write-ok")
                 """,
@@ -149,7 +149,7 @@ public class MigratedPhaseDifferenceConformanceTests
                 }
                 try {
                     PrintLine(g())
-                } catch (e) {
+                } catch e {
                     PrintLine(e.ErrorCode)
                 }
                 """,
@@ -172,17 +172,17 @@ public class MigratedPhaseDifferenceConformanceTests
             FileName = "static_method_lexical.old8",
             SourceCode = """
                 class S {
-                    public static func f() -> int {
+                    public static func f():int {
                         return z
                     }
-                    public static func g() -> int {
+                    public static func g():int {
                         z <- 1
                         return S.f()
                     }
                 }
                 try {
                     PrintLine(S.g())
-                } catch (e) {
+                } catch e {
                     PrintLine(e.ErrorCode)
                 }
                 """,
@@ -221,7 +221,7 @@ public class MigratedPhaseDifferenceConformanceTests
             ScenarioKind = ScenarioKind.Error,
             FileName = "extra_positional_argument.old8",
             SourceCode = """
-                func f(a:int) -> int {
+                func f(a:int):int {
                     return a
                 }
                 f(1, 2)

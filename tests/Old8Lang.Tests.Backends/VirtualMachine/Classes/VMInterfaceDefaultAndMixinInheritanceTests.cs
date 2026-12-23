@@ -26,12 +26,12 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
     {
         var vm = ExecuteVMCode("""
             interface IResettable {
-                func describe() -> string {
+                func describe():string {
                     return "default"
                 }
             }
 
-            class Plain implements IResettable {
+            class Plain : IResettable {
             }
 
             result <- Plain().describe()
@@ -45,15 +45,15 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
     {
         var vm = ExecuteVMCode("""
             interface IResettable {
-                func describe() -> string {
+                func describe():string {
                     return "default"
                 }
             }
 
-            class Widget implements IResettable {
+            class Widget : IResettable {
                 name <- "w"
 
-                func describe() -> string {
+                func describe():string {
                     return "Widget:" + name
                 }
             }
@@ -69,18 +69,18 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
     {
         var vm = ExecuteVMCode("""
             interface IBase {
-                func describe() -> string {
+                func describe():string {
                     return "base-default"
                 }
             }
 
-            interface IDerived extends IBase {
-                func tag() -> string {
+            interface IDerived : IBase {
+                func tag():string {
                     return "derived-default"
                 }
             }
 
-            class Plain implements IDerived {
+            class Plain : IDerived {
             }
 
             plain <- Plain()
@@ -95,12 +95,12 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
     {
         var vm = ExecuteVMCode("""
             interface INamed {
-                func label() -> string {
+                func label():string {
                     return "name=" + name
                 }
             }
 
-            class User implements INamed {
+            class User : INamed {
                 name <- "ada"
             }
 
@@ -115,15 +115,15 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
     {
         var vm = ExecuteVMCode("""
             interface IResettable {
-                func describe() -> string {
+                func describe():string {
                     return "default"
                 }
             }
 
-            class Base implements IResettable {
+            class Base : IResettable {
             }
 
-            class Derived extends Base {
+            class Derived : Base {
             }
 
             result <- Derived().describe()
@@ -139,12 +139,12 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
             mixin Tagged {
                 tag <- "base"
 
-                func describe() -> string {
+                func describe():string {
                     return "tag:" + tag
                 }
             }
 
-            class Item with Tagged {
+            class Item : Tagged {
                 id <- 7
             }
 
@@ -162,20 +162,20 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
             mixin Tagged {
                 tag <- "base"
 
-                func describe() -> string {
+                func describe():string {
                     return "tag:" + tag
                 }
             }
 
-            mixin Counted extends Tagged {
+            mixin Counted : Tagged {
                 count <- 0
 
-                func countDescribe() -> string {
+                func countDescribe():string {
                     return "count:" + count.ToStr()
                 }
             }
 
-            class Item with Counted {
+            class Item : Counted {
                 id <- 7
             }
 
@@ -194,13 +194,13 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
                 tag <- "base"
             }
 
-            mixin Labeled extends Tagged {
-                func label() -> string {
+            mixin Labeled : Tagged {
+                func label():string {
                     return "label:" + tag
                 }
             }
 
-            class Item with Labeled {
+            class Item : Labeled {
             }
 
             result <- Item().label()
@@ -214,19 +214,19 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
     {
         var vm = ExecuteVMCode("""
             interface IResettable {
-                func describe() -> string {
+                func describe():string {
                     return "interface"
                 }
             }
 
             mixin Tagged {
-                func describe() -> string {
+                func describe():string {
                     return "mixin"
                 }
             }
 
-            class Item implements IResettable with Tagged {
-                func describe() -> string {
+            class Item : IResettable, Tagged {
+                func describe():string {
                     return "class"
                 }
             }
@@ -242,12 +242,12 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
     {
         var original = CompileHelper.CompileToBytecode("""
             interface IResettable {
-                func describe() -> string {
+                func describe():string {
                     return "default"
                 }
             }
 
-            class Plain implements IResettable {
+            class Plain : IResettable {
             }
 
             result <- Plain().describe()

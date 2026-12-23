@@ -43,7 +43,7 @@ public class VMErrorPropagationRetainedTests
     public void ErrorPropagation_AsyncFunction_PropagatesException()
     {
         var code = @"
-            async func asyncError() -> void {
+            async func asyncError():void {
                 throw ""Async error""
             }
 
@@ -64,14 +64,14 @@ public class VMErrorPropagationRetainedTests
     public void ErrorPropagation_AsyncFunctionInTry_CatchesException()
     {
         var code = @"
-            async func asyncWork() -> void {
+            async func asyncWork():void {
                 throw ""Async work error""
             }
 
             try {
                 task <- asyncWork()
                 await task
-            } catch (e) {
+            } catch e {
                 PrintLine(""Caught: "" + e.Message)
             }
         ";
@@ -84,11 +84,11 @@ public class VMErrorPropagationRetainedTests
     public void ErrorPropagation_NestedAsyncCalls_PropagatesException()
     {
         var code = @"
-            async func innerAsync() -> void {
+            async func innerAsync():void {
                 throw ""Inner async error""
             }
 
-            async func outerAsync() -> void {
+            async func outerAsync():void {
                 task <- innerAsync()
                 await task
             }

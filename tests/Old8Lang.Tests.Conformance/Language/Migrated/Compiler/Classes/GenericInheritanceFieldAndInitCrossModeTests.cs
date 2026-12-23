@@ -45,7 +45,7 @@ public class GenericInheritanceFieldAndInitCrossModeTests
                 val <- 7
             }
         }
-        class Child extends Base {
+        class Child : Base {
         }
         PrintLine(Child().val)
         """;
@@ -61,11 +61,11 @@ public class GenericInheritanceFieldAndInitCrossModeTests
     private const string GenericParentFieldCode = """
         class Box<T> {
             val: T <- 3
-            func get() -> T {
+            func get():T {
                 return val
             }
         }
-        class Child<T> extends Box<T> {
+        class Child<T> : Box<T> {
             func set(v: T) {
                 val <- v
             }
@@ -89,7 +89,7 @@ public class GenericInheritanceFieldAndInitCrossModeTests
         class Box<T> {
             val: T <- 3
         }
-        class Child<T> extends Box {
+        class Child<T> : Box {
         }
         PrintLine(Child<int>().val)
         """;
@@ -109,7 +109,7 @@ public class GenericInheritanceFieldAndInitCrossModeTests
                 val <- v
             }
         }
-        class Child<T> extends Box<T> {
+        class Child<T> : Box<T> {
         }
         PrintLine(Child<int>(5).val)
         """;
@@ -130,7 +130,7 @@ public class GenericInheritanceFieldAndInitCrossModeTests
             class Box<T> {
                 val: T
             }
-            class IntBox extends Box<int> {
+            class IntBox : Box<int> {
             }
             """;
 

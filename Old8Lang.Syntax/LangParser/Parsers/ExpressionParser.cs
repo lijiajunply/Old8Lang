@@ -9,7 +9,7 @@ namespace Old8Lang.LangParser.Parsers;
 /// 表达式解析器
 /// 负责解析各种表达式，包括算术、逻辑、比较、三元表达式等
 /// </summary>
-public class ExpressionParser(ParserContext context, PrimaryParser primaryParser, FunctionParser functionParser)
+public partial class ExpressionParser(ParserContext context, PrimaryParser primaryParser, FunctionParser functionParser)
     : ParserBase(context)
 {
     #region Expression
@@ -41,24 +41,6 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
         // 3. 解析三元表达式
         expr = ParseTernaryExpression(expr);
         return expr;
-    }
-
-    // 逻辑表达式
-    public LangExpression ParseBoolOpera()
-    {
-        var left = ParseBinaryExpression();
-
-        while (CurrentToken.Type is LangTokenType.And or LangTokenType.Or or
-               LangTokenType.Xor)
-        {
-            var operatorToken = CurrentToken;
-            var position = CreateSourcePosition(operatorToken);
-            Expect(operatorToken.Type);
-            var right = ParseBinaryExpression();
-            left = new Operation(left, operatorToken.Type, right, position);
-        }
-
-        return left;
     }
 
     /// <summary>
@@ -463,6 +445,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             {
                 var operatorToken = CurrentToken;
                 var position = CreateSourcePosition(operatorToken);
+                RejectRemovedNot(operatorToken, position);
                 Expect(operatorToken.Type);
                 var operand = ParsePower(); // 递归调用以支持多个一元运算符，如 !!a
                 return new Operation(null, operatorToken.Type, operand, position);

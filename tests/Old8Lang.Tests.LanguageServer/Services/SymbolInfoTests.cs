@@ -96,7 +96,7 @@ public class SymbolInfoTests
         {
             Name = "privateMethod",
             Kind = SymbolKind.Method,
-            Type = "func privateMethod() -> void",
+            Type = "func privateMethod():void",
             Location = location,
             AccessModifier = AccessModifier.Private,
             IsStatic = false
@@ -106,7 +106,7 @@ public class SymbolInfoTests
         // Assert
         Assert.Equal("privateMethod", symbol.Name);
         Assert.Equal(SymbolKind.Method, symbol.Kind);
-        Assert.Equal("func privateMethod() -> void", symbol.Type);
+        Assert.Equal("func privateMethod():void", symbol.Type);
         Assert.Equal(AccessModifier.Private, symbol.AccessModifier);
         Assert.False(symbol.IsStatic);
         Assert.NotNull(symbol.Location); Assert.NotNull(symbol.Location);

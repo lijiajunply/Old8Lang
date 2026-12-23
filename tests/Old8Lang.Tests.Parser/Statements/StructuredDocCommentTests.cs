@@ -22,7 +22,7 @@ public class StructuredDocCommentTests
 ///
 /// Returns:
 ///     int: The sum of a and b
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 ";
@@ -73,7 +73,7 @@ func add(a:int, b:int) -> int {
 /// :type denominator: double
 /// :return: The division result
 /// :rtype: double
-func divide(numerator:double, denominator:double) -> double {
+func divide(numerator:double, denominator:double):double {
     return numerator / denominator
 }
 ";
@@ -119,7 +119,7 @@ func divide(numerator:double, denominator:double) -> double {
 /// @param str1 The first string
 /// @param str2 The second string
 /// @return The concatenated string
-func concat(str1:string, str2:string) -> string {
+func concat(str1:string, str2:string):string {
     return str1 + str2
 }
 ";
@@ -164,7 +164,7 @@ func concat(str1:string, str2:string) -> string {
 ///
 /// 返回:
 ///   圆的面积值
-func calculateCircleArea(radius:double) -> double {
+func calculateCircleArea(radius:double):double {
     return 3.14159 * radius * radius
 }
 ";
@@ -280,7 +280,7 @@ class Calculator {
     public void TestFunctionWithoutDocComment()
     {
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 ";
@@ -309,7 +309,7 @@ func add(a:int, b:int) -> int {
 /// This is a simple function
 /// that adds two numbers together
 /// without any special formatting.
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 ";

@@ -25,12 +25,12 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
         {
             sb.AppendLine($"class Service_{blockIndex} {{");
             sb.AppendLine($"    public count_{blockIndex}: int <- {blockIndex}");
-            sb.AppendLine($"    public func compute_{blockIndex}(a: int, b: int) -> int {{");
+            sb.AppendLine($"    public func compute_{blockIndex}(a: int, b: int):int {{");
             sb.AppendLine($"        local_{blockIndex} <- a + b + this.count_{blockIndex}");
             sb.AppendLine($"        return local_{blockIndex}");
             sb.AppendLine("    }");
             sb.AppendLine("}");
-            sb.AppendLine($"func helper_{blockIndex}(n: int) -> int {{");
+            sb.AppendLine($"func helper_{blockIndex}(n: int):int {{");
             sb.AppendLine($"    svc <- Service_{blockIndex}()");
             sb.AppendLine($"    return svc.compute_{blockIndex}(n, 1)");
             sb.AppendLine("}");
@@ -148,7 +148,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
                 File.WriteAllText(Path.Combine(packageDir, "o8package.json"),
                     "{\"projectName\":\"pkg\",\"version\":\"1.0.0\",\"main\":\"index.old8\"}");
                 File.WriteAllText(Path.Combine(packageDir, "index.old8"),
-                    $"func pkgFunc{i}() -> int {{\n    return {i}\n}}\n");
+                    $"func pkgFunc{i}():int {{\n    return {i}\n}}\n");
             }
 
             var mainPath = Path.Combine(tempDir, "main.old8");
@@ -193,7 +193,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
         var completionHandler = new CompletionHandler(dm, wi);
 
         // 预热
-        dm.UpdateDocument("file:///perf-warmup.old8", "func w() -> int { return 1 }\n");
+        dm.UpdateDocument("file:///perf-warmup.old8", "func w():int { return 1 }\n");
 
         foreach (var lineTarget in new[] { 1000, 2000, 5000 })
         {

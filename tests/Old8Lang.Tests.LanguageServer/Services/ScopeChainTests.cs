@@ -16,11 +16,11 @@ public class ScopeChainTests
     {
         var code =
             "globalX <- 10\n" +
-            "func first() -> int {\n" +
+            "func first():int {\n" +
             "    localA <- 1\n" +
             "    return localA\n" +
             "}\n" +
-            "func second() -> int {\n" +
+            "func second():int {\n" +
             "    localB <- 2\n" +
             "    return localB\n" +
             "}\n";
@@ -53,7 +53,7 @@ public class ScopeChainTests
     {
         var code =
             "x: int <- 100\n" +
-            "func shadowDemo() -> string {\n" +
+            "func shadowDemo():string {\n" +
             "    x: string <- \"inner\"\n" +
             "    return x\n" +
             "}\n" +
@@ -127,11 +127,11 @@ public class ScopeChainTests
     public async Task SameNameLocalsInSiblingFunctions_HighlightAndRenameStayScoped()
     {
         var code =
-            "func alpha() -> int {\n" +
+            "func alpha():int {\n" +
             "    temp <- 1\n" +
             "    return temp + 1\n" +
             "}\n" +
-            "func beta() -> int {\n" +
+            "func beta():int {\n" +
             "    temp <- 2\n" +
             "    return temp * 2\n" +
             "}\n";
@@ -154,11 +154,11 @@ public class ScopeChainTests
     public void NestedControlFlowAndAsyncFuncScopes_BindVariablesProperly()
     {
         var code =
-            "async func loadAll(items: list) -> void {\n" +
+            "async func loadAll(items: list):void {\n" +
             "    for item in items {\n" +
             "        try {\n" +
             "            PrintLine(item)\n" +
-            "        } catch (err) {\n" +
+            "        } catch err {\n" +
             "            PrintLine(err)\n" +
             "        }\n" +
             "    }\n" +

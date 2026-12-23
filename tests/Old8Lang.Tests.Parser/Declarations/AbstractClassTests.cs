@@ -55,7 +55,7 @@ abstract class Shape {
     {
         // Arrange
         var code = @"
-abstract class GameObject implements IDrawable {
+abstract class GameObject : IDrawable {
     protected x
 }";
         var tokens = ParserTestHost.Tokenize(code);
@@ -98,7 +98,7 @@ abstract class DatabaseConnection {
         // Arrange
         var code = @"
 abstract class Processor {
-    abstract func Process(data:int) -> string
+    abstract func Process(data:int):string
 }";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
@@ -145,7 +145,7 @@ abstract class Vehicle {
         var code = """
 
                    abstract class AbstractTest {
-                       abstract func DoSomething() -> void
+                       abstract func DoSomething():void
                    }
                    """;
         var tokens = ParserTestHost.Tokenize(code);
@@ -165,7 +165,7 @@ abstract class Vehicle {
         // Arrange
         var code = """
                    abstract class AbstractBase {
-                       abstract func Method1() -> void
+                       abstract func Method1():void
                    }
                    """;
         var tokens = ParserTestHost.Tokenize(code);

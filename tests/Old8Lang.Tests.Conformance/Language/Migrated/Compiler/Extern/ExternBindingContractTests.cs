@@ -33,7 +33,7 @@ public class ExternBindingContractTests
     {
         // 仅声明缺符号、不调用：三种模式都正常执行后续语句（解释器不再在导入阶段报错）。
         RunAllThreeModes($$"""
-            extern "{{NativeLibraryName}}" func no_such_symbol_old8lang_test_98765() -> int
+            extern "{{NativeLibraryName}}" func no_such_symbol_old8lang_test_98765():int
             marker <- 1
             Assert.Equal(1, marker)
             """);
@@ -43,7 +43,7 @@ public class ExternBindingContractTests
     public void MissingLibrary_DeclaredButNotCalled_AllModesProceed()
     {
         RunAllThreeModes($$"""
-            extern "{{MissingLibraryName}}" func abs(x:int) -> int
+            extern "{{MissingLibraryName}}" func abs(x:int):int
             marker <- 2
             Assert.Equal(2, marker)
             """);
@@ -54,10 +54,10 @@ public class ExternBindingContractTests
     {
         RunAllThreeModes($$"""
             caught <- "none"
-            extern "{{NativeLibraryName}}" func no_such_symbol_old8lang_test_98765() -> int
+            extern "{{NativeLibraryName}}" func no_such_symbol_old8lang_test_98765():int
             try {
                 caught <- no_such_symbol_old8lang_test_98765()
-            } catch (e) {
+            } catch e {
                 caught <- e.ErrorCode
             }
             Assert.Equal("METHOD_NOT_FOUND_ERROR", caught)
@@ -69,10 +69,10 @@ public class ExternBindingContractTests
     {
         RunAllThreeModes($$"""
             caught <- "none"
-            extern "{{MissingLibraryName}}" func abs(x:int) -> int
+            extern "{{MissingLibraryName}}" func abs(x:int):int
             try {
                 caught <- abs(-1)
-            } catch (e) {
+            } catch e {
                 caught <- e.ErrorCode
             }
             Assert.Equal("IO_ERROR", caught)
@@ -90,10 +90,10 @@ public class ExternBindingContractTests
         {
             RunAllThreeModes($$"""
                 caught <- "none"
-                extern "{{fakeLibrary.Replace("\\", "/")}}" func abs(x:int) -> int
+                extern "{{fakeLibrary.Replace("\\", "/")}}" func abs(x:int):int
                 try {
                     caught <- abs(-1)
-                } catch (e) {
+                } catch e {
                     caught <- e.ErrorCode
                 }
                 Assert.Equal("IO_ERROR", caught)
@@ -109,7 +109,7 @@ public class ExternBindingContractTests
     public void ValidSymbol_Called_AllModesReturnSameResult()
     {
         RunAllThreeModes($$"""
-            extern "{{NativeLibraryName}}" func abs(x:int) -> int
+            extern "{{NativeLibraryName}}" func abs(x:int):int
             Assert.Equal(42, abs(-42))
             """);
     }

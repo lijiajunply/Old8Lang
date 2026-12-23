@@ -1,30 +1,30 @@
 // A5/D1+D3 复合赋值：单次目标求值、空合并写回、运算与异步挂起
 class Box {
     value
-    init(v) { this.value <- v }
+    func init(v) { this.value <- v }
 }
 
 class Counter {
     data
     gets
     sets
-    init() {
+    func init() {
         this.data <- {"a": null, "b": 5}
         this.gets <- 0
         this.sets <- 0
     }
-    _getitem(k) {
+    func _getitem(k) {
         this.gets <- this.gets + 1
         return this.data[k]
     }
-    _setitem(k, v) {
+    func _setitem(k, v) {
         this.sets <- this.sets + 1
         this.data[k] <- v
     }
 }
 
 rhsCalls <- 0
-func Load(v) -> int {
+func Load(v):int {
     rhsCalls <- rhsCalls + 1
     return v
 }
@@ -75,7 +75,7 @@ Assert.Equal(2, rhsCalls)
 
 counter <- Counter()
 keyCalls <- 0
-func KeyA() -> string {
+func KeyA():string {
     keyCalls <- keyCalls + 1
     return "a"
 }
@@ -101,24 +101,24 @@ Assert.Equal(4, rhsCalls)
 // 异常与除零不写回
 throwBox <- Box(5)
 caught <- false
-try { throwBox.value +<- Load(1) / 0 } catch (e) { caught <- true }
+try { throwBox.value +<- Load(1) / 0 } catch e { caught <- true }
 Assert.True(caught)
 Assert.Equal(5, throwBox.value)
 
 throwsCalls <- 0
-func Failing() -> int {
+func Failing():int {
     throwsCalls <- throwsCalls + 1
     throw "boom"
 }
 missingCaught <- false
-try { counter["missing"] ??<- Failing() } catch (e) { missingCaught <- true }
+try { counter["missing"] ??<- Failing() } catch e { missingCaught <- true }
 Assert.True(missingCaught)
 Assert.Equal(0, throwsCalls)
 Assert.Equal(2, counter.sets)
 Assert.Equal(3, keyCalls)
 rhsThrowBox <- Box(null)
 rhsCaught <- false
-try { rhsThrowBox.value ??<- Failing() } catch (e) { rhsCaught <- true }
+try { rhsThrowBox.value ??<- Failing() } catch e { rhsCaught <- true }
 Assert.True(rhsCaught)
 Assert.Equal(1, throwsCalls)
 Assert.True(rhsThrowBox.value == null)
@@ -126,8 +126,8 @@ Assert.True(rhsThrowBox.value == null)
 // 重载与列表拼接别名
 class Vec {
     v
-    init(v) { this.v <- v }
-    _add(other) { return Vec(this.v + other.v) }
+    func init(v) { this.v <- v }
+    func _add(other) { return Vec(this.v + other.v) }
 }
 vec <- Vec(3)
 vec +<- Vec(4)
@@ -142,21 +142,21 @@ Assert.Equal(1, alias[0])
 // this/super/静态成员目标
 class Base {
     v
-    init() { this.v <- 1 }
-    bump() { this.v +<- 2 }
+    func init() { this.v <- 1 }
+    func bump() { this.v +<- 2 }
 }
-class Child extends Base {
+class Child : Base {
     items
-    init() {
+    func init() {
         this.items <- [10]
         super.init()
     }
-    bumpBase() { super.v +<- 3 }
-    bumpItem() { this.items[0] +<- 4 }
+    func bumpBase() { super.v +<- 3 }
+    func bumpItem() { this.items[0] +<- 4 }
 }
 class Stat {
     static n <- 5
-    static bump() { Stat.n +<- 1 }
+    static func bump() { Stat.n +<- 1 }
 }
 child <- Child()
 child.bump()
@@ -170,7 +170,7 @@ Assert.Equal(6, Stat.n)
 // 只读目标：运行时拒绝且保持原值
 constValue : const <- 4
 readonlyCaught <- false
-try { constValue +<- 1 } catch (e) { readonlyCaught <- true }
+try { constValue +<- 1 } catch e { readonlyCaught <- true }
 Assert.True(readonlyCaught)
 Assert.Equal(4, constValue)
 
@@ -182,7 +182,7 @@ Assert.Equal(5, constKeep)
 asyncBox <- Box(10)
 cur <- asyncBox
 swapCalls <- 0
-async func Swap() -> int {
+async func Swap():int {
     swapCalls <- swapCalls + 1
     cur <- Box(99)
     return 5
@@ -193,11 +193,11 @@ Assert.Equal(99, cur.value)
 Assert.Equal(1, swapCalls)
 
 awaitCount <- 0
-async func AsyncLoad(v) -> int {
+async func AsyncLoad(v):int {
     awaitCount <- awaitCount + 1
     return v
 }
-async func WithAwait(target, v) -> int {
+async func WithAwait(target, v):int {
     target ??<- await AsyncLoad(v)
     return target
 }
@@ -207,7 +207,7 @@ Assert.Equal(1, awaitCount)
 Assert.Equal(12, await WithAwait(assertNull, 12))
 Assert.Equal(2, awaitCount)
 
-async func MemberAwait(b, v) -> int {
+async func MemberAwait(b, v):int {
     b.value ??<- await AsyncLoad(v)
     return b.value
 }

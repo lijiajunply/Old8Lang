@@ -81,14 +81,14 @@ public partial class ErrorFoundationCrossModeTests
             orig <- err
             try {
                 throw err
-            } catch (BusinessError e) {
+            } catch e:BusinessError {
                 PrintLine(typeof(e).Name)
                 PrintLine(e.Message + ":" + e.ErrorCode + ":" + e.OrderId + ":" + e.Amount + ":" + e.Kind() + ":" + e.Data["k"])
                 e.OrderId <- "ORD-20002"
                 e.Data["k"] <- "v2"
                 try {
                     throw e
-                } catch (Exception inner) {
+                } catch inner:Exception {
                     PrintLine(typeof(inner).Name + ":" + inner.OrderId + ":" + inner.Data["k"])
                 }
             }
@@ -122,11 +122,11 @@ public partial class ErrorFoundationCrossModeTests
             PrintLine(typeof(x).Name + ":" + x.Message + ":" + x.ErrorCode + ":" + x.BaseField + ":" + x.MidField + ":" + x.LeafField)
             try {
                 throw x
-            } catch (MidErr e) {
+            } catch e:MidErr {
                 PrintLine("mid:" + typeof(e).Name + ":" + e.LeafField + ":" + e.MidField + ":" + e.BaseField)
                 try {
                     throw e
-                } catch (BaseErr p) {
+                } catch p:BaseErr {
                     PrintLine("base:" + typeof(p).Name + ":" + p.LeafField + ":" + p.Message)
                 }
             }
@@ -195,7 +195,7 @@ public partial class ErrorFoundationCrossModeTests
             try {
                 x <- NoSuper("m")
                 PrintLine("NO-SUPER-LEAK:" + x.Tag)
-            } catch (e) {
+            } catch e {
                 PrintLine("no-super:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             class TwiceSuper : RuntimeError {
@@ -207,7 +207,7 @@ public partial class ErrorFoundationCrossModeTests
             try {
                 y <- TwiceSuper("m")
                 PrintLine("TWICE-LEAK")
-            } catch (e) {
+            } catch e {
                 PrintLine("twice:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             class BaseFail : RuntimeError {
@@ -218,7 +218,7 @@ public partial class ErrorFoundationCrossModeTests
             try {
                 z <- BaseFail("m")
                 PrintLine("FAIL-LEAK")
-            } catch (e) {
+            } catch e {
                 PrintLine("base-fail:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             class BranchNoSuper : RuntimeError {
@@ -233,7 +233,7 @@ public partial class ErrorFoundationCrossModeTests
                 PrintLine("branch-true:" + b1.Message + ":" + b1.ErrorCode)
                 b2 <- BranchNoSuper("bad", false)
                 PrintLine("BRANCH-LEAK:" + b2.Message)
-            } catch (e) {
+            } catch e {
                 PrintLine("branch-false:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             class MidBase : RuntimeError {
@@ -256,7 +256,7 @@ public partial class ErrorFoundationCrossModeTests
             o <- OwnCodeChild("own")
             try {
                 throw o
-            } catch (MidBase p) {
+            } catch p:MidBase {
                 PrintLine("parent-catch:" + typeof(p).Name + ":" + p.Message + ":" + p.ErrorCode)
             }
             """;
@@ -316,16 +316,16 @@ public partial class ErrorFoundationCrossModeTests
             PrintLine(typeof(r).Name + ":" + r.Message + ":" + r.ErrorCode)
             try {
                 throw f
-            } catch (RealErr e) {
+            } catch e:RealErr {
                 PrintLine("WRONG")
-            } catch (e) {
+            } catch e {
                 PrintLine("plain-caught:" + typeof(e).Name)
             }
             try {
                 throw r
-            } catch (FakeError e) {
+            } catch e:FakeError {
                 PrintLine("WRONG2")
-            } catch (RealErr e) {
+            } catch e:RealErr {
                 PrintLine("real-caught:" + typeof(e).Name + ":" + e.Message)
             }
             """;
@@ -344,10 +344,10 @@ public partial class ErrorFoundationCrossModeTests
     public void LocalValueErrorAndErrorFunctions_KeepShadowing_AllModes()
     {
         const string code = """
-            func ValueError(x: string) -> string {
+            func ValueError(x: string):string {
                 return "fn:" + x
             }
-            func Error(x: string) -> string {
+            func Error(x: string):string {
                 return "errfn:" + x
             }
             PrintLine(ValueError("v"))
@@ -357,9 +357,9 @@ public partial class ErrorFoundationCrossModeTests
             }
             try {
                 throw MyBiz("m")
-            } catch (MyBiz c) {
+            } catch c:MyBiz {
                 PrintLine("caught:" + c.Message + ":" + c.V.ToStr())
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("fallback:" + e.Message)
             }
             """;
@@ -388,9 +388,9 @@ public partial class ErrorFoundationCrossModeTests
             PrintLine(typeof(a).Name + ":" + a.Message + ":" + a.ErrorCode + ":" + a.Tag)
             try {
                 throw a
-            } catch (AError e) {
+            } catch e:AError {
                 PrintLine("caught:" + typeof(e).Name + ":" + e.Tag)
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("fallback:" + typeof(e).Name)
             }
             """;
@@ -421,9 +421,9 @@ public partial class ErrorFoundationCrossModeTests
             PrintLine(typeof(e).Name + ":" + e.Message + ":" + e.ErrorCode + ":" + e.Tag + ":" + e.Extra)
             try {
                 throw e
-            } catch (B p) {
+            } catch p:B {
                 PrintLine("caught-B:" + typeof(p).Name + ":" + p.Tag + ":" + p.Extra)
-            } catch (Exception f) {
+            } catch f:Exception {
                 PrintLine("fallback-B:" + typeof(f).Name)
             }
             """;
@@ -449,9 +449,9 @@ public partial class ErrorFoundationCrossModeTests
             func CatchA(x) {
                 try {
                     throw x
-                } catch (SameError e) {
+                } catch e:SameError {
                     return "hitA:" + e.Tag
-                } catch (Exception e) {
+                } catch e:Exception {
                     return "missA"
                 }
             }
@@ -467,9 +467,9 @@ public partial class ErrorFoundationCrossModeTests
             func CatchB(x) {
                 try {
                     throw x
-                } catch (SameError e) {
+                } catch e:SameError {
                     return "hitB:" + e.Tag
-                } catch (Exception e) {
+                } catch e:Exception {
                     return "missB"
                 }
             }
@@ -529,30 +529,30 @@ public partial class ErrorFoundationCrossModeTests
             PrintLine("eb:" + MakeB().Tag)
             try {
                 throw EA("a", "A")
-            } catch (EA e) {
+            } catch e:EA {
                 PrintLine("hit-EA")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("miss-EA")
             }
             try {
                 throw EB("b", "B")
-            } catch (EB e) {
+            } catch e:EB {
                 PrintLine("hit-EB")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("miss-EB")
             }
             try {
                 throw EB("b2", "CODE_B2")
-            } catch (EA e) {
+            } catch e:EA {
                 PrintLine("cross-EA:WRONG")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("cross-EA:FALLBACK")
             }
             try {
                 throw EA("a2", "CODE_A2")
-            } catch (EB e) {
+            } catch e:EB {
                 PrintLine("cross-EB:WRONG")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("cross-EB:FALLBACK")
             }
             """;
@@ -579,12 +579,12 @@ public partial class ErrorFoundationCrossModeTests
             func MakeBase() {
                 return BaseBiz("msg", "CODE")
             }
-            func CatchBase(x) -> string {
+            func CatchBase(x):string {
                 try {
                     throw x
-                } catch (BaseBiz e) {
+                } catch e:BaseBiz {
                     return "module-original:HIT:" + e.Tag
-                } catch (Exception e) {
+                } catch e:Exception {
                     return "module-original:MISS"
                 }
             }
@@ -595,16 +595,16 @@ public partial class ErrorFoundationCrossModeTests
             e <- MakeBase()
             try {
                 throw e
-            } catch (BaseBiz original) {
+            } catch original:BaseBiz {
                 PrintLine("business-original:WRONG")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("business-original:FALLBACK")
             }
             try {
                 throw e
-            } catch (B alias) {
+            } catch alias:B {
                 PrintLine("business-alias:HIT")
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("business-alias:MISS")
             }
             PrintLine(CatchBase(e))
@@ -633,10 +633,10 @@ public partial class ErrorFoundationCrossModeTests
             }
             try {
                 await failBiz()
-            } catch (Biz e) {
+            } catch e:Biz {
                 PrintLine("caught:" + typeof(e).Name + ":" + e.Message + ":" + e.ErrorCode + ":" + e.Tag + ":" + e.Kind())
                 PrintLine("eq:" + (e == orig).ToStr() + ":" + (orig == e).ToStr())
-            } catch (Exception e) {
+            } catch e:Exception {
                 PrintLine("base:" + typeof(e).Name + ":" + e.Message)
             }
             """;
@@ -660,9 +660,9 @@ public partial class ErrorFoundationCrossModeTests
             func CatchA(x) {
                 try {
                     throw x
-                } catch (ErrA e) {
+                } catch e:ErrA {
                     return "hitA:" + e.Message + ":" + e.ErrorCode + ":" + e.Tag
-                } catch (Exception e) {
+                } catch e:Exception {
                     return "missA:" + e.Message
                 }
             }
@@ -678,9 +678,9 @@ public partial class ErrorFoundationCrossModeTests
             func CatchB(x) {
                 try {
                     throw x
-                } catch (ErrB e) {
+                } catch e:ErrB {
                     return "hitB:" + e.Message + ":" + e.ErrorCode + ":" + e.Tag
-                } catch (Exception e) {
+                } catch e:Exception {
                     return "missB:" + e.Message
                 }
             }

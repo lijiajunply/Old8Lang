@@ -12,7 +12,7 @@ public class RenameHandlerTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 
@@ -150,7 +150,7 @@ instance2 <- TestClass()
 class User {
     public name:string
     
-    func getName() -> string {
+    func getName():string {
         return this.name
     }
 }
@@ -202,7 +202,7 @@ result2 <- user.getName()
 class User {
     public name:string
     
-    func getName() -> string {
+    func getName():string {
         return this.name
     }
 }
@@ -300,7 +300,7 @@ result <- undefinedVar + 10
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 
@@ -343,7 +343,7 @@ result <- testFunction()
     {
         // Arrange
         var code = @"
-func testFunction() -> int {
+func testFunction():int {
     return 42
 }
 ";

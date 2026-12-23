@@ -159,7 +159,7 @@ public class VMValueRepresentationTests(ITestOutputHelper output)
             done <- AtomicIntCreate(0)
             errors <- AtomicIntCreate(0)
 
-            func writer() -> void {
+            func writer():void {
                 for i <- 0, i < 2000, i <- i + 1 {
                     if i % 3 == 0 {
                         shared <- i
@@ -172,15 +172,15 @@ public class VMValueRepresentationTests(ITestOutputHelper output)
                 AtomicIntIncrement(done)
             }
 
-            func reader() -> void {
+            func reader():void {
                 for i <- 0, i < 4000, i <- i + 1 {
                     v <- shared
                     if v is int {
-                        if v < 0 || v >= 2000 {
+                        if v < 0 or v >= 2000 {
                             AtomicIntIncrement(errors)
                         }
                     } elif v is double {
-                        if v < 0.0 || v > 3000.0 {
+                        if v < 0.0 or v > 3000.0 {
                             AtomicIntIncrement(errors)
                         }
                     } elif v is string {
@@ -223,7 +223,7 @@ public class VMValueRepresentationTests(ITestOutputHelper output)
     public void OneMillionIncrementLoop_LocalAndGlobal_ZeroPerIterationAllocation()
     {
         const string localLoopCode = """
-            func run() -> int {
+            func run():int {
                 sum <- 0
                 for i <- 0, i < 1000000, i <- i + 1 {
                     sum <- sum + 1
@@ -259,7 +259,7 @@ public class VMValueRepresentationTests(ITestOutputHelper output)
     public void ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation()
     {
         const string code = """
-            func run() -> int {
+            func run():int {
                 acc <- 0
                 addOne <- (delta:int) -> {
                     acc <- acc + delta

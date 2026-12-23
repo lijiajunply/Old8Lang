@@ -48,7 +48,7 @@ public class ReflectionMetadataCrossModeTests
     public void GetFunctionInfo_NamedFunctionValue_ReportsUserFunctionInAllModes()
     {
         const string code = """
-            func add(a:int, b:string) -> int {
+            func add(a:int, b:string):int {
                 return a
             }
             info <- GetFunctionInfo(add)
@@ -75,7 +75,7 @@ public class ReflectionMetadataCrossModeTests
     {
         const string code = """
             class Person {
-                public func greet() -> string {
+                public func greet():string {
                     return "hi"
                 }
             }
@@ -94,7 +94,7 @@ public class ReflectionMetadataCrossModeTests
             class Animal {
                 public name:string <- ""
             }
-            class Dog extends Animal {
+            class Dog : Animal {
                 public age:int <- 0
             }
             ti <- GetTypeInfo("Dog")

@@ -44,8 +44,8 @@ public class FunctionReferenceCacheTests
     public void ReassigningFunctionReference_UsesNewFunction()
     {
         const string code = """
-            func first() -> int { return 1 }
-            func second() -> int { return 2 }
+            func first():int { return 1 }
+            func second():int { return 2 }
             f <- first
             before <- f()
             f <- second

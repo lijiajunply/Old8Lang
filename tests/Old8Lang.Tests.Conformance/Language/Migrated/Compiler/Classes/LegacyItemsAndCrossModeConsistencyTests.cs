@@ -17,40 +17,40 @@ public class LegacyItemsAndCrossModeConsistencyTests
             class CalculatorBase {
                 public baseOffset:int <- 10
 
-                public func addBase(v:int) -> int {
+                public func addBase(v:int):int {
                     return v + this.baseOffset
                 }
             }
 
-            class DirectDispatchTarget extends CalculatorBase {
+            class DirectDispatchTarget : CalculatorBase {
                 public factor:int <- 2
 
-                public func entry(x:int) -> int {
+                public func entry(x:int):int {
                     // 前向调用定义在后面的方法 + 重载 + 命名参数 + 父类方法
                     step1 <- this.laterMethod(x)
                     step2 <- this.combine(b: 3, a: step1)
                     return this.addBase(step2)
                 }
 
-                private func laterMethod(v:int) -> int {
+                private func laterMethod(v:int):int {
                     if v <= 0 {
                         return 0
                     }
                     return v * this.factor + this.helperPing(v - 1)
                 }
 
-                private func helperPing(v:int) -> int {
+                private func helperPing(v:int):int {
                     if v <= 0 {
                         return 1
                     }
                     return this.laterMethod(v)
                 }
 
-                public func combine(a:int, b:int) -> int {
+                public func combine(a:int, b:int):int {
                     return a + b
                 }
 
-                public func closureCallsThis(x:int) -> int {
+                public func closureCallsThis(x:int):int {
                     fn <- (n:int) -> this.combine(n, this.factor)
                     return fn(x)
                 }
@@ -99,15 +99,15 @@ public class LegacyItemsAndCrossModeConsistencyTests
                     this.transform <- fn
                 }
 
-                public func compute() -> T {
+                public func compute():T {
                     return this.forwardTarget()
                 }
 
-                private func forwardTarget() -> T {
+                private func forwardTarget():T {
                     return this.value
                 }
 
-                public func applyTransform() -> object {
+                public func applyTransform():object {
                     return this.transform(this.value)
                 }
             }

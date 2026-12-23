@@ -11,3 +11,4 @@ func main() -> void {
     result <- identity<int>(42)
     box <- Box<int>()
 }
+error

@@ -45,7 +45,7 @@ public class TopLevelGlobalRetainedTests
             shared <- 5
             class Counter {
                 value <- shared + 1
-                func get() -> int { return this.value }
+                func get():int { return this.value }
             }
             counter <- Counter()
             result <- counter.get()
@@ -62,7 +62,7 @@ public class TopLevelGlobalRetainedTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build("""
             counter <- 0
-            func inc() -> void { counter <- counter + 1 }
+            func inc():void { counter <- counter + 1 }
             inc()
             """);
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
@@ -79,7 +79,7 @@ public class TopLevelGlobalRetainedTests
     {
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build("""
-            func read() -> int {
+            func read():int {
                 return later
             }
             read()

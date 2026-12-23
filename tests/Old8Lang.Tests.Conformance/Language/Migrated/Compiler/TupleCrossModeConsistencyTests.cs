@@ -33,13 +33,13 @@ public class TupleCrossModeConsistencyTests
     public void TupleReturnAnnotation_SupportsTwoAndThreeElementTuples()
     {
         const string code = """
-            func pair() -> tuple {
+            func pair():tuple {
                 return (1, 2)
             }
             Assert.Equal(1, pair()[0])
             Assert.Equal(2, pair()[1])
 
-            func triple() -> tuple {
+            func triple():tuple {
                 return (7, 8, 9)
             }
             Assert.Equal(7, triple()[0])

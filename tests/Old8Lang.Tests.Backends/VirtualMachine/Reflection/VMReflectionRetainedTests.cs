@@ -83,7 +83,7 @@ public class VMReflectionRetainedTests
         // Arrange
         var code = @"
             class Animal { }
-            class Dog extends Animal { }
+            class Dog : Animal { }
             d <- Dog()
             result <- IsInstanceOf(d, ""Animal"")
             PrintLine(result.ToStr())
@@ -107,7 +107,7 @@ public class VMReflectionRetainedTests
         // Arrange
         var code = @"
             class Person {
-                public func greet() -> string {
+                public func greet():string {
                     return ""hi""
                 }
             }

@@ -1,7 +1,7 @@
 record User(id:int, name:string, age:int, score:int) {}
 record UserDto(id:int, name:string) {}
 
-func PublicUsers(users:list<User>) -> list<UserDto> {
+func PublicUsers(users:list<User>):list<UserDto> {
     return users.AsLazy()
         .Where((u:User) -> u.age >= 18)
         .OrderByDescending((u:User) -> u.score)
@@ -26,19 +26,19 @@ class ServiceConfig {
 try {
     (ServiceConfig() { port <- 9000 })
     PrintLine("missing-ok")
-} catch (e) {
+} catch e {
     PrintLine("missing=" + e.Type)
 }
 cfg <- ServiceConfig() { host <- "svc", port <- 9000 }
 PrintLine(cfg.host + ":" + cfg.port.ToStr())
 
 attempts <- 0
-async func loadConfig() -> string {
+async func loadConfig():string {
     attempts <- attempts + 1
     if attempts < 3 { throw ValueError("temporary") }
     return cfg.host + ":" + cfg.port.ToStr()
 }
-func retryPolicy(e) -> bool { return e.Type == "ValueError" }
+func retryPolicy(e):bool { return e.Type == "ValueError" }
 loaded <- await Task.Retry(loadConfig, attempts: 4, delay: 0, shouldRetry: retryPolicy).WithTimeout(1000)
 PrintLine(loaded + "/" + attempts.ToStr())
 

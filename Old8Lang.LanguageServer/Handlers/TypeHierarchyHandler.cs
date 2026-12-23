@@ -86,6 +86,13 @@ public class TypeHierarchyHandler(DocumentManager documentManager, WorkspaceInde
         }
         parentNames.AddRange(target.InterfaceNames.Where(n => !string.IsNullOrWhiteSpace(n)));
         parentNames.AddRange(target.MixinNames.Where(n => !string.IsNullOrWhiteSpace(n)));
+        foreach (var reference in target.BaseReferenceNames)
+        {
+            if (!string.IsNullOrWhiteSpace(reference))
+            {
+                parentNames.Add(reference);
+            }
+        }
 
         var items = new List<TypeHierarchyItem>();
         var seen = new HashSet<string>(StringComparer.Ordinal) { target.Name };
@@ -144,7 +151,8 @@ public class TypeHierarchyHandler(DocumentManager documentManager, WorkspaceInde
                     (!string.IsNullOrEmpty(sym.BaseClassName) &&
                      TypeResolver.NormalizeTypeName(sym.BaseClassName) == targetName) ||
                     sym.InterfaceNames.Any(n => TypeResolver.NormalizeTypeName(n) == targetName) ||
-                    sym.MixinNames.Any(n => TypeResolver.NormalizeTypeName(n) == targetName);
+                    sym.MixinNames.Any(n => TypeResolver.NormalizeTypeName(n) == targetName) ||
+                    sym.BaseReferenceNames.Any(n => TypeResolver.NormalizeTypeName(n) == targetName);
 
                 if (!isDirectSubtype)
                 {

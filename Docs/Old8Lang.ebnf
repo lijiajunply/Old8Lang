@@ -92,11 +92,23 @@ ifStatement = "if" expression blockStatement
 forStatement = "for" declarationStatement "," expression "," statement blockStatement ;
 
 whileStatement = "while" expression blockStatement ;
+(* while 条件复用 if 条件绑定：v is n:int 在条件成立后的 and 右侧与循环体可见，or/xor/否定与循环外不可见 *)
 
-(* 循环变量写 "_" 时为弃元：正常遍历但不建立绑定 *)
-forInStatement = "for" identifier ( "," identifier )* "in" expression blockStatement ;
+(* 循环头直接写模式；"_" 为弃元不建立绑定；守卫只在匹配成功后求值一次 *)
+forInStatement = "for" loopPattern "in" expression ( "if" expression )? blockStatement ;
 
-asyncForInStatement = "async" "for" identifier ( "," identifier )* "in" expression blockStatement ;
+asyncForInStatement = "async" "for" loopPattern "in" expression ( "if" expression )? blockStatement ;
+
+loopPattern = "_"
+            | identifier ( ":" type )?
+            | literal
+            | rangePattern
+            | tuplePattern
+            | listPattern
+            | objectPattern
+            | unionPattern ;
+
+(* 循环守卫与来源需省略歧义时给来源或守卫加括号；失败匹配跳过当前项，执行错误须传播 *)
 
 switchStatement = "switch" expression "{" switchCase* switchDefault? "}" ;
 
@@ -125,19 +137,18 @@ decorators = decorator* ;
 
 functionDeclaration = decorators
                      accessModifier*
-                     ( "func" identifier | identifier )
-                     genericTypeParameters?
-                     "(" parameterList? ")"
+                     functionSignature
                      functionTail ;
 
-(* 返回注解推荐写在参数列表后 :type；旧 -> type 块体写法保持兼容。
-   显式 func 普通/对象/扩展方法支持 -> expression 表达式体（隐式返回），
-   异步/生成器/构造函数/接口声明不支持；重复返回注解为解析期错误。
-   函数规约仅允许显式 func 同步块体：requires 必须先于 ensures，谓词仅支持
+(* 具名函数必须写 func；返回类型只能写在参数列表后的 :type；
+   普通函数、方法、扩展方法与构造方法共用签名。
+   具名函数块体直接写 { ... }，单表达式体用 -> expression（隐式返回）。
+   构造方法(类内 func init)只允许块体且不能写返回类型。
+   函数规约仅允许同步块体：requires 必须先于 ensures，谓词仅支持
    受限标量表达式；result 仅在 ensures 中表示返回值（详见 Runtime 绑定约束）。 *)
-functionTail = ( "->" type )? blockStatement
-             | ":" type ( "->" expression | contractClauses? blockStatement )
-             | contractClauses? blockStatement ;
+functionSignature = "func" identifier genericTypeParameters? "(" parameterList? ")" ( ":" type )? ;
+
+functionTail = "->" expression | contractClauses? blockStatement ;
 
 contractClauses = requiresClause+ ensuresClause* | ensuresClause+ ;
 requiresClause = "requires" "{" expression "}" ;
@@ -145,16 +156,14 @@ ensuresClause = "ensures" "{" expression "}" ;
 
 asyncFunctionDeclaration = decorators
                           accessModifier*
-                          "async" "func" identifier
-                          genericTypeParameters?
-                          "(" parameterList? ")"
-                          ( "->" type )?
+                          "async" functionSignature
                           blockStatement ;
 
 parameterList = parameter ( "," parameter )* ;
 
-(* identifier:type 是类型注解，identifier:default_value 是默认参数（同一个冒号）；形参名写 "_" 时一律是弃元，不能读取 *)
-parameter = "params"? identifier ( ":" ( type | expression ) )? ;
+(* 形参名写 "_" 时一律是弃元，不能读取；类型注解与默认值彼此独立：
+   ":" 只读 type，"<-" 只读默认表达式；只有显式类型注解才约束实参类型 *)
+parameter = "params"? identifier ( ":" type )? ( "<-" expression )? ;
 
 (* Generic Type Parameters *)
 
@@ -167,11 +176,12 @@ genericTypeArguments = "<" type ( "," type )* ">" ;
 (* Class & Mixin Declarations *)
 
 (* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字统一登记：get/set/init/nameof/dsl/cdecl/stdcall/winapi/union/requires/ensures/invariant/result，仅在对应语法位置生效，仍可作普通标识符；value 是访问器隐式参数名，不是关键字；类成员误写 function 仅做诊断提示，不作为关键字 *)
+(* 继承头统一用冒号列表，多个目标用逗号分隔；继承列表位于泛型约束之前 *)
 classDeclaration = accessModifier*
                   "class" identifier
                   genericTypeParameters?
+                  colonBaseTypeList?
                   ( "where" whereClause )?
-                  ( colonBaseTypeList | legacyInheritanceClauses )?
                   classBlock ;
 
 (* 记录声明：主构造字段只能是字段名:类型，不允许存储字段、继承；可带方法和计算属性 *)
@@ -200,15 +210,11 @@ colonBaseTypeList = ":" baseTypeRef ( "," baseTypeRef )* ;
 
 baseTypeRef = identifier genericTypeArguments? ;
 
-legacyInheritanceClauses = ( "extends" identifier genericTypeArguments? )?
-                           ( "implements" identifierList )?
-                           ( "with" identifier ( "," identifier )* )? ;
-
 mixinDeclaration = accessModifier*
                   "mixin" identifier
                   genericTypeParameters?
+                  colonBaseTypeList?
                   ( "where" whereClause )?
-                  ( "extends" identifier )?
                   classBlock ;
 
 classBlock = "{" classMember* "}" ;
@@ -218,11 +224,12 @@ classMember = accessModifier* ( invariantClause | declarationStatement | propert
 
 invariantClause = "invariant" "{" expression "}" ;
 
-(* 属性：自动属性可带初始化器；计算属性用 =>；手写访问器可含 get/set/init 块，set/init 内 value 为隐式参数 *)
+(* 属性：自动属性可带初始化器；纯计算属性用 -> 短体或单独 get 短体；
+   手写访问器可含 get/set/init 块，set/init 内 value 为隐式参数 *)
 propertyDeclaration = accessModifier* ( "required" accessModifier* )? identifier ":" type
-                    ( ( "{" accessor* "}" ) | ( "=>" expression ) )
+                    ( ( "{" accessor* "}" ) | ( "->" expression ) )
                     ( "<-" expression )? ;
-accessor = ( "get" | "set" | "init" ) ( ";" | "=>" expression | blockStatement ) ;
+accessor = ( "get" | "set" | "init" ) ( ";" | "->" ( expression | statement ) | blockStatement ) ;
 
 (* Enum Declarations *)
 
@@ -239,13 +246,15 @@ enumMember = identifier ( "<-" integerLiteral )? ;
 
 interfaceDeclaration = accessModifier*
                       "interface" identifier
+                      genericTypeParameters?
+                      colonBaseTypeList?
+                      ( "where" whereClause )?
                       interfaceBlock ;
 
 interfaceBlock = "{" interfaceMember* "}" ;
 
 (* 接口方法可省略方法体：只写签名 *)
-interfaceMember = accessModifier* ( functionDeclaration | "func" identifier genericTypeParameters?
-                   "(" parameterList? ")" ( "->" type )? ";"? ) ;
+interfaceMember = accessModifier* functionDeclaration ;
 
 (* Extension Declarations *)
 
@@ -281,8 +290,8 @@ importSpecifier = "{" importItem ( "," importItem )* "}" ;
 importItem = identifier ( "as" identifier )? ;
 
 (* Extern Statement - 原生函数与托管库导入 *)
-(* func 形式：extern "dll" [cdecl|stdcall|winapi] func f(...) -> type [as alias]
-   块形式：  extern "dll" { func f(...) -> type, ... }
+(* func 形式：extern "dll" [cdecl|stdcall|winapi] func f(...):type [as alias]
+   块形式：  extern "dll" { func f(...):type, ... }
    旧形式：  extern "dll" Class method alias 等（见 nativeBody，解析器仍接受） *)
 externStatement = "extern" STRING ( ( callingConvention | className )? externBody
                                    | className nativeBody ) ;
@@ -295,7 +304,7 @@ callingConvention = "cdecl" | "stdcall" | "winapi" ;
 externBody = externFuncDecl
            | "{" externFuncDecl ( "," externFuncDecl )* "}" ;
 
-externFuncDecl = callingConvention? "func" identifier "(" parameterList? ")" "->" type ( "as" identifier )? ;
+externFuncDecl = callingConvention? "func" identifier "(" parameterList? ")" ( ":" type )? ( "as" identifier )? ;
 
 (* NativeStatement：导入 C# DLL 静态方法的旧写法 *)
 nativeBody = "->" STRING                       (* extern "dll" Class -> "alias" *)
@@ -314,9 +323,10 @@ continueStatement = "continue" ;
 
 tryStatement = "try" blockStatement catchBlock* ( "else" blockStatement )? ( "finally" ( blockStatement | statement ) )? ;
 
-catchBlock = "catch" ( "(" catchHeader? ")" )? ( "where" expression )? blockStatement ;
+(* 捕获头名字在前、无括号：catch / catch e / catch :T / catch e:T；冒号后可接联合类型；省略名字不建立变量 *)
+catchBlock = "catch" catchHeader? ( "where" expression )? blockStatement ;
 
-catchHeader = catchType ( "|" catchType )* identifier? ;
+catchHeader = identifier? ( ":" catchType ( "|" catchType )* )? ;
 
 catchType = identifier ;
 
@@ -348,9 +358,9 @@ throwOrExpression = throwExpression | expression ;
 (* 左结合：a ?? b ?? c 解析为 (a ?? b) ?? c *)
 nullishCoalescingExpression = logicalExpression ( "??" logicalExpression )* ( "??" throwExpression )? ;
 
-(* and / xor / or 同级、左结合 *)
+(* and / xor / or 同级、左结合；逻辑别名不再保留 *)
 logicalExpression = comparisonExpression
-                    ( ( "and" | "&&" | "xor" | "or" | "||" ) comparisonExpression )* ;
+                    ( ( "and" | "xor" | "or" ) comparisonExpression )* ;
 
 (* 比较、相等与成员判断同级、左结合 *)
 comparisonExpression = additiveExpression
@@ -367,7 +377,7 @@ multiplicativeExpression = postfixExpression ( ( "*" | "/" | "%" ) postfixExpres
 postfixExpression = powerExpression ( ( "++" | "--" ) )? ;
 
 (* 一元操作数按幂表达式递归解析，故 -2^2 = -(2^2)；幂右结合 *)
-unaryExpression = ( "not" | "-" | "!" ) unaryExpression
+unaryExpression = ( "not" | "-" ) unaryExpression
                 | powerExpression ;
 
 powerExpression = memberAccessExpression ( "^" unaryExpression )? ;
@@ -391,7 +401,7 @@ primaryExpression = literal
                   | stringTemplate
                   | nameofExpression
                   | lambdaExpression
-                  | matchExpression
+                  | switchExpression
                   | dslExpression
                   | typeConversion
                   | parenthesizedExpression
@@ -491,10 +501,11 @@ templatePart = ~("{" | "}")* | "{{" | "}}" ;
 
 nameofExpression = "nameof" "(" ( identifier ( "." identifier )* ) ")" ;
 
-(* 形参写 "_" 时一律是弃元（含具名函数与单个 "_"）；不能带类型注解 *)
-lambdaExpression = "(" parameterList? ")" "->" ( expression | blockStatement ) ;
+(* 形参写 "_" 时一律是弃元（含具名函数与单个 "_"）；返回类型写在参数列表后 :T *)
+lambdaExpression = "(" parameterList? ")" ( ":" type )? "->" ( expression | blockStatement ) ;
 
-matchExpression = ( "switch" | "match" ) expression "{" matchCase* "}" ;
+(* 匹配表达式只有 switch 入口；default 只能出现一次且位于末尾，可省略 *)
+switchExpression = "switch" expression "{" matchCase* "}" ;
 
 matchCase = "case" matchPattern ( "if" expression )? "->" throwOrExpression
           | "default" "->" throwOrExpression ;
@@ -556,7 +567,9 @@ unionType = intersectionType ( "|" intersectionType )* ;
 
 intersectionType = baseType ( "&" baseType )* ;
 
-baseType = identifier genericTypeArguments? "?"? ;
+baseType = "[" type "]"
+         | "(" type ( "," type )* ")" "->" type
+         | identifier genericTypeArguments? "?"? ;
 
 genericTypeArguments = "<" type ( "," type )* ">" ;
 
@@ -608,8 +621,6 @@ OPERATORS = "<-"   (* assignment *)
           | "!="   (* not equals *)
           | "<="   (* less than equals *)
           | ">="   (* greater than equals *)
-          | "&&"   (* logical and *)
-          | "||"   (* logical or *)
           | "++"   (* increment *)
           | "--"   (* decrement *)
           | "->"   (* function return type *)
@@ -626,7 +637,6 @@ OPERATORS = "<-"   (* assignment *)
           | "."    (* member access *)
           | "?"    (* ternary *)
           | ":"    (* type annotation, dict key *)
-          | "!"    (* not *)
           | "<"    (* less than *)
           | ">"    (* greater than *) ;
 

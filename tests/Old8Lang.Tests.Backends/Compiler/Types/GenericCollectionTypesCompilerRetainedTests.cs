@@ -45,7 +45,7 @@ public class GenericCollectionTypesCompilerRetainedTests
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     items:list<int> <- {1, ""hello"", 3}
     return items[0]
 }
@@ -71,7 +71,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     arr:array<string> <- [1, 2, 3]
     return arr.Length
 }
@@ -97,7 +97,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     ages:dict<string, int> <- {123: 30, ""Bob"": 25}
     return ages[""Bob""]
 }
@@ -123,7 +123,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     ages:dict<string, int> <- {""Alice"": 30, ""Bob"": ""twenty-five""}
     return ages[""Alice""]
 }
@@ -149,7 +149,7 @@ func test() -> int {
     {
         // Arrange
         var code = @"
-func test() -> int {
+func test():int {
     matrix:list<list<int>> <- {{1, 2}, {""a"", ""b""}, {5, 6}}
     return matrix[0][0]
 }

@@ -188,7 +188,7 @@ public class CollectionsConformanceTests
                 events <- {}
 
                 class Factory {
-                    func make(p: object) -> object {
+                    func make(p: object):object {
                         events.Add("call")
                         return p
                     }
@@ -399,8 +399,8 @@ public class CollectionsConformanceTests
             ScenarioIds = ["SYN-COL-003:zero_step_negative"],
             SourceCode = """
                 n <- 0
-                try { a <- [1~5:0] } catch (e) { n <- n + 1 }
-                try { b <- [5~1:-1] } catch (e) { n <- n + 1 }
+                try { a <- [1~5:0] } catch e { n <- n + 1 }
+                try { b <- [5~1:-1] } catch e { n <- n + 1 }
                 PrintLine(n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "2\n")
@@ -718,8 +718,8 @@ public class CollectionsConformanceTests
             SourceCode = """
                 n <- 0
                 m <- 0
-                try { a <- [1~10:0] } catch (e) { n <- n + 1; if e.ToStr().Contains("范围步长必须大于 0") { m <- m + 1 } }
-                try { b <- [1~10:-2] } catch (e) { n <- n + 1; if e.ToStr().Contains("范围步长必须大于 0") { m <- m + 1 } }
+                try { a <- [1~10:0] } catch e { n <- n + 1; if e.ToStr().Contains("范围步长必须大于 0") { m <- m + 1 } }
+                try { b <- [1~10:-2] } catch e { n <- n + 1; if e.ToStr().Contains("范围步长必须大于 0") { m <- m + 1 } }
                 PrintLine(n.ToStr() + "," + m.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "2,2\n")
@@ -783,31 +783,31 @@ public class CollectionsConformanceTests
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 calls <- 0
-                func values() -> object {
+                func values():object {
                     calls <- calls + 1
                     return [9, 8]
                 }
-                func test(a:int, b:int) -> int {
+                func test(a:int, b:int):int {
                     (a, b) <- values()
                     return a * 10 + b
                 }
                 r1 <- test(1, 2)
                 g <- 0
-                func read() -> int { return g }
+                func read():int { return g }
                 (g, h) <- [12, 13]
                 r2 <- read()
                 a <- 0
                 b <- 0
-                func makeValues() -> object { return [12, 13] }
+                func makeValues():object { return [12, 13] }
                 (a, b) <- makeValues()
-                async func compute() -> int {
+                async func compute():int {
                     (a2, b2) <- [4, 5]
                     await Task.Delay(10)
                     return a2 * 10 + b2
                 }
                 r3 <- await compute()
                 globalValue <- 0
-                async func computeGlobal(x:int) -> int {
+                async func computeGlobal(x:int):int {
                     (x, globalValue) <- (7, 8)
                     await Task.Delay(10)
                     return x + globalValue
@@ -861,10 +861,10 @@ public class CollectionsConformanceTests
                     public items <- {1, 2, 3}
                     public lookup <- {"a": 1, "b": 2}
                     public numbers <- [10, 20]
-                    public func total() -> int {
+                    public func total():int {
                         return this.items.Count() + this.lookup.Count() + this.numbers.Count()
                     }
-                    public func text() -> string {
+                    public func text():string {
                         return this.lookup.ToStr()
                     }
                 }

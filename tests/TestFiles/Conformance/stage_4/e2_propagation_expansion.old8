@@ -1,10 +1,10 @@
-func parse(text) -> Result<int, string> {
+func parse(text):Result<int, string> {
     if text.Length() == 0 {
         return Result<int, string>.Err("empty")
     }
     return Result<int, string>.Ok(text.Length())
 }
-func explicitFlow(text) -> Result<int, string> {
+func explicitFlow(text):Result<int, string> {
     try {
         parsed <- parse(text)
         if parsed.IsFailure() {

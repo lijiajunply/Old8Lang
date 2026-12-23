@@ -21,7 +21,7 @@ public class NestedModuleVariableCrossModeTests
     /// <summary>最底层模块：模块级变量 + 读它的函数。</summary>
     private const string LeafModule = """
         base <- 41
-        func bumpB() -> int {
+        func bumpB():int {
             return base + 1
         }
         """;
@@ -29,10 +29,10 @@ public class NestedModuleVariableCrossModeTests
     /// <summary>中间模块（普通导入）：导出函数分别调用下层函数与读取下层变量。</summary>
     private const string MiddleModulePlainImport = """
         import "./mod_b.old8"
-        func bumpA() -> int {
+        func bumpA():int {
             return bumpB()
         }
-        func readBase() -> int {
+        func readBase():int {
             return base
         }
         """;
@@ -40,7 +40,7 @@ public class NestedModuleVariableCrossModeTests
     /// <summary>中间模块（选择性导入）：直接读选择性导入进来的下层变量。</summary>
     private const string MiddleModuleSelectiveImport = """
         import { base } from "./mod_b.old8"
-        func readBase() -> int {
+        func readBase():int {
             return base
         }
         """;
@@ -48,7 +48,7 @@ public class NestedModuleVariableCrossModeTests
     /// <summary>中间模块（别名导入）：经别名成员访问读下层变量。</summary>
     private const string MiddleModuleAliasImport = """
         import "./mod_b.old8" as b
-        func readBase() -> int {
+        func readBase():int {
             return b.base
         }
         """;
@@ -185,27 +185,27 @@ public class NestedModuleVariableCrossModeTests
         // main -> mod_a -> mod_b -> mod_c：最底层的模块变量要穿透两层内联绑定到同一存储。
         const string middle = """
             import "./mod_c.old8"
-            func readDeep() -> int {
+            func readDeep():int {
                 return deep
             }
-            func bumpMid() -> int {
+            func bumpMid():int {
                 return bumpC()
             }
             """;
 
         const string top = """
             import "./mod_b.old8"
-            func readBase() -> int {
+            func readBase():int {
                 return readDeep()
             }
-            func bumpA() -> int {
+            func bumpA():int {
                 return bumpMid()
             }
             """;
 
         const string leaf = """
             deep <- 41
-            func bumpC() -> int {
+            func bumpC():int {
                 return deep + 1
             }
             """;
@@ -228,10 +228,10 @@ public class NestedModuleVariableCrossModeTests
         // 单模块内函数读写模块变量（批次 44 已收口），作为本次改动的防回归基线。
         const string module = """
             count <- 1
-            func get() -> int {
+            func get():int {
                 return count
             }
-            func inc() -> void {
+            func inc():void {
                 count <- count + 1
             }
             """;

@@ -304,8 +304,8 @@ public class TupleTests
             numbers <- (1, 2, 3, 4, 5)
             sum <- numbers.Reduce((acc:int, x:int) -> acc + x, 0)
             product <- numbers.Reduce((acc:int, x:int) -> acc * x, 1)
-            max <- numbers.Reduce((acc:int, x:int) -> if acc > x then acc else x, numbers[0])
-            min <- numbers.Reduce((acc:int, x:int) -> if acc < x then acc else x, numbers[0])
+            max <- numbers.Reduce((acc:int, x:int) -> acc > x ? acc : x, numbers[0])
+            min <- numbers.Reduce((acc:int, x:int) -> acc < x ? acc : x, numbers[0])
         ";
         var interpreter = new LangInterpreter();
 
@@ -832,7 +832,7 @@ public class TupleTests
     {
         // Arrange
         var code = @"
-            func GetMinMax(numbers:array) -> tuple {
+            func GetMinMax(numbers:array):tuple {
                 if len(numbers) == 0 {
                     return (0, 0)
                 }
@@ -845,7 +845,7 @@ public class TupleTests
                 return (min, max)
             }
 
-            func DivideAndRemainder(dividend:int, divisor:int) -> tuple {
+            func DivideAndRemainder(dividend:int, divisor:int):tuple {
                 quotient <- dividend / divisor
                 remainder <- dividend % divisor
                 return (quotient, remainder)

@@ -1,5 +1,5 @@
 count <- 0
-func bump() -> int {
+func bump():int {
     count <- count + 1
     return count
 }

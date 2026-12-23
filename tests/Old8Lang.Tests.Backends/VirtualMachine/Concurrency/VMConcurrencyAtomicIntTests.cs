@@ -234,7 +234,7 @@ public class VMConcurrencyAtomicIntTests
         var code = @"
             atomic <- AtomicIntCreate(0)
 
-            func incrementMany() -> void {
+            func incrementMany():void {
                 for i in [1~100] {
                     AtomicIntIncrement(atomic)
                 }
@@ -296,25 +296,25 @@ public class VMConcurrencyAtomicIntTests
             p3 <- AtomicIntCreate(0)
             p4 <- AtomicIntCreate(0)
 
-            func addValues1() -> void {
+            func addValues1():void {
                 for i in [1~50] {
                     AtomicIntAdd(atomic, 2)
                     AtomicIntAdd(p1, 1)
                 }
             }
-            func addValues2() -> void {
+            func addValues2():void {
                 for i in [1~50] {
                     AtomicIntAdd(atomic, 2)
                     AtomicIntAdd(p2, 1)
                 }
             }
-            func addValues3() -> void {
+            func addValues3():void {
                 for i in [1~50] {
                     AtomicIntAdd(atomic, 2)
                     AtomicIntAdd(p3, 1)
                 }
             }
-            func addValues4() -> void {
+            func addValues4():void {
                 for i in [1~50] {
                     AtomicIntAdd(atomic, 2)
                     AtomicIntAdd(p4, 1)
@@ -332,12 +332,12 @@ public class VMConcurrencyAtomicIntTests
             t4.Start()
 
             waited <- 0
-            while waited < 10000 && (t1.IsAlive() || t2.IsAlive() || t3.IsAlive() || t4.IsAlive()) {
+            while waited < 10000 and (t1.IsAlive() or t2.IsAlive() or t3.IsAlive() or t4.IsAlive()) {
                 Sleep(1)
                 waited <- waited + 1
             }
 
-            if t1.IsAlive() || t2.IsAlive() || t3.IsAlive() || t4.IsAlive() {
+            if t1.IsAlive() or t2.IsAlive() or t3.IsAlive() or t4.IsAlive() {
                 throw ""并发 AtomicInt 超时("" + waited.ToStr() + ""ms)，进度: "" +
                     AtomicIntGet(p1).ToStr() + ""/"" + AtomicIntGet(p2).ToStr() + ""/"" +
                     AtomicIntGet(p3).ToStr() + ""/"" + AtomicIntGet(p4).ToStr() +
@@ -375,10 +375,10 @@ public class VMConcurrencyAtomicIntTests
         var code = @"
             atomic <- AtomicIntCreate(0)
 
-            func incrementWithCAS() -> void {
+            func incrementWithCAS():void {
                 for i in [1~10] {
                     success <- false
-                    while !success {
+                    while not success {
                         current <- AtomicIntGet(atomic)
                         success <- AtomicIntCompareAndSet(atomic, current, current + 1)
                     }
@@ -440,7 +440,7 @@ public class VMConcurrencyAtomicIntTests
         var code = @"
             atomic <- AtomicIntCreate(0)
 
-            func worker() -> void {
+            func worker():void {
                 for i in [1~100] {
                     AtomicIntIncrement(atomic)
                 }

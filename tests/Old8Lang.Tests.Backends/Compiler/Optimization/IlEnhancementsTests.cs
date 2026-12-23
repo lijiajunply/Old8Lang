@@ -18,12 +18,12 @@ public class IlEnhancementsTests
     public void NativeMatch_ValueRangeTypeAndGuard_ExecutesWithoutRegistryFallback()
     {
         const string code = """
-            func classify(n: int) -> string {
-                return match n {
+            func classify(n: int):string {
+                return switch n {
                     case 0 -> "zero"
                     case [1~9] -> "single"
                     case x:int if x < 0 -> "negative"
-                    case _ -> "large"
+                    default -> "large"
                 }
             }
 
@@ -69,11 +69,11 @@ public class IlEnhancementsTests
     public void AsyncFunc_ConsumesInferredParameterTypes()
     {
         const string code = """
-            async func addAsync(a, b) -> int {
+            async func addAsync(a, b):int {
                 return a + b
             }
 
-            async func mainAsync() -> int {
+            async func mainAsync():int {
                 return await addAsync(17, 25)
             }
 
@@ -88,10 +88,10 @@ public class IlEnhancementsTests
     public void DisasmAll_CapturesAllCompiledUserFunctions()
     {
         const string code = """
-            func square(x: int) -> int {
+            func square(x: int):int {
                 return x * x
             }
-            func cube(x: int) -> int {
+            func cube(x: int):int {
                 return x * x * x
             }
             Assert.Equal(31, square(2) + cube(3))

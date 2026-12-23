@@ -20,28 +20,28 @@ union Result<T, E> {
 }
 
 class __Old8ResultMethodSource {
-    func IsSuccess() -> bool {
+    func IsSuccess():bool {
         return switch this {
             case Result.Ok(v) -> true
             case Result.Err(e) -> false
         }
     }
 
-    func IsFailure() -> bool {
+    func IsFailure():bool {
         return switch this {
             case Result.Ok(v) -> false
             case Result.Err(e) -> true
         }
     }
 
-    func GetOrNull() -> any {
+    func GetOrNull():any {
         return switch this {
             case Result.Ok(v) -> v
             case Result.Err(e) -> null
         }
     }
 
-    func GetOrDefault(value) -> any {
+    func GetOrDefault(value):any {
         if this.IsSuccess() {
             return switch this {
                 case Result.Ok(v) -> v
@@ -51,7 +51,7 @@ class __Old8ResultMethodSource {
         return value
     }
 
-    func GetOrElse(factory) -> any {
+    func GetOrElse(factory):any {
         if this.IsSuccess() {
             return switch this {
                 case Result.Ok(v) -> v
@@ -61,7 +61,7 @@ class __Old8ResultMethodSource {
         return factory()
     }
 
-    func GetOrThrow() -> any {
+    func GetOrThrow():any {
         if this.IsSuccess() {
             return switch this {
                 case Result.Ok(v) -> v
@@ -75,7 +75,7 @@ class __Old8ResultMethodSource {
         throw Exception.Wrap(__old8_r_err)
     }
 
-    func Map(f) -> any {
+    func Map(f):any {
         if this.IsSuccess() {
             __old8_r_v <- switch this {
                 case Result.Ok(x) -> x
@@ -86,7 +86,7 @@ class __Old8ResultMethodSource {
         return this
     }
 
-    func FlatMap(f) -> any {
+    func FlatMap(f):any {
         if this.IsSuccess() {
             __old8_r_v <- switch this {
                 case Result.Ok(x) -> x
@@ -99,7 +99,7 @@ class __Old8ResultMethodSource {
                 default -> false
             }
             if __old8_r_matched {
-                if !__old8_result_flatmap_compatible(this, __old8_r_next) {
+                if not __old8_result_flatmap_compatible(this, __old8_r_next) {
                     throw TypeError("FlatMap callback must return Result with compatible E")
                 }
                 return __old8_r_next
@@ -109,7 +109,7 @@ class __Old8ResultMethodSource {
         return this
     }
 
-    func OnSuccess(action) -> any {
+    func OnSuccess(action):any {
         if this.IsSuccess() {
             __old8_r_v <- switch this {
                 case Result.Ok(x) -> x
@@ -120,7 +120,7 @@ class __Old8ResultMethodSource {
         return this
     }
 
-    func OnFailure(action) -> any {
+    func OnFailure(action):any {
         if this.IsFailure() {
             __old8_r_err <- switch this {
                 case Result.Ok(v) -> null
@@ -131,10 +131,10 @@ class __Old8ResultMethodSource {
         return this
     }
 
-    static func Capture(action) -> any {
+    static func Capture(action):any {
         try {
             return Result<any, any>.Ok(action())
-        } catch (Exception e) {
+        } catch e:Exception {
             if e.Type == "OperationCancelledError" or e.Type == "OutOfMemoryError" or e.Type == "RecursionError" or e.Type == "StackOverflowError" or e.Type == "InternalError" or e.Type == "SystemExit" or e.Type == "ProcessExit" {
                 throw Exception.Wrap(e)
             }
@@ -143,11 +143,11 @@ class __Old8ResultMethodSource {
     }
 }
 
-async func CaptureAsync(action) -> any {
+async func CaptureAsync(action):any {
     try {
         __old8_r_v <- await action()
         return Result<any, any>.Ok(__old8_r_v)
-    } catch (Exception e) {
+    } catch e:Exception {
         if e.Type == "OperationCancelledError" or e.Type == "OutOfMemoryError" or e.Type == "RecursionError" or e.Type == "StackOverflowError" or e.Type == "InternalError" or e.Type == "SystemExit" or e.Type == "ProcessExit" {
             throw Exception.Wrap(e)
         }

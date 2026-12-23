@@ -160,7 +160,7 @@ public class ControlFlowStatementTests
     [Fact]
     public void ParseProgram_ContinueOutsideLoop_ThrowsSyntaxError()
     {
-        const string code = "func f() -> void { continue }";
+        const string code = "func f():void { continue }";
 
         Assert.ThrowsAny<SyntaxError>(() => new Old8Lang.LangParser.LangParser(
             ParserTestHost.Tokenize(code), code).ParseProgram());
@@ -172,7 +172,7 @@ public class ControlFlowStatementTests
     [Fact]
     public void ParseProgram_BreakInsideLoopInFunction_IsAccepted()
     {
-        const string code = "func f() -> int { while true { break } return 1 }";
+        const string code = "func f():int { while true { break } return 1 }";
 
         var ast = new Old8Lang.LangParser.LangParser(ParserTestHost.Tokenize(code), code).ParseProgram();
         Assert.NotNull(ast);

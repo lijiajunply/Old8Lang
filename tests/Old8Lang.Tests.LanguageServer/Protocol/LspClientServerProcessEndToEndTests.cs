@@ -44,10 +44,10 @@ public class LspClientServerProcessEndToEndTests : IDisposable
         var filePath = Path.Combine(_tempDir, "sample.old8");
         var source =
             "class Base {\n" +
-            "    public func ping() -> int { return 1 }\n" +
+            "    public func ping():int { return 1 }\n" +
             "}\n" +
-            "class Derived extends Base {\n" +
-            "    public func run(x: int) -> int {\n" +
+            "class Derived : Base {\n" +
+            "    public func run(x: int):int {\n" +
             "        y <- this.ping() + x\n" +
             "        return y\n" +
             "    }\n" +

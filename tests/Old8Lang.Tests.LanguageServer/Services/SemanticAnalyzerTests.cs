@@ -45,11 +45,11 @@ PrintLine(a)
     public void TestDuplicateDefinitionDetection()
     {
         var code = @"
-func foo() -> void {
+func foo():void {
     PrintLine(""foo"")
 }
 
-func foo() -> int {
+func foo():int {
     return 42
 }
 ";
@@ -69,10 +69,10 @@ func foo() -> int {
     public void TypeMismatch_AssignmentReturnAndCallArguments_ReportErrors()
     {
         var code =
-            "func add(a: int, b: int) -> int {\n" +
+            "func add(a: int, b: int):int {\n" +
             "    return \"not an int\"\n" +
             "}\n" +
-            "func test() -> void {\n" +
+            "func test():void {\n" +
             "    x: int <- \"wrong\"\n" +
             "    y <- add(\"bad\", 2)\n" +
             "    z <- add(1)\n" +
@@ -98,9 +98,9 @@ func foo() -> int {
             "class Animal {\n" +
             "    public name: string\n" +
             "}\n" +
-            "class Dog extends Animal {\n" +
+            "class Dog : Animal {\n" +
             "}\n" +
-            "func demo(flag: bool) -> int | string {\n" +
+            "func demo(flag: bool):int | string {\n" +
             "    d: double <- 42\n" +
             "    n: int? <- null\n" +
             "    pet: Animal <- Dog()\n" +
@@ -124,7 +124,7 @@ func foo() -> int {
     public void UnusedLocalVariable_ReportsWarning_AndIgnoresUnderscoreOrUsed()
     {
         var code =
-            "func compute() -> int {\n" +
+            "func compute():int {\n" +
             "    used <- 10\n" +
             "    unused <- 20\n" +
             "    _ignored <- 30\n" +
@@ -145,17 +145,17 @@ func foo() -> int {
     {
         var code =
             "class Base {\n" +
-            "    public func baseOk() -> int {\n" +
+            "    public func baseOk():int {\n" +
             "        return 1\n" +
             "    }\n" +
             "}\n" +
-            "class User extends Base {\n" +
+            "class User : Base {\n" +
             "    private secret: int <- 7\n" +
-            "    public func greet() -> string {\n" +
+            "    public func greet():string {\n" +
             "        return \"hi\"\n" +
             "    }\n" +
             "}\n" +
-            "func main() -> void {\n" +
+            "func main():void {\n" +
             "    u <- User()\n" +
             "    a <- u.baseOk()\n" +
             "    b <- u.ToStr()\n" +
@@ -186,11 +186,11 @@ func foo() -> int {
         var code =
             "class User {\n" +
             "    public name: string <- \"guest\"\n" +
-            "    public func greet(prefix: string) -> string {\n" +
+            "    public func greet(prefix: string):string {\n" +
             "        return prefix + name\n" +
             "    }\n" +
             "}\n" +
-            "func demo() -> string {\n" +
+            "func demo():string {\n" +
             "    u <- User()\n" +
             "    a <- u?.name\n" +
             "    b <- u?.greet(\"hi \")\n" +
@@ -218,14 +218,14 @@ func foo() -> int {
                 "class Point {\n" +
                 "    public x: int <- 0\n" +
                 "}\n" +
-                "func doubleIt(n: int) -> int {\n" +
+                "func doubleIt(n: int):int {\n" +
                 "    return n * 2\n" +
                 "}\n");
 
             var mainCode =
                 "import { doubleIt, missingSym } from \"./lib.old8\"\n" +
                 "import \"./ghost.old8\"\n" +
-                "func run() -> void {\n" +
+                "func run():void {\n" +
                 "    ok <- doubleIt(5)\n" +
                 "    bad <- doubleIt(\"str\")\n" +
                 "    p <- Point()\n" +
@@ -266,7 +266,7 @@ func foo() -> int {
     public void UserFunctionNamedNameOf_ReportsMigrationWarning()
     {
         var code =
-            "func nameof(x: int) -> int {\n" +
+            "func nameof(x: int):int {\n" +
             "    return x + 1\n" +
             "}\n" +
             "r <- nameof(7)\n" +

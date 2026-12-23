@@ -36,12 +36,12 @@ public class InheritedFieldRedeclarationCrossModeTests
     private const string RedeclaredFieldCode = """
         class A {
             x <- 1
-            func raw() -> int { return x }
+            func raw():int { return x }
         }
-        class B extends A {
+        class B : A {
             x <- 2
         }
-        class C extends B {
+        class C : B {
             x <- 3
         }
         c <- C()
@@ -59,16 +59,16 @@ public class InheritedFieldRedeclarationCrossModeTests
     private const string BareCallCode = """
         class A {
             x <- 1
-            func value() -> int { return x }
-            func describe() -> int { return value() + 10 }
+            func value():int { return x }
+            func describe():int { return value() + 10 }
         }
-        class B extends A {
+        class B : A {
             x <- 2
-            func value() -> int { return x + 20 }
+            func value():int { return x + 20 }
         }
-        class C extends B {
+        class C : B {
             x <- 3
-            func value() -> int { return x + 30 }
+            func value():int { return x + 30 }
         }
         c <- C()
         PrintLine(c.describe())
@@ -90,16 +90,16 @@ public class InheritedFieldRedeclarationCrossModeTests
         const string code = """
             class A {
                 x <- 1
-                func value() -> int { return x }
-                func describe() -> int { return this.value() + 10 }
+                func value():int { return x }
+                func describe():int { return this.value() + 10 }
             }
-            class B extends A {
+            class B : A {
                 x <- 2
-                func value() -> int { return x + 20 }
+                func value():int { return x + 20 }
             }
-            class C extends B {
+            class C : B {
                 x <- 3
-                func value() -> int { return x + 30 }
+                func value():int { return x + 30 }
             }
             c <- C()
             PrintLine(c.describe())

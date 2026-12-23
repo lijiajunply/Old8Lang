@@ -45,7 +45,7 @@ public class ForInLoopBindingCharacterizationTests
         Assert.Equal("3", Run("""
             dict <- {"a": 1, "b": 2}
             total <- 0
-            for key, value in dict {
+            for (key, value) in dict {
                 total <- total + value
             }
             PrintLine(total.ToStr())
@@ -72,7 +72,7 @@ public class ForInLoopBindingCharacterizationTests
         Assert.Equal("10", Run("""
             pairs <- [(1, 2), (3, 4)]
             total <- 0
-            for a, b in pairs {
+            for (a, b) in pairs {
                 total <- total + a + b
             }
             PrintLine(total.ToStr())
@@ -82,10 +82,10 @@ public class ForInLoopBindingCharacterizationTests
     [Fact]
     public void NonTupleSource_TwoIdentifiers_BindsFirstIdentifierOnly()
     {
-        // 解释器对非元组的多标识符来源只绑定首个标识符（不抛错，区别于 VM）。
-        Assert.Equal("11", Run("""
+        // 非元组来源不匹配元组模式，循环筛选跳过全部元素。
+        Assert.Equal("0", Run("""
             total <- 0
-            for a, b in [5, 6] {
+            for (a, b) in [5, 6] {
                 total <- total + a
             }
             PrintLine(total.ToStr())
@@ -138,7 +138,7 @@ public class ForInLoopBindingCharacterizationTests
     {
         Assert.Equal("3", Run("""
             func gen() {
-                for k, v in {"a": 1, "b": 2} {
+                for (k, v) in {"a": 1, "b": 2} {
                     yield v
                 }
             }
@@ -151,10 +151,10 @@ public class ForInLoopBindingCharacterizationTests
     }
 
     [Fact]
-    public void AsyncForIn_SameNameOuterVariableIsUpdated()
+    public void AsyncForIn_SameNameOuterVariableIsShadowed()
     {
-        // async for-in 标准路径用 Set 绑定，会更新外层同名变量。
-        Assert.Equal("2", Run("""
+        // 循环变量每轮建立独立绑定，同名外层变量不被写穿。
+        Assert.Equal("99", Run("""
             i <- 99
             async for i in [1, 2] {
             }
@@ -171,7 +171,7 @@ public class ForInLoopBindingCharacterizationTests
                 yield (3, 4)
             }
             total <- 0
-            async for a, b in stream {
+            async for (a, b) in stream {
                 total <- total + a + b
             }
             PrintLine(total.ToStr())
@@ -182,7 +182,7 @@ public class ForInLoopBindingCharacterizationTests
     public void ForInOverAsyncGenerator_SingleIdentifier_SumsAllValues()
     {
         Assert.Equal("6", Run("""
-            async func gen() -> stream {
+            async func gen():stream {
                 yield 1
                 yield 2
                 yield 3
@@ -199,7 +199,7 @@ public class ForInLoopBindingCharacterizationTests
     public void AsyncForInOverAsyncGenerator_SingleIdentifier_SumsAllValues()
     {
         Assert.Equal("3", Run("""
-            async func gen() -> stream {
+            async func gen():stream {
                 yield 1
                 yield 2
             }

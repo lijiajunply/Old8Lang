@@ -11,11 +11,11 @@ public partial class PrimaryParser
 {
     private void ExpectMatchArrow(bool isSwitchSyntax)
     {
+        _ = isSwitchSyntax;
         if (CurrentToken.Type == LangTokenType.LeftBrace)
         {
-            var keyword = isSwitchSyntax ? "switch" : "match";
             throw CreateSyntaxError(
-                $"语法错误：{keyword} 表达式分支必须使用 '->'，不能混写块分支 '{{ ... }}'");
+                "语法错误：switch 表达式分支必须使用 '->'，不能混写块分支 '{ ... }'");
         }
 
         Expect(LangTokenType.Arrow);
@@ -31,9 +31,9 @@ public partial class PrimaryParser
     private LangExpression ParseMatchExpression()
     {
         var matchToken = CurrentToken;
-        var isSwitchSyntax = matchToken.Type == LangTokenType.Switch;
+        var isSwitchSyntax = true;
         var position = new SourcePosition(matchToken.Line, matchToken.Column, tokenValue: matchToken.Value);
-        Expect(isSwitchSyntax ? LangTokenType.Switch : LangTokenType.Match);
+        Expect(LangTokenType.Switch);
 
         // 解析被匹配的表达式
         var matchValue = expressionParserFactory().ParseExpression();
@@ -43,28 +43,45 @@ public partial class PrimaryParser
 
         // 解析所有 case 分支
         var cases = new List<MatchCase>();
+        var seenDefault = false;
         while (CurrentToken.Type is LangTokenType.Case or LangTokenType.Default)
         {
-            // 处理 default 分支 (相当于通配符)
+            // 处理 default 分支 (无条件通配兜底，只能出现一次且必须位于末尾)
             if (CurrentToken.Type == LangTokenType.Default)
             {
+                if (seenDefault)
+                {
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "switch 表达式只能有一个 default 分支");
+                }
+                seenDefault = true;
                 Expect(LangTokenType.Default);
                 ExpectMatchArrow(isSwitchSyntax);
                 var resultExpr = ParseMatchResultExpression();
                 cases.Add(new MatchCase("_", resultExpr, isWildcard: true));
+                if (CurrentToken.Type is LangTokenType.Case or LangTokenType.Default)
+                {
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "default 分支必须位于 switch 表达式的末尾且唯一");
+                }
                 continue;
             }
 
             Expect(LangTokenType.Case);
 
-            // 检查模式类型
-            // 1. 通配符: case _ -> expression
+            // 1. 顶层无守卫通配分支统一使用 default；带守卫的 case _ if ... 仍可作为模式分支
             if (CurrentToken is { Type: LangTokenType.Identifier, Value: "_" })
             {
-                Expect(LangTokenType.Identifier); // 消费 _
+                if (Peek().Type != LangTokenType.If)
+                {
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "switch 表达式的兜底分支请使用 default，而不是 case _");
+                }
+                Expect(LangTokenType.Identifier);
+                var guard = ParseOptionalStructuralGuard();
                 ExpectMatchArrow(isSwitchSyntax);
                 var resultExpr = ParseMatchResultExpression();
-                cases.Add(new MatchCase("_", resultExpr, isWildcard: true));
+                cases.Add(new MatchCase("_", resultExpr, isWildcard: true, guardCondition: guard));
             }
             // 2. 范围匹配: case [start~end] -> expression
             //    或列表结构模式: case [first, ..rest] -> expression
@@ -194,9 +211,8 @@ public partial class PrimaryParser
                 }
                 else if (CurrentToken.Type == LangTokenType.LeftBrace)
                 {
-                    var keyword = isSwitchSyntax ? "switch" : "match";
                     throw CreateSyntaxError(
-                        $"语法错误：{keyword} 表达式分支必须使用 '->'，不能混写块分支 '{{ ... }}'");
+                        "语法错误：switch 表达式分支必须使用 '->'，不能混写块分支 '{ ... }'");
                 }
                 else
                 {
@@ -223,8 +239,7 @@ public partial class PrimaryParser
         // 检查是否至少有一个 case
         if (cases.Count == 0)
         {
-            var keyword = isSwitchSyntax ? "switch" : "Match";
-            throw CreateSyntaxError($"{keyword} 表达式至少需要一个 case 或 default 分支");
+            throw CreateSyntaxError("switch 表达式至少需要一个 case 或 default 分支");
         }
 
         return new MatchExpression(matchValue, cases, position, isSwitchSyntax);
@@ -337,24 +352,38 @@ public partial class PrimaryParser
     /// </summary>
     private bool LooksLikeListPattern()
     {
-        // CurrentToken 为 '['
-        var index = CurrentIndex + 1;
-        if (index >= Context.Tokens.Count)
-            return false;
-
-        var first = Context.Tokens[index].Type;
-        if (first is LangTokenType.RightBracket or LangTokenType.DotDot or LangTokenType.Ellipsis
-            or LangTokenType.LeftBrace or LangTokenType.LeftBracket)
-            return true;
-
-        if (first == LangTokenType.Identifier)
+        // CurrentToken 为 '['：扫描顶层分隔与范围操作符。
+        // 顶层逗号或剩余捕获是列表模式；顶层范围操作符且无逗号是范围模式；
+        // 嵌套括号内的结构不参与判断（如 [(a, b), ..rest] / [Result.Ok(x), ..rest]）。
+        var depth = 0;
+        for (var index = CurrentIndex + 1; index < Context.Tokens.Count; index++)
         {
-            var next = index + 1 < Context.Tokens.Count ? Context.Tokens[index + 1].Type : LangTokenType.EndOfFile;
-            if (next is LangTokenType.Comma or LangTokenType.RightBracket or LangTokenType.DotDot)
+            var type = Context.Tokens[index].Type;
+            if (type is LangTokenType.LeftParen or LangTokenType.LeftBracket or LangTokenType.LeftBrace)
+            {
+                depth++;
+                continue;
+            }
+            if (type is LangTokenType.RightParen or LangTokenType.RightBracket or LangTokenType.RightBrace)
+            {
+                if (depth > 0)
+                {
+                    depth--;
+                    continue;
+                }
                 return true;
+            }
+            if (depth != 0) continue;
+            if (type is LangTokenType.Wavy or LangTokenType.WavyLessThan
+                or LangTokenType.GreaterThanWavy or LangTokenType.GreaterThanWavyLessThan)
+                return false;
+            if (type is LangTokenType.Comma or LangTokenType.DotDot)
+                return true;
+            if (type is LangTokenType.EndOfFile or LangTokenType.Semicolon)
+                break;
         }
 
-        return false;
+        return true;
     }
 
     /// <summary>
@@ -388,7 +417,10 @@ public partial class PrimaryParser
         var target = index + 2 < Context.Tokens.Count
             ? Context.Tokens[index + 2].Type
             : LangTokenType.EndOfFile;
-        return target is LangTokenType.Identifier or LangTokenType.LeftBrace or LangTokenType.LeftBracket;
+        return target is LangTokenType.Identifier or LangTokenType.LeftBrace or LangTokenType.LeftBracket
+            or LangTokenType.LeftParen or LangTokenType.String or LangTokenType.Char
+            or LangTokenType.Number or LangTokenType.True or LangTokenType.False
+            or LangTokenType.Null or LangTokenType.Minus;
     }
 
     /// <summary>
@@ -646,103 +678,62 @@ public partial class PrimaryParser
     }
 
     /// <summary>
-    /// 解析结构模式的一个元素：变量、'_'、嵌套对象模式或嵌套列表模式。
+    /// 解析结构模式的一个元素：变量、类型绑定、'_'、字面量、元组、对象/列表/范围或联合标签。
     /// </summary>
     private StructuralPattern ParseStructuralPatternElement(List<(string Name, SourcePosition Position)> bindings)
     {
         var token = CurrentToken;
         var position = new SourcePosition(token.Line, token.Column, tokenValue: token.Value);
 
-        if (token.Type == LangTokenType.Identifier)
-        {
-            Expect(LangTokenType.Identifier);
-            if (token.Value == "_")
-                return new StructuralWildcardPattern(position);
-            bindings.Add((token.Value, position));
-            return new StructuralBindingPattern(token.Value, position);
-        }
+        if (token.Type == LangTokenType.LeftParen)
+            return ParseStructuralTuplePattern(bindings);
 
         if (token.Type == LangTokenType.LeftBrace)
             return ParseObjectPattern(bindings);
 
         if (token.Type == LangTokenType.LeftBracket)
-            return ParseListPattern(bindings);
+        {
+            if (LooksLikeListPattern())
+                return ParseListPattern(bindings);
+            return ParseStructuralRangePattern();
+        }
+
+        if (token.Type == LangTokenType.Identifier)
+        {
+            if (LooksLikeUnionPattern())
+                return ParseUnionPattern(bindings);
+            if (Peek().Type == LangTokenType.Dot)
+                return ParseQualifiedTagPattern(bindings);
+
+            Expect(LangTokenType.Identifier);
+            if (token.Value == "_")
+            {
+                if (CurrentToken.Type == LangTokenType.Colon)
+                {
+                    Expect(LangTokenType.Colon);
+                    var typeName = ParseStructuralTypeName();
+                    return new StructuralTypePattern(typeName, null, position);
+                }
+                return new StructuralWildcardPattern(position);
+            }
+            if (CurrentToken.Type == LangTokenType.Colon)
+            {
+                Expect(LangTokenType.Colon);
+                var typeName = ParseStructuralTypeName();
+                bindings.Add((token.Value, position));
+                return new StructuralTypePattern(typeName, token.Value, position);
+            }
+            bindings.Add((token.Value, position));
+            return new StructuralBindingPattern(token.Value, position);
+        }
 
         if (token.Type is LangTokenType.Number or LangTokenType.String
             or LangTokenType.Char or LangTokenType.True or LangTokenType.False
-            or LangTokenType.Null)
+            or LangTokenType.Null or LangTokenType.Minus)
         {
-            object? literalValue = token.Type switch
-            {
-                LangTokenType.Number => token.Value.Contains('.') || token.Value.Contains('e') || token.Value.Contains('E')
-                    ? double.Parse(token.Value, System.Globalization.CultureInfo.InvariantCulture)
-                    : long.Parse(token.Value, System.Globalization.CultureInfo.InvariantCulture),
-                LangTokenType.String or LangTokenType.Char => token.Value,
-                LangTokenType.True => true,
-                LangTokenType.False => false,
-                _ => null
-            };
-            CurrentIndex++;
-            return new StructuralLiteralPattern(literalValue, position);
+            return new StructuralLiteralPattern(ParseStructuralLiteralValue(), position);
         }
 
-        throw CreateSyntaxError($"结构模式元素仅支持变量、'_'、字面量或嵌套对象/列表模式，但得到 {token.Type}");
+        throw CreateSyntaxError($"结构模式元素仅支持变量、类型绑定、'_'、字面量、元组或嵌套对象/列表/联合模式，但得到 {token.Type}");
     }
-
-    /// <summary>
-    /// 解析剩余捕获 '..rest' 或 '.._'。
-    /// </summary>
-    private StructuralRestPattern ParseStructuralRest(List<(string Name, SourcePosition Position)> bindings)
-    {
-        var dotToken = CurrentToken;
-        var position = new SourcePosition(dotToken.Line, dotToken.Column, tokenValue: dotToken.Value);
-        Expect(LangTokenType.DotDot);
-
-        if (CurrentToken.Type != LangTokenType.Identifier)
-            throw CreateSyntaxError($"剩余捕获 '..' 后必须是标识符或 '_'，但得到 {CurrentToken.Type}");
-
-        var nameToken = CurrentToken;
-        var namePosition = new SourcePosition(nameToken.Line, nameToken.Column, tokenValue: nameToken.Value);
-        var name = nameToken.Value;
-        Expect(LangTokenType.Identifier);
-
-        var isDiscard = name == "_";
-        if (!isDiscard)
-            bindings.Add((name, namePosition));
-
-        return new StructuralRestPattern(name, isDiscard, position);
-    }
-
-    /// <summary>
-    /// 解析结构模式 case 的可选守卫：if 条件。
-    /// </summary>
-    private LangExpression? ParseOptionalStructuralGuard()
-    {
-        if (CurrentToken.Type != LangTokenType.If)
-            return null;
-        Expect(LangTokenType.If);
-        var savedGuardDepth = Context.EnterMatchGuard();
-        try
-        {
-            return expressionParserFactory().ParseExpression();
-        }
-        finally
-        {
-            Context.ExitMatchGuard(savedGuardDepth);
-        }
-    }
-
-    /// <summary>
-    /// 校验同一结构模式内绑定变量不重复。
-    /// </summary>
-    private void EnsureUniqueStructuralBindings(List<(string Name, SourcePosition Position)> bindings)
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (name, position) in bindings)
-        {
-            if (!seen.Add(name))
-                throw CreateSyntaxError($"结构模式中重复绑定变量 '{name}'（行 {position.Line}）");
-        }
-    }
-
 }

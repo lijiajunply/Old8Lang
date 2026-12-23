@@ -22,7 +22,7 @@ public class SpawnAndAssertArgumentContractCrossModeTests
             caught <- "none"
             try {
                 Spawn(42)
-            } catch (e) {
+            } catch e {
                 caught <- e.ErrorCode
             }
             Assert.Equal("TYPE_ERROR", caught)
@@ -36,7 +36,7 @@ public class SpawnAndAssertArgumentContractCrossModeTests
             caught <- "none"
             try {
                 Assert(false, "x")
-            } catch (e) {
+            } catch e {
                 caught <- e.ErrorCode
             }
             Assert.Equal("ASSERTION_ERROR", caught)
@@ -51,12 +51,12 @@ public class SpawnAndAssertArgumentContractCrossModeTests
             caught <- 0
             try {
                 Spawn(42)
-            } catch (e) {
+            } catch e {
                 caught <- caught + 1
             }
             try {
                 Assert(false, "x")
-            } catch (e) {
+            } catch e {
                 caught <- caught + 1
             }
             Assert.Equal(2, caught)
@@ -68,7 +68,7 @@ public class SpawnAndAssertArgumentContractCrossModeTests
     {
         // 校验改动没有误伤合法入口：函数目标仍能创建线程、启动并取回返回值。
         RunAllThreeModes("""
-            func doubleIt(v:int) -> int {
+            func doubleIt(v:int):int {
                 return v * 2
             }
             task <- Spawn(doubleIt, 21)

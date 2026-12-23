@@ -252,7 +252,7 @@ value <- 10
 name:string <- "Old8"
 
 // 函数定义保持一致的格式
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 ```
@@ -294,7 +294,7 @@ func add(a:int, b:int) -> int {
 ```
 feat(parser): 添加模式匹配语法支持
 
-实现了 match 表达式的解析和 AST 节点定义，支持基本模式与通配符模式。
+实现了 `switch` 表达式（原 `match` 入口已移除）的解析和 AST 节点定义，支持基本模式与通配符模式。
 
 Closes #123
 ```

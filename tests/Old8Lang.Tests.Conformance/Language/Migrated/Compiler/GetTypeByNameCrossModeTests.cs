@@ -59,7 +59,7 @@ public class GetTypeByNameCrossModeTests
             class User { }
             try {
                 PrintLine(GetType("NoSuchType"))
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.ErrorCode)
             }
             """;
@@ -75,17 +75,17 @@ public class GetTypeByNameCrossModeTests
         const string code = """
             try {
                 PrintLine(GetType(123))
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.ErrorCode)
             }
             try {
                 PrintLine(GetType(null))
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.ErrorCode)
             }
             try {
                 PrintLine(GetType(""))
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.ErrorCode)
             }
             """;
@@ -106,7 +106,7 @@ public class GetTypeByNameCrossModeTests
             class User { }
             try {
                 Csv.WriteCsv("{{target}}", GetType("User"))
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.ErrorCode)
             }
             """;

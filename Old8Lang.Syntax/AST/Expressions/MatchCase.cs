@@ -96,10 +96,12 @@ public class MatchCase
     /// <summary>
     /// 构造函数 - 变量绑定或通配符模式
     /// </summary>
-    public MatchCase(string bindingVariable, LangExpression resultExpression, bool isWildcard = false)
+    public MatchCase(string bindingVariable, LangExpression resultExpression, bool isWildcard = false,
+        LangExpression? guardCondition = null)
     {
         Type = isWildcard ? PatternType.Wildcard : PatternType.VariableBinding;
         BindingVariable = bindingVariable;
+        GuardCondition = guardCondition;
         ResultExpression = resultExpression;
     }
 

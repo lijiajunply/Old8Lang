@@ -7,13 +7,13 @@ class HttpClient {
     private baseUrl:string <- ""
     private logger:object <- null
 
-    func init(url:string) -> void {
+    func init(url:string) {
         this.baseUrl <- url
         this.logger <- Logger.Create("HttpClient")
         this.logger.Info($"Initialized HTTP client with base URL: {url}")
     }
 
-    public func Get(path:string) -> dict {
+    public func Get(path:string):dict {
         fullUrl <- this.baseUrl + path
         this.logger.Info($"GET request to: {fullUrl}")
 
@@ -32,7 +32,7 @@ class HttpClient {
         return response
     }
 
-    public func Post(path:string, data:dict) -> dict {
+    public func Post(path:string, data:dict):dict {
         fullUrl <- this.baseUrl + path
         this.logger.Info($"POST request to: {fullUrl}")
 
@@ -51,7 +51,7 @@ class HttpClient {
         return response
     }
 
-    public func SetLogLevel(level:string) -> void {
+    public func SetLogLevel(level:string):void {
         this.logger.SetLevel(level)
     }
 }

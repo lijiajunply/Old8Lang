@@ -18,7 +18,7 @@ public class ContractCrossModeTests
             PrintLine(floorAt(-3, 2).ToStr())
             try {
                 PrintLine(floorAt(4, -1).ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             PrintLine(floorAt(4, 0).ToStr())
@@ -42,7 +42,7 @@ public class ContractCrossModeTests
             }
             try {
                 bad(3)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -66,7 +66,7 @@ public class ContractCrossModeTests
             }
             try {
                 outer(-1)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -87,7 +87,7 @@ public class ContractCrossModeTests
             }
             try {
                 mutate(5)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -113,7 +113,7 @@ public class ContractCrossModeTests
             }
             try {
                 f(bump(-1))
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             PrintLine(count.ToStr())
@@ -161,12 +161,12 @@ public class ContractCrossModeTests
             }
             try {
                 needPositive(-1)
-            } catch (PRECONDITION_ERROR e) {
+            } catch e:PRECONDITION_ERROR {
                 PrintLine("pre-code")
             }
             try {
                 needPositive(-1)
-            } catch (PreconditionError e) {
+            } catch e:PreconditionError {
                 PrintLine("pre-type")
             }
             func bad(x:int):int
@@ -176,12 +176,12 @@ public class ContractCrossModeTests
             }
             try {
                 bad(2)
-            } catch (POSTCONDITION_ERROR e) {
+            } catch e:POSTCONDITION_ERROR {
                 PrintLine("post-code")
             }
             try {
                 bad(2)
-            } catch (PostconditionError e) {
+            } catch e:PostconditionError {
                 PrintLine("post-type")
             }
             """;
@@ -286,7 +286,7 @@ public class ContractCrossModeTests
             alias <- positive
             try {
                 PrintLine(alias(-1).ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             PrintLine(alias(5).ToStr())
@@ -300,13 +300,13 @@ public class ContractCrossModeTests
     {
         const string code = """
             func needPositive(x:int):int
-                requires { x > 0 && x <= 10 }
+                requires { x > 0 and x <= 10 }
             {
                 return x
             }
             try {
                 needPositive(-1)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
                 PrintLine(e.ContractOwner)
                 PrintLine(e.ClauseIndex.ToStr())
@@ -316,7 +316,7 @@ public class ContractCrossModeTests
             """;
 
         ContractTestHost.AssertAllModes(code,
-            "PRECONDITION_ERROR\nneedPositive\n1\nx > 0 && x <= 10\ntrue\n");
+            "PRECONDITION_ERROR\nneedPositive\n1\nx > 0 and x <= 10\ntrue\n");
     }
 
     [Fact]
@@ -337,12 +337,12 @@ public class ContractCrossModeTests
             o <- FakeInt(5)
             try {
                 needPositive(o)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             try {
                 needPositive("5")
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -361,7 +361,7 @@ public class ContractCrossModeTests
             }
             try {
                 pick(1, "bad")
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             PrintLine(pick(1, 2).ToStr())
@@ -385,7 +385,7 @@ public class ContractCrossModeTests
             }
             try {
                 PrintLine(f().ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ErrorCode)
             }
             """;
@@ -407,7 +407,7 @@ public class ContractCrossModeTests
             c <- Counter()
             try {
                 c.set(-1)
-            } catch (e) {
+            } catch e {
                 PrintLine(e.CallPosition.ToStr())
             }
             """;

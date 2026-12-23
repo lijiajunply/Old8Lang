@@ -1,7 +1,7 @@
 // A1/M1 链式惰性 API 完整验收
-func isPositive(x:int) -> bool { return x > 0 }
-func square(x:int) -> int { return x * x }
-func add(a, b) -> int { return a + b }
+func isPositive(x:int):bool { return x > 0 }
+func square(x:int):int { return x * x }
+func add(a, b):int { return a + b }
 func isNotBool(x) { return 1 }
 
 // M1.1 多来源与操作
@@ -97,7 +97,7 @@ Assert.Equal(1, anyCalls.Count())
 single <- gen3().AsLazy()
 Assert.Equal(3, single.ToList().Count())
 secondError <- false
-try { single.ToList() } catch (e) { secondError <- true }
+try { single.ToList() } catch e { secondError <- true }
 Assert.True(secondError)
 
 repeat <- [1, 2].AsLazy().Select(square)
@@ -107,20 +107,20 @@ Assert.Equal(2, repeat.ToList().Count())
 // M1.4 校验与错误
 errCount <- 0
 one <- [1]
-try { bad <- one.AsLazy().Take(-1) } catch (e) { errCount <- errCount + 1 }
-try { bad <- one.AsLazy().Skip(-1) } catch (e) { errCount <- errCount + 1 }
-try { bad <- one.AsLazy().Take(1.5) } catch (e) { errCount <- errCount + 1 }
+try { bad <- one.AsLazy().Take(-1) } catch e { errCount <- errCount + 1 }
+try { bad <- one.AsLazy().Skip(-1) } catch e { errCount <- errCount + 1 }
+try { bad <- one.AsLazy().Take(1.5) } catch e { errCount <- errCount + 1 }
 Assert.Equal(3, errCount)
 badPred <- one.AsLazy().Where(isNotBool)
 badPredError <- false
-try { badPred.ToList() } catch (e) { badPredError <- true }
+try { badPred.ToList() } catch e { badPredError <- true }
 Assert.True(badPredError)
 emptyFold <- false
 emptyList <- []
-try { emptyList.AsLazy().Fold(add) } catch (e) { emptyFold <- true }
+try { emptyList.AsLazy().Fold(add) } catch e { emptyFold <- true }
 Assert.True(emptyFold)
 nullAny <- false
-try { one.AsLazy().Any(null) } catch (e) { nullAny <- true }
+try { one.AsLazy().Any(null) } catch e { nullAny <- true }
 Assert.True(nullAny)
 Assert.True([1].AsLazy().Any())
 Assert.False([].AsLazy().Any())
@@ -138,7 +138,7 @@ try {
         visited.Add(x)
         if x == 2 { throw "stop" }
     })
-} catch (e) {
+} catch e {
     stopFailed <- true
 }
 Assert.True(stopFailed)

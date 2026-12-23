@@ -13,7 +13,7 @@ public class AtomicIntArgumentValidationIlTests
     {
         const string code = """
             caught <- 0
-            try { AtomicIntCreate("x") } catch (e) { caught <- caught + 1 }
+            try { AtomicIntCreate("x") } catch e { caught <- caught + 1 }
             PrintLine("caught=" + caught.ToStr())
             """;
 

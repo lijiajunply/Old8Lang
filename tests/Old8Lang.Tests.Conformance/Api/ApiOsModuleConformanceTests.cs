@@ -24,7 +24,7 @@ public class ApiOsModuleConformanceTests
             SourceCode = """
                 import OS
                 info <- OS.OsInfo()
-                PrintLine("info=" + (info.Contains("MachineName") && info.Contains("UserName")).ToStr())
+                PrintLine("info=" + (info.Contains("MachineName") and info.Contains("UserName")).ToStr())
                 PrintLine("proc=" + OS.Process("echo os-proc"))
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "info=true\nproc=os-proc\n")
@@ -40,7 +40,7 @@ public class ApiOsModuleConformanceTests
                 import OS as O
                 import { Process } from OS
                 info <- O.OsInfo()
-                PrintLine("info=" + (info.Contains("MachineName") && info.Contains("UserName")).ToStr())
+                PrintLine("info=" + (info.Contains("MachineName") and info.Contains("UserName")).ToStr())
                 PrintLine("proc=" + O.Process("echo os-alias"))
                 PrintLine("sel=" + Process("echo sel"))
                 """,
@@ -56,8 +56,8 @@ public class ApiOsModuleConformanceTests
             SourceCode = """
                 import OS
                 n <- 0
-                try { OS.Process() } catch (x) { n <- n + 1 }
-                try { OS.OsInfo(1) } catch (x) { n <- n + 1 }
+                try { OS.Process() } catch x { n <- n + 1 }
+                try { OS.OsInfo(1) } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=2\n")

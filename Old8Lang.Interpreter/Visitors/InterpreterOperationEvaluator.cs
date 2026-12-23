@@ -31,7 +31,7 @@ internal static class InterpreterOperationEvaluator
             var names = patternCondition.BindingNames;
             for (var index = 0; index < names.Count; index++)
             {
-                manager.Set(new LangId(names[index], position: patternCondition.Position),
+                manager.SetLocal(new LangId(names[index], position: patternCondition.Position),
                     StructuralPatternRuntime.ToLangValue(rawBindings[index]));
             }
             return BoolLangValue.Create(true, node.Position);

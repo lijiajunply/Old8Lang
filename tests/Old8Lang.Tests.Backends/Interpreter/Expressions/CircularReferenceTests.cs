@@ -108,7 +108,7 @@ updatedCount <- node[""count""]
     public void RecursionDepth_WithinLimit_ExecutesSuccessfully()
     {
         var code = @"
-func sumDown(n:int) -> int {
+func sumDown(n:int):int {
     if n <= 0 {
         return 0
     }
@@ -129,7 +129,7 @@ result <- sumDown(100)
     public void RecursionDepth_DirectInfiniteRecursion_ThrowsRecursionLimitError()
     {
         var code = @"
-func recurseForever(n:int) -> int {
+func recurseForever(n:int):int {
     return recurseForever(n + 1)
 }
 res <- recurseForever(1)
@@ -148,11 +148,11 @@ res <- recurseForever(1)
     public void RecursionDepth_MutualRecursion_SucceedsWithinLimitAndThrowsAtLimit()
     {
         var okCode = @"
-func isEven(n:int) -> bool {
+func isEven(n:int):bool {
     if n == 0 { return true }
     return isOdd(n - 1)
 }
-func isOdd(n:int) -> bool {
+func isOdd(n:int):bool {
     if n == 0 { return false }
     return isEven(n - 1)
 }
@@ -168,10 +168,10 @@ r2 <- isOdd(31)
         });
 
         var infCode = @"
-func ping(n:int) -> int {
+func ping(n:int):int {
     return pong(n + 1)
 }
-func pong(n:int) -> int {
+func pong(n:int):int {
     return ping(n + 1)
 }
 res <- ping(1)

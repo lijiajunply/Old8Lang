@@ -478,6 +478,19 @@ public partial class SymbolTableBuilder
                 if (listPattern.Rest is { IsDiscard: false, Name: { Length: > 0 } restName })
                     DeclareIfPatternBinding(restName, "any", listPattern.Rest.Position, scope);
                 break;
+            case StructuralTuplePattern tuplePattern:
+                foreach (var element in tuplePattern.Elements)
+                    DeclareIfStructuralBindings(element, scope);
+                break;
+            case StructuralUnionPattern unionPattern:
+                foreach (var payload in unionPattern.PayloadPatterns)
+                    DeclareIfStructuralBindings(payload, scope);
+                break;
+            case StructuralTypePattern typePattern
+                when !string.IsNullOrEmpty(typePattern.BindingName) && typePattern.BindingName != "_":
+                DeclareIfPatternBinding(typePattern.BindingName, typePattern.TypeName,
+                    typePattern.Position, scope);
+                break;
         }
     }
 

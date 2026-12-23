@@ -157,7 +157,7 @@ public class ProjectConfigurationAndInspectionTests : IDisposable
             """{ "name": "demo", "old8lang": { "runtime": "vm" } }""");
         var file = Path.Combine(project, "main.old8");
         const string source = """
-                              func add(a: int, b: int) -> int {
+                              func add(a: int, b: int):int {
                                   return a + b
                               }
 

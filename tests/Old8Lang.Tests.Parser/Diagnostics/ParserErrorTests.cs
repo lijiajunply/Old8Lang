@@ -66,7 +66,7 @@ d <- 4
     [Fact]
     public void Parser_MissingFunctionBodyAndInvalidForHeader_ThrowsSyntaxError()
     {
-        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("func noBody(x:int) -> int"));
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("func noBody(x:int):int"));
         Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("for <- 0, i < 10, i++ {}"));
     }
 }

@@ -273,7 +273,7 @@ public static class ContextualKeywordUsageAnalyzer
 
         if (index + 1 < tokens.Count &&
             tokens[index].ContextualKeyword == expected &&
-            tokens[index + 1].Type is LangTokenType.FatArrow or LangTokenType.LeftBrace or LangTokenType.Semicolon)
+            tokens[index + 1].Type is LangTokenType.Arrow or LangTokenType.FatArrow or LangTokenType.LeftBrace or LangTokenType.Semicolon)
         {
             result.Add(index);
         }

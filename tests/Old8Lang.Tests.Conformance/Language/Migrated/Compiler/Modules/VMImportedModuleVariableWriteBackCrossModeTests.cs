@@ -12,20 +12,20 @@ public class VMImportedModuleVariableWriteBackCrossModeTests
 {
     private const string LeafModule = """
         base <- 41
-        func bumpB() -> int {
+        func bumpB():int {
             return base + 1
         }
         """;
 
     private const string MiddleModule = """
         import "./mod_b.old8"
-        func bumpA() -> int {
+        func bumpA():int {
             return bumpB()
         }
-        func readBase() -> int {
+        func readBase():int {
             return base
         }
-        func writeBase(v: int) -> void {
+        func writeBase(v: int):void {
             base <- v
         }
         """;

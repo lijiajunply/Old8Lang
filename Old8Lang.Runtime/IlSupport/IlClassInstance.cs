@@ -4,6 +4,13 @@ using Old8Lang.Error;
 namespace Old8Lang.Runtime.IlSupport;
 
 /// <summary>Roslyn 转译生成的用户类实例基类：动态成员读写与实例方法分派。</summary>
+public enum IlMemberAccess
+{
+    Public,
+    Protected,
+    Private
+}
+
 public abstract class IlClassInstance
 {
     public abstract string ClassName { get; }
@@ -25,6 +32,8 @@ public abstract class IlClassInstance
         string.Equals(ClassName, typeName, StringComparison.Ordinal);
     public virtual void MarkRequiredAssigned(string memberName) { }
     public virtual bool HasMethodNamed(string name) => false;
+    public virtual IlMemberAccess? GetFieldAccess(string name) => null;
+    public virtual IlMemberAccess? GetMethodAccess(string name) => null;
     public virtual IEnumerable<KeyValuePair<string, object?>> GetJsonMembers() => [];
     public virtual bool TryGetMissingRequired(out string memberName)
     {

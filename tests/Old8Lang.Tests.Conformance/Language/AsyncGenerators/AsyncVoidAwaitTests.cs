@@ -34,7 +34,7 @@ public class AsyncVoidAwaitTests
             return
         }
 
-        async func annotatedVoid() -> void {
+        async func annotatedVoid():void {
             return
         }
 
@@ -76,7 +76,7 @@ public class AsyncVoidAwaitTests
             PrintLine(tag)
         }
 
-        func reveal(value) -> string {
+        func reveal(value):string {
             return value.ToStr()
         }
 

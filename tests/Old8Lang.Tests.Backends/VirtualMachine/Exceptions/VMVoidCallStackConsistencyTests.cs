@@ -179,7 +179,7 @@ public class VMVoidCallStackConsistencyTests
         var output = ExecuteVm("""
             class Point {
                 x <- 0
-                public init(v) { x <- v }
+                public func init(v) { x <- v }
             }
             p <- Point(7)
             print(p.x)
@@ -195,7 +195,7 @@ public class VMVoidCallStackConsistencyTests
         var output = ExecuteVm("""
             class Counter {
                 v <- 0
-                public init(n) { v <- n }
+                public func init(n) { v <- n }
             }
             total <- 0
             i <- 0
@@ -216,8 +216,8 @@ public class VMVoidCallStackConsistencyTests
         var output = ExecuteVm("""
             class Box {
                 v <- 0
-                public set(n) { v <- n }
-                public get() { return v }
+                public func set(n) { v <- n }
+                public func get() { return v }
             }
             b <- Box()
             r <- b.set(5)

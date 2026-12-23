@@ -21,19 +21,19 @@ public class ClassMethodModuleAliasCrossModeTests
     private const string BumpModule = """
         base <- 41
 
-        func bumpB() -> int {
+        func bumpB():int {
             return base + 1
         }
         """;
 
     private const string FunctionModuleA = """
-        func f() -> string {
+        func f():string {
             return "A"
         }
         """;
 
     private const string FunctionModuleB = """
-        func f() -> string {
+        func f():string {
             return "B"
         }
         """;
@@ -113,7 +113,7 @@ public class ClassMethodModuleAliasCrossModeTests
     {
         const string beforeImport = """
             class Caller {
-                func call() -> int {
+                func call():int {
                     return m.bumpB()
                 }
             }
@@ -124,7 +124,7 @@ public class ClassMethodModuleAliasCrossModeTests
         const string afterImport = """
             import "./mod.old8" as m
             class Caller {
-                func call() -> int {
+                func call():int {
                     return m.bumpB()
                 }
             }
@@ -142,7 +142,7 @@ public class ClassMethodModuleAliasCrossModeTests
         const string main = """
             import "./mod.old8" as m
             class Box<T> {
-                func call() -> int {
+                func call():int {
                     return m.bumpB()
                 }
             }
@@ -159,7 +159,7 @@ public class ClassMethodModuleAliasCrossModeTests
         const string main = """
             import "./mod.old8" as m
             class Caller {
-                static func call() -> int {
+                static func call():int {
                     return m.bumpB()
                 }
             }
@@ -175,7 +175,7 @@ public class ClassMethodModuleAliasCrossModeTests
         const string main = """
             import "./mod.old8" as m
             class Reader {
-                func read() -> int {
+                func read():int {
                     return m.base
                 }
             }
@@ -191,7 +191,7 @@ public class ClassMethodModuleAliasCrossModeTests
     {
         const string main = """
             class Box<T> {
-                func call() -> int {
+                func call():int {
                     return m.bumpB()
                 }
             }
@@ -210,12 +210,12 @@ public class ClassMethodModuleAliasCrossModeTests
             import "./a.old8" as a
             import "./b.old8" as b
             class CallerA {
-                func call() -> string {
+                func call():string {
                     return a.f()
                 }
             }
             class CallerB {
-                func call() -> string {
+                func call():string {
                     return b.f()
                 }
             }
@@ -241,7 +241,7 @@ public class ClassMethodModuleAliasCrossModeTests
             const string template = """
                 import "./{0}.old8" as m
                 class Caller {{
-                    func call() -> string {{
+                    func call():string {{
                         return m.f()
                     }}
                 }}
@@ -267,24 +267,24 @@ public class ClassMethodModuleAliasCrossModeTests
     public void ParameterAndLocalVariableNamedAlias_ShadowModuleAlias_AllModes()
     {
         const string module = """
-            func tag() -> string {
+            func tag():string {
                 return "module"
             }
             """;
         const string main = """
             import "./mod.old8" as m
             class Box {
-                func tag() -> string {
+                func tag():string {
                     return "box"
                 }
             }
             class Caller {
-                func call(m: Box) -> string {
+                func call(m: Box):string {
                     return m.tag()
                 }
             }
             class LocalCaller {
-                func call() -> string {
+                func call():string {
                     m <- Box()
                     return m.tag()
                 }
@@ -302,17 +302,17 @@ public class ClassMethodModuleAliasCrossModeTests
     public void IncompatibleModuleFunctionSignature_DoesNotFallBackToGlobalFunction()
     {
         const string module = """
-            func f() -> string {
+            func f():string {
                 return "M"
             }
             """;
         const string main = """
             import "./mod.old8" as m
-            func f(x: int, y: int) -> string {
+            func f(x: int, y: int):string {
                 return "GLOBAL"
             }
             class Caller {
-                func call() -> string {
+                func call():string {
                     return m.f(1, 2)
                 }
             }

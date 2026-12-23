@@ -4,53 +4,53 @@ class ChildAlphaError : AlphaError { }
 
 try {
     throw ChildAlphaError("child", "CHILD")
-} catch (TypeError | AlphaError e) where e.Message != "" {
+} catch e:TypeError | AlphaError where e.Message != "" {
     PrintLine("union:" + typeof(e).Name + ":" + e.ErrorCode)
 }
 
 try {
     throw KeyError("key")
-} catch (ValueError | KeyError) {
-    PrintLine("omitted:" + typeof(exception).Name + ":" + exception.ErrorCode)
+} catch e:ValueError | KeyError {
+    PrintLine("omitted:" + typeof(e).Name + ":" + e.ErrorCode)
 }
 
 try {
     throw ValueError("discard-me")
-} catch (ValueError | TypeError _) {
+} catch :ValueError | TypeError {
     PrintLine("discard")
 }
 
 try {
     try {
         throw "first"
-    } catch (e) {
+    } catch e {
         PrintLine("handler:" + e)
         throw "body-boom"
-    } catch (e) {
+    } catch e {
         PrintLine("wrong-sibling")
     }
-} catch (e) {
+} catch e {
     PrintLine("outer:" + e)
 }
 
 checks <- 0
-func allow(result:bool) -> bool {
+func allow(result:bool):bool {
     checks <- checks + 1
     return result
 }
 
 try {
     throw ValueError("orig", "ORIG")
-} catch (ValueError e) where allow(false) {
+} catch e:ValueError where allow(false) {
     PrintLine("wrong-false")
-} catch (ValueError e) where allow(true) {
+} catch e:ValueError where allow(true) {
     PrintLine("filter:" + e.ErrorCode + ":" + checks.ToStr())
 }
 
 try {
     throw "raw"
-} catch (ValueError | TypeError _) {
+} catch :ValueError | TypeError {
     PrintLine("wrong")
-} catch (Exception e) {
+} catch e:Exception {
     PrintLine("wildcard:" + typeof(e) + ":" + e)
 }

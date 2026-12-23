@@ -104,6 +104,9 @@ public class SymbolInfo
     /// </summary>
     public List<string> MixinNames { get; set; } = [];
 
+    /// <summary>冒号继承列表中的原始引用（供未解析符号在类型层次与成员补全中继续解析）。</summary>
+    public List<string> BaseReferenceNames { get; set; } = [];
+
     /// <summary>是否为接口声明</summary>
     public bool IsInterface { get; set; }
 

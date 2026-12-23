@@ -12,15 +12,15 @@ public partial class ErrorFoundationCrossModeTests
             class Plain {
                 public Tag <- "P"
             }
-            func MakePlain() -> Plain {
+            func MakePlain():Plain {
                 return Plain()
             }
-            func CatchPlain(x) -> string {
+            func CatchPlain(x):string {
                 try {
                     throw x
-                } catch (Plain e) {
+                } catch e:Plain {
                     return "module-plain:HIT:" + e.Tag
-                } catch (Exception e) {
+                } catch e:Exception {
                     return "module-plain:FALLBACK"
                 }
             }
@@ -31,16 +31,16 @@ public partial class ErrorFoundationCrossModeTests
             e <- MakePlain()
             try {
                 throw e
-            } catch (Plain c) {
+            } catch c:Plain {
                 PrintLine("plain-original:HIT")
-            } catch (Exception c) {
+            } catch c:Exception {
                 PrintLine("plain-original:FALLBACK")
             }
             try {
                 throw e
-            } catch (P c) {
+            } catch c:P {
                 PrintLine("alias-P:HIT:" + c.Tag)
-            } catch (Exception c) {
+            } catch c:Exception {
                 PrintLine("alias-P:MISS")
             }
             PrintLine(CatchPlain(e))
@@ -61,7 +61,7 @@ public partial class ErrorFoundationCrossModeTests
             class Plain {
                 public Tag <- "P"
             }
-            func MakePlain() -> Plain {
+            func MakePlain():Plain {
                 return Plain()
             }
             """;
@@ -71,9 +71,9 @@ public partial class ErrorFoundationCrossModeTests
             e <- MakePlain()
             try {
                 throw e
-            } catch (Plain c) {
+            } catch c:Plain {
                 PrintLine("plain-visible:HIT:" + c.Tag)
-            } catch (Exception c) {
+            } catch c:Exception {
                 PrintLine("plain-visible:FALLBACK")
             }
             """;

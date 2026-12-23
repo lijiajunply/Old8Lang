@@ -10,13 +10,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task TypedVariableInitializerRanksMatchingReturnTypeBeforeMismatchAndKeepsUnknownValues()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func main() -> void {
+            func main():void {
                 mystery <- 1
                 value: int <- ma|
             }
@@ -33,13 +33,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task UntypedInitializerDoesNotChangeFunctionPriorities()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func main() -> void {
+            func main():void {
                 mystery <- 1
                 result <- ma|
             }
@@ -54,13 +54,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task ReturnExpressionRanksMatchingReturnTypeBeforeMismatch()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func target() -> int {
+            func target():int {
                 return ma|
             }
             """);
@@ -75,13 +75,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task PreviousTypedInitializerDoesNotAffectReturnExpression()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func target() -> string {
+            func target():string {
                 value: int <- 1
                 return ma|
             }
@@ -96,15 +96,15 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task SimpleFunctionArgumentRanksMatchingParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func takeInt(value: int) -> void {
+            func takeInt(value: int):void {
             }
-            func main() -> void {
+            func main():void {
                 mystery <- 1
                 takeInt(ma|)
             }
@@ -121,15 +121,15 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task SecondFunctionArgumentUsesItsParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func takeSecond(first: string, second: int) -> void {
+            func takeSecond(first: string, second: int):void {
             }
-            func main() -> void {
+            func main():void {
                 takeSecond("a", ma|)
             }
             """);
@@ -143,16 +143,16 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task InnerCallArgumentTypeTakesPrecedenceOverOuterReturnType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func takeInt(value: int) -> int {
+            func takeInt(value: int):int {
                 return value
             }
-            func target() -> string {
+            func target():string {
                 return takeInt(ma|)
             }
             """);
@@ -166,13 +166,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task ReturnInsideNestedBlockUsesEnclosingFunctionReturnType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func target() -> int {
+            func target():int {
                 if true {
                     return ma|
                 }
@@ -189,13 +189,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task ReturnTypeIgnoresArrowInsideCallbackParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func apply(callback: (int) -> int) -> string {
+            func apply(callback: (int) -> int):string {
                 return ma|
             }
             """);
@@ -209,15 +209,15 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task SecondArgumentAfterListLiteralUsesItsParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func takeSecond(first: list, second: int) -> void {
+            func takeSecond(first: list, second: int):void {
             }
-            func main() -> void {
+            func main():void {
                 takeSecond([1, 2], ma|)
             }
             """);
@@ -231,7 +231,7 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task MatchingTypedVariableRanksAheadOfMismatchAndUnknownValuesStay()
     {
         var items = await CompleteAsync("""
-            func main() -> void {
+            func main():void {
                 intCandidate: int <- 1
                 stringCandidate: string <- "a"
                 dynamicCandidate <- 1
@@ -256,7 +256,7 @@ public class CompletionHandler_ExpectedTypeRankingTests
             class Other {
                 public value: int <- 1
             }
-            func target() -> void {
+            func target():void {
                 selected: Holder <- ma|
             }
             """);
@@ -271,16 +271,16 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task UnionExpectedTypeRanksAllMatchingBranchesBeforeOthers()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func makeBool() -> bool {
+            func makeBool():bool {
                 return true
             }
-            func target() -> int | string {
+            func target():int | string {
                 return ma§
             }
             """, '§');
@@ -297,13 +297,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task OptionalExpectedTypeRanksUnderlyingTypeBeforeMismatch()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func main() -> void {
+            func main():void {
                 value: int? <- ma|
             }
             """);
@@ -317,17 +317,17 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task InstanceMethodArgumentRanksMatchingParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Calculator {
-                public func takeInt(value: int) -> void {
+                public func takeInt(value: int):void {
                 }
             }
-            func main() -> void {
+            func main():void {
                 calculator <- Calculator()
                 calculator.takeInt(ma|)
             }
@@ -342,17 +342,17 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task StaticMethodArgumentRanksMatchingParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Calculator {
-                public static func takeInt(value: int) -> void {
+                public static func takeInt(value: int):void {
                 }
             }
-            func main() -> void {
+            func main():void {
                 Calculator.takeInt(ma|)
             }
             """);
@@ -366,17 +366,17 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task OptionalAccessMethodArgumentRanksMatchingParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Calculator {
-                public func takeInt(value: int) -> void {
+                public func takeInt(value: int):void {
                 }
             }
-            func main() -> void {
+            func main():void {
                 calculator <- Calculator()
                 calculator?.takeInt(ma|)
             }
@@ -391,17 +391,17 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task ConstructorArgumentRanksMatchingInitParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Calculator {
                 public func init(value: int) {
                 }
             }
-            func main() -> void {
+            func main():void {
                 calculator <- Calculator(ma|)
             }
             """);
@@ -415,10 +415,10 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task TypedFieldInitializerRanksMatchingTypeBeforeMismatch()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Holder {
@@ -435,16 +435,16 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task ThisMethodArgumentRanksMatchingParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Calculator {
-                public func takeInt(value: int) -> void {
+                public func takeInt(value: int):void {
                 }
-                public func run() -> void {
+                public func run():void {
                     this.takeInt(ma|)
                 }
             }
@@ -459,18 +459,18 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task InheritedThisMethodArgumentRanksMatchingParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Base {
-                public func takeInt(value: int) -> void {
+                public func takeInt(value: int):void {
                 }
             }
-            class Derived extends Base {
-                public func run() -> void {
+            class Derived : Base {
+                public func run():void {
                     this.takeInt(ma|)
                 }
             }
@@ -485,18 +485,18 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task SuperMethodArgumentRanksMatchingParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Base {
-                public func takeInt(value: int) -> void {
+                public func takeInt(value: int):void {
                 }
             }
-            class Derived extends Base {
-                public func run() -> void {
+            class Derived : Base {
+                public func run():void {
                     super.takeInt(ma|)
                 }
             }
@@ -511,15 +511,15 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task NamedArgumentUsesNamedParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func take(first: string, second: int) -> void {
+            func take(first: string, second: int):void {
             }
-            func main() -> void {
+            func main():void {
                 take(second: ma|)
             }
             """);
@@ -533,15 +533,15 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task ReorderedNamedArgumentsUseNamedParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func take(first: string, second: int) -> void {
+            func take(first: string, second: int):void {
             }
-            func main() -> void {
+            func main():void {
                 take(second: 1, first: ma|)
             }
             """);
@@ -555,17 +555,17 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task MemberNamedArgumentUsesNamedParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Calculator {
-                public func takeInt(value: int) -> void {
+                public func takeInt(value: int):void {
                 }
             }
-            func main() -> void {
+            func main():void {
                 calculator <- Calculator()
                 calculator.takeInt(value: ma|)
             }
@@ -580,17 +580,17 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task ConstructorNamedArgumentUsesNamedParameterType()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
             class Calculator {
                 public func init(value: int) {
                 }
             }
-            func main() -> void {
+            func main():void {
                 calculator <- Calculator(value: ma|)
             }
             """);
@@ -604,13 +604,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task SameLineSemicolonTypedAssignmentDoesNotLeakIntoReturn()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func target() -> string {
+            func target():string {
                 value: int <- 1; return ma|
             }
             """);
@@ -624,13 +624,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task SameLineSemicolonTypedAssignmentDoesNotLeakIntoFollowingExpression()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func main() -> void {
+            func main():void {
                 value: int <- 1; PrintLine(ma|)
             }
             """);
@@ -644,13 +644,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task MatchingFunctionRanksBeforeMismatchedLocalVariable()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func main() -> void {
+            func main():void {
                 text: string <- "x"
                 value: int <- ma|
             }
@@ -667,13 +667,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task DictionaryArgumentDoesNotHideTypedInitializerExpectation()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func main() -> void {
+            func main():void {
                 value: int <- take({ key: 1 }, ma|)
             }
             """);
@@ -687,13 +687,13 @@ public class CompletionHandler_ExpectedTypeRankingTests
     public async Task DictionaryArgumentDoesNotHideReturnTypeExpectation()
     {
         var items = await CompleteAsync("""
-            func makeInt() -> int {
+            func makeInt():int {
                 return 1
             }
-            func makeString() -> string {
+            func makeString():string {
                 return "a"
             }
-            func target() -> string {
+            func target():string {
                 return take({ key: 1 }, ma|)
             }
             """);

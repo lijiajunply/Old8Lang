@@ -65,10 +65,10 @@ public class SelectiveImportRetainedTests(ITestOutputHelper output) : ModuleImpo
         // Arrange
         var moduleContent = """
 
-                            func add(a:double, b:double) -> double {
+                            func add(a:double, b:double):double {
                                 return a + b
                             }
-                            func multiply(a:double, b:double) -> double {
+                            func multiply(a:double, b:double):double {
                                 return a * b
                             }
 
@@ -99,7 +99,7 @@ public class SelectiveImportRetainedTests(ITestOutputHelper output) : ModuleImpo
         // Arrange
         var moduleContent = """
 
-                            func existingFunction() -> int { return 42 }
+                            func existingFunction():int { return 42 }
 
                             """;
         var testContent = """
@@ -122,7 +122,7 @@ public class SelectiveImportRetainedTests(ITestOutputHelper output) : ModuleImpo
     {
         // Arrange
         var moduleContent = @"
-func veryLongFunctionName() -> string {
+func veryLongFunctionName():string {
     return ""success""
 }
 anotherLongName <- 100
@@ -151,13 +151,13 @@ result2 <- shortNum
     {
         // Arrange
         var module1Content = @"
-func process(data:int) -> string {
+func process(data:int):string {
     return ""Module1: "" + data.ToStr()
 }
 ";
 
         var module2Content = @"
-func process(data:int) -> string {
+func process(data:int):string {
     return ""Module2: "" + data.ToStr()
 }
 ";

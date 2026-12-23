@@ -97,11 +97,11 @@ public class IntegerMultiplicationOverflowCrossModeTests
     public void TypedCallAndIndex_ConsumePromotedProductWithoutIlStackMismatch()
     {
         const string code = """
-            func twice(x:int) -> int {
+            func twice(x:int):int {
                 return x * 2
             }
 
-            func combine(x:int, y:int) -> int {
+            func combine(x:int, y:int):int {
                 return x * y + 1
             }
 
@@ -126,11 +126,11 @@ public class IntegerMultiplicationOverflowCrossModeTests
         const string code = """
             class Box {
                 public v:int <- 0
-                func init(v:int) -> void { this.v <- v }
-                func _mul(other:Box) -> Box { return Box(this.v * other.v) }
+                func init(v:int) { this.v <- v }
+                func _mul(other:Box):Box { return Box(this.v * other.v) }
             }
 
-            func twice(x:int) -> int { return x * 2 }
+            func twice(x:int):int { return x * 2 }
 
             a <- Box(10)
             b <- Box(3)

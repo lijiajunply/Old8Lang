@@ -21,7 +21,7 @@ public class ModuleTopLevelVariableCrossModeTests
     private const string CounterModule = """
         count <- 41
 
-        func bump() -> int {
+        func bump():int {
             return count + 1
         }
         """;
@@ -140,11 +140,11 @@ public class ModuleTopLevelVariableCrossModeTests
             payload <- "PA"
             onlyA <- "A-only"
 
-            func f() -> string {
+            func f():string {
                 return "A"
             }
 
-            func readOwn() -> string {
+            func readOwn():string {
                 return onlyA
             }
             """;
@@ -152,11 +152,11 @@ public class ModuleTopLevelVariableCrossModeTests
             payload <- "PB"
             onlyB <- "B-only"
 
-            func f() -> string {
+            func f():string {
                 return "B"
             }
 
-            func readOwn() -> string {
+            func readOwn():string {
                 return onlyB
             }
             """;
@@ -188,7 +188,7 @@ public class ModuleTopLevelVariableCrossModeTests
         const string moduleA = """
             payload <- 1
 
-            func readOwn() -> int {
+            func readOwn():int {
                 return payload
             }
 
@@ -229,7 +229,7 @@ public class ModuleTopLevelVariableCrossModeTests
         const string counter = """
             count <- 1
 
-            func get() -> int {
+            func get():int {
                 return count
             }
 
@@ -260,7 +260,7 @@ public class ModuleTopLevelVariableCrossModeTests
         const string moduleA = """
             payload <- 1
 
-            func readOwn() -> int {
+            func readOwn():int {
                 return payload
             }
             """;
@@ -301,7 +301,7 @@ public class ModuleTopLevelVariableCrossModeTests
             try {
                 import { missingName } from "./counter.old8"
                 PrintLine(missingName)
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.ErrorCode)
             }
             """;

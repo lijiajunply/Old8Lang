@@ -256,7 +256,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
 #!version 1.0.0
 #!date 2025-12-28
 
-func main() -> void {
+func main():void {
 }
 ";
         var uri = "file:///test.old8";
@@ -311,7 +311,7 @@ func main() -> void {
     [Fact]
     public async Task DirectiveInMiddleOfFile_ShouldStillComplete()
     {
-        var code = @"func main() -> void {
+        var code = @"func main():void {
 }
 
 #!version 2.0
@@ -345,7 +345,7 @@ func main() -> void {
         var code = @"// File header comment
 #!encoding utf-8
 
-func main() -> void {
+func main():void {
 }
 ";
         var uri = "file:///test.old8";
@@ -383,7 +383,7 @@ func main() -> void {
 #!description File description
 
 
-func main() -> void {
+func main():void {
 }
 ";
         var uri = "file:///test.old8";

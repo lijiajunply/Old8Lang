@@ -18,11 +18,11 @@ public class CompletionHandler_AdvancedCoverageTests
             "    /// 当前保存的元素数量\n" +
             "    public count: int <- 0\n" +
             "    /// 获取元素数量\n" +
-            "    public func size() -> int {\n" +
+            "    public func size():int {\n" +
             "        return this.count\n" +
             "    }\n" +
             "}\n" +
-            "func main() -> void {\n" +
+            "func main():void {\n" +
             "    box: Container<int> <- Container<int>()\n" +
             "    n <- box.\n" +
             "}\n";
@@ -44,10 +44,10 @@ public class CompletionHandler_AdvancedCoverageTests
     {
         var code =
             "extern \"C#:System\" Math {\n" +
-            "    func Pow(x: double, y: double) -> double as Power,\n" +
-            "    func Sqrt(x: double) -> double\n" +
+            "    func Pow(x: double, y: double):double as Power,\n" +
+            "    func Sqrt(x: double):double \n" +
             "}\n" +
-            "func run() -> double {\n" +
+            "func run():double {\n" +
             "    return Pow\n" +
             "}\n";
 
@@ -69,7 +69,7 @@ public class CompletionHandler_AdvancedCoverageTests
         var code =
             "#!encoding utf-8\n" +
             "#!author Old8LangTeam\n" +
-            "func greet(name: string) -> string {\n" +
+            "func greet(name: string):string {\n" +
             "    return \"Hi \" + name\n" +
             "}\n" +
             "msg <- gr\n";
@@ -90,16 +90,16 @@ public class CompletionHandler_AdvancedCoverageTests
             "    public nickname: string <- \"\"\n" +
             "}\n" +
             "class User {\n" +
-            "    public func getProfile() -> Profile {\n" +
+            "    public func getProfile():Profile {\n" +
             "        return Profile()\n" +
             "    }\n" +
             "}\n" +
             "class Repo {\n" +
-            "    public func findUser(id: int) -> User {\n" +
+            "    public func findUser(id: int):User {\n" +
             "        return User()\n" +
             "    }\n" +
             "}\n" +
-            "func load() -> void {\n" +
+            "func load():void {\n" +
             "    repo <- Repo()\n" +
             "    name <- repo.findUser(1).getProfile().\n" +
             "}\n";
@@ -116,7 +116,7 @@ public class CompletionHandler_AdvancedCoverageTests
     public async Task UnionIntersectionAndExpressions_PreserveScopeAndOperators()
     {
         var code =
-            "func format(input: int? | string?) -> string {\n" +
+            "func format(input: int? | string?):string {\n" +
             "    prefix <- \"val:\"\n" +
             "    out <- input != null ? prefix : \"none\"\n" +
             "    return out\n" +
@@ -137,7 +137,7 @@ public class CompletionHandler_AdvancedCoverageTests
     public async Task LambdaAndMatchExpressions_CompleteEnclosingAndLocalSymbols()
     {
         var code =
-            "func transform(factor: int) -> int {\n" +
+            "func transform(factor: int):int {\n" +
             "    baseVal <- 10\n" +
             "    fn <- (item: int) -> {\n" +
             "        scaled <- item * factor\n" +

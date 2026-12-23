@@ -167,7 +167,7 @@ public class IdeToolingIntegrationTests
             var escapedSentinel = sentinelFile.Replace("\\", "\\\\");
             File.WriteAllText(entryFile, $$"""
                 import File
-                func square(n:int) -> int {
+                func square(n:int):int {
                     return n * n
                 }
                 val:int <- square(6)
@@ -233,7 +233,7 @@ public class IdeToolingIntegrationTests
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8-lsp-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
         var file = Path.Combine(tempDir, "sample.old8");
-        var code = "func greet(name:string) -> string {\n    return \"Hello \" + name\n}\nmsg <- greet(\"Old8\")\n";
+        var code = "func greet(name:string):string {\n    return \"Hello \" + name\n}\nmsg <- greet(\"Old8\")\n";
         File.WriteAllText(file, code);
 
         try
@@ -270,8 +270,8 @@ public class IdeToolingIntegrationTests
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8-lsp-index-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
-        File.WriteAllText(Path.Combine(tempDir, "a.old8"), "func alpha() -> int {\n    return 1\n}\n");
-        File.WriteAllText(Path.Combine(tempDir, "b.old8"), "func beta() -> int {\n    return 2\n}\n");
+        File.WriteAllText(Path.Combine(tempDir, "a.old8"), "func alpha():int {\n    return 1\n}\n");
+        File.WriteAllText(Path.Combine(tempDir, "b.old8"), "func beta():int {\n    return 2\n}\n");
 
         try
         {
@@ -309,7 +309,7 @@ public class IdeToolingIntegrationTests
         {
             File.WriteAllText(
                 Path.Combine(tempDir, $"file_{i:D4}.old8"),
-                $"func fn{i:D4}() -> int {{\n    return {i}\n}}\n");
+                $"func fn{i:D4}():int {{\n    return {i}\n}}\n");
         }
 
         try
@@ -491,7 +491,7 @@ public class IdeToolingIntegrationTests
         var file = Path.Combine(tempDir, "run_test.old8");
         var perfJson = Path.Combine(tempDir, "perf.json");
         File.WriteAllText(file, """
-            func compute(n:int) -> int {
+            func compute(n:int):int {
                 s:int <- 0
                 for i <- 0, i < n, i++ {
                     s <- s + i

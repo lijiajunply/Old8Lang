@@ -183,19 +183,19 @@ public class ApiDatabaseModuleConformanceTests
                 c <- Database.CreateInMemoryConnection()
                 Database.OpenConnection(c)
                 n <- 0
-                try { Database.BeginTransaction() } catch (x) { n <- n + 1 }
-                try { Database.ClearMemoryDatabase() } catch (x) { n <- n + 1 }
-                try { Database.CloseConnection() } catch (x) { n <- n + 1 }
-                try { Database.CommitTransaction() } catch (x) { n <- n + 1 }
-                try { Database.CreateOrm() } catch (x) { n <- n + 1 }
-                try { Database.CreateSqliteConnection() } catch (x) { n <- n + 1 }
-                try { Database.ExecuteNonQuery() } catch (x) { n <- n + 1 }
-                try { Database.ExecuteQuery() } catch (x) { n <- n + 1 }
-                try { Database.ExecuteScalar() } catch (x) { n <- n + 1 }
-                try { Database.GetMemoryDatabaseStatistics() } catch (x) { n <- n + 1 }
-                try { Database.OpenConnection() } catch (x) { n <- n + 1 }
-                try { Database.ResetMemoryDatabase() } catch (x) { n <- n + 1 }
-                try { Database.RollbackTransaction() } catch (x) { n <- n + 1 }
+                try { Database.BeginTransaction() } catch x { n <- n + 1 }
+                try { Database.ClearMemoryDatabase() } catch x { n <- n + 1 }
+                try { Database.CloseConnection() } catch x { n <- n + 1 }
+                try { Database.CommitTransaction() } catch x { n <- n + 1 }
+                try { Database.CreateOrm() } catch x { n <- n + 1 }
+                try { Database.CreateSqliteConnection() } catch x { n <- n + 1 }
+                try { Database.ExecuteNonQuery() } catch x { n <- n + 1 }
+                try { Database.ExecuteQuery() } catch x { n <- n + 1 }
+                try { Database.ExecuteScalar() } catch x { n <- n + 1 }
+                try { Database.GetMemoryDatabaseStatistics() } catch x { n <- n + 1 }
+                try { Database.OpenConnection() } catch x { n <- n + 1 }
+                try { Database.ResetMemoryDatabase() } catch x { n <- n + 1 }
+                try { Database.RollbackTransaction() } catch x { n <- n + 1 }
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
@@ -225,11 +225,11 @@ public class ApiDatabaseModuleConformanceTests
                 PrintLine("scalar=" + Database.ExecuteScalar(c, "SELECT COUNT(*) FROM t WHERE name = @name", {"name": "alice"}).ToStr())
                 o <- Database.CreateOrm(c)
                 n <- 0
-                try { Database.Insert(o, {"name": "bob"}) } catch (x) { n <- n + 1 }
-                try { Database.Update(o, {"name": "bob"}) } catch (x) { n <- n + 1 }
-                try { Database.Delete(o, {"name": "bob"}) } catch (x) { n <- n + 1 }
-                try { Database.QueryAll(o, "User") } catch (x) { n <- n + 1 }
-                try { Database.QueryById(o, "User", 1) } catch (x) { n <- n + 1 }
+                try { Database.Insert(o, {"name": "bob"}) } catch x { n <- n + 1 }
+                try { Database.Update(o, {"name": "bob"}) } catch x { n <- n + 1 }
+                try { Database.Delete(o, {"name": "bob"}) } catch x { n <- n + 1 }
+                try { Database.QueryAll(o, "User") } catch x { n <- n + 1 }
+                try { Database.QueryById(o, "User", 1) } catch x { n <- n + 1 }
                 PrintLine("hostonly=" + n.ToStr())
                 Database.CloseConnection(c)
                 PrintLine("db-host-done")

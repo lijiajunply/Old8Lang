@@ -42,12 +42,12 @@ public class BareGenericParentInheritanceCrossModeTests
         class Box<T> {
             val: T <- 3
 
-            func label() -> string {
+            func label():string {
                 return "box:" + val.ToStr()
             }
         }
-        class IntBox extends Box {
-            func double() -> object {
+        class IntBox : Box {
+            func double():object {
                 return val * 2
             }
         }
@@ -77,12 +77,12 @@ public class BareGenericParentInheritanceCrossModeTests
                 val <- v
             }
 
-            func get() -> T {
+            func get():T {
                 return val
             }
         }
-        class IntBox extends Box {
-            func plus(n: int) -> object {
+        class IntBox : Box {
+            func plus(n: int):object {
                 return val + n
             }
         }
@@ -110,11 +110,11 @@ public class BareGenericParentInheritanceCrossModeTests
                 val <- v
             }
 
-            func get() -> T {
+            func get():T {
                 return val
             }
         }
-        class IntBox extends Box {
+        class IntBox : Box {
         }
         b <- IntBox()
         PrintLine(b.get())
@@ -138,8 +138,8 @@ public class BareGenericParentInheritanceCrossModeTests
             static stamp: int <- 5
             val: T <- 3
         }
-        class IntBox extends Box {
-            func double() -> object {
+        class IntBox : Box {
+            func double():object {
                 return val * 2
             }
         }
@@ -163,10 +163,10 @@ public class BareGenericParentInheritanceCrossModeTests
         class Root {
             tag: string <- "root"
         }
-        class Box<T> extends Root {
+        class Box<T> : Root {
             val: T <- 3
         }
-        class IntBox extends Box {
+        class IntBox : Box {
         }
         b <- IntBox()
         PrintLine(b.tag)
@@ -186,7 +186,7 @@ public class BareGenericParentInheritanceCrossModeTests
         class Num<T> where T: struct {
             val: T <- 3
         }
-        class IntNum extends Num {
+        class IntNum : Num {
         }
         PrintLine(IntNum().val)
         """;
@@ -214,9 +214,9 @@ public class BareGenericParentInheritanceCrossModeTests
         class Box<T> {
             val: T <- 3
         }
-        class Explicit<T> extends Box<T> {
+        class Explicit<T> : Box<T> {
         }
-        class Positional<T> extends Box {
+        class Positional<T> : Box {
         }
         PrintLine(Explicit<int>().val)
         PrintLine(Positional<int>().val)

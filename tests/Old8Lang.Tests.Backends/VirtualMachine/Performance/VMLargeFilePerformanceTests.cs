@@ -51,7 +51,7 @@ public class VMLargeFilePerformanceTests
     private static string GenerateLargeScript(int lineCount)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("func transform(x:int, offset:int) -> int {");
+        sb.AppendLine("func transform(x:int, offset:int):int {");
         sb.AppendLine("    return (x * 3 + offset) % 100000");
         sb.AppendLine("}");
         sb.AppendLine("data <- {}");

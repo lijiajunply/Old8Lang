@@ -32,8 +32,8 @@ public class FunctionKeywordMemberRejectedTests
     {
         const string code = """
             class A {
-                public static func f() -> int { return 7 }
-                public func poke() -> int { return 7 + 1 }
+                public static func f():int { return 7 }
+                public func poke():int { return 7 + 1 }
             }
             a <- A()
             PrintLine(a.poke())

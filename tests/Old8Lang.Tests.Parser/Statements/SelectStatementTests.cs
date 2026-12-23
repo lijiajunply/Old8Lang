@@ -565,7 +565,7 @@ select {
     case ch <- 100 -> {
         try {
             DoSomething()
-        } catch (e) {
+        } catch e {
             PrintLine(e)
         }
     }

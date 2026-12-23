@@ -81,7 +81,7 @@ public class NullishSafeAccessLanguageSupportTests
     {
         const string code =
             "class User {\n" +
-            "    public func greet(name: string) -> string {\n" +
+            "    public func greet(name: string):string {\n" +
             "        return name\n" +
             "    }\n" +
             "}\n" +
@@ -104,7 +104,7 @@ public class NullishSafeAccessLanguageSupportTests
     {
         const string code =
             "class User {\n" +
-            "    public func greet(name: string) -> string {\n" +
+            "    public func greet(name: string):string {\n" +
             "        return name\n" +
             "    }\n" +
             "    public age: int <- 1\n" +

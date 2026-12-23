@@ -30,13 +30,13 @@ public class IlTodoLoweringRegressionTests
         try
         {
             File.WriteAllText(Path.Combine(tempDir, "modhelper.old8"), """
-                func helpDouble(x:int) -> int {
+                func helpDouble(x:int):int {
                     return x*2
                 }
 
                 class Point {
                     name:string <- "P"
-                    func show() -> string {
+                    func show():string {
                         return this.name
                     }
                 }
@@ -45,7 +45,7 @@ public class IlTodoLoweringRegressionTests
             const string main = """
                 import { helpDouble as hd, Point as P } from "./modhelper.old8"
 
-                func callAliasFromFunction() -> int {
+                func callAliasFromFunction():int {
                     return hd(5)
                 }
 
@@ -75,11 +75,11 @@ public class IlTodoLoweringRegressionTests
             class Foo {
                 name:string <- "hi"
 
-                func bar() -> int {
+                func bar():int {
                     return 1
                 }
 
-                func baz(x:int) -> int {
+                func baz(x:int):int {
                     return x
                 }
             }
@@ -133,13 +133,13 @@ public class IlTodoLoweringRegressionTests
         const string code = """
             ch <- ChannelCreateBounded(1)
 
-            func take() -> int {
+            func take():int {
                 v <- 0
                 select { case v from ch -> { } }
                 return v
             }
 
-            func trySend() -> int {
+            func trySend():int {
                 select {
                     case ch <- 9 -> { return 1 }
                     default -> { return 0 }

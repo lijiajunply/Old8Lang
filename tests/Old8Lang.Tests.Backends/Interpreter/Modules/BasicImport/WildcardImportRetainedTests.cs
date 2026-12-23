@@ -21,11 +21,11 @@ PI <- 3.14159
 E <- 2.71828
 GRAVITY <- 9.81
 
-func calculateArea(radius:double) -> double {
+func calculateArea(radius:double):double {
     return PI * radius * radius
 }
 
-func calculateForce(mass:double, acceleration:double) -> double {
+func calculateForce(mass:double, acceleration:double):double {
     return mass * acceleration
 }
 ";
@@ -79,14 +79,14 @@ result <- ""import completed""
         // Arrange
         var module1Content = @"
 VALUE1 <- 100
-func getValue1() -> int {
+func getValue1():int {
     return VALUE1
 }
 ";
 
         var module2Content = @"
 VALUE2 <- 200
-func getValue2() -> int {
+func getValue2():int {
     return VALUE2
 }
 ";
@@ -126,7 +126,7 @@ local_module2_value <- VALUE2
 
         for (int i = 0; i < 100; i++)
         {
-            functions.Add($"func func{i}() -> int {{ return {i} }}");
+            functions.Add($"func func{i}():int {{ return {i} }}");
             constants.Add($"CONST{i} <- {i * 10}");
         }
 
@@ -163,14 +163,14 @@ const99 <- CONST99
     {
         // Arrange
         var moduleContent = @"
-func outerFunction() -> string {
-    func innerFunction() -> string {
+func outerFunction():string {
+    func innerFunction():string {
         return ""Inner""
     }
     return ""Outer: "" + innerFunction()
 }
 
-func standaloneFunction() -> string {
+func standaloneFunction():string {
     return ""Standalone""
 }
 ";
@@ -197,11 +197,11 @@ result2 <- standaloneFunction()
     {
         // Arrange
         var moduleContent = @"
-public func publicFunction() -> string {
+public func publicFunction():string {
     return ""Public""
 }
 
-func privateFunction() -> string {
+func privateFunction():string {
     return ""Private""
 }
 
@@ -233,7 +233,7 @@ public_const_value <- PUBLIC_CONST
     {
         // Arrange
         var moduleContent = @"
-func testFunction() -> string {
+func testFunction():string {
     return ""Wildcard import successful""
 }
 ";
@@ -264,13 +264,13 @@ result <- testFunction()
     {
         // Arrange
         var mathModule = @"
-func add(a:int, b:int) -> int { return a + b }
-func subtract(a:int, b:int) -> int { return a - b }
+func add(a:int, b:int):int { return a + b }
+func subtract(a:int, b:int):int { return a - b }
 ";
 
         var stringModule = @"
-func concat(str1:string, str2:string) -> string { return str1 + str2 }
-func repeat(str:string, n:int) -> string {
+func concat(str1:string, str2:string):string { return str1 + str2 }
+func repeat(str:string, n:int):string {
     result <- str
     i <- 1
     while i < n {

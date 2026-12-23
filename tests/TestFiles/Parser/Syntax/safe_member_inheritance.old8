@@ -23,3 +23,4 @@ d <- Dog()
 Assert.Equal("B", d.callSelf())
 Assert.Equal("A", d.callParent())
 PrintLine(d.callSelf() + d.callParent())
+error

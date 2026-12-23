@@ -48,7 +48,7 @@ dotnet run --project apps/Old8Lang.App -- -execute example.o8c
 ```old8
 import "Math"
 
-func fib(n: int) -> int {
+func fib(n: int):int {
     if n <= 1 {
         return n
     }

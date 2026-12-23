@@ -10,7 +10,7 @@ class LegacyConfig {
 try {
     c <- ServiceConfig() { port <- 9000 }
     PrintLine("missing-ok")
-} catch (e) {
+} catch e {
     PrintLine("missing:" + e.Type + ":" + e.Message)
 }
 cfg <- ServiceConfig() { endpoint <- "svc", port <- 9000 }

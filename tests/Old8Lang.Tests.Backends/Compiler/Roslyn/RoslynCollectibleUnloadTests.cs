@@ -61,12 +61,12 @@ public class RoslynCollectibleUnloadTests
             class Box {
                 public value:int <- 0
                 func init(v:int) { this.value <- v }
-                func add(x:int) -> int { return this.value + x }
+                func add(x:int):int { return this.value + x }
             }
-            func makeAdder(n:int) -> function {
+            func makeAdder(n:int):function {
                 return (x:int) -> x + n
             }
-            async func work(x:int) -> int {
+            async func work(x:int):int {
                 return x + 1
             }
             b <- Box(1)

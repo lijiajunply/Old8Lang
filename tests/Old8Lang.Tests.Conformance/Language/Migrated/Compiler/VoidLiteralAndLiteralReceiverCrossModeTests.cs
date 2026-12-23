@@ -28,7 +28,7 @@ public class VoidLiteralAndLiteralReceiverCrossModeTests
     public void ReturnVoidInNamedFunction_WorksAcrossAllThreeModes()
     {
         RunAllThreeModes("""
-            func nothing() -> void {
+            func nothing():void {
                 return void
             }
 

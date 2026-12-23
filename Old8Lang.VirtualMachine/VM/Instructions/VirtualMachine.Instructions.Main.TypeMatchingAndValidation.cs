@@ -14,6 +14,12 @@ public partial class VirtualMachine
     private bool CheckTypeMatchInContext(string typeName, VmValue val,
         string? sourceFile, BytecodeFile? definingFile)
     {
+        if (typeName.Contains("->", StringComparison.Ordinal))
+            return CheckFunctionTypeMatch(typeName, val.ToObject());
+        if (typeName.Length >= 2 && typeName[0] == '[' && typeName[^1] == ']')
+        {
+            return val.Kind == VmValueKind.Object && val.ObjectRef is Array or IList;
+        }
         // 空值走统一的 null 契约（与解释器 TypeChecker 一致）：
         // 非可空值类型注解拒绝，引用类型注解与 any/object 接受。
         if (val.Kind == VmValueKind.Null ||
@@ -107,6 +113,12 @@ public partial class VirtualMachine
     private bool CheckTypeMatchInContext(string typeName, object? val,
         string? sourceFile, BytecodeFile? definingFile)
     {
+        if (typeName.Contains("->", StringComparison.Ordinal))
+            return CheckFunctionTypeMatch(typeName, val);
+        if (typeName.Length >= 2 && typeName[0] == '[' && typeName[^1] == ']')
+        {
+            return val is Array or IList;
+        }
         if (val is Old8Exception codedError &&
             string.Equals(codedError.ErrorCode, typeName.Trim(), StringComparison.Ordinal))
         {

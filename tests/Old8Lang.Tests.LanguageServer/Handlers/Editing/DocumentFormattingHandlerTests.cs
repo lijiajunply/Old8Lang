@@ -16,7 +16,7 @@ public class DocumentFormattingHandlerTests(ITestOutputHelper testOutputHelper)
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
 a <- 10
 b <- 20
 }
@@ -68,7 +68,7 @@ b <- 20
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
 a <- 10
 b <- 20
 c <- 30
@@ -118,7 +118,7 @@ c <- 30
     {
         // Arrange
         var code = @"
-func test() -> void {
+func test():void {
 a <- 10
 }
 ";
@@ -185,7 +185,7 @@ a <- 10
         // Arrange
         var code = @"
 class Test {
-public func method() -> void {
+public func method():void {
 if true {
 a <- 10
 }
@@ -281,7 +281,7 @@ a <- 10
     {
         // Arrange
         var code = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
 return a + b
 }
 ";

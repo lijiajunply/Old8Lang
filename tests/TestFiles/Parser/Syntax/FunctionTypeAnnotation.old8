@@ -29,3 +29,4 @@ func makeAdder(n:int) -> function<int, int> {
 anyFunc:function <- (a:int, b:string) -> a.ToStr() + b
 
 PrintLine("函数类型注解语法测试通过")
+error

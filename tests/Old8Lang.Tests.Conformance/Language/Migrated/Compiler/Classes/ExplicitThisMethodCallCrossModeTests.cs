@@ -50,8 +50,8 @@ public class ExplicitThisMethodCallCrossModeTests
         const string code = """
             class A {
                 x <- 1
-                func inc() -> void { x <- x + 1 }
-                func run() -> void {
+                func inc():void { x <- x + 1 }
+                func run():void {
                     this.inc()
                     PrintLine("after=" + x.ToString())
                 }
@@ -73,11 +73,11 @@ public class ExplicitThisMethodCallCrossModeTests
         const string code = """
             class Acc {
                 total <- 0
-                func add(n:int) -> int {
+                func add(n:int):int {
                     total <- total + n
                     return total
                 }
-                func twice(n:int) -> int {
+                func twice(n:int):int {
                     first <- this.add(n)
                     second <- this.add(n)
                     return first * 10 + second
@@ -99,7 +99,7 @@ public class ExplicitThisMethodCallCrossModeTests
     {
         const string code = """
             class R {
-                func down(n:int) -> int {
+                func down(n:int):int {
                     if n == 0 {
                         return 0
                     }

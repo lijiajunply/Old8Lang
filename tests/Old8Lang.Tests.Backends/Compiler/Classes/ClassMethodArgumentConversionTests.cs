@@ -38,7 +38,7 @@ public class ClassMethodArgumentConversionTests
     {
         var code = @"
             class Calculator {
-                func add(a:int, b:int) -> int {
+                func add(a:int, b:int):int {
                     return a + b
                 }
             }

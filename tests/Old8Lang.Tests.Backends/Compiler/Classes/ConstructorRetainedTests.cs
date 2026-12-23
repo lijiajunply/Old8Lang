@@ -27,16 +27,16 @@ public class ConstructorRetainedTests
                     this.name <- name
                 }
                 
-                func getName() -> string {
+                func getName():string {
                     return this.name
                 }
                 
-                func getArea() -> double {
+                func getArea():double {
                     return this.area
                 }
             }
             
-            class Rectangle extends Shape {
+            class Rectangle : Shape {
                 private width <- 0
                 private height <- 0
                 
@@ -48,16 +48,16 @@ public class ConstructorRetainedTests
                     this.area <- width * height
                 }
                 
-                func getWidth() -> double {
+                func getWidth():double {
                     return this.width
                 }
                 
-                func getHeight() -> double {
+                func getHeight():double {
                     return this.height
                 }
             }
             
-            class Circle extends Shape {
+            class Circle : Shape {
                 private radius <- 0.0
                 
                 func init(radius:double) {
@@ -66,7 +66,7 @@ public class ConstructorRetainedTests
                     this.area <- 3.14159 * radius * radius
                 }
                 
-                func getRadius() -> double {
+                func getRadius():double {
                     return this.radius
                 }
             }
@@ -80,7 +80,7 @@ public class ConstructorRetainedTests
             Assert.Equal(3.0, rect.getHeight())
             
             Assert.Equal(""Circle"", circle.getName())
-            Assert.True(circle.getArea() > 12.5 && circle.getArea() < 12.6)  // π * 2^2
+            Assert.True(circle.getArea() > 12.5 and circle.getArea() < 12.6)  // π * 2^2
             Assert.Equal(2.0, circle.getRadius())
         ";
         var interpreter = new LangInterpreter();

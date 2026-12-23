@@ -19,7 +19,7 @@ public class AsyncStateMachineResumeTests
         var code = @"
             class Counter {
                 public static value <- 0
-                public static func bump() -> void { Counter.value <- Counter.value + 1 }
+                public static func bump():void { Counter.value <- Counter.value + 1 }
             }
 
             async func work() {
@@ -50,7 +50,7 @@ public class AsyncStateMachineResumeTests
                     try {
                         await Task.Delay(5)
                         Counter.value <- Counter.value + i
-                    } catch (e) {
+                    } catch e {
                         PrintLine(e)
                     }
                     i <- i + 1
@@ -77,7 +77,7 @@ public class AsyncStateMachineResumeTests
                     try {
                         await Task.Delay(10)
                         Counter.value <- Counter.value + 1
-                    } catch (e) {
+                    } catch e {
                         PrintLine(e)
                     }
                     Counter.value <- Counter.value + 10
@@ -105,13 +105,13 @@ public class AsyncStateMachineResumeTests
                 try {
                     await Task.Delay(5)
                     Counter.value <- Counter.value + 1
-                } catch (e) {
+                } catch e {
                     PrintLine(e)
                 }
                 try {
                     await Task.Delay(5)
                     Counter.value <- Counter.value + 10
-                } catch (e) {
+                } catch e {
                     PrintLine(e)
                 }
             }
@@ -138,7 +138,7 @@ public class AsyncStateMachineResumeTests
                     try {
                         await Task.Delay(5)
                         Counter.value <- Counter.value + 10
-                    } catch (e) {
+                    } catch e {
                         PrintLine(e)
                     }
                     Counter.value <- Counter.value + 100

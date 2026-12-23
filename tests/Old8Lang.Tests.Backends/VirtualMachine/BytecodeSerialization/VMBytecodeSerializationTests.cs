@@ -138,19 +138,19 @@ public class VMBytecodeSerializationTests
             try {
                 try {
                     throw ValueError("first")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     throw TypeError("second") from e
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine(typeof(e).Name + ":" + e.Message + ":" + e.Cause.Message + ":" + e.Line.ToStr())
             }
             try {
                 try {
                     throw ValueError("bare")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     throw
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("bare:" + e.Line.ToStr() + ":" + e.Message)
             }
             """;
@@ -299,7 +299,7 @@ public class VMBytecodeSerializationTests
             }
             try {
                 throw BizErr("boom")
-            } catch (BizErr e) {
+            } catch e:BizErr {
                 PrintLine(e.Message + ":" + e.Code)
             }
             """;
@@ -326,21 +326,21 @@ public class VMBytecodeSerializationTests
             checks <- 0
             try {
                 throw ValueError("v")
-            } catch (TypeError | ValueError e) where e.Message == "v" {
+            } catch e:TypeError | ValueError where e.Message == "v" {
                 checks <- checks + 1
                 PrintLine("union:" + typeof(e).Name + ":" + checks.ToStr())
             }
             try {
                 throw Biz("b", "BIZ")
-            } catch (ValueError | _) {
+            } catch :ValueError | TypeError {
                 PrintLine("wrong")
-            } catch (RuntimeError | Biz e) {
+            } catch e:RuntimeError | Biz {
                 PrintLine("biz:" + typeof(e).Name + ":" + e.Tag + ":" + e.ErrorCode)
             }
             try {
                 throw KeyError("k")
-            } catch (KeyError) {
-                PrintLine("omitted:" + typeof(exception).Name)
+            } catch e:KeyError {
+                PrintLine("omitted:" + typeof(e).Name)
             }
             """;
         const string expected = """
@@ -360,7 +360,7 @@ public class VMBytecodeSerializationTests
     public void S5TryElsePaths_RoundTripThroughVersion20Bytecode()
     {
         const string code = """
-            func f(mode) -> int {
+            func f(mode):int {
                 try {
                     if mode == 1 {
                         return 10
@@ -369,7 +369,7 @@ public class VMBytecodeSerializationTests
                         throw ValueError("e")
                     }
                     PrintLine("s5-try:" + mode.ToStr())
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("s5-catch:" + e.Message)
                     return 20
                 } else {
@@ -411,7 +411,7 @@ public class VMBytecodeSerializationTests
                 return c ? x : throw StateError("branch")
             }
             func m(s) {
-                return match s {
+                return switch s {
                     case 200 -> "ok"
                     default -> throw HttpError("fail", statusCode: s)
                 }
@@ -419,23 +419,23 @@ public class VMBytecodeSerializationTests
             PrintLine("s6-ok:" + pick(5, true).ToStr())
             try {
                 PrintLine(pick(null, true))
-            } catch (e) {
+            } catch e {
                 PrintLine("s6-null:" + e.Message)
             }
             try {
                 PrintLine(pick(5, false))
-            } catch (e) {
+            } catch e {
                 PrintLine("s6-tri:" + e.Message)
             }
             PrintLine("s6-match-ok:" + m(200))
             try {
                 PrintLine(m(500))
-            } catch (e) {
+            } catch e {
                 PrintLine("s6-match:" + e.Message)
             }
             try {
                 PrintLine(null ?? throw ValueError("outer") from ValueError("why"))
-            } catch (e) {
+            } catch e {
                 PrintLine("s6-from:" + e.Message + ":" + e.Cause.Message)
             }
             """;
@@ -486,7 +486,7 @@ public class VMBytecodeSerializationTests
             try {
                 JsonDeserializeRecord("{\"$union\":\"LoadState\",\"$tag\":\"Done\",\"$payload\":{\"value\":7}}", LoadState<string>.Idle)
                 PrintLine("json-bad:accepted")
-            } catch (e) {
+            } catch e {
                 PrintLine("json-bad:" + typeof(e).Name)
             }
             """;
@@ -997,7 +997,7 @@ public class VMBytecodeSerializationTests
     public void BytecodeSerialization_FunctionDefinition_CompilesAndExecutes()
     {
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
 
@@ -1014,7 +1014,7 @@ public class VMBytecodeSerializationTests
     public void BytecodeSerialization_FunctionCall_CompilesAndExecutes()
     {
         var code = @"
-            func greet(name:string) -> void {
+            func greet(name:string):void {
                 PrintLine(""Hello, "" + name + ""!"")
             }
 
@@ -1030,7 +1030,7 @@ public class VMBytecodeSerializationTests
     public void BytecodeSerialization_RecursiveFunction_CompilesAndExecutes()
     {
         var code = @"
-            func factorial(n:int) -> int {
+            func factorial(n:int):int {
                 if n <= 1 {
                     return 1
                 }
@@ -1058,7 +1058,7 @@ public class VMBytecodeSerializationTests
                 public x:int
                 public y:int
 
-                public func init(x:int, y:int) -> void {
+                public func init(x:int, y:int) {
                     this.x <- x
                     this.y <- y
                 }
@@ -1080,7 +1080,7 @@ public class VMBytecodeSerializationTests
     {
         var code = @"
             class Calculator {
-                public func add(a:int, b:int) -> int {
+                public func add(a:int, b:int):int {
                     return a + b
                 }
             }
@@ -1139,7 +1139,7 @@ public class VMBytecodeSerializationTests
         var code = @"
             dict <- {""a"": 1, ""b"": 2, ""c"": 3}
             sum <- 0
-            for key, value in dict {
+            for (key, value) in dict {
                 sum <- sum + value
             }
             PrintLine(sum.ToStr())
@@ -1252,7 +1252,7 @@ public class VMBytecodeSerializationTests
     public void BytecodeSerialization_AsyncFunction_CompilesAndExecutes()
     {
         var code = @"
-            async func getValue() -> int {
+            async func getValue():int {
                 return 42
             }
 
@@ -1274,7 +1274,7 @@ public class VMBytecodeSerializationTests
     public void BytecodeSerialization_Generator_CompilesAndExecutes()
     {
         var code = @"
-            func generate() -> {
+            func generate() {
                 yield 1
                 yield 2
                 yield 3
@@ -1304,7 +1304,7 @@ public class VMBytecodeSerializationTests
             class Box<T> {
                 public value:T
 
-                public func init(value:T) -> void {
+                public func init(value:T) {
                     this.value <- value
                 }
             }
@@ -1322,7 +1322,7 @@ public class VMBytecodeSerializationTests
     public void BytecodeSerialization_GenericFunction_CompilesAndExecutes()
     {
         var code = @"
-            func identity<T>(value:T) -> T {
+            func identity<T>(value:T):T {
                 return value
             }
 
@@ -1368,12 +1368,12 @@ public class VMBytecodeSerializationTests
                 public id:int
                 public disposed:bool
 
-                public func init(id:int) -> void {
+                public func init(id:int) {
                     this.id <- id
                     this.disposed <- false
                 }
 
-                public func dispose() -> void {
+                public func dispose():void {
                     this.disposed <- true
                     PrintLine(""Resource disposed"")
                 }
@@ -1421,7 +1421,7 @@ public class VMBytecodeSerializationTests
     public void BytecodeSerialization_Match_CompilesAndExecutes()
     {
         var code = @"
-            result <- match 5 {
+            result <- switch 5 {
                 case 1 -> ""one""
                 case 5 -> ""five""
                 default -> ""other""
@@ -1443,16 +1443,16 @@ public class VMBytecodeSerializationTests
     {
         var code = @"
             class Calculator {
-                public func add(a:int, b:int) -> int {
+                public func add(a:int, b:int):int {
                     return a + b
                 }
 
-                public func multiply(a:int, b:int) -> int {
+                public func multiply(a:int, b:int):int {
                     return a * b
                 }
             }
 
-            func factorial(n:int) -> int {
+            func factorial(n:int):int {
                 if n <= 1 {
                     return 1
                 }

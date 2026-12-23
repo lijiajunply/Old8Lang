@@ -1,4 +1,4 @@
-func greet(name) -> string {
+func greet(name):string {
     return "B:" + name
 }
 PrintLine(greet("entry"))

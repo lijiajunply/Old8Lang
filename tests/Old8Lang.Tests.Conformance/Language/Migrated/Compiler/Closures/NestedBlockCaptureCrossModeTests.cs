@@ -15,14 +15,14 @@ public class NestedBlockCaptureCrossModeTests
     public void ClosuresInIfForAndCatchBlocks_ShareWritesAndRespectShadowing_AllModes()
     {
         const string code = """
-            func mk(s:int) -> function {
+            func mk(s:int):function {
                 z <- s
                 return () -> {
                     z <- z + 1
                     return z
                 }
             }
-            func main() -> void {
+            func main():void {
                 x <- "before"
                 if true {
                     f <- () -> x
@@ -51,7 +51,7 @@ public class NestedBlockCaptureCrossModeTests
                 y <- "outer"
                 try {
                     throw "boom"
-                } catch (e) {
+                } catch e {
                     h <- () -> y
                     y <- "caught"
                     PrintLine(h())

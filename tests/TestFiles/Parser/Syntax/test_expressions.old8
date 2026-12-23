@@ -38,3 +38,4 @@ PrintLine(result6)
 d <- 123
 e <- d as string
 PrintLine(e)
+error

@@ -53,7 +53,7 @@ public class TryElseInterpreterTests
         const string code = """
             try {
                 PrintLine("try")
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } else {
                 PrintLine("else")
@@ -73,7 +73,7 @@ public class TryElseInterpreterTests
         const string code = """
             try {
                 throw ValueError("x")
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch:" + e.Message)
             } else {
                 PrintLine("wrong")
@@ -94,14 +94,14 @@ public class TryElseInterpreterTests
             try {
                 try {
                     throw ValueError("x")
-                } catch (KeyError e) {
+                } catch e:KeyError {
                     PrintLine("wrong-catch")
                 } else {
                     PrintLine("wrong-else")
                 } finally {
                     PrintLine("inner-finally")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("outer:" + e.Message)
             }
             """;
@@ -118,7 +118,7 @@ public class TryElseInterpreterTests
             func f() {
                 try {
                     return "r"
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong-catch")
                 } else {
                     PrintLine("wrong-else")
@@ -146,7 +146,7 @@ public class TryElseInterpreterTests
                         break
                     }
                     continue
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong-catch")
                 } else {
                     PrintLine("wrong-else")
@@ -169,14 +169,14 @@ public class TryElseInterpreterTests
             try {
                 try {
                     PrintLine("ok")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong-catch")
                 } else {
                     throw ValueError("from-else")
                 } finally {
                     PrintLine("inner-finally")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("outer:" + e.Message)
             }
             """;
@@ -196,7 +196,7 @@ public class TryElseInterpreterTests
                 } else {
                     x <- 2
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } else {
                 PrintLine(x)
@@ -218,7 +218,7 @@ public class TryElseInterpreterTests
                 } else {
                     throw ValueError("no-fallthrough")
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } else {
                 PrintLine(x)
@@ -238,7 +238,7 @@ public class TryElseInterpreterTests
                 if true {
                     x <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } else {
                 PrintLine(x)
@@ -260,7 +260,7 @@ public class TryElseInterpreterTests
                 for i <- 0, i < 0, i <- i + 1 {
                     x <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } else {
                 PrintLine(x)
@@ -282,7 +282,7 @@ public class TryElseInterpreterTests
                 if false {
                     x <- 1
                 }
-            } catch (ValueError e) {
+            } catch e:ValueError {
                 PrintLine("catch")
             } else {
                 PrintLine(x)
@@ -303,7 +303,7 @@ public class TryElseInterpreterTests
                     if false {
                         x <- 1
                     }
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("catch")
                 } else {
                     PrintLine(x)
@@ -324,7 +324,7 @@ public class TryElseInterpreterTests
             func src() {
                 try {
                     PrintLine("try")
-                } catch (ValueError e) {
+                } catch e:ValueError {
                     PrintLine("wrong-catch")
                 } else {
                     PrintLine("else-1")

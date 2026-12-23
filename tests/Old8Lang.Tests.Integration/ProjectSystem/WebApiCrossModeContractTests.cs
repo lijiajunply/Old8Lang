@@ -484,7 +484,7 @@ public class WebApiCrossModeContractTests : IDisposable
             try {
                 parsed <- req.Json()
                 return {"caught": false, "value": parsed}
-            } catch (e) {
+            } catch e {
                 return {"caught": true}
             }
         }
@@ -500,7 +500,7 @@ public class WebApiCrossModeContractTests : IDisposable
             data["added"] <- "yes"
             try {
                 data["nested"]["mutated"] <- true
-            } catch (e) {
+            } catch e {
             }
             return data
         })
@@ -584,7 +584,7 @@ public class WebApiCrossModeContractTests : IDisposable
             try {
                 app.Get("/late-added", NamedHandler)
                 return {"registered": true}
-            } catch (e) {
+            } catch e {
                 return {"registered": false}
             }
         })

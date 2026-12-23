@@ -74,16 +74,62 @@ public sealed class StructuralUnionPattern : StructuralPattern
         string tagName,
         IReadOnlyList<StructuralPattern> payloadPatterns,
         IReadOnlyList<string>? typeArguments,
+        SourcePosition position = default) : this(typeName, tagName, payloadPatterns, typeArguments, null, position)
+    {
+    }
+
+    public StructuralUnionPattern(
+        string typeName,
+        string tagName,
+        IReadOnlyList<StructuralPattern> payloadPatterns,
+        IReadOnlyList<string>? typeArguments,
+        string? declarationIdentity,
         SourcePosition position = default) : base(position)
     {
         TypeName = typeName;
         TagName = tagName;
         PayloadPatterns = [.. payloadPatterns];
         TypeArguments = typeArguments?.ToArray() ?? [];
+        DeclarationIdentity = declarationIdentity;
     }
 
     public string TypeName { get; }
     public string TagName { get; }
     public IReadOnlyList<StructuralPattern> PayloadPatterns { get; }
     public IReadOnlyList<string> TypeArguments { get; }
+
+    /// <summary>编译期已解析的 union 声明身份（如 IL 持久化/模块别名场景）；null 时由运行期解析器决定。</summary>
+    public string? DeclarationIdentity { get; }
+}
+
+/// <summary>类型过滤并可同时绑定的结构模式 <c>name:type</c> 或 <c>_:type</c>。</summary>
+public sealed class StructuralTypePattern(
+    string typeName,
+    string? bindingName,
+    SourcePosition position = default) : StructuralPattern(position)
+{
+    public string TypeName { get; } = typeName;
+    public string? BindingName { get; } = bindingName;
+}
+
+/// <summary>元组结构模式 <c>(a, b)</c>。</summary>
+public sealed class StructuralTuplePattern(
+    IReadOnlyList<StructuralPattern> elements,
+    SourcePosition position = default) : StructuralPattern(position)
+{
+    public IReadOnlyList<StructuralPattern> Elements { get; } = [.. elements];
+}
+
+/// <summary>范围模式 <c>[start~end]</c>，端点使用标量字面量。</summary>
+public sealed class StructuralRangePattern(
+    object? start,
+    object? end,
+    bool includeStart,
+    bool includeEnd,
+    SourcePosition position = default) : StructuralPattern(position)
+{
+    public object? Start { get; } = start;
+    public object? End { get; } = end;
+    public bool IncludeStart { get; } = includeStart;
+    public bool IncludeEnd { get; } = includeEnd;
 }

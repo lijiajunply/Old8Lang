@@ -54,12 +54,12 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
                     PrintLine("A.bump")
                 }
 
-                static func tag() -> string {
+                static func tag():string {
                     return "A"
                 }
             }
 
-            class B extends A {
+            class B : A {
             }
 
             B.bump()
@@ -79,16 +79,16 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
             class A {
                 static count <- 5
 
-                static func read() -> int {
+                static func read():int {
                     return count
                 }
 
-                static func bump() -> void {
+                static func bump():void {
                     count <- count + 1
                 }
             }
 
-            class B extends A {
+            class B : A {
             }
 
             PrintLine(B.read())
@@ -110,12 +110,12 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
                     PrintLine("Box.stamp")
                 }
 
-                static func name() -> string {
+                static func name():string {
                     return "Box"
                 }
             }
 
-            class B extends Box {
+            class B : Box {
             }
 
             B.stamp()
@@ -136,12 +136,12 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
                     PrintLine("Box.stamp")
                 }
 
-                static func pay(v: T) -> T {
+                static func pay(v: T):T {
                     return v
                 }
             }
 
-            class C<T> extends Box<T> {
+            class C<T> : Box<T> {
             }
 
             C<int>.stamp()
@@ -157,13 +157,13 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
     {
         const string code = """
             class A {
-                static func who() -> string {
+                static func who():string {
                     return "A"
                 }
             }
 
-            class B extends A {
-                static func who() -> string {
+            class B : A {
+                static func who():string {
                     return "B"
                 }
             }
@@ -188,7 +188,7 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
                     count <- count + 1
                 }
 
-                static func get() -> int {
+                static func get():int {
                     return count
                 }
             }
@@ -213,12 +213,12 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
             class Holder<T> {
                 static count <- 0
 
-                func poke() -> int {
+                func poke():int {
                     count <- count + 1
                     return count
                 }
 
-                static func total() -> int {
+                static func total():int {
                     return count
                 }
             }
@@ -240,17 +240,17 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
         // 实例方法仍按虚分派（子类覆盖生效，super 回父类），静态方法按子类名上溯。
         const string code = """
             class A {
-                func label() -> string {
+                func label():string {
                     return "A"
                 }
 
-                static func kind() -> string {
+                static func kind():string {
                     return "static-A"
                 }
             }
 
-            class B extends A {
-                func label() -> string {
+            class B : A {
+                func label():string {
                     return "B+" + super.label()
                 }
             }

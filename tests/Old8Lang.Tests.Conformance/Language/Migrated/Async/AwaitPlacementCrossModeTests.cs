@@ -25,7 +25,7 @@ public class AwaitPlacementCrossModeTests
             cleaned <- false
             try {
                 throw "boom"
-            } catch (e) {
+            } catch e {
                 PrintLine("catch=" + e)
                 r <- await inner("catch")
                 PrintLine("in-catch=" + r)
@@ -86,9 +86,9 @@ public class AwaitPlacementCrossModeTests
         }
 
         async func classify(v:int) {
-            return match v {
+            return switch v {
                 case x:int if (await tag("g")) == "g" -> "guarded"
-                case _ -> "fallback"
+                default -> "fallback"
             }
         }
 
@@ -166,6 +166,6 @@ public class AwaitPlacementCrossModeTests
 
         // ErrorCode 在 SyntaxError 上是隐藏基类实例属性的 const，必须按实例属性读取实际错误码。
         Assert.Equal(SyntaxError.ErrorCode, ((Old8Exception)error).ErrorCode);
-        Assert.Contains("match 守卫内不支持 await", error.Message);
+        Assert.Contains("switch 守卫内不支持 await", error.Message);
     }
 }

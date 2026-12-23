@@ -86,7 +86,7 @@ public class ThrowExpressionS6CrossModeTests
             PrintLine("five:" + pick(5).ToStr())
             try {
                 PrintLine(pick(null))
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.Message)
             }
             """;
@@ -112,7 +112,7 @@ public class ThrowExpressionS6CrossModeTests
             PrintLine("v:" + (t1() ?? r()).ToStr())
             try {
                 PrintLine((t1() ?? t2() ?? throw ValueError("all-null")).ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("chain:" + e.Message)
             }
             PrintLine("lazy:" + (0 ?? throw ValueError("x")).ToStr())
@@ -143,7 +143,7 @@ public class ThrowExpressionS6CrossModeTests
             PrintLine(pick(true))
             try {
                 PrintLine(pick(false))
-            } catch (e) {
+            } catch e {
                 PrintLine("t:" + e.Message)
             }
             func allThrow(c) {
@@ -151,7 +151,7 @@ public class ThrowExpressionS6CrossModeTests
             }
             try {
                 PrintLine(allThrow(false))
-            } catch (e) {
+            } catch e {
                 PrintLine("all:" + e.Message)
             }
             PrintLine("done")
@@ -172,7 +172,7 @@ public class ThrowExpressionS6CrossModeTests
     {
         const string code = """
             func text(s) {
-                return match s {
+                return switch s {
                     case 200 -> "ok"
                     default -> throw HttpError("fail", statusCode: s)
                 }
@@ -180,7 +180,7 @@ public class ThrowExpressionS6CrossModeTests
             PrintLine(text(200))
             try {
                 PrintLine(text(500))
-            } catch (e) {
+            } catch e {
                 PrintLine("match:" + e.Message)
             }
             func text2(s) {
@@ -192,7 +192,7 @@ public class ThrowExpressionS6CrossModeTests
             PrintLine(text2(200))
             try {
                 text2(404)
-            } catch (e) {
+            } catch e {
                 PrintLine("switch:" + e.Message)
             }
             """;
@@ -215,23 +215,23 @@ public class ThrowExpressionS6CrossModeTests
                 PrintLine("mark:" + tag)
                 return 10
             }
-            func combine(a, b) -> int {
+            func combine(a, b):int {
                 PrintLine("combine:" + a.ToStr() + ":" + b.ToStr())
                 return a + b
             }
-            func allThrowInt(c) -> int {
+            func allThrowInt(c):int {
                 return c ? throw StateError("y") : throw StateError("n")
             }
             try {
                 PrintLine(combine(mark("L"), allThrowInt(false)).ToStr())
                 PrintLine("wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.Message)
             }
             try {
                 PrintLine(combine(2, true ? throw ValueError("b1") : throw ValueError("b2")).ToStr())
                 PrintLine("wrong2")
-            } catch (e) {
+            } catch e {
                 PrintLine("nested:" + e.Message)
             }
             PrintLine("after:" + combine(1, 2).ToStr())
@@ -267,7 +267,7 @@ public class ThrowExpressionS6CrossModeTests
             }
             try {
                 PrintLine(await runLeftFailure())
-            } catch (e) {
+            } catch e {
                 PrintLine("left:" + e.Message + ":" + (e.Cause == null).ToStr())
             }
             async func runNeeded() {
@@ -275,7 +275,7 @@ public class ThrowExpressionS6CrossModeTests
             }
             try {
                 PrintLine(await runNeeded())
-            } catch (e) {
+            } catch e {
                 PrintLine("needed:" + e.Message + ":" + e.Cause.Message)
             }
             """;
@@ -299,12 +299,12 @@ public class ThrowExpressionS6CrossModeTests
             func stmt() {
                 throw ValueError("stmt")
             }
-            try { expr(null) } catch (e) { PrintLine("expr:" + e.Line.ToStr()) }
-            try { stmt() } catch (e) { PrintLine("stmt:" + e.Line.ToStr()) }
+            try { expr(null) } catch e { PrintLine("expr:" + e.Line.ToStr()) }
+            try { stmt() } catch e { PrintLine("stmt:" + e.Line.ToStr()) }
             func caused(v) {
                 return v ?? throw ValueError("caused") from ValueError("why")
             }
-            try { caused(null) } catch (e) { PrintLine("cause:" + e.Line.ToStr() + ":" + e.Cause.Message) }
+            try { caused(null) } catch e { PrintLine("cause:" + e.Line.ToStr() + ":" + e.Cause.Message) }
             """;
 
         // 值型 throw 与 throw 语句共用同一抛出点语义：throw 前轻量登记位置，捕获时补齐；
@@ -340,20 +340,20 @@ public class ThrowExpressionS6CrossModeTests
             try {
                 try {
                     throw ValueError("root")
-                } catch (inner) {
+                } catch inner {
                     PrintLine(null ?? throw StateError("outer"))
                 }
-            } catch (e) {
+            } catch e {
                 PrintLine("ctx:" + (e.Context == null).ToStr() + ":" + e.Context.Message)
             }
             try {
                 PrintLine(null ?? throw ValueError("wrapped") from ValueError("why"))
-            } catch (e) {
+            } catch e {
                 PrintLine("from:" + e.Message + ":" + e.Cause.Message + ":" + e.GetChain().Count.ToStr())
             }
             try {
                 PrintLine(null ?? throw ValueError("suppressed") from null)
-            } catch (e) {
+            } catch e {
                 PrintLine("null:" + (e.Cause == null).ToStr())
             }
             """;
@@ -392,13 +392,13 @@ public class ThrowExpressionS6CrossModeTests
             }
             try {
                 PrintLine(await run1())
-            } catch (e) {
+            } catch e {
                 PrintLine("run1:" + e.Message)
             }
             PrintLine("run2:" + (await run2()).ToStr())
             try {
                 PrintLine(await run3(false))
-            } catch (e) {
+            } catch e {
                 PrintLine("run3:" + e.Message)
             }
             """;

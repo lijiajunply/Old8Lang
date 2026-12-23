@@ -56,7 +56,7 @@ public class VMClosureScopeRegressionTests
     public void AsyncLambdaCapture_AccumulatesAcrossIterations()
     {
         var output = ExecuteVm("""
-            async func flow() -> int {
+            async func flow():int {
                 res <- {}
                 await ForEachAsync({1, 2}, async (x) -> {
                     res.Add(x)
@@ -76,7 +76,7 @@ public class VMClosureScopeRegressionTests
     public void FunctionTypeParameterAnnotation_IsNotTreatedAsDefaultValue()
     {
         var output = ExecuteVm("""
-            func applyTyped(f:(int) -> int, x:int) -> int {
+            func applyTyped(f:(int) -> int, x:int):int {
                 return f(x)
             }
 

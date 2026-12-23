@@ -58,15 +58,15 @@ public class InterfaceGenericArgumentTargetCrossModeTests
     {
         const string code = """
             interface Container<T> {
-                func get() -> T
+                func get():T
             }
 
-            class Box implements Container {
-                func get() -> int { return 1 }
+            class Box : Container {
+                func get():int { return 1 }
             }
 
             class Other {
-                func get() -> int { return 2 }
+                func get():int { return 2 }
             }
 
             b <- Box()
@@ -98,23 +98,23 @@ public class InterfaceGenericArgumentTargetCrossModeTests
     {
         const string code = """
             interface Container<T> {
-                func get() -> T
+                func get():T
             }
 
-            class Box<T> implements Container {
+            class Box<T> : Container {
                 private value:T
 
-                func init(v:T) -> void {
+                func init(v:T) {
                     this.value <- v
                 }
 
-                func get() -> T {
+                func get():T {
                     return this.value
                 }
             }
 
-            class PlainBox implements Container {
-                func get() -> int { return 9 }
+            class PlainBox : Container {
+                func get():int { return 9 }
             }
 
             b <- Box<int>(5)
@@ -141,7 +141,7 @@ public class InterfaceGenericArgumentTargetCrossModeTests
             class Box<T> {
                 private value:T
 
-                func init(v:T) -> void {
+                func init(v:T) {
                     this.value <- v
                 }
             }

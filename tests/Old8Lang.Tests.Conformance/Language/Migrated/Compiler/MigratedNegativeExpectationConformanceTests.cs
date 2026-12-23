@@ -17,7 +17,7 @@ public class MigratedNegativeExpectationConformanceTests
             ScenarioKind = ScenarioKind.Error,
             FileName = "builtin_shadow_negative.old8",
             SourceCode = """
-                func shadowLocal() -> int {
+                func shadowLocal():int {
                     double <- 3
                     return double(5)
                 }

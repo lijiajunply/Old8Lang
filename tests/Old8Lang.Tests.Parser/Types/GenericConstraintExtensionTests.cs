@@ -13,7 +13,7 @@ public class GenericConstraintExtensionTests
     {
         // 测试 new() 约束语法
         var code = @"
-func createInstance<T: new()>() -> T {
+func createInstance<T: new()>():T {
     return T()
 }
 ";
@@ -22,15 +22,14 @@ func createInstance<T: new()>() -> T {
     }
 
     [Fact]
-    public void ParseNewConstraint_WithoutParentheses_Success()
+    public void ParseNewConstraint_WithoutParentheses_IsRejected()
     {
-        // 测试 new 约束语法（不带括号）
         var code = @"
-func createInstance<T: new>() -> T {
+func createInstance<T: new>():T {
     return T()
 }
 ";
-        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
+        Assert.Throws<Old8Lang.Error.SyntaxError>(() => ParserTestHost.Parse(code));
     }
 
     [Fact]
@@ -38,7 +37,7 @@ func createInstance<T: new>() -> T {
     {
         // 测试 class 约束语法
         var code = @"
-func processRef<T: class>(item:T) -> T {
+func processRef<T: class>(item:T):T {
     return item
 }
 ";
@@ -50,7 +49,7 @@ func processRef<T: class>(item:T) -> T {
     {
         // 测试 struct 约束语法
         var code = @"
-func processValue<T: struct>(item:T) -> T {
+func processValue<T: struct>(item:T):T {
     return item
 }
 ";
@@ -62,7 +61,7 @@ func processValue<T: struct>(item:T) -> T {
     {
         // 测试多约束组合（使用 & 分隔符）
         var code = @"
-func create<T: class & new()>() -> T {
+func create<T: class & new()>():T {
     return T()
 }
 ";
@@ -74,7 +73,7 @@ func create<T: class & new()>() -> T {
     {
         // 测试多约束组合（使用 | 分隔符）
         var code = @"
-func create<T: class | new()>() -> T {
+func create<T: class | new()>():T {
     return T()
 }
 ";
@@ -86,7 +85,7 @@ func create<T: class | new()>() -> T {
     {
         // 测试约束与类型名称组合
         var code = @"
-func process<T: class & IComparable>() -> T {
+func process<T: class & IComparable>():T {
     return T()
 }
 ";
@@ -98,7 +97,7 @@ func process<T: class & IComparable>() -> T {
     {
         // 测试 where 子句中的 new() 约束
         var code = @"
-func createInstance<T>() -> T where T: new() {
+func createInstance<T>():T where T: new() {
     return T()
 }
 ";
@@ -110,7 +109,7 @@ func createInstance<T>() -> T where T: new() {
     {
         // 测试 where 子句中的 class 约束
         var code = @"
-func processRef<T>(item:T) -> T where T: class {
+func processRef<T>(item:T):T where T: class {
     return item
 }
 ";
@@ -122,7 +121,7 @@ func processRef<T>(item:T) -> T where T: class {
     {
         // 测试 where 子句中的 struct 约束
         var code = @"
-func processValue<T>(item:T) -> T where T: struct {
+func processValue<T>(item:T):T where T: struct {
     return item
 }
 ";
@@ -134,7 +133,7 @@ func processValue<T>(item:T) -> T where T: struct {
     {
         // 测试 where 子句中的多约束
         var code = @"
-func create<T>() -> T where T: class & new() {
+func create<T>():T where T: class & new() {
     return T()
 }
 ";
@@ -160,11 +159,11 @@ class NumericBox<T> where T: int {
 class Factory<T: new()> {
     private value:T
 
-    public func init(v:T) -> void {
+    public func init(v:T) {
         value <- v
     }
 
-    public func create() -> T {
+    public func create():T {
         return value
     }
 }
@@ -180,11 +179,11 @@ class Factory<T: new()> {
 class Container<T: class> {
     private value:T
 
-    public func init(v:T) -> void {
+    public func init(v:T) {
         value <- v
     }
 
-    public func getValue() -> T {
+    public func getValue():T {
         return value
     }
 }
@@ -200,11 +199,11 @@ class Container<T: class> {
 class ValueHolder<T: struct> {
     private value:T
 
-    public func init(v:T) -> void {
+    public func init(v:T) {
         value <- v
     }
 
-    public func getValue() -> T {
+    public func getValue():T {
         return value
     }
 }

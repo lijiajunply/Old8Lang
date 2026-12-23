@@ -12,7 +12,7 @@ public class VMFunctionCallRetainedTests
     public void FunctionCall_EmitsFunctionIndexOperand_AndExecutes()
     {
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
 
@@ -38,7 +38,7 @@ public class VMFunctionCallRetainedTests
     public void FunctionCall_InvalidFunctionIndex_FallsBackToFunctionName()
     {
         var code = @"
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
 

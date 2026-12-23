@@ -26,7 +26,7 @@ class Person {
         this.age <- 0
     }
 
-    public func introduce() -> string {
+    public func introduce():string {
         return ""My name is "" + this.name + "" and I am "" + this.age.ToStr() + "" years old""
     }
 }
@@ -57,7 +57,7 @@ class Person {
         this.age <- age
     }
 
-    public func introduce() -> string {
+    public func introduce():string {
         return ""My name is "" + this.name + "" and I am "" + this.age.ToStr() + "" years old""
     }
 }
@@ -134,7 +134,7 @@ class BankAccount {
     public accountNumber
     public owner
 
-    public func constructor(owner, initialBalance: 0) {
+    public func constructor(owner, initialBalance <- 0) {
         this.owner <- owner
         this.accountNumber <- ""ACCT"" + Random().Next(1000, 9999).ToStr()
         if initialBalance < 0 {
@@ -150,7 +150,7 @@ class BankAccount {
         }
     }
 
-    public func withdraw(amount) -> bool {
+    public func withdraw(amount):bool {
         if amount > 0 and amount <= this.balance {
             this.balance <- this.balance - amount
             return true
@@ -180,7 +180,7 @@ class Logger {
     public logs
     public maxSize
 
-    public func constructor(maxSize: 100) {
+    public func constructor(maxSize <- 100) {
         this.maxSize <- maxSize
         this.logs <- {}
         this.initialize()
@@ -271,7 +271,7 @@ class SafeDivisor {
         }
     }
 
-    public func divide(number) -> double {
+    public func divide(number):double {
         if this.isValid {
             return number / this.divisor
         } else {
@@ -351,25 +351,25 @@ person <- Person(""Alice"", 30)";
                        public model
                        public year
 
-                       public func constructor(brand, model, year: 2024) {
+                       public func constructor(brand, model, year <- 2024) {
                            this.brand <- brand
                            this.model <- model
                            this.year <- year
                        }
                    }
 
-                   class Car extends Vehicle {
+                   class Car : Vehicle {
                        public doors
                        public fuelType
 
-                       public func constructor(brand, model, doors: 4, fuelType: "gasoline") {
+                       public func constructor(brand, model, doors <- 4, fuelType <- "gasoline") {
                            // 调用父类构造函数
                            this.constructor(brand, model)
                            this.doors <- doors
                            this.fuelType <- fuelType
                        }
 
-                       public func getSpecs() -> string {
+                       public func getSpecs():string {
                            return this.year.ToStr() + " " + this.brand + " " + this.model + " (" + this.doors.ToStr() + " doors, " + this.fuelType + ")"
                        }
                    }
@@ -402,7 +402,7 @@ class Product {
     public category
     public inStock
 
-    public func constructor(name, price: 0.0, category: ""general"", inStock: true) {
+    public func constructor(name, price <- 0.0, category <- ""general"", inStock <- true) {
         this.name <- name
         this.price <- price
         this.category <- category
@@ -508,7 +508,7 @@ class TestClass {
         // Arrange
         var code = @"
 class TestClass {
-    public func constructor(name) -> string {  // 构造函数不应该有返回类型
+    public func constructor(name):string {  // 构造函数不应该有返回类型
         this.name <- name
         return ""initialized""
     }

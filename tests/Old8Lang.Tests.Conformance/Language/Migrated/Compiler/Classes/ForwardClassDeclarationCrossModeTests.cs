@@ -38,9 +38,9 @@ public class ForwardClassDeclarationCrossModeTests
     private static string RunVm(string code) => MigratedConformanceBridge.Vm(code);
 
     private const string ChildRedeclaresFieldCode = """
-        class IntBox extends Box {
+        class IntBox : Box {
             val: int <- 7
-            func get() -> int {
+            func get():int {
                 return val
             }
         }
@@ -62,14 +62,14 @@ public class ForwardClassDeclarationCrossModeTests
     }
 
     private const string InheritedFieldAndMethodCode = """
-        class IntBox extends Box {
-            func get() -> int {
+        class IntBox : Box {
+            func get():int {
                 return val
             }
         }
         class Box {
             val: int <- 1
-            func tag() -> string {
+            func tag():string {
                 return "box"
             }
         }
@@ -91,15 +91,15 @@ public class ForwardClassDeclarationCrossModeTests
     }
 
     private const string GenericParentDeclaredAfterChildCode = """
-        class Holder<T> extends Box {
+        class Holder<T> : Box {
             other: T <- 5
-            func fromParent() -> string {
+            func fromParent():string {
                 return tag() + ":" + val.ToStr()
             }
         }
         class Box {
             val: int <- 1
-            func tag() -> string {
+            func tag():string {
                 return "box"
             }
         }
@@ -119,18 +119,18 @@ public class ForwardClassDeclarationCrossModeTests
     }
 
     private const string ThreeLevelChainCode = """
-        class Leaf extends Mid {
+        class Leaf : Mid {
             leaf: string <- "L"
-            func show() -> string {
+            func show():string {
                 return root + "/" + mid + "/" + leaf
             }
         }
-        class Mid extends Root {
+        class Mid : Root {
             mid: string <- "M"
         }
         class Root {
             root: string <- "R"
-            func tag() -> string {
+            func tag():string {
                 return "root:" + root
             }
         }
@@ -150,13 +150,13 @@ public class ForwardClassDeclarationCrossModeTests
     }
 
     private const string MutualInheritanceCode = """
-        class A extends B {
-            func a() -> int {
+        class A : B {
+            func a():int {
                 return 1
             }
         }
-        class B extends A {
-            func b() -> int {
+        class B : A {
+            func b():int {
                 return 2
             }
         }

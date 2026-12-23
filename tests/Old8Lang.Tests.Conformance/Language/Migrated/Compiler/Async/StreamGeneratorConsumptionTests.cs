@@ -17,7 +17,7 @@ public class StreamGeneratorConsumptionTests
     public void StreamGenerator_ConsumedByOrdinaryForIn_SumsValues()
     {
         RunAllThreeModes("""
-            async func gen(n) -> stream {
+            async func gen(n):stream {
                 yield n
                 yield n + 1
             }
@@ -34,7 +34,7 @@ public class StreamGeneratorConsumptionTests
     {
         RunAllThreeModes("""
             cleaned <- 0
-            async func gen() -> stream {
+            async func gen():stream {
                 try {
                     yield 1
                     yield 2
@@ -55,7 +55,7 @@ public class StreamGeneratorConsumptionTests
         RunAllThreeModes("""
             cleaned <- 0
             caught <- ""
-            async func gen() -> stream {
+            async func gen():stream {
                 try {
                     yield 1
                     yield 2
@@ -68,7 +68,7 @@ public class StreamGeneratorConsumptionTests
                 for x in gen() {
                     value <- x
                 }
-            } catch (e) {
+            } catch e {
                 caught <- e.ToStr()
             }
             Assert.Equal(1, cleaned)
@@ -95,7 +95,7 @@ public class StreamGeneratorConsumptionTests
                 yield 4
                 yield 5
             }
-            async func consume() -> int {
+            async func consume():int {
                 acc <- 0
                 async for y in second {
                     acc <- acc + y

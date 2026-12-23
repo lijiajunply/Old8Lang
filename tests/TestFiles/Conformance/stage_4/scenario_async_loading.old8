@@ -4,7 +4,7 @@ union LoadState<T> {
     Failed(reason: string)
 }
 attempts <- 0
-async func loadTemporary() -> string {
+async func loadTemporary():string {
     attempts <- attempts + 1
     await Task.Delay(5)
     if attempts < 3 {
@@ -12,13 +12,13 @@ async func loadTemporary() -> string {
     }
     return "payload-" + attempts.ToString()
 }
-func retryPolicy(e) -> bool {
+func retryPolicy(e):bool {
     return e.Type == "ValueError"
 }
 loaded <- await Task.Retry(loadTemporary, attempts: 4, delay: 0, shouldRetry: retryPolicy).WithTimeout(1000)
 PrintLine("temporary:" + loaded + "/" + attempts.ToString())
 bizAttempts <- 0
-async func loadBusiness() -> string {
+async func loadBusiness():string {
     bizAttempts <- bizAttempts + 1
     await Task.Delay(5)
     throw TypeError("business")
@@ -26,11 +26,11 @@ async func loadBusiness() -> string {
 try {
     await Task.Retry(loadBusiness, attempts: 4, delay: 0, shouldRetry: retryPolicy)
     PrintLine("unexpected")
-} catch (e) {
+} catch e {
     PrintLine("business:" + e.Type + ":" + e.Message + "/" + bizAttempts.ToString())
 }
 cancelAttempts <- 0
-async func loadCancelled() -> string {
+async func loadCancelled():string {
     cancelAttempts <- cancelAttempts + 1
     await Task.Delay(5)
     throw OperationCancelledError("cancelled")
@@ -38,13 +38,13 @@ async func loadCancelled() -> string {
 try {
     await Task.Retry(loadCancelled, attempts: 4, delay: 0, shouldRetry: retryPolicy)
     PrintLine("unexpected-cancel")
-} catch (e) {
+} catch e {
     PrintLine("cancel:" + e.Type + ":" + e.Message + "/" + cancelAttempts.ToString())
 }
 try {
     await Task.Delay(200).WithTimeout(10)
     PrintLine("unexpected-timeout")
-} catch (e) {
+} catch e {
     PrintLine("timeout:" + e.Type)
 }
 async func release(name, fail) {
@@ -64,7 +64,7 @@ class Resource {
     }
     func DisposeAsync() { return release(this.name, this.fail) }
 }
-async func loadWithRelease(failRelease) -> Result<string, string> {
+async func loadWithRelease(failRelease):Result<string, string> {
     r <- Resource("loader", failRelease)
     try {
         PrintLine("body:loading")
@@ -86,7 +86,7 @@ PrintLine("state:" + state1.ToString())
 try {
     bad <- await loadWithRelease(true)
     PrintLine("unexpected-release")
-} catch (e) {
+} catch e {
     state2 <- LoadState<string>.Failed(e.Type + ":" + e.Message)
     PrintLine("release-error-state:" + state2.ToString())
 }

@@ -126,7 +126,7 @@ public class ApiTaskInstanceConformanceTests
                 fal <- Task.FromException("boom")
                 try {
                   PrintLine("fawait=" + fal.Await().ToStr())
-                } catch (e) {
+                } catch e {
                   PrintLine("fawait-err")
                 }
                 tcs <- TaskCompletionSource()
@@ -141,7 +141,7 @@ public class ApiTaskInstanceConformanceTests
                 try {
                   t2.Task.Await()
                   PrintLine("excawait=none")
-                } catch (e) {
+                } catch e {
                   PrintLine("excawait-err")
                 }
                 t3 <- TaskCompletionSource()
@@ -204,7 +204,7 @@ public class ApiTaskInstanceConformanceTests
                 cts.Cancel()
                 after <- token.IsCancellationRequested
 
-                async func check(token:object) -> string {
+                async func check(token:object):string {
                     if token.IsCancellationRequested {
                         return "cancelled"
                     }

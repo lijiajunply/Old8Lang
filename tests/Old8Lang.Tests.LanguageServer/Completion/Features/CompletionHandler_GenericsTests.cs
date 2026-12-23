@@ -14,7 +14,7 @@ public class CompletionHandler_GenericsTests(ITestOutputHelper output)
     [Fact]
     public async Task GenericFunctionDefinition_ShouldComplete()
     {
-        var code = @"func identity<T>(value:T) -> T {
+        var code = @"func identity<T>(value:T):T {
     return value
 }
 ";
@@ -47,11 +47,11 @@ public class CompletionHandler_GenericsTests(ITestOutputHelper output)
     [Fact]
     public async Task GenericFunctionCall_ShouldComplete()
     {
-        var code = @"func identity<T>(value:T) -> T {
+        var code = @"func identity<T>(value:T):T {
     return value
 }
 
-func main() -> void {
+func main():void {
     result <- identity<int>($1)
 }
 ";
@@ -83,11 +83,11 @@ func main() -> void {
         var code = @"class Box<T> {
     private value:T
 
-    func set(v:T) -> void {
+    func set(v:T):void {
         this.value <- v
     }
 
-    func get() -> T {
+    func get():T {
         return this.value
     }
 }
@@ -127,7 +127,7 @@ func main() -> void {
     }
 }
 
-func main() -> void {
+func main():void {
     box <- Box<int>($1)
 }
 ";
@@ -165,7 +165,7 @@ func main() -> void {
         this.value <- v
     }
 
-    func getKey() -> K {
+    func getKey():K {
         return this.key
     }
 }
@@ -196,10 +196,10 @@ func main() -> void {
     public async Task GenericConstraint_ColonSyntax_ShouldComplete()
     {
         var code = @"interface IComparable {
-    func compareTo(other: this) -> int
+    func compareTo(other: this):int
 }
 
-func sort<T: IComparable>(items: list) -> list {
+func sort<T: IComparable>(items: list):list {
     return items
 }
 ";
@@ -226,11 +226,11 @@ func sort<T: IComparable>(items: list) -> list {
     [Fact]
     public async Task GenericConstraint_WhereSyntax_ShouldComplete()
     {
-        var code = @"func process<T>(items: list) -> list where T: IComparable {
+        var code = @"func process<T>(items: list):list where T: IComparable {
     return items
 }
 
-func main() -> void {
+func main():void {
     result <- process<int>({1, 2, 3})
 }
 ";
@@ -265,12 +265,12 @@ func main() -> void {
         this.value <- v
     }
 
-    func getValue() -> T? {
+    func getValue():T? {
         return this.value
     }
 }
 
-func main() -> void {
+func main():void {
     box <- Box(123)
     box2 <- Box(null)
     PrintLine(box2.ToStr())
@@ -308,23 +308,23 @@ func main() -> void {
                            this.items <- {}
                        }
 
-                       func push(item:T) -> void {
+                       func push(item:T):void {
                            this.items <- this.items.Add(item)
                        }
 
-                       func pop() -> T {
+                       func pop():T {
                            lastIndex <- this.items.Count() -1
                            item <- this.items[lastIndex]
                            this.items.RemoveAt(lastIndex)
                            return item
                        }
 
-                       func peek() -> T {
+                       func peek():T {
                            return this.items[-1]
                        }
                    }
 
-                   func main() -> void {
+                   func main():void {
                        stack <- Stack<string>()
                        stack.push("first")
                        stack.push("second")
@@ -367,12 +367,12 @@ func main() -> void {
                        private items: array<T>
                    }
 
-                   class SortedList<T> extends List<T> {
-                       func sort() -> void {
+                   class SortedList<T> : List<T> {
+                       func sort():void {
                        }
                    }
 
-                   func main() -> void {
+                   func main():void {
                        list <- SortedList<int>()
                    }
 

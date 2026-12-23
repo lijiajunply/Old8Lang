@@ -1,6 +1,6 @@
 // 共享资源模块：选择性导入入口依赖的模块变量与函数，不得作为测试入口单独执行。
 base <- 41
 
-func moduleBase() -> int {
+func moduleBase():int {
     return base + 1
 }

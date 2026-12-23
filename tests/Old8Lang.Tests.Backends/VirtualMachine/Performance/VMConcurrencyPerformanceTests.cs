@@ -11,7 +11,7 @@ public class VMConcurrencyPerformanceTests
     public void Concurrency_SpawnJoin_ThroughputScenario_CompletesAndReturnsExpected()
     {
         var code = @"
-            func worker(x:int) -> int {
+            func worker(x:int):int {
                 return x + 1
             }
 
@@ -72,7 +72,7 @@ public class VMConcurrencyPerformanceTests
             mutex <- MutexCreate()
             counter <- AtomicIntCreate(0)
 
-            func worker() -> void {
+            func worker():void {
                 for i <- 0, i < 20000, i <- i + 1 {
                     MutexLock(mutex)
                     AtomicIntIncrement(counter)

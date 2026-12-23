@@ -105,19 +105,19 @@ public class VMGapRegressionTests
     public void AwaitResult_SatisfiesReturnTypeAnnotation()
     {
         var output = ExecuteVm("""
-            async func gInt() -> int {
+            async func gInt():int {
                 return 5
             }
-            async func gList() -> list {
+            async func gList():list {
                 return {1, 2, 3}
             }
-            async func fInt() -> int {
+            async func fInt():int {
                 return await gInt()
             }
-            async func fList() -> list {
+            async func fList():list {
                 return await gList()
             }
-            async func run() -> object {
+            async func run():object {
                 PrintLine((await fInt()).ToStr())
                 PrintLine((await fList()).ToStr())
                 return null
@@ -213,7 +213,7 @@ public class VMGapRegressionTests
                 yield ("a", 1)
                 yield ("b", 2)
             }
-            async for key, value in pairs() {
+            async for (key, value) in pairs() {
                 PrintLine(key + "=" + value.ToStr())
             }
             """);
@@ -248,7 +248,7 @@ public class VMGapRegressionTests
             class Animal {
                 public species:string <- "unknown"
             }
-            class Dog extends Animal implements IDrawable {
+            class Dog : Animal, IDrawable {
                 public breed:string <- "unknown"
                 public func bark() {}
                 public func draw() {}
@@ -312,7 +312,7 @@ public class VMGapRegressionTests
     public void RuntimeError_CarriesSourcePosition()
     {
         var error = ExecuteVmExpectingOld8Error("""
-            func add(a:int, b:int) -> int {
+            func add(a:int, b:int):int {
                 return a + b
             }
             PrintLine(add("x", 1).ToStr())
@@ -325,7 +325,7 @@ public class VMGapRegressionTests
     public void ZeroDivision_IsLanguageErrorWithPosition()
     {
         var error = ExecuteVmExpectingOld8Error("""
-            func div(a:int, b:int) -> int {
+            func div(a:int, b:int):int {
                 return a / b
             }
             PrintLine(div(10, 0).ToStr())

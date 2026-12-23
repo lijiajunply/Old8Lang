@@ -64,3 +64,4 @@ func sumValues() -> int {
 }
 Assert.Equal(66, sumValues())
 PrintLine("stage4 collections PASS")
+error

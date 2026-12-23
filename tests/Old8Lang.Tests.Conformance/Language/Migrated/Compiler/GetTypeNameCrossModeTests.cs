@@ -39,22 +39,22 @@ public class GetTypeNameCrossModeTests
     public void GetTypeName_PrimitiveAndUnionParams_MatchLanguageNamesInAllModes()
     {
         const string code = """
-            func show(v: int | string | bool) -> string {
+            func show(v: int | string | bool):string {
                 return v.GetType().Name
             }
-            func showInt(v: int) -> string {
+            func showInt(v: int):string {
                 return v.GetType().Name
             }
-            func showStr(v: string) -> string {
+            func showStr(v: string):string {
                 return v.GetType().Name
             }
-            func showBool(v: bool) -> string {
+            func showBool(v: bool):string {
                 return v.GetType().Name
             }
-            func showDouble(v: double) -> string {
+            func showDouble(v: double):string {
                 return v.GetType().Name
             }
-            func showChar(v: char) -> string {
+            func showChar(v: char):string {
                 return v.GetType().Name
             }
             PrintLine(show(1) + "," + show("s") + "," + show(true))
@@ -85,7 +85,7 @@ public class GetTypeNameCrossModeTests
         const string code = """
             class Point {
                 public x: int <- 0
-                func Kind() -> string {
+                func Kind():string {
                     return this.GetType().Name
                 }
             }
@@ -104,7 +104,7 @@ public class GetTypeNameCrossModeTests
     {
         const string code = """
             class Weird {
-                func GetType() -> string {
+                func GetType():string {
                     return "custom"
                 }
             }

@@ -10,7 +10,7 @@ namespace Old8Lang.Tests.LanguageServer.Handlers.Visualization;
 public class CodeLensHandlerTests
 {
     private const string Source = """
-                                 func greet() -> void {
+                                 func greet():void {
                                      PrintLine("hi")
                                  }
 
@@ -18,7 +18,7 @@ public class CodeLensHandlerTests
                                  greet()
 
                                  class Greeter {
-                                     public func hello() -> void {
+                                     public func hello():void {
                                          PrintLine("hello")
                                      }
                                  }
@@ -108,7 +108,7 @@ public class CodeLensHandlerTests
     public async Task Handle_ReferenceBoundaries_CountTitlePositionsAndDeclarationToggleStayConsistent(int callCount)
     {
         const string uri = "file:///boundary.old8";
-        var source = "func target() -> int {\n    return 1\n}\n" +
+        var source = "func target():int {\n    return 1\n}\n" +
                      string.Concat(Enumerable.Repeat("target()\n", callCount));
         var documentManager = new DocumentManager();
         documentManager.UpdateDocument(uri, source);

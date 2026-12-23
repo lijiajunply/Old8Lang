@@ -44,13 +44,13 @@ Assert.Equal("ab", "abcd".Truncate(maxLength: 2))
 
 // VM 等三模式对非字符串参数报 TYPE_ERROR，不静默转字符串
 stringTypeErrors <- 0
-try { "abc".EqualsIgnoreCase([1, 2]) } catch (e) {
+try { "abc".EqualsIgnoreCase([1, 2]) } catch e {
     if e.ErrorCode == "TYPE_ERROR" { stringTypeErrors <- stringTypeErrors + 1 }
 }
-try { "abc".RemovePrefix({1, 2}) } catch (e) {
+try { "abc".RemovePrefix({1, 2}) } catch e {
     if e.ErrorCode == "TYPE_ERROR" { stringTypeErrors <- stringTypeErrors + 1 }
 }
-try { "abc".Indent("x") } catch (e) {
+try { "abc".Indent("x") } catch e {
     if e.ErrorCode == "TYPE_ERROR" { stringTypeErrors <- stringTypeErrors + 1 }
 }
 Assert.Equal(3, stringTypeErrors)

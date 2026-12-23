@@ -68,7 +68,7 @@ public class FixedDestructuringAtomicityTests
             b <- 0
             c <- 0
             caught <- 0
-            try { [a, b, c] <- [1, 2] } catch (e) { caught <- 1 }
+            try { [a, b, c] <- [1, 2] } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr())
             """);
     }
@@ -88,7 +88,7 @@ public class FixedDestructuringAtomicityTests
         AssertAllModesOutput("1|1", """
             ro : const <- 1
             caught <- 0
-            try { [ro, x] <- [2, 3] } catch (e) { caught <- 1 }
+            try { [ro, x] <- [2, 3] } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + ro.ToStr())
             """);
     }
@@ -101,7 +101,7 @@ public class FixedDestructuringAtomicityTests
             b <- 0
             c <- 0
             caught <- 0
-            try { (a, b, c) <- (1, 2) } catch (e) { caught <- 1 }
+            try { (a, b, c) <- (1, 2) } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr())
             """);
     }
@@ -114,7 +114,7 @@ public class FixedDestructuringAtomicityTests
             b <- 0
             c <- 0
             caught <- 0
-            try { (a, b, c) <- [1, 2] } catch (e) { caught <- 1 }
+            try { (a, b, c) <- [1, 2] } catch e { caught <- 1 }
             PrintLine(caught.ToStr() + "|" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr())
             """);
     }

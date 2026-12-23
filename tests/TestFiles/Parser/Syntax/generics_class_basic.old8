@@ -31,3 +31,4 @@ class Pair<K, V> {
 interface IComparable<T> {
     func compareTo(other:T) -> int
 }
+error

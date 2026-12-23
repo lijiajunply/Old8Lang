@@ -111,7 +111,7 @@ public partial class StatementParser
             if (Context.IsInsideMatchGuard)
             {
                 throw CreateSyntaxError(
-                    "语法错误：match 守卫内不支持 await using（守卫求值时 match 目标已在求值栈上，无法挂起）。");
+                    "语法错误：switch 守卫内不支持 await using（守卫求值时 switch 目标已在求值栈上，无法挂起）。");
             }
 
             if (Context.IsInsideCatchFilter)
@@ -471,17 +471,8 @@ public partial class StatementParser
 
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
-            if (!string.IsNullOrEmpty(returnType))
-            {
-                throw CreateSyntaxError("extern 函数返回类型不能重复声明");
-            }
-
-            Expect(LangTokenType.Arrow);
-            if (CurrentToken.Type == LangTokenType.Identifier)
-            {
-                returnType = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-            }
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "extern 函数返回类型请写在参数列表后（:返回类型），不再支持 '->' 注解");
         }
 
         if (CurrentToken.Type == LangTokenType.Identifier &&

@@ -13,11 +13,11 @@ public class GenericTypeInferenceTests
         // Arrange
         var code = @"
             // IL 模式要求参数/返回类型注解；分别验证 int 与 double 的算术与返回
-            func processInt(value:int) -> int {
+            func processInt(value:int):int {
                 return value + 1
             }
 
-            func processDouble(value:double) -> double {
+            func processDouble(value:double):double {
                 return value + 1
             }
 
@@ -43,7 +43,7 @@ public class GenericTypeInferenceTests
     {
         // Arrange
         var code = @"
-            func createArray<T>(count:int, value:T) -> array<T> {
+            func createArray<T>(count:int, value:T):array<T> {
                 result <- []
                 i <- 0
                 while i < count {
@@ -81,7 +81,7 @@ public class GenericTypeInferenceTests
     {
         // Arrange
         var code = @"
-            func compare<T>(a:T, b:T) -> int where T: comparable {
+            func compare<T>(a:T, b:T):int where T: comparable {
                 if a < b {
                     return -1
                 } else if a > b {
@@ -115,7 +115,7 @@ public class GenericTypeInferenceTests
     {
         // Arrange
         var code = @"
-            func createPair<T, U>(first:T, second:U) -> array {
+            func createPair<T, U>(first:T, second:U):array {
                 return [first, second]
             }
             
@@ -143,7 +143,7 @@ public class GenericTypeInferenceTests
     {
         // Arrange
         var code = @"
-            func createMatrix<T>(rows:int, cols:int, value:T) -> array<array<T>> {
+            func createMatrix<T>(rows:int, cols:int, value:T):array<array<T>> {
                 matrix <- []
                 i <- 0
                 while i < rows {
@@ -194,11 +194,11 @@ public class GenericTypeInferenceTests
                     this.value <- v
                 }
                 
-                func get() -> T {
+                func get():T {
                     return this.value
                 }
                 
-                func set(v:T) -> void {
+                func set(v:T):void {
                     this.value <- v
                 }
             }

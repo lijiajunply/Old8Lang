@@ -16,11 +16,11 @@ namespace Old8Lang.Tests.Integration.Ide;
 public class IdeRealDesktopTests : IDisposable
 {
     private const string MainSource = """
-        func helper(value: int) -> int {
+        func helper(value: int):int {
             return value + 1
         }
 
-        func main() -> void {
+        func main():void {
             userName <- "Ada"
             userAge <- 36
             result <- helper(41)
@@ -79,7 +79,7 @@ public class IdeRealDesktopTests : IDisposable
         script.AppendLine("wait 200");
         script.AppendLine("key 0 cmd");
         script.AppendLine("wait 120");
-        script.AppendLine("paste " + B64("func greet(userName: string) -> void {\n    userAge <- 2\n    PrintLine("));
+        script.AppendLine("paste " + B64("func greet(userName: string):void {\n    userAge <- 2\n    PrintLine("));
         script.AppendLine("wait 300");
         script.AppendLine("key 124");
         script.AppendLine("wait 120");
@@ -138,7 +138,7 @@ public class IdeRealDesktopTests : IDisposable
         replaceScript.AppendLine("wait 150");
         replaceScript.AppendLine("key 0 cmd");
         replaceScript.AppendLine("wait 100");
-        replaceScript.AppendLine("paste " + B64("func greet(userName: string) -> void {\n    userAge <- 2\n    PrintLine("));
+        replaceScript.AppendLine("paste " + B64("func greet(userName: string):void {\n    userAge <- 2\n    PrintLine("));
         replaceScript.AppendLine("wait 300");
         replaceScript.AppendLine("key 124");
         replaceScript.AppendLine("wait 120");
@@ -158,7 +158,7 @@ public class IdeRealDesktopTests : IDisposable
         var enter = await RunHelperAsync(replaceScript.ToString());
         Assert.True(enter.ExitCode == 0, enter.Output);
         var enterClip = ParseClipboards(enter.Stdout).Single();
-        Assert.Equal("func greet(userName: string) -> void {\n    userAge <- 2\n    PrintLine(userAge", enterClip);
+        Assert.Equal("func greet(userName: string):void {\n    userAge <- 2\n    PrintLine(userAge", enterClip);
 
         // 自动闭合括号、跳过重复右括号、签名帮助与顶部翻转。
         var editScript = new StringBuilder();
@@ -167,7 +167,7 @@ public class IdeRealDesktopTests : IDisposable
         editScript.AppendLine("wait 150");
         editScript.AppendLine("key 0 cmd");
         editScript.AppendLine("wait 100");
-        editScript.AppendLine("paste " + B64("func main() -> void {\n    PrintLine"));
+        editScript.AppendLine("paste " + B64("func main():void {\n    PrintLine"));
         editScript.AppendLine("wait 300");
         editScript.AppendLine("key 124");
         editScript.AppendLine("wait 100");
@@ -268,7 +268,7 @@ public class IdeRealDesktopTests : IDisposable
         snippetNav.AppendLine("key 124");
         var snippet = await RunHelperAsync(snippetNav.ToString());
         Assert.True(snippet.ExitCode == 0, snippet.Output);
-        Assert.Equal("func greet(x: int) -> int {\n\t\n}", ParseClipboards(snippet.Stdout).Single());
+        Assert.Equal("func greet(x: int):int {\n\t\n}", ParseClipboards(snippet.Stdout).Single());
 
         await CloseIdeAsync();
     }

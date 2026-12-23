@@ -26,7 +26,7 @@ public class CompletionHandler_DeclarationNameTests
     public async Task OrdinaryVariableExpressionStillOffersCandidates()
     {
         var items = await CompleteAsync(
-            "func main() -> void {\n    value <- 1\n    result <- val|\n}");
+            "func main():void {\n    value <- 1\n    result <- val|\n}");
 
         Assert.Contains(items, item => item.Label == "value");
         Assert.NotEmpty(items);

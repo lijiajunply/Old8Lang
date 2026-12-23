@@ -24,12 +24,12 @@ public class ModuleImportScopeCrossModeTests
     private const string ScopeHelperModule = """
         helpValue <- 21
 
-        func helpDouble(x) -> int {
+        func helpDouble(x):int {
             return x * 2
         }
 
         class Helper {
-            func label() -> string {
+            func label():string {
                 return "helper"
             }
         }
@@ -175,14 +175,14 @@ public class ModuleImportScopeCrossModeTests
         const string moduleA = """
             payload <- 10
 
-            func f() -> int {
+            func f():int {
                 return 10
             }
             """;
         const string moduleB = """
             payload <- 20
 
-            func f() -> int {
+            func f():int {
                 return 20
             }
             """;
@@ -214,7 +214,7 @@ public class ModuleImportScopeCrossModeTests
             try {
                 import { missingName } from "./scope_helper.old8"
                 PrintLine(missingName.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("caught:" + e.ErrorCode)
             }
             """;

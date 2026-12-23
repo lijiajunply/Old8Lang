@@ -68,7 +68,7 @@ public class GenericMethodInferredReturnCrossModeTests
     {
         const string code = """
             class Holder<T> {
-                func twice() -> int {
+                func twice():int {
                     return 2
                 }
             }
@@ -92,7 +92,7 @@ public class GenericMethodInferredReturnCrossModeTests
                 func init(v: T) {
                     this.value <- v
                 }
-                func get() -> T {
+                func get():T {
                     return this.value
                 }
                 func echo() {
@@ -156,10 +156,10 @@ public class GenericMethodInferredReturnCrossModeTests
     public void GenericFunction_WithReturnAnnotation_MatchesAcrossModes()
     {
         const string code = """
-            func twice<T>() -> int {
+            func twice<T>():int {
                 return 2
             }
-            func identity<T>(x: T) -> T {
+            func identity<T>(x: T):T {
                 return x
             }
             PrintLine(twice<int>())

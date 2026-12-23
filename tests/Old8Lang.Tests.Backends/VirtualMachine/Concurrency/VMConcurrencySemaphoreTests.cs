@@ -122,7 +122,7 @@ public class VMConcurrencySemaphoreTests
             sem <- SemaphoreCreate(2, 2)
             counter <- 0
 
-            func accessResource() -> void {
+            func accessResource():void {
                 SemaphoreAcquire(sem)
                 counter <- counter + 1
                 Sleep(100)
@@ -164,7 +164,7 @@ public class VMConcurrencySemaphoreTests
             sem <- SemaphoreCreate(3, 3)
             counter <- AtomicIntCreate(0)
 
-            func worker() -> void {
+            func worker():void {
                 SemaphoreAcquire(sem)
                 AtomicIntIncrement(counter)
                 Sleep(50)
@@ -289,7 +289,7 @@ public class VMConcurrencySemaphoreTests
         var code = @"
             sem <- SemaphoreCreate(1, 1)
 
-            func criticalSection() -> void {
+            func criticalSection():void {
                 SemaphoreAcquire(sem)
                 defer SemaphoreRelease(sem)
                 PrintLine(""In critical section"")
@@ -318,7 +318,7 @@ public class VMConcurrencySemaphoreTests
             sem <- SemaphoreCreate(0, 10)
             items <- {}
 
-            func producer() -> void {
+            func producer():void {
                 for i in [1~5] {
                     items.Add(i)
                     SemaphoreRelease(sem)
@@ -326,7 +326,7 @@ public class VMConcurrencySemaphoreTests
                 }
             }
 
-            func consumer() -> void {
+            func consumer():void {
                 for i in [1~5] {
                     SemaphoreAcquire(sem)
                     Sleep(30)

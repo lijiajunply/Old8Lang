@@ -200,7 +200,7 @@ public class SafetyGateTests : IDisposable
     {
         var uri = "file:///control.old8";
         var manager = new DocumentManager();
-        manager.UpdateDocument(uri, "func demo() -> int {\n    return 1\n}\n");
+        manager.UpdateDocument(uri, "func demo():int {\n    return 1\n}\n");
         var returnAction = await RequestExtractAsync(manager, uri, LineRange(1, 2));
         Assert.NotNull(returnAction);
         Assert.NotNull(returnAction.Disabled);
@@ -235,8 +235,8 @@ public class SafetyGateTests : IDisposable
         var uri = "file:///nested-func.old8";
         var manager = new DocumentManager();
         var code =
-            "func outer() -> void {\n" +
-            "    func inner() -> void {\n" +
+            "func outer():void {\n" +
+            "    func inner():void {\n" +
             "        PrintLine(1)\n" +
             "    }\n" +
             "    inner()\n" +
@@ -276,7 +276,7 @@ public class SafetyGateTests : IDisposable
         var uri = "file:///nested-class.old8";
         var manager = new DocumentManager();
         var code =
-            "func outer() -> void {\n" +
+            "func outer():void {\n" +
             "    class LocalType {\n" +
             "    }\n" +
             "    x <- LocalType()\n" +
@@ -353,10 +353,10 @@ public class SafetyGateTests : IDisposable
     [Fact]
     public async Task Rename_CrossFile_ReturnsVersionedDocumentChangesAndSkipsLocalShadowing()
     {
-        var defs = "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n";
+        var defs = "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n";
         var usage =
             "import { sharedAdd } from \"./left.old8\"\n" +
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    sharedAdd <- 1\n" +
             "    return sharedAdd\n" +
             "}\n" +
@@ -394,7 +394,7 @@ public class SafetyGateTests : IDisposable
     [Fact]
     public async Task Rename_IncompleteIndexOrUnresolvedMemberReference_IsRejected()
     {
-        var defs = "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n";
+        var defs = "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n";
         var usage = "import { sharedAdd } from \"./left.old8\"\nresult <- sharedAdd(1, 2)\n";
         var (manager, index, _, rightUri) = CreateWorkspace(defs, usage);
 
@@ -429,8 +429,8 @@ public class SafetyGateTests : IDisposable
     [Fact]
     public async Task Rename_GlobalNameConflictWithExistingTopLevelOrVisibleLocal_IsRejected()
     {
-        var defs = "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n";
-        var existing = "func combine() -> int {\n    return 0\n}\n";
+        var defs = "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n";
+        var existing = "func combine():int {\n    return 0\n}\n";
         var (manager, index, leftUri, _) = CreateWorkspace(defs, existing);
         var handler = new RenameHandler(manager, index);
 
@@ -444,7 +444,7 @@ public class SafetyGateTests : IDisposable
 
         var usage =
             "import { sharedAdd } from \"./left.old8\"\n" +
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    combine <- 1\n" +
             "    return sharedAdd(1, 2) + combine\n" +
             "}\n";
@@ -462,7 +462,7 @@ public class SafetyGateTests : IDisposable
     [Fact]
     public async Task Rename_DictionaryFirstKey_IsNotRenamed()
     {
-        var defs = "func target() -> int {\n    return 1\n}\n";
+        var defs = "func target():int {\n    return 1\n}\n";
         var usage =
             "import { target } from \"./left.old8\"\n" +
             "info <- {target: 1}\n" +
@@ -494,7 +494,7 @@ public class SafetyGateTests : IDisposable
     public async Task Rename_LocalSymbol_RemainsPreciseAndVersioned()
     {
         var code =
-            "func demo() -> int {\n" +
+            "func demo():int {\n" +
             "    x <- 1\n" +
             "    return x + 1\n" +
             "}\n" +

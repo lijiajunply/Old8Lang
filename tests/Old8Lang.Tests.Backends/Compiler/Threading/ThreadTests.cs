@@ -147,7 +147,7 @@ result <- threadId > 0";
         var code = @"
 counter <- Lock(0)
 
-func threadFunc() -> void {
+func threadFunc():void {
     val <- counter.Value
     counter.Set(val + 1)
 }
@@ -188,7 +188,7 @@ thread.Start()";
         var code = @"
 result <- Lock(0)
 
-func threadFunc(value: int) -> void {
+func threadFunc(value: int):void {
     result.Set(value * 2)
 }
 
@@ -230,7 +230,7 @@ thread.Start()";
     {
         // Arrange
         var code = @"
-func longRunningTask() -> void {
+func longRunningTask():void {
     Thread.Sleep(200)
 }
 
@@ -279,7 +279,7 @@ afterStart <- thread.IsAlive()";
         var code = @"
 value <- Lock(0)
 
-func threadFunc() -> void {
+func threadFunc():void {
     Thread.Sleep(100)
     value.Set(42)
 }
@@ -310,7 +310,7 @@ result <- value.Value";
     {
         // Arrange
         var code = @"
-func longTask() -> void {
+func longTask():void {
     Thread.Sleep(500)
 }
 
@@ -346,7 +346,7 @@ result <- not joinResult";
         var code = @"
 sum <- Lock(0)
 
-func addToSum(value: int) -> void {
+func addToSum(value: int):void {
     Thread.Sleep(50)
     sum.Add(value)
 }
@@ -393,7 +393,7 @@ t3.Start()";
 results <- {}
 mtx <- MutexCreate()
 
-func appendResult(id: int) -> void {
+func appendResult(id: int):void {
     MutexLock(mtx)
     results.Add(id)
     MutexUnlock(mtx)
@@ -438,7 +438,7 @@ Assert.Equal(3, results.Count())";
     {
         // Arrange
         var code = @"
-func simpleTask() -> void {
+func simpleTask():void {
     Thread.Sleep(10)
 }
 
@@ -476,7 +476,7 @@ threadName <- thread.Name";
     {
         // Arrange
         var code = @"
-func task() -> void {
+func task():void {
     Thread.Sleep(10)
 }
 
@@ -514,7 +514,7 @@ priority <- thread.Priority";
     {
         // Arrange
         var code = @"
-func backgroundTask() -> void {
+func backgroundTask():void {
     Thread.Sleep(1000)
 }
 

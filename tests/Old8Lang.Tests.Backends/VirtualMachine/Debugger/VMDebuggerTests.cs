@@ -45,7 +45,7 @@ public class VMDebuggerTests
     }
 
     [Theory]
-    [InlineData("try {\n    throw \"boom\"\n} catch (e) {\n    PrintLine(e)\n}\n", true)]
+    [InlineData("try {\n    throw \"boom\"\n} catch e {\n    PrintLine(e)\n}\n", true)]
     [InlineData("throw \"fatal\"\n", false)]
     public void ExceptionBreakpointPausesAtThrow_BothDispatchPaths(string code, bool caught)
     {

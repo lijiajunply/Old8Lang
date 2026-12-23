@@ -43,8 +43,8 @@ public class WorkspaceIndexTests : IDisposable
     [Fact]
     public void GetFiles_ScansDiskAndSkipsExcludedDirectories()
     {
-        WriteFile("a.old8", "func alpha() -> int {\n    return 1\n}\n");
-        WriteFile("bin/skip.old8", "func skipped() -> int {\n    return 2\n}\n");
+        WriteFile("a.old8", "func alpha():int {\n    return 1\n}\n");
+        WriteFile("bin/skip.old8", "func skipped():int {\n    return 2\n}\n");
 
         var documentManager = new DocumentManager();
         var index = new WorkspaceIndex(documentManager);
@@ -60,11 +60,11 @@ public class WorkspaceIndexTests : IDisposable
     [Fact]
     public void GetFiles_OpenDocumentOverridesDiskContent()
     {
-        var path = WriteFile("a.old8", "func onDisk() -> int {\n    return 1\n}\n");
+        var path = WriteFile("a.old8", "func onDisk():int {\n    return 1\n}\n");
         var uri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(path).ToString();
 
         var documentManager = new DocumentManager();
-        documentManager.UpdateDocument(uri, "func inEditor() -> int {\n    return 2\n}\n");
+        documentManager.UpdateDocument(uri, "func inEditor():int {\n    return 2\n}\n");
 
         var index = new WorkspaceIndex(documentManager);
         index.SetRoots([_root]);
@@ -78,7 +78,7 @@ public class WorkspaceIndexTests : IDisposable
     [Fact]
     public void TryResolveSymbol_FindsSymbolInAnotherFile()
     {
-        var definitionPath = WriteFile("defs.old8", "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n");
+        var definitionPath = WriteFile("defs.old8", "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n");
         var definitionUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(definitionPath).ToString();
 
         var documentManager = new DocumentManager();
@@ -102,7 +102,7 @@ public class WorkspaceIndexTests : IDisposable
     [Fact]
     public void FindReferences_CollectsAcrossFiles()
     {
-        var definitionPath = WriteFile("defs.old8", "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n");
+        var definitionPath = WriteFile("defs.old8", "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n");
         var definitionUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(definitionPath).ToString();
         WriteFile("usage.old8", "result <- sharedAdd(1, 2)\nPrintLine(result)\n");
 
@@ -121,7 +121,7 @@ public class WorkspaceIndexTests : IDisposable
     public void FindReferences_SkipsParameterDeclarations()
     {
         WriteFile("defs.old8",
-            "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n");
+            "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n");
 
         var documentManager = new DocumentManager();
         var index = new WorkspaceIndex(documentManager);
@@ -137,11 +137,11 @@ public class WorkspaceIndexTests : IDisposable
     [Fact]
     public void FindReferences_SkipsFilesDeclaringTheirOwnSymbol()
     {
-        var definitionPath = WriteFile("defs.old8", "func helper() -> int {\n    return 1\n}\n");
+        var definitionPath = WriteFile("defs.old8", "func helper():int {\n    return 1\n}\n");
         var definitionUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(definitionPath).ToString();
 
         // 另一个独立脚本也定义了 helper，应整体跳过，避免跨程序误报
-        WriteFile("other.old8", "func helper() -> int {\n    return 2\n}\n\nhelper()\n");
+        WriteFile("other.old8", "func helper():int {\n    return 2\n}\n\nhelper()\n");
 
         var documentManager = new DocumentManager();
         var index = new WorkspaceIndex(documentManager);
@@ -156,7 +156,7 @@ public class WorkspaceIndexTests : IDisposable
     [Fact]
     public void FindRenameLocations_GroupsByFile()
     {
-        var definitionPath = WriteFile("defs.old8", "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n");
+        var definitionPath = WriteFile("defs.old8", "func sharedAdd(a: int, b: int):int {\n    return a + b\n}\n");
         var definitionUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(definitionPath).ToString();
         WriteFile("usage.old8", "sharedAdd(1, 2)\n");
 
@@ -174,7 +174,7 @@ public class WorkspaceIndexTests : IDisposable
     public void NoRoots_FallsBackToOpenDocumentsOnly()
     {
         var documentManager = new DocumentManager();
-        documentManager.UpdateDocument("file:///only-open.old8", "func onlyOpen() -> int {\n    return 1\n}\n");
+        documentManager.UpdateDocument("file:///only-open.old8", "func onlyOpen():int {\n    return 1\n}\n");
 
         var index = new WorkspaceIndex(documentManager);
 
@@ -188,7 +188,7 @@ public class WorkspaceIndexTests : IDisposable
     {
         for (var i = 1; i <= 5; i++)
         {
-            WriteFile($"f{i}.old8", $"func f{i}() -> int {{\n    return {i}\n}}\n");
+            WriteFile($"f{i}.old8", $"func f{i}():int {{\n    return {i}\n}}\n");
         }
 
         var documentManager = new DocumentManager();
@@ -216,13 +216,13 @@ public class WorkspaceIndexTests : IDisposable
     [Fact]
     public void Watcher_DetectsCreatedAndDeletedFiles()
     {
-        var first = WriteFile("first.old8", "func first() -> int {\n    return 1\n}\n");
+        var first = WriteFile("first.old8", "func first():int {\n    return 1\n}\n");
         var documentManager = new DocumentManager();
         var index = new WorkspaceIndex(documentManager);
         index.SetRoots([_root]);
 
         Assert.Single(index.GetFiles());
-        var second = WriteFile("second.old8", "func second() -> int {\n    return 2\n}\n");
+        var second = WriteFile("second.old8", "func second():int {\n    return 2\n}\n");
 
         var sawSecond = false;
         for (var i = 0; i < 80 && !sawSecond; i++)
@@ -253,7 +253,7 @@ public class WorkspaceIndexTests : IDisposable
     {
         var uri = "file:///unsaved-snapshot.old8";
         var documentManager = new DocumentManager();
-        documentManager.UpdateDocument(uri, "func oldName() -> int {\n    return 1\n}\n", documentVersion: 4);
+        documentManager.UpdateDocument(uri, "func oldName():int {\n    return 1\n}\n", documentVersion: 4);
 
         var index = new WorkspaceIndex(documentManager);
         var first = Assert.Single(index.GetFiles());
@@ -262,7 +262,7 @@ public class WorkspaceIndexTests : IDisposable
         Assert.True(first.Version > 0);
         Assert.Contains("oldName", first.Symbols.Keys);
 
-        documentManager.UpdateDocument(uri, "func newName() -> int {\n    return 2\n}\n", documentVersion: 5);
+        documentManager.UpdateDocument(uri, "func newName():int {\n    return 2\n}\n", documentVersion: 5);
         var updated = Assert.Single(index.GetFiles());
         Assert.Equal(5, updated.DocumentVersion);
         Assert.True(updated.Version > first.Version);
@@ -275,10 +275,10 @@ public class WorkspaceIndexTests : IDisposable
     {
         WriteFile("项目 A/o8package.json", "{\"projectName\":\"a\"}");
         var aMain = WriteFile("项目 A/main.old8", "main <- 1\n");
-        var aLib = WriteFile("项目 A/lib.old8", "func same() -> int {\n    return 1\n}\n");
+        var aLib = WriteFile("项目 A/lib.old8", "func same():int {\n    return 1\n}\n");
         WriteFile("项目 B/o8package.json", "{\"projectName\":\"b\"}");
         var bMain = WriteFile("项目 B/main.old8", "main <- 2\n");
-        var bLib = WriteFile("项目 B/lib.old8", "func same() -> int {\n    return 2\n}\n");
+        var bLib = WriteFile("项目 B/lib.old8", "func same():int {\n    return 2\n}\n");
 
         var documentManager = new DocumentManager();
         var index = new WorkspaceIndex(documentManager);

@@ -23,7 +23,7 @@ public static class CompileChurnRunner
     public const int ExpectedRetainedClosuresCount = 5;
 
     private const string SameLambdaCode = """
-        func makeAdder(n:int) -> function {
+        func makeAdder(n:int):function {
             return (x:int) -> {
                 return x + n
             }
@@ -33,7 +33,7 @@ public static class CompileChurnRunner
         """;
 
     private const string NoLambdaCode = """
-        func add(a:int, b:int) -> int {
+        func add(a:int, b:int):int {
             return a + b
         }
         result:int <- add(40, 2)
@@ -601,7 +601,7 @@ public static class CompileChurnRunner
     }
 
     private static string BuildDiffLambdaCode(int offset) => $$"""
-        func makeAdder(n:int) -> function {
+        func makeAdder(n:int):function {
             return (x:int) -> {
                 return x + n
             }

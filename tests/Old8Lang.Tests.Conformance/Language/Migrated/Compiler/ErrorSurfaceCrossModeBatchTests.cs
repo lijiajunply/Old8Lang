@@ -133,7 +133,7 @@ public class ErrorSurfaceCrossModeBatchTests
         const string code = """
             try {
                 z <- 1 / 0
-            } catch (e) {
+            } catch e {
                 PrintLine(e.ToString())
             }
             """;

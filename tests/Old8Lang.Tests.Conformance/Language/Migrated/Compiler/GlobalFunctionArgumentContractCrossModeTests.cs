@@ -24,7 +24,7 @@ public class GlobalFunctionArgumentContractCrossModeTests
             caught <- "none"
             try {
                 ToObj(42)
-            } catch (e) {
+            } catch e {
                 caught <- e.ErrorCode
             }
             Assert.Equal("TYPE_ERROR", caught)
@@ -75,7 +75,7 @@ public class GlobalFunctionArgumentContractCrossModeTests
             caught <- "none"
             try {
                 Len(42)
-            } catch (e) {
+            } catch e {
                 caught <- e.ErrorCode
             }
             Assert.Equal("INVALID_OPERATION_ERROR", caught)
@@ -110,7 +110,7 @@ public class GlobalFunctionArgumentContractCrossModeTests
             caught <- "none"
             try {
                 GetType("NoSuchType")
-            } catch (e) {
+            } catch e {
                 caught <- e.ErrorCode
             }
             Assert.Equal("INVALID_OPERATION_ERROR", caught)

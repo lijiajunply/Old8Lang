@@ -57,7 +57,7 @@ enum Permission {
     All <- 1 + 2 + 4
 }
 
-func hasFlag(mask:int, flag:int) -> bool {
+func hasFlag(mask:int, flag:int):bool {
     return (mask / flag) % 2 == 1
 }
 

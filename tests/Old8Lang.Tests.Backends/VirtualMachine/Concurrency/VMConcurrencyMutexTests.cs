@@ -109,14 +109,14 @@ public class VMConcurrencyMutexTests
             releaseHolder <- CountDownLatchCreate(1)
             timeoutOccurred <- AtomicIntCreate(0)
 
-            func holder() -> void {
+            func holder():void {
                 MutexLock(mutex)
                 CountDownLatchCountDown(holderReady)
                 CountDownLatchWait(releaseHolder)
                 MutexUnlock(mutex)
             }
 
-            func tryLockTask() -> void {
+            func tryLockTask():void {
                 CountDownLatchWait(holderReady)
                 result <- MutexTryLock(mutex, 100)
                 if result {
@@ -156,7 +156,7 @@ public class VMConcurrencyMutexTests
             mutex <- MutexCreate()
             counter <- AtomicIntCreate(0)
 
-            func increment() -> void {
+            func increment():void {
                 for i in [1~10] {
                     MutexLock(mutex)
                     AtomicIntIncrement(counter)
@@ -252,7 +252,7 @@ public class VMConcurrencyMutexTests
             mutex <- MutexCreate()
             counter <- AtomicIntCreate(0)
 
-            func addResult() -> void {
+            func addResult():void {
                 MutexLock(mutex)
                 AtomicIntIncrement(counter)
                 Sleep(50)
@@ -296,7 +296,7 @@ public class VMConcurrencyMutexTests
                 MutexLock(mutex)
                 PrintLine(""Lock acquired"")
                 throw ""Test exception""
-            } catch (e) {
+            } catch e {
                 PrintLine(""Exception caught"")
                 MutexUnlock(mutex)
             }
@@ -364,7 +364,7 @@ public class VMConcurrencyMutexTests
         var code = @"
             mutex <- MutexCreate()
 
-            func criticalSection() -> void {
+            func criticalSection():void {
                 MutexLock(mutex)
                 defer MutexUnlock(mutex)
                 PrintLine(""In critical section"")
@@ -393,7 +393,7 @@ public class VMConcurrencyMutexTests
             mutex <- MutexCreate()
             counter <- AtomicIntCreate(0)
 
-            func incrementCounter() -> void {
+            func incrementCounter():void {
                 for i in [1~20] {
                     MutexLock(mutex)
                     AtomicIntIncrement(counter)

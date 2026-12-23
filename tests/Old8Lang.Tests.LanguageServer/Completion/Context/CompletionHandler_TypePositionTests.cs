@@ -9,7 +9,7 @@ public class CompletionHandler_TypePositionTests
     [Fact]
     public async Task ReturnTypePositionOnlyOffersTypeCandidates()
     {
-        var items = await CompleteAsync("func build(value: string) -> |");
+        var items = await CompleteAsync("func build(value: string):|");
 
         Assert.Contains(items, item => item.Label == "string" && item.Kind == CompletionItemKind.Keyword);
         Assert.DoesNotContain(items, item => item.Label == "value");
@@ -34,7 +34,7 @@ public class CompletionHandler_TypePositionTests
     public async Task IsTypeCheckPositionOnlyOffersTypeCandidates()
     {
         var items = await CompleteAsync(
-            "func main() -> void {\n    value <- 1\n    if (value is |) {\n    }\n}");
+            "func main():void {\n    value <- 1\n    if (value is |) {\n    }\n}");
 
         Assert.Contains(items, item => item.Label == "int");
         Assert.Contains(items, item => item.Label == "string");
@@ -49,7 +49,7 @@ public class CompletionHandler_TypePositionTests
     public async Task NegatedTypeCheckPositionOnlyOffersTypeCandidates(string operatorText)
     {
         var items = await CompleteAsync(
-            $"func main() -> void {{\n    value <- 1\n    if (value {operatorText}) {{\n    }}\n}}");
+            $"func main():void {{\n    value <- 1\n    if (value {operatorText}) {{\n    }}\n}}");
 
         Assert.Contains(items, item => item.Label == "int");
         Assert.Contains(items, item => item.Label == "string");
@@ -62,7 +62,7 @@ public class CompletionHandler_TypePositionTests
     public async Task LambdaExpressionBodyArrowKeepsNormalCandidates()
     {
         var items = await CompleteAsync(
-            "func main() -> void {\n    value <- 1\n    result <- (x) -> |1\n}");
+            "func main():void {\n    value <- 1\n    result <- (x) -> |1\n}");
 
         Assert.Contains(items, item => item.Label == "value");
         Assert.Contains(items, item => item.Label == "PrintLine");
@@ -71,7 +71,7 @@ public class CompletionHandler_TypePositionTests
     [Fact]
     public async Task MultilineFunctionSignatureReturnTypeOnlyOffersTypeCandidates()
     {
-        var items = await CompleteAsync("func build(\n    value: string\n) -> |");
+        var items = await CompleteAsync("func build(\n    value: string\n):|");
 
         Assert.Contains(items, item => item.Label == "string" && item.Kind == CompletionItemKind.Keyword);
         Assert.DoesNotContain(items, item => item.Label == "PrintLine");
@@ -81,7 +81,7 @@ public class CompletionHandler_TypePositionTests
     [Fact]
     public async Task MultilineGenericFunctionSignatureReturnTypeOnlyOffersTypeCandidates()
     {
-        var items = await CompleteAsync("func build<T>(\n    value: T\n) -> |");
+        var items = await CompleteAsync("func build<T>(\n    value: T\n):|");
 
         Assert.Contains(items, item => item.Label == "string" && item.Kind == CompletionItemKind.Keyword);
         Assert.DoesNotContain(items, item => item.Label == "PrintLine");
@@ -118,7 +118,7 @@ public class CompletionHandler_TypePositionTests
     public async Task NormalExpressionPositionStillOffersLocalValueAndGlobalFunction()
     {
         var items = await CompleteAsync(
-            "func main() -> void {\n    value <- 1\n    result <- value + Pri|\n}");
+            "func main():void {\n    value <- 1\n    result <- value + Pri|\n}");
 
         Assert.Contains(items, item => item.Label == "value");
         Assert.Contains(items, item => item.Label == "PrintLine");
@@ -127,7 +127,7 @@ public class CompletionHandler_TypePositionTests
     [Fact]
     public async Task FunctionParameterTypeAnnotationOnlyOffersTypeCandidates()
     {
-        var items = await CompleteAsync("func build(value: |) -> void {\n    PrintLine(value)\n}");
+        var items = await CompleteAsync("func build(value: |):void {\n    PrintLine(value)\n}");
 
         Assert.Contains(items, item => item.Label == "string" && item.Kind == CompletionItemKind.Keyword);
         Assert.DoesNotContain(items, item => item.Label == "PrintLine");
@@ -137,7 +137,7 @@ public class CompletionHandler_TypePositionTests
     [Fact]
     public async Task DictionaryValueColonIsNotMistakenForTypeAnnotation()
     {
-        var items = await CompleteAsync("func main() -> void {\n    map <- { key: | }\n}");
+        var items = await CompleteAsync("func main():void {\n    map <- { key: | }\n}");
 
         Assert.Contains(items, item => item.Label == "PrintLine");
     }
@@ -146,7 +146,7 @@ public class CompletionHandler_TypePositionTests
     public async Task MultilineDictionaryValueColonIsNotMistakenForTypeAnnotation()
     {
         var items = await CompleteAsync(
-            "func main() -> void {\n    map <- {\n        key: |\n    }\n}");
+            "func main():void {\n    map <- {\n        key: |\n    }\n}");
 
         Assert.Contains(items, item => item.Label == "PrintLine");
     }

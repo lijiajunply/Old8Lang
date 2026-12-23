@@ -415,8 +415,8 @@ public class ListTests
             numbers <- {1, 2, 3, 4, 5}
             sum <- numbers.Reduce((acc:int, x:int) -> acc + x, 0)
             product <- numbers.Reduce((acc:int, x:int) -> acc * x, 1)
-            max <- numbers.Reduce((acc:int, x:int) -> if acc > x then acc else x, numbers[0])
-            min <- numbers.Reduce((acc:int, x:int) -> if acc < x then acc else x, numbers[0])
+            max <- numbers.Reduce((acc:int, x:int) -> acc > x ? acc : x, numbers[0])
+            min <- numbers.Reduce((acc:int, x:int) -> acc < x ? acc : x, numbers[0])
         ";
         var interpreter = new LangInterpreter();
 

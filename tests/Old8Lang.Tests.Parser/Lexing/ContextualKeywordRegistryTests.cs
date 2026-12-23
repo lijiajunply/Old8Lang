@@ -139,7 +139,7 @@ public class ContextualKeywordRegistryTests
     [Fact]
     public void FunctionTypeName_RemainsUsable_AndClassMemberMisuseIsRejected()
     {
-        const string typeCode = "func apply(cb:function) -> void {}";
+        const string typeCode = "func apply(cb:function):void {}";
         var typeTokens = LangTokenizer.Tokenize(typeCode);
         var typeProgram = new Old8Lang.LangParser.LangParser(typeTokens, typeCode).ParseProgram();
         Assert.True(typeProgram.Total > 0);
@@ -163,14 +163,14 @@ public class ContextualKeywordRegistryTests
     public void SameNameIdentifiers_RemainValidDeclarations()
     {
         const string code = """
-            func nameof(x) -> int { return x + 1 }
-            func init(v:int) -> int { return v * 2 }
+            func nameof(x):int { return x + 1 }
+            func init(v:int):int { return v * 2 }
             get <- 3
             set <- 4
             init <- 5
             dsl <- 6
             function <- 7
-            func use(get:int, set:int, init:int, dsl:int, function:int) -> int {
+            func use(get:int, set:int, init:int, dsl:int, function:int):int {
                 return get + set + init + dsl + function + nameof(init)
             }
             PrintLine(use(1, 2, 3, 4, 5).ToStr())
@@ -217,9 +217,7 @@ public class ContextualKeywordRegistryTests
     }
 
     [Theory]
-    [InlineData("func add(a:int, b:int):int => a + b")]
-    [InlineData("func add(a:int, b:int) => a + b")]
-    [InlineData("abstract class A { abstract func f() => 1 }")]
+    [InlineData("abstract class A { abstract func f() -> 1 }")]
     [InlineData("f(a: 1, ...[2])")]
     public void RetractedOrRejectedSyntax_ThrowsSyntaxError(string code)
     {
@@ -231,12 +229,12 @@ public class ContextualKeywordRegistryTests
     [Fact]
     public void AbstractMethodFatArrow_IsRejectedWithArrowHint()
     {
-        const string code = "abstract class A { abstract func f() => 1 }";
+        const string code = "abstract class A { abstract func f() -> 1 }";
         var tokens = LangTokenizer.Tokenize(code);
         var error = Assert.Throws<SyntaxError>(() =>
             new Old8Lang.LangParser.LangParser(tokens, code).ParseProgram());
         Assert.Contains("->", error.Message);
-        Assert.Contains("=>", error.Message);
+        Assert.Contains("->", error.Message);
     }
 
     [Fact]

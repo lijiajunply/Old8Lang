@@ -32,7 +32,7 @@ public class CallDeclarationBoundaryTests
     [Fact]
     public void FuncLessBlockDeclaration_RemainsFuncInit()
     {
-        var program = ParserTestHost.Parse("add(a, b) { return a + b }");
+        var program = ParserTestHost.Parse("func add(a, b) { return a + b }");
 
         Assert.IsType<FuncInit>(TopLevel(program).Single());
     }
@@ -108,8 +108,7 @@ public class CallDeclarationBoundaryTests
     public void DeclarationAcrossLines_RemainsFuncInit()
     {
         var code = """
-            add(a, b)
-            {
+            func add(a, b) {
                 return a + b
             }
             """;

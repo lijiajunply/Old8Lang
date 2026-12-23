@@ -270,13 +270,13 @@ public class EndToEndTests(ITestOutputHelper testOutputHelper)
             for i <- 1, i <= 5, i++ {
                 for j <- 1, j <= 5, j++ {
                     product <- i * j
-                    if i == 2 && j == 3 {
+                    if i == 2 and j == 3 {
                         result1 <- product
                     }
-                    if i == 4 && j == 5 {
+                    if i == 4 and j == 5 {
                         result2 <- product
                     }
-                    if i == 5 && j == 5 {
+                    if i == 5 and j == 5 {
                         result3 <- product
                     }
                 }

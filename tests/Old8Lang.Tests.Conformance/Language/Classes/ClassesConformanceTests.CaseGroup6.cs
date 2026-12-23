@@ -20,30 +20,30 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class NumB {
                     public v:int <- 0
-                    func init(v:int) -> void { this.v <- v }
-                    func _sub(o:NumB) -> NumB { return NumB(this.v - o.v) }
-                    func _mul(o:NumB) -> NumB { return NumB(this.v * o.v) }
-                    func _div(o:NumB) -> NumB { return NumB(this.v / o.v) }
-                    func _mod(o:NumB) -> NumB { return NumB(this.v % o.v) }
-                    func _lt(o:NumB) -> bool { return this.v < o.v }
-                    func _gt(o:NumB) -> bool { return this.v > o.v }
-                    func _le(o:NumB) -> bool { return this.v <= o.v }
-                    func _ge(o:NumB) -> bool { return this.v >= o.v }
+                    func init(v:int) { this.v <- v }
+                    func _sub(o:NumB):NumB { return NumB(this.v - o.v) }
+                    func _mul(o:NumB):NumB { return NumB(this.v * o.v) }
+                    func _div(o:NumB):NumB { return NumB(this.v / o.v) }
+                    func _mod(o:NumB):NumB { return NumB(this.v % o.v) }
+                    func _lt(o:NumB):bool { return this.v < o.v }
+                    func _gt(o:NumB):bool { return this.v > o.v }
+                    func _le(o:NumB):bool { return this.v <= o.v }
+                    func _ge(o:NumB):bool { return this.v >= o.v }
                 }
                 class Tag {
                     public name:string <- ""
-                    func init(name:string) -> void { this.name <- name }
-                    func _add(suffix:string) -> string { return this.name + ":" + suffix }
+                    func init(name:string) { this.name <- name }
+                    func _add(suffix:string):string { return this.name + ":" + suffix }
                 }
                 class BaseNumB {
                     public v:int <- 0
-                    func init(v:int) -> void { this.v <- v }
-                    func _add(other:BaseNumB) -> int { return this.v + other.v }
-                    func _eq(other:BaseNumB) -> bool { return this.v == other.v }
+                    func init(v:int) { this.v <- v }
+                    func _add(other:BaseNumB):int { return this.v + other.v }
+                    func _eq(other:BaseNumB):bool { return this.v == other.v }
                 }
-                class DoubleAddNum extends BaseNumB {
-                    func init(v:int) -> void { this.v <- v }
-                    func _add(other:BaseNumB) -> int { return (this.v + other.v) * 2 }
+                class DoubleAddNum : BaseNumB {
+                    func init(v:int) { this.v <- v }
+                    func _add(other:BaseNumB):int { return (this.v + other.v) * 2 }
                 }
                 a <- NumB(10)
                 b <- NumB(3)
@@ -74,33 +74,33 @@ public partial class ClassesConformanceTests
                 class Vec2U {
                     public x:int <- 0
                     public y:int <- 0
-                    func init(x:int, y:int) -> void { this.x <- x; this.y <- y }
-                    func _add(other:Vec2U) -> Vec2U { return Vec2U(this.x + other.x, this.y + other.y) }
-                    func _neg() -> Vec2U { return Vec2U(-this.x, -this.y) }
-                    func _not() -> bool { return this.x == 0 and this.y == 0 }
+                    func init(x:int, y:int) { this.x <- x; this.y <- y }
+                    func _add(other:Vec2U):Vec2U { return Vec2U(this.x + other.x, this.y + other.y) }
+                    func _neg():Vec2U { return Vec2U(-this.x, -this.y) }
+                    func _not():bool { return this.x == 0 and this.y == 0 }
                 }
                 class ScoreB {
                     public val:int <- 0
-                    func init(v:int) -> void { this.val <- v }
-                    func _eq(other:ScoreB) -> bool { return this.val == other.val }
-                    func _lt(other:ScoreB) -> bool { return this.val < other.val }
-                    func _gt(other:ScoreB) -> bool { return this.val > other.val }
-                    func _le(other:ScoreB) -> bool { return this.val <= other.val }
-                    func _ge(other:ScoreB) -> bool { return this.val >= other.val }
+                    func init(v:int) { this.val <- v }
+                    func _eq(other:ScoreB):bool { return this.val == other.val }
+                    func _lt(other:ScoreB):bool { return this.val < other.val }
+                    func _gt(other:ScoreB):bool { return this.val > other.val }
+                    func _le(other:ScoreB):bool { return this.val <= other.val }
+                    func _ge(other:ScoreB):bool { return this.val >= other.val }
                 }
                 class PlainB {
                     public id:int <- 0
-                    func init(id:int) -> void { this.id <- id }
+                    func init(id:int) { this.id <- id }
                 }
                 class EmptyOp {
                     public x:int <- 0
-                    func init(x:int) -> void { this.x <- x }
+                    func init(x:int) { this.x <- x }
                 }
                 v <- Vec2U(3, -4)
                 nv <- -v
                 nnv <- -(-v)
                 zero <- Vec2U(0, 0)
-                PrintLine($"{nv.x},{nv.y},{nnv.x},{nnv.y}|{!v},{!zero},{not zero},{not v}")
+                PrintLine($"{nv.x},{nv.y},{nnv.x},{nnv.y}|{not v},{not zero},{not zero},{not v}")
                 s1 <- ScoreB(10)
                 s2 <- ScoreB(10)
                 s3 <- ScoreB(20)
@@ -120,25 +120,25 @@ public partial class ClassesConformanceTests
                 caughtAdd <- false
                 try {
                     rAdd <- e1 + e2
-                } catch (e) {
+                } catch e {
                     caughtAdd <- true
                 }
                 caughtLt <- false
                 try {
                     rLt <- e1 < e2
-                } catch (e) {
+                } catch e {
                     caughtLt <- true
                 }
                 caughtNeg <- false
                 try {
                     rNeg <- -e1
-                } catch (e) {
+                } catch e {
                     caughtNeg <- true
                 }
                 caughtGet <- false
                 try {
                     rGet <- e1[0]
-                } catch (e) {
+                } catch e {
                     caughtGet <- true
                 }
                 PrintLine($"{caughtAdd},{caughtLt},{caughtNeg},{caughtGet}")
@@ -155,10 +155,10 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class Wrapper {
                     public value
-                    func init(v) -> void { this.value <- v }
-                    func _add(other) -> Wrapper { return Wrapper(this.value + other.value) }
-                    func _eq(other) -> bool { return this.value == other.value }
-                    func _neg() -> Wrapper { return Wrapper(-this.value) }
+                    func init(v) { this.value <- v }
+                    func _add(other):Wrapper { return Wrapper(this.value + other.value) }
+                    func _eq(other):bool { return this.value == other.value }
+                    func _neg():Wrapper { return Wrapper(-this.value) }
                 }
                 w1 <- Wrapper(10)
                 w2 <- Wrapper(25)
@@ -217,10 +217,10 @@ public partial class ClassesConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 mixin Adder {
-                    func total() -> int { return add(left: 3, right: 4) }
-                    func add(left: int, right: int) -> int { return left + right }
+                    func total():int { return add(left: 3, right: 4) }
+                    func add(left: int, right: int):int { return left + right }
                 }
-                class Calc with Adder { }
+                class Calc : Adder { }
                 PrintLine(Calc().total())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "7\n")

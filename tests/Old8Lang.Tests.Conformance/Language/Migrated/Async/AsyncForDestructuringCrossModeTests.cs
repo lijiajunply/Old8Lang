@@ -17,29 +17,30 @@ public class AsyncForDestructuringCrossModeTests
             ScenarioKind = ScenarioKind.Normal,
             FileName = "async_for_destructure.old8",
             SourceCode = """
-                async func collectList() -> string {
+                async func collectList():string {
                     out <- ""
-                    async for key, value in [[1, "a"], [2, "b"]] {
+                    async for [key, value] in [[1, "a"], [2, "b"]] {
                         out <- out + key.ToStr() + ":" + value + ";"
                     }
                     return out
                 }
-                async func collectTuple() -> string {
+                async func collectTuple():string {
                     out <- ""
-                    async for key, value in [(1, "a"), (2, "b")] {
+                    async for (key, value) in [(1, "a"), (2, "b")] {
                         out <- out + key.ToStr() + ":" + value + ";"
                     }
                     return out
                 }
-                async func collectSingle() -> string {
+                async func collectSingle():string {
                     out <- ""
                     async for item in [[1, "a"], [2, "b"]] {
                         out <- out + item[0].ToStr() + ":" + item[1] + ";"
                     }
                     return out
                 }
-                async func mismatch() -> string {
-                    async for a, b, c in [[1, "a"]] {
+                async func mismatch():string {
+                    async for pair in [[1, "a"]] {
+                        (a, b, c) <- pair
                         return "WRONG"
                     }
                     return "ok"
@@ -49,7 +50,7 @@ public class AsyncForDestructuringCrossModeTests
                 PrintLine(await collectSingle())
                 try {
                     PrintLine(await mismatch())
-                } catch (e) {
+                } catch e {
                     PrintLine("mismatch:" + typeof(e).Name + ":" + e.ErrorCode)
                 }
                 """,

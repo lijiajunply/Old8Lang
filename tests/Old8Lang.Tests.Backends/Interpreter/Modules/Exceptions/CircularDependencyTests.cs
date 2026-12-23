@@ -34,20 +34,20 @@ public class CircularDependencyTests(ITestOutputHelper output) : ModuleImportTes
         // Arrange
         var moduleAContent = @"
 import ""circular_module_b""
-func funcA() -> int {
+func funcA():int {
     return 10 + getValueB()
 }
-func getValueA() -> int {
+func getValueA():int {
     return 5
 }
 ";
 
         var moduleBContent = @"
 import ""circular_module_a""
-func funcB() -> int {
+func funcB():int {
     return 20 + getValueA()
 }
-func getValueB() -> int {
+func getValueB():int {
     return 15
 }
 ";
@@ -86,21 +86,21 @@ result <- a.funcA() + b.funcB()
         // Arrange
         var moduleAContent = @"
 import ""indirect_module_b""
-func getA() -> int {
+func getA():int {
     return 1 + getB()
 }
 ";
 
         var moduleBContent = @"
 import ""indirect_module_c""
-func getB() -> int {
+func getB():int {
     return 2 + getC()
 }
 ";
 
         var moduleCContent = @"
 import ""indirect_module_a""
-func getC() -> int {
+func getC():int {
     return 3 + getA()
 }
 ";
@@ -131,7 +131,7 @@ result <- a.getA()
         // Arrange
         var moduleContent = @"
 import ""self_module""
-func getValue() -> int {
+func getValue():int {
     return 42
 }
 ";
@@ -160,20 +160,20 @@ result <- self.getValue()
         // Arrange
         var moduleAContent = @"
 lazy import ""lazy_circular_b"" as b
-func funcA() -> string {
+func funcA():string {
     return ""A calls B: "" + b.funcB()
 }
-func standaloneA() -> string {
+func standaloneA():string {
     return ""A standalone""
 }
 ";
 
         var moduleBContent = @"
 lazy import ""lazy_circular_a"" as a
-func funcB() -> string {
+func funcB():string {
     return ""B calls A: "" + a.funcA()
 }
-func standaloneB() -> string {
+func standaloneB():string {
     return ""B standalone""
 }
 ";
@@ -213,7 +213,7 @@ result2 <- b.standaloneB()
 if (true) {
     import ""conditional_circular_b""
 }
-func funcA() -> string {
+func funcA():string {
     return ""A""
 }
 ";
@@ -222,7 +222,7 @@ func funcA() -> string {
 if (false) {
     import ""conditional_circular_a""
 }
-func funcB() -> string {
+func funcB():string {
     return ""B""
 }
 ";
@@ -263,27 +263,27 @@ result2 <- b.funcB()
             ["core.old8"] = @"
 import ""utils""
 import ""config""
-func initialize() -> string {
+func initialize():string {
     return ""Core initialized""
 }
 ",
             ["utils.old8"] = @"
 import ""core""
 import ""helpers""
-func utility() -> string {
+func utility():string {
     return ""Utility function""
 }
 ",
             ["config.old8"] = @"
 import ""utils""
-func getConfig() -> string {
+func getConfig():string {
     return ""Config loaded""
 }
 ",
             ["helpers.old8"] = @"
 import ""core""
 import ""config""
-func help() -> string {
+func help():string {
     return ""Helper function""
 }
 "
@@ -323,11 +323,11 @@ import ""circular_class_b""
 class ClassA {
     fieldA <- 10
 
-    public func getValue() -> int {
+    public func getValue():int {
         return fieldA + getClassBValue()
     }
 }
-func getClassBValue() -> int {
+func getClassBValue():int {
     instance <- ClassB()
     return instance.getValue()
 }
@@ -338,7 +338,7 @@ import ""circular_class_a""
 class ClassB {
     fieldB <- 20
 
-    public func getValue() -> int {
+    public func getValue():int {
         return fieldB
     }
 }
@@ -369,14 +369,14 @@ result <- a.ClassA()
         // Arrange
         var moduleAContent = @"
 import ""recovery_module_b""
-func testA() -> string {
+func testA():string {
     return ""Module A""
 }
 ";
 
         var moduleBContent = @"
 import ""recovery_module_a""
-func testB() -> string {
+func testB():string {
     return ""Module B""
 }
 ";
@@ -386,7 +386,7 @@ try {
     import ""recovery_module_a"" as a
     import ""recovery_module_b"" as b
     result <- ""No circular dependency detected""
-} catch (error) {
+} catch error {
     result <- ""Circular dependency: "" + error.Message
 }
 ";

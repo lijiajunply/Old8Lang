@@ -58,15 +58,15 @@ public class SemanticsTests
                     }
                     set { this._v <- value }
                 }
-                public computed:int => this._v * 2
+                public computed:int -> this._v * 2
                 public func Hits():int -> this.hits
             }
             c <- Counter() { id <- 7 }
             c.v <- 5
             c.v +<- 3
             PrintLine(c.id.ToStr() + "/" + c.v.ToStr() + "/" + c.Hits().ToStr())
-            try { c.id <- 9; PrintLine("bad-init") } catch (e) { PrintLine("init=" + e.Type) }
-            try { c.computed <- 1; PrintLine("bad-computed") } catch (e) { PrintLine("computed=" + e.Type) }
+            try { c.id <- 9; PrintLine("bad-init") } catch e { PrintLine("init=" + e.Type) }
+            try { c.computed <- 1; PrintLine("bad-computed") } catch e { PrintLine("computed=" + e.Type) }
             """;
         const string expected = """
             7/8/2
@@ -89,8 +89,8 @@ public class SemanticsTests
                 }
             }
             escaped <- null
-            try { Escaper(); PrintLine("bad-ctor") } catch (e) { PrintLine("ctor=" + e.Type) }
-            try { escaped.x <- 3; PrintLine("write-ok") } catch (e) { PrintLine("write=" + e.Type) }
+            try { Escaper(); PrintLine("bad-ctor") } catch e { PrintLine("ctor=" + e.Type) }
+            try { escaped.x <- 3; PrintLine("write-ok") } catch e { PrintLine("write=" + e.Type) }
             """;
         const string expected = """
             ctor=ValueError
@@ -108,7 +108,7 @@ public class SemanticsTests
                 public required host:string { get; init; }
                 public port:int { get; init; } <- 80
             }
-            try { c <- Conf() { port <- 1 }; PrintLine("bad") } catch (e) { PrintLine("req=" + e.Type) }
+            try { c <- Conf() { port <- 1 }; PrintLine("bad") } catch e { PrintLine("req=" + e.Type) }
             """;
         AssertAllModes(missingCode, "req=InvalidOperationError\n");
 
@@ -137,7 +137,7 @@ public class SemanticsTests
                     set { holder[1] <- holder[1] + 1 }
                 }
             }
-            try { t <- T() { a <- 1, b <- 2 }; PrintLine("bad") } catch (e) { PrintLine(e.Type) }
+            try { t <- T() { a <- 1, b <- 2 }; PrintLine("bad") } catch e { PrintLine(e.Type) }
             PrintLine(holder[0].ToStr() + "/" + holder[1].ToStr())
             """;
         AssertAllModes(orderCode, "ValueError\n1/0\n");
@@ -171,11 +171,11 @@ public class SemanticsTests
             back <- JsonDeserializeRecord(json, User(0, ""))
             PrintLine((back == a).ToStr())
             try { JsonDeserializeRecord("{\"id\":1,\"name\":\"a\",\"extra\":2}", User(0, "")); PrintLine("bad-extra") }
-            catch (e) { PrintLine("extra=" + e.Type) }
+            catch e { PrintLine("extra=" + e.Type) }
             try { JsonDeserializeRecord("{\"id\":1}", User(0, "")); PrintLine("bad-missing") }
-            catch (e) { PrintLine("missing=" + e.Type) }
+            catch e { PrintLine("missing=" + e.Type) }
             try { JsonDeserializeRecord("{\"id\":null,\"name\":\"a\"}", User(0, "")); PrintLine("bad-null") }
-            catch (e) { PrintLine("null=" + e.Type) }
+            catch e { PrintLine("null=" + e.Type) }
             """;
         const string expected = """
             true/false
@@ -197,22 +197,22 @@ public class SemanticsTests
     {
         const string code = """
             count <- 0
-            func makeArgs() -> array<int> {
+            func makeArgs():array<int> {
                 count <- count + 1
                 return [2, 3]
             }
             func add(a:int, b:int, c:int, d:int):int -> a + b + c + d
-            func addDefault(a:int, b:int, c: 100, d: 200):int -> a + b + c + d
+            func addDefault(a:int, b:int, c <- 100, d <- 200):int -> a + b + c + d
             xs <- makeArgs()
             PrintLine(add(1, ...xs, d: 4).ToStr() + "/" + count.ToStr())
             PrintLine(addDefault(...[1, 2], d: 4).ToStr())
-            func sumMany(first:int, params rest:array<int>) -> int {
+            func sumMany(first:int, params rest:array<int>):int {
                 total <- first
                 for item in rest { total <- total + item }
                 return total
             }
             PrintLine(sumMany(...[1, 2, 3]).ToStr())
-            func info(prefix:string) -> tuple { return (prefix: prefix + "!", age: 18) }
+            func info(prefix:string):tuple { return (prefix: prefix + "!", age: 18) }
             u <- info("hi")
             func pick(t:tuple):string -> t.prefix + "/" + t.age.ToStr()
             (p, age) <- u
@@ -300,7 +300,7 @@ public class SemanticsTests
                 dupData <- ["ant", "ape"]
                 dupData.AsLazy().ToDictionary((x) -> x[0].ToStr(), (x) -> x)
                 PrintLine("dup-WRONG")
-            } catch (e) {
+            } catch e {
                 PrintLine("dup:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
             }
             """;
@@ -365,7 +365,7 @@ public class SemanticsTests
             PrintLine(t.ToUtc().ToStr())
             PrintLine(TimeSpan.FromSeconds(-90).Duration().TotalSeconds.ToStr())
             try { DateTime.Parse("2024-01-31T08:00:00", "offset"); PrintLine("bad-offset") }
-            catch (e) { PrintLine("offset=" + e.Type) }
+            catch e { PrintLine("offset=" + e.Type) }
             PrintLine(Time.FormatOffset(DateTime.Parse("2024-01-01T08:00:00+08:00"), "yyyy-MM-dd HH:mm zzz"))
             PrintLine(Time.FromUnixTimeSeconds(0, "yyyy-MM-dd"))
             """;
@@ -399,7 +399,7 @@ public class SemanticsTests
     {
         const string code = """
             count <- 0
-            async func flaky() -> int {
+            async func flaky():int {
                 count <- count + 1
                 if count < 3 { throw ValueError("boom") }
                 return count
@@ -409,23 +409,23 @@ public class SemanticsTests
             r1 <- await Task.Retry(flaky, attempts: 4, delay: 0, shouldRetry: alwaysRetry)
             PrintLine(r1.ToStr() + "/" + count.ToStr())
             count <- 0
-            async func alwaysFail() -> int {
+            async func alwaysFail():int {
                 count <- count + 1
                 throw ValueError("bad")
             }
             try { await Task.Retry(alwaysFail, attempts: 3, delay: 0, shouldRetry: alwaysRetry) }
-            catch (e) { PrintLine("exhaust=" + e.Type + "/" + count.ToStr()) }
+            catch e { PrintLine("exhaust=" + e.Type + "/" + count.ToStr()) }
             count <- 0
             try { await Task.Retry(alwaysFail, attempts: 5, delay: 0, shouldRetry: neverRetry) }
-            catch (e) { PrintLine("deny=" + e.Type + "/" + count.ToStr()) }
+            catch e { PrintLine("deny=" + e.Type + "/" + count.ToStr()) }
             v <- await Task.FromResult(5).WithTimeout(0)
             PrintLine((v + 1).ToStr())
             try { await Task.Delay(150).WithTimeout(0) }
-            catch (e) { PrintLine("timeout=" + e.Type) }
+            catch e { PrintLine("timeout=" + e.Type) }
             try { Task.FromResult(1).WithTimeout(-1) }
-            catch (e) { PrintLine("negative=" + e.Type) }
+            catch e { PrintLine("negative=" + e.Type) }
             try { await Task.Retry(alwaysFail, attempts: 0, delay: 0, shouldRetry: alwaysRetry) }
-            catch (e) { PrintLine("attempts=" + e.Type) }
+            catch e { PrintLine("attempts=" + e.Type) }
             """;
         const string expected = """
             3/3
@@ -445,7 +445,7 @@ public class SemanticsTests
     {
         const string code = """
             record User(id:int, name:string) {}
-            func info(k:string) -> tuple { return (name: k, age: 2) }
+            func info(k:string):tuple { return (name: k, age: 2) }
             func add(a:int, b:int, c:int):int -> a + b + c
             u <- info("n")
             (name2, age) <- u

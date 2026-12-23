@@ -38,9 +38,9 @@ public class NestedRecursiveClosureCaptureTests
     public void RecursiveNestedFunction_ReadsCapturedOuterLocal_ProducesFactorial()
     {
         const string code = """
-            func fact(n:int) -> object {
+            func fact(n:int):object {
                 offset <- 1
-                func go(k:int) -> int {
+                func go(k:int):int {
                     if (k <= 1) { return offset }
                     return k * go(k - 1)
                 }
@@ -57,9 +57,9 @@ public class NestedRecursiveClosureCaptureTests
     public void RecursiveNestedFunction_WritesCapturedOuterLocal_AccumulatesAcrossCalls()
     {
         const string code = """
-            func accum(n:int) -> object {
+            func accum(n:int):object {
                 total <- 0
-                func step(k:int) -> int {
+                func step(k:int):int {
                     if (k <= 0) { return total }
                     total <- total + k
                     return step(k - 1)
@@ -81,8 +81,8 @@ public class NestedRecursiveClosureCaptureTests
     public void NonCapturingRecursiveNestedFunction_KeepsStandaloneMethodPath()
     {
         const string code = """
-            func outer(n:int) -> int {
-                func fib(k:int) -> int {
+            func outer(n:int):int {
+                func fib(k:int):int {
                     if (k <= 1) { return k }
                     return fib(k - 1) + fib(k - 2)
                 }

@@ -16,7 +16,7 @@ public class NamedArgumentsErrorRetainedTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result <- test(a: 1, a: 2, c: 3)
@@ -37,7 +37,7 @@ public class NamedArgumentsErrorRetainedTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result <- test(1, a: 2, c: 3)
@@ -63,7 +63,7 @@ public class NamedArgumentsErrorRetainedTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int) -> int {
+            func test(a:int, b:int):int {
                 return a + b
             }
             result <- test()
@@ -89,7 +89,7 @@ public class NamedArgumentsErrorRetainedTests
     {
         // Arrange
         var code = @"
-            func sum(params values:array<int>) -> int {
+            func sum(params values:array<int>):int {
                 result <- 0
                 for val in values {
                     result <- result + val
@@ -127,7 +127,7 @@ public class NamedArgumentsErrorRetainedTests
     {
         // Arrange
         var code = @"
-            func test(a: 1, b: 2, c: 3, d: 4) -> int {
+            func test(a <- 1, b <- 2, c <- 3, d <- 4):int {
                 return a + b + c + d
             }
             result <- test(b: 20, d: 40)
@@ -160,10 +160,10 @@ public class NamedArgumentsErrorRetainedTests
     {
         // Arrange
         var code = @"
-            func test(a:int, b:int) -> int {
+            func test(a:int, b:int):int {
                 return a + b
             }
-            func test(a:int, b:int, c:int) -> int {
+            func test(a:int, b:int, c:int):int {
                 return a + b + c
             }
             result1 <- test(a: 1, b: 2)

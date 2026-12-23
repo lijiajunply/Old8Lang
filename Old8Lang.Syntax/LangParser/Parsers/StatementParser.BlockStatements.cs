@@ -284,22 +284,63 @@ public partial class StatementParser
             return new CatchClauseHeader([], CatchBindingKind.Omitted, null);
         }
 
-        if (CurrentToken.Type != LangTokenType.LeftParen)
+        if (CurrentToken.Type == LangTokenType.LeftParen)
+        {
+            var openParen = CurrentToken;
+            var openPos = CreateSourcePosition(openParen);
+            // 旧括号写法已移除；给出准确迁移提示。
+            if (Peek().Type == LangTokenType.Identifier && Peek(2).Type == LangTokenType.RightParen)
+            {
+                var name = Peek().Value;
+                var looksLikeType = name.Contains("Exception", StringComparison.Ordinal) ||
+                                    (name.Length > 0 && char.IsUpper(name[0]));
+                var hint = looksLikeType ? $"catch :{name}" : $"catch {name}";
+                throw CreateSyntaxError(openPos, openParen.Value,
+                    $"旧括号捕获写法已移除，请改用 '{hint}'");
+            }
+            throw CreateSyntaxError(openPos, openParen.Value,
+                "旧括号捕获写法已移除，请改用 catch、catch 名字、catch :类型 或 catch 名字:类型");
+        }
+
+        if (CurrentToken.Type == LangTokenType.Colon)
+        {
+            Expect(LangTokenType.Colon);
+            var types = ParseCatchTypeList();
+            return new CatchClauseHeader(types, CatchBindingKind.Omitted, null);
+        }
+
+        if (CurrentToken.Type != LangTokenType.Identifier)
         {
             throw CreateSyntaxError(
                 CreateSourcePosition(CurrentToken),
                 CurrentToken.Value,
-                "语法错误：catch 头只能写成 catch、catch () 或 catch (类型 [变量])。");
+                "语法错误：catch 头只能是 catch、catch 名字、catch :类型 或 catch 名字:类型。");
         }
 
-        Expect(LangTokenType.LeftParen);
-
-        if (CurrentToken.Type == LangTokenType.RightParen)
+        var firstToken = CurrentToken;
+        var firstPosition = CreateSourcePosition(firstToken);
+        if (firstToken.Value == "_")
         {
-            Expect(LangTokenType.RightParen);
-            return new CatchClauseHeader([], CatchBindingKind.Omitted, null);
+            throw CreateSyntaxError(firstPosition, firstToken.Value,
+                "语法错误：catch 不使用弃元 '_'；只需类型过滤时请写 catch :类型，省略过滤时写 catch。");
+        }
+        CurrentIndex++;
+
+        if (CurrentToken.Type == LangTokenType.Colon)
+        {
+            Expect(LangTokenType.Colon);
+            var types = ParseCatchTypeList();
+            return new CatchClauseHeader(types, CatchBindingKind.Named,
+                new LangId(firstToken.Value, position: firstPosition));
         }
 
+        // 只有名字：始终按全部异常捕获并绑定变量处理，与大小写无关。
+        return new CatchClauseHeader([], CatchBindingKind.Named,
+            new LangId(firstToken.Value, position: firstPosition));
+    }
+
+    private List<CatchType> ParseCatchTypeList()
+    {
         if (CurrentToken.Type is LangTokenType.Pipe or LangTokenType.Or)
         {
             var badToken = CurrentToken;
@@ -316,237 +357,53 @@ public partial class StatementParser
             throw CreateSyntaxError(
                 CreateSourcePosition(CurrentToken),
                 CurrentToken.Value,
-                "语法错误：catch 头中需要异常类型或标识符。");
+                "语法错误：catch 类型过滤在 ':' 后需要异常类型标识符。");
         }
 
-        var firstToken = CurrentToken;
-        var firstPosition = CreateSourcePosition(firstToken);
+        var first = CurrentToken;
+        if (first.Value is "_")
+        {
+            throw CreateSyntaxError(CreateSourcePosition(first), first.Value,
+                "语法错误：'_' 不能作为异常类型。");
+        }
         CurrentIndex++;
+        var types = new List<CatchType> { new(first.Value, CreateSourcePosition(first)) };
 
-        if (CurrentToken.Type == LangTokenType.Pipe)
-        {
-            if (firstToken.Value == "_")
-            {
-                throw CreateSyntaxError(
-                    firstPosition,
-                    firstToken.Value,
-                    "语法错误：弃元 _ 不能作为联合捕获中的类型。");
-            }
-
-            var types = new List<CatchType> { new(firstToken.Value, firstPosition) };
-            return ParseUnionCatchHeaderTail(types);
-        }
-
-        if (CurrentToken.Type == LangTokenType.Identifier)
-        {
-            if (firstToken.Value == "_")
-            {
-                throw CreateSyntaxError(
-                    CreateSourcePosition(CurrentToken),
-                    CurrentToken.Value,
-                    "语法错误：弃元 _ 不能绑定变量。");
-            }
-
-            var variableToken = CurrentToken;
-            var variablePosition = CreateSourcePosition(variableToken);
-            CurrentIndex++;
-
-            if (CurrentToken.Type == LangTokenType.Pipe)
-            {
-                throw CreateSyntaxError(
-                    CreateSourcePosition(CurrentToken),
-                    CurrentToken.Value,
-                    "语法错误：联合捕获只能在整个类型列表末尾写一个变量，不能为每项分别写变量。");
-            }
-
-            if (CurrentToken.Type != LangTokenType.RightParen)
-            {
-                throw CreateSyntaxError(
-                    CreateSourcePosition(CurrentToken),
-                    CurrentToken.Value,
-                    "语法错误：catch 头中变量后只能跟 )。");
-            }
-
-            Expect(LangTokenType.RightParen);
-
-            var (kind, variable) = variableToken.Value == "_"
-                ? (CatchBindingKind.Discard, (LangId?)null)
-                : (CatchBindingKind.Named, new LangId(variableToken.Value, position: variablePosition));
-            return new CatchClauseHeader([new CatchType(firstToken.Value, firstPosition)], kind, variable);
-        }
-
-        if (CurrentToken.Type == LangTokenType.RightParen)
-        {
-            Expect(LangTokenType.RightParen);
-            if (firstToken.Value == "_")
-            {
-                return new CatchClauseHeader([], CatchBindingKind.Discard, null);
-            }
-
-            if (firstToken.Value.Contains("Exception", StringComparison.Ordinal) ||
-                (firstToken.Value.Length > 0 && char.IsUpper(firstToken.Value[0])))
-            {
-                return new CatchClauseHeader(
-                    [new CatchType(firstToken.Value, firstPosition)],
-                    CatchBindingKind.Omitted,
-                    null);
-            }
-
-            return new CatchClauseHeader(
-                [],
-                CatchBindingKind.Named,
-                new LangId(firstToken.Value, position: firstPosition));
-        }
-
-        if (CurrentToken.Type == LangTokenType.Or)
-        {
-            var badToken = CurrentToken;
-            throw CreateSyntaxError(
-                CreateSourcePosition(badToken),
-                badToken.Value,
-                "语法错误：catch 联合捕获使用单个 |，不能使用 ||。");
-        }
-
-        throw CreateSyntaxError(
-            CreateSourcePosition(CurrentToken),
-            CurrentToken.Value,
-            "语法错误：catch 头中出现意外的标记。");
-    }
-
-    private CatchClauseHeader ParseUnionCatchHeaderTail(List<CatchType> types)
-    {
-        CatchBindingKind kind = CatchBindingKind.Omitted;
-        LangId? variable = null;
-
-        while (true)
+        while (CurrentToken.Type is LangTokenType.Pipe or LangTokenType.Or)
         {
             if (CurrentToken.Type == LangTokenType.Or)
             {
                 var badToken = CurrentToken;
-                throw CreateSyntaxError(
-                    CreateSourcePosition(badToken),
-                    badToken.Value,
+                throw CreateSyntaxError(CreateSourcePosition(badToken), badToken.Value,
                     "语法错误：catch 联合捕获使用单个 |，不能使用 ||。");
             }
 
-            if (CurrentToken.Type == LangTokenType.Where)
-            {
-                var whereToken = CurrentToken;
-                throw CreateSyntaxError(
-                    CreateSourcePosition(whereToken),
-                    whereToken.Value,
-                    "语法错误：catch 头缺少右括号 )。");
-            }
-
-            if (CurrentToken.Type == LangTokenType.RightParen)
-            {
-                Expect(LangTokenType.RightParen);
-                return new CatchClauseHeader(types, kind, variable);
-            }
-
-            if (CurrentToken.Type != LangTokenType.Pipe)
-            {
-                var unexpected = CurrentToken;
-                throw CreateSyntaxError(
-                    CreateSourcePosition(unexpected),
-                    unexpected.Value,
-                    unexpected.Type == LangTokenType.EndOfFile
-                        ? "语法错误：catch 头缺少右括号 )。"
-                        : "语法错误：catch 联合类型列表中出现意外的标记。");
-            }
-
-            var pipeToken = CurrentToken;
+            var pipe = CurrentToken;
             Expect(LangTokenType.Pipe);
-
-            if (CurrentToken.Type == LangTokenType.RightParen)
-            {
-                throw CreateSyntaxError(
-                    CreateSourcePosition(pipeToken),
-                    pipeToken.Value,
-                    "语法错误：catch 联合类型在 | 后缺少类型。");
-            }
-
             if (CurrentToken.Type is LangTokenType.Pipe or LangTokenType.Or)
             {
                 var badToken = CurrentToken;
-                throw CreateSyntaxError(
-                    CreateSourcePosition(badToken),
-                    badToken.Value,
+                throw CreateSyntaxError(CreateSourcePosition(badToken), badToken.Value,
                     badToken.Type == LangTokenType.Or
                         ? "语法错误：catch 联合捕获使用单个 |，不能使用 ||。"
                         : "语法错误：catch 联合类型中出现重复的 |。");
             }
-
             if (CurrentToken.Type != LangTokenType.Identifier)
             {
-                var badToken = CurrentToken;
-                throw CreateSyntaxError(
-                    CreateSourcePosition(badToken),
-                    badToken.Value,
+                throw CreateSyntaxError(CreateSourcePosition(pipe), pipe.Value,
                     "语法错误：catch 联合类型在 | 后需要类型标识符。");
             }
-
             var typeToken = CurrentToken;
-            var typePosition = CreateSourcePosition(typeToken);
-            CurrentIndex++;
-
             if (typeToken.Value == "_")
             {
-                if (CurrentToken.Type == LangTokenType.RightParen)
-                {
-                    Expect(LangTokenType.RightParen);
-                    kind = CatchBindingKind.Discard;
-                    variable = null;
-                    return new CatchClauseHeader(types, kind, variable);
-                }
-
-                throw CreateSyntaxError(
-                    typePosition,
-                    typeToken.Value,
-                    "语法错误：弃元 _ 不能作为联合捕获中的类型。");
+                throw CreateSyntaxError(CreateSourcePosition(typeToken), typeToken.Value,
+                    "语法错误：'_' 不能作为异常类型。");
             }
-
-            if (CurrentToken.Type == LangTokenType.Identifier)
-            {
-                var variableToken = CurrentToken;
-                var variablePosition = CreateSourcePosition(variableToken);
-                CurrentIndex++;
-
-                if (CurrentToken.Type == LangTokenType.Pipe)
-                {
-                    throw CreateSyntaxError(
-                        CreateSourcePosition(CurrentToken),
-                        CurrentToken.Value,
-                        "语法错误：联合捕获只能在整个类型列表末尾写一个变量，不能为每项分别写变量。");
-                }
-
-                if (CurrentToken.Type != LangTokenType.RightParen)
-                {
-                    throw CreateSyntaxError(
-                        CreateSourcePosition(CurrentToken),
-                        CurrentToken.Value,
-                        "语法错误：catch 头中变量后只能跟 )。");
-                }
-
-                Expect(LangTokenType.RightParen);
-
-                types.Add(new CatchType(typeToken.Value, typePosition));
-                if (variableToken.Value == "_")
-                {
-                    kind = CatchBindingKind.Discard;
-                    variable = null;
-                }
-                else
-                {
-                    kind = CatchBindingKind.Named;
-                    variable = new LangId(variableToken.Value, position: variablePosition);
-                }
-
-                return new CatchClauseHeader(types, kind, variable);
-            }
-
-            types.Add(new CatchType(typeToken.Value, typePosition));
+            CurrentIndex++;
+            types.Add(new CatchType(typeToken.Value, CreateSourcePosition(typeToken)));
         }
+
+        return types;
     }
 
     private void RecoverToNextCatchClauseBoundary()

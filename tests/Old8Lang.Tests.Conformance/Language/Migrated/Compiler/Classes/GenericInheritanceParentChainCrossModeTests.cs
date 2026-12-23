@@ -39,19 +39,19 @@ public class GenericInheritanceParentChainCrossModeTests
         class Base {
             public val:int <- 10
 
-            public func describe() -> string {
+            public func describe():string {
                 return "base:" + val.ToString()
             }
         }
 
-        class Derived<T> extends Base {
+        class Derived<T> : Base {
             public extra:T <- 0
 
             public func setExtra(v: T) {
                 extra <- v
             }
 
-            public func getExtra() -> T {
+            public func getExtra():T {
                 return extra
             }
         }
@@ -75,17 +75,17 @@ public class GenericInheritanceParentChainCrossModeTests
 
     private const string OverrideCode = """
         class Base {
-            public func hello() -> string {
+            public func hello():string {
                 return "base"
             }
 
-            public func baseOnly() -> string {
+            public func baseOnly():string {
                 return "base-only"
             }
         }
 
-        class Derived<T> extends Base {
-            public func hello() -> string {
+        class Derived<T> : Base {
+            public func hello():string {
                 return "derived"
             }
         }
@@ -108,7 +108,7 @@ public class GenericInheritanceParentChainCrossModeTests
         class BaseBox<T> {
             public baseVal:T
 
-            public func getBase() -> T {
+            public func getBase():T {
                 return baseVal
             }
 
@@ -117,7 +117,7 @@ public class GenericInheritanceParentChainCrossModeTests
             }
         }
 
-        class JumboBox<T> extends BaseBox<T> {
+        class JumboBox<T> : BaseBox<T> {
             public tag:T <- 0
         }
 

@@ -11,7 +11,7 @@ public class AsyncStreamTests
     public void BasicAsyncStream_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func generateNumbers(count:int) -> stream {
+            async func generateNumbers(count:int):stream {
                 i <- 0
                 while i < count {
                     yield i
@@ -49,7 +49,7 @@ public class AsyncStreamTests
     public void AsyncStreamWithFilter_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func generateNumbers() -> stream {
+            async func generateNumbers():stream {
                 i <- 0
                 while i < 10 {
                     yield i
@@ -89,7 +89,7 @@ public class AsyncStreamTests
     public void AsyncStreamWithTransform_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func generateNumbers(count:int) -> stream {
+            async func generateNumbers(count:int):stream {
                 i <- 0
                 while i < count {
                     yield i
@@ -128,7 +128,7 @@ public class AsyncStreamTests
     public void AsyncStreamWithAggregation_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func generateNumbers(count:int) -> stream {
+            async func generateNumbers(count:int):stream {
                 i <- 0
                 while i < count {
                     yield i
@@ -165,7 +165,7 @@ public class AsyncStreamTests
     public void AsyncStreamWithEarlyTermination_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func generateNumbers() -> stream {
+            async func generateNumbers():stream {
                 i <- 0
                 while i < 100 {
                     yield i
@@ -208,7 +208,7 @@ public class AsyncStreamTests
     public void AsyncStreamWithErrorHandling_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func generateNumbersWithError(count:int) -> stream {
+            async func generateNumbersWithError(count:int):stream {
                 i <- 0
                 while i < count {
                     if i == 3 {
@@ -229,7 +229,7 @@ public class AsyncStreamTests
                     for num in stream {
                         results.Add(num)
                     }
-                } catch (e) {
+                } catch e {
                     caughtError <- e
                 }
                 
@@ -254,7 +254,7 @@ public class AsyncStreamTests
     public void MultipleAsyncStreams_CompilesAndExecutesCorrectly()
     {
         var code = @"
-            async func generateStream1(count:int) -> stream {
+            async func generateStream1(count:int):stream {
                 i <- 0
                 while i < count {
                     yield i
@@ -263,7 +263,7 @@ public class AsyncStreamTests
                 }
             }
             
-            async func generateStream2(count:int) -> stream {
+            async func generateStream2(count:int):stream {
                 i <- 0
                 while i < count {
                     yield i * 10
@@ -309,7 +309,7 @@ public class AsyncStreamTests
         var code = @"
             cleanupExecuted <- false
             
-            async func generateWithCleanup(count:int) -> stream {
+            async func generateWithCleanup(count:int):stream {
                 try {
                     i <- 0
                     while i < count {

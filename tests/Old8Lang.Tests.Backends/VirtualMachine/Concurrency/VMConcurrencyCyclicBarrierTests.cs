@@ -93,7 +93,7 @@ public class VMConcurrencyCyclicBarrierTests
         var code = @"
             barrier <- CyclicBarrierCreate(3)
 
-            func worker(id:int) -> void {
+            func worker(id:int):void {
                 PrintLine(""Worker "" + id.ToStr() + "" waiting"")
                 CyclicBarrierAwait(barrier)
                 PrintLine(""Worker "" + id.ToStr() + "" passed"")
@@ -141,7 +141,7 @@ public class VMConcurrencyCyclicBarrierTests
 
             entered <- 0
             waited <- 0
-            while waited < 500 && entered == 0 {
+            while waited < 500 and entered == 0 {
                 Sleep(10)
                 if CyclicBarrierGetWaitingCount(barrier) == 1 {
                     entered <- 1
@@ -202,7 +202,7 @@ public class VMConcurrencyCyclicBarrierTests
 
             result <- 0
             waited <- 0
-            while waited < 500 && result == 0 {
+            while waited < 500 and result == 0 {
                 Sleep(10)
                 if CyclicBarrierGetWaitingCount(barrier) == 1 {
                     result <- 1
@@ -244,7 +244,7 @@ public class VMConcurrencyCyclicBarrierTests
             barrier <- CyclicBarrierCreate(2)
             counter <- AtomicIntCreate(0)
 
-            func worker() -> void {
+            func worker():void {
                 for i in [1~3] {
                     AtomicIntIncrement(counter)
                     CyclicBarrierAwait(barrier)
@@ -310,7 +310,7 @@ public class VMConcurrencyCyclicBarrierTests
             p2 <- AtomicIntCreate(0)
             violations <- AtomicIntCreate(0)
 
-            func worker(id:int, barrierId:int, events:list, phase1:int, phase2:int, violationCount:int) -> void {
+            func worker(id:int, barrierId:int, events:list, phase1:int, phase2:int, violationCount:int):void {
                 events.Add(""Phase1-"" + id.ToStr())
                 AtomicIntIncrement(phase1)
                 CyclicBarrierAwait(barrierId)
@@ -339,7 +339,7 @@ public class VMConcurrencyCyclicBarrierTests
             t2.Join()
             t3.Join()
 
-            ok <- e1.Count() == 3 && e2.Count() == 3 && e3.Count() == 3 && e1[0] == ""Phase1-1"" && e1[1] == ""Phase2-1"" && e1[2] == ""Phase3-1"" && e2[0] == ""Phase1-2"" && e2[1] == ""Phase2-2"" && e2[2] == ""Phase3-2"" && e3[0] == ""Phase1-3"" && e3[1] == ""Phase2-3"" && e3[2] == ""Phase3-3"" && AtomicIntGet(violations) == 0
+            ok <- e1.Count() == 3 and e2.Count() == 3 and e3.Count() == 3 and e1[0] == ""Phase1-1"" and e1[1] == ""Phase2-1"" and e1[2] == ""Phase3-1"" and e2[0] == ""Phase1-2"" and e2[1] == ""Phase2-2"" and e2[2] == ""Phase3-2"" and e3[0] == ""Phase1-3"" and e3[1] == ""Phase2-3"" and e3[2] == ""Phase3-3"" and AtomicIntGet(violations) == 0
             CyclicBarrierDispose(barrier)
             AtomicIntDispose(p1)
             AtomicIntDispose(p2)
@@ -366,7 +366,7 @@ public class VMConcurrencyCyclicBarrierTests
             total <- 0
             failed <- 0
 
-            func adder(id:int, results:list) -> void {
+            func adder(id:int, results:list):void {
                 for i in [1~200] {
                     results.Add(id.ToStr() + ""-"" + i.ToStr())
                 }
@@ -433,7 +433,7 @@ public class VMConcurrencyCyclicBarrierTests
             barrier <- CyclicBarrierCreate(5)
             counter <- AtomicIntCreate(0)
 
-            func worker() -> void {
+            func worker():void {
                 for i in [1~10] {
                     AtomicIntIncrement(counter)
                     CyclicBarrierAwait(barrier)

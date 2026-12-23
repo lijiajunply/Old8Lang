@@ -10,7 +10,7 @@ namespace Old8Lang.Tests.LanguageServer.Handlers.Visualization;
 public class InlayHintHandlerTests : IDisposable
 {
     private const string Source = """
-                                 func add(a: int, b: int) -> int {
+                                 func add(a: int, b: int):int {
                                      return a + b
                                  }
 
@@ -77,7 +77,7 @@ public class InlayHintHandlerTests : IDisposable
     public async Task Handle_SkipsCallsWithMismatchedArgumentCount()
     {
         _documentManager.UpdateDocument(_uri, """
-                                                 func add(a: int, b: int) -> int {
+                                                 func add(a: int, b: int):int {
                                                      return a + b
                                                  }
 
@@ -121,7 +121,7 @@ public class InlayHintHandlerTests : IDisposable
         try
         {
             File.WriteAllText(Path.Combine(root, "defs.old8"),
-                "func combine(left: int, right: int) -> int {\n    return left + right\n}\n");
+                "func combine(left: int, right: int):int {\n    return left + right\n}\n");
 
             const string callUri = "file:///inlay-call.old8";
             _documentManager.UpdateDocument(callUri, "combine(1, 2)\n");
@@ -157,7 +157,7 @@ public class InlayHintHandlerTests : IDisposable
     public async Task Handle_SuppressesSameNameAndNamedArguments()
     {
         _documentManager.UpdateDocument(_uri, """
-                                                 func add(a: int, b: int) -> int {
+                                                 func add(a: int, b: int):int {
                                                      return a + b
                                                  }
 
@@ -173,7 +173,7 @@ public class InlayHintHandlerTests : IDisposable
         Assert.Equal("b:", LabelOf(hints[1]));
 
         _documentManager.UpdateDocument(_uri, """
-                                                 func add(a: int, b: int) -> int {
+                                                 func add(a: int, b: int):int {
                                                      return a + b
                                                  }
 
@@ -213,7 +213,7 @@ public class InlayHintHandlerTests : IDisposable
     public async Task Handle_AnnotatesOptionalArgumentsAndAllowsOmittedDefaults()
     {
         _documentManager.UpdateDocument(_uri, """
-                                                 func greet(name: string, title: "Dr") -> string {
+                                                 func greet(name: string, title <- "Dr"):string {
                                                      return title + name
                                                  }
 

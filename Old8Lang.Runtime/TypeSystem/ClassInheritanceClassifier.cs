@@ -101,6 +101,16 @@ public static class ClassInheritanceClassifier
                         $"类型 '{reference.Name}' 不可作为类 '{syntax.ClassName}' 的基类、接口或 mixin 继承");
 
                 case InheritableSymbolKind.Class:
+                    if (syntax.IsInterface)
+                    {
+                        throw new TypeError(reference.Position,
+                            $"接口 '{syntax.ClassName}' 只能继承接口，不能继承类 '{reference.Name}'");
+                    }
+                    if (syntax.IsMixin)
+                    {
+                        throw new TypeError(reference.Position,
+                            $"mixin '{syntax.ClassName}' 只能继承 mixin，不能继承类 '{reference.Name}'");
+                    }
                     if (!seenCanonicalNames.Add(canonicalName))
                     {
                         throw new TypeError(reference.Position,
@@ -135,6 +145,11 @@ public static class ClassInheritanceClassifier
                     break;
 
                 case InheritableSymbolKind.Interface:
+                    if (syntax.IsMixin)
+                    {
+                        throw new TypeError(reference.Position,
+                            $"mixin '{syntax.ClassName}' 只能继承 mixin，不能继承接口 '{reference.Name}'");
+                    }
                     if (!seenCanonicalNames.Add(canonicalName))
                     {
                         throw new TypeError(reference.Position,
@@ -151,6 +166,11 @@ public static class ClassInheritanceClassifier
                     break;
 
                 case InheritableSymbolKind.Mixin:
+                    if (syntax.IsInterface)
+                    {
+                        throw new TypeError(reference.Position,
+                            $"接口 '{syntax.ClassName}' 只能继承接口，不能继承 mixin '{reference.Name}'");
+                    }
                     if (!seenCanonicalNames.Add(canonicalName))
                     {
                         throw new TypeError(reference.Position,

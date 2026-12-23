@@ -31,17 +31,17 @@ public class ClassInstantiationRetainedTests
                     this.type <- ""Unknown""
                     this.area <- 0.0
                 }
-                func GetInfo() -> string {
+                func GetInfo():string {
                     return this.type + "" with area "" + this.area.ToStr()
                 }
             }
-            class Circle extends Shape {
+            class Circle : Shape {
                 func init(radius:double) {
                     this.type <- ""Circle""
                     this.area <- 3.14159 * radius * radius
                 }
             }
-            class Rectangle extends Shape {
+            class Rectangle : Shape {
                 func init(width:double, height:double) {
                     this.type <- ""Rectangle""
                     this.area <- width * height

@@ -21,27 +21,27 @@ public class InterfaceRetainedTests
     {
         var code = @"
             interface IRepository {
-                func save(item:object) -> void
-                func getById(id:int) -> object?
-                func getAll() -> list
+                func save(item:object):void
+                func getById(id:int):object?
+                func getAll():list
             }
             
-            class InMemoryRepository implements IRepository {
+            class InMemoryRepository : IRepository {
                 private items <- {}
                 private nextId <- 1
                 
-                func save(item:object) -> void {
+                func save(item:object):void {
                     this.items.Add(item)
                 }
                 
-                func getById(id:int) -> object? {
-                    if id >= 0 && id < this.items.Count() {
+                func getById(id:int):object? {
+                    if id >= 0 and id < this.items.Count() {
                         return this.items[id]
                     }
                     return null
                 }
                 
-                func getAll() -> list {
+                func getAll():list {
                     return this.items
                 }
             }

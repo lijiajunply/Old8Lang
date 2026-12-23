@@ -12,7 +12,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 Task.WaitAll({Task.FromException("interp-wait-single")})
                 PrintLine("wait-single-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("iw1-type:" + typeof(e))
                 PrintLine("iw1-str:" + e.ToStr())
                 PrintLine("iw1-msg:" + e.Message)
@@ -21,7 +21,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 Task.WaitAll({Task.FromException("interp-w1"), Task.FromException("interp-w2")})
                 PrintLine("wait-multi-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("iw2-type:" + typeof(e))
                 PrintLine("iw2-str:" + e.ToStr())
             }
@@ -30,7 +30,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 Task.WaitAll({cz.Task})
                 PrintLine("wait-cancel-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("iwc-type:" + typeof(e))
                 PrintLine("iwc-str:" + e.ToStr())
             }
@@ -96,7 +96,7 @@ public partial class ExceptionBaselineCrossModeTests
         const string code = """
             try {
                 await Task.FromException("from-ex")
-            } catch (e) {
+            } catch e {
                 PrintLine("from-type:" + typeof(e))
                 PrintLine("from-str:" + e.ToStr())
                 PrintLine("from-msg:" + e.Message)
@@ -105,7 +105,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 results <- await Task.WhenAll({Task.FromException("single-all")})
                 PrintLine("whenall-wrong:" + results.ToStr())
-            } catch (e) {
+            } catch e {
                 PrintLine("all1-type:" + typeof(e))
                 PrintLine("all1-str:" + e.ToStr())
                 PrintLine("all1-msg:" + e.Message)
@@ -114,7 +114,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 Task.WaitAll({Task.FromException("single-wait")})
                 PrintLine("waitall-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("wait1-type:" + typeof(e))
                 PrintLine("wait1-str:" + e.ToStr())
                 PrintLine("wait1-msg:" + e.Message)
@@ -170,7 +170,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await c0.Task
                 PrintLine("single-cancel-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("single-cancel-type:" + typeof(e))
                 PrintLine("single-cancel-str:" + e.ToStr())
                 PrintLine("single-cancel-msg:" + e.Message)
@@ -214,18 +214,18 @@ public partial class ExceptionBaselineCrossModeTests
             tb <- bb.Task
             try {
                 PrintLine("status-tcs-a:" + ta.Status)
-            } catch (e) {
+            } catch e {
                 PrintLine("status-tcs-a-err:" + typeof(e) + ":" + e.Message)
             }
             try {
                 PrintLine("status-tcs-b:" + tb.Status)
-            } catch (e) {
+            } catch e {
                 PrintLine("status-tcs-b-err:" + typeof(e) + ":" + e.Message)
             }
             try {
                 await Task.WhenAll({ta, tb})
                 PrintLine("tcs-all-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("tcs-all-type:" + typeof(e))
                 PrintLine("tcs-all-str:" + e.ToStr())
                 PrintLine("tcs-all-msg:" + e.Message)
@@ -234,7 +234,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await Task.WhenAll({Task.FromException("input-1"), Task.FromException("input-2")})
                 PrintLine("fromex-all-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("fromex-all-type:" + typeof(e))
                 PrintLine("fromex-all-str:" + e.ToStr())
                 PrintLine("fromex-all-msg:" + e.Message)
@@ -243,7 +243,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 Task.WaitAll({Task.FromException("w-input-1"), Task.FromException("w-input-2")})
                 PrintLine("waitall-multi-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("wait2-type:" + typeof(e))
                 PrintLine("wait2-str:" + e.ToStr())
                 PrintLine("wait2-msg:" + e.Message)
@@ -299,7 +299,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await Task.WhenAll({c1.Task, c2.Task})
                 PrintLine("cancel-all-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("cancel-all-type:" + typeof(e))
                 PrintLine("cancel-all-str:" + e.ToStr())
                 PrintLine("cancel-all-msg:" + e.Message)
@@ -314,7 +314,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await Task.WhenAll({cx.Task, fx.Task})
                 PrintLine("mixed-all-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("mixed-all-type:" + typeof(e))
                 PrintLine("mixed-all-str:" + e.ToStr())
                 PrintLine("mixed-all-msg:" + e.Message)
@@ -323,7 +323,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await Task.WhenAll({cx.Task, Task.FromResult(5)})
                 PrintLine("cs-all-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("cs-all-type:" + typeof(e))
                 PrintLine("cs-all-str:" + e.ToStr())
                 PrintLine("cs-all-msg:" + e.Message)
@@ -378,17 +378,17 @@ public partial class ExceptionBaselineCrossModeTests
             })
             try {
                 await fw
-            } catch (e) {
+            } catch e {
                 PrintLine("lambda-fail-type:" + typeof(e))
                 PrintLine("lambda-fail-str:" + e.ToStr())
                 try {
                     PrintLine("lambda-fail-msg:" + e.Message)
-                } catch (se) {
+                } catch se {
                     PrintLine("lambda-fail-msg-err:" + typeof(se) + ":" + se.Message)
                 }
                 try {
                     PrintLine("lambda-fail-code:" + e.ErrorCode)
-                } catch (se) {
+                } catch se {
                     PrintLine("lambda-fail-code-err:" + typeof(se) + ":" + se.Message)
                 }
             }
@@ -421,29 +421,29 @@ public partial class ExceptionBaselineCrossModeTests
     public void TaskWhenAll_LanguageAsyncFailures_PerMode()
     {
         const string code = """
-            async func langFail() -> int {
+            async func langFail():int {
                 throw "lang-fail"
             }
-            async func zeroFail() -> int {
+            async func zeroFail():int {
                 z <- 1 / 0
                 return 0
             }
             try {
                 await Task.WhenAll({langFail()})
                 PrintLine("lang1-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("lang1-type:" + typeof(e))
                 PrintLine("lang1-str:" + e.ToStr())
                 try {
                     PrintLine("lang1-msg:" + e.Message)
-                } catch (se) {
+                } catch se {
                     PrintLine("lang1-msg-err:" + typeof(se) + ":" + se.Message)
                 }
             }
             try {
                 await Task.WhenAll({zeroFail()})
                 PrintLine("zero1-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("zero1-type:" + typeof(e))
                 PrintLine("zero1-str:" + e.ToStr())
                 PrintLine("zero1-msg:" + e.Message)
@@ -452,7 +452,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await Task.WhenAll({langFail(), langFail()})
                 PrintLine("lang2-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("lang2-type:" + typeof(e))
                 PrintLine("lang2-str:" + e.ToStr())
             }
@@ -483,15 +483,15 @@ public partial class ExceptionBaselineCrossModeTests
     public void TaskWhenAll_PerSlotThrowRecords_KeepEachLine_PerMode()
     {
         const string code = """
-            async func failOne() -> int {
+            async func failOne():int {
                 throw "one"
             }
-            async func failTwo() -> int {
+            async func failTwo():int {
                 throw "two"
             }
             try {
                 await Task.WhenAll({failOne(), failTwo()})
-            } catch (AggregateError e) {
+            } catch e:AggregateError {
                 for item in e.Errors {
                     PrintLine("record:" + typeof(item) + ":" + item.ToStr() + ":" + item.Line.ToStr())
                 }
@@ -508,20 +508,20 @@ public partial class ExceptionBaselineCrossModeTests
     public void TaskWhenAll_ThrowNull_KeepsNullPayloadAndSlotRecords_PerMode()
     {
         const string code = """
-            async func failNullOne() -> int {
+            async func failNullOne():int {
                 throw null
             }
-            async func failNullTwo() -> int {
+            async func failNullTwo():int {
                 throw null
             }
             try {
                 await Task.WhenAll({failNullOne()})
-            } catch (e) {
+            } catch e {
                 PrintLine("null-single:" + (e == null).ToStr() + ":" + typeof(e) + ":" + e.ToStr())
             }
             try {
                 await Task.WhenAll({failNullOne(), failNullTwo()})
-            } catch (AggregateError e) {
+            } catch e:AggregateError {
                 for item in e.Errors {
                     PrintLine("null-member:" + (item == null).ToStr() + ":" + typeof(item) + ":" + item.ToStr() + ":" + item.Line.ToStr())
                 }
@@ -539,16 +539,16 @@ public partial class ExceptionBaselineCrossModeTests
     public void TaskWhenAll_MultiLanguageFailure_AggregateInInputOrder_PerMode()
     {
         const string code = """
-            async func failOne() -> int {
+            async func failOne():int {
                 throw "one"
             }
-            async func failTwo() -> int {
+            async func failTwo():int {
                 throw "two"
             }
             try {
                 await Task.WhenAll({failOne(), failTwo()})
                 PrintLine("multi-lang-wrong")
-            } catch (AggregateError e) {
+            } catch e:AggregateError {
                 PrintLine("multi-lang-type:" + typeof(e))
                 PrintLine("multi-lang-count:" + e.Count.ToStr())
                 for item in e.Errors {
@@ -578,18 +578,18 @@ public partial class ExceptionBaselineCrossModeTests
     {
         const string code = """
             manual <- AggregateError("manual", [ValueError("v")])
-            async func failAgg() -> int {
+            async func failAgg():int {
                 throw manual
             }
             try {
                 await Task.WhenAll({failAgg()})
-            } catch (e) {
+            } catch e {
                 PrintLine("agg-single:" + typeof(e) + ":" + e.Count.ToStr())
             }
             d <- Task.FromException("dup")
             try {
                 await Task.WhenAll({d, d})
-            } catch (AggregateError e) {
+            } catch e:AggregateError {
                 PrintLine("dup:" + e.Count.ToStr())
             }
             m1 <- TaskCompletionSource()
@@ -598,7 +598,7 @@ public partial class ExceptionBaselineCrossModeTests
             m1.SetException("first")
             try {
                 await Task.WhenAll({m1.Task, m2.Task})
-            } catch (AggregateError e) {
+            } catch e:AggregateError {
                 PrintLine("order:" + e.Count.ToStr() + ":" + e.Errors[0].ToStr() + ":" + e.Errors[1].ToStr())
             }
             """;
@@ -630,12 +630,12 @@ public partial class ExceptionBaselineCrossModeTests
             PrintLine("comp-status:" + ca.Status)
             try {
                 await ca
-            } catch (e) {
+            } catch e {
                 PrintLine("comp-await:" + typeof(e) + ":" + e.ErrorCode)
             }
 
             calls <- 0
-            async func boom(v) -> int {
+            async func boom(v):int {
                 throw v
             }
             w <- Task.WhenAll({boom("a"), boom("b")})
@@ -649,7 +649,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await wf.Finally(() -> { fin <- fin + 1 })
                 PrintLine("finally-wrong")
-            } catch (AggregateError e) {
+            } catch e:AggregateError {
                 PrintLine("finally-prop:" + e.Count.ToStr() + ":" + fin.ToStr())
             }
             """;
@@ -698,14 +698,14 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await ct
                 PrintLine("then-cancel-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("then-cancel:" + typeof(e) + ":" + calls.ToStr())
             }
             cc <- cw.ContinueWith((v) -> { calls <- calls + 1; return 2 })
             try {
                 await cc
                 PrintLine("cont-cancel-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("cont-cancel:" + typeof(e) + ":" + calls.ToStr())
             }
             kx <- cw.Catch((m) -> { PrintLine("catch-cancel-cb:" + m); return 7 })
@@ -715,7 +715,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await cf
                 PrintLine("finally-cancel-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("finally-cancel:" + typeof(e) + ":" + fin.ToStr())
             }
             PrintLine("fin-count:" + fin.ToStr())
@@ -744,7 +744,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await Task.WhenAll({Task.FromException("input-1"), Task.FromException("input-2")})
                 PrintLine("multi-fromex-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("multi-fromex-type:" + typeof(e))
                 PrintLine("multi-fromex-str:" + e.ToStr())
                 PrintLine("multi-fromex-msg:" + e.Message)
@@ -772,7 +772,7 @@ public partial class ExceptionBaselineCrossModeTests
     public void TaskWhenAll_UntypedAwaitKeepsCancellationMapping_AllModes()
     {
         const string code = """
-            async func waitDynamic(t) -> int {
+            async func waitDynamic(t):int {
                 await t
                 return 1
             }
@@ -782,7 +782,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 await waitDynamic(w)
                 PrintLine("dyn-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("dyn:" + typeof(e) + ":" + e.ToStr())
             }
             """;
@@ -819,7 +819,7 @@ public partial class ExceptionBaselineCrossModeTests
             try {
                 Task.WaitAll({t})
                 PrintLine("then-wait-wrong")
-            } catch (e) {
+            } catch e {
                 PrintLine("then-wait:" + typeof(e) + ":" + e.Message)
             }
             PrintLine("then-status:" + t.Status + ":" + calls.ToStr())

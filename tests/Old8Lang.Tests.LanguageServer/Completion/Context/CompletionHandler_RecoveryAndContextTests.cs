@@ -9,7 +9,7 @@ public class CompletionHandler_RecoveryAndContextTests
     [Fact]
     public async Task UnclosedFunctionBlockStillOffersCurrentParametersAndLocals()
     {
-        var text = "func greet(userName:string) -> void {\n    userAge <- 2\n    PrintLine(us";
+        var text = "func greet(userName:string):void {\n    userAge <- 2\n    PrintLine(us";
         var items = await CompleteAsync(text, 2, "    PrintLine(us".Length);
 
         Assert.Contains(items, item => item.Label == "userName");
@@ -20,7 +20,7 @@ public class CompletionHandler_RecoveryAndContextTests
     [Fact]
     public async Task UnclosedFunctionBlockSingleIdentifierLineOffersLocalsNotOnlyGlobals()
     {
-        var text = "func greet(userName:string) -> void {\n    userAge <- 2\n    us";
+        var text = "func greet(userName:string):void {\n    userAge <- 2\n    us";
         var items = await CompleteAsync(text, 2, "    us".Length);
 
         Assert.Contains(items, item => item.Label == "userName");
@@ -32,7 +32,7 @@ public class CompletionHandler_RecoveryAndContextTests
     [Fact]
     public async Task UnclosedFunctionBlockMemberPrefixRecoversReceiverMembers()
     {
-        const string text = "class User {\n    name: string\n}\nfunc run() -> void {\n    user <- User()\n    user.na";
+        const string text = "class User {\n    name: string\n}\nfunc run():void {\n    user <- User()\n    user.na";
 
         var items = await CompleteAsync(text, 5, "    user.na".Length);
 
@@ -45,7 +45,7 @@ public class CompletionHandler_RecoveryAndContextTests
     public async Task RecoveryDoesNotMutateCachedDocumentResult()
     {
         const string uri = "file:///recovery-cache.old8";
-        var text = "func greet(userName:string) -> void {\n    userAge <- 2\n    PrintLine(us";
+        var text = "func greet(userName:string):void {\n    userAge <- 2\n    PrintLine(us";
         var manager = new DocumentManager();
         var original = manager.UpdateDocument(uri, text);
         _ = new CompletionHandler(manager);
@@ -62,8 +62,8 @@ public class CompletionHandler_RecoveryAndContextTests
     public async Task RecentValidSnapshotKeepsUnchangedBindingsAndDropsDeletedDeclaration()
     {
         const string uri = "file:///recent-snapshot.old8";
-        const string valid = "func greet(userName:string, userAge:int) -> void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
-        const string invalid = "func greet(userName:string, userAge:int) -> void {\n    localValue <- 2\n    @\n}\n";
+        const string valid = "func greet(userName:string, userAge:int):void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
+        const string invalid = "func greet(userName:string, userAge:int):void {\n    localValue <- 2\n    @\n}\n";
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, valid);
         var current = manager.UpdateDocument(uri, invalid);
@@ -83,8 +83,8 @@ public class CompletionHandler_RecoveryAndContextTests
     public async Task RecentValidSnapshotDropsDeclarationDeletedInCurrentText()
     {
         const string uri = "file:///recent-snapshot-delete.old8";
-        const string valid = "func greet(userName:string, userAge:int) -> void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
-        const string invalid = "func greet(userName:string, userAge:int) -> void {\n    @\n}\n";
+        const string valid = "func greet(userName:string, userAge:int):void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
+        const string invalid = "func greet(userName:string, userAge:int):void {\n    @\n}\n";
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, valid);
         manager.UpdateDocument(uri, invalid);
@@ -100,8 +100,8 @@ public class CompletionHandler_RecoveryAndContextTests
     public async Task RecentValidSnapshotKeepsNewShadowingLocalInsteadOfStaleBinding()
     {
         const string uri = "file:///recent-snapshot-shadow.old8";
-        const string valid = "func greet(userName:string, userAge:int) -> void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
-        const string invalid = "func greet(userName:string, userAge:int) -> void {\n    localValue <- 9\n    @\n}\n";
+        const string valid = "func greet(userName:string, userAge:int):void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
+        const string invalid = "func greet(userName:string, userAge:int):void {\n    localValue <- 9\n    @\n}\n";
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, valid);
         manager.UpdateDocument(uri, invalid);
@@ -117,8 +117,8 @@ public class CompletionHandler_RecoveryAndContextTests
     public async Task RecentValidSnapshotDropsBindingsAfterMovingCursorToAnotherFunction()
     {
         const string uri = "file:///recent-snapshot-move.old8";
-        const string valid = "func greet(userName:string, userAge:int) -> void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
-        const string invalid = "func greet(userName:string, userAge:int) -> void {\n    localValue <- 2\n}\nfunc other() -> void {\n    @\n}\n";
+        const string valid = "func greet(userName:string, userAge:int):void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
+        const string invalid = "func greet(userName:string, userAge:int):void {\n    localValue <- 2\n}\nfunc other():void {\n    @\n}\n";
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, valid);
         manager.UpdateDocument(uri, invalid);
@@ -147,13 +147,13 @@ public class CompletionHandler_RecoveryAndContextTests
     [Fact]
     public async Task StatementStartKeywordsRankAheadOfOrdinaryFunctionsButExpressionDoesNot()
     {
-        const string statementText = "func main() -> void {\n    \n}";
+        const string statementText = "func main():void {\n    \n}";
         var statementItems = await CompleteAsync(statementText, 1, 4);
         var statementIf = statementItems.Single(item => item.Label == "if" && item.Kind == CompletionItemKind.Keyword);
         var statementPrint = statementItems.Single(item => item.Label == "PrintLine");
         Assert.True(string.CompareOrdinal(statementIf.SortText, statementPrint.SortText) < 0);
 
-        const string expressionText = "func main() -> void {\n    value <- \n}";
+        const string expressionText = "func main():void {\n    value <- \n}";
         var expressionItems = await CompleteAsync(expressionText, 1, "    value <- ".Length);
         var expressionIf = expressionItems.Single(item => item.Label == "if" && item.Kind == CompletionItemKind.Keyword);
         var expressionPrint = expressionItems.Single(item => item.Label == "PrintLine");
@@ -164,8 +164,8 @@ public class CompletionHandler_RecoveryAndContextTests
     [Fact]
     public async Task RepeatedOpenEditCancelAndCloseReleasesRecoveryCacheAndNeverLeaksClosedSnapshot()
     {
-        const string valid = "func greet(userName:string, userAge:int) -> void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
-        const string invalid = "func greet(userName:string, userAge:int) -> void {\n    @\n}\n";
+        const string valid = "func greet(userName:string, userAge:int):void {\n    localValue <- 2\n    PrintLine(localValue)\n}\n";
+        const string invalid = "func greet(userName:string, userAge:int):void {\n    @\n}\n";
         var manager = new DocumentManager();
         var handler = new CompletionHandler(manager);
 
@@ -196,7 +196,7 @@ public class CompletionHandler_RecoveryAndContextTests
 
         // 关闭后重用同一 URI 时不得复活关闭前文档的最近有效快照。
         const string closedUri = "file:///stress-cache-0.old8";
-        var reopenedText = "func other() -> void {\n    @\n}\n";
+        var reopenedText = "func other():void {\n    @\n}\n";
         manager.UpdateDocument(closedUri, reopenedText);
         var reopened = await handler.Handle(new CompletionParams
         {

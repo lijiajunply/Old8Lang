@@ -345,3 +345,4 @@ PrintLine(is_int)
 
 is_string <- typeof("string") == "string"
 PrintLine(is_string)
+error

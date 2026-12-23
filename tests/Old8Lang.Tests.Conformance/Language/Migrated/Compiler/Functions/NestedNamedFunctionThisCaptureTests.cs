@@ -34,8 +34,8 @@ public class NestedNamedFunctionThisCaptureTests
             """
             class Counter {
                 value <- 5
-                func run() -> int {
-                    func inner(x: int) -> int {
+                func run():int {
+                    func inner(x: int):int {
                         return x + this.value
                     }
                     return inner(2)
@@ -52,11 +52,11 @@ public class NestedNamedFunctionThisCaptureTests
             """
             class Counter {
                 value <- 5
-                func bump(n: int) -> int {
+                func bump(n: int):int {
                     return this.value + n
                 }
-                func run() -> int {
-                    func inner(x: int) -> int {
+                func run():int {
+                    func inner(x: int):int {
                         return this.bump(x)
                     }
                     return inner(2) * 10
@@ -73,9 +73,9 @@ public class NestedNamedFunctionThisCaptureTests
             """
             class Counter {
                 value <- 10
-                func run() -> int {
-                    func outer(a: int) -> int {
-                        func inner(b: int) -> int {
+                func run():int {
+                    func outer(a: int):int {
+                        func inner(b: int):int {
                             return this.value + a + b
                         }
                         return inner(2) + this.value
@@ -94,8 +94,8 @@ public class NestedNamedFunctionThisCaptureTests
             """
             class Counter {
                 value <- 5
-                func run() -> int {
-                    func add(n: int) -> int {
+                func run():int {
+                    func add(n: int):int {
                         this.value <- this.value + n
                         return this.value
                     }
@@ -114,8 +114,8 @@ public class NestedNamedFunctionThisCaptureTests
         [
             """
             class Counter {
-                func run() -> int {
-                    func twice(n: int) -> int {
+                func run():int {
+                    func twice(n: int):int {
                         return n * 2
                     }
                     return twice(21)
@@ -132,9 +132,9 @@ public class NestedNamedFunctionThisCaptureTests
             """
             class Counter {
                 value <- 4
-                func run() -> int {
+                func run():int {
                     f <- () -> {
-                        func inner(x: int) -> int {
+                        func inner(x: int):int {
                             return this.value + x
                         }
                         return inner(1)
@@ -163,8 +163,8 @@ public class NestedNamedFunctionThisCaptureTests
         const string code = """
             class Counter {
                 value <- 5
-                func run() -> int {
-                    func inner(x: int) -> int {
+                func run():int {
+                    func inner(x: int):int {
                         return x + this.value
                     }
                     return inner(2)

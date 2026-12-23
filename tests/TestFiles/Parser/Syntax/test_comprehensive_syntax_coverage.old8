@@ -208,3 +208,4 @@ my_dict2 <- {"key": "value"}
 dict_element <- my_dict2["key"]
 
 my_dict2["new_key"] <- "new_value"
+error

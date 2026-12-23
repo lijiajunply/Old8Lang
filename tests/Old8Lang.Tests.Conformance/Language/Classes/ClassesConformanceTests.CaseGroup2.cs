@@ -19,13 +19,13 @@ public partial class ClassesConformanceTests
             ScenarioIds = ["SYN-OOP-002:multi_level_inheritance"],
             SourceCode = """
                 class A {
-                    public func name() -> string { return "A" }
+                    public func name():string { return "A" }
                 }
-                class B extends A {
-                    public func name() -> string { return "B" }
+                class B : A {
+                    public func name():string { return "B" }
                 }
-                class C extends B {
-                    public func name() -> string { return "C" }
+                class C : B {
+                    public func name():string { return "C" }
                 }
                 c <- C()
                 b <- B()
@@ -42,15 +42,15 @@ public partial class ClassesConformanceTests
             ScenarioIds = ["SYN-OOP-003:default_method_and_override"],
             SourceCode = """
                 interface IGreet {
-                    func hi() -> string { return "default" }
-                    func name() -> string
+                    func hi():string { return "default" }
+                    func name():string
                 }
-                class Uses implements IGreet {
-                    func name() -> string { return "uses" }
+                class Uses : IGreet {
+                    func name():string { return "uses" }
                 }
-                class Over implements IGreet {
-                    func name() -> string { return "over" }
-                    func hi() -> string { return "override" }
+                class Over : IGreet {
+                    func name():string { return "over" }
+                    func hi():string { return "override" }
                 }
                 PrintLine(Uses().hi() + "," + Over().hi() + "," + Uses().name())
                 """,
@@ -63,9 +63,9 @@ public partial class ClassesConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-OOP-004:parent_mixin_inheritance"],
             SourceCode = """
-                mixin BaseMix { public func baseTag() -> string { return "base" } }
-                mixin ChildMix extends BaseMix { public func childTag() -> string { return this.baseTag() + "+child" } }
-                class User with ChildMix { public name:string <- "u" }
+                mixin BaseMix { public func baseTag():string { return "base" } }
+                mixin ChildMix : BaseMix { public func childTag():string { return this.baseTag() + "+child" } }
+                class User : ChildMix { public name:string <- "u" }
                 u <- User()
                 PrintLine(u.childTag() + "," + u.name)
                 """,
@@ -81,8 +81,8 @@ public partial class ClassesConformanceTests
                 class G<T> {
                     static count:int <- 0
                     public v:T
-                    func init(x:T) -> void { this.v <- x; G.count <- G.count + 1 }
-                    public func get() -> T { return this.v }
+                    func init(x:T) { this.v <- x; G.count <- G.count + 1 }
+                    public func get():T { return this.v }
                 }
                 a <- G<int>(1)
                 b <- G<string>("s")
@@ -99,11 +99,11 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class Truthy {
                     public v:bool
-                    func init(v:bool) -> void { this.v <- v }
-                    func _not() -> bool { return !this.v }
-                    func _sub(other:Truthy) -> int { return 1 }
-                    func _mul(other:Truthy) -> int { return 2 }
-                    func _lt(other:Truthy) -> bool { return true }
+                    func init(v:bool) { this.v <- v }
+                    func _not():bool { return not this.v }
+                    func _sub(other:Truthy):int { return 1 }
+                    func _mul(other:Truthy):int { return 2 }
+                    func _lt(other:Truthy):bool { return true }
                 }
                 a <- Truthy(true)
                 b <- Truthy(false)
@@ -125,10 +125,10 @@ public partial class ClassesConformanceTests
                     Blue,
                     Purple
                 }
-                r <- match Color.Green {
+                r <- switch Color.Green {
                     case 0 -> "red"
                     case 1 -> "green"
-                    case _ -> "other"
+                    default -> "other"
                 }
                 PrintLine(Color.Red.ToStr() + "," + Color.Green.ToStr() + "," + Color.Blue.ToStr() + "," + Color.Purple.ToStr() + "," + (Color.Green + 0).ToStr() + "," + r)
                 """,
@@ -145,7 +145,7 @@ public partial class ClassesConformanceTests
                 class Counter {
                     private static count <- 0
 
-                    public static func inc() -> int {
+                    public static func inc():int {
                         Counter.count <- Counter.count + 1
                         return Counter.count
                     }
@@ -165,7 +165,7 @@ public partial class ClassesConformanceTests
             SourceCode = """
                 class F {
                     calls <- 0
-                    func bump() -> int {
+                    func bump():int {
                         calls <- calls + 1
                         return calls
                     }
@@ -190,12 +190,12 @@ public partial class ClassesConformanceTests
                 class C {
                     public x:int <- 5
 
-                    func foo(x: object) -> string {
+                    func foo(x: object):string {
                         x <- null
                         return x ?? "ok"
                     }
 
-                    func run() -> string {
+                    func run():string {
                         f <- (x: object) -> {
                             x <- null
                             return x ?? "ok"
@@ -231,22 +231,22 @@ public partial class ClassesConformanceTests
                     private value: T
                     public validator: object
 
-                    func init(v: T, fn: object) -> void {
+                    func init(v: T, fn: object) {
                         this.value <- v
                         this.validator <- fn
                     }
 
-                    func isValid() -> bool {
+                    func isValid():bool {
                         return this.validator(this.value)
                     }
 
-                    func check(x: T) -> bool {
+                    func check(x: T):bool {
                         return this.validator(x)
                     }
                 }
 
                 box <- ValidatedBox<int>(10, (n: int) -> n > 0)
-                PrintLine(box.isValid().ToStr() + "," + box.check(5).ToStr() + "," + (!box.check(-3)).ToStr() + "," + box.validator(42).ToStr())
+                PrintLine(box.isValid().ToStr() + "," + box.check(5).ToStr() + "," + (not box.check(-3)).ToStr() + "," + box.validator(42).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "true,true,true,true\n")
         },
@@ -273,7 +273,7 @@ public partial class ClassesConformanceTests
                     Huge <- 1000000
                 }
                 status <- Status.Active
-                func getStatusName(level) -> string {
+                func getStatusName(level):string {
                     if level == 0 {
                         return "INACTIVE"
                     } elif level == 1 {

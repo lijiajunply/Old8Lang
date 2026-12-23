@@ -17,7 +17,7 @@ public class WebApiIlContextTests
         app <- Net.WebApiServer()
         counter <- 0
 
-        func ValueHandler(req) -> string {
+        func ValueHandler(req):string {
             return "il-value"
         }
 
@@ -29,11 +29,11 @@ public class WebApiIlContextTests
             throw "sensitive-il"
         }
 
-        func InnerHandler(req) -> string {
+        func InnerHandler(req):string {
             return "nested-ok"
         }
 
-        func NestedHandler(req) -> string {
+        func NestedHandler(req):string {
             return InnerHandler(req)
         }
 

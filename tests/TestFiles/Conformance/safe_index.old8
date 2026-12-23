@@ -2,18 +2,18 @@
 class SafeIdx {
     data
     gets
-    init() {
+    func init() {
         this.data <- {"a": 7, "n": null}
         this.gets <- 0
     }
-    _getitem(k) {
+    func _getitem(k) {
         this.gets <- this.gets + 1
         return this.data[k]
     }
 }
 
 keyCalls <- 0
-func NextKey() -> int {
+func NextKey():int {
     keyCalls <- keyCalls + 1
     return 0
 }
@@ -30,11 +30,11 @@ Assert.Equal(30, nums?[2])
 Assert.Equal(null, {"k": null}?["k"])
 
 missingCaught <- false
-try { v <- {"a": 1}?["missing"] } catch (e) { missingCaught <- true }
+try { v <- {"a": 1}?["missing"] } catch e { missingCaught <- true }
 Assert.True(missingCaught)
 
 rangeCaught <- false
-try { v <- nums?[9] } catch (e) { rangeCaught <- true }
+try { v <- nums?[9] } catch e { rangeCaught <- true }
 Assert.True(rangeCaught)
 
 idx <- SafeIdx()
@@ -65,7 +65,7 @@ Assert.Equal("val", fromSafeKey["k"])
 
 // 异步安全索引：空接收者短路且不执行索引 await
 safeIdxCalls <- 0
-async func NextSafeIndex() -> int {
+async func NextSafeIndex():int {
     safeIdxCalls <- safeIdxCalls + 1
     return 0
 }

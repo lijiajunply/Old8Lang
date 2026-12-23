@@ -14,17 +14,17 @@ public class IlAndCrossModeDefectsRegressionTests
     public void IlAsync_AwaitInsideComplexExpressions_CompilesAndExecutesCorrectly()
     {
         var code = @"
-async func fetch(n:int) -> int {
+async func fetch(n:int):int {
     await Task.Delay(5)
     return n * 10
 }
 
-async func compute() -> int {
+async func compute():int {
     a <- 1 + await fetch(2)
     b <- (await fetch(3)) + (await fetch(4))
     arr <- [await fetch(1), await fetch(2)]
     d <- {""x"": await fetch(5)}
-    flag <- true && ((await fetch(1)) == 10)
+    flag <- true and ((await fetch(1)) == 10)
     if flag {
         return a + b + arr[0] + arr[1] + d[""x""]
     }
@@ -79,14 +79,14 @@ Assert.Equal(15, sum)
     public void IlCatchAssignment_ValueTypeLocalPreservedOnSuccessAndUpdatedOnCatch()
     {
         var code = @"
-func runCase(shouldThrow:bool) -> object {
+func runCase(shouldThrow:bool):object {
     x <- 1
     try {
         if shouldThrow {
             throw ""boom""
         }
         x <- x + 41
-    } catch (e) {
+    } catch e {
         x <- e
     }
     return x
@@ -101,7 +101,7 @@ Assert.Equal(""boom"", errVal)
 y <- 7
 try {
     z <- 1 + 1
-} catch (e) {
+} catch e {
     y <- e
 }
 Assert.Equal(7, y)
@@ -114,7 +114,7 @@ Assert.Equal(7, y)
     public void ThreadJoinException_UnifiedAcrossInterpreterIlAndVm()
     {
         var code = @"
-func failingTask() -> int {
+func failingTask():int {
     throw ""Task failed""
 }
 
@@ -124,7 +124,7 @@ t.Start()
 caught <- """"
 try {
     t.Join()
-} catch (e) {
+} catch e {
     caught <- e.ToStr()
 }
 

@@ -137,7 +137,7 @@ public class VmModuleIntegrationRegressionTests : IDisposable
             """);
         var mainPath = WriteFile("main_js.old8", """
             extern "js:mod.js" {
-                func add(a:int, b:int) -> int
+                func add(a:int, b:int):int
             }
             PrintLine(add(5, 7))
             """);
@@ -159,7 +159,7 @@ public class VmModuleIntegrationRegressionTests : IDisposable
     {
         var mainPath = WriteFile("main_js_missing.old8", """
             extern "js:nope.js" {
-                func add(a:int, b:int) -> int
+                func add(a:int, b:int):int
             }
             PrintLine(add(1, 2))
             """);
@@ -181,7 +181,7 @@ public class VmModuleIntegrationRegressionTests : IDisposable
         WriteFile("modhelper.old8", """
             helpValue <- 21
 
-            func helpDouble(x:int) -> int {
+            func helpDouble(x:int):int {
                 return x * 2
             }
             """);
@@ -200,7 +200,7 @@ public class VmModuleIntegrationRegressionTests : IDisposable
     {
         WriteFile("mixedmodule.old8", """
             base <- 21
-            func triple(x:int) -> int {
+            func triple(x:int):int {
                 return x * 3
             }
             """);

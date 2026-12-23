@@ -112,3 +112,4 @@ range_expr <- [1~10]
 
 // 切片表达式
 slice_expr <- numbers[1:3]
+error

@@ -67,7 +67,7 @@ public class GeneratorEarlyExitCleanupTests
                 for v in (x for x in src2()) {
                     throw "boom"
                 }
-            } catch (e) {
+            } catch e {
             }
             Assert.Equal(1, trace2.Count())
             """);
@@ -86,7 +86,7 @@ public class GeneratorEarlyExitCleanupTests
                     cleanups.Add("c")
                 }
             }
-            async func consumeBreak() -> int {
+            async func consumeBreak():int {
                 async for v in produce() {
                     break
                 }
@@ -110,7 +110,7 @@ public class GeneratorEarlyExitCleanupTests
                     cleanups.Add("c")
                 }
             }
-            async func consumeBreak() -> int {
+            async func consumeBreak():int {
                 async for v in produce() {
                     break
                 }
@@ -129,7 +129,7 @@ public class GeneratorEarlyExitCleanupTests
                 yield 1
                 yield 2
             }
-            async func run() -> int {
+            async func run():int {
                 total <- 0
                 for i in {1, 2, 3} {
                     async for v in produce() {
@@ -157,7 +157,7 @@ public class GeneratorEarlyExitCleanupTests
                     cleanups.Add("c")
                 }
             }
-            async func consumeAll() -> int {
+            async func consumeAll():int {
                 total <- 0
                 async for v in produce() {
                     total <- total + v
@@ -191,7 +191,7 @@ public class GeneratorEarlyExitCleanupTests
                 }
                 yield total
             }
-            async func main() -> int {
+            async func main():int {
                 last <- 0
                 async for x in outer() {
                     last <- x

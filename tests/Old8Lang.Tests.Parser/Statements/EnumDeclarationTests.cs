@@ -277,7 +277,7 @@ enum Temperature {
     public void ParseProgram_MatchWithEnumMemberPattern_ParsesAsValueOperation()
     {
         var code = """
-            result <- match c {
+            result <- switch c {
                 case Color.Red -> "red"
                 case Color.Green -> "green"
                 case other -> "other"
