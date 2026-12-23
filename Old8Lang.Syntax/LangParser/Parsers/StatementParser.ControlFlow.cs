@@ -120,11 +120,22 @@ public partial class StatementParser
     {
         var forToken = CurrentToken;
         Expect(LangTokenType.For);
-        var set = ParseSet();
-        Expect(LangTokenType.Comma);
-        var condition = ParseHeaderExpression();
-        Expect(LangTokenType.Comma);
-        var statement = ParseStatement();
+        SetStatement set;
+        LangExpression condition;
+        OldStatement statement;
+        var savedForHeader = Context.EnterForHeader();
+        try
+        {
+            set = ParseSet();
+            Expect(LangTokenType.Comma);
+            condition = ParseHeaderExpression();
+            Expect(LangTokenType.Comma);
+            statement = ParseStatement();
+        }
+        finally
+        {
+            Context.ExitForHeader(savedForHeader);
+        }
         var block = ParseLoopBody();
         var position = new SourcePosition(forToken.Line, forToken.Column);
         return new ForStatement(set, condition, statement, block, position);
@@ -221,11 +232,21 @@ public partial class StatementParser
         {
             Context.ExitIfCondition();
         }
+        var indicators = new List<ContractClauseSyntax>();
+        while (ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Invariant) &&
+               Peek().Type == LangTokenType.LeftBrace)
+        {
+            var keywordToken = CurrentToken;
+            CurrentIndex++;
+            indicators.Add(_functionParser.ParseContractClauseTail(
+                ContractClauseKind.Invariant, keywordToken));
+        }
+
         var whileBindings = ValidateIfPatternCondition(condition);
         var block = ParseLoopBody(whileBindings);
         Context.BlockDeclaredNames(whileBindings);
         var position = new SourcePosition(whileToken.Line, whileToken.Column);
-        return new WhileStatement(condition, block, position);
+        return new WhileStatement(condition, block, position, indicators.Count > 0 ? indicators : null);
     }
 
     // switchStatement = "switch" expression "{" caseBlock* ( "default" block )? "}" ;

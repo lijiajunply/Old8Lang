@@ -14,6 +14,17 @@ namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
 public sealed partial class CSharpTranspiler
 {
+    private static GenericInstanceExpression CloneGenericInstance(GenericInstanceExpression node,
+        List<string> typeArguments)
+    {
+        var clone = node.IsFunctionCall
+            ? new GenericInstanceExpression(node.BaseExpression, typeArguments, node.CallArguments ?? [],
+                node.Position, node.NamedArgs)
+            : new GenericInstanceExpression(node.BaseExpression, typeArguments, node.Position);
+        clone.Initializers = node.Initializers;
+        return clone;
+    }
+
     private string EmitExpression(LangExpression expression)
     {
         switch (expression)
@@ -27,6 +38,8 @@ public sealed partial class CSharpTranspiler
             case Operation operation:
                 return EmitOperation(operation);
             case CallExpression call:
+                if (Old8Lang.TypeSystem.TypeAliasRuntime.IsDistinctTypeName(call.Id.IdName))
+                    return EmitDistinctConstructor(call.Id.IdName, call.Arguments, call.Position);
                 return EmitObjectInitializer(
                     EmitGlobalCall(call.Id.IdName, call.Arguments, call.NamedArguments, call.Position,
                         skipRequiredValidation: call.Initializers is { Count: > 0 }),
@@ -35,6 +48,9 @@ public sealed partial class CSharpTranspiler
             case FunctionCallExpression functionCall:
                 if (functionCall.FunctionExpression is LangId callId)
                 {
+                    if (Old8Lang.TypeSystem.TypeAliasRuntime.IsDistinctTypeName(callId.IdName) &&
+                        FindLocal(callId.IdName) is null && !_plan.TopLevel.ContainsKey(callId.IdName))
+                        return EmitDistinctConstructor(callId.IdName, functionCall.Arguments, functionCall.Position);
                     return EmitObjectInitializer(
                         EmitGlobalCall(callId.IdName, functionCall.Arguments, functionCall.NamedArguments,
                             functionCall.Position, skipRequiredValidation: functionCall.Initializers is { Count: > 0 }),
@@ -67,6 +83,29 @@ public sealed partial class CSharpTranspiler
                        "global::System.Array.Empty<global::System.Collections.Generic.KeyValuePair<string, object?>>()))";
             }
             case GenericInstanceExpression generic:
+                if (generic.BaseExpression is LangId defaultTargetId &&
+                    TryResolveNamedClass(defaultTargetId, out var defaultTargetClass, out _) &&
+                    defaultTargetClass.Node.Syntax.GenericParameters is { Count: > 0 } genericDeclParameters &&
+                    generic.TypeArguments.Count < genericDeclParameters.Count)
+                {
+                    var filledTypeArguments = Old8Lang.TypeSystem.GenericDefaultResolver.Fill(
+                        genericDeclParameters, generic.TypeArguments, generic.Position);
+                    generic = CloneGenericInstance(generic, filledTypeArguments);
+                }
+                if (generic.IsFunctionCall && generic.BaseExpression is LangId genericFunctionId &&
+                    FindFunctions(genericFunctionId.IdName) is { Count: > 0 } genericFunctionCandidates)
+                {
+                    var genericFunctionDecl = genericFunctionCandidates.FirstOrDefault(candidate =>
+                        candidate.GenericParameterDecls is { Count: > 0 } parameters &&
+                        parameters.Count > generic.TypeArguments.Count &&
+                        candidate.GenericParameterDecls.Any(parameter => parameter.DefaultType is not null));
+                    if (genericFunctionDecl?.GenericParameterDecls is { } functionParameters)
+                    {
+                        var filledFunctionTypeArguments = Old8Lang.TypeSystem.GenericDefaultResolver.Fill(
+                            functionParameters, generic.TypeArguments, generic.Position);
+                        generic = CloneGenericInstance(generic, filledFunctionTypeArguments);
+                    }
+                }
                 if (generic.IsFunctionCall && generic.BaseExpression is LangId genericId)
                 {
                     if (TryResolveNamedClass(genericId, out var genericClass, out var genericSymbol) &&
@@ -111,9 +150,11 @@ public sealed partial class CSharpTranspiler
             case ThisExpression:
                 return _thisExpression;
             case AwaitExpression awaitExpression:
-                return _inAsyncFunction
-                    ? $"await global::Old8Lang.Runtime.IlSupport.IlAsyncIntrinsics.AwaitAsync({EmitExpression(awaitExpression.Expression)})"
-                    : $"global::Old8Lang.Runtime.IlSupport.IlAsyncIntrinsics.AwaitBlocking({EmitExpression(awaitExpression.Expression)})";
+                if (!_inAsyncFunction)
+                    return $"global::Old8Lang.Runtime.IlSupport.IlAsyncIntrinsics.AwaitBlocking({EmitExpression(awaitExpression.Expression)})";
+                return awaitExpression.IgnoreCancellation
+                    ? $"await global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.AwaitUncancellableAsync({EmitExpression(awaitExpression.Expression)})"
+                    : $"await global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.AwaitAsync({EmitExpression(awaitExpression.Expression)})";
             case ThrowExpression throwExpression:
                 return "global::Old8Lang.Runtime.IlSupport.IlErrorIntrinsics.Throw(" +
                        $"{EmitExpression(throwExpression.Expression)}, " +
@@ -156,6 +197,32 @@ public sealed partial class CSharpTranspiler
                 return EmitCollectionLiteral(array.Elements, asArray: true);
             case DictionaryLiteralExpression dictionary:
                 return EmitDictionaryLiteral(dictionary);
+            case DictionaryComprehensionExpression dictionaryComprehension:
+                return EmitDictionaryComprehension(dictionaryComprehension);
+            case ChainedComparisonExpression chainedComparison:
+                return EmitChainedComparison(chainedComparison);
+            case ComptimeExpression comptime:
+                return EmitLiteral(Old8Lang.Runtime.Contracts.ComptimeRuntime.Evaluate(comptime));
+            case ResultValidationExpression resultValidation:
+                return "global::Old8Lang.Execution.ResultPropagationRuntime.ValidateObject(" +
+                       $"{EmitExpression(resultValidation.Operand)}, " +
+                       $"{CSharpLiteralEncoder.String(resultValidation.TargetReturnType)}, " +
+                       $"{PositionExpression(resultValidation.Position)})";
+            case ResultPropagationExpression propagation:
+                throw Unsupported("Result 后缀传播只能出现在赋值右端末尾", propagation.Position);
+            case AwaitUsingValidateExpression awaitUsingValidate:
+                return "global::Old8Lang.Execution.AwaitUsingRuntime.ValidateObject(" +
+                       $"{EmitExpression(awaitUsingValidate.Operand)}, " +
+                       $"{PositionExpression(awaitUsingValidate.Position)})";
+            case AwaitUsingCombineExpression awaitUsingCombine:
+                return "global::Old8Lang.Execution.AwaitUsingRuntime.CombineAndThrow(" +
+                       $"{EmitExpression(awaitUsingCombine.BodyError)}, " +
+                       $"{EmitExpression(awaitUsingCombine.CleanupError)}, " +
+                       $"{PositionExpression(awaitUsingCombine.Position)})";
+            case AwaitUsingRethrowExpression awaitUsingRethrow:
+                return "global::Old8Lang.Execution.AwaitUsingRuntime.Rethrow(" +
+                       $"{EmitExpression(awaitUsingRethrow.ErrorValue)}, " +
+                       $"{PositionExpression(awaitUsingRethrow.Position)})";
             case TupleLiteralExpression tuple:
             {
                 var tupleFields = tuple.FieldNames is { Count: > 0 }
@@ -200,6 +267,17 @@ public sealed partial class CSharpTranspiler
             default:
                 throw Unsupported($"R1 转译器暂不支持表达式 {expression.GetType().Name}", expression.Position);
         }
+    }
+
+    private string EmitDistinctConstructor(string name, IReadOnlyList<LangExpression> arguments,
+        SourcePosition position)
+    {
+        var args = new List<string>(arguments.Count);
+        foreach (var argument in arguments)
+            args.Add(EmitExpression(argument));
+        return "global::Old8Lang.TypeSystem.TypeAliasRuntime.CreateDistinctFromObjects(" +
+               $"{CSharpLiteralEncoder.String(name)}, new object?[] {{ {string.Join(", ", args)} }}, " +
+               $"{PositionExpression(position)})";
     }
 
     private string EmitSafeIndex(LangExpression target, LangExpression key)

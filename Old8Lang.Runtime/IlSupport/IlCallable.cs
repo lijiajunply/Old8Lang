@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Error;
+using Old8Lang.TypeSystem;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -136,7 +137,8 @@ public static class IlArgumentBinder
 public sealed class IlCallable
 {
     public IlCallable(string name, string[] parameterNames, bool hasParams, Func<IlCallArguments, object?> invoker,
-        bool hasDefaultParams = false, bool isGeneric = false, bool isAsync = false)
+        bool hasDefaultParams = false, bool isGeneric = false, bool isAsync = false,
+        string[]? parameterTypes = null, string? returnType = null, string? declaredFunctionType = null)
     {
         Name = name;
         ParameterNames = parameterNames;
@@ -145,6 +147,9 @@ public sealed class IlCallable
         HasDefaultParams = hasDefaultParams;
         IsGeneric = isGeneric;
         IsAsync = isAsync;
+        ParameterTypes = parameterTypes;
+        ReturnType = returnType;
+        DeclaredFunctionType = declaredFunctionType;
     }
 
     public string Name { get; }
@@ -153,12 +158,49 @@ public sealed class IlCallable
     public bool HasDefaultParams { get; }
     public bool IsGeneric { get; }
     public bool IsAsync { get; }
+    public string[]? ParameterTypes { get; }
+    public string? ReturnType { get; }
+    public string? DeclaredFunctionType { get; }
     public Func<IlCallArguments, object?> Invoker { get; }
+
+    public IlCallable WithDeclaredFunctionType(string? functionType)
+    {
+        if (string.IsNullOrWhiteSpace(functionType) ||
+            string.Equals(DeclaredFunctionType, functionType.Trim(), StringComparison.Ordinal))
+            return this;
+        return new IlCallable(Name, ParameterNames, HasParams, Invoker, HasDefaultParams, IsGeneric, IsAsync,
+            ParameterTypes, ReturnType, functionType.Trim());
+    }
 
     public object? Invoke(object?[] positional, KeyValuePair<string, object?>[] named, SourcePosition position)
     {
-        _ = position;
-        return Invoker(new IlCallArguments(positional, named));
+        FunctionTypeCompatibility.Shape declaredShape = default;
+        var hasDeclaredShape = !string.IsNullOrWhiteSpace(DeclaredFunctionType) &&
+                               FunctionTypeCompatibility.TryParseShape(DeclaredFunctionType, out declaredShape);
+        if (hasDeclaredShape && !IsAsync && !declaredShape.IsAsync && named.Length == 0)
+        {
+            if (positional.Length != declaredShape.Parameters.Count)
+            {
+                throw new TypeError(position, DeclaredFunctionType!, $"function/{positional.Length}",
+                    $"回调 '{Name}' 参数数量不匹配");
+            }
+
+            for (var index = 0; index < positional.Length; index++)
+            {
+                TypeAliasRuntime.ValidateConcreteValue(declaredShape.Parameters[index],
+                    IlValueBridge.Wrap(positional[index]), position,
+                    $"回调 '{Name}' 第 {index + 1} 个参数");
+            }
+        }
+
+        var result = Invoker(new IlCallArguments(positional, named));
+        if (hasDeclaredShape && !IsAsync && !declaredShape.IsAsync)
+        {
+            TypeAliasRuntime.ValidateConcreteValue(declaredShape.ReturnType,
+                IlValueBridge.Wrap(result), position, $"回调 '{Name}' 返回值");
+        }
+
+        return result;
     }
 }
 

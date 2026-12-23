@@ -15,6 +15,8 @@ directiveValue = ( CHAR - NEWLINE )* ;
 
 statement = blockStatement
           | declarationStatement
+          | typeAliasDeclaration
+          | distinctTypeDeclaration
           | assignmentStatement
           | expressionStatement
           | ifStatement
@@ -22,8 +24,10 @@ statement = blockStatement
           | whileStatement
           | forInStatement
           | asyncForInStatement
+          | asyncScopeStatement
           | switchStatement
           | usingStatement
+          | awaitUsingStatement
           | selectStatement
           | functionDeclaration
           | asyncFunctionDeclaration
@@ -53,14 +57,25 @@ blockStatement = "{" statement* "}" ;
 
 declarationStatement = identifier ( ":" type )? "<-" expression ;
 
+(* 模块级类型声明：透明/字面量/精化别名与强类型别名；缩进位置仅作语法模型 *)
+typeAliasDeclaration = "type" identifier genericTypeParameters? "<-" typeAliasTarget ( "where" expression )? ;
+distinctTypeDeclaration = "distinct" identifier "<-" type ;
+typeAliasTarget = type ;
+
 (* 目标位置写 "_" 时：按弃元求值一次并忽略；带类型注解的 "_ : T <- ..." 声明不合法
    对象解构只在别名位置允许 "_"（如 {name: _}），属性键不能写 "_" *)
 assignmentStatement = expression ( ":" type )? "<-" expression
+                   | resultPropagationAssignment
                    | compoundAssignment
                    | tupleAssignment
                    | restDestructuringAssignment
                    | indexAssignment
                    | classMemberAssignment ;
+
+(* Result 后缀传播：仅在显式返回内置 Result<T,E> 的同步函数/方法右端末尾使用；
+   目标必须是当前函数的单个局部变量，不能写 _、字段、索引、解构、全局或外层变量。
+   与可空类型 T?、??、??<-、?.、?[、三元换行等按语境消歧 *)
+resultPropagationAssignment = identifier "<-" expression "?" ;
 
 (* 复合赋值：??<- 仅左值为 null 时求值右侧；其余复用二元运算。目标限变量/普通成员/单项索引 *)
 compoundAssignment = assignableTarget ( "??<-" | "+<-" | "-<-" | "*<-" | "/<-" | "%<-" ) expression ;
@@ -91,8 +106,11 @@ ifStatement = "if" expression blockStatement
 
 forStatement = "for" declarationStatement "," expression "," statement blockStatement ;
 
-whileStatement = "while" expression blockStatement ;
-(* while 条件复用 if 条件绑定：v is n:int 在条件成立后的 and 右侧与循环体可见，or/xor/否定与循环外不可见 *)
+whileStatement = "while" expression whileInvariantClause* blockStatement ;
+whileInvariantClause = "invariant" "{" expression "}" ;
+(* while 条件复用 if 条件绑定：v is n:int 在条件成立后的 and 右侧与循环体可见，or/xor/否定与循环外不可见；
+   循环不变量可多处书写，首轮前检查一次，每次回边条件前检查，break 额外检查退出状态一次；
+   仅允许循环外已绑定局部/形参，循环体局部与条件绑定名在解析期拒绝 *)
 
 (* 循环头直接写模式；"_" 为弃元不建立绑定；守卫只在匹配成功后求值一次 *)
 forInStatement = "for" loopPattern "in" expression ( "if" expression )? blockStatement ;
@@ -117,7 +135,12 @@ switchCase = "case" expression blockStatement ;
 switchDefault = "default" blockStatement ;
 
 usingStatement = "using" ( identifier "<-" )? expression blockStatement ;
-(* await using 语法按第四阶段 4.3 暂缓未发布，解析期明确拒绝；异步释放使用显式 try/finally + await 资源.DisposeAsync() *)
+awaitUsingStatement = "await" "using" ( identifier "<-" )? expression blockStatement ;
+(* await using 仅异步函数内可用；资源须提供零参 DisposeAsync() 返回可等待任务，
+   正常/异常/取消/提前退出与嵌套均等待释放一次，主体与清理双失败按主体优先聚合 *)
+
+asyncScopeStatement = "async" "scope" blockStatement ;
+(* 结构化并发块仅异步函数内可用；只归属当前块直接发起的语言异步调用，等待全部子任务并处理失败/取消 *)
 
 selectStatement = "select" "{" selectCase* selectDefault? "}" ;
 
@@ -169,13 +192,15 @@ parameter = "params"? identifier ( ":" type )? ( "<-" expression )? ;
 
 genericTypeParameters = "<" genericParameter ( "," genericParameter )* ">" ;
 
-genericParameter = identifier "?"? ( ":" genericConstraints )? ;
+genericParameter = identifier "?"? ( ":" genericConstraints )? ( "<-" type )? ;
+(* 末尾 <- type 声明泛型默认类型；显式实参优先，省略时按位置从尾部补齐默认；
+   非尾部默认参数、循环依赖与约束冲突在解析/绑定阶段拒绝 *)
 
 genericTypeArguments = "<" type ( "," type )* ">" ;
 
 (* Class & Mixin Declarations *)
 
-(* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字统一登记：get/set/init/nameof/dsl/cdecl/stdcall/winapi/union/requires/ensures/invariant/result，仅在对应语法位置生效，仍可作普通标识符；value 是访问器隐式参数名，不是关键字；类成员误写 function 仅做诊断提示，不作为关键字 *)
+(* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字统一登记：get/set/init/nameof/dsl/cdecl/stdcall/winapi/union/requires/ensures/invariant/result/type/distinct/old/value/scope/comptime，仅在对应语法位置生效，仍可作普通标识符；value 既是访问器隐式参数名也仅在精化谓词中作为当前值绑定；类成员误写 function 仅做诊断提示，不作为关键字 *)
 (* 继承头统一用冒号列表，多个目标用逗号分隔；继承列表位于泛型约束之前 *)
 classDeclaration = accessModifier*
                   "class" identifier
@@ -193,7 +218,7 @@ recordDeclaration = accessModifier*
 
 recordFieldList = recordField ( "," recordField )* ;
 recordField = identifier ":" type ;
-recordMember = accessModifier* ( functionDeclaration | propertyDeclaration ) ;
+recordMember = accessModifier* ( functionDeclaration | propertyDeclaration | invariantClause ) ;
 
 (* 可辨识联合类型声明：union 是上下文关键字，仅在声明位置生效；标签无负载为值，有负载为构造器。
    不支持继承/mixin、空声明、重复标签/负载字段名、尾随逗号与 "_" 名称 *)
@@ -362,10 +387,13 @@ nullishCoalescingExpression = logicalExpression ( "??" logicalExpression )* ( "?
 logicalExpression = comparisonExpression
                     ( ( "and" | "xor" | "or" ) comparisonExpression )* ;
 
-(* 比较、相等与成员判断同级、左结合 *)
-comparisonExpression = additiveExpression
+(* 比较、相等与成员判断同级、左结合；相邻的有序比较（< < <= > >=）构成同方向链式比较：
+   中间操作数只求值一次，失败即短路；混方向、混入 ==/!=/in/is 或比较链作为 bool 值比较时拒绝 *)
+comparisonExpression = chainedComparison
+                     | additiveExpression
                        ( ( "<" | ">" | "<=" | ">=" | "==" | "!=" | "in" | "is" | "is" "not" )
                          additiveExpression )* ;
+chainedComparison = additiveExpression ( ("<" | "<=" | ">" | ">=") additiveExpression )+ ;
 
 additiveExpression = typeConversionExpression ( ( "+" | "-" ) typeConversionExpression )* ;
 
@@ -393,6 +421,7 @@ primaryExpression = literal
                   | classInstantiation
                   | listLiteral
                   | dictionaryLiteral
+                  | dictionaryComprehension
                   | arrayLiteral
                   | tupleLiteral
                   | lazyComprehension
@@ -400,6 +429,7 @@ primaryExpression = literal
                   | sliceLiteral
                   | stringTemplate
                   | nameofExpression
+                  | comptimeExpression
                   | lambdaExpression
                   | switchExpression
                   | dslExpression
@@ -461,9 +491,15 @@ listLiteral = "{" ( listElement ( "," listElement )* )? "}" ;
 (* 展开元素 ...items 只允许出现在数组/列表字面量中，来源必须是数组或列表 *)
 listElement = expression | "..." expression ;
 
-dictionaryLiteral = "{" keyValuePair ( "," keyValuePair )* "}" ;
+dictionaryLiteral = "{" ( dictionaryEntry ( "," dictionaryEntry )* )? "}" ;
+
+(* 含 ...source 的字典展开项按迭代顺序浅复制并覆盖同名键；来源必须为非 null 字典 *)
+dictionaryEntry = keyValuePair | "..." expression ;
 
 keyValuePair = expression ":" expression ;
+
+(* 字典推导式立即求值；重复键后写覆盖；支持多层 for 与 if 守卫 *)
+dictionaryComprehension = "{" expression ":" expression ( "for" loopPattern "in" expression ( "if" expression )? )+ "}" ;
 
 arrayLiteral = "[" arrayElement ( "," arrayElement )* "]" ;
 
@@ -500,6 +536,9 @@ formatSpec = ( "F" | "P" | "D" | "X" ) INT? ;
 templatePart = ~("{" | "}")* | "{{" | "}}" ;
 
 nameofExpression = "nameof" "(" ( identifier ( "." identifier )* ) ")" ;
+
+(* 编译期计算前缀：需空白分隔并绑定右侧完整表达式，可作子表达式（comptime -1 / comptime (-1)，负号须紧贴操作数，comptime - 1 按普通减法解析）；仅允许受限纯标量表达式与同模块表达式体纯函数；禁止外部变量、I/O、递归、超预算 *)
+comptimeExpression = "comptime" expression ;
 
 (* 形参写 "_" 时一律是弃元（含具名函数与单个 "_"）；返回类型写在参数列表后 :T *)
 lambdaExpression = "(" parameterList? ")" ( ":" type )? "->" ( expression | blockStatement ) ;
@@ -561,15 +600,19 @@ argument = [ identifier ":" ] expression | "..." expression ;
 identifierList = identifier ( "," identifier )* ;
 
 (* Type annotations support basic types, nullable types, union types, intersection types, and generic types *)
-type = unionType ;
+type = unionType ( "?" )? ;
 
 unionType = intersectionType ( "|" intersectionType )* ;
 
 intersectionType = baseType ( "&" baseType )* ;
 
 baseType = "[" type "]"
-         | "(" type ( "," type )* ")" "->" type
-         | identifier genericTypeArguments? "?"? ;
+         | functionType
+         | identifier genericTypeArguments? ;
+
+functionType = "async"? "(" ( type ( "," type )* )? ")" "->" type ;
+(* 函数类型整体可写 ? 后缀（如 ((int) -> int)?）；类型别名目标可使用字面量类型（字符串/整数/布尔）、
+   联合/交叉/容器/函数类型；精化谓词写 type Name <- base where expression，强类型别名写 distinct Name <- scalar *)
 
 genericTypeArguments = "<" type ( "," type )* ">" ;
 
@@ -597,7 +640,8 @@ EOF = End of input ;
 (* ============== Keywords ============== *)
 
 (* 与 KeywordType 枚举一一对应，共 71 个；spawn 不是关键字而是全局函数；
-   上下文关键字（含 requires/ensures/invariant/result）统一登记在上下文词表，不属于保留关键字 *)
+   上下文关键字（含 requires/ensures/invariant/result/type/distinct/old/value/scope/comptime）
+   统一登记在上下文词表，不属于保留关键字 *)
 KEYWORDS = "not" | "null" | "true" | "false"
          | "if" | "elif" | "else" | "then" | "for" | "while" | "switch" | "case" | "default"
          | "func" | "class" | "enum" | "mixin" | "interface" | "extends" | "implements"

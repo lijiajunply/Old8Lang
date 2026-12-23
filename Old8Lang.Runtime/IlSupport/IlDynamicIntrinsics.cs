@@ -370,6 +370,11 @@ public static partial class IlDynamicIntrinsics
             throw new NullReferenceError(position, $"无法写入 null 的成员 '{propertyName}'");
         }
 
+        if (receiver is Old8Lang.AST.Expression.Value.DistinctValueLangValue distinctValue)
+        {
+            throw new InvalidOperationError(distinctValue, $"强类型别名 '{distinctValue.TypeName}' 的 'Value' 为只读成员，不能写入");
+        }
+
         if (receiver is ThreadLangValue threadValue)
         {
             switch (propertyName)
@@ -390,6 +395,8 @@ public static partial class IlDynamicIntrinsics
 
         if (receiver is IlClassInstance instance)
         {
+            if (instance.GetConstrainedFieldAnnotation(propertyName) is { } constraint)
+                value = ValidateType(value, constraint, propertyName, position);
             if (instance.TrySetField(propertyName, value))
             {
                 instance.MarkRequiredAssigned(propertyName);
@@ -428,9 +435,10 @@ public static partial class IlDynamicIntrinsics
         Func<object?[]> argumentsFactory, SourcePosition position, VariateManager? manager = null,
         KeyValuePair<string, object?>[]? namedArguments = null)
     {
-        return IsNull(receiver)
-            ? null
-            : IlBuiltInBridge.InvokeInstance(receiver, methodName, argumentsFactory(), position, manager, namedArguments);
+        if (IsNull(receiver))
+            return null;
+        return IlStructuredConcurrency.RegisterTaskResult(
+            IlBuiltInBridge.InvokeInstance(receiver, methodName, argumentsFactory(), position, manager, namedArguments));
     }
 
     private static object? NormalizeStaged(object? value) =>

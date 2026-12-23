@@ -72,13 +72,29 @@ public sealed partial class CSharpTranspiler
         foreach (var clause in contract.Invariants)
         {
             var condition = EmitContractPredicate(clause.Predicate, decl, receiver);
-            writer.WriteLine($"if (!({condition}))");
+            var okName = $"__inv_ok_{_localCounter++}";
+            var reasonName = $"__inv_reason_{_localCounter++}";
+            writer.WriteLine($"bool {okName} = false;");
+            writer.WriteLine($"string? {reasonName} = null;");
+            writer.WriteLine("try");
+            writer.WriteLine("{");
+            writer.Indent();
+            writer.WriteLine($"{okName} = ({condition});");
+            writer.Dedent();
+            writer.WriteLine("}");
+            writer.WriteLine("catch (global::System.OverflowException)");
+            writer.WriteLine("{");
+            writer.Indent();
+            writer.WriteLine($"{reasonName} = \"整数算术运算溢出\";");
+            writer.Dedent();
+            writer.WriteLine("}");
+            writer.WriteLine($"if (!{okName})");
             writer.WriteLine("{");
             writer.Indent();
             writer.WriteLine(
                 $"throw new global::Old8Lang.Error.InvariantError(" +
                 $"{PositionExpression(clause.Position)}, {CSharpLiteralEncoder.String(decl.Name)}, " +
-                $"{clause.OverallIndex}, {CSharpLiteralEncoder.String(clause.Text)});");
+                $"{clause.OverallIndex}, {CSharpLiteralEncoder.String(clause.Text)}, null, {reasonName});");
             writer.Dedent();
             writer.WriteLine("}");
         }
@@ -126,18 +142,35 @@ public sealed partial class CSharpTranspiler
             {
                 var left = EmitContractPredicate(comparison.Left, decl, receiver);
                 var right = EmitContractPredicate(comparison.Right, decl, receiver);
-                var op = comparison.Operator switch
+                const string ops = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics";
+                return comparison.Operator switch
                 {
-                    ContractComparisonOperator.Equal => "==",
-                    ContractComparisonOperator.NotEqual => "!=",
-                    ContractComparisonOperator.Greater => ">",
-                    ContractComparisonOperator.Less => "<",
-                    ContractComparisonOperator.GreaterEqual => ">=",
-                    ContractComparisonOperator.LessEqual => "<=",
-                    _ => "=="
+                    ContractComparisonOperator.Equal => $"{ops}.Equal({left}, {right})",
+                    ContractComparisonOperator.NotEqual => $"{ops}.NotEqual({left}, {right})",
+                    ContractComparisonOperator.Greater => $"{ops}.Greater({left}, {right})",
+                    ContractComparisonOperator.Less => $"{ops}.Less({left}, {right})",
+                    ContractComparisonOperator.GreaterEqual => $"{ops}.GreaterEqual({left}, {right})",
+                    ContractComparisonOperator.LessEqual => $"{ops}.LessEqual({left}, {right})",
+                    _ => "false"
                 };
-                return $"({left}) {op} ({right})";
             }
+            case ContractArithmeticPredicate arithmetic:
+            {
+                const string arithmeticOps = "global::Old8Lang.Runtime.IlSupport.IlContractArithmetic";
+                var left = EmitContractPredicate(arithmetic.Left, decl, receiver);
+                if (arithmetic.Operator == ContractArithmeticOperator.Negate)
+                    return $"{arithmeticOps}.Negate({left})";
+                var right = EmitContractPredicate(arithmetic.Right!, decl, receiver);
+                var method = arithmetic.Operator switch
+                {
+                    ContractArithmeticOperator.Add => "Add",
+                    ContractArithmeticOperator.Subtract => "Subtract",
+                    _ => "Multiply"
+                };
+                return $"{arithmeticOps}.{method}({left}, {right})";
+            }
+            case ContractParameterPredicate or ContractResultPredicate or ContractOldFieldPredicate:
+                return "true";
             default:
                 return "true";
         }

@@ -166,7 +166,7 @@ public partial class TaskLangValue : LangValueType
                 throw thrown;
             }
 
-            throw new CustomError(this, innerException.Message);
+            throw new CustomError(this, innerException.Message) { AwaitedFailure = innerException };
         }
         catch (Exception ex)
         {
@@ -191,7 +191,7 @@ public partial class TaskLangValue : LangValueType
             }
             else
             {
-                throw new CustomError(this, ex.Message);
+                throw new CustomError(this, ex.Message) { AwaitedFailure = ex };
             }
         }
     }
@@ -201,7 +201,8 @@ public partial class TaskLangValue : LangValueType
     /// </summary>
     public async Task<LangValueType> AwaitAsync()
     {
-        return await AwaitAsync(-1); // 默认无超时
+        // 链接任务自身的取消令牌：外部取消触发时即使底层 Task 不主动完成，等待也能及时取消。
+        return await AwaitAsync(CancellationToken.None);
     }
 
     /// <summary>
@@ -292,27 +293,37 @@ public partial class TaskLangValue : LangValueType
     /// <returns>任务结果</returns>
     public async Task<LangValueType> AwaitAsync(CancellationToken externalCancellationToken)
     {
-        if (!_cancellationToken.CanBeCanceled)
-        {
-            externalCancellationToken.ThrowIfCancellationRequested();
-            return await Task.WaitAsync(externalCancellationToken);
-        }
-
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken, externalCancellationToken);
-
+        CancellationTokenSource? linkedCts = null;
         try
         {
-            linkedCts.Token.ThrowIfCancellationRequested();
+            CancellationToken waitToken;
+            if (_cancellationToken.CanBeCanceled && externalCancellationToken.CanBeCanceled)
+            {
+                linkedCts = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken,
+                    externalCancellationToken);
+                waitToken = linkedCts.Token;
+            }
+            else if (_cancellationToken.CanBeCanceled)
+            {
+                waitToken = _cancellationToken;
+            }
+            else
+            {
+                waitToken = externalCancellationToken;
+            }
 
-            var result = await Task.WaitAsync(linkedCts.Token);
+            var result = waitToken.CanBeCanceled
+                ? await Task.WaitAsync(waitToken)
+                : await Task;
+
             _result = result;
             _exception = null;
-
             return result;
         }
         catch (OperationCanceledException ex)
         {
             _exception = ex;
+            _result = null;
             if (IsWhenAllCancellation)
                 throw CreateWhenAllCancelledError();
             throw;
@@ -320,7 +331,12 @@ public partial class TaskLangValue : LangValueType
         catch (Exception ex)
         {
             _exception = ex;
+            _result = null;
             throw;
+        }
+        finally
+        {
+            linkedCts?.Dispose();
         }
     }
 

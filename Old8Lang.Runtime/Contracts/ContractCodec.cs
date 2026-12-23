@@ -90,6 +90,7 @@ public static class ContractCodec
         })],
         Clauses = [.. contract.Clauses.Select(ToDto)],
         UsedParameterIndices = [.. contract.UsedParameterIndices],
+        OldFieldKinds = contract.OldFieldKinds.ToDictionary(pair => pair.Key, pair => pair.Value),
         HasImplicitThis = contract.HasImplicitThis,
         OwnerClassName = contract.OwnerClassName,
         IsConstructor = contract.IsConstructor,
@@ -185,6 +186,28 @@ public static class ContractCodec
                     Right = ToDto(or.Right),
                     Position = ToDto(or.Position)
                 };
+            case ContractOldFieldPredicate oldField:
+                return new PredicateDto
+                {
+                    Kind = "old",
+                    Name = oldField.FieldName,
+                    ScalarKind = oldField.ScalarKind,
+                    Position = ToDto(oldField.Position)
+                };
+            case ContractArithmeticPredicate arithmetic:
+                return new PredicateDto
+                {
+                    Kind = arithmetic.Operator switch
+                    {
+                        ContractArithmeticOperator.Add => "add",
+                        ContractArithmeticOperator.Subtract => "sub",
+                        ContractArithmeticOperator.Multiply => "mul",
+                        _ => "neg"
+                    },
+                    Left = ToDto(arithmetic.Left),
+                    Right = arithmetic.Right is null ? null : ToDto(arithmetic.Right),
+                    Position = ToDto(arithmetic.Position)
+                };
             case ContractComparisonPredicate comparison:
                 return new PredicateDto
                 {
@@ -223,6 +246,25 @@ public static class ContractCodec
             case "field":
                 return new ContractFieldPredicate(dto.Name ?? string.Empty,
                     dto.ScalarKind ?? ContractScalarKind.Int, position);
+            case "old":
+                return new ContractOldFieldPredicate(dto.Name ?? string.Empty,
+                    dto.ScalarKind ?? ContractScalarKind.Int, position);
+            case "add":
+            case "sub":
+            case "mul":
+            case "neg":
+            {
+                var arithmeticOp = dto.Kind switch
+                {
+                    "add" => ContractArithmeticOperator.Add,
+                    "sub" => ContractArithmeticOperator.Subtract,
+                    "mul" => ContractArithmeticOperator.Multiply,
+                    _ => ContractArithmeticOperator.Negate
+                };
+                return new ContractArithmeticPredicate(arithmeticOp,
+                    FromDto(dto.Left ?? throw new InvalidDataException("算术谓词缺少左操作数")),
+                    dto.Right is null ? null : FromDto(dto.Right), position);
+            }
             case "not":
                 return new ContractNotPredicate(FromDto(dto.Operand ??
                     throw new InvalidDataException("not 谓词缺少操作数")), position);
@@ -280,6 +322,7 @@ public static class ContractCodec
             p.Name ?? string.Empty, p.Kind, p.Index))],
         Clauses = [.. (dto.Clauses ?? []).Select(FromDto)],
         UsedParameterIndices = dto.UsedParameterIndices ?? [],
+        OldFieldKinds = dto.OldFieldKinds ?? new Dictionary<string, ContractScalarKind>(StringComparer.Ordinal),
         HasImplicitThis = dto.HasImplicitThis,
         OwnerClassName = dto.OwnerClassName,
         IsConstructor = dto.IsConstructor,
@@ -310,6 +353,7 @@ public static class ContractCodec
         public List<ParameterDto>? Parameters { get; set; }
         public List<ClauseDto>? Clauses { get; set; }
         public List<int>? UsedParameterIndices { get; set; }
+        public Dictionary<string, ContractScalarKind>? OldFieldKinds { get; set; }
         public bool HasImplicitThis { get; set; }
         public string? OwnerClassName { get; set; }
         public bool IsConstructor { get; set; }

@@ -81,7 +81,8 @@ public sealed partial class CSharpTranspiler
             extension.Syntax.GenericParameters?.Select(static parameter => parameter.Name).ToArray(),
             null,
             null,
-            extension.Syntax.GenericParameters);
+            extension.Syntax.GenericParameters,
+            extension.Syntax.Id?.AssumptionType);
     }
 
     private void WriteExtensionMethods(CSharpSourceWriter writer)

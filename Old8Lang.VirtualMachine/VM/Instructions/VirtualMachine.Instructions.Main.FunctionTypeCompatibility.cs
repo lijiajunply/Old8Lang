@@ -16,63 +16,8 @@ public partial class VirtualMachine
     /// - 泛型函数类型 function&lt;...> 需要检查参数数量和类型匹配
     /// - 最后一个泛型参数是返回类型，前面的是参数类型
     /// </summary>
-    private bool CheckFunctionTypeMatch(string expectedType, object? val)
-    {
-        // 值必须是函数类型
-        if (val is not FunctionMetadata and not ClosureValue)
-        {
-            return false;
-        }
-
-        // 获取实际的函数元数据
-        var func = val is ClosureValue closure ? closure.Function : (FunctionMetadata)val;
-
-        // 如果期望类型是基本 function（无泛型参数），兼容任何函数
-        if (!expectedType.Contains('<'))
-        {
-            return true;
-        }
-
-        // 获取实际函数的类型字符串
-        var actualType = GetFunctionTypeString(func);
-
-        // 如果实际类型是基本 function（无泛型参数），在宽松模式下允许
-        // 因为实际函数可能没有完整的类型注解
-        if (!actualType.Contains('<'))
-        {
-            return true;
-        }
-
-        // 解析期望类型的泛型参数
-        var expectedParams = ParseFunctionTypeParams(expectedType);
-        var actualParams = ParseFunctionTypeParams(actualType);
-
-        if (expectedParams == null || actualParams == null)
-        {
-            return false;
-        }
-
-        // 检查参数数量是否匹配
-        if (expectedParams.Length != actualParams.Length)
-        {
-            return false;
-        }
-
-        // 检查每个类型参数是否兼容
-        for (int i = 0; i < expectedParams.Length; i++)
-        {
-            var expectedParam = expectedParams[i].Trim();
-            var actualParam = actualParams[i].Trim();
-
-            // 比较类型名称是否相同（忽略大小写）
-            if (!AreTypeNamesCompatible(expectedParam, actualParam))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private bool CheckFunctionTypeMatch(string expectedType, object? val) =>
+        Old8Lang.TypeSystem.FunctionTypeCompatibility.MatchesExpected(expectedType, val);
 
     /// <summary>
     /// 检查两个类型名称是否兼容
@@ -174,31 +119,14 @@ public partial class VirtualMachine
         for (int i = startIndex; i < text.Length; i++)
         {
             if (text[i] == '<') depth++;
-            else if (text[i] == '>') depth--;
+            else if (Old8Lang.TypeSystem.TypeTextSplitter.IsCloseAngle(text, i)) depth--;
             if (depth == 0) return i;
         }
         return -1;
     }
 
-    private string[] SplitGenericArgs(string args)
-    {
-        var result = new List<string>();
-        int depth = 0;
-        int start = 0;
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (args[i] == '<') depth++;
-            else if (args[i] == '>') depth--;
-            else if (args[i] == ',' && depth == 0)
-            {
-                result.Add(args.Substring(start, i - start));
-                start = i + 1;
-            }
-        }
-
-        result.Add(args.Substring(start));
-        return [.. result];
-    }
+    private string[] SplitGenericArgs(string args) =>
+        [.. Old8Lang.TypeSystem.TypeTextSplitter.SplitTopLevel(args, ',')];
 
     /// <summary>
     /// 分割特化类型参数（使用下划线分隔，但要考虑嵌套的 &lt;> 括号）
@@ -227,39 +155,14 @@ public partial class VirtualMachine
     /// <summary>
     /// 检查字符串中是否包含顶层的指定字符（不在尖括号内）
     /// </summary>
-    private bool ContainsTopLevelChar(string str, char c)
-    {
-        int depth = 0;
-        foreach (var ch in str)
-        {
-            if (ch == '<') depth++;
-            else if (ch == '>') depth--;
-            else if (ch == c && depth == 0) return true;
-        }
-        return false;
-    }
+    private bool ContainsTopLevelChar(string str, char c) =>
+        Old8Lang.TypeSystem.TypeTextSplitter.IndexOfTopLevel(str, c) >= 0;
 
     /// <summary>
     /// 按顶层的指定字符分割字符串（不分割尖括号内的字符）
     /// </summary>
-    private string[] SplitTopLevel(string str, char separator)
-    {
-        var result = new List<string>();
-        int depth = 0;
-        int start = 0;
-        for (int i = 0; i < str.Length; i++)
-        {
-            if (str[i] == '<') depth++;
-            else if (str[i] == '>') depth--;
-            else if (str[i] == separator && depth == 0)
-            {
-                result.Add(str.Substring(start, i - start).Trim());
-                start = i + 1;
-            }
-        }
-        result.Add(str.Substring(start).Trim());
-        return [.. result];
-    }
+    private string[] SplitTopLevel(string str, char separator) =>
+        [.. Old8Lang.TypeSystem.TypeTextSplitter.SplitTopLevel(str, separator).Select(static part => part.Trim())];
 
     private bool CheckCustomType(string typeName, object? val, string? sourceFile = null,
         BytecodeFile? definingFile = null)

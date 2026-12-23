@@ -29,7 +29,7 @@ public partial class BytecodeVisitor
 
         // 非泛型函数：正常编译
         var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
-        var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
+        var paramTypes = funcValue.Ids?.Select(id => ResolveGenericAnnotation(id.AssumptionType) ?? "").ToList() ?? [];
 
         // 检查函数是否已经被编译过。
         // 函数体内的同名嵌套函数属于各自的外层函数，重复的名字不能共用编译结果，
@@ -62,7 +62,7 @@ public partial class BytecodeVisitor
         }
 
         // 获取返回类型
-        var returnType = funcValue.Id?.AssumptionType ?? "";
+        var returnType = ResolveGenericAnnotation(funcValue.Id?.AssumptionType) ?? "";
 
         // 如果函数还没有被编译过，编译函数体
         //
@@ -234,7 +234,7 @@ public partial class BytecodeVisitor
             else
             {
                 // 这是一个实例字段，保存字段名、类型、初始值和访问修饰符
-                var fieldType = memberId.AssumptionType ?? "";
+                var fieldType = ResolveGenericAnnotation(memberId.AssumptionType) ?? "";
                 var accessModifier = GetAccessModifier(memberId.Modifiers);
                 fields.Add((memberId.IdName, fieldType, memberExpr, accessModifier));
             }
@@ -265,7 +265,7 @@ public partial class BytecodeVisitor
             else
             {
                 // 这是一个静态字段，保存字段名、类型、初始值和访问修饰符
-                var fieldType = memberId.AssumptionType ?? "";
+                var fieldType = ResolveGenericAnnotation(memberId.AssumptionType) ?? "";
                 var accessModifier = GetAccessModifier(memberId.Modifiers);
                 staticFields.Add((memberId.IdName, fieldType, memberExpr, accessModifier));
             }

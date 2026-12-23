@@ -54,6 +54,14 @@ public partial class VirtualMachine
             snapshots,
             needsFieldLookup ? fieldName => ReadFrameFieldScalar(frame, fieldName) : null,
             callPosition: null);
+
+        if (contract is { OldFieldKinds.Count: > 0 })
+        {
+            frame.OldFieldSnapshots = ContractRuntime.CaptureOldFieldSnapshots(
+                contract,
+                fieldName => ReadFrameFieldScalar(frame, fieldName),
+                contract.DeclarationPosition);
+        }
     }
 
     private void RunFunctionExitContracts(CallFrame frame, VmStack stack)
@@ -88,7 +96,8 @@ public partial class VirtualMachine
             frame.ContractParameterSnapshots,
             resultScalar,
             needsFieldLookup ? fieldName => ReadFrameFieldScalar(frame, fieldName) : null,
-            callPosition: null);
+            callPosition: null,
+            frame.OldFieldSnapshots);
     }
 
     private ContractScalar? ReadFrameFieldScalar(CallFrame frame, string fieldName)

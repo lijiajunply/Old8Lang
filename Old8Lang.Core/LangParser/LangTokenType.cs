@@ -644,5 +644,11 @@ public enum ContextualKeywordType
     Requires = 12,
     Ensures = 13,
     Invariant = 14,
-    Result = 15
+    Result = 15,
+    Type = 16,
+    Distinct = 17,
+    Old = 18,
+    Value = 19,
+    Scope = 20,
+    Comptime = 21
 }

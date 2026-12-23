@@ -129,6 +129,9 @@ public sealed partial class CSharpTranspiler
                 foreach (var switchCase in switchStatement.SwitchCaseList) CollectDeletedNames(switchCase.BlockStatement);
                 if (switchStatement.DefaultBlockStatement is not null) CollectDeletedNames(switchStatement.DefaultBlockStatement);
                 break;
+            case UsingStatement usingStatement:
+                CollectDeletedNames(usingStatement.BlockStatement);
+                break;
             case SetStatement { Value: not null } set:
                 CollectDeletedNames(set.Value);
                 break;

@@ -31,6 +31,9 @@ public class GenericParameter
     /// </summary>
     public bool IsNullable { get; }
 
+    /// <summary>泛型默认类型（声明为 <c>T &lt;- string</c> 时非空）。</summary>
+    public string? DefaultType { get; set; }
+
     /// <summary>
     /// 源代码位置
     /// </summary>

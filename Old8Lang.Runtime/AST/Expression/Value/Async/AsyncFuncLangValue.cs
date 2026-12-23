@@ -102,6 +102,7 @@ public class AsyncFuncLangValue : ImportInfo
     public TaskLangValue RunAsync(VariateManager variateManagerFunc, List<LangExpression> ids,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken = Old8Lang.Execution.StructuredConcurrencyRuntime.LinkCancellationToken(cancellationToken);
         // 在调用方线程同步求值实参并克隆执行作用域，
         // 避免后台线程进入 Task.Run 后读取已被调用方线程修改或弹出的作用域栈
         var evaluatedArgs = ids
@@ -109,6 +110,7 @@ public class AsyncFuncLangValue : ImportInfo
             .ToList();
         var baseManager = CapturedScope ?? variateManagerFunc;
         var executionManager = baseManager.Clone();
+        executionManager.AsyncCallCancellationToken = cancellationToken;
 
         // eager 启动：执行体在专用线程上立即开始，发起调用的线程等到
         // 「同步段结束」——首次真正阻塞的等待点或执行体完成——再返回 TaskLangValue。
@@ -119,7 +121,9 @@ public class AsyncFuncLangValue : ImportInfo
 
         LangValueType ExecuteBody()
         {
+            using var taskTokenScope = Old8Lang.Execution.StructuredConcurrencyRuntime.EnterTask(cancellationToken);
             using var taskScope = LangErrorRuntime.BeginTaskScope();
+            using var inheritedScopeGuard = Old8Lang.Execution.StructuredConcurrencyRuntime.SuppressInheritedScope();
 
             // 检查取消请求
             cancellationToken.ThrowIfCancellationRequested();
@@ -189,6 +193,8 @@ public class AsyncFuncLangValue : ImportInfo
                         for (var i = 0; i < Ids.Count; i++)
                         {
                             if (IsDiscardLambdaParameter(i)) continue;
+                            TypeSystem.TypeAliasRuntime.ValidateValueAt(Ids[i].AssumptionType, paramValues[i],
+                                Ids[i].Position, Ids[i].IdName);
                             executionManager.SetParameter(Ids[i], paramValues[i]);
                         }
                     }
@@ -268,6 +274,7 @@ public class AsyncFuncLangValue : ImportInfo
         {
             ExternalManager = CapturedScope ?? variateManagerFunc
         };
+        Old8Lang.Execution.StructuredConcurrencyRuntime.RegisterTask(taskLangValue);
         return taskLangValue;
     }
 

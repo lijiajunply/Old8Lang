@@ -120,12 +120,15 @@ public partial class StatementParser
                     "语法错误：catch 过滤条件内不支持 await using；请先在过滤条件前完成资源清理，再用结果做过滤。");
             }
 
-            // 第四阶段 4.3 按计划真实暂缓：VM/解释器尚无与 IL 一致的无阻塞异步状态机清理，
-            // 因此不发布 await using 语法，也不保留会覆盖用户 exception 局部变量的降级形态。
-            throw CreateSyntaxError(
-                "语法错误：await using 语法尚未发布（第四阶段 4.3 已按计划暂缓）；请使用显式 try/finally，并在清理中 await 资源.DisposeAsync()。");
+            if (!Context.IsInsideAsyncFunction)
+            {
+                throw CreateSyntaxError(
+                    "语法错误：await using 只能在允许挂起的异步函数内使用。");
+            }
         }
 
+        if (isAwait)
+            Expect(LangTokenType.Await);
         Expect(LangTokenType.Using);
 
         string? variableName = null;
@@ -168,7 +171,8 @@ public partial class StatementParser
         // 解析 using 块（ParseBlock 会自己处理花括号）
         var blockStatement = ParseBlock();
 
-        return new UsingStatement(variableName, resourceExpression, blockStatement, startPos, variablePosition);
+        return new UsingStatement(variableName, resourceExpression, blockStatement, startPos, variablePosition,
+            isAwait: isAwait);
     }
 
     /// <summary>
@@ -197,6 +201,7 @@ public partial class StatementParser
         // defer 挂起点，解释器会在函数退出时截断剩余语句），因此在解析期统一拒绝。
         var savedDeferBodyDepth = Context.EnterDeferBody();
         var savedCatchDepth = Context.EnterCatchBoundary();
+        Context.EnterResultPropagationCleanupBlock();
         try
         {
             // 检查是否是代码块形式
@@ -213,6 +218,7 @@ public partial class StatementParser
         }
         finally
         {
+            Context.ExitResultPropagationCleanupBlock();
             Context.ExitCatchBoundary(savedCatchDepth);
             Context.ExitDeferBody(savedDeferBodyDepth);
         }

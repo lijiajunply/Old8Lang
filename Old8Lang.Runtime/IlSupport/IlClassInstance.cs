@@ -32,6 +32,10 @@ public abstract class IlClassInstance
         string.Equals(ClassName, typeName, StringComparison.Ordinal);
     public virtual void MarkRequiredAssigned(string memberName) { }
     public virtual bool HasMethodNamed(string name) => false;
+    public virtual bool HasInstanceMethodWithParameterCount(string name, int parameterCount) => false;
+    public virtual string? GetInstanceMethodReturnAnnotation(string name, int parameterCount) => null;
+    /// <summary>需要运行期约束校验（别名/精化/强类型/字面量）的字段注解；普通字段返回 null。</summary>
+    public virtual string? GetConstrainedFieldAnnotation(string name) => null;
     public virtual IlMemberAccess? GetFieldAccess(string name) => null;
     public virtual IlMemberAccess? GetMethodAccess(string name) => null;
     public virtual IEnumerable<KeyValuePair<string, object?>> GetJsonMembers() => [];

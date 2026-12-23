@@ -37,6 +37,7 @@ public static class StaticDiagnosticCodes
     public const string ContractPreconditionViolation = "O8-CONTRACT-001";
     public const string ContractPostconditionViolation = "O8-CONTRACT-002";
     public const string ContractDeclarationInvalid = "O8-CONTRACT-003";
+    public const string ContractInvariantViolation = "O8-CONTRACT-004";
 }
 
 public static class StaticDiagnosticSource

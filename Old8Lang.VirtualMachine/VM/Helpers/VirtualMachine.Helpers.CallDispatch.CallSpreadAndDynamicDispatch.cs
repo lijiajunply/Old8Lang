@@ -154,6 +154,7 @@ public partial class VirtualMachine
             if (peekFunc.Kind == VmValueKind.Object)
             {
                 if (peekFunc.ObjectRef is ClosureValue fastClosure &&
+                    !fastClosure.Function.HasDeclaredFunctionSignature &&
                     !fastClosure.Function.IsGenerator &&
                     !fastClosure.Function.IsAsync &&
                     CanSkipNormalizeForPositionalCall(fastClosure.Function, argCount))
@@ -181,6 +182,7 @@ public partial class VirtualMachine
                 }
 
                 if (peekFunc.ObjectRef is FunctionMetadata fastFunc &&
+                    !fastFunc.HasDeclaredFunctionSignature &&
                     !fastFunc.IsGenerator &&
                     !fastFunc.IsAsync &&
                     CanSkipNormalizeForPositionalCall(fastFunc, argCount))
@@ -219,12 +221,16 @@ public partial class VirtualMachine
 
         if (funcObj is ClosureValue closure)
         {
+            if (closure.Function.HasDeclaredFunctionSignature)
+                ValidateParameterTypes(closure.Function, args, instruction);
             InvokeResolvedFunction(closure.Function, args, closure.CapturedVariables, closure.ConstantPool);
             return;
         }
 
         if (funcObj is FunctionMetadata functionMetadata)
         {
+            if (functionMetadata.HasDeclaredFunctionSignature)
+                ValidateParameterTypes(functionMetadata, args, instruction);
             InvokeResolvedFunction(functionMetadata, args, null, null);
             return;
         }
@@ -269,13 +275,16 @@ public partial class VirtualMachine
         // eager 启动：异步函数体在专用线程上立即开始，发起调用的线程等到
         // 「同步段结束」——首次真正阻塞的等待点或执行体完成——再继续。
         // 这样同步段副作用先于调用返回可见；已完成目标的 await 不视为挂起点。
+        var scopeCancellationToken = Old8Lang.Execution.StructuredConcurrencyRuntime.CurrentScopeToken;
         var startupSignal = new AsyncStartupSignal();
         var completion = new TaskCompletionSource<LangValueType>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         var executionThread = new Thread(() =>
         {
+            using var taskTokenScope = Old8Lang.Execution.StructuredConcurrencyRuntime.EnterTask(scopeCancellationToken);
             using var taskScope = LangErrorRuntime.BeginTaskScope();
+            using var inheritedScopeGuard = Old8Lang.Execution.StructuredConcurrencyRuntime.SuppressInheritedScope();
             // 工作线程上的语言执行与主执行入口同样处于宿主作用域内，
             // 等待失败的语言异常才能按业务错误原样透传给上层 catch，而不是被压成 CustomError。
             using var hostScope = LangErrorRuntime.BeginHostScope();
@@ -284,10 +293,15 @@ public partial class VirtualMachine
             try
             {
                 var asyncVm = CreateWorkerVirtualMachine();
+                asyncVm.StructuredCancellationToken = scopeCancellationToken;
                 var result = closureEnvironment != null
                     ? asyncVm.ExecuteClosureAndGetResult(function, args, closureEnvironment, resolvedConstantPool)
                     : asyncVm.ExecuteFunctionAndGetResult(function, args, resolvedConstantPool);
                 completion.SetResult(asyncVm.ConvertResultToLangValue(result));
+            }
+            catch (OperationCanceledException) when (scopeCancellationToken.IsCancellationRequested)
+            {
+                completion.SetCanceled(scopeCancellationToken);
             }
             catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
@@ -309,7 +323,9 @@ public partial class VirtualMachine
         startupSignal.WaitUntilStarted();
         startupSignal.Dispose();
 
-        Stack.PushRef(new TaskLangValue(completion.Task));
+        var taskLangValue = new TaskLangValue(completion.Task);
+        Old8Lang.Execution.StructuredConcurrencyRuntime.RegisterTask(taskLangValue);
+        Stack.PushRef(taskLangValue);
     }
 
     private Exception NormalizeAsyncTaskException(Exception ex)
@@ -333,6 +349,19 @@ public partial class VirtualMachine
                     return new LangThrownException(business,
                         new ErrorLangValue(capture.Body, capture.Record), capture);
                 return ex;
+            case null:
+            {
+                // throw null 必须跨任务保留为可捕获的 null 载荷，不能退化成 CustomError("null")。
+                var nullPayload = new NullLangValue();
+                var nullCapture = ex.Data[TaskWhenAllCollector.TaskPayloadDataKey] is TaskPayloadInfo nullInfo &&
+                                  nullInfo.Capture is not null
+                    ? nullInfo.Capture
+                    : LangErrorRuntime.CreateRawThrowDiagnostic(nullPayload, new SourcePosition());
+                var nullThrown = new LangThrownException(nullPayload, nullCapture);
+                foreach (System.Collections.DictionaryEntry entry in ex.Data)
+                    nullThrown.Data[entry.Key] = entry.Value;
+                return nullThrown;
+            }
             default:
                 return ex;
         }

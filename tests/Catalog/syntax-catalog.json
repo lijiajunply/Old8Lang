@@ -9,21 +9,21 @@
     "changes/Todo.md"
   ],
   "summary": {
-    "totalFeatures": 71,
+    "totalFeatures": 88,
     "byFamily": {
       "LexicalAndPreprocessor": 9,
-      "OperatorsAndAccess": 9,
-      "CollectionsAndDestructuring": 8,
-      "ScopeAndControlFlow": 7,
-      "FunctionsAndGenerics": 7,
-      "ClassesAndOOP": 12,
+      "OperatorsAndAccess": 12,
+      "CollectionsAndDestructuring": 10,
+      "ScopeAndControlFlow": 8,
+      "FunctionsAndGenerics": 10,
+      "ClassesAndOOP": 13,
       "PatternQueryAndGenerators": 6,
-      "ExceptionsResourcesAndAsync": 6,
-      "ModulesExternAndTypes": 7
+      "ExceptionsResourcesAndAsync": 9,
+      "ModulesExternAndTypes": 11
     },
     "docConflictCount": 15,
     "knownDefectLinkedCount": 20,
-    "mappedFeatures": 71,
+    "mappedFeatures": 88,
     "coverageStatus": "P2_Syntax_Mapped"
   },
   "entries": [
@@ -354,6 +354,7 @@
         "type_combinations",
         "in_collection_dict_string",
         "is_type_narrowing",
+        "chained_comparison_positive",
         "chained_comparison_negative"
       ],
       "excludedDimensions": {},
@@ -2603,6 +2604,507 @@
       ],
       "status": "MappedSpecialized",
       "statusNote": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "SYN-COL-009",
+      "family": "CollectionsAndDestructuring",
+      "name": "字典推导式 ({key: value for ... if ...})",
+      "ebnfRules": [
+        "dictionaryComprehension"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#912-列表推导式与惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.DictionaryComprehensionSpreadAndChainComparisons_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-COL-010",
+      "family": "CollectionsAndDestructuring",
+      "name": "字典展开 ({...a, \"k\": v, ...b})",
+      "ebnfRules": [
+        "dictionaryLiteral",
+        "dictionaryEntry"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#323-字典dictionary",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.DictionarySpreadRejectsNullAndProjectionSkipStillRunsCleanup"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-OP-010",
+      "family": "OperatorsAndAccess",
+      "name": "链式比较 (a <= b < c) 与混向拒绝",
+      "ebnfRules": [
+        "comparisonExpression",
+        "chainedComparison"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#26-运算符和分隔符",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "short_circuit_side_effect"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.DictionaryComprehensionSpreadAndChainComparisons_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-MOD-008",
+      "family": "ModulesExternAndTypes",
+      "name": "透明类型别名 (type Name <- Target)",
+      "ebnfRules": [
+        "typeAliasDeclaration",
+        "typeAliasTarget"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#5712-类型不变量invariant",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cross_module_identity"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.TypeAliasesLiteralRefinementAndDistinct_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-MOD-009",
+      "family": "ModulesExternAndTypes",
+      "name": "强类型别名 (distinct Name <- scalar)",
+      "ebnfRules": [
+        "distinctTypeDeclaration"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#5712-类型不变量invariant",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cross_module_identity"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.TypeAliasesLiteralRefinementAndDistinct_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-MOD-010",
+      "family": "ModulesExternAndTypes",
+      "name": "字面量联合类型 (type State <- \"on\" | \"off\")",
+      "ebnfRules": [
+        "typeAliasDeclaration"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#5712-类型不变量invariant",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "exhaustiveness"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.TypeAliasesLiteralRefinementAndDistinct_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-FN-008",
+      "family": "FunctionsAndGenerics",
+      "name": "泛型默认类型参数 (<T <- int>)",
+      "ebnfRules": [
+        "genericParameters",
+        "genericTypeParameters"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#58-泛型",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "type_inference"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.GenericDefaultsAndFunctionTypes_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-FN-009",
+      "family": "FunctionsAndGenerics",
+      "name": "函数类型与异步函数类型注解 ((int) -> string / async)",
+      "ebnfRules": [
+        "functionType"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#59-类型注解与函数类型",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "callback_validation"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.GenericDefaultsAndFunctionTypes_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-OP-011",
+      "family": "OperatorsAndAccess",
+      "name": "可空类型收窄 (is / null 守卫与提前返回)",
+      "ebnfRules": [
+        "comparisonExpression"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#26-运算符和分隔符",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "control_flow_narrowing"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.GenericDefaultsAndFunctionTypes_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-MOD-012",
+      "family": "ModulesExternAndTypes",
+      "name": "精化类型 (type Age <- int where 0 <= value <= 150)",
+      "ebnfRules": [
+        "typeAliasDeclaration"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#5712-类型不变量invariant",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "boundary"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.TypeAliasesLiteralRefinementAndDistinct_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-ERR-007",
+      "family": "ExceptionsResourcesAndAsync",
+      "name": "Result 后缀传播 (expr?)",
+      "ebnfRules": [
+        "resultPropagation"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#318-字典dictionary",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cleanup"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "ResultPropagationAndAwaitUsingCrossModeTests.ResultPropagation_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-ERR-008",
+      "family": "ExceptionsResourcesAndAsync",
+      "name": "结构化并发 async scope { ... }",
+      "ebnfRules": [
+        "asyncScopeStatement"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#8-异步编程",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#8-异步编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cancellation"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "AsyncScopeCrossModeTests.FailureRequestsCancellationAndWaitsSibling"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-ERR-009",
+      "family": "ExceptionsResourcesAndAsync",
+      "name": "异步资源 await using",
+      "ebnfRules": [
+        "awaitUsingStatement"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#546-using-语句资源管理",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#8-异步编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cleanup"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "ResultPropagationAndAwaitUsingCrossModeTests.AwaitUsing_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-FN-010",
+      "family": "FunctionsAndGenerics",
+      "name": "函数规约算术与 old(this.field) 入口快照",
+      "ebnfRules": [
+        "requiresClause",
+        "ensuresClause",
+        "oldExpression"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#568-函数规约requires--ensures",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "static_check_export"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.RecordInvariantsAndContractEntrySnapshots_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-CTL-008",
+      "family": "ScopeAndControlFlow",
+      "name": "while 循环不变量 (invariant { ... })",
+      "ebnfRules": [
+        "whileStatement",
+        "whileInvariantClause"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#58-泛型",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-控制流",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "reentrancy"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.LoopInvariantsAndComptime_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-OOP-013",
+      "family": "ClassesAndOOP",
+      "name": "record 不变量 (invariant { ... })",
+      "ebnfRules": [
+        "recordDeclaration",
+        "recordMember"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#5710-记录record",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "boundary"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.RecordInvariantsAndContractEntrySnapshots_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+    },
+    {
+      "id": "SYN-OP-012",
+      "family": "OperatorsAndAccess",
+      "name": "编译期计算前缀 (comptime expr)",
+      "ebnfRules": [
+        "comptimeExpression"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#96-规约算术入口快照循环不变量与-comptime",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cache_invalidation"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "CandidateExtensionsCrossModeTests.LoopInvariantsAndComptime_ThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     }
   ],
   "keywordSpellings": [
@@ -2618,11 +3120,13 @@
     "catch",
     "cdecl",
     "class",
+    "comptime",
     "continue",
     "default",
     "defer",
     "del",
     "descending",
+    "distinct",
     "dsl",
     "dynamic",
     "elif",
@@ -2658,6 +3162,7 @@
     "new",
     "not",
     "null",
+    "old",
     "on",
     "or",
     "orderby",
@@ -2670,6 +3175,7 @@
     "requires",
     "result",
     "return",
+    "scope",
     "select",
     "set",
     "static",
@@ -2682,8 +3188,10 @@
     "throw",
     "true",
     "try",
+    "type",
     "union",
     "using",
+    "value",
     "where",
     "while",
     "winapi",

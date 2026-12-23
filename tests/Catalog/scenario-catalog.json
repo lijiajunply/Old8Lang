@@ -4,20 +4,20 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261223T013422Z-1195c0e0",
-    "catalogVersion": "b05f57a9c41a62ac"
+    "inventoryRunId": "20261223T054900Z-507aa2b3",
+    "catalogVersion": "e709e4a8f125d23a"
   },
   "summary": {
     "entries": 978,
     "declarationEntries": 199,
-    "executableCases": 704,
-    "applicableScenarios": 3091,
-    "coveredScenarios": 2752,
+    "executableCases": 705,
+    "applicableScenarios": 3092,
+    "coveredScenarios": 2753,
     "declaredScenarios": 339,
     "excludedDimensions": 814,
     "uncoveredScenarios": 0,
     "extraScenarios": 275,
-    "mappingRate": 0.8903
+    "mappingRate": 0.8904
   },
   "caseIndex": {
     "API-GLB-001-N1": {
@@ -16240,7 +16240,7 @@
         "SYN-OP-002"
       ],
       "scenarioIds": [
-        "SYN-OP-002:chained_comparison_negative"
+        "SYN-OP-002:chained_comparison_positive"
       ],
       "modes": [
         "Interpreter",
@@ -16277,6 +16277,24 @@
       ],
       "scenarioIds": [
         "SYN-OP-002:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OP-002-N2": {
+      "caseId": "SYN-OP-002-N2",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
+      "entryIds": [
+        "SYN-OP-002"
+      ],
+      "scenarioIds": [
+        "SYN-OP-002:chained_comparison_negative"
       ],
       "modes": [
         "Interpreter",
@@ -19675,6 +19693,7 @@
         "type_combinations",
         "in_collection_dict_string",
         "is_type_narrowing",
+        "chained_comparison_positive",
         "chained_comparison_negative"
       ],
       "excludedDimensions": {},
@@ -19716,12 +19735,21 @@
           ]
         },
         {
+          "id": "SYN-OP-002:chained_comparison_positive",
+          "dimension": "chained_comparison_positive",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "SYN-OP-002-E1"
+          ]
+        },
+        {
           "id": "SYN-OP-002:chained_comparison_negative",
           "dimension": "chained_comparison_negative",
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-OP-002-E1"
+            "SYN-OP-002-N2"
           ]
         }
       ],
@@ -19730,7 +19758,7 @@
         {
           "caseId": "SYN-OP-002-E1",
           "scenarioIds": [
-            "SYN-OP-002:chained_comparison_negative"
+            "SYN-OP-002:chained_comparison_positive"
           ],
           "modes": [
             "Interpreter",
@@ -19757,6 +19785,19 @@
           "caseId": "SYN-OP-002-N1",
           "scenarioIds": [
             "SYN-OP-002:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-002-N2",
+          "scenarioIds": [
+            "SYN-OP-002:chained_comparison_negative"
           ],
           "modes": [
             "Interpreter",

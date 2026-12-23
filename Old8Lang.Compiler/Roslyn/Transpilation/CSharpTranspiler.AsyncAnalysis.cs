@@ -17,8 +17,16 @@ public sealed partial class CSharpTranspiler
             ListLiteralExpression list => list.Elements.Any(ContainsAwait),
             ArrayLiteralExpression array => array.Elements.Any(ContainsAwait),
             TupleLiteralExpression tuple => tuple.Elements.Any(ContainsAwait),
-            DictionaryLiteralExpression dictionary => dictionary.Entries.Any(entry =>
-                ContainsAwait(entry.Key) || ContainsAwait(entry.Value)),
+            DictionaryLiteralExpression dictionary => dictionary.Items.Any(item => item switch
+            {
+                DictionaryKeyValueItem pair => ContainsAwait(pair.Key) || ContainsAwait(pair.Value),
+                DictionarySpreadItem spread => ContainsAwait(spread.Source),
+                _ => false
+            }),
+            DictionaryComprehensionExpression comprehension =>
+                ContainsAwait(comprehension.Key) || ContainsAwait(comprehension.Value) ||
+                comprehension.Clauses.Any(clause => ContainsAwait(clause.Iterable) || ContainsAwait(clause.Condition)),
+            ChainedComparisonExpression chain => chain.Operands.Any(ContainsAwait),
             Operation operation => ContainsAwait(operation.Left) || ContainsAwait(operation.Right),
             CallExpression call => call.Arguments.Any(ContainsAwait) ||
                                    call.NamedArguments.Any(named => ContainsAwait(named.Value)),

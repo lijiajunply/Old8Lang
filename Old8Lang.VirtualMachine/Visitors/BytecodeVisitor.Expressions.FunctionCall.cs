@@ -4,6 +4,7 @@ using Old8Lang.Bytecode.Metadata;
 using Old8Lang.GlobalFunctions.Implementations;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -36,6 +37,14 @@ public partial class BytecodeVisitor
             }
 
             isClassName = _compiler.IsClassName(funcName);
+        }
+
+        if (!isComplexExpression && TypeAliasRuntime.IsDistinctTypeName(funcName) &&
+            !_compiler.IsClassName(funcName) && !_compiler.IsLocalVariable(funcName) &&
+            !_compiler.IsGlobalVariable(funcName) && !IsShadowedName(funcName))
+        {
+            EmitDistinctConstruct(funcName, node.Arguments, node.Position);
+            return null;
         }
 
         if (!isComplexExpression && !isClassName && _compiler.GetFunctionIndex(funcName) < 0 &&

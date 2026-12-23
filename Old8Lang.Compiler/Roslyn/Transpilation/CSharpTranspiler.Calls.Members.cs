@@ -139,12 +139,14 @@ public sealed partial class CSharpTranspiler
                     {
                         ValidateModuleAliasFunctionCall(moduleRef, moduleMethod, moduleArguments,
                             moduleNamedArguments, operation.Position);
-                        return ProviderMember(moduleRef, "__fn_" + moduleMethod) + "(" +
-                               $"{EmitCallArguments(moduleArguments, moduleNamedArguments, modulePosition)})";
+                        return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                               ProviderMember(moduleRef, "__fn_" + moduleMethod) + "(" +
+                               $"{EmitCallArguments(moduleArguments, moduleNamedArguments, modulePosition)}))";
                     }
 
                     var callable = ProviderMember(moduleRef, "__g_" + moduleMethod);
-                    return EmitCallableInvocation(callable, moduleArguments, moduleNamedArguments, modulePosition);
+                    return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                           EmitCallableInvocation(callable, moduleArguments, moduleNamedArguments, modulePosition) + ")";
                 }
             }
         }
@@ -162,9 +164,10 @@ public sealed partial class CSharpTranspiler
 
             var (importedMethod, importedArguments, importedNamedArguments, importedPosition) =
                 ExtractCall(operation.Right, operation.Position);
-            return ProviderMember(importedClassRef,
+            return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                   ProviderMember(importedClassRef,
                        "__static_" + importedClassRef.Name + "_" + importedMethod) + "(" +
-                   $"{EmitCallArguments(importedArguments, importedNamedArguments, importedPosition)})";
+                   $"{EmitCallArguments(importedArguments, importedNamedArguments, importedPosition)}))";
         }
 
         if (TryEmitEnumMember(operation, out var enumMemberExpression))
@@ -206,7 +209,9 @@ public sealed partial class CSharpTranspiler
                                     $"new global::Old8Lang.Runtime.IlSupport.IlCallArguments(" +
                                     $"global::System.Array.Empty<object?>(), " +
                                     $"global::System.Array.Empty<global::System.Collections.Generic.KeyValuePair<string, object?>>()))";
-                    return WrapClassTypeArguments(staticClass, staticTypeArguments, getterCall);
+                    return WrapClassTypeArguments(staticClass, staticTypeArguments,
+                        "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                        getterCall + ")");
                 }
 
                 if (TryFindStaticMethod(staticClass, staticFieldName.IdName, out var tagMethod, out var tagOwner))
@@ -254,8 +259,9 @@ public sealed partial class CSharpTranspiler
                     }
                     else
                     {
-                        staticCall = $"{_globalPrefix}{staticMethod.CSharpMethodName}(" +
-                                     $"{EmitCallArguments(staticArguments, staticNamedArguments, staticPosition)})";
+                        staticCall = "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                                     $"{_globalPrefix}{staticMethod.CSharpMethodName}(" +
+                                     $"{EmitCallArguments(staticArguments, staticNamedArguments, staticPosition)}))";
                     }
 
                     return WrapClassTypeArguments(staticClass, staticTypeArguments, staticCall);
@@ -337,20 +343,23 @@ public sealed partial class CSharpTranspiler
                     var directMethods = CollectClassMethods(directClass, methodName, false);
                     if (directMethods.Count == 1)
                     {
-                        return $"{leftExpr}.{directMethods[0].CSharpMethodName}(" +
-                               $"{EmitCallArguments(arguments, namedArguments, position)})";
+                        return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                               $"{leftExpr}.{directMethods[0].CSharpMethodName}(" +
+                               $"{EmitCallArguments(arguments, namedArguments, position)}))";
                     }
 
                     if (directMethods.Count > 1)
                     {
-                        return EmitClassMethodOverloadInvocation(methodName, position, directMethods,
-                            leftExpr + ".", EmitCallArguments(arguments, namedArguments, position));
+                        return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                               EmitClassMethodOverloadInvocation(methodName, position, directMethods,
+                                   leftExpr + ".", EmitCallArguments(arguments, namedArguments, position)) + ")";
                     }
                 }
 
-                return $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance({leftExpr}, " +
+                return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                       $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance({leftExpr}, " +
                        $"{CSharpLiteralEncoder.String(methodName)}, {EmitArguments(arguments)}, " +
-                       $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)})";
+                       $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)}))";
             }
         }
     }

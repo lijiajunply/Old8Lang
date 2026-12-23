@@ -170,6 +170,7 @@ public sealed partial class CSharpTranspiler
         writer.Dedent();
         writer.WriteLine("}");
         writer.WriteLine();
+        WriteInstanceMethodMetadataOverrides(writer, decl, parent);
         WriteJsonMembersOverride(writer, decl);
         writer.WriteLine();
         writer.WriteLine("protected override bool TryInvokeMethod(string name, global::Old8Lang.Runtime.IlSupport.IlCallArguments call, out object? result)");
@@ -346,7 +347,13 @@ public sealed partial class CSharpTranspiler
             foreach (var field in decl.Fields.Where(static field => !field.IsStatic))
             {
                 if (!string.IsNullOrEmpty(field.ModulePrefix)) _modulePrefix = field.ModulePrefix;
-                writer.WriteLine($"{field.CSharpName} = {EmitExpression(field.Value)};");
+                var value = EmitExpression(field.Value);
+                if (TypeSystem.TypeAliasRuntime.MayRequireValidation(field.Annotation) &&
+                    field.Value is not ScalarLiteralExpression { IsImplicitFieldDefault: true })
+                    value = $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType({value}, " +
+                            $"{CSharpLiteralEncoder.String(field.Annotation!)}, {CSharpLiteralEncoder.String(field.Name)}, " +
+                            $"{PositionExpression(field.Position)})";
+                writer.WriteLine($"{field.CSharpName} = {value};");
             }
 
             EmitPendingFunctions(writer);

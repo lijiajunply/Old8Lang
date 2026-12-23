@@ -308,6 +308,15 @@ public sealed partial class CSharpTranspiler
 
     private void EmitUsing(CSharpSourceWriter writer, UsingStatement usingStatement)
     {
+        if (usingStatement.IsAwait)
+        {
+            if (!_inAsyncFunction)
+                throw new CompilerException("await using 只能在异步函数内使用", usingStatement.Position);
+            foreach (var statement in Old8Lang.Execution.AwaitUsingLowering.Lower(usingStatement))
+                EmitStatement(writer, statement);
+            return;
+        }
+
         var resource = "__resource_" + _localCounter++;
         var bindingSlot = usingStatement.VariableName is { } variableName
             ? DeclareLocal(writer, variableName)

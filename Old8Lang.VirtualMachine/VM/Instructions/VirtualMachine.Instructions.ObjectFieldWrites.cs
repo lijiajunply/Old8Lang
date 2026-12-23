@@ -84,6 +84,12 @@ public partial class VirtualMachine
                     throw new NullReferenceError(GetPosition(instruction), fieldName);
                 }
 
+                if (obj is Old8Lang.AST.Expression.Value.DistinctValueLangValue distinctObj)
+                {
+                    throw new InvalidOperationError(GetPosition(instruction),
+                        $"强类型别名 '{distinctObj.TypeName}' 的 'Value' 为只读成员，不能写入");
+                }
+
                 // 如果是 ClassMetadata（设置静态字段）
                 if (obj is ClassMetadata classMetadata)
                 {
@@ -112,6 +118,7 @@ public partial class VirtualMachine
                             throw new InvalidOperationError(GetPosition(instruction),
                                 $"属性 '{fieldName}' 只能在构造阶段写入");
                         ValidatePropertyAccessorAccess(propDeclaringClass, propSetter, instruction, fieldName);
+                        ValidateConstrainedPropertyValue(propSetter, fieldName, value, instruction);
                         ExecuteFunction(propSetter.Function, [bytecodeObj, value]);
                         break;
                     }

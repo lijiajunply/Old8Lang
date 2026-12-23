@@ -38,7 +38,7 @@ public partial class VirtualMachine
                 {
                     frame.IP = instructionIP + 1;
                     var newValue = Stack.Pop();
-                    CheckReturnValueType(function, instruction, newValue, ResolveFrameBytecodeFile(frame));
+                    newValue = CheckReturnValueType(function, instruction, newValue, ResolveFrameBytecodeFile(frame));
                     state.HasValue = true;
                     state.Value = newValue;
 
@@ -369,7 +369,7 @@ public partial class VirtualMachine
                 {
                     frame.IP = instructionIP + 1;
                     var newValue = Stack.Pop();
-                    CheckReturnValueType(function, instruction, newValue, ResolveFrameBytecodeFile(frame));
+                    newValue = CheckReturnValueType(function, instruction, newValue, ResolveFrameBytecodeFile(frame));
                     pending.HasValue = true;
                     pending.Value = newValue;
 
@@ -471,14 +471,19 @@ public partial class VirtualMachine
     }
 
     /// <summary>
-    /// 校验 return 值是否匹配函数声明的返回类型（快慢路径与 finally 内 return 共用）。
+    /// 校验 return 值是否匹配函数声明的返回类型（快慢路径与 finally 内 return 共用），
+    /// 并在返回函数值时附加声明中的函数类型签名。
     /// </summary>
-    private void CheckReturnValueType(FunctionMetadata function, Instruction instruction, VmValue returnValue,
+    private VmValue CheckReturnValueType(FunctionMetadata function, Instruction instruction, VmValue returnValue,
         BytecodeFile? definingFile = null)
     {
-        if (!string.IsNullOrEmpty(function.ReturnType) &&
-            function.ReturnType != "void" &&
-            !CheckTypeMatchInContext(function.ReturnType, returnValue,
+        if (string.IsNullOrEmpty(function.ReturnType) ||
+            function.ReturnType == "void")
+        {
+            return returnValue;
+        }
+
+        if (!CheckTypeMatchInContext(function.ReturnType, returnValue,
                 instruction.SourceFile, definingFile ?? _bytecodeFile))
         {
             var actualType = GetValueTypeName(returnValue);
@@ -489,6 +494,10 @@ public partial class VirtualMachine
                 $"函数 '{function.Name}' 返回值类型不匹配"
             );
         }
+
+        return TryAttachFunctionSignature(returnValue, function.ReturnType, out var annotatedValue)
+            ? annotatedValue
+            : returnValue;
     }
 
     /// <summary>

@@ -14,7 +14,7 @@ namespace Old8Lang.Runtime.Contracts;
 /// 规约声明绑定：把 AST 谓词规范化为只读谓词树，并集中校验支持范围、类型与操作集。
 /// 三后端、静态分析与导出共用同一绑定模型。
 /// </summary>
-public static class ContractBinder
+public static partial class ContractBinder
 {
     private sealed record FunctionBinding(BoundFunctionContract? Contract);
     private sealed record ClassBinding(BoundClassContract? Contract);
@@ -233,13 +233,16 @@ public static class ContractBinder
         };
         var clauses = new List<BoundContractClause>(clausesSyntax.Count);
         var usedParameters = new SortedSet<int>();
+        var oldFieldKinds = new Dictionary<string, ContractScalarKind>(StringComparer.Ordinal);
         var overallIndex = 0;
 
         var allowFields = classModel is not null && !isStaticMethod;
         foreach (var clauseSyntax in clausesSyntax)
         {
             var allowResult = clauseSyntax.Kind == ContractClauseKind.Ensures && hasResultValue;
-            var bound = BindPredicate(clauseSyntax.Predicate, bindContext, allowResult, allowFields);
+            var allowOld = clauseSyntax.Kind == ContractClauseKind.Ensures && classModel is not null &&
+                           !isStaticMethod && !isConstructor;
+            var bound = BindPredicate(clauseSyntax.Predicate, bindContext, allowResult, allowFields, allowOld);
             if (bound.Kind != ContractScalarKind.Bool)
             {
                 Throw(clauseSyntax.Position,
@@ -247,6 +250,8 @@ public static class ContractBinder
             }
 
             CollectUsedParameters(bound.Predicate, usedParameters);
+            if (allowOld)
+                CollectOldFields(bound.Predicate, oldFieldKinds, classModel!);
             kindCounters[clauseSyntax.Kind]++;
             overallIndex++;
             clauses.Add(new BoundContractClause
@@ -271,6 +276,7 @@ public static class ContractBinder
             Parameters = parameters,
             Clauses = clauses,
             UsedParameterIndices = [.. usedParameters],
+            OldFieldKinds = oldFieldKinds,
             HasImplicitThis = classModel is not null && !isStaticMethod,
             OwnerClassName = classModel?.ClassName,
             IsConstructor = isConstructor,
@@ -333,9 +339,9 @@ public static class ContractBinder
         }
 
         var firstPosition = syntax.Invariants[0].Position;
-        if (syntax.IsInterface || syntax.IsMixin || syntax.IsRecord || syntax.IsUnion)
+        if (syntax.IsInterface || syntax.IsMixin || syntax.IsUnion)
         {
-            Throw(firstPosition, "invariant 仅支持普通类，接口 / mixin / record / union 暂不支持");
+            Throw(firstPosition, "invariant 仅支持普通类与 record，接口 / mixin / union 暂不支持");
         }
 
         if (syntax.IsAbstract)
@@ -859,7 +865,10 @@ public static class ContractBinder
             return;
         }
 
-        var hidden = PropertyRuntime.IsHiddenName(name);
+        var isRecordPrimaryBacking = model.Syntax.IsRecord &&
+            model.Syntax.RecordFields.Any(field =>
+                string.Equals(PropertyRuntime.BackingFieldName(field.Name), name, StringComparison.Ordinal));
+        var hidden = PropertyRuntime.IsHiddenName(name) && !isRecordPrimaryBacking;
         var modifiers = memberId.Modifiers;
         var isPrivate = modifiers.Contains(AccessModifierType.Private);
         var isStatic = modifiers.Contains(AccessModifierType.Static);
@@ -894,7 +903,8 @@ public static class ContractBinder
         LangExpression expression,
         FunctionBindContext context,
         bool allowResult,
-        bool allowFields)
+        bool allowFields,
+        bool allowOld = false)
     {
         switch (expression)
         {
@@ -905,13 +915,20 @@ public static class ContractBinder
                 return BindIdentifier(id, context, allowResult);
 
             case Operation operation:
-                return BindOperation(operation, context, allowResult, allowFields);
+                return BindOperation(operation, context, allowResult, allowFields, allowOld);
+
+            case ChainedComparisonExpression chain:
+                return BindChainedComparison(chain, context, allowResult, allowFields, allowOld);
 
             case FunctionCallExpression call:
+                if (IsOldCall(call))
+                    return BindOldField(call.Arguments, call.Position, context, allowOld, allowFields);
                 Throw(call.Position, "规约谓词中不允许函数调用");
                 break;
 
             case CallExpression call:
+                if (IsOldCall(call))
+                    return BindOldField(call.Arguments, call.Position, context, allowOld, allowFields);
                 Throw(call.Position, "规约谓词中不允许函数调用");
                 break;
 
@@ -936,6 +953,45 @@ public static class ContractBinder
         Throw(position,
             $"规约谓词不支持表达式类型 '{expression?.GetType().Name ?? "null"}'；仅允许 int/bool 字面量、形参、result、括号、!、&&、||、同型 ==/!= 与整数大小比较");
         return default;
+    }
+
+
+    private static (ContractPredicate Predicate, ContractScalarKind Kind) BindChainedComparison(
+        ChainedComparisonExpression chain,
+        FunctionBindContext context,
+        bool allowResult,
+        bool allowFields,
+        bool allowOld = false)
+    {
+        ContractPredicate? combined = null;
+        for (var index = 0; index < chain.Operators.Count; index++)
+        {
+            var left = BindPredicate(chain.Operands[index], context, allowResult, allowFields, allowOld);
+            var right = BindPredicate(chain.Operands[index + 1], context, allowResult, allowFields, allowOld);
+            if (left.Kind != ContractScalarKind.Int || right.Kind != ContractScalarKind.Int)
+            {
+                Throw(chain.OperatorPositions[index],
+                    "链式比较仅支持整数大小比较");
+            }
+
+            var comparisonOperator = chain.Operators[index] switch
+            {
+                LangTokenType.LessThan => ContractComparisonOperator.Less,
+                LangTokenType.LessThanEquals => ContractComparisonOperator.LessEqual,
+                LangTokenType.GreaterThan => ContractComparisonOperator.Greater,
+                LangTokenType.GreaterThanEquals => ContractComparisonOperator.GreaterEqual,
+                _ => throw new ContractDeclarationError(chain.OperatorPositions[index], "链式比较仅支持有序比较")
+            };
+            var comparison = new ContractComparisonPredicate(comparisonOperator, left.Predicate, right.Predicate,
+                chain.OperatorPositions[index]);
+            combined = combined is null
+                ? comparison
+                : new ContractAndPredicate(combined, comparison, chain.OperatorPositions[index]);
+        }
+
+        if (combined is null)
+            Throw(chain.Position, "链式比较至少需要一个比较运算符");
+        return (combined!, ContractScalarKind.Bool);
     }
 
     private static (ContractPredicate Predicate, ContractScalarKind Kind) BindLiteral(ScalarLiteralExpression scalar)
@@ -986,7 +1042,8 @@ public static class ContractBinder
         Operation operation,
         FunctionBindContext context,
         bool allowResult,
-        bool allowFields)
+        bool allowFields,
+        bool allowOld = false)
     {
         if (operation.Left is null)
         {
@@ -995,7 +1052,7 @@ public static class ContractBinder
                 case LangTokenType.Exclamation:
                 case LangTokenType.Not:
                 {
-                    var operand = BindPredicate(operation.Right!, context, allowResult, allowFields);
+                    var operand = BindPredicate(operation.Right!, context, allowResult, allowFields, allowOld);
                     if (operand.Kind != ContractScalarKind.Bool)
                     {
                         Throw(operation.Position, "布尔取反的操作数必须是 bool 类型");
@@ -1015,8 +1072,11 @@ public static class ContractBinder
                             ContractScalarKind.Int);
                     }
 
-                    Throw(operation.Position, "规约谓词仅支持负整数字面量，不支持对表达式使用一元负号");
-                    return default;
+                    var negated = BindPredicate(operation.Right!, context, allowResult, allowFields, allowOld);
+                    if (negated.Kind != ContractScalarKind.Int)
+                        Throw(operation.Position, "一元负号只能用于 int 类型操作数");
+                    return (new ContractArithmeticPredicate(ContractArithmeticOperator.Negate,
+                        negated.Predicate, null, operation.Position), ContractScalarKind.Int);
                 }
                 default:
                     Throw(operation.Position,
@@ -1027,11 +1087,28 @@ public static class ContractBinder
 
         switch (operation.Opera)
         {
+            case LangTokenType.Plus:
+            case LangTokenType.Minus:
+            case LangTokenType.Star:
+            {
+                var left = BindPredicate(operation.Left, context, allowResult, allowFields, allowOld);
+                var right = BindPredicate(operation.Right!, context, allowResult, allowFields, allowOld);
+                if (left.Kind != ContractScalarKind.Int || right.Kind != ContractScalarKind.Int)
+                    Throw(operation.Position, "规约算术只支持 int 类型操作数");
+                var arithmeticOperator = operation.Opera switch
+                {
+                    LangTokenType.Plus => ContractArithmeticOperator.Add,
+                    LangTokenType.Minus => ContractArithmeticOperator.Subtract,
+                    _ => ContractArithmeticOperator.Multiply
+                };
+                return (new ContractArithmeticPredicate(arithmeticOperator, left.Predicate, right.Predicate,
+                    operation.Position), ContractScalarKind.Int);
+            }
             case LangTokenType.And:
             case LangTokenType.Or:
             {
-                var left = BindPredicate(operation.Left, context, allowResult, allowFields);
-                var right = BindPredicate(operation.Right!, context, allowResult, allowFields);
+                var left = BindPredicate(operation.Left, context, allowResult, allowFields, allowOld);
+                var right = BindPredicate(operation.Right!, context, allowResult, allowFields, allowOld);
                 if (left.Kind != ContractScalarKind.Bool || right.Kind != ContractScalarKind.Bool)
                 {
                     Throw(operation.Position, $"{operation.Opera} 的操作数必须都是 bool 类型");
@@ -1045,8 +1122,8 @@ public static class ContractBinder
             case LangTokenType.Equals:
             case LangTokenType.NotEquals:
             {
-                var left = BindPredicate(operation.Left, context, allowResult, allowFields);
-                var right = BindPredicate(operation.Right!, context, allowResult, allowFields);
+                var left = BindPredicate(operation.Left, context, allowResult, allowFields, allowOld);
+                var right = BindPredicate(operation.Right!, context, allowResult, allowFields, allowOld);
                 if (left.Kind != right.Kind)
                 {
                     Throw(operation.Position,
@@ -1069,8 +1146,8 @@ public static class ContractBinder
             case LangTokenType.GreaterThanEquals:
             case LangTokenType.LessThanEquals:
             {
-                var left = BindPredicate(operation.Left, context, allowResult, allowFields);
-                var right = BindPredicate(operation.Right!, context, allowResult, allowFields);
+                var left = BindPredicate(operation.Left, context, allowResult, allowFields, allowOld);
+                var right = BindPredicate(operation.Right!, context, allowResult, allowFields, allowOld);
                 if (left.Kind != ContractScalarKind.Int || right.Kind != ContractScalarKind.Int)
                 {
                     Throw(operation.Position, "大小比较只支持 int 类型操作数");
@@ -1106,148 +1183,75 @@ public static class ContractBinder
                         return default;
                     }
 
+                if (classModel.Syntax.IsRecord)
+                {
+                    var recordField = classModel.Syntax.RecordFields.FirstOrDefault(field =>
+                        string.Equals(field.Name, memberId.IdName, StringComparison.Ordinal));
+                    if (recordField is null)
+                    {
+                        Throw(operation.Position,
+                            $"record 不变量只能直接读取主构造字段；'{memberId.IdName}' 不是 record 主字段，不能访问计算属性或方法");
+                    }
+
+                    var recordKind = ContractScalar.TryParseKind(recordField.Type);
+                    if (recordKind is null)
+                    {
+                        Throw(operation.Position,
+                            $"record 主字段 '{memberId.IdName}' 必须显式标注 int 或 bool 类型才能用于不变量，实际为 '{recordField.Type}'");
+                    }
+
+                    var backingName = PropertyRuntime.BackingFieldName(recordField.Name);
+                    return (new ContractFieldPredicate(backingName, recordKind.Value, operation.Position), recordKind.Value);
+                }
+
                     var field = ValidateFieldAccess(classModel, memberId.IdName, operation.Position);
                 var fieldKind = field.Kind!.Value;
                 return (new ContractFieldPredicate(memberId.IdName, fieldKind, operation.Position), fieldKind);
             }
             default:
                 Throw(operation.Position,
-                    $"规约谓词不支持操作符 '{operation.Opera}'；仅允许 !、&&、||、==、!=、>、<、>=、<=，不支持算术与其它运算");
+                    $"规约谓词不支持操作符 '{operation.Opera}'；仅允许 !、&&、||、==、!=、>、<、>=、<=、受限整数算术与 old(this.field)，不支持其它运算");
                 return default;
         }
     }
 
-    private static ContractFieldModel ValidateFieldAccess(
-        ContractClassModel model,
-        string fieldName,
-        SourcePosition position)
+    private static bool IsOldCall(FunctionCallExpression call) =>
+        call.FunctionExpression is LangId { ContextualKeyword: ContextualKeywordType.Old };
+
+    private static bool IsOldCall(CallExpression call) =>
+        call.Id.ContextualKeyword == ContextualKeywordType.Old;
+
+    private static (ContractPredicate Predicate, ContractScalarKind Kind) BindOldField(
+        IReadOnlyList<LangExpression> arguments,
+        SourcePosition position,
+        FunctionBindContext context,
+        bool allowOld,
+        bool allowFields)
     {
-        if (!model.IsPlainClass)
+        if (!allowOld)
         {
-            Throw(position, "成员规约中的字段读取仅支持无继承、无 mixin、非泛型的普通类");
+            Throw(position, "old(...) 仅在同步实例方法的 ensures 子句中对本类私有非静态字段生效");
         }
 
-        if (!model.Fields.TryGetValue(fieldName, out var field))
+        if (arguments.Count != 1)
+            Throw(position, "old(...) 必须且只能接收一个本类私有字段（old(this.field)）");
+
+        var operand = arguments[0];
+        if (operand is not Operation { Opera: LangTokenType.Dot, Left: ThisExpression, Right: LangId memberId })
         {
-            Throw(position,
-                $"字段 '{fieldName}' 不是本类直接声明的字段；属性或外部绑定不能用于规约谓词");
+            Throw(position, "old(...) 只支持直接读取本类私有非静态 int/bool 字段（old(this.field)）");
+            return default;
         }
 
-        if (field.IsHidden)
+        if (context.ClassModel is not { } classModel)
         {
-            Throw(position,
-                $"字段 '{fieldName}' 是属性隐藏存储，不能在规约谓词中直接读取");
+            Throw(position, "old(...) 仅在同步实例方法的 ensures 中生效");
+            return default;
         }
 
-        if (field.IsStatic)
-        {
-            Throw(position, $"字段 '{fieldName}' 是静态字段；规约谓词只能读取非静态字段");
-        }
-
-        if (!field.IsPrivate)
-        {
-            Throw(position, $"字段 '{fieldName}' 必须是 private 才能用于规约谓词");
-        }
-
-        if (field.Kind is null)
-        {
-            Throw(position, $"字段 '{fieldName}' 必须显式标注 int 或 bool 类型才能用于规约谓词");
-        }
-
-        return field;
+        var field = ValidateFieldAccess(classModel, memberId.IdName, position);
+        var kind = field.Kind!.Value;
+        return (new ContractOldFieldPredicate(field.Name, kind, position), kind);
     }
 
-    private static void CollectUsedParameters(ContractPredicate predicate, SortedSet<int> indices)
-    {
-        switch (predicate)
-        {
-            case ContractParameterPredicate parameter:
-                indices.Add(parameter.ParameterIndex);
-                break;
-            case ContractNotPredicate not:
-                CollectUsedParameters(not.Operand, indices);
-                break;
-            case ContractAndPredicate and:
-                CollectUsedParameters(and.Left, indices);
-                CollectUsedParameters(and.Right, indices);
-                break;
-            case ContractOrPredicate or:
-                CollectUsedParameters(or.Left, indices);
-                CollectUsedParameters(or.Right, indices);
-                break;
-            case ContractComparisonPredicate comparison:
-                CollectUsedParameters(comparison.Left, indices);
-                CollectUsedParameters(comparison.Right, indices);
-                break;
-        }
-    }
-
-    private static void CollectUsedFields(
-        ContractPredicate predicate,
-        Dictionary<string, ContractScalarKind> fieldKinds,
-        ContractClassModel model)
-    {
-        switch (predicate)
-        {
-            case ContractFieldPredicate field:
-                fieldKinds[field.FieldName] = field.ScalarKind;
-                model.ProtectedFieldNames.Add(field.FieldName);
-                break;
-            case ContractNotPredicate not:
-                CollectUsedFields(not.Operand, fieldKinds, model);
-                break;
-            case ContractAndPredicate and:
-                CollectUsedFields(and.Left, fieldKinds, model);
-                CollectUsedFields(and.Right, fieldKinds, model);
-                break;
-            case ContractOrPredicate or:
-                CollectUsedFields(or.Left, fieldKinds, model);
-                CollectUsedFields(or.Right, fieldKinds, model);
-                break;
-            case ContractComparisonPredicate comparison:
-                CollectUsedFields(comparison.Left, fieldKinds, model);
-                CollectUsedFields(comparison.Right, fieldKinds, model);
-                break;
-        }
-    }
-
-    [DoesNotReturn]
-    private static void Throw(SourcePosition position, string message)
-        => throw new ContractDeclarationError(position, message);
-
-    private sealed record FunctionBindContext(
-        FunctionSyntax? Syntax,
-        ContractScalarKind ReturnKind,
-        Dictionary<string, (int Index, ContractScalarKind Kind)> Parameters,
-        ContractClassModel? ClassModel,
-        bool IsStaticMethod,
-        bool InvariantBinding = false,
-        bool HasResultValue = true);
-
-    private sealed record ContractFieldModel(
-        string Name,
-        string TypeAnnotation,
-        bool IsPrivate,
-        bool IsStatic,
-        bool IsHidden,
-        ContractScalarKind? Kind,
-        SourcePosition Position);
-
-    private sealed class ContractClassModel(ClassSyntax syntax)
-    {
-        public ClassSyntax Syntax { get; } = syntax;
-        public string ClassName => Syntax.ClassName;
-        public bool IsGeneric { get; init; }
-        public bool HasInheritanceOrMixin { get; init; }
-        public bool IsPlainClass => !Syntax.IsInterface && !Syntax.IsMixin && !Syntax.IsRecord &&
-                                    !Syntax.IsUnion && !Syntax.IsAbstract && !IsGeneric && !HasInheritanceOrMixin;
-        public Dictionary<string, ContractFieldModel> Fields { get; } = new(StringComparer.Ordinal);
-        public List<(FunctionSyntax Syntax, bool IsStatic)> Methods { get; } = [];
-        public List<FunctionSyntax> AsyncMethods { get; } = [];
-        public HashSet<string> InstanceMethodNames { get; } = new(StringComparer.Ordinal);
-        public HashSet<string> StaticMethodNames { get; } = new(StringComparer.Ordinal);
-        public HashSet<string> PropertyNames { get; } = new(StringComparer.Ordinal);
-        public HashSet<string> ProtectedFieldNames { get; } = new(StringComparer.Ordinal);
-        public BoundClassContract? InvariantContract { get; set; }
-    }
 }

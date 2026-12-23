@@ -261,6 +261,7 @@ public partial class BytecodeVisitor
 
                 // 生成 finally 块的字节码
                 node.FinallyBlock.Accept(this);
+                SealFinallyEnd(finallyStart);
 
                 finallyEnd = _instructions.Count;
             }
@@ -286,7 +287,8 @@ public partial class BytecodeVisitor
                 FinallyStart = finallyStart,
                 FinallyEnd = finallyEnd,
                 ExceptionType = null, // 匹配所有异常
-                ExceptionVariable = null, // 手动处理变量
+                ExceptionVariable = ResolveCatchVariableName(node.CatchClauses[0]) == ExceptionTableEntry.AsyncScopeCatch
+                    ? ExceptionTableEntry.AsyncScopeCatch : null,
                 ExceptionVariableIndex = -1
             };
 
@@ -342,6 +344,7 @@ public partial class BytecodeVisitor
                     Emit(OpCode.Pop);
                 }
                 node.FinallyBlock.Accept(this);
+                SealFinallyEnd(finallyStart);
                 finallyEnd = _instructions.Count;
             }
             
@@ -392,6 +395,27 @@ public partial class BytecodeVisitor
         return null;
     }
 
+
+    /// <summary>
+    /// finally 体末尾若有内部跳转（嵌套 try、if/else 的收尾跳转）落在体外第一条指令上，补一条 Nop 作为落点。
+    /// </summary>
+    /// <remarks>
+    /// break/continue 展开 finally 时把「跳出 finally 体」视为覆盖原跳转；没有体内落点时，
+    /// 正常走到末尾的内部跳转会被误判为新的跳转目标，使原 break 丢失。此时体内真正的
+    /// break/continue 占位目标仍是 -1 或循环头，不会等于当前位置。
+    /// </remarks>
+    private void SealFinallyEnd(int finallyStart)
+    {
+        var end = _instructions.Count;
+        for (var index = finallyStart; index < end; index++)
+        {
+            if (_instructions[index].OpCode == OpCode.Jump && _instructions[index].IntOperand == end)
+            {
+                Emit(OpCode.Nop);
+                return;
+            }
+        }
+    }
 
     private void EmitCatchClauseTypeMatch(CatchClause clause, int exceptionLocalIndex,
         List<int> jumpsToNextBlock)

@@ -71,13 +71,19 @@ public class ContextualKeywordRegistryTests
         Assert.Equal(13, (int)ContextualKeywordType.Ensures);
         Assert.Equal(14, (int)ContextualKeywordType.Invariant);
         Assert.Equal(15, (int)ContextualKeywordType.Result);
+        Assert.Equal(16, (int)ContextualKeywordType.Type);
+        Assert.Equal(17, (int)ContextualKeywordType.Distinct);
+        Assert.Equal(18, (int)ContextualKeywordType.Old);
+        Assert.Equal(19, (int)ContextualKeywordType.Value);
+        Assert.Equal(20, (int)ContextualKeywordType.Scope);
+        Assert.Equal(21, (int)ContextualKeywordType.Comptime);
 
         var definitions = ContextualKeywordRegistry.Definitions
             .Select(d => d.Spelling)
             .OrderBy(spelling => spelling, StringComparer.Ordinal)
             .ToArray();
         Assert.Equal(
-            ["cdecl", "dsl", "ensures", "get", "init", "invariant", "nameof", "requires", "result", "set", "stdcall", "union", "winapi"],
+            ["cdecl", "comptime", "distinct", "dsl", "ensures", "get", "init", "invariant", "nameof", "old", "requires", "result", "scope", "set", "stdcall", "type", "union", "value", "winapi"],
             definitions);
     }
 

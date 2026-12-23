@@ -296,6 +296,16 @@ public class ScalarLiteralExpressionTests
         public string VisitTupleLiteralExpression(TupleLiteralExpression node) => node.ToString();
         public string VisitWithExpression(WithExpression node) => node.ToString();
         public string VisitDictionaryLiteralExpression(DictionaryLiteralExpression node) => node.ToString();
+        public string VisitDictionaryComprehensionExpression(DictionaryComprehensionExpression node) => node.ToString();
+        public string VisitChainedComparisonExpression(ChainedComparisonExpression node) => node.ToString();
+        public string VisitComptimeExpression(ComptimeExpression node) => node.ToString();
+        public string VisitTypeAliasDeclaration(TypeAliasDeclaration node) => node.ToString();
+        public string VisitAsyncScopeStatement(AsyncScopeStatement node) => node.ToString();
+        public string VisitResultPropagationExpression(ResultPropagationExpression node) => node.ToString();
+        public string VisitResultValidationExpression(ResultValidationExpression node) => node.ToString();
+        public string VisitAwaitUsingValidateExpression(AwaitUsingValidateExpression node) => node.ToString();
+        public string VisitAwaitUsingCombineExpression(AwaitUsingCombineExpression node) => node.ToString();
+        public string VisitAwaitUsingRethrowExpression(AwaitUsingRethrowExpression node) => node.ToString();
         public string VisitListLiteralExpression(ListLiteralExpression node) => node.ToString();
         public string VisitArrayLiteralExpression(ArrayLiteralExpression node) => node.ToString();
         public string VisitSpreadElementExpression(SpreadElementExpression node) => $"...{node.Expression.Accept(this)}";

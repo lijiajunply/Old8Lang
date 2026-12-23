@@ -72,6 +72,9 @@ public partial class VirtualMachine
                     ? currentFile.ConstantPool.GetConstant(index)
                     : null;
 
+                if (rawVal is not null && TypeSystem.TypeAliasRuntime.MayRequireValidation(field.TypeName))
+                    TypeSystem.TypeAliasRuntime.ValidateValueAt(field.TypeName,
+                        InstanceMethods.Core.IlValueBridge.Wrap(rawVal), default, field.Name);
                 rawDefaultObjects.Add(rawVal);
                 if (IsMutableFieldDefault(rawVal))
                 {
@@ -192,6 +195,9 @@ public partial class VirtualMachine
                     ? mixinFile.ConstantPool.GetConstant(index)
                     : null;
 
+                if (rawVal is not null && TypeSystem.TypeAliasRuntime.MayRequireValidation(field.TypeName))
+                    TypeSystem.TypeAliasRuntime.ValidateValueAt(field.TypeName,
+                        InstanceMethods.Core.IlValueBridge.Wrap(rawVal), default, field.Name);
                 rawDefaultObjects.Add(rawVal);
                 if (IsMutableFieldDefault(rawVal))
                 {
@@ -225,7 +231,7 @@ public partial class VirtualMachine
         value is List<object?> or object?[] or Dictionary<object, object?>;
 
     /// <summary>非常量字段默认值的单个初始化入口。</summary>
-    private sealed record DeferredFieldDefaultEntry(string FieldName, FunctionMetadata Function, ConstantPool ConstantPool);
+    private sealed record DeferredFieldDefaultEntry(FieldMetadata Field, FunctionMetadata Function, ConstantPool ConstantPool);
 
     /// <summary>非常量字段默认值的运行期求值计划。</summary>
     private sealed record DeferredFieldDefaultPlan(DeferredFieldDefaultEntry[] Entries);
@@ -367,7 +373,8 @@ public partial class VirtualMachine
                 continue;
             }
 
-            (entries ??= []).Add(new DeferredFieldDefaultEntry(fieldName, function, classFile.ConstantPool));
+            (entries ??= []).Add(new DeferredFieldDefaultEntry(
+                declaring.Metadata.Fields.First(field => field.Name == fieldName), function, classFile.ConstantPool));
         }
 
         return entries is null ? null : new DeferredFieldDefaultPlan([.. entries]);
@@ -403,7 +410,10 @@ public partial class VirtualMachine
             {
                 CallFunction(entry.Function, [], entry.ConstantPool);
                 var value = Stack.Count > stackDepth ? Stack.PopObject() : null;
-                obj.TrySetFieldVmValue(entry.FieldName, VmValue.FromObject(value));
+                if (TypeSystem.TypeAliasRuntime.MayRequireValidation(entry.Field.TypeName))
+                    TypeSystem.TypeAliasRuntime.ValidateValueAt(entry.Field.TypeName,
+                        InstanceMethods.Core.IlValueBridge.Wrap(value), default, entry.Field.Name);
+                obj.TrySetFieldVmValue(entry.Field.Name, VmValue.FromObject(value));
             }
             catch
             {

@@ -129,19 +129,27 @@ public partial class BytecodeVisitor
     /// </summary>
     private string? ResolveGenericAnnotation(string? annotation)
     {
-        if (string.IsNullOrEmpty(annotation) || _compiler.CurrentTypeParameterMapping.Count == 0)
+        if (string.IsNullOrEmpty(annotation))
             return annotation;
-
-        // const 只是只读标记，真正的类型约束在其后，替换时保留前缀
-        if (DeletionAnalysis.IsConstAnnotation(annotation))
+        string resolved;
+        if (_compiler.CurrentTypeParameterMapping.Count == 0)
         {
+            resolved = annotation;
+        }
+        else if (DeletionAnalysis.IsConstAnnotation(annotation))
+        {
+            // const 只是只读标记，真正的类型约束在其后，替换时保留前缀
             var typePart = annotation.Length > "const".Length ? annotation["const".Length..].Trim() : "";
-            return string.IsNullOrEmpty(typePart)
+            resolved = string.IsNullOrEmpty(typePart)
                 ? annotation
                 : "const " + ReplaceTypeParameters(typePart, _compiler.CurrentTypeParameterMapping);
         }
+        else
+        {
+            resolved = ReplaceTypeParameters(annotation, _compiler.CurrentTypeParameterMapping);
+        }
 
-        return ReplaceTypeParameters(annotation, _compiler.CurrentTypeParameterMapping);
+        return ResolveDefaultGenericClassAnnotation(resolved);
     }
 }
 

@@ -1,3 +1,5 @@
+using Old8Lang.TypeSystem;
+using Old8Lang.Execution;
 using System.Collections;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
@@ -107,7 +109,24 @@ public partial class VirtualMachine
                 var value = Stack.Peek();
                 if (CheckTypeMatchInContext(targetTypeName, value, instruction.SourceFile, definingFile))
                 {
-                    break;
+                    try
+                    {
+                        TypeAliasRuntime.ValidateValueAt(targetTypeName,
+                            StructuralPatternRuntime.ToLangValue(value.ToObject()),
+                            GetPosition(instruction), $"变量 '{variableName}'");
+                        if (TryAttachFunctionSignature(value, targetTypeName, out var annotatedValue))
+                        {
+                            Stack.PopDiscard();
+                            Stack.Push(annotatedValue);
+                        }
+
+                        break;
+                    }
+                    catch (Old8Exception)
+                    {
+                        Stack.PopDiscard();
+                        throw;
+                    }
                 }
 
                 Stack.PopDiscard();

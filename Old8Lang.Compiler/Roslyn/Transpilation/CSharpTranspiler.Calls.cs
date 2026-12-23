@@ -54,9 +54,10 @@ public sealed partial class CSharpTranspiler
                     var fallbackLambda = fallbackFunctions.Count == 1 && fallbackFunctions[0].Decorators is { Count: > 0 }
                         ? $"__call => {fallback}"
                         : $"__call => {fallback}";
-                    return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.InvokeCallableOr(" +
+                    return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                           $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.InvokeCallableOr(" +
                            $"{callable}, {EmitCallArguments(arguments, namedArguments, position)}, " +
-                           $"{PositionExpression(position)}, {fallbackLambda})";
+                           $"{PositionExpression(position)}, {fallbackLambda}))";
                 }
             }
 
@@ -88,15 +89,18 @@ public sealed partial class CSharpTranspiler
                 var chosen = genericFunctions.FirstOrDefault(function =>
                                  function.GenericParameters!.Count == explicitTypeArguments.Count)
                              ?? genericFunctions[0];
+                var effectiveTypeArguments = chosen.GenericParameterDecls is { Count: > 0 } parameterDecls
+                    ? Old8Lang.TypeSystem.GenericDefaultResolver.Fill(parameterDecls, explicitTypeArguments, position)
+                    : explicitTypeArguments;
                 if (chosen.IsLocal)
                 {
                     ValidateDirectCall(chosen, arguments, namedArguments, position);
                     return EmitValidatedGenericCall(chosen, chosen.CSharpName, arguments, namedArguments,
-                        position, explicitTypeArguments);
+                        position, effectiveTypeArguments);
                 }
 
                 return EmitValidatedGenericCall(chosen, _globalPrefix + chosen.CSharpName, arguments,
-                    namedArguments, position, explicitTypeArguments);
+                    namedArguments, position, effectiveTypeArguments);
             }
         }
 
@@ -105,7 +109,13 @@ public sealed partial class CSharpTranspiler
         if (resolvedFunction is { IsLocal: true })
         {
             ValidateDirectCall(resolvedFunction, arguments, namedArguments, position);
-            return $"{resolvedFunction.CSharpName}({EmitCallArguments(arguments, namedArguments, position)})";
+            if (resolvedFunction.GenericParameterDecls?.Any(static p => p.DefaultType is not null) == true)
+                return EmitInferredGenericCall(resolvedFunction, resolvedFunction.CSharpName, arguments,
+                    namedArguments, position);
+            var localCall = $"{resolvedFunction.CSharpName}({EmitCallArguments(arguments, namedArguments, position)})";
+            return resolvedFunction.IsAsync && !ContainsYield(resolvedFunction.Body)
+                ? $"global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTask({localCall})"
+                : localCall;
         }
 
         if (_currentClassName is not null && _classes.TryGetValue(_currentClassName, out var currentClass) &&
@@ -120,15 +130,17 @@ public sealed partial class CSharpTranspiler
                         staticMethod => $"{_globalPrefix}{staticMethod.CSharpMethodName}");
                 }
 
-                return $"{_globalPrefix}{currentMethod.CSharpMethodName}(" +
-                       $"{EmitCallArguments(arguments, namedArguments, position)})";
+                return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                       $"{_globalPrefix}{currentMethod.CSharpMethodName}(" +
+                       $"{EmitCallArguments(arguments, namedArguments, position)}))";
             }
 
             if (currentMethod is not null && !currentMethod.IsStatic)
             {
-                return $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance(this, " +
+                return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                       $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance(this, " +
                        $"{CSharpLiteralEncoder.String(name)}, {EmitPositionalArray(arguments)}, " +
-                       $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)})";
+                       $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)}))";
             }
 
             if (currentField is not null)
@@ -161,13 +173,34 @@ public sealed partial class CSharpTranspiler
             }
 
             var target = _globalPrefix + function.CSharpName;
-            return $"{target}({EmitCallArguments(arguments, namedArguments, position)})";
+            if (function.GenericParameterDecls?.Any(static p => p.DefaultType is not null) == true)
+                return EmitInferredGenericCall(function, target, arguments, namedArguments, position);
+            var directCall = $"{target}({EmitCallArguments(arguments, namedArguments, position)})";
+            return function.IsAsync && !ContainsYield(function.Body)
+                ? $"global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTask({directCall})"
+                : directCall;
+        }
+
+        // 省略全部类型实参且均有默认类型：按默认特化构造，默认类型同样须满足 where 约束。
+        if (arguments.Count == 0 && namedArguments is not { Count: > 0 } &&
+            TryResolveNamedClass(new LangId(name, position: position), out var defaultClass, out var defaultSymbol) &&
+            defaultClass is { IsClass: true, IsUnion: false } &&
+            defaultClass.Node.Syntax.GenericParameters is { Count: > 0 } defaultParameters &&
+            defaultParameters.All(static parameter => parameter.DefaultType is not null))
+        {
+            var factory = defaultSymbol is not null
+                ? ProviderMember(defaultSymbol, "__new_" + defaultSymbol.Name)
+                : $"{_globalPrefix}{defaultClass.FactoryName}";
+            return EmitGenericConstructorCall(defaultClass, factory, arguments, [],
+                Old8Lang.TypeSystem.GenericDefaultResolver.Fill(defaultParameters, [], position),
+                position, skipRequiredValidation, null);
         }
 
         if (_imports.Functions.TryGetValue(name, out var importedFunction))
         {
-            return ProviderMember(importedFunction, "__fn_" + importedFunction.Name) + "(" +
-                   $"{EmitCallArguments(arguments, namedArguments, position)})";
+            return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                   ProviderMember(importedFunction, "__fn_" + importedFunction.Name) + "(" +
+                   $"{EmitCallArguments(arguments, namedArguments, position)}))";
         }
 
         if (_imports.Classes.TryGetValue(name, out var importedClass))

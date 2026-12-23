@@ -60,6 +60,7 @@ internal static class IlRecordInstanceRuntimeHelper
             }
         }
 
+        RecordRuntime.ValidateIlRecordInvariants(clone);
         return clone;
     }
 }

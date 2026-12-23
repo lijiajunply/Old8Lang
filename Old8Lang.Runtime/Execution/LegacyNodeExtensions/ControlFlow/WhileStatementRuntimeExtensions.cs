@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Error;
@@ -37,6 +38,8 @@ internal static class WhileStatementRuntimeExtensions
 
         try
         {
+            const int excludedScopeIndex = -1;
+            CheckInvariants(node, manager, excludedScopeIndex);
             // 标准 while 循环
             while (true)
             {
@@ -69,19 +72,21 @@ internal static class WhileStatementRuntimeExtensions
                     return;
                 }
 
-                // 处理 break
+                // 处理 break：退出状态下再检查一次循环不变量
                 if (manager.ControlFlowManager.BreakFlag)
                 {
                     manager.ControlFlowManager.BreakFlag = false;
+                    CheckInvariants(node, manager, excludedScopeIndex);
                     break;
                 }
 
-                // 处理 continue
+                // continue 与正常回边都在返回条件前检查一次
                 if (manager.ControlFlowManager.ContinueFlag)
                 {
                     manager.ControlFlowManager.ContinueFlag = false;
-                    continue;
                 }
+
+                CheckInvariants(node, manager, excludedScopeIndex);
 
                 // 循环体执行完毕，进入下一次迭代前清除ExecutionPath
                 // 这确保下一次迭代能够完整执行
@@ -129,11 +134,13 @@ internal static class WhileStatementRuntimeExtensions
         // 对已有外层变量的赋值仍然写穿（manager.Set 先向上查找已有绑定）。
         manager.AddChildren();
         manager.BeginIterationScope();
+        var excludedScopeIndex = manager.Scopes.Count - 1;
         // 压入新的控制流状态
         manager.ControlFlowManager.PushState();
 
         try
         {
+            CheckInvariants(node, manager, excludedScopeIndex);
             // 标准 while 循环
             while (true)
             {
@@ -143,7 +150,7 @@ internal static class WhileStatementRuntimeExtensions
                 // 注意：不要在这里调用 ReturnToPool()，因为表达式可能会重用这个对象
                 // 如果在这里归还到池并重置，下次迭代时可能会得到错误的值
 
-                // 如果条件为 false，退出循环
+                // 如果条件为 false，退出循环（上一回边已检查不变量，不重复检查）
                 if (!conditionResult)
                 {
                     break;
@@ -155,24 +162,27 @@ internal static class WhileStatementRuntimeExtensions
                 // 执行循环体
                 node.Block.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-                // 处理 return：循环体内 return 后必须立刻退出循环，避免无限循环
+                // 处理 return：不额外执行循环不变量检查
                 if (manager.IsReturn)
                 {
                     break;
                 }
 
-                // 处理 break
+                // 处理 break：退出状态下再检查一次循环不变量
                 if (manager.ControlFlowManager.BreakFlag)
                 {
                     manager.ControlFlowManager.BreakFlag = false;
+                    CheckInvariants(node, manager, excludedScopeIndex);
                     break;
                 }
 
-                // 处理 continue
+                // 处理 continue：与正常回边一样在返回条件前检查一次
                 if (manager.ControlFlowManager.ContinueFlag)
                 {
                     manager.ControlFlowManager.ContinueFlag = false;
                 }
+
+                CheckInvariants(node, manager, excludedScopeIndex);
             }
         }
         finally
@@ -183,5 +193,22 @@ internal static class WhileStatementRuntimeExtensions
             manager.RemoveChildren();
         }
     }
+    }
+
+    private static void CheckInvariants(WhileStatement node, VariateManager manager, int excludedScopeIndex)
+    {
+        for (var index = 0; index < node.Invariants.Count; index++)
+        {
+            var clause = node.Invariants[index];
+            var position = clause.Position;
+            Old8Lang.Runtime.Contracts.LoopInvariantRuntime.Check(
+                () => Old8Lang.Runtime.Contracts.LoopInvariantRuntime.Evaluate(clause.Predicate, name =>
+                {
+                    if (manager.GetValueExcludingScope(new LangId(name), excludedScopeIndex) is { } value)
+                        return value;
+                    throw new NameError(position, name);
+                }),
+                "while", index + 1, clause.Text, position);
+        }
     }
 }

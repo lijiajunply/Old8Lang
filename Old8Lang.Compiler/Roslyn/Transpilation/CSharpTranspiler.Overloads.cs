@@ -12,7 +12,7 @@ public sealed partial class CSharpTranspiler
 
     private static string? OverloadParameterType(string? annotation, IReadOnlyList<string>? genericParameters)
     {
-        var normalized = NormalizeAnnotation(annotation);
+        var normalized = NormalizeAnnotation(Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(annotation));
         if (normalized is null) return null;
         if (normalized.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
         {
@@ -92,8 +92,9 @@ public sealed partial class CSharpTranspiler
         var candidates = methods.Select(function => EmitOverloadCandidate(
             function.Parameters, function.GenericParameters,
             $"__call => {targetSelector(function)}(__call)"));
-        return EmitOverloadResolverCall(name, position, candidates,
-            EmitCallArguments(arguments, namedArguments, position));
+        return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+               EmitOverloadResolverCall(name, position, candidates,
+                   EmitCallArguments(arguments, namedArguments, position)) + ")";
     }
 
     private string EmitMethodOverloadCall(
@@ -108,8 +109,9 @@ public sealed partial class CSharpTranspiler
             method.Syntax.Parameters,
             method.Syntax.GenericParameters?.Select(static parameter => parameter.Name).ToArray(),
             $"__call => {targetSelector(method)}(__call)"));
-        return EmitOverloadResolverCall(name, position, candidates,
-            EmitCallArguments(arguments, namedArguments, position));
+        return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+               EmitOverloadResolverCall(name, position, candidates,
+                   EmitCallArguments(arguments, namedArguments, position)) + ")";
     }
 
     private string EmitOverloadedFunctionValue(string name, IReadOnlyList<FunctionDecl> functions)
@@ -122,11 +124,17 @@ public sealed partial class CSharpTranspiler
         var hasParams = parameters.Any(static parameter => parameter.IsParams);
         var hasDefaults = parameters.Any(static parameter => HasRealDefaultValue(parameter));
         var isGeneric = functions.Any(static function => function.GenericParameters is { Count: > 0 });
+        var parameterTypes = parameters.Select(static parameter =>
+            CSharpLiteralEncoder.String(parameter.AssumptionType ?? string.Empty));
+        var returnType = string.IsNullOrWhiteSpace(functions[0].ReturnAnnotation)
+            ? "null"
+            : CSharpLiteralEncoder.String(functions[0].ReturnAnnotation!);
         return $"new global::Old8Lang.Runtime.IlSupport.IlCallable(" +
                $"{CSharpLiteralEncoder.String(name)}, new string[] {{ {names} }}, " +
                $"{(hasParams ? "true" : "false")}, " +
                $"__call => {EmitOverloadResolverCall(name, default, candidates, "__call")}, " +
-               $"{(hasDefaults ? "true" : "false")}, {(isGeneric ? "true" : "false")})";
+               $"{(hasDefaults ? "true" : "false")}, {(isGeneric ? "true" : "false")}, false, " +
+               $"new string[] {{ {string.Join(", ", parameterTypes)} }}, {returnType})";
     }
 
     private string EmitClassMethodOverloadInvocation(

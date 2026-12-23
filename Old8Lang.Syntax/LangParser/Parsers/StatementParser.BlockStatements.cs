@@ -15,6 +15,7 @@ public partial class StatementParser
         // 块级跟踪：记录本块内解析到的 throw 表达式，构建完成后写入 BlockStatement 标志，
         // 供 ErrorSyntaxScanner 在编译期决定异常捕获信息开关（语句遍历无法到达表达式）。
         var tracking = Context.EnterThrowExpressionScope(functionScope: false);
+        Context.EnterBlockNesting();
         BlockStatement result;
         try
         {
@@ -22,6 +23,7 @@ public partial class StatementParser
         }
         finally
         {
+            Context.ExitBlockNesting();
             Context.ExitThrowExpressionScope();
         }
 
@@ -237,24 +239,32 @@ public partial class StatementParser
             var statements = new List<IOldLangTree>();
             SourcePosition finallyStart;
             SourcePosition finallyEnd;
-            if (CurrentToken.Type == LangTokenType.LeftBrace)
+            Context.EnterResultPropagationCleanupBlock();
+            try
             {
-                finallyStart = CreateSourcePosition(CurrentToken);
-                CurrentIndex++;
-                while (CurrentToken.Type != LangTokenType.RightBrace)
+                if (CurrentToken.Type == LangTokenType.LeftBrace)
                 {
-                    statements.Add(ParseStatement());
-                }
+                    finallyStart = CreateSourcePosition(CurrentToken);
+                    CurrentIndex++;
+                    while (CurrentToken.Type != LangTokenType.RightBrace)
+                    {
+                        statements.Add(ParseStatement());
+                    }
 
-                finallyEnd = CreateSourcePosition(CurrentToken);
-                CurrentIndex++;
+                    finallyEnd = CreateSourcePosition(CurrentToken);
+                    CurrentIndex++;
+                }
+                else
+                {
+                    var stmt = ParseStatement();
+                    finallyStart = stmt.Position;
+                    finallyEnd = stmt.Position;
+                    statements.Add(stmt);
+                }
             }
-            else
+            finally
             {
-                var stmt = ParseStatement();
-                finallyStart = stmt.Position;
-                finallyEnd = stmt.Position;
-                statements.Add(stmt);
+                Context.ExitResultPropagationCleanupBlock();
             }
 
             finallyBlock = new BlockStatement(statements, finallyStart, finallyEnd);

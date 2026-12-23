@@ -19,6 +19,8 @@ namespace Old8Lang.Bytecode.VM;
 /// </summary>
 public partial class VirtualMachine : IVirtualMachine
 {
+    internal CancellationToken StructuredCancellationToken { get; set; }
+
     private sealed class ThreadExecutionState
     {
         public readonly VmStack Stack = new();
@@ -387,6 +389,9 @@ public partial class VirtualMachine : IVirtualMachine
 
         try
         {
+            if (_bytecodeFile.TypeAliases is { Count: > 0 } aliases)
+                Old8Lang.TypeSystem.TypeAliasRuntime.ImportAliases(aliases);
+
             // 从入口点开始执行
             if (_bytecodeFile.EntryPointIndex < 0 || _bytecodeFile.EntryPointIndex >= _bytecodeFile.Functions.Count)
             {

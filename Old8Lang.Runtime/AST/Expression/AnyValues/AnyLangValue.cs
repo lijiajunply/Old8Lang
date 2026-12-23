@@ -81,9 +81,6 @@ public partial class AnyLangValue : LangValueType
         InstanceScope = new VariateManager { IsClass = true };
     }
 
-    // ===== V2 核心实现 =====
-
-
     /// <summary>
     /// 初始化实例字段
     /// 根据 ClassMetadata 中的字段定义表初始化所有字段
@@ -101,7 +98,9 @@ public partial class AnyLangValue : LangValueType
             // 执行初始化表达式，获取初始值
             var initialValue = fieldDef.InitialValueExpression.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-            // 存储到实例数据中
+            if (fieldDef.InitialValueExpression is not ScalarLiteralExpression { IsImplicitFieldDefault: true })
+                TypeAliasRuntime.ValidateValueAt(fieldDef.TypeAnnotation, initialValue,
+                    fieldDef.InitialValueExpression.Position, fieldDef.FieldName);
             InstanceData[fieldDef.FieldName] = initialValue;
         }
 
@@ -577,7 +576,8 @@ public partial class AnyLangValue : LangValueType
     /// 字段写入按声明注解校验：值类型字段拒绝 null，引用/无注解按既有契约。
     /// </summary>
     private void ValidateFieldValue(string fieldName, LangValueType value, SourcePosition position)
-    {        var annotation = Metadata.FieldTable.LookupField(fieldName)?.TypeAnnotation;
+    {
+        var annotation = Metadata.FieldTable.LookupField(fieldName)?.TypeAnnotation;
         if (string.IsNullOrEmpty(annotation))
         {
             return;
@@ -589,12 +589,11 @@ public partial class AnyLangValue : LangValueType
             annotation = ResolveGenericAnnotation(annotation);
         }
 
+        TypeAliasRuntime.ValidateValueAt(annotation, value, position, fieldName);
         var actualType = TypeChecker.GetLangValueType(value);
         if (!TypeChecker.IsAssignmentCompatible(annotation, actualType))
-        {
             throw new TypeError(position, annotation, actualType,
                 $"字段 '{ClassId.IdName}.{fieldName}' 类型不匹配");
-        }
     }
 
     private string ResolveGenericAnnotation(string annotation)

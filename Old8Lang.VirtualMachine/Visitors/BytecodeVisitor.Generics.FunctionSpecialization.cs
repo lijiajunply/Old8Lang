@@ -13,42 +13,8 @@ public partial class BytecodeVisitor
     /// 分割泛型类型参数（考虑嵌套泛型）
     /// 例如：T, List&lt;U>, Dict&lt;K, V> => ["T", "List&lt;U>", "Dict&lt;K, V>"]
     /// </summary>
-    private List<string> SplitGenericTypeArgs(string typeArgs)
-    {
-        var result = new List<string>();
-        var current = new System.Text.StringBuilder();
-        int depth = 0;
-
-        foreach (var ch in typeArgs)
-        {
-            if (ch == '<')
-            {
-                depth++;
-                current.Append(ch);
-            }
-            else if (ch == '>')
-            {
-                depth--;
-                current.Append(ch);
-            }
-            else if (ch == ',' && depth == 0)
-            {
-                result.Add(current.ToString());
-                current.Clear();
-            }
-            else
-            {
-                current.Append(ch);
-            }
-        }
-
-        if (current.Length > 0)
-        {
-            result.Add(current.ToString());
-        }
-
-        return result;
-    }
+    private List<string> SplitGenericTypeArgs(string typeArgs) =>
+        Old8Lang.TypeSystem.TypeTextSplitter.SplitTopLevel(typeArgs, ',');
 
     // ===== 普通调用点的泛型类型实参推断 =====
 

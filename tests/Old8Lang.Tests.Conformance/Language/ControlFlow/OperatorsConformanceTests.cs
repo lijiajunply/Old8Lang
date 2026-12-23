@@ -440,23 +440,27 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-002-E1",
             FeatureIds = ["SYN-OP-002"],
-            ScenarioKind = ScenarioKind.Error,
-            ScenarioIds = ["SYN-OP-002:chained_comparison_negative"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-002:chained_comparison_positive"],
             SourceCode = """
                 r <- 1 < 2 < 3
                 PrintLine(r.ToStr())
                 """,
+            CommonExpectation = ModeExpectation.Success(stdout: "true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-002-N2",
+            FeatureIds = ["SYN-OP-002"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-OP-002:chained_comparison_negative"],
+            SourceCode = """
+                r <- 1 < 3 > 2
+                PrintLine(r.ToStr())
+                """,
             CommonExpectation = ModeExpectation.ExpectError(
-                stage: ExecutionStage.Execute,
-                errorCode: "INVALID_OPERATION_ERROR"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // IL 在编译期做布尔比较检查，报同一错误码但阶段为 Compile。
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "INVALID_OPERATION_ERROR",
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR")
         },
         new ConformanceCase
         {

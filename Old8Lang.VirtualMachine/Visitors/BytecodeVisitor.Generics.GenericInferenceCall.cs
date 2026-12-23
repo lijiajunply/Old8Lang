@@ -84,6 +84,25 @@ public partial class BytecodeVisitor
                 continue;
             }
 
+            // 回退推断也必须尊重声明默认类型，并把前面已确定的类型替换进默认注解。
+            if (!string.IsNullOrWhiteSpace(parameter.DefaultType))
+            {
+                var defaultText = parameter.DefaultType!;
+                for (var previous = 0; previous < typeArguments.Count; previous++)
+                {
+                    var previousName = genericParameters[previous].Name;
+                    defaultText = FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(
+                        defaultText,
+                        new Dictionary<string, ITypeInfo>
+                        {
+                            [previousName] = new PrimitiveTypeInfo(typeArguments[previous])
+                        });
+                }
+
+                typeArguments.Add(defaultText);
+                continue;
+            }
+
             return null;
         }
 

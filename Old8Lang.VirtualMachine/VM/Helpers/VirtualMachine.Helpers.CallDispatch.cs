@@ -109,6 +109,9 @@ public partial class VirtualMachine
                             $"参数 '{paramName}' 类型不匹配"
                         );
                     }
+
+                    if (TryAttachFunctionSignature(argValue, function.ParameterTypes[i], out var annotatedArg))
+                        locals[i] = annotatedArg;
                 }
             }
         }
@@ -149,6 +152,10 @@ public partial class VirtualMachine
                         $"参数 '{paramName}' 类型不匹配"
                     );
                 }
+
+                if (i < function.LocalCount &&
+                    TryAttachFunctionSignature(argValue, function.ParameterTypes[i], out var annotatedArg))
+                    locals[i] = annotatedArg;
             }
         }
 

@@ -296,11 +296,29 @@ public class CompoundAssignmentAndSafeIndexParserTests
     }
 
     [Theory]
+    [InlineData("func f():Result<int, string> { v <- x? }")]
+    [InlineData("func f():Result<int, string> { v <- (Read())? }")]
+    public void Parse_PostfixPropagationAssignmentParsesInSyncFunction(string code)
+    {
+        var program = ParserTestHost.Parse(code);
+        var function = Assert.IsType<FuncInit>(Assert.Single(program.OtherStatements.Concat(program.ImportStatements)));
+        var body = Assert.IsType<BlockStatement>(function.Syntax.Body);
+        var assignment = Assert.IsType<SetStatement>(Assert.Single(body.OtherStatements));
+        Assert.IsType<ResultPropagationExpression>(assignment.Value);
+    }
+
+    [Theory]
     [InlineData("v <- x?")]
-    [InlineData("v <- (Read())?")]
     [InlineData("value?")]
     [InlineData("func f():Result<int, string> { return x? }")]
-    public void Parse_PostfixPropagationCandidateIsNotPublished(string code)
+    [InlineData("func f():Result<int, string> { v <- flag ? x? : y }")]
+    [InlineData("async func f():Result<int, string> { v <- x? }")]
+    [InlineData("func f():Result<int, string> { defer { v <- x? } }")]
+    [InlineData("func f():Result<int, string> { try { } finally { v <- x? } }")]
+    [InlineData("func f():Result<int, string> { g <- () -> { v <- x? } }")]
+    [InlineData("func f():Result<int, string> { yield x\n v <- x? }")]
+    [InlineData("func f():Result<int, string> { v <- x?\n yield x }")]
+    public void Parse_PostfixPropagationRejectedOutsideSyncFunctionStatementEnd(string code)
     {
         Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
     }

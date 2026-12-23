@@ -19,8 +19,8 @@ internal static class VmExceptionTypeMatcher
         if (string.IsNullOrEmpty(expectedType))
             return true;
 
-        if (exceptionValue == null)
-            return false;
+        if (exceptionValue is null or Old8Lang.AST.Expression.Value.NullLangValue)
+            return expectedType is "Null" or "null";
 
         if (exceptionValue is Old8Exception codedException &&
             string.Equals(codedException.ErrorCode, expectedType, StringComparison.Ordinal))

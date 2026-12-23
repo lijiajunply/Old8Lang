@@ -17,6 +17,9 @@ public partial class VirtualMachine
         if (funcName.StartsWith("__error_", StringComparison.Ordinal))
             return InvokeErrorNativeHelper(funcName, args);
 
+        if (TryHandleLanguageExtensionNative(funcName, args, out var languageExtensionResult))
+            return languageExtensionResult;
+
         // 静态类方法「取值为函数」：编译期用前缀改写，这里只产出可调用值，不执行方法。
         if (funcName.StartsWith(VmStaticClassRegistry.StaticMethodValuePrefix, StringComparison.Ordinal))
         {
@@ -233,6 +236,10 @@ public partial class VirtualMachine
                 return null;
             }
 
+
+
+
+
             case "__spread_append":
             {
                 // 数组/列表字面量展开。参数：[目标列表, 展开来源]，原地追加，无返回值
@@ -300,6 +307,8 @@ public partial class VirtualMachine
                     throw new ArgumentError(new SourcePosition(), "条件模式匹配缺少可解码的模式描述");
                 return IfPatternRuntime.TryMatchDescriptor(ifPatternDescriptor, args[0]);
             }
+
+
 
             case "__structural_match":
             {

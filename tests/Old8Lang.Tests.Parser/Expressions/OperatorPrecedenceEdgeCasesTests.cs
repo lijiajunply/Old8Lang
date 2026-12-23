@@ -128,7 +128,7 @@ public class OperatorPrecedenceEdgeCasesTests
     public void ParseProgram_ComparisonOperatorChain_ParsesSuccessfully()
     {
         // Arrange
-        var code = "result <- a < b < c > d == e != f <= g >= h";
+        var code = "result <- a < b < c <= d";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 

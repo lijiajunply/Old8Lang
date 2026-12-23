@@ -85,6 +85,7 @@ public partial class StatementParser
         }
 
         Expect(LangTokenType.Yield);
+        Context.MarkGeneratorYield();
 
         // 解析yield表达式
         var expression = _expressionParser.ParseExpression();

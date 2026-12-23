@@ -13,15 +13,19 @@ public partial class PrimaryParser
     /// <summary>
     /// 解析 Lambda 体：函数体是 break / continue 的边界，跨边界引用在解析期即被拒绝
     /// </summary>
-    private BlockStatement ParseLambdaBody()
+    private BlockStatement ParseLambdaBody(bool isAsync = false)
     {
         var savedFunctionScope = Context.EnterFunctionBody();
+        var savedAsyncContext = isAsync ? Context.EnterAsyncFunctionBody() : Context.EnterSyncFunctionBody();
+        Context.EnterResultPropagationFunction(false, "Lambda 表达式");
         try
         {
             return ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
         }
         finally
         {
+            Context.ExitResultPropagationFunction();
+            Context.ExitAsyncFunctionBody(savedAsyncContext);
             Context.ExitFunctionBody(savedFunctionScope);
         }
     }
@@ -102,7 +106,7 @@ public partial class PrimaryParser
                 if (CurrentToken.Type == LangTokenType.LeftBrace)
                 {
                     // 块语句：():returnType -> { ... }（Lambda 体是 break / continue 的边界）
-                    block = ParseLambdaBody();
+                    block = ParseLambdaBody(isAsync);
                 }
                 else
                 {
@@ -227,7 +231,7 @@ public partial class PrimaryParser
                         if (CurrentToken.Type == LangTokenType.LeftBrace)
                         {
                             // 块语句：(params):returnType -> { ... }（Lambda 体是 break / continue 的边界）
-                            block = ParseLambdaBody();
+                            block = ParseLambdaBody(isAsync);
                         }
                         else
                         {

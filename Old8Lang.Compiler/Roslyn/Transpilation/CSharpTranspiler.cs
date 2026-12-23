@@ -202,6 +202,7 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine("{");
         writer.Indent();
         writer.WriteLine("__manager = context.Manager;");
+        EmitAliasSnapshotRegistrations(writer);
         WriteReflectionMetadataRegistrations(writer);
         foreach (var child in _childModules)
         {
@@ -331,6 +332,22 @@ public sealed partial class CSharpTranspiler
 
         switch (statement)
         {
+            case SetStatement set when set.Value is ResultPropagationExpression propagation:
+            {
+                if (set.Id is { } targetId && FindLocal(targetId.IdName) is null &&
+                    (_plan.TopLevel.ContainsKey(targetId.IdName) ||
+                     _imports.Variables.ContainsKey(targetId.IdName) ||
+                     _imports.ModuleAliases.ContainsKey(targetId.IdName)))
+                {
+                    throw new TypeError(propagation.Position, "单个局部变量", targetId.IdName,
+                        "Result 后缀传播只能写入当前函数的局部变量，不能写入全局、导入或外层变量");
+                }
+                var lowered = Old8Lang.Execution.ResultPropagationLowering.Lower(
+                    set, propagation, _currentReturnAnnotation, set.Position, IsBuiltinResultDeclaration());
+                foreach (var loweredStatement in lowered)
+                    EmitStatement(writer, loweredStatement);
+                break;
+            }
             case SetStatement set:
                 EmitSet(writer, set);
                 break;
@@ -342,6 +359,9 @@ public sealed partial class CSharpTranspiler
                 break;
             case WhileStatement whileStatement:
                 EmitWhile(writer, whileStatement);
+                break;
+            case AsyncScopeStatement asyncScope:
+                EmitAsyncScope(writer, asyncScope);
                 break;
             case ForInStatement forIn:
                 EmitForIn(writer, forIn);
@@ -372,7 +392,7 @@ public sealed partial class CSharpTranspiler
                 EmitReturn(writer, returnStatement);
                 break;
             case FuncInit or AsyncFuncInit or ClassInit or ExtensionDeclaration or EnumInit
-                or NativeStatement or ExternStatement or ImportStatement:
+                or NativeStatement or ExternStatement or ImportStatement or TypeAliasDeclaration:
                 break;
             case TryStatement tryStatement:
                 EmitTry(writer, tryStatement);
@@ -452,7 +472,7 @@ public sealed partial class CSharpTranspiler
     {
         foreach (var statement in block.OtherStatements)
         {
-            if (statement is SetStatement { Id: { } id } && id.IdName != "_" && FindLocal(id.IdName) is null)
+            if (statement is SetStatement { Id: { } id } set && id.IdName != "_" && FindLocal(id.IdName) is null)
             {
                 if (_currentClassName is not null && _classes.TryGetValue(_currentClassName, out var currentClass) &&
                     TryFindMember(currentClass, id.IdName, out var classField, out _, out _) && classField is not null)
@@ -469,7 +489,10 @@ public sealed partial class CSharpTranspiler
                                       !string.IsNullOrEmpty(id.AssumptionType);
                 if (!_plan.TopLevel.ContainsKey(id.IdName) || shadowsTopLevel)
                 {
-                    DeclareLocal(writer, id.IdName, id.AssumptionType);
+                    var declaredSlot = DeclareLocal(writer, id.IdName, id.AssumptionType);
+                    var className = ExtractConstructorClass(set.Value);
+                    if (className is not null && _classes.TryGetValue(className, out var constructorClass))
+                        RecordLocalClassType(declaredSlot, constructorClass, set.Value);
                 }
             }
         }
@@ -479,24 +502,44 @@ public sealed partial class CSharpTranspiler
 
     private void EmitWhile(CSharpSourceWriter writer, WhileStatement whileStatement)
     {
+        var hasInvariants = whileStatement.Invariants.Count > 0;
+        var skipExitCheck = $"__while_skip_exit_{_localCounter++}";
         writer.WriteLine("{");
         writer.Indent();
         PushScope();
         try
         {
+            if (hasInvariants)
+                writer.WriteLine($"bool {skipExitCheck} = true;");
             writer.WriteLine("while (true)");
             writer.WriteLine("{");
             writer.Indent();
             PushScope();
             try
             {
+                EmitWhileInvariantChecks(writer, whileStatement);
                 DeclarePatternBindings(writer, whileStatement.Condition, forceShadow: true);
-                writer.WriteLine($"if (!({EmitConditionExpression(whileStatement.Condition)})) break;");
+                if (hasInvariants)
+                    writer.WriteLine($"if (!({EmitConditionExpression(whileStatement.Condition)})) {{ {skipExitCheck} = true; break; }}");
+                else
+                    writer.WriteLine($"if (!({EmitConditionExpression(whileStatement.Condition)})) break;");
+                if (hasInvariants)
+                    writer.WriteLine($"{skipExitCheck} = false;");
                 EmitBody(writer, whileStatement.Block);
             }
             finally
             {
                 PopScope();
+                writer.Dedent();
+                writer.WriteLine("}");
+            }
+
+            if (hasInvariants)
+            {
+                writer.WriteLine($"if (!{skipExitCheck})");
+                writer.WriteLine("{");
+                writer.Indent();
+                EmitWhileInvariantChecks(writer, whileStatement);
                 writer.Dedent();
                 writer.WriteLine("}");
             }
@@ -506,6 +549,48 @@ public sealed partial class CSharpTranspiler
             PopScope();
             writer.Dedent();
             writer.WriteLine("}");
+        }
+    }
+
+    private void EmitWhileInvariantChecks(CSharpSourceWriter writer, WhileStatement whileStatement)
+    {
+        for (var index = 0; index < whileStatement.Invariants.Count; index++)
+        {
+            var clause = whileStatement.Invariants[index];
+            writer.WriteLine(
+                "global::Old8Lang.Runtime.Contracts.LoopInvariantRuntime.Check(" +
+                $"() => {EmitLoopInvariantExpression(clause.Predicate)}, \"while\", {index + 1}, " +
+                $"{CSharpLiteralEncoder.String(clause.Text)}, {PositionExpression(clause.Position)});");
+        }
+    }
+
+    private string EmitLoopInvariantExpression(LangExpression expression)
+    {
+        const string runtime = "global::Old8Lang.Runtime.Contracts.LoopInvariantRuntime";
+        const string tokens = "global::Old8Lang.LangParser.LangTokenType";
+        switch (expression)
+        {
+            case ChainedComparisonExpression chain:
+            {
+                var operands = string.Join(", ", chain.Operands.Select(
+                    operand => $"(global::System.Func<object?>)(() => {EmitLoopInvariantExpression(operand)})"));
+                var operators = string.Join(", ",
+                    chain.Operators.Select(op => $"{tokens}.{op}"));
+                return $"{runtime}.CheckChained(new[] {{ {operators} }}, new global::System.Func<object?>[] {{ {operands} }})";
+            }
+            case Operation operation when operation.Left is null:
+                return $"{runtime}.Unary({tokens}.{operation.Opera}, {EmitLoopInvariantExpression(operation.Right!)})";
+            case Operation { Left: not null, Right: not null, Opera: Old8Lang.LangParser.LangTokenType.And } logical:
+                return $"({runtime}.ToBool({EmitLoopInvariantExpression(logical.Left)}) && " +
+                       $"{runtime}.ToBool({EmitLoopInvariantExpression(logical.Right)}))";
+            case Operation { Left: not null, Right: not null, Opera: Old8Lang.LangParser.LangTokenType.Or } logical:
+                return $"({runtime}.ToBool({EmitLoopInvariantExpression(logical.Left)}) || " +
+                       $"{runtime}.ToBool({EmitLoopInvariantExpression(logical.Right)}))";
+            case Operation operation:
+                return $"{runtime}.Binary({tokens}.{operation.Opera}, " +
+                       $"{EmitLoopInvariantExpression(operation.Left!)}, {EmitLoopInvariantExpression(operation.Right!)})";
+            default:
+                return EmitExpression(expression);
         }
     }
 

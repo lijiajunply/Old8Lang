@@ -159,16 +159,12 @@ public partial class VirtualMachine
                 if (!string.IsNullOrEmpty(frame.Function.ReturnType) && frame.Function.ReturnType != "void")
                 {
                     var returnValue = Stack.Count > 0 ? Stack.Peek() : VmValue.Null;
-                    if (!CheckTypeMatchInContext(frame.Function.ReturnType, returnValue,
-                            instruction.SourceFile, ResolveFrameBytecodeFile(frame)))
+                    var checkedValue = CheckReturnValueType(frame.Function, instruction, returnValue,
+                        ResolveFrameBytecodeFile(frame));
+                    if (Stack.Count > 0 && !checkedValue.Equals(returnValue))
                     {
-                        var actualType = GetValueTypeName(returnValue);
-                        throw new TypeError(
-                            GetPosition(instruction),
-                            frame.Function.ReturnType,
-                            actualType,
-                            $"函数 '{frame.Function.Name}' 返回值类型不匹配"
-                        );
+                        Stack.PopDiscard();
+                        Stack.Push(checkedValue);
                     }
                 }
                 // 待返回值弹出后由 pending 携带，finally 内 return/throw 不会污染共享求值栈

@@ -158,7 +158,7 @@ class Calculator {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-全部保留字来自 `KeywordType` 枚举（共 71 个，区分大小写）：小写关键字不可作为标识符使用，`IF`、`DEL` 等大写写法则是普通标识符。`record` 与 `required` 是正式保留关键字，不能作为变量、参数、成员或函数名，也没有任何转义写法。其余上下文关键字统一登记在上下文词表中：`get`、`set`、`init`、`nameof`、`dsl`、`cdecl`、`stdcall`、`winapi`、`union`、`requires`、`ensures`、`invariant`、`result`。它们只在各自语法位置生效，其他位置继续保留普通同名绑定：`union` 仅在 `union 名称[<...>] { ... }` 声明位置；`requires` / `ensures` 仅在函数签名尾部引导规约子句；`invariant` 仅在类成员位置且紧跟 `{` 时引导类型不变量；`result` 仅在 `ensures` 谓词内表示返回值。
+全部保留字来自 `KeywordType` 枚举（共 71 个，区分大小写）：小写关键字不可作为标识符使用，`IF`、`DEL` 等大写写法则是普通标识符。`record` 与 `required` 是正式保留关键字，不能作为变量、参数、成员或函数名，也没有任何转义写法。其余上下文关键字统一登记在上下文词表中：`get`、`set`、`init`、`nameof`、`dsl`、`cdecl`、`stdcall`、`winapi`、`union`、`requires`、`ensures`、`invariant`、`result`、`type`、`distinct`、`old`、`value`、`scope`、`comptime`。它们只在各自语法位置生效，其他位置继续保留普通同名绑定：`union` 仅在 `union 名称[<...>] { ... }` 声明位置；`type` / `distinct` 仅在模块级类型声明开头；`requires` / `ensures` 仅在函数签名尾部引导规约子句；`invariant` 仅在类成员/循环条件与循环体之间且紧跟 `{` 时引导不变量；`result` 仅在 `ensures` 谓词内表示返回值；`old` 仅在同步实例方法的 `ensures` 内读取入口快照（操作数限 `this` 直接声明的私有标量字段）；`value` 是 `set`/`init` 访问器隐式参数名，也在精化类型谓词中绑定当前值，不是保留字；`scope` 仅在 `async scope { ... }` 组合中生效；`comptime` 仅在编译期表达式前缀位置生效（`comptime(x)` 仍可是普通调用）。
 
 ```
 not null true false
@@ -1275,7 +1275,7 @@ using ch {
 - 支持所有返回资源 ID（int）并具有对应 Dispose 函数的资源
 - 所有三种模式均完全支持（解释器、编译器、虚拟机）
 
-> **`await using` 暂缓未发布（第四阶段 4.3）**：本阶段不提供 `await using` 语法，解析期会明确拒绝（VM/解释器尚无与 IL 一致的无阻塞异步状态机清理，不使用阻塞实现交付）。需要异步释放时请显式写出 `try/finally`，在 `finally` 中 `await` 零参 `DisposeAsync()` 返回的任务，并自行保留主体异常与清理诊断。
+> **`await using`**：仅在允许挂起的异步函数内使用；资源须非空且提供零参 `DisposeAsync()` 返回可等待任务。正常结束、异常、提前返回、跳转和取消都等待释放一次；嵌套资源逆序释放；主体和清理同时失败时抛 `AggregateError`（主体错误在前）。
 
 #### 5.4.7 select 语句（Channel 多路选择）
 
@@ -2226,7 +2226,7 @@ PrintLine(floorAt(-3, 2).ToStr())   // 2
 - 仅支持显式 `func`、同步、块体、无装饰器、无泛型、无可变参数 `params`、无弃元形参的顶层具名函数或普通类实例方法。嵌套函数、表达式体、旧式 `-> 返回类型` 箭头写法、接口方法、`extern`、异步函数与生成器均明确报不支持。
 - 返回类型必须写成后缀注解 `:int` 或 `:bool`；类构造函数 `init` 可不写返回类型或写 `void`。每个形参必须显式标注 `int` 或 `bool`，允许同类型字面量默认值（含负整数）。
 - 含 `ensures` 的函数拒绝名为 `result` 的形参并提示改名；函数体内同名的普通局部变量仍可正常使用。`requires` 不能引用 `result`；无返回值的构造/void 函数也没有 `result`。
-- 谓词仅允许 `int` / `bool` 字面量（含负整数字面量）、形参、`ensures` 中的 `result`、括号、`!` / `not`、短路 `&&` / `and` 与 `||` / `or`、同型 `==` / `!=`、整数 `>` / `<` / `>=` / `<=`。类实例方法的子句还可直接读取本类直接声明的 `private` 非静态 `int`/`bool` 字段 `this.field`。禁止算术、函数调用、属性 getter、索引、赋值、lambda、全局/闭包读取与未绑定名字。
+- 谓词允许 `int` / `bool` 字面量（含负整数字面量）、形参、`ensures` 中的 `result`、括号、`!` / `not`、短路 `&&` / `and` 与 `||` / `or`、同型 `==` / `!=`、整数 `>` / `<` / `>=` / `<=`，以及整数 `+` / `-` / `*` 与一元负号（溢出按该子句失败处理）。类实例方法的子句还可直接读取本类直接声明的 `private` 非静态 `int`/`bool` 字段 `this.field`，并在同步实例方法 `ensures` 中用 `old(this.field)` 读取入口快照。禁止函数调用、属性 getter、索引、赋值、lambda、全局/闭包读取与未绑定名字。
 - `requires`、`ensures`、`result` 是上下文关键字：在非规约位置仍可作为普通变量、函数、字段或成员名；`func requires(...)` 等旧代码不受影响。
 
 **执行语义**：
@@ -2927,7 +2927,7 @@ extension dict<K, V> where K: class, V: struct {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-属性用类型注解和访问器声明，支持自动属性、`get/set/init`、`->` 短体访问器、计算属性和 `required`。`record`、`required` 是正式保留关键字，使用专用 Token，不能作为变量、参数、成员或函数名，也没有转义写法；`get`、`set`、`init`、`nameof`、`dsl` 是统一登记的上下文关键字，仍可作普通标识符；`value` 是 `set`/`init` 访问器内的隐式参数名，不是关键字。类成员误写 `function` 会在解析期提示改用 `func`，`function` 本身仍是类型名且可作普通标识符。`init` 只在构造及对象初始化器阶段可写，`set`/`init` 块内的隐式 `value` 表示传入值；计算属性（`->`）只读，写入报 `FIELD_NOT_DECLARED_ERROR`。
+属性用类型注解和访问器声明，支持自动属性、`get/set/init`、`->` 短体访问器、计算属性和 `required`。`record`、`required` 是正式保留关键字，使用专用 Token，不能作为变量、参数、成员或函数名，也没有转义写法；`get`、`set`、`init`、`nameof`、`dsl`、`old`、`value`、`scope`、`comptime` 等上下文关键字统一登记，只在各自语法语境生效，其余位置仍可作普通标识符；`value` 同时是 `set`/`init` 访问器内的隐式参数名与精化谓词中的当前值绑定。类成员误写 `function` 会在解析期提示改用 `func`，`function` 本身仍是类型名且可作普通标识符。`init` 只在构造及对象初始化器阶段可写，`set`/`init` 块内的隐式 `value` 表示传入值；计算属性（`->`）只读，写入报 `FIELD_NOT_DECLARED_ERROR`。
 
 ```old8
 class Account {
@@ -2967,6 +2967,8 @@ PrintLine(a == User(1, "Ada"))  // true
 ```
 
 泛型记录与泛型类一样显式指定类型实参：`record Box<T>(value:T) {}`，`Box<int>(1)` 与 `Box<string>("1")` 是不同类型。`with` 中重复更新同一字段为解析期错误。
+
+记录体可声明 `invariant { 谓词 }` 对主字段做约束（如 `record User(age:int) { invariant { this.age >= 0 } }`）：构造、`with` 复制与 `JsonDeserializeRecord` 在产生最终实例后各校验一次；失败抛 `INVARIANT_ERROR`，`with`/反序列化失败不改变原实例及哈希。记录体仍不允许存储字段、继承或自定义 `init`。
 
 #### 5.7.11 可辨识联合类型（union）
 
@@ -3016,7 +3018,7 @@ class Counter {
 
 **支持范围**：
 
-- 仅支持无继承、无 mixin、无接口实现、非泛型、非抽象的普通类；接口、`record`、`union`、`mixin` 与派生自带不变量类的子类明确拒绝。引用不变量或规约的字段必须是本类直接声明的 `private` 非静态 `int` / `bool` 标量字段。
+- 普通类仅支持无继承、无 mixin、无接口实现、非泛型、非抽象的类；接口、`union`、`mixin` 与派生自带不变量类的子类明确拒绝。`record` 可声明不变量，校验对象为其声明的主字段（等价于受约束的不可变字段）；构造、`with` 复制与反序列化均对最终记录检查一次，失败不回滚原值。引用不变量或规约的字段必须是本类直接声明的 `private` 非静态 `int` / `bool` 标量字段（或记录主字段）。
 - 谓词受限操作与 [§5.6.8](#568-函数规约requires--ensures) 相同，并允许 `this.field` 直接读取受约束字段；属性隐藏存储、静态字段、公开字段、属性 getter 与其他成员访问均拒绝。
 - 构造期只允许无参默认构造或简单同步 `init`：构造体中不允许泄露 `this`、调用实例方法或属性访问器、声明嵌套函数/lambda/嵌套类；只能直接读写 `this.field`。
 - 含不变量的类禁止异步或生成器方法，并禁止通过属性 `set`/`init` 访问器修改受约束字段；不支持继承与 mixin 组合。
@@ -4562,3 +4564,100 @@ dotnet run --project apps/Old8Lang.App -- -il test.old8 -D PRODUCTION -D FAST_MO
 4. 未激活的代码块会被完全移除，不参与后续解析
 5. 预编译指令在词法分析之前处理
 
+---
+
+## 9. 17 项候选语言扩展（2026-12-23，三模式可用）
+
+以下语法均已实现，模式矩阵与限制见 [MODE_SUPPORT.md](./MODE_SUPPORT.md#候选语言扩展0117边界2026-12-23)，词法产生式见 [Old8Lang.ebnf](./Old8Lang.ebnf)。
+
+### 9.1 集合与比较扩展
+
+- **字典推导式**：`{键表达式: 值表达式 for 模式 in 来源 [if 守卫] ...}`，立即从左到右求值，重复键按字典字面量规则后写覆盖；跳过项不求值投影；异常传播。
+- **字典展开**：`{...a, "k": v, ...b}`（至少含一个键值对项时按字典构造），来源须为非 null 字典，按迭代顺序浅复制并覆盖同名键；只含展开项 `{...xs}` 仍按列表字面量解析（来源须为数组/列表），空 `{}` 保持原有空集合语境。
+- **链式比较**：`0 <= next() < 10` 仅接受同方向有序比较 `<`/`<=`/`>`/`>=`；中间操作数每处只求值一次，首个比较失败立即短路；混方向、混入 `==`/`!=`/`in`/`is` 或把比较链当 bool 比较报错。
+
+### 9.2 模块级类型别名与字面量/精化类型
+
+```old8
+type UserId <- int
+type State <- "idle" | "running" | "done"
+type Age <- int where 0 <= value and value <= 150
+distinct OrderId <- int
+```
+
+- `type`：透明别名/字面量类型/精化类型；别名展开后与原类型同义，诊断优先显示别名并附实际类型；直接或间接环、跨模块同名冲突在绑定期报错；`from ... as` 重命名导入保留原声明身份。
+- 字面量类型仅支持字符串、整数（含负数）与布尔精确值联合；`switch` 穷尽性检查覆盖全部字面量分支。
+- 精化类型底层仅 `int`/`bool`；谓词仅允许受限标量算术、比较、链式比较、`and`/`or`/`not` 与隐式只读 `value`；禁止函数调用、外部变量、属性 getter 与副作用。`Value` 之外的实例读取对 `distinct` 不成立。
+- `distinct`：仅支持不可变标量底层类型（`int`/`double`/`float`/`string`/`bool`/`char`），通过显式 `OrderId(7)` 构造，只可读取只读 `Value`；跨模块重命名导入保持声明身份，不同声明不相等、不可互换且可作不同字典键。
+
+### 9.3 泛型默认类型、函数类型与类型收窄
+
+```old8
+class Box<T <- string> { public value:T }
+func identity<T <- int>(x:T):T -> x
+type Fn <- (int) -> string
+type NullableFn <- ((int) -> int)?
+type AsyncFn <- async (int) -> int
+```
+
+- 泛型参数尾部的 `<- 类型` 是默认类型（不是约束）；显式实参优先，不足部分按声明顺序补齐并替换前置形参引用；非尾部默认参数、循环依赖、约束冲突与推断冲突拒绝，不回退默认项。
+- 函数类型支持多参数、无参、可空整体 `((...) -> R)?`、`async` 函数类型与命名别名；动态回调按声明签名校验实参和返回值，错误定位到调用点。
+- 类型收窄基于稳定局部绑定与 `is`/`is not`/`!(is)`、分支和证据；赋值覆盖、可能写回调用、全局变量、catch/不变量边界清除旧证据；只改善静态诊断/补全，不删除运行期检查。
+
+### 9.4 Result 后缀传播
+
+```old8
+func loadUser(id:int):Result<User, string> {
+    cfg <- readConfig()?
+    db <- connect(cfg)?
+    return db.Find(id)
+}
+```
+
+- 仅用于显式返回内置 `Result<T, E>` 的同步普通函数/方法；赋值右端末尾紧贴 `?`，目标限当前函数单个局部变量，不写 `Err` 到目标。
+- 操作数只求值一次；`Ok(v)`（含 `Ok(null)`）解包成功值，成功类型可与目标不同；`Err(e)` 正常提前返回，保留 finally/defer 清理并包装为目标 `Result` 的 `Err`；错误类型须一致（动态边界按目标类型校验载荷）；非内置 Result、同名用户 union、错误类型不一致报 `TYPE_ERROR`。
+- 不用于异步/生成器、lambda、类构造器、字段/索引/解构/全局/外层目标；解析与 `??`、`??<-`、`?.`、`?[`、`T?` 和跨行三元兼容。
+
+### 9.5 结构化并发与 `await using`
+
+```old8
+async func main():int {
+    async scope {
+        user <- loadUser(id)
+        orders <- loadOrders(id)
+    }
+    await using db <- await openDatabase() {
+        await db.Query("SELECT 1")
+    }
+    return 1
+}
+```
+
+- `async scope { ... }` 仅异步函数内使用：当前块直接发起的语言异步调用归最近作用域，外部已有任务/线程/`spawn` 不转移归属；正常结束等待全部子任务并保留返回值；失败、主体抛错、取消或提前退出请求兄弟协作取消并等待全部结束；同一任务只登记一次，单故障传播原错误，多故障 `AggregateError`（主体故障在前，其余按登记顺序）；嵌套由内向外完成。
+- `await using` 仅异步函数内使用；资源须非空且提供零参 `DisposeAsync()` 返回可等待任务（不匹配协议报 `TYPE_ERROR`，不回退同步释放）；成功、异常、提前返回、取消均等待释放一次，嵌套逆序；清理失败传播，主体与清理双失败抛 `AggregateError`（主体错误在前），取消与清理双失败保留取消错误与清理失败。解释器与 VM 当前清理等待沿用 worker 线程同步等待实现，IL 为原生异步状态机（见支持矩阵已知限制）。
+
+### 9.6 规约算术、入口快照、循环不变量与 `comptime`
+
+```old8
+class Counter {
+    private count:int <- 0
+    public func add(x:int):int
+        requires { x >= 0 }
+        ensures { result == old(this.count) + x }
+        ensures { this.count == old(this.count) + x }
+    {
+        this.count <- this.count + x
+        return this.count
+    }
+}
+while i < limit
+    invariant { 0 <= i and i <= limit }
+{
+    i <- i + 1
+}
+x <- comptime half()
+```
+
+- 规约谓词在原有比较/逻辑/`result` 基础上开放整数 `+`/`-`/`*` 与一元负号（溢出视为该子句失败）；`old(this.field)` 仅在同步实例方法的 `ensures` 中使用，操作数限本类直接声明的私有标量字段，入口成功后逐字段快照一次；嵌套、getter、构造器读取拒绝。静态验证按已知字面量/默认值/局部已知标量/入口区间判定确定违反、确定满足与未知，`checked` 给警告、`strict` 拒绝，动态模式不产生静态诊断且所有模式保留运行期检查。
+- 循环不变量写在 `while` 条件与循环体之间，可多条；首轮前检查一次，每次回到条件前检查（含 `continue`），`break` 额外检查退出状态一次，正常条件为假不重复检查，`return`/异常/取消不额外检查；仅允许循环外已绑定局部与形参，按源码顺序报告首条失败。
+- 类/记录不变量按各自章节执行；`comptime expr` 仅折叠受限纯标量与同模块表达式体纯函数，拒绝外部变量、I/O、递归、异步/装饰器/泛型、超步骤或深度预算；前缀必须与操作数用空白分隔，绑定到右侧完整表达式（可作子表达式，例如 `1 + (comptime 2)`；一元负号可直接写 `comptime -1` 或 `comptime (-1)`，负号须紧贴操作数；`comptime - 1` 与 `comptime-1` 均按同名变量减法解析）；程序函数表按程序隔离，函数体变化使缓存失效，纯语法检查不执行函数。

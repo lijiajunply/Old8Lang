@@ -34,7 +34,7 @@ public class MatchCase
     /// 类型注解（用于类型匹配模式）
     /// 例如：case x:int -> ...
     /// </summary>
-    public string? TypeAnnotation { get; }
+    public string? TypeAnnotation { get; internal set; }
 
     /// <summary>
     /// 守卫条件表达式（可选）

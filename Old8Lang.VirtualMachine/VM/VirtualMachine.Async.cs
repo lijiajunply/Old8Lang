@@ -177,6 +177,7 @@ public partial class VirtualMachine
         switch (instruction.OpCode)
         {
             case OpCode.Await:
+            case OpCode.AwaitUncancellable:
             {
                 // 从栈中弹出 TaskLangValue (或 Task ID)
                 var value = Stack.PopObject();

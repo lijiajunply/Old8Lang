@@ -767,6 +767,13 @@ partial class VirtualMachine
                                     $"函数 '{function.Name}' 返回值类型不匹配"
                                 );
                             }
+
+                            if (stack.Count > 0 &&
+                                TryAttachFunctionSignature(returnValue, function.ReturnType, out var annotatedReturn))
+                            {
+                                stack.PopDiscard();
+                                stack.Push(annotatedReturn);
+                            }
                         }
 
                         // 热路径不逐指令回写 frame.IP，异常表仍按 ip 定位，先同步再展开 finally。

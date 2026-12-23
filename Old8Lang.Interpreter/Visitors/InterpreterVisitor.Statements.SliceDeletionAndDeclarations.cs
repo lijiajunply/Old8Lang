@@ -136,12 +136,15 @@ partial class InterpreterVisitor
         var funcId = funcValue.Id;
         if (funcId is not null && !manager.IsFunc)
         {
+            static string NormalizeAliasAnnotation(string? annotation) =>
+                Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(annotation ?? "").Trim();
             var existingFunc = manager.ImportInfos.FirstOrDefault(info =>
                 info is FuncLangValue func &&
                 func.Id?.IdName == funcId.IdName &&
                 func.Ids?.Count == funcValue.Ids?.Count &&
-                func.Ids?.Zip(funcValue.Ids!, (a, b) => a.AssumptionType == b.AssumptionType).All(x => x) == true &&
-                func.Id?.AssumptionType == funcId.AssumptionType);
+                func.Ids?.Zip(funcValue.Ids!, (a, b) =>
+                    NormalizeAliasAnnotation(a.AssumptionType) == NormalizeAliasAnnotation(b.AssumptionType)).All(x => x) == true &&
+                NormalizeAliasAnnotation(func.Id?.AssumptionType) == NormalizeAliasAnnotation(funcId.AssumptionType));
 
             // 只有当存在完全相同的函数，并且正在导入栈为空时（即在主文件中重复定义），才报错
             // 如果导入栈不为空，说明是在导入的模块中定义函数，允许不同模块的同名函数共存

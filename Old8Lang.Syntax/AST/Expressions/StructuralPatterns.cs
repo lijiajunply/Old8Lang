@@ -108,7 +108,7 @@ public sealed class StructuralTypePattern(
     string? bindingName,
     SourcePosition position = default) : StructuralPattern(position)
 {
-    public string TypeName { get; } = typeName;
+    public string TypeName { get; internal set; } = typeName;
     public string? BindingName { get; } = bindingName;
 }
 

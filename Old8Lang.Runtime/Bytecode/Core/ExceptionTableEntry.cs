@@ -5,6 +5,9 @@ namespace Old8Lang.Bytecode.Core;
 /// </summary>
 public class ExceptionTableEntry
 {
+    /// <summary>作用域内部捕获原始异常，普通 catch 仍绑定语言载荷。</summary>
+    internal const string AsyncScopeCatch = "<async_scope_caught>";
+
     /// <summary>Try块起始指令位置</summary>
     public int TryStart { get; set; }
 

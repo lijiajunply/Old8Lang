@@ -493,6 +493,10 @@ partial class StaticSemanticAnalyzer
             return true;
         }
 
+        if (!string.IsNullOrWhiteSpace(pattern.AliasTarget))
+            pattern = StaticType.Parse(pattern.AliasTarget + (pattern.IsNullable ? "?" : ""));
+        if (!string.IsNullOrWhiteSpace(actual.AliasTarget))
+            actual = StaticType.Parse(actual.AliasTarget + (actual.IsNullable ? "?" : ""));
         if (pattern.IsNullable && !actual.IsNullable && !actual.IsNull)
         {
             // Nullable target accepts non-null source; compare inner.

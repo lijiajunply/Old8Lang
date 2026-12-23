@@ -362,6 +362,14 @@ public partial class BytecodeVisitor
     public Instruction? VisitUsingStatement(UsingStatement node)
     {
         MarkPosition(node);
+        if (node.IsAwait)
+        {
+            if (!_compiler.IsCurrentFunctionAsync)
+                throw new InvalidOperationError(node, "await using 只能在异步函数内使用");
+            foreach (var statement in Old8Lang.Execution.AwaitUsingLowering.Lower(node))
+                statement.Accept(this);
+            return null;
+        }
         // Using 语句：自动资源管理
         // 实现策略：使用 try-finally 结构，在 finally 块中调用 DisposeResource
 

@@ -70,17 +70,17 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     // ---------- 展开：解析期拒绝 ----------
 
     [Fact]
-    public void Spread_InDictionaryLiteral_Throws()
+    public void Spread_InDictionaryLiteral_Parses()
     {
-        var error = ParseError("d <- {\"a\": 1, ...xs}");
-        Assert.Contains("字典字面量不支持展开语法", error.Message);
+        var program = Parse("d <- {\"a\": 1, ...xs}");
+        var statement = Assert.IsType<SetStatement>(Assert.Single(program.OtherStatements));
+        Assert.IsType<DictionaryLiteralExpression>(statement.Value);
     }
 
     [Fact]
-    public void Spread_AsDictionaryFirstElement_Throws()
+    public void Spread_AsDictionaryKey_Throws()
     {
-        var error = ParseError("d <- {...xs: 1}");
-        Assert.Contains("字典字面量不支持展开语法", error.Message);
+        Assert.Throws<SyntaxError>(() => Parse("d <- {...xs: 1}"));
     }
 
     [Fact]

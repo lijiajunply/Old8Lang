@@ -19,7 +19,7 @@ namespace Old8Lang.ModuleSystem.Core;
 /// 模块系统服务 - 提供统一的模块管理接口
 /// 整合了解析、加载和符号管理功能
 /// </summary>
-public class ModuleSystemService
+public partial class ModuleSystemService
 {
     private readonly ModuleLoader _loader = new();
     private readonly SymbolExtractor _symbolExtractor = new();
@@ -191,8 +191,19 @@ public class ModuleSystemService
                 // 命名导入：与别名导入一致，在独立模块作用域中执行，
                 // 避免不同模块的同名类/函数/变量在调用方导入表中冲突。
                 var moduleManager = CreateIsolatedModuleManager(manager, absolutePath);
-                loadResult.Block.Accept(RuntimeVisitors.CreateInterpreter(moduleManager));
+                ExecuteModuleWithTypeAliases(loadResult.Block, moduleManager);
 
+                HashSet<string> importedAliasNames;
+                if (options.ImportSpecifiers is { Count: > 0 })
+                {
+                    importedAliasNames = TypeSystem.TypeAliasRuntime.ImportModuleAliases(loadResult.Block,
+                        options.ImportSpecifiers, options.SymbolAliases);
+                }
+                else
+                {
+                    TypeSystem.TypeAliasRuntime.ImportAllModuleAliases(loadResult.Block, allowShadow: false);
+                    importedAliasNames = new HashSet<string>(StringComparer.Ordinal);
+                }
                 var newImportInfos = moduleManager.ImportInfos.ToList();
                 var isWildcardImport = options.ImportSpecifiers is null || options.ImportSpecifiers.Count == 0;
                 if (isWildcardImport)
@@ -209,8 +220,13 @@ public class ModuleSystemService
                 Dictionary<string, LangValueType> symbols;
                 if (options.ImportSpecifiers is not null && options.ImportSpecifiers.Count > 0)
                 {
-                    symbols = _symbolExtractor.ExtractSpecificSymbols(moduleManager, options.ImportSpecifiers, moduleName,
-                        newImportInfos);
+                    var valueSpecifiers = options.ImportSpecifiers
+                        .Where(name => !importedAliasNames.Contains(name))
+                        .ToList();
+                    symbols = valueSpecifiers.Count > 0
+                        ? _symbolExtractor.ExtractSpecificSymbols(moduleManager, valueSpecifiers, moduleName,
+                            newImportInfos)
+                        : new Dictionary<string, LangValueType>();
                 }
                 else
                 {
@@ -250,7 +266,7 @@ public class ModuleSystemService
                 // 带别名的导入: import "module" as alias
                 // 在独立模块作用域中执行，避免不同模块的同名顶层变量互相覆盖或污染调用者作用域
                 var moduleManager = CreateIsolatedModuleManager(manager, absolutePath);
-                loadResult.Block.Accept(RuntimeVisitors.CreateInterpreter(moduleManager));
+                ExecuteModuleWithTypeAliases(loadResult.Block, moduleManager);
 
                 // 更新模块内函数的捕获作用域，使模块函数持续绑定到本模块作用域
                 UpdateFunctionCapturedScopes([.. moduleManager.ImportInfos], moduleManager, bindUnboundFunctions: true);
@@ -269,7 +285,9 @@ public class ModuleSystemService
                 // 模块体在独立作用域中执行（其内部函数绑定到自身模块作用域，不会被其它模块同名变量覆盖），
                 // 同时按 Old8Lang 语义注册模块对象并将导出符号注入当前作用域供直接调用与级联再导出。
                 var moduleManager = CreateIsolatedModuleManager(manager, absolutePath);
-                loadResult.Block.Accept(RuntimeVisitors.CreateInterpreter(moduleManager));
+                ExecuteModuleWithTypeAliases(loadResult.Block, moduleManager);
+
+                TypeSystem.TypeAliasRuntime.ImportAllModuleAliases(loadResult.Block, allowShadow: false);
 
                 // 与 from 子句共用同一份模块捕获作用域：各函数独立克隆会留下重绑前的导入表，
                 // 模块函数经由导入函数写回提供方时读到的仍是旧环境（普通导入写回不传播）。

@@ -39,11 +39,13 @@ public abstract class ContractViolationError : RuntimeError
         int clauseIndex,
         string clauseText,
         string message,
-        SourcePosition? callPosition = null)
+        SourcePosition? callPosition = null,
+        string? detail = null)
         : base(
             clausePosition,
             errorCode,
-            BuildMessage(contractOwner, clauseIndex, clauseText, message, callPosition),
+            BuildMessage(contractOwner, clauseIndex, clauseText,
+                detail is null ? message : $"{message}；{detail}", callPosition),
             "请检查调用实参是否满足 requires 声明的约束，或函数返回值是否满足 ensures / invariant 约束")
     {
         ContractOwner = contractOwner;
@@ -83,8 +85,9 @@ public class PreconditionError : ContractViolationError
         string functionName,
         int clauseIndex,
         string clauseText,
-        SourcePosition? callPosition = null)
-        : base(ErrorCode, clausePosition, functionName, clauseIndex, clauseText, "requires 前置条件", callPosition)
+        SourcePosition? callPosition = null,
+        string? detail = null)
+        : base(ErrorCode, clausePosition, functionName, clauseIndex, clauseText, "requires 前置条件", callPosition, detail)
     {
     }
 }
@@ -103,8 +106,9 @@ public class PostconditionError : ContractViolationError
         string functionName,
         int clauseIndex,
         string clauseText,
-        SourcePosition? callPosition = null)
-        : base(ErrorCode, clausePosition, functionName, clauseIndex, clauseText, "ensures 后置条件", callPosition)
+        SourcePosition? callPosition = null,
+        string? detail = null)
+        : base(ErrorCode, clausePosition, functionName, clauseIndex, clauseText, "ensures 后置条件", callPosition, detail)
     {
     }
 }
@@ -123,8 +127,9 @@ public class InvariantError : ContractViolationError
         string className,
         int clauseIndex,
         string clauseText,
-        SourcePosition? callPosition = null)
-        : base(ErrorCode, clausePosition, className, clauseIndex, clauseText, "invariant 类型不变量", callPosition)
+        SourcePosition? callPosition = null,
+        string? detail = null)
+        : base(ErrorCode, clausePosition, className, clauseIndex, clauseText, "invariant 类型不变量", callPosition, detail)
     {
     }
 }

@@ -187,7 +187,8 @@ public enum SymbolKind
     Enum,
     EnumMember,
     Interface,
-    Module
+    Module,
+    TypeAlias
 }
 
 /// <summary>

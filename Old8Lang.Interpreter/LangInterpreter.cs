@@ -178,7 +178,15 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
 
             // 语法分析：将标记流转换为抽象语法树
             var langParser = new LangParser.LangParser(tokens, headerDirectives, code, fileName);
+            if (!moduleScope)
+            {
+                Old8Lang.TypeSystem.TypeAliasRuntime.Clear();
+                Runtime.Contracts.ComptimeRuntime.Clear();
+            }
+
             var result = langParser.ParseProgram();
+            if (moduleScope)
+                Old8Lang.TypeSystem.TypeAliasRuntime.PrepareModuleProgram(result, fileName ?? string.Empty);
             Runtime.Contracts.ContractProgramValidator.ValidateProgram(result, fileName);
             Execution.ResultPrelude.Inject(
                 result,

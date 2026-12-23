@@ -208,6 +208,26 @@ public partial class StatementParser : ParserBase
 
             Expect(LangTokenType.Async);
 
+            // 结构化并发块：async scope { ... }
+            if (ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Scope))
+            {
+                if (Context.IsInsideDeferBody)
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "语法错误：defer 块内不支持 async scope（defer 在函数退出时执行，没有可恢复的挂起点）。");
+                if (Context.IsInsideMatchGuard)
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "语法错误：switch 守卫内不支持 async scope（守卫求值时 switch 目标已在求值栈上，无法挂起）。");
+                if (Context.IsInsideCatchFilter)
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "语法错误：catch 过滤条件内不支持 async scope。");
+                if (!Context.IsInsideAsyncFunction)
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "语法错误：async scope 只能在异步函数内使用。");
+                CurrentIndex++;
+                var scopeBlock = ParseBlock();
+                return new AsyncScopeStatement(scopeBlock, asyncPosition);
+            }
+
             // 检查是否是 async for-in
             if (CurrentToken.Type == LangTokenType.For)
             {
@@ -341,6 +361,10 @@ public partial class StatementParser : ParserBase
             return ParseThrowStatement();
         }
 
+        // 上下文关键字类型声明：仅匹配模块级 `type`/`distinct` 声明头时生效。
+        if (TryParseTypeDeclaration() is { } typeDeclaration)
+            return typeDeclaration;
+
         // 正式保留关键字 record：统一作为 record 声明引导，不再保留普通同名标识符绑定。
         if (CurrentToken.Type == LangTokenType.Record)
         {
@@ -460,6 +484,13 @@ public partial class StatementParser : ParserBase
         // 处理赋值语句：identifier｜this <- expression 或 a.name <- value 或 this.name <- value 或 a[b] <- value
         // 快速路径：identifier <- 只有一个左值候选，无需先按复杂左值推测再回退。
         if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Assignment)
+        {
+            return ParseSet();
+        }
+
+        // 带类型注解的变量声明/赋值：a:类型 <- value 或 a:类型
+        // 类型注解可由括号/方括号/字面量/async 等开头，语句级冒号前只有标识符时不会构成三元表达式。
+        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Colon)
         {
             return ParseSet();
         }

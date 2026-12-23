@@ -31,6 +31,16 @@ public partial class VirtualMachine
                     throw new NullReferenceError(GetPosition(instruction), fieldName);
                 }
 
+                if (obj is DistinctValueLangValue distinctValue)
+                {
+                    if (fieldName == "Value")
+                    {
+                        Stack.PushObject(UnwrapValueWrapper(distinctValue.BaseValue));
+                        break;
+                    }
+                    throw new AttributeError(GetPosition(instruction), fieldName, distinctValue.TypeName);
+                }
+
                 if (obj is BytecodeObjectInstance businessReceiver &&
                     BusinessErrorRuntime.IsBusinessException(businessReceiver) &&
                     BusinessErrorRuntime.IsReservedMember(fieldName))

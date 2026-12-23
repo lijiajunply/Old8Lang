@@ -155,39 +155,11 @@ public sealed partial class CSharpTranspiler
         }
     }
 
-    private static List<string> SplitTopLevel(string text, char separator)
-    {
-        var result = new List<string>();
-        var depth = 0;
-        var start = 0;
-        for (var index = 0; index < text.Length; index++)
-        {
-            var ch = text[index];
-            if (ch == '<') depth++;
-            else if (ch == '>') depth--;
-            else if (ch == separator && depth == 0)
-            {
-                result.Add(text[start..index]);
-                start = index + 1;
-            }
-        }
+    private static List<string> SplitTopLevel(string text, char separator) =>
+        Old8Lang.TypeSystem.TypeTextSplitter.SplitTopLevel(text, separator);
 
-        result.Add(text[start..]);
-        return result;
-    }
-
-    private static bool HasTopLevelComma(string text)
-    {
-        var depth = 0;
-        foreach (var ch in text)
-        {
-            if (ch == '<') depth++;
-            else if (ch == '>') depth--;
-            else if (ch == ',' && depth == 0) return true;
-        }
-
-        return false;
-    }
+    private static bool HasTopLevelComma(string text) =>
+        Old8Lang.TypeSystem.TypeTextSplitter.IndexOfTopLevel(text, ',') >= 0;
 
     private static string? InferLiteralType(LangExpression expression)
     {

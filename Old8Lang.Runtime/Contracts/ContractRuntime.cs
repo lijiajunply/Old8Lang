@@ -141,83 +141,117 @@ public static class ContractRuntime
     public static ContractScalar? TryReadField(object? value)
         => TryToScalar(value, null, out var scalar) ? scalar : null;
 
+    /// <summary>单条规约失败：子句与可选具体原因（例如算术溢出）。</summary>
+    public sealed record ContractFailure(BoundContractClause Clause, string? Reason);
+
     /// <summary>检查 requires 子句；返回首个失败子句或 null。</summary>
-    public static BoundContractClause? FindFailedRequires(
+    public static ContractFailure? FindFailedRequires(
         BoundFunctionContract contract,
         IReadOnlyDictionary<int, ContractScalar> snapshots,
-        Func<string, ContractScalar?>? fieldLookup)
+        Func<string, ContractScalar?>? fieldLookup,
+        IReadOnlyDictionary<string, ContractScalar>? oldFields = null)
     {
         foreach (var clause in contract.RequiresClauses)
         {
-            if (!EvaluateRuntimeBool(contract, clause, index =>
+            var evaluation = EvaluatePredicate(contract, clause, index =>
                     snapshots.TryGetValue(index, out var value) ? value : null,
-                    result: null,
-                    fieldLookup))
-            {
-                return clause;
-            }
+                result: null,
+                fieldLookup,
+                oldFields);
+            if (evaluation.Failed || !evaluation.Value.BoolValue)
+                return new ContractFailure(clause, evaluation.FailureMessage);
         }
 
         return null;
     }
 
     /// <summary>检查 ensures 子句；返回首个失败子句或 null。</summary>
-    public static BoundContractClause? FindFailedEnsures(
+    public static ContractFailure? FindFailedEnsures(
         BoundFunctionContract contract,
         IReadOnlyDictionary<int, ContractScalar> snapshots,
         ContractScalar? result,
-        Func<string, ContractScalar?>? fieldLookup)
+        Func<string, ContractScalar?>? fieldLookup,
+        IReadOnlyDictionary<string, ContractScalar>? oldFields = null)
     {
         foreach (var clause in contract.EnsuresClauses)
         {
-            if (!EvaluateRuntimeBool(contract, clause, index =>
+            var evaluation = EvaluatePredicate(contract, clause, index =>
                     snapshots.TryGetValue(index, out var value) ? value : null,
-                    result,
-                    fieldLookup))
-            {
-                return clause;
-            }
+                result,
+                fieldLookup,
+                oldFields);
+            if (evaluation.Failed || !evaluation.Value.BoolValue)
+                return new ContractFailure(clause, evaluation.FailureMessage);
         }
 
         return null;
     }
 
     /// <summary>检查类型不变量；返回首个失败子句或 null。</summary>
-    public static BoundContractClause? FindFailedInvariant(
+    public static ContractFailure? FindFailedInvariant(
         BoundClassContract contract,
         Func<string, ContractScalar?> fieldLookup)
     {
         foreach (var clause in contract.Invariants)
         {
-            if (!EvaluateRuntimeBool(null, clause, _ => null, null, fieldLookup))
-            {
-                return clause;
-            }
+            var evaluation = EvaluatePredicate(null, clause, _ => null, null, fieldLookup, null);
+            if (evaluation.Failed || !evaluation.Value.BoolValue)
+                return new ContractFailure(clause, evaluation.FailureMessage);
         }
 
         return null;
     }
 
-    private static bool EvaluateRuntimeBool(
+    /// <summary>捕获 ensures 中 old(this.field) 的入口快照（字段只读取一次）。</summary>
+    public static Dictionary<string, ContractScalar> CaptureOldFieldSnapshots(
+        BoundFunctionContract contract,
+        Func<string, ContractScalar?>? fieldLookup,
+        SourcePosition fallbackPosition)
+    {
+        var snapshots = new Dictionary<string, ContractScalar>(StringComparer.Ordinal);
+        if (contract.OldFieldKinds.Count == 0)
+            return snapshots;
+        foreach (var (fieldName, kind) in contract.OldFieldKinds)
+        {
+            var value = fieldLookup?.Invoke(fieldName);
+            if (value is not { } scalar || scalar.Kind != kind)
+            {
+                throw new TypeError(fallbackPosition, ContractScalar.KindName(kind), "missing/null",
+                    $"无法在入口捕获字段 '{fieldName}' 的规约快照");
+            }
+
+            snapshots[fieldName] = scalar;
+        }
+
+        return snapshots;
+    }
+
+    private static ContractEvaluation EvaluatePredicate(
         BoundFunctionContract? functionContract,
         BoundContractClause clause,
         Func<int, ContractScalar?> parameters,
         ContractScalar? result,
-        Func<string, ContractScalar?>? fields)
+        Func<string, ContractScalar?>? fields,
+        IReadOnlyDictionary<string, ContractScalar>? oldFields)
     {
         var evaluation = ContractEvaluator.Evaluate(
             clause.Predicate,
             parameters,
             result is { } knownResult ? () => knownResult : null,
-            fields);
-        if (!evaluation.Known || evaluation.Value.Kind != ContractScalarKind.Bool)
+            fields,
+            oldFields is null ? null : name => oldFields.TryGetValue(name, out var value) ? value : null);
+        if (evaluation.Failed)
+            return evaluation;
+        if (!evaluation.Known)
         {
             var owner = functionContract?.QualifiedName ?? "类型不变量";
             throw new InvalidOperationError(clause.Position,
                 $"规约求值缺少运行时值：{owner} 的第 {clause.OverallIndex} 条 {clause.Kind} 子句无法确定结果");
         }
 
-        return evaluation.Value.BoolValue;
+        if (evaluation.Value.Kind != ContractScalarKind.Bool)
+            return ContractEvaluation.Fail("规约谓词必须返回 bool 结果");
+        return evaluation;
     }
 
     /// <summary>解释器入口检查（先入口不变量，再 requires）。</summary>
@@ -227,26 +261,29 @@ public static class ContractRuntime
         bool isConstructor,
         IReadOnlyDictionary<int, ContractScalar>? snapshots,
         Func<string, ContractScalar?>? fieldLookup,
-        SourcePosition? callPosition)
+        SourcePosition? callPosition,
+        IReadOnlyDictionary<string, ContractScalar>? oldFields = null)
     {
         if (ownerContract is not null && !isConstructor)
         {
             var failedInvariant = FindFailedInvariant(ownerContract, fieldLookup ?? (_ => null));
             if (failedInvariant is not null)
             {
-                throw new InvariantError(failedInvariant.Position, ownerContract.ClassName,
-                    failedInvariant.OverallIndex, failedInvariant.Text, callPosition);
+                throw new InvariantError(failedInvariant.Clause.Position, ownerContract.ClassName,
+                    failedInvariant.Clause.OverallIndex, failedInvariant.Clause.Text, callPosition,
+                    failedInvariant.Reason);
             }
         }
 
         if (functionContract is not null)
         {
             var failedRequires = FindFailedRequires(functionContract, snapshots ?? new Dictionary<int, ContractScalar>(),
-                fieldLookup);
+                fieldLookup, oldFields);
             if (failedRequires is not null)
             {
-                throw new PreconditionError(failedRequires.Position, functionContract.QualifiedName,
-                    failedRequires.OverallIndex, failedRequires.Text, callPosition);
+                throw new PreconditionError(failedRequires.Clause.Position, functionContract.QualifiedName,
+                    failedRequires.Clause.OverallIndex, failedRequires.Clause.Text, callPosition,
+                    failedRequires.Reason);
             }
         }
     }
@@ -260,8 +297,8 @@ public static class ContractRuntime
         var failed = FindFailedInvariant(ownerContract, fieldLookup);
         if (failed is not null)
         {
-            throw new InvariantError(failed.Position, ownerContract.ClassName,
-                failed.OverallIndex, failed.Text, callPosition);
+            throw new InvariantError(failed.Clause.Position, ownerContract.ClassName,
+                failed.Clause.OverallIndex, failed.Clause.Text, callPosition, failed.Reason);
         }
     }
 
@@ -272,18 +309,21 @@ public static class ContractRuntime
         IReadOnlyDictionary<int, ContractScalar>? snapshots,
         ContractScalar? result,
         Func<string, ContractScalar?>? fieldLookup,
-        SourcePosition? callPosition)
+        SourcePosition? callPosition,
+        IReadOnlyDictionary<string, ContractScalar>? oldFields = null)
     {
         if (functionContract is not null && functionContract.HasEnsures)
         {
             var failedEnsures = FindFailedEnsures(functionContract,
                 snapshots ?? new Dictionary<int, ContractScalar>(),
                 result,
-                fieldLookup);
+                fieldLookup,
+                oldFields);
             if (failedEnsures is not null)
             {
-                throw new PostconditionError(failedEnsures.Position, functionContract.QualifiedName,
-                    failedEnsures.OverallIndex, failedEnsures.Text, callPosition);
+                throw new PostconditionError(failedEnsures.Clause.Position, functionContract.QualifiedName,
+                    failedEnsures.Clause.OverallIndex, failedEnsures.Clause.Text, callPosition,
+                    failedEnsures.Reason);
             }
         }
 
@@ -292,8 +332,9 @@ public static class ContractRuntime
             var failedInvariant = FindFailedInvariant(ownerContract, fieldLookup ?? (_ => null));
             if (failedInvariant is not null)
             {
-                throw new InvariantError(failedInvariant.Position, ownerContract.ClassName,
-                    failedInvariant.OverallIndex, failedInvariant.Text, callPosition);
+                throw new InvariantError(failedInvariant.Clause.Position, ownerContract.ClassName,
+                    failedInvariant.Clause.OverallIndex, failedInvariant.Clause.Text, callPosition,
+                    failedInvariant.Reason);
             }
         }
     }

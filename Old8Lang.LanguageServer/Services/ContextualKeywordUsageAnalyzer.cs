@@ -25,7 +25,7 @@ public static class ContextualKeywordUsageAnalyzer
         if (document.Ast != null)
         {
             var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
-            Walk(document.Ast, visited, document, result);
+            Walk(document.Ast, visited, document, result, insideClass: false);
         }
 
         var tokens = document.Tokens;
@@ -42,14 +42,16 @@ public static class ContextualKeywordUsageAnalyzer
         return result;
     }
 
-    private static void Walk(object value, HashSet<object> visited, DocumentParseResult document, HashSet<int> result)
+    private static void Walk(object value, HashSet<object> visited, DocumentParseResult document,
+        HashSet<int> result, bool insideClass)
     {
         if (value is not IOldLangTree node || !visited.Add(node))
         {
             return;
         }
 
-        ProcessNode(node, document, result);
+        ProcessNode(node, document, result, insideClass);
+        var childInsideClass = insideClass || node is ClassSyntax or ClassInit;
 
         var type = node.GetType();
         foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
@@ -66,7 +68,7 @@ public static class ContextualKeywordUsageAnalyzer
                 continue;
             }
 
-            WalkValue(fieldValue, visited, document, result);
+            WalkValue(fieldValue, visited, document, result, childInsideClass);
         }
 
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
@@ -84,16 +86,17 @@ public static class ContextualKeywordUsageAnalyzer
                 continue;
             }
 
-            WalkValue(propertyValue, visited, document, result);
+            WalkValue(propertyValue, visited, document, result, childInsideClass);
         }
     }
 
-    private static void WalkValue(object? value, HashSet<object> visited, DocumentParseResult document, HashSet<int> result)
+    private static void WalkValue(object? value, HashSet<object> visited, DocumentParseResult document,
+        HashSet<int> result, bool insideClass)
     {
         switch (value)
         {
             case IOldLangTree tree:
-                Walk(tree, visited, document, result);
+                Walk(tree, visited, document, result, insideClass);
                 break;
             case string:
                 break;
@@ -101,20 +104,21 @@ public static class ContextualKeywordUsageAnalyzer
                 foreach (DictionaryEntry entry in dictionary)
                 {
                     if (entry.Value is not null)
-                        WalkValue(entry.Value, visited, document, result);
+                        WalkValue(entry.Value, visited, document, result, insideClass);
                 }
                 break;
             case IEnumerable enumerable:
                 foreach (var item in enumerable)
                 {
                     if (item is IOldLangTree itemTree)
-                        Walk(itemTree, visited, document, result);
+                        Walk(itemTree, visited, document, result, insideClass);
                 }
                 break;
         }
     }
 
-    private static void ProcessNode(IOldLangTree node, DocumentParseResult document, HashSet<int> result)
+    private static void ProcessNode(IOldLangTree node, DocumentParseResult document, HashSet<int> result,
+        bool insideClass)
     {
         switch (node)
         {
@@ -146,6 +150,11 @@ public static class ContextualKeywordUsageAnalyzer
                         MarkAt(document, clause.Position, ContextualKeywordType.Ensures, result);
                         MarkResultReferences(clause.Predicate, document, result,
                             new HashSet<object>(ReferenceEqualityComparer.Instance));
+                        if (insideClass && !functionSyntax.IsAsync)
+                        {
+                            MarkContextualIdentifiers(clause.Predicate, ContextualKeywordType.Old, document, result,
+                                new HashSet<object>(ReferenceEqualityComparer.Instance));
+                        }
                     }
                 }
 
@@ -153,11 +162,89 @@ public static class ContextualKeywordUsageAnalyzer
 
             case ClassSyntax classSyntax:
                 foreach (var invariant in classSyntax.Invariants)
-                {
                     MarkAt(document, invariant.Position, ContextualKeywordType.Invariant, result);
-                }
-
                 break;
+
+            case WhileStatement loop:
+                foreach (var invariant in loop.Invariants)
+                    MarkAt(document, invariant.Position, ContextualKeywordType.Invariant, result);
+                break;
+
+            case TypeAliasDeclaration alias:
+                MarkAt(document, alias.Position,
+                    alias.IsDistinct ? ContextualKeywordType.Distinct : ContextualKeywordType.Type, result);
+                if (alias.Refinement is not null)
+                {
+                    MarkContextualIdentifiers(alias.Refinement, ContextualKeywordType.Value, document, result,
+                        new HashSet<object>(ReferenceEqualityComparer.Instance));
+                }
+                break;
+
+            case ComptimeExpression comptime:
+                MarkAt(document, comptime.Position, ContextualKeywordType.Comptime, result);
+                break;
+
+            case AsyncScopeStatement scopeStatement:
+                MarkFollowingKeyword(document, scopeStatement.Position, ContextualKeywordType.Scope, result);
+                break;
+
+        }
+    }
+
+    private static void MarkContextualIdentifiers(object? value, ContextualKeywordType expected,
+        DocumentParseResult document, HashSet<int> result, HashSet<object> visited)
+    {
+        if (value is null || value is string || !visited.Add(value)) return;
+        if (value is LangId id && id.ContextualKeyword == expected)
+            MarkAt(document, id.Position, expected, result);
+        if (value is not (LangExpression or IOldLangTree or IEnumerable)) return;
+        var type = value.GetType();
+        foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+        {
+            if (field.Name is "Parent" or "_parent" || field.IsStatic) continue;
+            object? fieldValue;
+            try { fieldValue = field.GetValue(value); }
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) { continue; }
+            MarkContextualIdentifiersValue(fieldValue, expected, document, result, visited);
+        }
+
+        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (property.GetIndexParameters().Length > 0 || !property.CanRead ||
+                property.Name is "Position" or "Count" or "Item" or "Parent" or "Scope" or "Manager")
+                continue;
+            object? propertyValue;
+            try { propertyValue = property.GetValue(value); }
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) { continue; }
+            MarkContextualIdentifiersValue(propertyValue, expected, document, result, visited);
+        }
+    }
+
+    private static void MarkContextualIdentifiersValue(object? value, ContextualKeywordType expected,
+        DocumentParseResult document, HashSet<int> result, HashSet<object> visited)
+    {
+        switch (value)
+        {
+            case string:
+                break;
+            case IOldLangTree or IEnumerable:
+                MarkContextualIdentifiers(value, expected, document, result, visited);
+                break;
+        }
+    }
+
+    private static void MarkFollowingKeyword(DocumentParseResult document, SourcePosition position,
+        ContextualKeywordType expected, HashSet<int> result)
+    {
+        var match = FindAt(document, position);
+        if (match is null || document.Tokens is not { } tokens) return;
+        for (var index = match.Value.Index; index < Math.Min(tokens.Count, match.Value.Index + 3); index++)
+        {
+            if (tokens[index].ContextualKeyword == expected)
+            {
+                result.Add(index);
+                return;
+            }
         }
     }
 

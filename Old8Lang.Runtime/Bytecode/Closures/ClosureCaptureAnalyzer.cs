@@ -13,6 +13,9 @@ namespace Old8Lang.Bytecode.Closures;
 public class ClosureCaptureAnalyzer
 {
     private readonly HashSet<string> _capturedVariables = new();
+    private readonly Dictionary<string, string> _annotations = new(StringComparer.Ordinal);
+    internal string AnnotationFor(string name) => _annotations.GetValueOrDefault(name, "");
+    private int _nestedDepth;
     private readonly HashSet<string> _localVariables = new();
     private readonly HashSet<string> _parameters = new();
     private readonly HashSet<string> _namesNeededByNestedClosures = new(StringComparer.Ordinal);
@@ -49,6 +52,7 @@ public class ClosureCaptureAnalyzer
     public List<string> AnalyzeCaptures(BlockStatement functionBody, List<string> parameters)
     {
         _capturedVariables.Clear();
+        _annotations.Clear();
         _localVariables.Clear();
         _parameters.Clear();
         _namesNeededByNestedClosures.Clear();
@@ -121,7 +125,9 @@ public class ClosureCaptureAnalyzer
             // 记录局部变量声明
             if (setStmt.Id != null)
             {
-                _localVariables.Add(setStmt.Id.IdName);
+                if (_localVariables.Add(setStmt.Id.IdName) && _nestedDepth == 0 &&
+                    !string.IsNullOrWhiteSpace(setStmt.Id.AssumptionType))
+                    _annotations[setStmt.Id.IdName] = setStmt.Id.AssumptionType;
             }
             // 索引/成员赋值读取接收者和键，不会声明一个同名局部变量。
             AnalyzeNode(setStmt.LeftExpression);
@@ -462,8 +468,10 @@ public class ClosureCaptureAnalyzer
             _localVariables.Add(param);
         }
 
-        // 分析嵌套 Lambda 的函数体
+        // 嵌套声明不能覆盖外层捕获槽的类型。
+        _nestedDepth++;
         AnalyzeNode(body);
+        _nestedDepth--;
 
         // 内层闭包自己声明的名字（形参、以及它内部赋值建立的局部变量）只属于它自己。
         // 若把它们留在当前闭包的捕获集合里，外层闭包就会凭空多出一个同名局部变量：

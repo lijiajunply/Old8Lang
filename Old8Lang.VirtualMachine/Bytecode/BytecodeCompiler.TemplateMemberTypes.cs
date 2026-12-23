@@ -258,7 +258,9 @@ public partial class BytecodeCompiler
             };
 
             // 如果有初始值，计算并添加到常量池
-            if (initialValue != null && TryEvaluateConstantExpression(initialValue, out var constantValue))
+            if (initialValue != null && TryEvaluateConstantExpression(initialValue, out var constantValue) &&
+                (constantValue is not null || initialValue is ScalarLiteralExpression { IsImplicitFieldDefault: true } ||
+                 !TypeSystem.TypeAliasRuntime.MayRequireValidation(fieldType)))
             {
                 // 处理 null 默认值
                 if (constantValue == null)
@@ -506,6 +508,18 @@ public partial class BytecodeCompiler
         var className = classMetadata.Name;
         var methodName = methodMetadata.Name;
         var isStatic = methodMetadata.IsStatic;
+        // 仅保留 await using 协议与 Result 传播所需的声明返回类型；
+        // 其余类方法维持原有动态返回检查，避免嵌套类/泛型特化的类型名差异误判。
+        var declaredReturn = methodMetadata.Function.ReturnType;
+        var resolvedReturn = CurrentTypeParameterMapping.Count > 0
+            ? Old8Lang.TypeSystem.TypeAliasRuntime.ReplaceTypeParameters(
+                declaredReturn, CurrentTypeParameterMapping)
+            : declaredReturn;
+        // 泛型类方法的返回注解可能以类型参数写成 T，替换后才能识别其实际为 Result<T, E>。
+        var needsReturnAnnotation = methodName == "DisposeAsync" ||
+            Old8Lang.Execution.ResultPropagationRuntime.IsResultReturnAnnotation(declaredReturn) ||
+            Old8Lang.Execution.ResultPropagationRuntime.IsResultReturnAnnotation(resolvedReturn);
+        var returnType = needsReturnAnnotation ? resolvedReturn : string.Empty;
 
         // 提取方法参数
         var paramNames = new List<string>();
@@ -554,6 +568,7 @@ public partial class BytecodeCompiler
             paramTypes,
             defaultValues,
             funcValue.BlockStatement,
+            returnType: returnType,
             discardParameters: classMethodDiscards,
             declarationPosition: funcValue.Position,
             contract: funcValue.Contract,

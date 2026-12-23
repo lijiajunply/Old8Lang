@@ -285,6 +285,10 @@ public class TypeTemplate(
             throw new NameError(this, memberName);
         }
 
+        var constraint = StaticVariates.FirstOrDefault(entry => entry.Key.IdName == memberName).Key?.AssumptionType;
+        if (TypeAliasRuntime.MayRequireValidation(constraint))
+            TypeAliasRuntime.ValidateValueAt(constraint, value, value.Position, memberName);
+
         // 设置静态字段值到运行时缓存
         _staticVariableValues[memberName] = value;
 
@@ -1246,6 +1250,22 @@ public class TypeTemplate(
         if (annotationManager is null)
         {
             return CreateInstance(manager);
+        }
+
+        if ((arguments is null || arguments.Count == 0) &&
+            GenericParameters is { Count: > 0 } defaultParameters &&
+            defaultParameters.All(static parameter => parameter.DefaultType is not null))
+        {
+            var defaultTypeNames = GenericDefaultResolver.Fill(defaultParameters, [], Position);
+            var defaultMapping = new Dictionary<string, ITypeInfo>(StringComparer.Ordinal);
+            for (var index = 0; index < defaultParameters.Count; index++)
+            {
+                defaultMapping[defaultParameters[index].Name] =
+                    annotationManager.GetTypeFamily().GetType(defaultTypeNames[index]) ??
+                    new PrimitiveTypeInfo(defaultTypeNames[index]);
+            }
+
+            return InstantiateGeneric(defaultMapping, annotationManager, manager).CreateInstance(manager);
         }
 
         var inference = new GenericTypeInference(annotationManager);

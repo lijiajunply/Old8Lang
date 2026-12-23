@@ -63,6 +63,6 @@ public class ContractLanguageSupportTests
         var diagnostic = Assert.Single(document.Diagnostics,
             item => item.Code == StaticDiagnosticCodes.ContractDeclarationInvalid);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains("不支持操作符", diagnostic.Message);
+        Assert.Contains("必须是 bool", diagnostic.Message);
     }
 }

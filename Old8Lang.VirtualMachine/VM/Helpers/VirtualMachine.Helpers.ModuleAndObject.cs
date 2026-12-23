@@ -155,8 +155,16 @@ public partial class VirtualMachine
                     moduleVM._moduleRegistry.MarkModuleLoading(loadingModuleName);
                 }
 
-                // 执行模块初始化
-                moduleVM.Execute();
+                // 执行模块初始化：模块产物快照只在本模块初始化期间生效，返回后恢复调用方别名表。
+                var aliasSnapshot = Old8Lang.TypeSystem.TypeAliasRuntime.SaveSnapshot();
+                try
+                {
+                    moduleVM.Execute();
+                }
+                finally
+                {
+                    Old8Lang.TypeSystem.TypeAliasRuntime.RestoreSnapshot(aliasSnapshot);
+                }
 
                 // 获取模块的全局变量存储：导入别名按引用绑定到提供方模块的共享单元，
                 // 其余名字复制当前值（都在同一份模块存储里，不再另建快照副本）。

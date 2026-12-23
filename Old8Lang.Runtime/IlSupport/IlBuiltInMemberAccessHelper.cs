@@ -28,6 +28,13 @@ internal static class IlBuiltInMemberAccessHelper
             return errorMember;
         }
 
+        if (receiver is Old8Lang.AST.Expression.Value.DistinctValueLangValue distinctReceiver)
+        {
+            if (memberName == "Value")
+                return IlValueBridge.Unwrap(distinctReceiver.BaseValue);
+            throw new AttributeError(position, memberName, distinctReceiver.TypeName);
+        }
+
         if (receiver is Old8Lang.AST.Expression.Value.ThreadLangValue threadReceiver)
         {
             switch (memberName)

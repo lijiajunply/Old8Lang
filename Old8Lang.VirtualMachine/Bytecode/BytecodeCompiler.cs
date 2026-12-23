@@ -220,6 +220,8 @@ public partial class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public bool IsCurrentFunctionAsync => _currentFunction?.IsAsync ?? false;
 
+    public string CurrentFunctionReturnType => _currentFunction?.ReturnType ?? string.Empty;
+
     /// <summary>
     /// 当前编译单元是否需要完整的异常捕获信息（throw 位置、捕获记录、处理器链）。
     /// </summary>
@@ -368,6 +370,7 @@ public partial class BytecodeCompiler : IBytecodeCompiler
             Optimization.BytecodeOptimizer.Optimize(_bytecodeFile);
         }
 
+        _bytecodeFile.TypeAliases = [.. Old8Lang.TypeSystem.TypeAliasRuntime.ExportAliases()];
         return _bytecodeFile;
     }
 

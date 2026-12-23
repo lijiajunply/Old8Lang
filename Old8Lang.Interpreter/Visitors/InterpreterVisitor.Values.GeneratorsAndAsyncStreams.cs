@@ -253,7 +253,7 @@ public partial class InterpreterVisitor
         // 因此需要回到完整重载表，按泛型参数个数重新挑选泛型版本。
         if (node.BaseExpression is LangId genericBaseId
             && baseValue is FuncLangValue boundFunc
-            && (!boundFunc.IsGeneric || boundFunc.GenericParameters!.Count != node.TypeArguments.Count)
+            && (!boundFunc.IsGeneric || boundFunc.GenericParameters!.Count < node.TypeArguments.Count)
             && ResolveExplicitGenericFunction(genericBaseId, node.TypeArguments.Count, node.CallArguments?.Count)
                 is { } resolvedGenericFunc)
         {
@@ -284,18 +284,15 @@ public partial class InterpreterVisitor
                 throw new InvalidOperationError(node, $"类型 {typeTemplate.ClassName} 不是泛型类");
             }
 
-            // 验证类型参数数量
-            if (node.TypeArguments.Count != typeTemplate.GenericParameters.Count)
-            {
-                throw new InvalidOperationError(node,
-                    $"类型参数数量不匹配：期望 {typeTemplate.GenericParameters.Count} 个，实际 {node.TypeArguments.Count} 个");
-            }
+            // 显式实参、推断证据之后，缺失的尾部参数采用声明默认类型
+            var effectiveTypeArguments = GenericDefaultResolver.Fill(
+                typeTemplate.GenericParameters, node.TypeArguments, node.Position);
 
             // 解析类型参数
-            for (int i = 0; i < node.TypeArguments.Count; i++)
+            for (int i = 0; i < effectiveTypeArguments.Count; i++)
             {
                 var paramName = typeTemplate.GenericParameters[i].Name;
-                var typeArgName = node.TypeArguments[i];
+                var typeArgName = effectiveTypeArguments[i];
 
                 ITypeInfo? typeInfo;
                 if (manager.CurrentFunctionTypeArgumentMapping is { Count: > 0 } currentMapping &&
@@ -309,7 +306,7 @@ public partial class InterpreterVisitor
                         ? FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(typeArgName, mapping)
                         : typeArgName;
                     // 使用 ParseTypeAnnotation 来正确处理可空类型和其他复杂类型
-                    var parsedType = typeAnnotationManager.ParseTypeAnnotation(resolvedArgName);
+                    var parsedType = typeAnnotationManager.ParseTypeAnnotation(TypeAliasRuntime.ExpandAnnotation(resolvedArgName));
                     typeInfo = node.ConvertParsedTypeToTypeInfo(parsedType, typeAnnotationManager, manager);
                 }
 
@@ -324,6 +321,14 @@ public partial class InterpreterVisitor
                     }
 
                     throw new InvalidOperationError(node, $"未知的类型: {typeArgName}");
+                }
+
+                // 类型信息只保留容器基名且会展开别名；联合实参身份与约束别名须保留声明写法。
+                if (TypeAliasRuntime.MayRequireValidation(typeArgName) ||
+                    typeTemplate.IsUnion && typeArgName.EndsWith('>') && typeInfo.Name != typeArgName)
+                {
+                    typeInfo = new PrimitiveTypeInfo(
+                        TypeTextSplitter.NormalizeSeparators(TypeAliasRuntime.ExpandSignature(typeArgName)));
                 }
 
                 resolvedTypeArgs[paramName] = typeInfo;
@@ -356,18 +361,14 @@ public partial class InterpreterVisitor
                 throw new InvalidOperationError(node, $"函数 {funcValue.Id?.IdName} 不是泛型函数");
             }
 
-            // 验证类型参数数量
-            if (node.TypeArguments.Count != funcValue.GenericParameters.Count)
-            {
-                throw new InvalidOperationError(node,
-                    $"类型参数数量不匹配：期望 {funcValue.GenericParameters.Count} 个，实际 {node.TypeArguments.Count} 个");
-            }
+            var effectiveTypeArguments = GenericDefaultResolver.Fill(
+                funcValue.GenericParameters, node.TypeArguments, node.Position);
 
             // 解析类型参数
-            for (int i = 0; i < node.TypeArguments.Count; i++)
+            for (int i = 0; i < effectiveTypeArguments.Count; i++)
             {
                 var paramName = funcValue.GenericParameters[i].Name;
-                var typeArgName = node.TypeArguments[i];
+                var typeArgName = effectiveTypeArguments[i];
 
                 ITypeInfo? typeInfo;
                 if (manager.CurrentFunctionTypeArgumentMapping is { Count: > 0 } currentMapping &&
@@ -381,10 +382,12 @@ public partial class InterpreterVisitor
                         ? FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(typeArgName, mapping)
                         : typeArgName;
                     // 使用 ParseTypeAnnotation 来正确处理可空类型和其他复杂类型
-                    var parsedType = typeAnnotationManager.ParseTypeAnnotation(resolvedArgName);
+                    var parsedType = typeAnnotationManager.ParseTypeAnnotation(TypeAliasRuntime.ExpandAnnotation(resolvedArgName));
                     typeInfo = node.ConvertParsedTypeToTypeInfo(parsedType, typeAnnotationManager, manager);
                 }
 
+                if (typeInfo is not null && TypeAliasRuntime.MayRequireValidation(typeArgName))
+                    typeInfo = new PrimitiveTypeInfo(TypeAliasRuntime.ExpandSignature(typeArgName));
                 resolvedTypeArgs[paramName] =
                     typeInfo ?? throw new InvalidOperationError(node, $"未知的类型: {typeArgName}");
             }

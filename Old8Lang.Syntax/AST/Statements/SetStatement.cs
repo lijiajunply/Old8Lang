@@ -35,6 +35,11 @@ public class SetStatement : OldStatement
     public ArrayDestructuringPattern? DestructuringPattern { get; }
 
     /// <summary>
+    /// 内部降级标记：在当前子作用域新声明同名局部绑定（不写穿外层），用于 await using 资源变量隔离。
+    /// </summary>
+    internal bool IsLocalDeclaration { get; init; }
+
+    /// <summary>
     /// 构造函数：创建普通变量赋值语句
     /// </summary>
     /// <param name="id">变量标识符</param>

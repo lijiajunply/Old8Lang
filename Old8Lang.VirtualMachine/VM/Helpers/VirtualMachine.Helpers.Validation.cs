@@ -253,6 +253,18 @@ public partial class VirtualMachine
             ValidateFieldType(classMetadata, fieldMetadata, value, instruction);
     }
 
+    /// <summary>属性写入前校验别名、精化与强类型约束，失败时不进入访问器。</summary>
+    private void ValidateConstrainedPropertyValue(MethodMetadata setter, string propertyName, object? value,
+        Instruction instruction)
+    {
+        var annotation = setter.Function.ParameterTypes.LastOrDefault();
+        if (!Old8Lang.TypeSystem.TypeAliasRuntime.MayRequireValidation(annotation) ||
+            CheckTypeMatch(annotation!, value))
+            return;
+        throw new TypeError(GetPosition(instruction), annotation!, GetValueTypeName(value),
+            $"属性 '{propertyName}' 类型不匹配");
+    }
+
     private void ValidateFieldType(ClassMetadata classMetadata, FieldMetadata field, object? value, Instruction instruction)
     {
         if (string.IsNullOrEmpty(field.TypeName))
@@ -260,7 +272,10 @@ public partial class VirtualMachine
 
         // 如果字段类型包含泛型类型参数，尝试从类的泛型类型映射中替换
         var fieldTypeName = field.TypeName;
-        if (classMetadata.GenericTypeMapping is { Count: > 0 })
+        // 特化类的字段类型已完成实参替换（如 list<int>），只有仍含类型参数时才需要映射。
+        if (classMetadata.GenericTypeMapping is { Count: > 0 } mapping &&
+            !string.Equals(Old8Lang.TypeSystem.TypeAliasRuntime.ReplaceTypeParameters(fieldTypeName, mapping), fieldTypeName,
+                StringComparison.Ordinal))
         {
             // 检查 GenericTypeMapping 中是否包含泛型类型参数（如 Wrapper<T>）
             // 这是编译器的一个 bug，会导致类型解析错误

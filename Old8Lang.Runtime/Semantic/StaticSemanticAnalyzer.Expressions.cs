@@ -46,13 +46,39 @@ internal sealed partial class StaticSemanticAnalyzer
                 return InferListLiteral(array.Elements, "list", expected);
             case DictionaryLiteralExpression dict:
                 return InferDictionaryLiteral(dict, expected);
+            case DictionaryComprehensionExpression comprehension:
+            {
+                foreach (var clause in comprehension.Clauses)
+                {
+                    InferExpression(clause.Iterable);
+                    if (clause.Condition is not null) InferExpression(clause.Condition);
+                }
+                var keyType = InferExpression(comprehension.Key);
+                var valueType = InferExpression(comprehension.Value);
+                return new StaticType("dict", [keyType, valueType]);
+            }
+            case ChainedComparisonExpression chain:
+                foreach (var operand in chain.Operands)
+                    InferExpression(operand);
+                return StaticType.Bool;
+            case ComptimeExpression comptime:
+                return InferExpression(comptime.Expression);
+            case SpreadElementExpression spread:
+                return InferExpression(spread.Expression);
             case TupleLiteralExpression tuple:
                 return InferTupleLiteral(tuple, expected);
             case TernaryExpression ternary:
+            {
                 InferExpression(ternary.Condition);
+                var knownCondition = EvaluateKnownCondition(ternary.Condition);
+                var unreachable = _flow.ContractUnreachable;
+                _flow.ContractUnreachable = unreachable || knownCondition is false;
                 var trueType = InferExpression(ternary.TrueExpression, expected);
+                _flow.ContractUnreachable = unreachable || knownCondition is true;
                 var falseType = InferExpression(ternary.FalseExpression, expected);
+                _flow.ContractUnreachable = unreachable;
                 return MergeTypes(trueType, falseType);
+            }
             case IndexExpression index:
                 return InferIndex(index.Target, index.Key, index.IsSafe, index.Position);
             case NestedIndexExpression nestedIndex:
@@ -317,7 +343,9 @@ internal sealed partial class StaticSemanticAnalyzer
         if (op is LangTokenType.And or LangTokenType.Or)
         {
             var leftClone = _flow.Clone();
+            var knownLeft = EvaluateKnownCondition(operation.Left);
             ApplyConditionPremise(operation.Left, truthy: op == LangTokenType.And, _flow);
+            _flow.ContractUnreachable |= knownLeft is { } left0 && left0 != (op == LangTokenType.And);
             InferExpression(operation.Right);
             var afterRight = _flow.Clone();
             _flow.CopyFrom(FlowState.Merge(leftClone, afterRight));

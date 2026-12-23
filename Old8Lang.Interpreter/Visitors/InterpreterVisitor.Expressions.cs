@@ -92,6 +92,16 @@ public partial class InterpreterVisitor
             return VisitFunctionCallExpression(copy);
         }
 
+        if (node.FunctionExpression is LangId distinctId &&
+            Old8Lang.TypeSystem.TypeAliasRuntime.IsDistinctTypeName(distinctId.IdName) &&
+            IsUnresolvedName(distinctId.IdName))
+        {
+            var distinctArgs = node.Arguments.Select(argument => argument.Accept(this)).ToList();
+            Old8Lang.TypeSystem.TypeAliasRuntime.TryCreateDistinct(distinctId.IdName, distinctArgs,
+                node.Position, out var distinctResult);
+            return distinctResult;
+        }
+
         if (node.FunctionExpression is LangId builtinId &&
             LangErrorTypes.IsConstructible(builtinId.IdName) &&
             IsUnresolvedName(builtinId.IdName))
@@ -303,7 +313,7 @@ public partial class InterpreterVisitor
     public LangValueType VisitAwaitExpression(AwaitExpression node)
     {
 
-        // 执行表达式，期望得到 TaskLangValue
+        using var cleanup = node.IgnoreCancellation ? Execution.StructuredConcurrencyRuntime.EnterCleanup() : null;
         var result = node.Expression.Accept(this);
 
         if (result is not TaskLangValue taskValue)
@@ -328,7 +338,10 @@ public partial class InterpreterVisitor
             }
 
             var awaitTask = taskValue.AwaitAsync();
-            var taskResult = awaitTask.GetAwaiter().GetResult();
+            var callToken = manager.AsyncCallCancellationToken;
+            var taskResult = !node.IgnoreCancellation && callToken.CanBeCanceled
+                ? awaitTask.WaitAsync(callToken).GetAwaiter().GetResult()
+                : awaitTask.GetAwaiter().GetResult();
             return taskResult;
         }
         catch (AggregateException aggEx)

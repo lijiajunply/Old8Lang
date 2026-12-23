@@ -101,6 +101,7 @@ public partial class PrimaryParser(
             var savedCatchDepth = Context.EnterCatchBoundary();
             // 异步流体是独立编译单元：throw 表达式标记不泄漏到外层函数捕获开关
             Context.EnterThrowExpressionScope(functionScope: true);
+            Context.EnterResultPropagationFunction(false, "异步流");
             BlockStatement streamBlock;
             try
             {
@@ -108,6 +109,7 @@ public partial class PrimaryParser(
             }
             finally
             {
+                Context.ExitResultPropagationFunction();
                 Context.ExitThrowExpressionScope();
                 Context.ExitCatchBoundary(savedCatchDepth);
             }
@@ -140,12 +142,16 @@ public partial class PrimaryParser(
                 {
                     // 块语句：async () -> { ... }
                     var savedFunctionScope = Context.EnterFunctionBody();
+                    var savedAsyncContext = Context.EnterAsyncFunctionBody();
+                    Context.EnterResultPropagationFunction(false, "Lambda 表达式");
                     try
                     {
                         block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
                     }
                     finally
                     {
+                        Context.ExitResultPropagationFunction();
+                        Context.ExitAsyncFunctionBody(savedAsyncContext);
                         Context.ExitFunctionBody(savedFunctionScope);
                     }
                 }
@@ -197,12 +203,16 @@ public partial class PrimaryParser(
                     {
                         // 块语句：async (params) -> { ... }
                         var savedFunctionScope = Context.EnterFunctionBody();
+                        var savedAsyncContext = Context.EnterAsyncFunctionBody();
+                        Context.EnterResultPropagationFunction(false, "Lambda 表达式");
                         try
                         {
                             block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
                         }
                         finally
                         {
+                            Context.ExitResultPropagationFunction();
+                            Context.ExitAsyncFunctionBody(savedAsyncContext);
                             Context.ExitFunctionBody(savedFunctionScope);
                         }
                     }

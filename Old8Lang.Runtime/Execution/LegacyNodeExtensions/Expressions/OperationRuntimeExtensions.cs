@@ -18,6 +18,10 @@ internal static class OperationRuntimeExtensions
     /// <returns>如果值是指定类型的实例则返回true,否则返回false</returns>
     internal static bool CheckIsInstance(LangValueType value, string typeName, VariateManager manager)
     {
+        if (TypeSystem.TypeAliasRuntime.MatchInstance(typeName, value,
+                baseType => CheckIsInstance(value, baseType, manager)) is { } aliasMatch)
+            return aliasMatch;
+
         // 处理基本类型
         switch (typeName.ToLowerInvariant())
         {

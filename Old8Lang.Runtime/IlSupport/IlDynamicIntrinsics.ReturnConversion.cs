@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Error;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -17,8 +18,22 @@ public static partial class IlDynamicIntrinsics
             trimmed = trimmed["const ".Length..].Trim();
         if (trimmed is "" or "any" or "object" or "void" or "function" or "null") return value;
         if (IlTypeIntrinsics.ContainsUnresolvedGenericParameter(trimmed)) return value;
+
+        if (TypeAliasRuntime.MayRequireValidation(trimmed))
+        {
+            var wrappedValue = value as LangValueType ?? IlValueBridge.Wrap(value);
+            TypeAliasRuntime.ValidateValueAt(trimmed, wrappedValue, position, "函数返回值");
+            if (TypeAliasRuntime.Find(trimmed) is { IsDistinct: true })
+            {
+                if (value is DistinctValueLangValue) return value;
+            }
+
+            trimmed = TypeAliasRuntime.ExpandAnnotation(trimmed);
+        }
+
         if (value is null or NullLangValue or VoidLangValue) return null;
-        if (IlTypeIntrinsics.Matches(value, trimmed)) return value;
+        if (IlTypeIntrinsics.Matches(value, trimmed))
+            return AttachDeclaredFunctionType(value, annotation);
         if (trimmed.EndsWith('?'))
             return ConvertReturnValue(value, trimmed[..^1].Trim(), position);
         if (trimmed.Contains('|'))

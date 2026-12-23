@@ -238,7 +238,7 @@ public partial class VirtualMachine
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    internal void CompiledAssertType(Instruction instruction, BytecodeFile definingFile, VmValue value)
+    internal VmValue CompiledAssertType(Instruction instruction, BytecodeFile definingFile, VmValue value)
     {
         if (instruction.Operand is object?[] { Length: >= 2 } fastOperands &&
             fastOperands[0] is string fastType)
@@ -249,7 +249,7 @@ public partial class VirtualMachine
                     (value.Kind == VmValueKind.Object &&
                      value.ObjectRef is IntLangValue))
                 {
-                    return;
+                    return value;
                 }
             }
             else if (value.Kind == VmValueKind.Object &&
@@ -259,22 +259,22 @@ public partial class VirtualMachine
                      fastType.AsSpan().IndexOfAny(ComplexTypeChars) < 0 &&
                      fastLayout.IsAssignableTo(fastType))
             {
-                return;
+                return value;
             }
         }
 
-        CompiledAssertTypeSlow(instruction, definingFile, value);
+        return CompiledAssertTypeSlow(instruction, definingFile, value);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private void CompiledAssertTypeSlow(Instruction instruction, BytecodeFile definingFile, VmValue value)
+    private VmValue CompiledAssertTypeSlow(Instruction instruction, BytecodeFile definingFile, VmValue value)
     {
         var operands = (object[])instruction.Operand!;
         var typeName = (string)operands[0];
         var variableName = (string)operands[1];
         if (CheckTypeMatchInContext(typeName, value, instruction.SourceFile, definingFile))
         {
-            return;
+            return TryAttachFunctionSignature(value, typeName, out var annotatedValue) ? annotatedValue : value;
         }
 
         var actualType = GetValueTypeName(value);
@@ -294,7 +294,7 @@ public partial class VirtualMachine
         bool cleared = slot.Kind == VmValueKind.UpValue && slot.AsUpValue.AnnotationCleared;
         if (!cleared)
         {
-            CompiledAssertType(assertInstruction, definingFile, value);
+            value = CompiledAssertType(assertInstruction, definingFile, value);
         }
 
         CompiledStoreLocal(locals, localIndex, value);
@@ -321,7 +321,7 @@ public partial class VirtualMachine
 
         if (!cleared)
         {
-            CompiledAssertType(assertInstruction, definingFile, value);
+            value = CompiledAssertType(assertInstruction, definingFile, value);
         }
 
         CompiledStoreGlobal(storeInstruction, closureEnv, value);

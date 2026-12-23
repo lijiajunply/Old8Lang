@@ -119,6 +119,7 @@ internal sealed partial class StaticSemanticAnalyzer
     internal readonly Dictionary<string, List<FunctionDecl>> Functions = new(StringComparer.Ordinal);
     internal readonly Dictionary<string, ClassDecl> Classes = new(StringComparer.Ordinal);
     internal readonly Dictionary<string, EnumDecl> Enums = new(StringComparer.Ordinal);
+    internal readonly Dictionary<string, TypeAliasDeclaration> TypeAliases = new(StringComparer.Ordinal);
     internal readonly Dictionary<string, VarInfo> Globals = new(StringComparer.Ordinal);
 
     private readonly Stack<ScopeInfo> _scopes = new();
@@ -167,6 +168,15 @@ internal sealed partial class StaticSemanticAnalyzer
             ClassTypeResolver = ResolveAnnotatedType,
             MemberTypeResolver = ResolveSharedMemberTypeInfo
         };
+        StaticType.AliasResolverSlot.Value = ResolveAliasTarget;
+    }
+
+    private string? ResolveAliasTarget(string name)
+    {
+        if (!TypeAliases.TryGetValue(name, out var declaration) || declaration.IsDistinct)
+            return null;
+        var target = declaration.TargetType;
+        return Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(target);
     }
 
     internal static GenericTypeInference CreateGenericTypeInference() =>
@@ -351,6 +361,9 @@ internal sealed partial class StaticSemanticAnalyzer
             {
                 case EnumInit enumInit when isTopLevel:
                     RegisterEnum(enumInit);
+                    break;
+                case TypeAliasDeclaration alias:
+                    TypeAliases[alias.Name] = alias;
                     break;
             }
         }
@@ -1011,6 +1024,10 @@ internal sealed class FlowState
     public Dictionary<string, string> Aliases { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ProvenNonNull { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ProvenNull { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, StaticType> NarrowedTypes { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, Runtime.Contracts.ContractScalar?> KnownScalars { get; } = new(StringComparer.Ordinal);
+    /// <summary>已知条件证明当前路径不会执行，规约调用不报告确定违反。</summary>
+    public bool ContractUnreachable { get; set; }
     public bool Terminated { get; set; }
     public bool Breaks { get; set; }
     public bool Continues { get; set; }
@@ -1023,6 +1040,9 @@ internal sealed class FlowState
         foreach (var pair in Aliases) clone.Aliases[pair.Key] = pair.Value;
         clone.ProvenNonNull.UnionWith(ProvenNonNull);
         clone.ProvenNull.UnionWith(ProvenNull);
+        foreach (var pair in NarrowedTypes) clone.NarrowedTypes[pair.Key] = pair.Value;
+        foreach (var pair in KnownScalars) clone.KnownScalars[pair.Key] = pair.Value;
+        clone.ContractUnreachable = ContractUnreachable;
         return clone;
     }
 
@@ -1036,6 +1056,11 @@ internal sealed class FlowState
         ProvenNonNull.UnionWith(other.ProvenNonNull);
         ProvenNull.Clear();
         ProvenNull.UnionWith(other.ProvenNull);
+        NarrowedTypes.Clear();
+        foreach (var pair in other.NarrowedTypes) NarrowedTypes[pair.Key] = pair.Value;
+        KnownScalars.Clear();
+        foreach (var pair in other.KnownScalars) KnownScalars[pair.Key] = pair.Value;
+        ContractUnreachable = other.ContractUnreachable;
         Terminated = other.Terminated;
         Breaks = other.Breaks;
         Continues = other.Continues;
@@ -1082,6 +1107,20 @@ internal sealed class FlowState
             if (branch.ProvenNull.Contains(key)) result.ProvenNull.Add(key);
         }
 
+        foreach (var (key, value) in fallthrough.KnownScalars)
+        {
+            if (value is not null && branch.KnownScalars.TryGetValue(key, out var other) &&
+                other is not null && value.Value.Equals(other.Value))
+                result.KnownScalars[key] = value;
+        }
+
+        foreach (var pair in fallthrough.NarrowedTypes)
+        {
+            if (branch.NarrowedTypes.TryGetValue(pair.Key, out var otherType) && pair.Value.Equals(otherType))
+                result.NarrowedTypes[pair.Key] = pair.Value;
+        }
+
+        result.ContractUnreachable = fallthrough.ContractUnreachable && branch.ContractUnreachable;
         result.Terminated = fallthrough.Terminated && branch.Terminated;
         result.Breaks = fallthrough.Breaks && branch.Breaks;
         result.Continues = fallthrough.Continues && branch.Continues;
@@ -1211,6 +1250,8 @@ internal sealed class FunctionContext
     public required bool IsAsync { get; init; }
     public required string ScopeIdentity { get; init; }
     public bool IsLambda { get; init; }
+    /// <summary>会被嵌套闭包访问、因而不能静态跟踪取值的名字。</summary>
+    public IReadOnlySet<string> UnstableNames { get; init; } = new HashSet<string>();
     public HashSet<string> CapturedWrites { get; } = new(StringComparer.Ordinal);
     public HashSet<string> AssignedNames { get; } = new(StringComparer.Ordinal);
     public List<StaticType> ReturnTypes { get; } = [];

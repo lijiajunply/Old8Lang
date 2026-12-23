@@ -224,7 +224,10 @@ public partial class VirtualMachine
                         // 已交给本帧 catch：此前探测执行的 finally 不会再由慢路径消费
                         frame.InlineExecutedFinallyStarts = null;
                         TruncateOperandStackToFrameBase(frame);
-                        Stack.Push(NormalizeCatchPayload(exceptionValue));
+                        if (entry.ExceptionVariable == ExceptionTableEntry.AsyncScopeCatch)
+                            Stack.PushObject(new VmException(exceptionValue.ToObject()));
+                        else
+                            Stack.Push(NormalizeCatchPayload(exceptionValue));
                         frame.IP = entry.CatchStart;
                         return true;
                     }
@@ -378,7 +381,10 @@ public partial class VirtualMachine
                     {
                         // 截断异常发生前压入的临时值，再把异常对象压入栈供 catch 绑定
                         TruncateOperandStackToFrameBase(frame);
-                        Stack.PushObject(exceptionValue is NullLangValue ? null : exceptionValue);
+                        // async scope 需要按异常身份区分 await 传播与独立抛错。
+                        Stack.PushObject(entry.ExceptionVariable == ExceptionTableEntry.AsyncScopeCatch
+                            ? exception
+                            : exceptionValue is NullLangValue ? null : exceptionValue);
                         frame.IP = entry.CatchStart;
                         return true;
                     }

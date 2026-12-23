@@ -431,7 +431,8 @@ partial class StaticSemanticAnalyzer
             DeclaredReturn = declaredReturn,
             IsAsync = lambda.IsAsync,
             ScopeIdentity = scopeIdentity,
-            IsLambda = true
+            IsLambda = true,
+            UnstableNames = CollectUnstableNames(lambda.Body, lambda.Parameters)
         };
         _functionStack.Push(fnCtx);
 

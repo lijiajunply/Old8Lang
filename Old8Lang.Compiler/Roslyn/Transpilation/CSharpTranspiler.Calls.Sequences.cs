@@ -37,11 +37,12 @@ public sealed partial class CSharpTranspiler
         if (methodName is not null && generic.IsFunctionCall)
         {
             var left = EmitExpression(operation.Left ?? throw Unsupported("成员访问缺少接收者", operation.Position));
-            expression = "global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance(" +
+            expression = "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+                         "global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance(" +
                          $"{left}, {CSharpLiteralEncoder.String(methodName)}, " +
                          $"{EmitArguments(generic.CallArguments ?? [])}, " +
                          $"{PositionExpression(generic.Position)}, {_managerExpression}, " +
-                         $"{EmitNamedArray(generic.NamedArgs ?? [])})";
+                         $"{EmitNamedArray(generic.NamedArgs ?? [])}))";
             return true;
         }
 

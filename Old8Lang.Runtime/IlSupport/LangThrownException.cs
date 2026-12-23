@@ -44,7 +44,8 @@ public sealed class LangThrownException : Exception
     /// <summary>本次抛出的共享诊断记录（位置、帧与原始载荷）。</summary>
     public CapturedLangError? Diagnostic { get; }
 
-    public object? GetNativePayload() => HasNativePayload ? NativePayload : Value;
+    public object? GetNativePayload() =>
+        HasNativePayload && NativePayload is not null ? NativePayload : Value;
 
     public CapturedLangError GetOrCreateDiagnostic(SourcePosition position) =>
         Diagnostic ?? LangErrorRuntime.CreateRawThrowDiagnostic(Value, position);

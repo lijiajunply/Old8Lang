@@ -153,6 +153,9 @@ public class CallFrame
     /// </summary>
     public Dictionary<int, Runtime.Contracts.ContractScalar>? ContractParameterSnapshots { get; set; }
 
+    /// <summary>ensures 中 old(this.field) 的入口快照。</summary>
+    public Dictionary<string, Runtime.Contracts.ContractScalar>? OldFieldSnapshots { get; set; }
+
     /// <summary>
     /// 创建调用栈帧（默认分配新的局部变量数组）
     /// </summary>
@@ -200,6 +203,7 @@ public class CallFrame
         LeftReturnValue = false;
         OperandStackBase = 0;
         ContractParameterSnapshots = null;
+        OldFieldSnapshots = null;
     }
 
     /// <summary>
@@ -224,6 +228,7 @@ public class CallFrame
         _objectInitScopes = null;
         OperandStackBase = 0;
         ContractParameterSnapshots = null;
+        OldFieldSnapshots = null;
     }
 
     /// <summary>

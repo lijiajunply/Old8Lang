@@ -15,75 +15,137 @@ public partial class PrimaryParser
         var position = new SourcePosition(leftBraceToken.Line, leftBraceToken.Column, tokenValue: leftBraceToken.Value);
         Expect(LangTokenType.LeftBrace);
 
-        // 空的 {} - 返回空列表
+        // 空的 {} - 返回空列表（字典推导式/字典字面量需显式键值或展开项）
         if (CurrentToken.Type == LangTokenType.RightBrace)
         {
             Expect(LangTokenType.RightBrace);
             return new ListLiteralExpression([], position);
         }
 
-        // 解析第一个表达式（数组/列表字面量允许展开元素）
-        var firstExpr = ParseFirstCollectionElement();
-
-        // 检查是否是字典（有冒号）
-        if (CurrentToken.Type == LangTokenType.Colon)
+        var rawItems = new List<RawCollectionItem>();
+        while (true)
         {
-            if (firstExpr is SpreadElementExpression)
-                throw CreateSyntaxError("字典字面量不支持展开语法 '...'");
-            // 是字典，解析为字典
-            var elements = new List<KeyValuePair<LangExpression, LangExpression>>();
-
-            // 解析第一个键值对
-            Expect(LangTokenType.Colon);
-            var firstValue = expressionParserFactory().ParseExpression();
-            elements.Add(new KeyValuePair<LangExpression, LangExpression>(firstExpr, firstValue));
-
-            // 解析剩余的键值对
-            while (CurrentToken.Type == LangTokenType.Comma)
+            if (CurrentToken.Type == LangTokenType.Ellipsis)
             {
-                Expect(LangTokenType.Comma);
-
-                // 检查是否是尾随逗号
-                if (CurrentToken.Type == LangTokenType.RightBrace)
+                var ellipsis = CurrentToken;
+                var spreadPosition = new SourcePosition(ellipsis.Line, ellipsis.Column, tokenValue: ellipsis.Value);
+                Expect(LangTokenType.Ellipsis);
+                var inner = expressionParserFactory().ParseExpression();
+                rawItems.Add(new RawCollectionItem(null, null, inner, spreadPosition, RawItemKind.Spread));
+            }
+            else
+            {
+                var expressionToken = CurrentToken;
+                var itemPosition = new SourcePosition(expressionToken.Line, expressionToken.Column,
+                    tokenValue: expressionToken.Value);
+                var first = expressionParserFactory().ParseCollectionElementExpression();
+                if (CurrentToken.Type == LangTokenType.Colon)
                 {
-                    break;
+                    Expect(LangTokenType.Colon);
+                    var value = expressionParserFactory().ParseExpression();
+                    rawItems.Add(new RawCollectionItem(first, value, null, itemPosition, RawItemKind.KeyValue));
                 }
-
-                if (CurrentToken.Type == LangTokenType.Ellipsis)
-                    throw CreateSyntaxError("字典字面量不支持展开语法 '...'");
-
-                var key = expressionParserFactory().ParseCollectionElementExpression();
-                Expect(LangTokenType.Colon);
-                var value = expressionParserFactory().ParseExpression();
-                elements.Add(new KeyValuePair<LangExpression, LangExpression>(key, value));
+                else
+                {
+                    rawItems.Add(new RawCollectionItem(null, null, first, itemPosition, RawItemKind.Plain));
+                }
             }
 
-            Expect(LangTokenType.RightBrace);
-            return new DictionaryLiteralExpression(elements, position);
+            if (CurrentToken.Type != LangTokenType.Comma)
+                break;
+
+            Expect(LangTokenType.Comma);
+            if (CurrentToken.Type == LangTokenType.RightBrace)
+                break;
         }
-        else
+
+        // 字典推导式：{键: 值 for 模式 in 来源 ...}
+        if (rawItems.Count == 1 && rawItems[0].Kind == RawItemKind.KeyValue &&
+            CurrentToken.Type == LangTokenType.For)
         {
-            // 是列表，解析为列表
-            var elements = new List<LangExpression> { firstExpr };
+            var clauses = ParseDictionaryComprehensionClauses();
+            Expect(LangTokenType.RightBrace);
+            return new DictionaryComprehensionExpression(rawItems[0].Key!, rawItems[0].Value!, clauses, position);
+        }
 
-            // 解析剩余的元素
-            while (CurrentToken.Type == LangTokenType.Comma)
+        if (CurrentToken.Type == LangTokenType.For && rawItems.Any(item => item.Kind == RawItemKind.KeyValue))
+            throw CreateSyntaxError("字典推导式只支持单个键值投影后接 for 子句");
+
+        var hasKeyValue = rawItems.Any(item => item.Kind == RawItemKind.KeyValue);
+        var plainItem = rawItems.FirstOrDefault(item => item.Kind == RawItemKind.Plain);
+        if (hasKeyValue && plainItem is not null)
+            throw CreateSyntaxError(plainItem.Position, plainItem.Position.TokenValue,
+                "字典字面量中不能夹入没有键的普通值；列表元素请改用 [...] 或全部使用展开项");
+
+        Expect(LangTokenType.RightBrace);
+
+        if (hasKeyValue)
+        {
+            var items = new List<DictionaryLiteralItem>(rawItems.Count);
+            foreach (var item in rawItems)
             {
-                Expect(LangTokenType.Comma);
-
-                // 检查是否是尾随逗号
-                if (CurrentToken.Type == LangTokenType.RightBrace)
-                {
-                    break;
-                }
-
-                elements.Add(ParseCollectionElement());
+                if (item.Kind == RawItemKind.KeyValue)
+                    items.Add(new DictionaryKeyValueItem(item.Key!, item.Value!, item.Position));
+                else if (item.Kind == RawItemKind.Spread)
+                    items.Add(new DictionarySpreadItem(item.Expression!, item.Position));
             }
 
-            Expect(LangTokenType.RightBrace);
-            return new ListLiteralExpression(elements, position);
+            return new DictionaryLiteralExpression(items, position);
         }
+
+        var elements = new List<LangExpression>(rawItems.Count);
+        foreach (var item in rawItems)
+        {
+            elements.Add(item.Kind == RawItemKind.Spread
+                ? new SpreadElementExpression(item.Expression!, item.Position)
+                : item.Expression!);
+        }
+
+        return new ListLiteralExpression(elements, position);
     }
+
+    private List<DictionaryComprehensionClause> ParseDictionaryComprehensionClauses()
+    {
+        var clauses = new List<DictionaryComprehensionClause>();
+        while (CurrentToken.Type == LangTokenType.For)
+        {
+            var forToken = CurrentToken;
+            var clausePosition = new SourcePosition(forToken.Line, forToken.Column, tokenValue: forToken.Value);
+            Expect(LangTokenType.For);
+            var pattern = ParseLoopPattern(out _);
+            Expect(LangTokenType.In);
+            var iterable = expressionParserFactory().ParseExpression();
+            LangExpression? condition = null;
+            while (CurrentToken.Type == LangTokenType.If)
+            {
+                Expect(LangTokenType.If);
+                var guard = expressionParserFactory().ParseExpression();
+                condition = condition is null
+                    ? guard
+                    : new Operation(condition, LangTokenType.And, guard, clausePosition);
+            }
+
+            clauses.Add(new DictionaryComprehensionClause(pattern, iterable, condition, clausePosition));
+        }
+
+        if (clauses.Count == 0)
+            throw CreateSyntaxError("字典推导式必须包含至少一个 for 子句");
+        return clauses;
+    }
+
+    private enum RawItemKind
+    {
+        Plain,
+        KeyValue,
+        Spread
+    }
+
+    private sealed record RawCollectionItem(
+        LangExpression? Key,
+        LangExpression? Value,
+        LangExpression? Expression,
+        SourcePosition Position,
+        RawItemKind Kind);
 
     /// <summary>
     /// 解析数组/列表字面量中的一个元素，支持前缀展开 <c>...expr</c>。

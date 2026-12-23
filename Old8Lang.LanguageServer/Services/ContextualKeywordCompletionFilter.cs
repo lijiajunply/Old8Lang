@@ -13,6 +13,7 @@ public static class ContextualKeywordCompletionFilter
     private enum ScopeKind
     {
         Block,
+        Function,
         Class,
         PropertyAccessor,
         Extern
@@ -61,8 +62,15 @@ public static class ContextualKeywordCompletionFilter
                     return IsAccessorDeclarationPosition(tokens, before, innermost.OpenIndex)
                         ? AccessorKeywords()
                         : ExpressionKeywords();
+                case ScopeKind.Function:
+                    return IsExpressionContinuation(tokens, before)
+                        ? ExpressionKeywords()
+                        : FunctionBodyKeywords();
                 default:
-                    return ExpressionKeywords();
+                    return scopes.Any(scope => scope.Kind == ScopeKind.Function) &&
+                           !IsExpressionContinuation(tokens, before)
+                        ? FunctionBodyKeywords()
+                        : ExpressionKeywords();
             }
         }
 
@@ -149,10 +157,10 @@ public static class ContextualKeywordCompletionFilter
             headerTokens.Any(t => ContextualKeywordRegistry.HasIdentity(t, ContextualKeywordType.Union)))
             return ScopeKind.Class;
 
-        if (HasTopLevelLeftParen(headerTokens))
-            return ScopeKind.Block;
-
         if (headerTypes.Contains(LangTokenType.Func))
+            return ScopeKind.Function;
+
+        if (HasTopLevelLeftParen(headerTokens))
             return ScopeKind.Block;
 
         var enclosingKind = enclosing.Count > 0 ? enclosing[^1].Kind : ScopeKind.Block;
@@ -212,8 +220,13 @@ public static class ContextualKeywordCompletionFilter
         [ContextualKeywordType.Cdecl, ContextualKeywordType.StdCall, ContextualKeywordType.WinApi];
 
     private static HashSet<ContextualKeywordType> ExpressionKeywords() =>
-        [ContextualKeywordType.Nameof, ContextualKeywordType.Dsl];
+        [ContextualKeywordType.Nameof, ContextualKeywordType.Dsl, ContextualKeywordType.Comptime];
+
+    private static HashSet<ContextualKeywordType> FunctionBodyKeywords() =>
+        [ContextualKeywordType.Nameof, ContextualKeywordType.Dsl, ContextualKeywordType.Comptime,
+         ContextualKeywordType.Scope];
 
     private static HashSet<ContextualKeywordType> StatementKeywords() =>
-        [ContextualKeywordType.Nameof, ContextualKeywordType.Dsl, ContextualKeywordType.Union];
+        [ContextualKeywordType.Nameof, ContextualKeywordType.Dsl, ContextualKeywordType.Union,
+         ContextualKeywordType.Type, ContextualKeywordType.Distinct];
 }

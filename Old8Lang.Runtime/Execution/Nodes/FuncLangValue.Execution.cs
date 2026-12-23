@@ -10,6 +10,7 @@ using Old8Lang.Runtime.Contracts;
 // ReSharper disable CheckNamespace
 using Old8Lang.AST.Visitor;
 using Old8Lang.Runtime.IlSupport;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -734,6 +735,7 @@ public partial class FuncLangValue
             // 保存当前的函数返回类型，避免嵌套调用时被覆盖
             var originalReturnType = executionManager.CurrentFunctionReturnType;
             var originalTypeArgumentMapping = executionManager.CurrentFunctionTypeArgumentMapping;
+            var originalScopeBaseDepth = executionManager.CurrentFunctionScopeBaseDepth;
 
             // 保存当前的IsReturn标志，防止函数调用影响生成器上下文
             var originalIsReturn = executionManager.IsReturn;
@@ -757,10 +759,12 @@ public partial class FuncLangValue
                 callerStateManager.GeneratorContext = originalGeneratorContext;
                 callerStateManager.CurrentFunctionReturnType = originalReturnType;
                 callerStateManager.CurrentFunctionTypeArgumentMapping = originalTypeArgumentMapping;
+                callerStateManager.CurrentFunctionScopeBaseDepth = originalScopeBaseDepth;
             };
 
             executionManager.IsFunc = true; // 设置为函数上下文
             executionManager.CurrentFunctionReturnType = Id?.AssumptionType; // 设置当前函数的返回类型注解（Id.AssumptionType包含了返回类型）
+            executionManager.CurrentFunctionScopeBaseDepth = executionManager.Scopes.Count - 1;
 
             // 设置当前函数的泛型类型参数映射
             // 若已有外层泛型上下文（如泛型类方法内调用泛型函数或嵌套泛型函数），则合并映射并让内层覆盖同名类型参数
@@ -865,11 +869,33 @@ public partial class FuncLangValue
                 }
             }
 
+            var signaturePosition = callPosition.Line > 0 ? callPosition : Position;
+            FunctionTypeCompatibility.Shape declaredFunctionShape = default;
+            var hasDeclaredFunctionShape = !string.IsNullOrWhiteSpace(DeclaredFunctionType) &&
+                FunctionTypeCompatibility.TryParseShape(DeclaredFunctionType, out declaredFunctionShape);
+            if (hasDeclaredFunctionShape)
+            {
+                if (boundParamValues.Count != declaredFunctionShape.Parameters.Count)
+                {
+                    throw new TypeError(signaturePosition, DeclaredFunctionType!,
+                        $"function/{boundParamValues.Count}",
+                        $"回调 '{Id?.IdName ?? "anonymous"}' 参数数量不匹配");
+                }
+
+                for (var index = 0; index < declaredFunctionShape.Parameters.Count; index++)
+                {
+                    TypeAliasRuntime.ValidateConcreteValue(declaredFunctionShape.Parameters[index],
+                        boundParamValues[index], signaturePosition,
+                        $"回调 '{Id?.IdName ?? "anonymous"}' 第 {index + 1} 个参数");
+                }
+            }
+
             // 规约入口检查：先校验动态实参为严格标量并保存入口快照，再按入口不变量 → requires 顺序检查。
             EnsureContractsBound();
             var activeContract = Contract;
             var effectiveCallPosition = callPosition.Line > 0 ? callPosition : (SourcePosition?)null;
             Dictionary<int, ContractScalar>? contractSnapshots = null;
+            Dictionary<string, ContractScalar>? oldFieldSnapshots = null;
             Func<string, ContractScalar?>? contractFieldLookup = null;
             if (activeContract is not null || OwnerContract is not null)
             {
@@ -921,6 +947,12 @@ public partial class FuncLangValue
                     contractSnapshots,
                     contractFieldLookup,
                     effectiveCallPosition);
+
+                if (activeContract is { OldFieldKinds.Count: > 0 } && contractFieldLookup is not null)
+                {
+                    oldFieldSnapshots = ContractRuntime.CaptureOldFieldSnapshots(
+                        activeContract, contractFieldLookup, activeContract.DeclarationPosition);
+                }
             }
 
             // 保持函数上下文标志，确保变量遮蔽正常工作
@@ -956,7 +988,14 @@ public partial class FuncLangValue
                     contractSnapshots,
                     resultScalar,
                     contractFieldLookup,
-                    effectiveCallPosition);
+                    effectiveCallPosition,
+                    oldFieldSnapshots);
+            }
+
+            if (hasDeclaredFunctionShape)
+            {
+                TypeAliasRuntime.ValidateConcreteValue(declaredFunctionShape.ReturnType, result,
+                    signaturePosition, $"回调 '{Id?.IdName ?? "anonymous"}' 返回值");
             }
 
             // 恢复调用者的返回值槽：闭包可能在外层帧上执行，返回值已存进 result，
@@ -973,6 +1012,7 @@ public partial class FuncLangValue
             // 恢复原始的函数返回类型，避免嵌套调用时的类型污染
             executionManager.CurrentFunctionReturnType = originalReturnType;
             executionManager.CurrentFunctionTypeArgumentMapping = originalTypeArgumentMapping;
+            executionManager.CurrentFunctionScopeBaseDepth = originalScopeBaseDepth;
 
             return result;
         }

@@ -387,6 +387,13 @@ partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitUsingStatement(UsingStatement node)
     {
+        if (node.IsAwait)
+        {
+            var lowered = Old8Lang.Execution.AwaitUsingLowering.Lower(node);
+            foreach (var statement in lowered)
+                statement.Accept(this);
+            return new VoidLangValue();
+        }
 
         // 检查是否在生成器上下文中
         if (manager.GeneratorContext is not null)

@@ -335,6 +335,9 @@ public enum OpCode : byte
     /// <summary>调用异步生成器函数 (操作数: argCount, funcName)</summary>
     CallAsyncGenerator = 0xA6,
 
+    /// <summary>等待异步操作（不响应取消，用于资源清理）</summary>
+    AwaitUncancellable = 0xA7,
+
     // ===== 异常处理 (0xB0-0xBF) =====
     /// <summary>抛出异常</summary>
     Throw = 0xB0,

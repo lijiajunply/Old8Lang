@@ -2,6 +2,24 @@
 
 记录在各开发任务测试中发现的、与当次任务范围无关的遗留问题与后续待办。
 
+## VM 非常量默认参数（2026-12-23）
+
+- [ ] 普通函数 `func make():int -> 5`、`func load(n:int <- make()):int -> n` 后调用 `PrintLine(load())`，解释和 IL 输出 5，VM 的 `BytecodeVisitor.EvaluateConstantExpression` 拒绝 CallExpression。无类型别名亦可复现。后续核对默认参数求值支持范围及模式矩阵。
+
+## 语言扩展审查中确认的存量问题（2026-12-23）
+
+以下问题未随语言扩展修复一并改动。除最后一项为偶发、未在旧提交上验证外，均在提交 `f940ba27` 上同样复现。
+
+- [ ] **类中 `async func` 方法不可调用**：`class A { public async func hi():int {...} }` 后 `a.hi()` 三模式均报 METHOD_NOT_FOUND_ERROR。`await using` 的 `DisposeAsync()` 目前须写成返回任务的普通方法。
+- [ ] **推导式内含 lambda**：`[() -> i for i in [1,2,3]]` 与 `{i: () -> i for i in [1,2,3]}` 在 IL 报 ROSLYN_COMPILE_ERROR（`__lambda_N` 不存在）；列表形式的调用在解释器中还报“不是函数”。
+- [ ] **VM 的 `defer` 与 `finally` 顺序**：`defer` 后执行 `try { return } finally {...}`，解释和 IL 先执行 `finally`，VM 先执行 `defer`。
+- [ ] **静态字段与属性写入校验不一致**：向 `static s:int` 写字符串，解释和 IL 接受、VM 拒绝；向带 `get; set;` 的 `int` 属性写字符串，解释和 IL 拒绝、VM 接受。带别名约束（精化、字面量、强类型）的静态字段与属性已在三模式校验，仅普通类型仍不一致。
+- [ ] **IL 普通字段复合赋值不校验类型**：`h.age +<- "x"`（`age:int`）在 IL 得到 `1x`，解释和 VM 拒绝。别名约束字段已在写入处校验。
+- [ ] **VM 中 int 传入 double 形参后除法结果不同**：`func wide(x:double):double -> x` 后 `wide(3) / 2`，解释和 IL 得 1.5，VM 得 1。
+- [ ] **容器元素与裸泛型名判定不一致**：`b:list<int>` 字段写入 `{"x"}`，解释器接受，IL 和 VM 拒绝；`Pair<int,string>()` 的 `is Pair`，解释和 IL 为真，VM 为假。
+- [ ] **同步 `using` 块内变量可见性**：块内首次声明的变量在块外读取，解释和 VM 可见，IL 报未声明；`if`、`await using`、`async scope` 三模式均不可见。
+- [ ] **LSP 性能分析器用例偶发失败**：`DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 在全量并行时出现过 “Collection was modified”（`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举采样列表），单独重跑三次通过。
+
 ## 文档链接检查（2026-12-22）
 
 - [x] `python3 tools/dev_check.py` 的 R-DOCS 门禁报告三处失效链接。核对 `Docs/DEVELOPER_TOOLS.md` 的「键位预设调研」和 `Docs/README.md` 第 60、61 行两份语言演进方案的实际归档位置，修正引用后复跑。（已修正归档链接并清理已删除归档条目，R-DOCS 零断链；`check_layout.py` 同步修复围栏代码块行号偏移）
@@ -60,6 +78,12 @@
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
   - **待办**：复核该分配阈值与并行测试背景噪声敏感度，避免门禁偶发抖动。
+
+- [ ] **IL 集合分配冒烟用例超出旧基线（2026-12-23）**
+  - **来源**：第三轮审查回归全量 Conformance 复跑。
+  - **现象**：`CollectionPerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: False)` 实测 5,625,680 B（预算 3,750,000 B），`ObjectAggregate_StaysWithinAllocationBudget(vm: False)` 实测 21,121,216 B（预算 20,000,000 B）；VM 两项通过。该用例仅测量运行期执行分配，与第三轮编译期泛型推断修改无关，疑似 Roslyn 后端替换后基线未同步。
+  - **复查（第四轮审查）**：Debug 单独运行 6 项通过，Release 全量门禁未再失败，暂未复现。
+  - **待办**：核对当前 Roslyn IL 执行路径的稳定分配基线，确认是更新预算还是优化执行期分配。
 
 ## 职责级解耦剩余待办（2026-12-22）
 

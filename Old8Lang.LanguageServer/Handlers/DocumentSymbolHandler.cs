@@ -95,6 +95,7 @@ public class DocumentSymbolHandler(DocumentManager documentManager) : IDocumentS
             Models.SymbolKind.EnumMember => SymbolKind.EnumMember,
             Models.SymbolKind.Interface => SymbolKind.Interface,
             Models.SymbolKind.Module => SymbolKind.Module,
+            Models.SymbolKind.TypeAlias => SymbolKind.Struct,
             _ => SymbolKind.Variable
         };
     }

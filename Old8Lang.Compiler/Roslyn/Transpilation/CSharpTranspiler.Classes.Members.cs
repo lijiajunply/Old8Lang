@@ -92,11 +92,28 @@ public sealed partial class CSharpTranspiler
     private string? ResolveKnownReceiverClass(LangExpression? expression)
     {
         if (expression is ThisExpression) return _currentClassName;
-        if (expression is LangId id && FindLocal(id.IdName) is null &&
-            _plan.TopLevel.ContainsKey(id.IdName) &&
-            _topLevelClassTypes.TryGetValue(id.IdName, out var tracked))
+        if (expression is not LangId id) return null;
+        if (FindLocal(id.IdName) is { } local)
         {
-            return tracked;
+            if (_localClassTypes.TryGetValue(local, out var localClass)) return localClass;
+            if (!string.IsNullOrWhiteSpace(local.AnnotationText) &&
+                TryResolveNameOfTypeName(local.AnnotationText!, out var localAnnotated))
+            {
+                return localAnnotated.Name;
+            }
+
+            return null;
+        }
+
+        if (_plan.TopLevel.ContainsKey(id.IdName))
+        {
+            if (_topLevelClassTypes.TryGetValue(id.IdName, out var tracked)) return tracked;
+            if (_topLevelAnnotations.TryGetValue(id.IdName, out var annotation) &&
+                !string.IsNullOrWhiteSpace(annotation) &&
+                TryResolveNameOfTypeName(annotation!, out var topLevelAnnotated))
+            {
+                return topLevelAnnotated.Name;
+            }
         }
 
         return null;

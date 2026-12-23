@@ -17,6 +17,13 @@ public static class ContractProgramValidator
     {
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var classes = new List<ClassSyntax>();
+        TypeSystem.TypeAliasRuntime.RegisterProgram(ast);
+        ComptimeRuntime.SetProgramFunctions(ast.ImportStatements.Concat(ast.OtherStatements)
+            .OfType<FuncInit>()
+            .Where(func => func.Syntax.Id is not null)
+            .Select(func => func.Syntax));
+        ComptimeRuntime.ValidateProgram(ast);
+        LoopInvariantScopeValidator.Validate(ast);
         VisitNode(ast, visited, classes);
 
         if (classes.Count > 0)
@@ -77,6 +84,10 @@ public static class ContractProgramValidator
             case ClassSyntax classSyntax:
                 BindAndApplyClass(classSyntax, classes);
                 return;
+
+            case WhileStatement whileStatement:
+                LoopInvariantValidator.Validate(whileStatement);
+                break;
 
             case FunctionSyntax functionSyntax:
                 if (functionSyntax.ContractClauses.Count > 0)

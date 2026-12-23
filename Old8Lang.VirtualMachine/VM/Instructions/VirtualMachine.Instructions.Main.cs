@@ -197,6 +197,7 @@ public partial class VirtualMachine
             case OpCode.NewTask:
             case OpCode.CallAsync:
             case OpCode.Await:
+            case OpCode.AwaitUncancellable:
             case OpCode.NewAsyncGenerator:
             case OpCode.CallAsyncGenerator:
             case OpCode.AwaitYield:

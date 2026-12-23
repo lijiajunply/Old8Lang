@@ -465,9 +465,19 @@ public partial class BytecodeVisitor
 
         if (typeArgNames is null)
         {
-            throw new InvalidOperationError(node,
-                $"无法推断泛型类 '{className}' 的类型参数",
-                $"请使用显式类型参数实例化，例如 {className}<int>(...)");
+            if (node.Ids.Count == 0 &&
+                typeTemplate.GenericParameters is { Count: > 0 } genericParameters &&
+                genericParameters.All(parameter => parameter.DefaultType is not null))
+            {
+                typeArgNames = Old8Lang.TypeSystem.GenericDefaultResolver.Fill(
+                    genericParameters, [], node.Position);
+            }
+            else
+            {
+                throw new InvalidOperationError(node,
+                    $"无法推断泛型类 '{className}' 的类型参数",
+                    $"请使用显式类型参数实例化，例如 {className}<int>(...)");
+            }
         }
 
         EmitSpecializedClassInstantiation(className, className, typeArgNames, node.Ids, node.Initializers);

@@ -64,6 +64,28 @@ public sealed record ContractFieldPredicate(
     ContractScalarKind ScalarKind,
     SourcePosition Position) : ContractPredicate(Position);
 
+/// <summary>ensures 中对入口快照字段的读取（<c>old(this.field)</c>）。</summary>
+public sealed record ContractOldFieldPredicate(
+    string FieldName,
+    ContractScalarKind ScalarKind,
+    SourcePosition Position) : ContractPredicate(Position);
+
+/// <summary>规约谓词支持的受限整数算术运算。</summary>
+public enum ContractArithmeticOperator
+{
+    Add,
+    Subtract,
+    Multiply,
+    Negate
+}
+
+/// <summary>受限整数算术；溢出按该条规约失败处理。</summary>
+public sealed record ContractArithmeticPredicate(
+    ContractArithmeticOperator Operator,
+    ContractPredicate Left,
+    ContractPredicate? Right,
+    SourcePosition Position) : ContractPredicate(Position);
+
 /// <summary>布尔取反。</summary>
 public sealed record ContractNotPredicate(ContractPredicate Operand, SourcePosition Position)
     : ContractPredicate(Position);
@@ -156,6 +178,10 @@ public sealed class BoundFunctionContract
 
     /// <summary>谓词实际引用的形参索引（升序去重）。</summary>
     public required IReadOnlyList<int> UsedParameterIndices { get; init; }
+
+    /// <summary>ensures 中 old(this.field) 引用的字段及其标量类型（按声明读取顺序）。</summary>
+    public IReadOnlyDictionary<string, ContractScalarKind> OldFieldKinds { get; init; } =
+        new Dictionary<string, ContractScalarKind>(StringComparer.Ordinal);
 
     /// <summary>是否为实例方法（运行期形参前存在隐式 this 槽位）。</summary>
     public bool HasImplicitThis { get; init; }

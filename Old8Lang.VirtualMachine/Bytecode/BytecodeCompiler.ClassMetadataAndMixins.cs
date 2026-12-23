@@ -273,12 +273,32 @@ public partial class BytecodeCompiler
                 list.Elements.Select(EvaluateConstantExpression).ToList(),
             ArrayLiteralExpression array =>
                 array.Elements.Select(EvaluateConstantExpression).ToArray(),
-            DictionaryLiteralExpression dictionary =>
-                dictionary.Entries.ToDictionary(
-                    entry => EvaluateConstantExpression(entry.Key)!,
-                    entry => EvaluateConstantExpression(entry.Value)),
+            DictionaryLiteralExpression dictionary => EvaluateConstantDictionary(dictionary),
             _ => throw new NotSupportedException($"虚拟机模式不支持非常量默认参数表达式: {expr.GetType().Name}")
         };
+    }
+
+    private object? EvaluateConstantDictionary(DictionaryLiteralExpression dictionary)
+    {
+        var result = Old8Lang.Execution.DictionaryConstructionRuntime.CreateObjectDictionary();
+        foreach (var item in dictionary.Items)
+        {
+            switch (item)
+            {
+                case DictionaryKeyValueItem pair:
+                    Old8Lang.Execution.DictionaryConstructionRuntime.SetObjectEntry(result,
+                        EvaluateConstantExpression(pair.Key), EvaluateConstantExpression(pair.Value), pair.Position);
+                    break;
+                case DictionarySpreadItem spread:
+                    Old8Lang.Execution.DictionaryConstructionRuntime.AppendObjectSpread(result,
+                        EvaluateConstantExpression(spread.Source), spread.Position);
+                    break;
+                default:
+                    throw new NotSupportedException($"虚拟机模式不支持字典项类型: {item.GetType().Name}");
+            }
+        }
+
+        return result;
     }
 
     /// <summary>

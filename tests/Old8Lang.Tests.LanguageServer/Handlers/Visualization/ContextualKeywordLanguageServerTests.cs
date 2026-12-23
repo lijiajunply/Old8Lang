@@ -62,10 +62,10 @@ public class ContextualKeywordLanguageServerTests
                 public x:int <- <CURSOR>
             }
             """));
-        Assert.Equal(["nameof", "dsl"], fieldInitializer);
+        Assert.Equal(["nameof", "dsl", "comptime"], fieldInitializer);
 
         var recordDefault = ContextualLabels(await CompleteAtAsync("record R(x:int <- <CURSOR>) {}"));
-        Assert.Equal(["nameof", "dsl"], recordDefault);
+        Assert.Equal(["nameof", "dsl", "comptime"], recordDefault);
 
         var accessorExpression = ContextualLabels(await CompleteAtAsync("""
             class C {
@@ -74,7 +74,7 @@ public class ContextualKeywordLanguageServerTests
                 }
             }
             """));
-        Assert.Equal(["nameof", "dsl"], accessorExpression);
+        Assert.Equal(["nameof", "dsl", "comptime"], accessorExpression);
 
         var accessorBlock = ContextualLabels(await CompleteAtAsync("""
             class C {
@@ -83,7 +83,7 @@ public class ContextualKeywordLanguageServerTests
                 }
             }
             """));
-        Assert.Equal(["nameof", "dsl"], accessorBlock);
+        Assert.Equal(["nameof", "dsl", "comptime"], accessorBlock);
 
         var externConvention = ContextualLabels(await CompleteAtAsync("extern \"lib\" <CURSOR>"));
         Assert.Equal(["cdecl", "stdcall", "winapi"], externConvention);

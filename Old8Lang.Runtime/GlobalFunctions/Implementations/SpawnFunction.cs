@@ -105,6 +105,8 @@ public sealed class SpawnFunction : BaseGlobalFunction
 
         void ThreadCallback()
         {
+            using var inheritedScopeGuard =
+                Old8Lang.Execution.StructuredConcurrencyRuntime.SuppressInheritedScope();
             try
             {
                 LangValueType funcResult;
@@ -250,6 +252,8 @@ public sealed class SpawnFunction : BaseGlobalFunction
         ThreadLangValue? thread = null;
         thread = new ThreadLangValue(() =>
         {
+            using var inheritedScopeGuard =
+                Old8Lang.Execution.StructuredConcurrencyRuntime.SuppressInheritedScope();
             var previousWriterContext = RuntimeGlobalWriter.InstallContext(writerContext);
             try
             {
@@ -315,7 +319,11 @@ public sealed class SpawnFunction : BaseGlobalFunction
         // 创建托管线程包装器（不向 ResourceManager 全局静态字典登记，随 VMThreadLangValue 由 GC 自动回收）
         var threadId = Old8Lang.Concurrency.ResourceManager.AllocateThreadId();
         var wrapper = new Old8Lang.Concurrency.VMThreadWrapper(() =>
-            vm.ExecuteFunctionObjectInWorker(funcObj, funcArgs));
+        {
+            using var inheritedScopeGuard =
+                Old8Lang.Execution.StructuredConcurrencyRuntime.SuppressInheritedScope();
+            return vm.ExecuteFunctionObjectInWorker(funcObj, funcArgs);
+        });
 
         // 返回 VMThreadLangValue（附带重试负载供 Retry 使用）
         return new VMThreadLangValue(threadId, wrapper, (funcObj, funcArgs));

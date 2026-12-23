@@ -7,11 +7,20 @@ using Old8Lang.Compiler.Roslyn.Infrastructure;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
 public sealed partial class CSharpTranspiler
 {
+    private static bool CanInferLambdaParameterAnnotations(SetStatement set, LambdaExpression lambda)
+    {
+        var annotation = NormalizeAnnotation(set.Id?.AssumptionType);
+        return !string.IsNullOrWhiteSpace(annotation) &&
+               FunctionTypeCompatibility.TryParseShape(annotation, out var shape) &&
+               shape.Parameters.Count == lambda.Parameters.Count;
+    }
+
     private void EmitSet(CSharpSourceWriter writer, SetStatement set)
     {
         if (TryEmitDestructuringSet(writer, set))
@@ -41,7 +50,7 @@ public sealed partial class CSharpTranspiler
             var unannotated = assignedLambda.Parameters
                 .FirstOrDefault(parameter => parameter.IdName != "_" &&
                                              string.IsNullOrEmpty(parameter.AssumptionType));
-            if (unannotated is not null)
+            if (unannotated is not null && !CanInferLambdaParameterAnnotations(set, assignedLambda))
             {
                 throw new CompilerException(
                     $"Lambda表达式 '{set.Id.IdName}' 的参数 '{unannotated.IdName}' 缺少类型注解",
@@ -56,6 +65,13 @@ public sealed partial class CSharpTranspiler
         }
 
         ValidateCollectionAnnotationLiteral(set.Id.AssumptionType, set.Value, set.Position);
+        if (set.IsLocalDeclaration)
+        {
+            var shadowSlot = DeclareLocal(writer, name, set.Id.AssumptionType);
+            EmitLocalSet(writer, shadowSlot, name, set);
+            return;
+        }
+
         if (FindLocal(name) is { } local)
         {
             if (local.IsConst && !_constDeclarations.Contains(set))

@@ -2,6 +2,8 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
+using Old8Lang.ModuleSystem.Resolution;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -33,6 +35,8 @@ public partial class BytecodeVisitor
             return null;
         }
 
+        var moduleBlock = TryLoadModuleForTypeAliases(moduleName);
+
         // 2. 根据导入类型生成相应的导入指令
         if (node.GetFromClause())
         {
@@ -40,8 +44,21 @@ public partial class BytecodeVisitor
             var importSpecifiers = node.GetImportSpecifiers();
             if (importSpecifiers is { Count: > 0 })
             {
+                var importedAliasNames = new HashSet<string>(StringComparer.Ordinal);
+                if (moduleBlock is not null)
+                {
+                    var aliasMap = importSpecifiers
+                        .Where(item => item.Alias != item.Name)
+                        .ToDictionary(item => item.Name, item => item.Alias);
+                    importedAliasNames = TypeAliasRuntime.ImportModuleAliases(moduleBlock,
+                        [.. importSpecifiers.Select(item => item.Name)], aliasMap);
+                }
+
                 foreach (var specifier in importSpecifiers)
                 {
+                    if (importedAliasNames.Contains(specifier.Name))
+                        continue;
+
                     if (specifier.Alias != specifier.Name)
                     {
                         // import { item as alias } from "module"
@@ -58,6 +75,8 @@ public partial class BytecodeVisitor
             }
             else if (importSpecifiers is { Count: 0 })
             {
+                if (moduleBlock is not null)
+                    TypeAliasRuntime.ImportAllModuleAliases(moduleBlock, allowShadow: false);
                 // import * from "module"（导入名已在预处理阶段登记）
                 Emit(OpCode.ImportAll, moduleName);
             }
@@ -65,6 +84,8 @@ public partial class BytecodeVisitor
         else
         {
             // import "module" 或 import "module" as alias
+            if (node.GetModuleAlias() is null && moduleBlock is not null)
+                TypeAliasRuntime.ImportAllModuleAliases(moduleBlock, allowShadow: false);
             if (node.GetModuleAlias() != null)
             {
                 // 模块别名：把模块符号视图存到全局变量，成员访问/调用走导出符号解析。
@@ -83,6 +104,28 @@ public partial class BytecodeVisitor
         return null;
     }
 
+
+    private BlockStatement? TryLoadModuleForTypeAliases(string moduleName)
+    {
+        if (compiler.StandardLibraries.IsStandardLibrary(moduleName))
+            return null;
+        try
+        {
+            var resolver = new ModuleResolver(compiler.StandardLibraries);
+            var result = resolver.ResolveModule(moduleName, compiler.ImportResolutionFileName);
+            if (!result.IsSuccess || string.IsNullOrEmpty(result.ResolvedPath) ||
+                !File.Exists(result.ResolvedPath))
+                return null;
+            var source = File.ReadAllText(result.ResolvedPath);
+            var host = Old8Lang.AST.Visitor.RuntimeVisitors.CreateInterpreterHost(compiler.StandardLibraries);
+            return host.BuildModule(source, result.ResolvedPath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or ArgumentException or NotSupportedException or Old8Lang.Error.Old8Exception)
+        {
+            return null;
+        }
+    }
 
     public Instruction? VisitNativeStatement(NativeStatement node)
     {

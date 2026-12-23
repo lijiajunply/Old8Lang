@@ -243,7 +243,20 @@ public sealed partial class CSharpTranspiler
             {
                 outerSlot = DeclareLocal(null, initId.IdName);
                 if (outerSlot.HasDeletion) writer.WriteLine($"bool {outerSlot.AliveName} = true;");
-                init = $"object? {outerSlot.CSharpName} = {EmitExpression(forStatement.Init.Value)}";
+                if (forStatement.Init.Value is ResultPropagationExpression initPropagation)
+                {
+                    writer.WriteLine($"object? {outerSlot.CSharpName} = null;");
+                    var loweredInit = Old8Lang.Execution.ResultPropagationLowering.Lower(
+                        forStatement.Init, initPropagation, _currentReturnAnnotation,
+                        forStatement.Init.Position, IsBuiltinResultDeclaration());
+                    foreach (var loweredStatement in loweredInit)
+                        EmitStatement(writer, loweredStatement);
+                    init = string.Empty;
+                }
+                else
+                {
+                    init = $"object? {outerSlot.CSharpName} = {EmitExpression(forStatement.Init.Value)}";
+                }
                 loopName = initId.IdName;
             }
             else

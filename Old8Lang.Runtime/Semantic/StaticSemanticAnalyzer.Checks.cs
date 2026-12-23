@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.Execution;
 using Old8Lang.LangParser;
+using Old8Lang.TypeSystem;
 using Old8Lang.Syntax;
 
 namespace Old8Lang.Semantic;
@@ -399,12 +400,36 @@ internal sealed partial class StaticSemanticAnalyzer
                 exhaustive
                     ? "union 声明标签集合已完全覆盖"
                     : "union 声明标签集合缺少分支；只有覆盖标签全部负载的模式才计入覆盖"));
-            if (!exhaustive && !isStatement)
+            if (!exhaustive)
             {
                 EmitNonExhaustive(missing, new StaticType(unionDecl.Name, baseType.Arguments, isNullable),
                     position, isStatement, openDomain: false);
             }
             return;
+        }
+
+        // Literal domains (closed finite sets) and aliases whose literal set is finite.
+        if (TryResolveLiteralDomain(baseType.Name, out var literalDomain, out var literalOpen))
+        {
+            if (!literalOpen)
+            {
+                var missing = literalDomain.Where(d => !covered.Select(NormalizeLabel)
+                    .Contains(d, StringComparer.Ordinal)).ToList();
+                if (isNullable && !covered.Select(NormalizeLabel).Contains("null", StringComparer.Ordinal))
+                    missing.Add("null");
+                var exhaustive = hasDefault || missing.Count == 0;
+                var display = baseType.Name;
+                RecordCoverage(new StaticBranchCoverage(_uri, Math.Max(1, position.Line),
+                    Math.Max(0, position.Column), "literal-closed", display, literalDomain,
+                    covered, missing, unreachableBranches, hasDefault, true, exhaustive, true,
+                    exhaustive ? "字面量取值域已完全覆盖" : "字面量取值域缺少分支"));
+                if (!exhaustive)
+                {
+                    EmitNonExhaustive(missing, baseType, position, isStatement, openDomain: false);
+                }
+
+                return;
+            }
         }
 
         // Boolean domain (closed).
@@ -418,7 +443,7 @@ internal sealed partial class StaticSemanticAnalyzer
                 "bool", valueType.DisplayName, declared, covered, missing, unreachableBranches, hasDefault,
                 true, exhaustive, true,
                 exhaustive ? "布尔取值域已完全覆盖" : "布尔取值域缺少分支"));
-            if (!exhaustive && !isStatement)
+            if (!exhaustive)
             {
                 EmitNonExhaustive(missing, baseType, position, isStatement, openDomain: false);
             }
@@ -455,7 +480,7 @@ internal sealed partial class StaticSemanticAnalyzer
                     : missing.Count > 0
                         ? "枚举缺少成员分支且缺少默认分支；枚举可构造未声明值"
                         : "枚举为开放取值域：即使已覆盖声明成员，缺少默认分支仍不穷尽"));
-            if (!exhaustive && !isStatement)
+            if (!exhaustive)
             {
                 EmitNonExhaustive(missing, new StaticType(enumDecl.Name, [], isNullable), position, isStatement,
                     openDomain: true);
@@ -468,6 +493,67 @@ internal sealed partial class StaticSemanticAnalyzer
         RecordCoverage(new StaticBranchCoverage(_uri, Math.Max(1, position.Line), Math.Max(0, position.Column),
             "open", valueType.DisplayName, [], covered, [], unreachableBranches, hasDefault,
             false, true, false, "取值域开放，穷尽性不可静态证明"));
+    }
+
+    private bool TryResolveLiteralDomain(string typeName, out List<string> literals, out bool openDomain)
+    {
+        literals = [];
+        openDomain = false;
+        var trimmed = typeName.Trim();
+        var nullable = trimmed.EndsWith('?') && trimmed.Length > 1;
+        if (nullable) trimmed = trimmed[..^1].Trim();
+        if (TypeAliases.TryGetValue(trimmed, out var declaration) && !declaration.IsDistinct &&
+            (declaration.Literals.Count > 0 || declaration.BroadTypes.Count > 0))
+        {
+            foreach (var literal in declaration.Literals)
+            {
+                literals.Add(literal.Kind switch
+                {
+                    LiteralKind.String => (literal.Value?.ToString() ?? string.Empty),
+                    LiteralKind.Int => Convert.ToString(literal.Value, System.Globalization.CultureInfo.InvariantCulture) ?? "",
+                    LiteralKind.Bool => literal.Value is true ? "true" : "false",
+                    _ => literal.Value?.ToString() ?? string.Empty
+                });
+            }
+
+            openDomain = declaration.BroadTypes.Count > 0;
+            if (nullable) literals.Add("null");
+            return literals.Count > 0 || openDomain;
+        }
+
+        var parts = TypeAliasRuntime.SplitTopLevel(trimmed, '|');
+        var hasLiteral = false;
+        var hasUnknownPart = false;
+        foreach (var rawPart in parts)
+        {
+            var part = rawPart.Trim();
+            var partNullable = part.EndsWith('?') && part.Length > 1;
+            if (partNullable) part = part[..^1].Trim();
+            if (part.Length >= 2 && part[0] == '"' && part[^1] == '"')
+            {
+                literals.Add(part[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\"));
+                hasLiteral = true;
+                if (partNullable) literals.Add("null");
+                continue;
+            }
+
+            if (part is "true" or "false" ||
+                int.TryParse(part, System.Globalization.NumberStyles.AllowLeadingSign,
+                    System.Globalization.CultureInfo.InvariantCulture, out _))
+            {
+                literals.Add(part);
+                hasLiteral = true;
+                if (partNullable) literals.Add("null");
+                continue;
+            }
+
+            hasUnknownPart = true;
+        }
+
+        if (!hasLiteral) return false;
+        openDomain = hasUnknownPart;
+        if (nullable && !literals.Contains("null")) literals.Add("null");
+        return true;
     }
 
     private void EmitNonExhaustive(
@@ -593,169 +679,5 @@ internal sealed partial class StaticSemanticAnalyzer
         }
 
         return lines;
-    }
-
-    private IReadOnlyList<StaticTextEdit>? BuildConstructInsertionFix(
-        SourcePosition position,
-        List<string> labels,
-        bool isStatement)
-    {
-        if (labels.Count == 0 || string.IsNullOrEmpty(_options.SourceText)) return null;
-        var source = _options.SourceText.Replace("\r\n", "\n");
-        var startOffset = PositionToOffset(source, position);
-        if (startOffset < 0 || startOffset >= source.Length) return null;
-        if (!FindConstructBraceExtent(source, startOffset, out var openBrace, out var closeBrace)) return null;
-
-        var (closeLineNum, _) = OffsetToPosition(source, closeBrace);
-        var existingLines = source.Split('\n');
-        var closeIndent = GetLineIndent(existingLines, closeLineNum - 1);
-        var caseIndent = FindCaseIndent(existingLines, openBrace, closeBrace) ?? closeIndent + "    ";
-        var lines = BuildBranchInsertionLines(labels, isStatement, caseIndent);
-        var insertText = string.Join("\n", lines) + "\n";
-        return [new StaticTextEdit(_uri, closeLineNum, 0, closeLineNum, 0, insertText)];
-    }
-
-    private static bool FindConstructBraceExtent(string source, int startOffset, out int openBrace, out int closeBrace)
-    {
-        openBrace = -1;
-        closeBrace = -1;
-        var i = startOffset;
-        while (i < source.Length)
-        {
-            if (source[i] == '/' && i + 1 < source.Length && source[i + 1] == '/')
-            {
-                i = source.IndexOf('\n', i);
-                if (i < 0) return false;
-                continue;
-            }
-
-            if (source[i] == '/' && i + 1 < source.Length && source[i + 1] == '*')
-            {
-                var endComment = source.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                if (endComment < 0) return false;
-                i = endComment + 2;
-                continue;
-            }
-
-            if (source[i] is '"' or '\'')
-            {
-                i = SkipQuotedLiteral(source, i);
-                continue;
-            }
-
-            if (source[i] == '{')
-            {
-                openBrace = i;
-                break;
-            }
-
-            i++;
-        }
-
-        if (openBrace < 0) return false;
-        var depth = 0;
-        i = openBrace;
-        while (i < source.Length)
-        {
-            var c = source[i];
-            if (c == '/' && i + 1 < source.Length && source[i + 1] == '/')
-            {
-                i = source.IndexOf('\n', i);
-                if (i < 0) return false;
-                continue;
-            }
-
-            if (c == '/' && i + 1 < source.Length && source[i + 1] == '*')
-            {
-                var endComment = source.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                if (endComment < 0) return false;
-                i = endComment + 2;
-                continue;
-            }
-
-            if (c is '"' or '\'')
-            {
-                i = SkipQuotedLiteral(source, i);
-                continue;
-            }
-
-            if (c == '{') depth++;
-            else if (c == '}')
-            {
-                depth--;
-                if (depth == 0)
-                {
-                    closeBrace = i;
-                    return true;
-                }
-            }
-
-            i++;
-        }
-
-        return false;
-    }
-
-    private static int SkipQuotedLiteral(string source, int start)
-    {
-        var quote = source[start];
-        var i = start + 1;
-        while (i < source.Length)
-        {
-            if (source[i] == '\\')
-            {
-                i += 2;
-                continue;
-            }
-
-            if (source[i] == quote) return i + 1;
-            i++;
-        }
-
-        return source.Length;
-    }
-
-    private static string GetLineIndent(string[] lines, int lineIndex)
-    {
-        if (lineIndex < 0 || lineIndex >= lines.Length) return string.Empty;
-        var line = lines[lineIndex];
-        var i = 0;
-        while (i < line.Length && (line[i] == ' ' || line[i] == '\t')) i++;
-        return line[..i];
-    }
-
-    private static string? FindCaseIndent(string[] lines, int openBraceOffset, int closeBraceOffset)
-    {
-        var offset = 0;
-        foreach (var line in lines)
-        {
-            var trimmed = line.TrimStart();
-            if (offset + line.Length >= openBraceOffset && offset <= closeBraceOffset &&
-                (trimmed.StartsWith("case ", StringComparison.Ordinal) || trimmed.StartsWith("default:", StringComparison.Ordinal)))
-            {
-                var indentLength = line.Length - trimmed.Length;
-                return line[..indentLength];
-            }
-
-            offset += line.Length + 1;
-        }
-
-        return null;
-    }
-
-    private int PositionToOffset(string source, SourcePosition position)
-    {
-        var normalized = source.Replace("\r\n", "\n");
-        var line = Math.Max(1, position.Line);
-        var col = Math.Max(0, position.Column);
-        var currentLine = 1;
-        var offset = 0;
-        while (currentLine < line && offset < normalized.Length)
-        {
-            if (normalized[offset] == '\n') currentLine++;
-            offset++;
-        }
-
-        return Math.Min(normalized.Length, offset + col);
     }
 }

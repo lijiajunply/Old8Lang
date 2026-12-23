@@ -75,8 +75,9 @@ public sealed partial class CSharpTranspiler
                 method => $"base.{method.CSharpMethodName}");
         }
 
-        return $"base.{superMethods[0].CSharpMethodName}(" +
-               $"{EmitCallArguments(arguments, namedArguments, position)})";
+        return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+               $"base.{superMethods[0].CSharpMethodName}(" +
+               $"{EmitCallArguments(arguments, namedArguments, position)}))";
     }
 
 }

@@ -84,10 +84,14 @@ public partial class VariateManager
                 return;
             }
 
-            if (_declaredGlobalTypes.TryGetValue(id.IdName, out var declaredGlobal) &&
-                !TypeChecker.IsAssignmentCompatible(declaredGlobal, actualType))
+            if (_declaredGlobalTypes.TryGetValue(id.IdName, out var declaredGlobal))
             {
-                throw new TypeError(id, declaredGlobal, actualType, $"变量 '{id.IdName}' 赋值类型不匹配");
+                TypeAliasRuntime.ValidateValueAt(declaredGlobal, langValueType, id.Position,
+                    $"变量 '{id.IdName}'");
+                if (!TypeChecker.IsAssignmentCompatible(declaredGlobal, actualType))
+                {
+                    throw new TypeError(id, declaredGlobal, actualType, $"变量 '{id.IdName}' 赋值类型不匹配");
+                }
             }
 
             return;
@@ -114,6 +118,7 @@ public partial class VariateManager
 
         // 闭包写回外层帧同样遵守外层声明注解（G1）：此前按递归深度跳过，
         // 会让捕获变量绕过 null 契约；写回的是同一绑定，校验依据不变。
+        TypeAliasRuntime.ValidateValueAt(declared.Type, langValueType, id.Position, $"变量 '{id.IdName}'");
         if (!TypeChecker.IsAssignmentCompatible(declared.Type, actualType))
         {
             throw new TypeError(id, declared.Type, actualType, $"变量 '{id.IdName}' 赋值类型不匹配");
@@ -229,6 +234,8 @@ public partial class VariateManager
             // 函数参数总是在当前作用域中创建或更新变量，不向上查找
             // 这确保了递归函数调用中参数的独立性
             EnsureScopeNotShared(currentScopeIndex); // COW: 确保作用域未共享
+            if (TypeAliasRuntime.MayRequireValidation(id.AssumptionType))
+                ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
             Scopes[currentScopeIndex][id.IdName] = langValueType;
 
             // 更新缓存
@@ -484,6 +491,20 @@ public partial class VariateManager
         }
 
         // 如果还是没有找到，尝试查找导入的函数或类
+        return GetAny(id);
+    }
+
+    /// <summary>按名称读取变量，但跳过指定作用域（用于求值循环外不变量，避免被子体局部绑定遮蔽）。</summary>
+    public LangValueType? GetValueExcludingScope(LangId id, int excludedScopeIndex)
+    {
+        if (id.IdName == "_") return null;
+        for (var i = Scopes.Count - 1; i >= 0; i--)
+        {
+            if (i == excludedScopeIndex) continue;
+            if (Scopes[i].TryGetValue(id.IdName, out var value))
+                return EnsureNotDeleted(value, id);
+        }
+
         return GetAny(id);
     }
 

@@ -5,7 +5,7 @@ namespace Old8Lang.Bytecode.Metadata;
 /// <summary>
 /// 函数元数据
 /// </summary>
-public class FunctionMetadata
+public partial class FunctionMetadata
 {
     /// <summary>已绑定的函数规约（requires/ensures）；无规约为 null（2.3 起随字节码持久化）。</summary>
     public Runtime.Contracts.BoundFunctionContract? Contract { get; set; }

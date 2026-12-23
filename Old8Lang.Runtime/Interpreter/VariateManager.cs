@@ -845,6 +845,9 @@ public partial class VariateManager
     /// </summary>
     public bool IsFunc { get; set; }
 
+    /// <summary>当前异步函数调用关联的取消令牌（供 await 在作用域取消时停止等待）。</summary>
+    public CancellationToken AsyncCallCancellationToken { get; set; }
+
     /// <summary>
     /// 当前函数的返回类型注解
     /// </summary>
@@ -854,6 +857,9 @@ public partial class VariateManager
     /// 当前函数的泛型类型参数映射（用于泛型函数和泛型类方法）
     /// </summary>
     public Dictionary<string, ITypeInfo>? CurrentFunctionTypeArgumentMapping { get; set; }
+
+    /// <summary>当前函数体作用域在 Scopes 中的基准索引；更低的索引属于全局/调用者/外层捕获帧。</summary>
+    public int CurrentFunctionScopeBaseDepth { get; set; } = -1;
 
     /// <summary>
     /// 当前是否处于类内部

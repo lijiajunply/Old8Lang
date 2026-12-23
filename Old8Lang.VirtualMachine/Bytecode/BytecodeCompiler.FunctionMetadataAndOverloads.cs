@@ -148,8 +148,9 @@ public partial class BytecodeCompiler
 
         for (var i = 0; i < parameterTypes.Count; i++)
         {
-            if (!string.Equals(function.ParameterTypes[i].Trim(), parameterTypes[i].Trim(),
-                    StringComparison.OrdinalIgnoreCase))
+            var left = Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(function.ParameterTypes[i]).Trim();
+            var right = Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(parameterTypes[i]).Trim();
+            if (!string.Equals(left, right, StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
@@ -163,8 +164,8 @@ public partial class BytecodeCompiler
     {
         for (var i = 0; i < parameterTypes.Count; i++)
         {
-            var parameterType = parameterTypes[i].Trim();
-            var argumentType = argumentTypeNames[i]?.Trim();
+            var parameterType = Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(parameterTypes[i]).Trim();
+            var argumentType = Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(argumentTypeNames[i] ?? "").Trim();
 
             // 形参无注解或实参类型未知都不算精确匹配
             if (parameterType.Length == 0 || string.IsNullOrEmpty(argumentType))

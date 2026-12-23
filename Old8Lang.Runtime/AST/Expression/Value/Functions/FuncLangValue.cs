@@ -541,6 +541,8 @@ public partial class FuncLangValue : ImportInfo
                     var defaultValue = parameter.DefaultValue.Accept(RuntimeVisitors.CreateInterpreter(defaultValueManager));
                     paramValues.Add(defaultValue);
                 }
+                TypeAliasRuntime.ValidateValueAt(parameter.AssumptionType, paramValues[i], parameter.Position,
+                    parameter.IdName);
             }
             else
             {

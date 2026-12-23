@@ -73,6 +73,9 @@ public static partial class TypeChecker
             if (!string.IsNullOrEmpty(parameter.AssumptionType))
             {
                 var expectedType = parameter.AssumptionType;
+                TypeAliasRuntime.ValidateValue(expectedType, argumentValue, argumentExpressions[i],
+                    $"参数 '{parameter.IdName}'");
+                expectedType = TypeAliasRuntime.ExpandAnnotation(expectedType);
 
                 // 如果是泛型类型参数，尝试解析为实际类型。
                 // 可空泛型参数写成 T?，查映射时要用去掉问号的 T，
@@ -85,7 +88,9 @@ public static partial class TypeChecker
                 // 联合类型和交叉类型仍走多态检查。
                 // 泛型实参合并后 T 可能是更宽的类型（f<T>(a:T,b:T) 传 int 与 double → T=double），
                 // 此时 int 实参按数值提升规则可接受，不报类型错误。
-                if (!IsAssignmentCompatible(expectedType, actualType) &&
+                if (!MatchesAssignment(expectedType, actualType, argumentValue) &&
+                    !(argumentValue is DistinctValueLangValue distinctValue &&
+                      TypeAliasRuntime.MatchesDistinctIdentity(expectedType, distinctValue.TypeIdentity)) &&
                     !(typeArgumentMapping is not null && IsNumericWidening(actualType, expectedType)))
                 {
                     throw new TypeError(
@@ -96,9 +101,15 @@ public static partial class TypeChecker
                     );
                 }
 
+                if (argumentExpressions[i] is IOldLangTree argumentTree)
+                    ValidateGenericCollectionRuntimeElements(expectedType, argumentValue, argumentTree,
+                        $"参数 '{parameter.IdName}'");
+
                 // 形参注解是明确的类型证据（包括空集合/字面量和函数签名），写入运行时值元数据，
                 // 供后续泛型调用与跨函数推断复用，避免仅依赖实参字面量当时的推断结果。
-                argumentValues[i] = ApplyDeclaredTypeMetadata(expectedType, argumentValue);
+                argumentValues[i] = ApplyDeclaredTypeMetadata(
+                    argumentValue is FuncLangValue ? ResolveGenericTypeAnnotation(parameter.AssumptionType, typeArgumentMapping) : expectedType,
+                    argumentValue);
             }
         }
     }
@@ -180,6 +191,7 @@ public static partial class TypeChecker
             TypeTemplate => "class",
             TypeLangValue => "type",
             ErrorLangValue => "error",
+            DistinctValueLangValue distinct => distinct.TypeName,
             _ => "object"
         };
     }
@@ -200,7 +212,10 @@ public static partial class TypeChecker
     /// <returns>是否兼容</returns>
     public static bool IsTypeCompatible(string expectedType, string actualType)
     {
-        expectedType = NormalizeBracketArrayType(expectedType);
+        expectedType = NormalizeBracketArrayType(TypeAliasRuntime.ExpandAnnotation(expectedType));
+        actualType = TypeAliasRuntime.ExpandAnnotation(actualType);
+        if (TypeAliasRuntime.AreSameDistinctAlias(expectedType.Trim(), actualType.Trim()))
+            return true;
         // 处理可空类型
         // 如果期望类型是可空的（如 int?），则非空类型（如 int）和 null 都可以赋值
         if (expectedType.EndsWith("?"))
@@ -298,7 +313,7 @@ public static partial class TypeChecker
     /// </remarks>
     public static bool IsAssignmentCompatible(string expectedType, string actualType)
     {
-        var expected = NormalizeBracketArrayType(expectedType).Trim();
+        var expected = NormalizeBracketArrayType(TypeAliasRuntime.ExpandAnnotation(expectedType)).Trim();
         if (IsTypeCompatible(expected, actualType)) return true;
 
         if (expected.Contains('|') || expected.Contains('&'))
@@ -403,7 +418,7 @@ public static partial class TypeChecker
         for (int i = startIndex; i < text.Length; i++)
         {
             if (text[i] == '<') depth++;
-            else if (text[i] == '>') depth--;
+            else if (TypeTextSplitter.IsCloseAngle(text, i)) depth--;
             if (depth == 0) return i;
         }
         return -1;
@@ -513,6 +528,9 @@ public static partial class TypeChecker
     {
         if (string.IsNullOrEmpty(expectedType)) return actualValue; // 没有类型注解，跳过检查
 
+        TypeAliasRuntime.ValidateValue(expectedType, actualValue, node, $"变量 '{variableName}'");
+        var originalExpectedType = expectedType;
+        expectedType = TypeAliasRuntime.ExpandAnnotation(expectedType);
         var actualType = GetLangValueType(actualValue);
         var isConstDeclaration = expectedType.StartsWith("const ", StringComparison.OrdinalIgnoreCase) ||
                                  expectedType.Equals("const", StringComparison.OrdinalIgnoreCase);
@@ -553,8 +571,7 @@ public static partial class TypeChecker
             return actualValue;
         }
 
-        // 首先尝试赋值方向的兼容性检查，然后回退到基本兼容性检查
-        if (!IsAssignmentCompatible(expectedType, actualType))
+        if (!MatchesAssignment(expectedType, actualType, actualValue))
         {
             throw new TypeError(
                 node,
@@ -567,7 +584,7 @@ public static partial class TypeChecker
         // 对显式泛型集合注解（list<T> / array<T> / dict<K, V>）递归校验实际元素类型，
         // 使解释器与 IL / VM 的集合元素类型约束保持一致。
         ValidateGenericCollectionRuntimeElements(expectedType, actualValue, node, variableName);
-        return ApplyDeclaredTypeMetadata(expectedType, actualValue);
+        return ApplyDeclaredTypeMetadata(actualValue is FuncLangValue ? originalExpectedType : expectedType, actualValue);
     }
 
     /// <summary>
@@ -590,7 +607,7 @@ public static partial class TypeChecker
         if (actualValue is NullLangValue) return actualValue;
 
         if (actualValue is FuncLangValue funcValue &&
-            FunctionTypeDescription.TryParseInvocationSignature(trimmed, out _, out _))
+            FunctionTypeCompatibility.TryParseShape(trimmed, out _))
         {
             return funcValue.Method is null
                 ? funcValue.WithDeclaredFunctionType(trimmed)
@@ -721,6 +738,28 @@ public static partial class TypeChecker
                 ValidateGenericCollectionRuntimeElements(innerSpec, elem, node, $"{variableName}[{i}]");
             }
         }
+        else if (baseName == "tuple" && actualValue is TupleLangValue tupleVal)
+        {
+            var typeArgs = SplitTopLevelGenericArgs(innerSpec);
+            if (typeArgs.Count != tupleVal.ItemValues.Count)
+            {
+                throw new TypeError(node, trimmed, "tuple",
+                    $"变量 '{variableName}' 元组元素数量不匹配：期望 {typeArgs.Count}，实际 {tupleVal.ItemValues.Count}");
+            }
+
+            for (var i = 0; i < tupleVal.ItemValues.Count; i++)
+            {
+                var elem = tupleVal.ItemValues[i];
+                var elemType = GetLangValueType(elem);
+                var expectedElement = typeArgs[i];
+                if (!IsAssignmentCompatible(expectedElement, elemType))
+                {
+                    throw new TypeError(node, expectedElement, elemType,
+                        $"变量 '{variableName}' 元组元素类型不匹配: 第 {i} 个元素期望 {expectedElement}，实际 {elemType}");
+                }
+                ValidateGenericCollectionRuntimeElements(expectedElement, elem, node, $"{variableName}[{i}]");
+            }
+        }
         else if (baseName == "dict" && actualValue is DictionaryLangValue dictVal)
         {
             var typeArgs = SplitTopLevelGenericArgs(innerSpec);
@@ -765,7 +804,7 @@ public static partial class TypeChecker
         {
             char c = spec[i];
             if (c == '<') depth++;
-            else if (c == '>') depth--;
+            else if (TypeTextSplitter.IsCloseAngle(spec, i)) depth--;
             else if (c == ',' && depth == 0)
             {
                 result.Add(spec[start..i].Trim());
@@ -816,16 +855,35 @@ public static partial class TypeChecker
     {
         if (string.IsNullOrEmpty(expectedReturnType)) return actualReturnValue; // 没有返回类型注解，跳过检查
 
+        TypeAliasRuntime.ValidateValue(expectedReturnType, actualReturnValue, returnStatement,
+            $"函数 '{functionName}' 返回值");
         // 如果是泛型类型参数，尝试解析为实际类型（保留 T? 的可空标记）
         expectedReturnType = ResolveGenericTypeAnnotation(expectedReturnType, typeArgumentMapping);
+        var resolvedExpectedType = expectedReturnType;
+        expectedReturnType = TypeAliasRuntime.ExpandAnnotation(expectedReturnType);
 
         var actualType = GetLangValueType(actualReturnValue);
 
         // 使用 IsPolymorphicCompatible 检查类型兼容性（支持联合类型和交叉类型）
         // 参数顺序：actualType 在前，expectedReturnType 在后
-        if (IsPolymorphicCompatible(actualType, expectedReturnType))
+        var isCompatible =
+            (IsPolymorphicCompatible(actualType, expectedReturnType) ||
+             actualReturnValue is DistinctValueLangValue distinctReturn &&
+             TypeAliasRuntime.MatchesDistinctIdentity(expectedReturnType, distinctReturn.TypeIdentity)) &&
+            (!(actualReturnValue is FuncLangValue or AsyncFuncLangValue) ||
+             !(FunctionTypeCompatibility.IsArrowAnnotation(expectedReturnType) ||
+               expectedReturnType.StartsWith("function<", StringComparison.OrdinalIgnoreCase) ||
+               expectedReturnType == "async_func") ||
+             FunctionTypeCompatibility.MatchesExpected(expectedReturnType, actualReturnValue));
+
+        // 无论顶层是否兼容都递归校验泛型集合元素，并在通过时把签名/元素类型写回返回值。
+        ValidateGenericCollectionRuntimeElements(expectedReturnType, actualReturnValue, returnStatement,
+            $"函数 '{functionName}' 返回值");
+        if (isCompatible)
         {
-            return actualReturnValue; // 类型兼容，无需转换
+            return ApplyDeclaredTypeMetadata(
+                actualReturnValue is FuncLangValue ? resolvedExpectedType : expectedReturnType,
+                actualReturnValue);
         }
 
         // 尝试类型转换

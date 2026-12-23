@@ -23,6 +23,8 @@ public sealed class StaticType : IEquatable<StaticType>
     public IReadOnlyList<StaticType> Arguments { get; }
     public bool IsNullable { get; }
     public IReadOnlyList<string?>? TupleFieldNames { get; }
+    public string? AliasTarget { get; init; }
+    internal static readonly AsyncLocal<Func<string, string?>?> AliasResolverSlot = new();
 
     public StaticType(
         string name,
@@ -168,6 +170,13 @@ public sealed class StaticType : IEquatable<StaticType>
             }
         }
 
+        // Inline literal types: "idle" | "done" / 1 | 2 / true | false
+        if (HasInlineLiteralParts(text))
+        {
+            var expanded = Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(text);
+            return new StaticType(text, [], text.EndsWith('?')) { AliasTarget = expanded };
+        }
+
         // Nullable union syntax: T | null or null | T
         if (HasTopLevelUnion(text, out var unionParts))
         {
@@ -232,6 +241,9 @@ public sealed class StaticType : IEquatable<StaticType>
             "dynamic" or "any" or "object" or "obj" => Dynamic,
             "null" => Null,
             _ => new StaticType(normalized, [], nullable)
+            {
+                AliasTarget = AliasResolverSlot.Value?.Invoke(normalized)
+            }
         };
     }
 
@@ -264,7 +276,7 @@ public sealed class StaticType : IEquatable<StaticType>
         {
             var c = text[i];
             if (c is '<' or '(' or '[') depth++;
-            else if (c is '>' or ')' or ']') depth--;
+            else if (c is ')' or ']' || Old8Lang.TypeSystem.TypeTextSplitter.IsCloseAngle(text, i)) depth--;
             else if (c == separator && depth == 0)
             {
                 parts.Add(text[start..i].Trim());
@@ -283,7 +295,7 @@ public sealed class StaticType : IEquatable<StaticType>
         {
             var c = text[i];
             if (c is '<' or '(' or '[') depth++;
-            else if (c is '>' or ')' or ']') depth--;
+            else if (c is ')' or ']' || Old8Lang.TypeSystem.TypeTextSplitter.IsCloseAngle(text, i)) depth--;
             else if (depth == 0 && string.CompareOrdinal(text, i, op, 0, op.Length) == 0)
             {
                 // Avoid matching -> inside a generic; arrows are always top-level here.
@@ -302,10 +314,32 @@ public sealed class StaticType : IEquatable<StaticType>
             var c = text[i];
             if (c == target && depth == 0 && i > 0) return i;
             if (c is '<' or '(' or '[') depth++;
-            else if (c is '>' or ')' or ']') depth--;
+            else if (c is ')' or ']' || Old8Lang.TypeSystem.TypeTextSplitter.IsCloseAngle(text, i)) depth--;
         }
 
         return -1;
+    }
+
+    private static string AppendNullable(string aliasTarget, bool nullable)
+    {
+        var trimmed = aliasTarget.Trim();
+        if (!nullable || trimmed.EndsWith('?')) return trimmed;
+        return trimmed + "?";
+    }
+
+    private static bool HasInlineLiteralParts(string text)
+    {
+        foreach (var rawPart in SplitTopLevel(text, '|'))
+        {
+            var part = rawPart.Trim();
+            if (part.Length > 1 && part.EndsWith('?')) part = part[..^1].Trim();
+            if (part.Length >= 2 && part[0] == '"' && part[^1] == '"') return true;
+            if (part is "true" or "false") return true;
+            if (int.TryParse(part, System.Globalization.NumberStyles.AllowLeadingSign,
+                    System.Globalization.CultureInfo.InvariantCulture, out _)) return true;
+        }
+
+        return false;
     }
 
     private static bool HasTopLevelUnion(string text, out List<string> parts)
@@ -317,7 +351,7 @@ public sealed class StaticType : IEquatable<StaticType>
         {
             var c = text[i];
             if (c is '<' or '(' or '[') depth++;
-            else if (c is '>' or ')' or ']') depth--;
+            else if (c is ')' or ']' || Old8Lang.TypeSystem.TypeTextSplitter.IsCloseAngle(text, i)) depth--;
             else if (c == '|' && depth == 0)
             {
                 parts.Add(text[start..i].Trim());
@@ -394,6 +428,20 @@ public sealed class StaticType : IEquatable<StaticType>
             }
 
             return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(target.AliasTarget))
+        {
+            var targetAlias = Parse(AppendNullable(target.AliasTarget, target.IsNullable));
+            if (!targetAlias.Equals(target) && IsAssignableTo(source, targetAlias, out _))
+                return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(source.AliasTarget))
+        {
+            var sourceAlias = Parse(AppendNullable(source.AliasTarget, source.IsNullable));
+            if (!sourceAlias.Equals(source) && IsAssignableTo(sourceAlias, target, out _))
+                return true;
         }
 
         if (source.IsNumeric && target.IsNumeric && source.Name == "int" && target.Name == "double")

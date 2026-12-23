@@ -251,9 +251,18 @@ internal static class TryStatementRuntimeExtensions
         Exception exception,
         VariateManager manager)
     {
+        var rawCancellation = exception is OperationCanceledException;
         for (var clauseIndex = 0; clauseIndex < catchClauses.Count; clauseIndex++)
         {
             var clause = catchClauses[clauseIndex];
+            if (rawCancellation)
+            {
+                var cancellationBinding = clause.BoundName;
+                if (cancellationBinding is null ||
+                    !cancellationBinding.StartsWith("__await_using_", StringComparison.Ordinal))
+                    continue;
+                exception = NormalizeCatchException(exception);
+            }
             if (!MatchesClauseTypes(exception, clause, manager))
             {
                 continue;
@@ -343,7 +352,16 @@ internal static class TryStatementRuntimeExtensions
     /// 该异常是否应进入语言层 catch：语言运行时错误与 <c>throw</c> 携带的原始值。
     /// </summary>
     internal static bool IsCatchable(Exception exception) =>
-        exception is Old8Exception or LangThrownException;
+        exception is Old8Exception or LangThrownException or OperationCanceledException;
+
+    /// <summary>宿主取消异常进入语言层时统一映射为可捕获、可聚合的 OperationCancelledError。</summary>
+    internal static Exception NormalizeCatchException(Exception exception)
+    {
+        if (exception is not OperationCanceledException)
+            return exception;
+        return new OperationCancelledError(new SourcePosition(),
+            string.IsNullOrWhiteSpace(exception.Message) ? "异步操作" : exception.Message);
+    }
 
     /// <summary>
     /// 计算 catch 变量应绑定的值。

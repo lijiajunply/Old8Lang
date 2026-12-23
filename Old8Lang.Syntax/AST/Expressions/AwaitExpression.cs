@@ -14,6 +14,11 @@ public class AwaitExpression : LangExpression
     public readonly LangExpression Expression;
 
     /// <summary>
+    /// 为 true 时等待过程不响应外围异步作用域取消，用于 <c>await using</c> 的必然清理。
+    /// </summary>
+    public bool IgnoreCancellation { get; init; }
+
+    /// <summary>
     /// 构造函数
     /// </summary>
     public AwaitExpression(LangExpression expression, SourcePosition position = default)

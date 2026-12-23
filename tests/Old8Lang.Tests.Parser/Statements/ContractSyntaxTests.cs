@@ -175,7 +175,6 @@ public class ContractSyntaxTests
     [InlineData("func outer():int { func inner(x:int):int requires { x > 0 } { return x } return 1 }", "嵌套函数暂不支持")]
     [InlineData("interface I { func f(x:int):int requires { x > 0 } }", "接口方法声明暂不支持")]
     [InlineData("extern \"dll\" func f(x:int):int requires { x > 0 }", "extern 函数暂不支持")]
-    [InlineData("record R() { invariant { true } }", "record 声明暂不支持 invariant")]
     [InlineData("union U { invariant { true } }", "union 声明暂不支持 invariant")]
     [InlineData("interface I { invariant { true } }", "接口声明暂不支持 invariant")]
     public void UnsupportedContractShapes_ReportExplicitSyntaxErrors(string code, string expectedMessagePart)

@@ -194,10 +194,13 @@ public partial class BytecodeVisitor
             int loopStart = GetCurrentPosition();
             loopLabels.ContinueTarget = loopStart;
 
+            // 入口与每次回边（含 continue）在条件判断前检查循环不变量
+            EmitWhileInvariantChecks(node);
+
             // 生成条件代码（每轮在循环作用域内重新匹配并刷新模式绑定共享单元）
             expression.Accept(this);
 
-            // 如果条件为false,跳出循环
+            // 如果条件为false,跳出循环（上一回边已检查，不重复检查）
             int jumpIfFalseIndex = GetCurrentPosition();
             Emit(ConditionJumpOpCode(expression), -1);
 
@@ -207,14 +210,17 @@ public partial class BytecodeVisitor
             // 跳回循环开始
             Emit(OpCode.Jump, loopStart);
 
-            // 修补跳出循环的跳转
+            // break 退出前对退出状态再检查一次；条件为假走另一出口不检查
+            int breakTarget = GetCurrentPosition();
+            EmitWhileInvariantChecks(node);
+
             int loopEnd = GetCurrentPosition();
             PatchJump(jumpIfFalseIndex, loopEnd);
 
             // 修补所有break跳转
             foreach (var breakJump in loopLabels.BreakJumps)
             {
-                PatchJump(breakJump, loopEnd);
+                PatchJump(breakJump, breakTarget);
             }
 
             // 修补所有continue跳转
@@ -232,6 +238,101 @@ public partial class BytecodeVisitor
         return null;
     }
 
+
+    private void EmitWhileInvariantChecks(WhileStatement node)
+    {
+        if (node.Invariants.Count == 0)
+            return;
+        for (var index = 0; index < node.Invariants.Count; index++)
+        {
+            var clause = node.Invariants[index];
+            EmitLoopInvariantExpression(clause.Predicate, clause, index);
+            Emit(OpCode.LoadConst, _compiler.AddConstant("while"));
+            Emit(OpCode.LoadConst, _compiler.AddConstant(index + 1));
+            Emit(OpCode.LoadConst, _compiler.AddConstant(clause.Text));
+            Emit(OpCode.LoadConst, _compiler.AddConstant(clause.Position.Line));
+            Emit(OpCode.LoadConst, _compiler.AddConstant(clause.Position.Column));
+            Emit(OpCode.CallNative, new object[] { 6, "__check_loop_invariant" });
+            Emit(OpCode.Pop);
+        }
+    }
+
+    private void EmitLoopInvariantExpression(LangExpression expression, ContractClauseSyntax clause, int index)
+    {
+        switch (expression)
+        {
+            case ChainedComparisonExpression chain:
+            {
+                var prevLocal = _compiler.AllocateLocal($"<loop_inv_chain_prev_{GetCurrentPosition()}>");
+                var rightLocal = _compiler.AllocateLocal($"<loop_inv_chain_right_{GetCurrentPosition()}>");
+                var falseJumps = new List<int>();
+                EmitLoopInvariantExpression(chain.Operands[0], clause, index);
+                Emit(OpCode.StoreLocal, prevLocal);
+                for (var operandIndex = 0; operandIndex < chain.Operators.Count; operandIndex++)
+                {
+                    EmitLoopInvariantExpression(chain.Operands[operandIndex + 1], clause, index);
+                    Emit(OpCode.StoreLocal, rightLocal);
+                    Emit(OpCode.LoadLocal, prevLocal);
+                    Emit(OpCode.LoadLocal, rightLocal);
+                    Emit(OpCode.LoadConst, _compiler.AddConstant((int)chain.Operators[operandIndex]));
+                    EmitLoopInvariantContext(clause, index);
+                    Emit(OpCode.CallNative, new object[] { 8, "__loop_inv_binary" });
+                    if (operandIndex + 1 < chain.Operators.Count)
+                    {
+                        Emit(OpCode.Dup);
+                        falseJumps.Add(GetCurrentPosition());
+                        Emit(OpCode.JumpIfFalse, -1);
+                        Emit(OpCode.Pop);
+                        Emit(OpCode.LoadLocal, rightLocal);
+                        Emit(OpCode.StoreLocal, prevLocal);
+                    }
+                }
+
+                foreach (var jump in falseJumps)
+                    PatchJump(jump, GetCurrentPosition());
+                break;
+            }
+            case Operation { Left: not null, Right: not null, Opera: Old8Lang.LangParser.LangTokenType.And or Old8Lang.LangParser.LangTokenType.Or } logical:
+            {
+                var isAnd = logical.Opera == Old8Lang.LangParser.LangTokenType.And;
+                EmitLoopInvariantExpression(logical.Left, clause, index);
+                Emit(OpCode.CallNative, new object[] { 1, "__require_bool" });
+                Emit(OpCode.Dup);
+                var shortCircuitJump = GetCurrentPosition();
+                Emit(isAnd ? OpCode.JumpIfFalse : OpCode.JumpIfTrue, -1);
+                Emit(OpCode.Pop);
+                EmitLoopInvariantExpression(logical.Right, clause, index);
+                Emit(OpCode.CallNative, new object[] { 1, "__require_bool" });
+                PatchJump(shortCircuitJump, GetCurrentPosition());
+                break;
+            }
+            case Operation { Left: null } unary:
+                EmitLoopInvariantExpression(unary.Right!, clause, index);
+                Emit(OpCode.LoadConst, _compiler.AddConstant((int)unary.Opera));
+                EmitLoopInvariantContext(clause, index);
+                Emit(OpCode.CallNative, new object[] { 7, "__loop_inv_unary" });
+                break;
+            case Operation binary when binary.Left is not null && binary.Right is not null:
+                EmitLoopInvariantExpression(binary.Left, clause, index);
+                EmitLoopInvariantExpression(binary.Right, clause, index);
+                Emit(OpCode.LoadConst, _compiler.AddConstant((int)binary.Opera));
+                EmitLoopInvariantContext(clause, index);
+                Emit(OpCode.CallNative, new object[] { 8, "__loop_inv_binary" });
+                break;
+            default:
+                expression.Accept(this);
+                break;
+        }
+    }
+
+    private void EmitLoopInvariantContext(ContractClauseSyntax clause, int index)
+    {
+        Emit(OpCode.LoadConst, _compiler.AddConstant(clause.Position.Line));
+        Emit(OpCode.LoadConst, _compiler.AddConstant(clause.Position.Column));
+        Emit(OpCode.LoadConst, _compiler.AddConstant("while"));
+        Emit(OpCode.LoadConst, _compiler.AddConstant(index + 1));
+        Emit(OpCode.LoadConst, _compiler.AddConstant(clause.Text));
+    }
 
     public Instruction? VisitForStatement(ForStatement node)
     {

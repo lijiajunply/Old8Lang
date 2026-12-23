@@ -21,7 +21,7 @@ public sealed class PatternConditionExpression : Operation
     }
 
     public LangExpression MatchedValue { get; }
-    public string? TypeName { get; }
+    public string? TypeName { get; internal set; }
     public string? BindingName { get; }
     public StructuralPattern? Structure { get; }
 

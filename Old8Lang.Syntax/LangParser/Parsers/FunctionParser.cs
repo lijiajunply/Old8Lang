@@ -110,18 +110,22 @@ public class FunctionParser(
         {
             var stmtParser = statementParserFactory();
             var savedFunctionScope = Context.EnterFunctionBody();
+            var savedAsyncContext = Context.EnterSyncFunctionBody();
             Context.EnterDeclaredScope();
             foreach (var parameter in parameters)
                 Context.RecordDeclaredName(parameter.IdName);
             if (isConstructor) Context.EnterConstructorBody();
+            Context.EnterResultPropagationFunction(!isConstructor, isConstructor ? "init 构造函数" : null);
             try
             {
                 block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
             }
             finally
             {
+                Context.ExitResultPropagationFunction();
                 if (isConstructor) Context.ExitConstructorBody();
                 Context.ExitDeclaredScope();
+                Context.ExitAsyncFunctionBody(savedAsyncContext);
                 Context.ExitFunctionBody(savedFunctionScope);
             }
         }
@@ -189,17 +193,21 @@ public class FunctionParser(
 
         var stmtParser = statementParserFactory();
         var savedAsyncFunctionScope = Context.EnterFunctionBody();
+        var savedAsyncContext = Context.EnterAsyncFunctionBody();
         Context.EnterDeclaredScope();
         foreach (var parameter in parameters)
             Context.RecordDeclaredName(parameter.IdName);
         BlockStatement block;
+        Context.EnterResultPropagationFunction(false, "异步函数");
         try
         {
             block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
         }
         finally
         {
+            Context.ExitResultPropagationFunction();
             Context.ExitDeclaredScope();
+            Context.ExitAsyncFunctionBody(savedAsyncContext);
             Context.ExitFunctionBody(savedAsyncFunctionScope);
         }
 
@@ -254,12 +262,12 @@ public class FunctionParser(
                 throw CreateSyntaxError(colonPosition, ":", "函数返回类型重复声明");
             }
 
-            if (CurrentToken.Type is not (LangTokenType.Identifier or LangTokenType.Null or LangTokenType.LeftParen or LangTokenType.LeftBracket))
+            if (!CanStartTypeAnnotation(CurrentToken))
             {
                 throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
             }
 
-            returnType = ParseComplexTypeAnnotation();
+            returnType = ParseFunctionReturnTypeAnnotation();
             if (string.IsNullOrEmpty(returnType))
             {
                 throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
@@ -460,6 +468,7 @@ public class FunctionParser(
         }
 
         var savedFunctionScope = Context.EnterFunctionBody();
+        var savedAsyncContext = Context.EnterSyncFunctionBody();
         var throwTracking = Context.EnterThrowExpressionScope(functionScope: true);
         var previousSuppression = Context.EnterObjectInitializerSuppression();
         BlockStatement block;
@@ -506,6 +515,7 @@ public class FunctionParser(
         {
             Context.ExitObjectInitializerSuppression(previousSuppression);
             Context.ExitThrowExpressionScope();
+            Context.ExitAsyncFunctionBody(savedAsyncContext);
             Context.ExitFunctionBody(savedFunctionScope);
         }
     }
@@ -905,7 +915,7 @@ public class FunctionParser(
         {
             var colonPosition = CreateSourcePosition(CurrentToken);
             Expect(LangTokenType.Colon);
-            if (CurrentToken.Type is not (LangTokenType.Identifier or LangTokenType.Null or LangTokenType.LeftParen or LangTokenType.LeftBracket))
+            if (!CanStartTypeAnnotation(CurrentToken))
             {
                 throw CreateSyntaxError(colonPosition, ":", "类型注解不能为空");
             }
@@ -949,210 +959,243 @@ public class FunctionParser(
     /// 语法：&lt;int>, &lt;T>, &lt;List&lt;int>>
     /// </summary>
     /// <returns>泛型类型注解字符串（包括 &lt; 和 >）</returns>
-    /// <summary>
-    /// 解析复杂类型注解（支持联合类型 A | B 和交叉类型 A &amp; B）
-    /// 停止条件：遇到 &lt;-, ,, ), }, where, {, ; 等终止符
-    /// </summary>
-    public string ParseComplexTypeAnnotation()
+    private string ParseFunctionReturnTypeAnnotation()
     {
-        var result = "";
-        var justProcessedOperator = false; // 标记是否刚刚处理了 | 或 & 操作符
-
-        // 持续读取类型注解，直到遇到终止符
-        while (true)
+        var savedIndex = CurrentIndex;
+        try
         {
-            // 签名尾部的 requires/ensures 与类体随后的 invariant 是上下文关键字子句，
-            // 不能在已有类型名之后被当成相邻类型名继续吞入（`:int requires { ... }` / `count:int` + `invariant`）。
-            if (result.Length > 0 && CurrentToken.Type == LangTokenType.Identifier &&
-                CurrentToken.ContextualKeyword is ContextualKeywordType.Requires
-                    or ContextualKeywordType.Ensures or ContextualKeywordType.Invariant)
-            {
-                break;
-            }
-
-            // 检查是否遇到终止符
-            if (CurrentToken.Type is LangTokenType.Assignment      // <-
-                or LangTokenType.Comma                             // ,
-                or LangTokenType.RightParen                        // )
-                or LangTokenType.RightBrace                        // }
-                or LangTokenType.Where                             // where
-                or LangTokenType.LeftBrace                         // {
-                or LangTokenType.Semicolon                         // ;
-                or LangTokenType.EndOfFile)                        // EOF
-            {
-                break;
-            }
-
-            // 检查是否是下一个语句的开始（标识符 + 赋值符号或冒号）
-            // 这种情况表示当前类型注解已经结束
-            // 注意：只有在已经读取了一些类型内容后才进行此检查，避免在类型注解刚开始时就误判
-            // 同时，如果刚刚处理了联合类型或交叉类型操作符，不进行此检查，因为操作符后面的类型是当前类型注解的一部分
-            if (result.Length > 0 && !justProcessedOperator && CurrentToken.Type == LangTokenType.Identifier)
-            {
-                var nextToken = Peek();
-                if (nextToken.Type is LangTokenType.Colon or
-                    LangTokenType.Assignment)
-                {
-                    // 这是下一个字段声明或赋值语句的开始，停止当前类型注解的解析
-                    break;
-                }
-            }
-
-            // 方括号数组类型注解，如 [int]
-            if (CurrentToken.Type == LangTokenType.LeftBracket)
-            {
-                Expect(LangTokenType.LeftBracket);
-                var element = ParseComplexTypeAnnotation();
-                if (string.IsNullOrEmpty(element))
-                    throw CreateSyntaxError("数组元素类型注解不能为空");
-                Expect(LangTokenType.RightBracket);
-                result += "[" + element + "]";
-                justProcessedOperator = false;
-                continue;
-            }
-
-            // 括号包裹的类型注解，如 (int | string) & IComparable
-            if (CurrentToken.Type == LangTokenType.LeftParen)
-            {
-                Expect(LangTokenType.LeftParen);
-                var inner = ParseComplexTypeAnnotation();
-                if (string.IsNullOrEmpty(inner))
-                    throw CreateSyntaxError("括号内的类型注解不能为空");
-                Expect(LangTokenType.RightParen);
-                result += "(" + inner + ")";
-                justProcessedOperator = false;
-                continue;
-            }
-
-            // 读取标识符（类型名）或 null 关键字
-            if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.Null)
-            {
-                result += CurrentToken.Value;
-                CurrentIndex++; // 跳过当前 token
-                justProcessedOperator = false; // 读取了标识符，重置操作符标记
-
-                // 处理泛型类型（例如 List<int>）- 仅对标识符有效
-                if (CurrentToken.Type == LangTokenType.LessThan)
-                {
-                    result += ParseGenericTypeAnnotation();
-                }
-
-                // 处理可空类型（例如 int?）- 仅对标识符有效
-                if (CurrentToken.Type == LangTokenType.Question)
-                {
-                    result += "?";
-                    Expect(LangTokenType.Question);
-                }
-            }
-            // 函数类型注解中的箭头，如 (int) -> string
-            else if (CurrentToken.Type == LangTokenType.Arrow && result.EndsWith(')'))
-            {
-                result += "->";
-                Expect(LangTokenType.Arrow);
-                justProcessedOperator = true;
-            }
-            // 读取联合类型分隔符 |
-            else if (CurrentToken.Type == LangTokenType.Pipe)
-            {
-                result += "|";
-                Expect(LangTokenType.Pipe);
-                justProcessedOperator = true; // 标记刚刚处理了操作符
-
-                // 验证 | 后面必须有类型标识符或 null 关键字
-                if (CurrentToken.Type is not LangTokenType.Identifier and not LangTokenType.Null)
-                {
-                    throw CreateSyntaxError($"联合类型操作符 '|' 后必须跟随类型标识符或 null，但得到 {CurrentToken.Type}");
-                }
-            }
-            // 读取交叉类型分隔符 &
-            else if (CurrentToken.Type == LangTokenType.Ampersand)
-            {
-                result += "&";
-                Expect(LangTokenType.Ampersand);
-                justProcessedOperator = true; // 标记刚刚处理了操作符
-
-                // 验证 & 后面必须有类型标识符
-                if (CurrentToken.Type != LangTokenType.Identifier)
-                {
-                    throw CreateSyntaxError($"交叉类型操作符 '&' 后必须跟随类型标识符，但得到 {CurrentToken.Type}");
-                }
-            }
-            else
-            {
-                // 遇到未知token，停止解析
-                break;
-            }
+            var candidate = ParseComplexTypeAnnotation();
+            if (IsTokenAfterReturnAnnotation(CurrentToken))
+                return candidate;
+        }
+        catch (Old8Exception)
+        {
         }
 
-        return result.Trim();
+        CurrentIndex = savedIndex;
+        return ParseComplexTypeAnnotation(stopArrowAfterGroupedFunction: true);
     }
 
-    private string ParseGenericTypeAnnotation()
+    private bool IsTokenAfterReturnAnnotation(LangToken token)
     {
-        var result = "<";
-        Expect(LangTokenType.LessThan);
+        if (token.Type is LangTokenType.LeftBrace or LangTokenType.Arrow or
+            LangTokenType.Where or LangTokenType.Semicolon)
+            return true;
+        if (token.Type == LangTokenType.Identifier &&
+            token.ContextualKeyword is ContextualKeywordType.Requires or
+                ContextualKeywordType.Ensures or ContextualKeywordType.Invariant)
+            return true;
+        if (!Context.IsInsideInterfaceBody)
+            return false;
+        return token.Type is LangTokenType.EndOfFile or LangTokenType.RightBrace or
+            LangTokenType.Func or LangTokenType.Async or LangTokenType.Class or
+            LangTokenType.Interface or LangTokenType.Enum or LangTokenType.Mixin or
+            LangTokenType.Extension or LangTokenType.Extern or LangTokenType.At or
+            LangTokenType.Public or LangTokenType.Private or LangTokenType.Protected or
+            LangTokenType.Abstract or LangTokenType.Static or LangTokenType.DocComment;
+    }
 
-        while (CurrentToken.Type != LangTokenType.GreaterThan)
+    /// <summary>
+    /// 解析复杂类型注解：联合、交叉、括号/箭头函数类型、泛型、数组、可空与字面量类型。
+    /// </summary>
+    public string ParseComplexTypeAnnotation(bool stopArrowAfterGroupedFunction = false) =>
+        ParseUnionTypeAnnotation(stopArrowAfterGroupedFunction);
+
+    private string ParseUnionTypeAnnotation(bool stopArrowAfterGroupedFunction)
+    {
+        var parts = new List<string> { ParseIntersectionTypeAnnotation(stopArrowAfterGroupedFunction) };
+        while (CurrentToken.Type == LangTokenType.Pipe)
         {
-            if (CurrentToken.Type == LangTokenType.EndOfFile)
-            {
-                throw CreateSyntaxError("意外的文件结束符，期望 '>'");
-            }
-
-            // 读取一个完整的类型参数（可能包含 | 或 &）
-            // 持续读取直到遇到 , 或 >
-            while (CurrentToken.Type is not LangTokenType.Comma and not LangTokenType.GreaterThan)
-            {
-                if (CurrentToken.Type == LangTokenType.Identifier)
-                {
-                    result += CurrentToken.Value;
-                    Expect(LangTokenType.Identifier);
-
-                    // 递归处理嵌套泛型
-                    if (CurrentToken.Type == LangTokenType.LessThan)
-                    {
-                        result += ParseGenericTypeAnnotation();
-                    }
-
-                    // 可空类型标记
-                    if (CurrentToken.Type == LangTokenType.Question)
-                    {
-                        result += "?";
-                        Expect(LangTokenType.Question);
-                    }
-                }
-                // 处理联合类型 |
-                else if (CurrentToken.Type == LangTokenType.Pipe)
-                {
-                    result += "|";
-                    Expect(LangTokenType.Pipe);
-                }
-                // 处理交叉类型 &
-                else if (CurrentToken.Type == LangTokenType.Ampersand)
-                {
-                    result += "&";
-                    Expect(LangTokenType.Ampersand);
-                }
-                else
-                {
-                    break;
-                }
-            }
-
-            // 处理参数分隔符
-            if (CurrentToken.Type == LangTokenType.Comma)
-            {
-                result += ", ";
-                Expect(LangTokenType.Comma);
-                continue;
-            }
-
-            break;
+            CurrentIndex++;
+            if (!CanStartTypeAnnotation(CurrentToken))
+                throw CreateSyntaxError($"联合类型操作符 '|' 后必须跟随类型，但得到 {CurrentToken.Type}");
+            parts.Add(ParseIntersectionTypeAnnotation(stopArrowAfterGroupedFunction));
         }
 
-        result += ">";
-        Expect(LangTokenType.GreaterThan);
+        return string.Join("|", parts.Distinct(StringComparer.Ordinal));
+    }
+
+    private string ParseIntersectionTypeAnnotation(bool stopArrowAfterGroupedFunction)
+    {
+        var parts = new List<string> { ParseTypeAnnotationAtom(stopArrowAfterGroupedFunction) };
+        while (CurrentToken.Type == LangTokenType.Ampersand)
+        {
+            CurrentIndex++;
+            if (!CanStartTypeAnnotation(CurrentToken))
+                throw CreateSyntaxError($"交叉类型操作符 '&' 后必须跟随类型，但得到 {CurrentToken.Type}");
+            parts.Add(ParseTypeAnnotationAtom(stopArrowAfterGroupedFunction));
+        }
+
+        return string.Join("&", parts.Distinct(StringComparer.Ordinal));
+    }
+
+    private static bool CanStartTypeAnnotation(LangToken token) =>
+        token.Type is LangTokenType.Identifier or LangTokenType.Null or LangTokenType.Async or
+            LangTokenType.LeftParen or LangTokenType.LeftBracket or LangTokenType.String or
+            LangTokenType.Number or LangTokenType.Minus or LangTokenType.True or LangTokenType.False;
+
+    private string ParseTypeAnnotationAtom(bool stopArrowAfterGroupedFunction) =>
+        ApplyNullableTypeSuffix(ParseTypeAnnotationAtomCore(stopArrowAfterGroupedFunction));
+
+    private string ApplyNullableTypeSuffix(string typeText)
+    {
+        var result = typeText;
+        while (CurrentToken.Type == LangTokenType.Question)
+        {
+            CurrentIndex++;
+            result = ContainsTopLevelArrow(result) ? $"({result})?" : result + "?";
+        }
+
         return result;
+    }
+
+    private static bool ContainsTopLevelArrow(string text)
+    {
+        var depth = 0;
+        for (var index = 0; index < text.Length; index++)
+        {
+            switch (text[index])
+            {
+                case '(' or '<' or '[':
+                    depth++;
+                    break;
+                case ')' or '>' or ']':
+                    depth = Math.Max(0, depth - 1);
+                    break;
+                case '-' when depth == 0 && index + 1 < text.Length && text[index + 1] == '>':
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private string ParseTypeAnnotationAtomCore(bool stopArrowAfterGroupedFunction)
+    {
+        if (CurrentToken.Type == LangTokenType.Async)
+        {
+            CurrentIndex++;
+            var inner = ParseUnionTypeAnnotation(stopArrowAfterGroupedFunction);
+            return $"async {inner}";
+        }
+
+        if (CurrentToken.Type == LangTokenType.LeftParen)
+        {
+            CurrentIndex++;
+            var parts = new List<string>();
+            if (CurrentToken.Type == LangTokenType.RightParen)
+            {
+                CurrentIndex++;
+                if (CurrentToken.Type != LangTokenType.Arrow)
+                    throw CreateSyntaxError("括号内的类型注解不能为空");
+                CurrentIndex++;
+                var emptyReturn = ParseUnionTypeAnnotation(stopArrowAfterGroupedFunction);
+                return $"()->{emptyReturn}";
+            }
+
+            while (true)
+            {
+                parts.Add(ParseUnionTypeAnnotation(stopArrowAfterGroupedFunction));
+                if (CurrentToken.Type == LangTokenType.Comma)
+                {
+                    CurrentIndex++;
+                    continue;
+                }
+
+                break;
+            }
+
+            Expect(LangTokenType.RightParen);
+            if (CurrentToken.Type == LangTokenType.Arrow)
+            {
+                if (stopArrowAfterGroupedFunction && parts.Count == 1 &&
+                    parts[0].Contains("->", StringComparison.Ordinal))
+                {
+                    return $"({parts[0]})";
+                }
+
+                CurrentIndex++;
+                var returnType = ParseUnionTypeAnnotation(stopArrowAfterGroupedFunction);
+                return $"({string.Join(",", parts)})->{returnType}";
+            }
+
+            if (parts.Count == 1)
+                return $"({parts[0]})";
+            throw CreateSyntaxError("括号内的类型列表缺少 '->' 函数返回类型");
+        }
+
+        if (CurrentToken.Type == LangTokenType.LeftBracket)
+        {
+            CurrentIndex++;
+            var element = ParseUnionTypeAnnotation(stopArrowAfterGroupedFunction);
+            Expect(LangTokenType.RightBracket);
+            return $"[{element}]";
+        }
+
+        if (CurrentToken.Type == LangTokenType.String)
+        {
+            var literal = CurrentToken.Value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            CurrentIndex++;
+            return $"\"{literal}\"";
+        }
+
+        if (CurrentToken.Type == LangTokenType.Number ||
+            (CurrentToken.Type == LangTokenType.Minus && Peek().Type == LangTokenType.Number))
+        {
+            var negative = CurrentToken.Type == LangTokenType.Minus;
+            var numberToken = negative ? Peek() : CurrentToken;
+            if (numberToken.Value.Contains('.') || numberToken.Value.Contains('e') ||
+                numberToken.Value.Contains('E'))
+            {
+                throw CreateSyntaxError(new SourcePosition(numberToken.Line, numberToken.Column),
+                    numberToken.Value, "字面量类型首版不支持浮点数");
+            }
+
+            CurrentIndex += negative ? 2 : 1;
+            return negative ? "-" + numberToken.Value : numberToken.Value;
+        }
+
+        if (CurrentToken.Type is LangTokenType.True or LangTokenType.False)
+        {
+            var value = CurrentToken.Type == LangTokenType.True ? "true" : "false";
+            CurrentIndex++;
+            return value;
+        }
+
+        if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.Null)
+        {
+            var name = CurrentToken.Value;
+            CurrentIndex++;
+            if (CurrentToken.Type == LangTokenType.LessThan)
+            {
+                CurrentIndex++;
+                var args = new List<string>();
+                while (true)
+                {
+                    args.Add(ParseUnionTypeAnnotation(stopArrowAfterGroupedFunction));
+                    if (CurrentToken.Type == LangTokenType.Comma)
+                    {
+                        CurrentIndex++;
+                        continue;
+                    }
+
+                    break;
+                }
+
+                Expect(LangTokenType.GreaterThan);
+                name += $"<{string.Join(",", args)}>";
+            }
+
+            while (CurrentToken.Type == LangTokenType.Question)
+            {
+                CurrentIndex++;
+                name += "?";
+            }
+
+            return name;
+        }
+
+        throw CreateSyntaxError($"期望类型表达式，但得到 {CurrentToken.Type}");
     }
 
     /// <summary>

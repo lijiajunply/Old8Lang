@@ -214,7 +214,9 @@ public static class RoslynModuleGraph
 
             var parser = new LangParser.LangParser(tokens, directives, source, path);
             var block = parser.ParseProgram();
+            Old8Lang.TypeSystem.TypeAliasRuntime.PrepareModuleProgram(block, path);
             Old8Lang.Execution.ResultPrelude.Inject(block, tokens);
+            Old8Lang.Runtime.Contracts.ContractProgramValidator.ValidateProgram(block, path);
             return block;
         }
 
@@ -238,6 +240,9 @@ public static class RoslynModuleGraph
                         break;
                     case SetStatement { Id: { } id } when id.IdName != "_":
                         node.Exports[id.IdName] = ModuleExportKind.Variable;
+                        break;
+                    case TypeAliasDeclaration declaration:
+                        node.Exports[declaration.Name] = ModuleExportKind.TypeAlias;
                         break;
                 }
             }
@@ -264,6 +269,13 @@ public static class RoslynModuleGraph
                             $"模块 '{import.ImportString}' 中未找到符号 '{specifier.Name}'");
                     }
 
+                    if (kind == ModuleExportKind.TypeAlias)
+                    {
+                        Old8Lang.TypeSystem.TypeAliasRuntime.ImportModuleAliases(provider.Program,
+                            [specifier.Name], new Dictionary<string, string> { [specifier.Name] = specifier.Alias });
+                        continue;
+                    }
+
                     BindSymbol(bindings, specifier.Alias, kind,
                         new ImportedModuleSymbol(provider.ModuleId, provider.ModulePrefix, specifier.Name));
                 }
@@ -271,8 +283,10 @@ public static class RoslynModuleGraph
                 return;
             }
 
+            Old8Lang.TypeSystem.TypeAliasRuntime.ImportAllModuleAliases(provider.Program, allowShadow: false);
             foreach (var (name, kind) in provider.Exports)
             {
+                if (kind == ModuleExportKind.TypeAlias) continue;
                 BindSymbol(bindings, name, kind,
                     new ImportedModuleSymbol(provider.ModuleId, provider.ModulePrefix, name));
             }
@@ -308,6 +322,8 @@ public static class RoslynModuleGraph
                     break;
                 case ModuleExportKind.Enum:
                     bindings.Enums[localName] = symbol;
+                    break;
+                case ModuleExportKind.TypeAlias:
                     break;
             }
         }

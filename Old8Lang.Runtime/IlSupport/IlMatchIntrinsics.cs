@@ -75,6 +75,10 @@ public static class IlMatchIntrinsics
 
     public static bool MatchType(object? value, string typeAnnotation)
     {
+        if (TypeSystem.TypeAliasRuntime.MatchInstance(typeAnnotation, value,
+                baseType => MatchType(value, baseType)) is { } aliasMatch)
+            return aliasMatch;
+
         var raw = UnwrapValue(value);
         if (raw is NativeAnyLangValue native)
         {

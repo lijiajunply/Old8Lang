@@ -19,8 +19,14 @@ public partial class StatementParser
             var targetToken = CurrentToken;
             CurrentIndex++;
             Expect(LangTokenType.Assignment);
-            var assigned = _expressionParser.ParseExpression();
+            var assigned = ParseAssignmentValueExpression();
             var targetPosition = CreateSourcePosition(targetToken);
+            if (assigned is ResultPropagationExpression)
+            {
+                if (targetToken.Value == "_")
+                    throw CreateSyntaxError(targetPosition, "_", "Result 后缀传播只能写入单个局部变量，不能写入弃元 '_'");
+            }
+
             return new SetStatement(new LangId(targetToken.Value, position: targetPosition), assigned, targetPosition);
         }
 
@@ -38,7 +44,7 @@ public partial class StatementParser
             if (CurrentToken.Type == LangTokenType.Assignment)
             {
                 Expect(LangTokenType.Assignment);
-                var expr = _expressionParser.ParseExpression();
+                var expr = ParseAssignmentValueExpression();
                 return new SetStatement(id, expr, id.Position);
             }
 
@@ -94,7 +100,13 @@ public partial class StatementParser
         }
 
         Expect(LangTokenType.Assignment);
-        var expression = _expressionParser.ParseExpression();
+        var expression = ParseAssignmentValueExpression();
+        if (expression is ResultPropagationExpression &&
+            (leftExpr is not LangId || leftExpr is LangId { IdName: "_" }))
+        {
+            throw CreateSyntaxError(leftExpr.Position, leftExpr.ToString(),
+                "Result 后缀传播只能写入单个局部变量，不能写入字段、索引或弃元");
+        }
 
         // 处理不同类型的左值表达式
         if (leftExpr is LangId langId)
@@ -141,6 +153,20 @@ public partial class StatementParser
         GenericInstanceExpression generic => FindSafeIndexInAssignmentTarget(generic.BaseExpression),
         _ => null
     };
+
+   private LangExpression ParseAssignmentValueExpression()
+    {
+        var expression = _expressionParser.ParseExpression();
+        if (CurrentToken.Type == LangTokenType.Question && _expressionParser.IsPostfixPropagationQuestionAtCurrent())
+        {
+            var question = CurrentToken;
+            var questionPosition = new SourcePosition(question.Line, question.Column, tokenValue: question.Value);
+            CurrentIndex++;
+            Context.RecordResultPropagation(questionPosition);
+            expression = new ResultPropagationExpression(expression, questionPosition);
+        }
+        return expression;
+    }
 
     /// <summary>
     /// 解析数组解构赋值：[a, b] &lt;- [1, 2] 或 [head, ..tail] &lt;- values

@@ -34,6 +34,9 @@ public interface IVisitor<out TResult>
     /// <summary>访问字典字面量表达式。</summary>
     TResult VisitDictionaryLiteralExpression(DictionaryLiteralExpression node);
 
+    /// <summary>访问字典推导式表达式。</summary>
+    TResult VisitDictionaryComprehensionExpression(DictionaryComprehensionExpression node);
+
     /// <summary>访问列表字面量表达式。</summary>
     TResult VisitListLiteralExpression(ListLiteralExpression node);
 
@@ -169,6 +172,9 @@ public interface IVisitor<out TResult>
     /// <summary>访问运算表达式。</summary>
     TResult VisitOperation(Operation node);
 
+    /// <summary>访问链式比较表达式。</summary>
+    TResult VisitChainedComparisonExpression(ChainedComparisonExpression node);
+
     /// <summary>访问后缀自增/自减表达式。</summary>
     TResult VisitPostfixUpdateExpression(PostfixUpdateExpression node);
 
@@ -189,4 +195,28 @@ public interface IVisitor<out TResult>
 
     /// <summary>访问 nameof 名称查询表达式。</summary>
     TResult VisitNameOfExpression(NameOfExpression node);
+
+    /// <summary>访问编译期计算表达式。</summary>
+    TResult VisitComptimeExpression(ComptimeExpression node);
+
+    /// <summary>访问类型声明语句。</summary>
+    TResult VisitTypeAliasDeclaration(TypeAliasDeclaration node);
+
+    /// <summary>访问结构化并发块。</summary>
+    TResult VisitAsyncScopeStatement(AsyncScopeStatement node);
+
+    /// <summary>访问 Result 后缀传播表达式。</summary>
+    TResult VisitResultPropagationExpression(ResultPropagationExpression node);
+
+    /// <summary>访问 Result 传播校验表达式。</summary>
+    TResult VisitResultValidationExpression(ResultValidationExpression node);
+
+    /// <summary>访问 await using 资源协议校验表达式。</summary>
+    TResult VisitAwaitUsingValidateExpression(AwaitUsingValidateExpression node);
+
+    /// <summary>访问 await using 主体与释放双故障合并表达式。</summary>
+    TResult VisitAwaitUsingCombineExpression(AwaitUsingCombineExpression node);
+
+    /// <summary>访问 await using 清理异常重抛表达式。</summary>
+    TResult VisitAwaitUsingRethrowExpression(AwaitUsingRethrowExpression node);
 }

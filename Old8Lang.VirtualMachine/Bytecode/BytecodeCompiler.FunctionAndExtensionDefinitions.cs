@@ -15,6 +15,22 @@ public partial class BytecodeCompiler
     /// </summary>
     private void PreprocessFunctionDefinitions(BlockStatement ast)
     {
+        var declaredSignatures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var statement in EnumerateTopLevelStatements(ast))
+        {
+            switch (statement)
+            {
+                case FuncInit { Id: { } id } func:
+                    CheckDuplicateOverload(id.IdName, func.Syntax.GenericParameters?.Count ?? 0,
+                        func.Syntax.Parameters, func.Position, declaredSignatures);
+                    break;
+                case AsyncFuncInit { Id: { } asyncId } asyncFunc:
+                    CheckDuplicateOverload(asyncId.IdName, asyncFunc.Syntax.GenericParameters?.Count ?? 0,
+                        asyncFunc.Syntax.Parameters, asyncFunc.Position, declaredSignatures);
+                    break;
+            }
+        }
+
         // 先登记所有函数的返回类型注解：调用点可能前向引用写在后面的函数
         RegisterFunctionSignatures(ast);
 
@@ -65,6 +81,17 @@ public partial class BytecodeCompiler
                 asyncFuncInit.Accept(visitor);
             }
         }
+    }
+
+    private static void CheckDuplicateOverload(string name, int genericParameterCount,
+        IReadOnlyList<LangId> parameters, SourcePosition position,
+        HashSet<string> declaredSignatures)
+    {
+        var parameterTypes = parameters.Select(parameter =>
+            Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(parameter.AssumptionType).Trim());
+        var key = $"{name}|{genericParameterCount}|{string.Join("\u001f", parameterTypes)}";
+        if (!declaredSignatures.Add(key))
+            throw new Old8Lang.Error.DuplicateNameError(position, name, "函数");
     }
 
     /// <summary>
@@ -232,6 +259,12 @@ public partial class BytecodeCompiler
         // 编译每个扩展方法
         foreach (var method in extensionDecl.GetExtensionMethods())
         {
+            // 扩展方法不按接收者特化，返回注解中的类型参数在运行期没有实参，按动态类型处理。
+            var typeParameterErasure = (extensionDecl.TargetGenericParameters ?? [])
+                .Concat(method.GenericParameters ?? [])
+                .Select(static parameter => parameter.Name)
+                .Distinct(StringComparer.Ordinal)
+                .ToDictionary(static name => name, static _ => "any", StringComparer.Ordinal);
             // 将扩展方法编译为普通函数
             // 扩展方法的第一个隐式参数是 'this'
             List<string> parameters = ["this"];
@@ -264,7 +297,8 @@ public partial class BytecodeCompiler
                 method.BlockStatement,
                 paramsParameterIndex: -1,
                 capturedVars: null,
-                returnType: "",
+                returnType: Old8Lang.TypeSystem.TypeAliasRuntime.ReplaceTypeParameters(
+                    method.Id?.AssumptionType ?? "", typeParameterErasure),
                 discardParameters: extensionDiscards,
                 declarationPosition: method.Position
             );
@@ -311,7 +345,7 @@ public partial class BytecodeCompiler
                 continue;
             }
 
-            DeclareLocalVariable(neededName);
+            DeclareLocalVariable(neededName, preScan.AnnotationFor(neededName));
         }
     }
 

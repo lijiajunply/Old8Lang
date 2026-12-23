@@ -240,9 +240,13 @@ public partial class VirtualMachine
                 break;
 
             case OpCode.Await:
+            case OpCode.AwaitUncancellable:
             {
                 // 栈顶: TaskLangValue 或 VMThreadLangValue
                 var value = Stack.PopObject();
+                var ignoreCancellation = instruction.OpCode == OpCode.AwaitUncancellable;
+                if (!ignoreCancellation)
+                    StructuredCancellationToken.ThrowIfCancellationRequested();
                 if (value is TaskLangValue taskValue)
                 {
                     // 首个实际挂起点：目标未完成时才放行发起 async 调用的线程（eager 启动契约）；
@@ -252,8 +256,11 @@ public partial class VirtualMachine
                         AsyncStartupContext.Signal();
                     }
 
-                    // 阻塞等待任务完成
-                    var result = taskValue.Await();
+                    // 阻塞等待任务完成；同时链接任务自身的外部取消令牌与所在 async scope 令牌。
+                    var waitToken = ignoreCancellation ? CancellationToken.None : StructuredCancellationToken;
+                    var result = waitToken.CanBeCanceled || taskValue.CancellationToken.CanBeCanceled
+                        ? taskValue.AwaitAsync(waitToken).GetAwaiter().GetResult()
+                        : taskValue.Await();
                     Stack.PushObject(UnwrapToVmValue(result));
                 }
                 else if (value is VMThreadLangValue vmThreadValue)
@@ -274,7 +281,14 @@ public partial class VirtualMachine
                         AsyncStartupContext.Signal();
                     }
 
-                    task.GetAwaiter().GetResult();
+                    if (!ignoreCancellation && StructuredCancellationToken.CanBeCanceled)
+                    {
+                        task.WaitAsync(StructuredCancellationToken).GetAwaiter().GetResult();
+                    }
+                    else
+                    {
+                        task.GetAwaiter().GetResult();
+                    }
                     Stack.PushObject(UnwrapToVmValue(task is Task<object?> objectTask ? objectTask.Result : null));
                 }
                 else

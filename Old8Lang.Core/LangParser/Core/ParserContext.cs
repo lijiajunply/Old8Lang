@@ -5,7 +5,7 @@ namespace Old8Lang.LangParser.Core;
 /// <summary>
 /// 解析器共享上下文，管理 tokens、索引、源代码等状态
 /// </summary>
-public class ParserContext
+public partial class ParserContext
 {
     private readonly List<LangToken> _tokens;
     private TokenIndexCache? _tokenIndexCache; // Token 索引缓存
@@ -64,6 +64,26 @@ public class ParserContext
     /// 离开循环体：循环深度减一
     /// </summary>
     public void ExitLoop() => _loopDepth = Math.Max(0, _loopDepth - 1);
+
+
+    /// <summary>当前是否位于异步函数体内部（供 await using 等仅限挂起位置的语法校验）。</summary>
+    public bool IsInsideAsyncFunction { get; private set; }
+
+    public bool EnterAsyncFunctionBody()
+    {
+        var previous = IsInsideAsyncFunction;
+        IsInsideAsyncFunction = true;
+        return previous;
+    }
+
+    public bool EnterSyncFunctionBody()
+    {
+        var previous = IsInsideAsyncFunction;
+        IsInsideAsyncFunction = false;
+        return previous;
+    }
+
+    public void ExitAsyncFunctionBody(bool previous) => IsInsideAsyncFunction = previous;
 
     /// <summary>
     /// 进入函数 / 方法 / Lambda 体：保存并清零循环深度，
@@ -137,6 +157,13 @@ public class ParserContext
             FunctionScopeDepth--;
         }
     }
+
+    /// <summary>嵌套语句块深度（0 表示模块顶层直接语句）。</summary>
+    public int BlockNestingDepth { get; private set; }
+
+    public void EnterBlockNesting() => BlockNestingDepth++;
+
+    public void ExitBlockNesting() => BlockNestingDepth = Math.Max(0, BlockNestingDepth - 1);
 
     /// <summary>
     /// 正在解析的 defer 体所属的函数作用域深度（-1 表示不在 defer 体内）。

@@ -293,7 +293,7 @@ public partial class BytecodeVisitor
         return [.. typeArguments.Select(typeArg =>
         {
             var resolvedType = ResolveSimpleTypeName(typeArg);
-            return _compiler.CurrentTypeParameterMapping.GetValueOrDefault(resolvedType, resolvedType);
+            return ReplaceTypeParameters(resolvedType, _compiler.CurrentTypeParameterMapping);
         })];
     }
 
@@ -315,6 +315,56 @@ public partial class BytecodeVisitor
     /// <summary>
     /// 确保泛型类的某个特化版本已生成，返回特化类名（ClassName$Type1_Type2_...）。
     /// </summary>
+    /// <summary>
+    /// 把裸泛型类名注解（如 <c>Box</c>）解析为按默认类型实参特化的类名（如 <c>Box$string</c>）。
+    /// 仅当模板所有类型参数都有默认类型时生效。
+    /// </summary>
+    private string? ResolveDefaultGenericClassAnnotation(string? annotation)
+    {
+        if (string.IsNullOrWhiteSpace(annotation))
+            return annotation;
+        var text = annotation.Trim();
+        var prefix = string.Empty;
+        if (text.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+        {
+            prefix = text[..6];
+            text = text[6..].Trim();
+        }
+
+        var nullable = text.EndsWith("?");
+        var baseName = nullable ? text[..^1].Trim() : text;
+        var suffix = nullable ? "?" : string.Empty;
+        var genericStart = baseName.IndexOf('<');
+        if (genericStart > 0 && baseName.EndsWith('>'))
+        {
+            // 只写了部分实参的注解（Pair<int>）与补齐默认类型后的写法指向同一特化。
+            var genericName = baseName[..genericStart].Trim();
+            var provided = Old8Lang.TypeSystem.TypeAliasRuntime.SplitTopLevel(baseName[(genericStart + 1)..^1], ',');
+            if (_compiler.GenericClasses.TryGetValue(genericName, out var partialTemplate) &&
+                partialTemplate.GenericParameters is { } partialParameters &&
+                provided.Count < partialParameters.Count)
+            {
+                var filled = Old8Lang.TypeSystem.GenericDefaultResolver.Fill(partialParameters,
+                    [.. provided.Select(static argument => argument.Trim())], partialTemplate.Position);
+                return $"{prefix}{genericName}<{string.Join(", ", filled)}>{suffix}";
+            }
+
+            return annotation;
+        }
+
+        if (!_compiler.GenericClasses.TryGetValue(baseName, out var template) ||
+            template.GenericParameters is not { Count: > 0 } parameters ||
+            parameters.Any(parameter => parameter.DefaultType is null))
+        {
+            return annotation;
+        }
+
+        var typeArguments = Old8Lang.TypeSystem.GenericDefaultResolver.Fill(
+            parameters, [], template.Position);
+        var specialized = EnsureSpecializedClass(baseName, typeArguments);
+        return prefix + specialized + suffix;
+    }
+
     private string EnsureSpecializedClass(string className, List<string> typeArgumentNames)
     {
         className = _compiler.ResolveActiveGenericTemplateKey(className);
@@ -437,6 +487,7 @@ public partial class BytecodeVisitor
                 paramTypes,
                 defaultValues,
                 specializedFunc.BlockStatement,
+                returnType: specializedFunc.Id?.AssumptionType ?? "",
                 discardParameters: ComputeDiscardParameters(specializedFunc.Ids),
                 declarationPosition: specializedFunc.Position
             );

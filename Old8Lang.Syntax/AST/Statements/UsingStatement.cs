@@ -14,8 +14,12 @@ public class UsingStatement(
     LangExpression resourceExpression,
     BlockStatement blockStatement,
     SourcePosition position = default,
-    SourcePosition variablePosition = default) : OldStatement(position)
+    SourcePosition variablePosition = default,
+    bool isAwait = false) : OldStatement(position)
 {
+    /// <summary>是否为 await using（挂起释放协议）。</summary>
+    public bool IsAwait { get; } = isAwait;
+
     /// <summary>
     /// 获取变量名（可能为null）
     /// </summary>

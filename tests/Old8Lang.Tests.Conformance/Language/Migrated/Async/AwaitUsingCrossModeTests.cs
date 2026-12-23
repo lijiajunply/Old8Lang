@@ -3,8 +3,8 @@ using Old8Lang.Error;
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Async;
 
 /// <summary>
-/// 第四阶段 E3：按计划真实暂缓 <c>await using</c> 语法（不发布会依赖阻塞实现的形态），
-/// 并验证显式 <c>try/finally</c> + <c>await DisposeAsync()</c> 回退写法在三端一致。
+/// 验证 <c>await using</c> 只在允许挂起的异步函数内可用、资源释放语义三端一致，
+/// 以及显式 <c>try/finally</c> + <c>await DisposeAsync()</c> 写法在三端一致。
 /// </summary>
 public class AwaitUsingCrossModeTests
 {
@@ -122,22 +122,39 @@ public class AwaitUsingCrossModeTests
     }
 
     [Theory]
-    [InlineData("async func f() { await using r <- Res() { PrintLine(\"x\") } }")]
     [InlineData("await using r <- Res() { PrintLine(\"x\") }")]
     [InlineData("func f() { await using r <- Res() { PrintLine(\"x\") } }")]
-    [InlineData("async func f() { await using r <- await Res() { PrintLine(\"x\") } }")]
-    public void AwaitUsingSyntax_IsDeferredAndRejectedAtParseTimeInAllModes(string code)
+    public void AwaitUsingSyntax_RejectedOutsideAsyncFunctionInAllModes(string code)
     {
         var interpreterError = Assert.Throws<SyntaxError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
-        Assert.Contains("尚未发布", interpreterError.Message);
-        Assert.Contains("4.3", interpreterError.Message);
-        Assert.Contains("try/finally", interpreterError.Message);
+        Assert.Contains("异步函数", interpreterError.Message);
 
         Assert.Throws<SyntaxError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "await_using"));
         Assert.Throws<SyntaxError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
+    }
+
+    [Fact]
+    public void AwaitUsingInAsyncFunction_ReleasesResourceAllModes()
+    {
+        const string code = ResourcePrelude + """
+            async func use() {
+                await using r <- Res("U", false) {
+                    PrintLine("using-body")
+                    await Task.Delay(1)
+                }
+                PrintLine("after-using")
+            }
+            await use()
+            """;
+        AssertStdoutAllModes(code, """
+            using-body
+            release-start:U
+            release-end:U
+            after-using
+            """);
     }
 
     [Fact]

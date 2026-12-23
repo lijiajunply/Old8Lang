@@ -1,6 +1,7 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.Error;
+using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
 
@@ -12,6 +13,41 @@ namespace Old8Lang.Runtime.IlSupport;
 /// </summary>
 public static class IlGenericIntrinsics
 {
+    // 从已求值的实参推断，命名参数按声明位置匹配，校验与调用复用同一个参数包。
+    public static object? InvokeInferred(
+        string name, string[] genericParameters, string[] defaults, string[] constraints,
+        string[] parameterNames, string?[] parameterTypes, bool[] optional, bool hasParams,
+        IlCallArguments call, VariateManager? manager, SourcePosition position,
+        string returnAnnotation, Func<IlCallArguments, object?> target)
+    {
+        var declarations = genericParameters.Select((key, i) =>
+            new GenericParameter(key) { DefaultType = defaults[i] }).ToArray();
+        List<LangId> parameters = [];
+        List<LangExpression> arguments = [];
+        List<ITypeInfo?> fallback = [];
+        void Add(int index, object? value)
+        {
+            if (index < 0 || index >= parameterNames.Length) return;
+            parameters.Add(new LangId(parameterNames[index], parameterTypes[index] ?? ""));
+            arguments.Add(IlValueBridge.Wrap(value));
+            fallback.Add(new PrimitiveTypeInfo(IlTypeIntrinsics.DescribeType(value)));
+        }
+
+        for (var i = 0; i < call.Positional.Length; i++)
+            Add(hasParams ? Math.Min(i, parameterNames.Length - 1) : i, call.Positional[i]);
+        foreach (var pair in call.Named)
+            Add(Array.IndexOf(parameterNames, pair.Key), pair.Value);
+
+        var inference = new GenericTypeInference(new TypeAnnotationManager(manager ?? new VariateManager()));
+        var mapping = inference.InferTypeArgumentsFromSyntax(declarations, parameters, arguments, manager, fallback)
+            ?? throw new TypeError(position, "一致的泛型实参", "无法推断", $"无法推断泛型函数 '{name}' 的类型实参");
+        var types = genericParameters.Select(key => mapping[key] is GenericTypeInfo generic
+            ? generic.GetFullName() : mapping[key].Name).ToArray();
+        ValidateCall(name, genericParameters, types, constraints, parameterNames, parameterTypes, optional,
+            hasParams, call, manager, position);
+        return CompleteResult(name, returnAnnotation, target(call), genericParameters, types, position);
+    }
+
     public static IlCallArguments ValidateCall(
         string name,
         string[] genericParameters,

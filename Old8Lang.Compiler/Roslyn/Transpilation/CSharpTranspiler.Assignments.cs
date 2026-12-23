@@ -174,11 +174,12 @@ public sealed partial class CSharpTranspiler
                 writer.WriteLine($"{slot.AnnotationName} = {CSharpLiteralEncoder.String(annotation)};");
             }
         }
-        else if (slot.AnnotationName is not null)
+        else if (slot.AnnotationName is not null || TypeSystem.TypeAliasRuntime.MayRequireValidation(slot.AnnotationText))
         {
+            var constraint = slot.AnnotationName ?? CSharpLiteralEncoder.String(slot.AnnotationText!);
             writer.WriteLine(
                 $"{valueTemp2} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
-                $"{valueTemp2}, {slot.AnnotationName}, {CSharpLiteralEncoder.String(name)}, " +
+                $"{valueTemp2}, {constraint}, {CSharpLiteralEncoder.String(name)}, " +
                 $"{PositionExpression(set.Position)});");
         }
 
@@ -218,7 +219,15 @@ public sealed partial class CSharpTranspiler
                     staticField.IsPrivate ? "private" : "protected");
             }
 
-            writer.WriteLine($"{GlobalStaticFieldName(staticOwner, staticField)} = {EmitExpression(set.Value)};");
+            var staticValue = EmitExpression(set.Value);
+            if (TypeSystem.TypeAliasRuntime.MayRequireValidation(staticField.Annotation))
+            {
+                staticValue = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
+                              $"{staticValue}, {CSharpLiteralEncoder.String(staticField.Annotation!.Trim())}, " +
+                              $"{CSharpLiteralEncoder.String(staticMember.IdName)}, {PositionExpression(set.Position)})";
+            }
+
+            writer.WriteLine($"{GlobalStaticFieldName(staticOwner, staticField)} = {staticValue};");
             return;
         }
 
@@ -287,6 +296,13 @@ public sealed partial class CSharpTranspiler
                 if (_classes.TryGetValue(receiverClass, out var receiverDecl))
                 {
                     fieldAnnotation = FindFieldDecl(receiverDecl, memberId.IdName)?.Annotation;
+                    if (!string.IsNullOrWhiteSpace(fieldAnnotation) && leftExpr is LangId receiverId &&
+                        receiverDecl.Node.Syntax.GenericParameters is { Count: > 0 } genericParameters &&
+                        TryResolveReceiverClassTypeArguments(receiverId, out var typeArguments))
+                    {
+                        fieldAnnotation = ReplaceGenericTypeParameters(fieldAnnotation!, genericParameters,
+                            typeArguments);
+                    }
                 }
             }
         }

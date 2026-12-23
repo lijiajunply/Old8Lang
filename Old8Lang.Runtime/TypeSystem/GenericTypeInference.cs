@@ -153,7 +153,8 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     {
         if (parameters is null)
         {
-            return null;
+            var defaultsOnly = new Dictionary<string, ITypeInfo>(StringComparer.Ordinal);
+            return TryApplyGenericDefaults(genericParameters, defaultsOnly) ? defaultsOnly : null;
         }
 
         // 检查参数数量是否匹配（考虑默认参数）
@@ -262,17 +263,44 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
             }
         }
 
-        // 检查是否所有泛型参数都已推断
-        foreach (var genericParam in genericParameters)
+        // 缺失的尾部泛型参数（或全部）按声明默认类型补齐；引用前面类型参数时使用已确定的映射。
+        if (!TryApplyGenericDefaults(genericParameters, typeArgMapping))
         {
-            if (!typeArgMapping.ContainsKey(genericParam.Name))
-            {
-                // 无法推断所有类型参数
-                return null;
-            }
+            return null;
         }
 
         return typeArgMapping;
+    }
+
+    private bool TryApplyGenericDefaults(IReadOnlyList<GenericParameter> genericParameters,
+        Dictionary<string, ITypeInfo> mapping)
+    {
+        foreach (var parameter in genericParameters)
+        {
+            if (mapping.ContainsKey(parameter.Name))
+                continue;
+            if (string.IsNullOrWhiteSpace(parameter.DefaultType))
+                return false;
+            var defaultText = parameter.DefaultType!;
+            var replaced = false;
+            foreach (var earlier in genericParameters)
+            {
+                if (earlier.Name == parameter.Name || !mapping.TryGetValue(earlier.Name, out var earlierType))
+                    continue;
+                var before = defaultText;
+                defaultText = FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(
+                    defaultText, new Dictionary<string, ITypeInfo> { [earlier.Name] = earlierType });
+                replaced |= before != defaultText;
+            }
+
+            _ = replaced;
+            var resolved = ResolveNamedType(defaultText);
+            if (resolved is null)
+                return false;
+            mapping[parameter.Name] = resolved;
+        }
+
+        return genericParameters.All(parameter => mapping.ContainsKey(parameter.Name));
     }
 
     /// <summary>

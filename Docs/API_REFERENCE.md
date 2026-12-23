@@ -1138,7 +1138,7 @@ using ch {
 `CountDownLatch` `CyclicBarrier` `CancellationTokenSource` —— 即所有返回资源 ID 且配有
 `XxxDispose` 的并发原语。用 try-finally 实现，异常时同样释放。
 
-> **`await using` 尚未发布（第四阶段 4.3 按计划暂缓）**：解析期明确拒绝该语法；异步资源释放请显式使用 `try/finally` 并在清理中 `await 资源.DisposeAsync()`（保留主体异常与清理诊断由调用方显式处理）。
+> **`await using`**：仅在允许挂起的异步函数内使用；资源须非空且提供零参 `DisposeAsync()` 并返回可等待任务。正常、异常、提前返回、跳转和取消都恰好等待释放一次，嵌套资源逆序释放；主体与清理同时失败抛 `AggregateError`（主体错误在前）。解释器与 VM 的清理等待沿用各自异步 worker 线程模型，IL 为原生异步状态机；边界见 [MODE_SUPPORT.md](./MODE_SUPPORT.md#候选语言扩展0117边界2026-12-23)。
 
 ---
 

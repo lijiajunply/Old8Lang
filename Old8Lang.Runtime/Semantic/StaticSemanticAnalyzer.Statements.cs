@@ -35,6 +35,7 @@ internal sealed partial class StaticSemanticAnalyzer
         };
         scope.Variables[name] = info;
         _flow.Variables[name] = info;
+        _flow.KnownScalars.Remove(name);
     }
 
     internal void AnalyzeBlockBody(BlockStatement block, bool createScope)
@@ -116,7 +117,7 @@ internal sealed partial class StaticSemanticAnalyzer
         }
     }
 
-    private void AnalyzeStatement(OldStatement statement)
+    private void AnalyzeStatementCore(OldStatement statement)
     {
         _currentStatementPosition = statement.Position;
         switch (statement)
@@ -161,6 +162,17 @@ internal sealed partial class StaticSemanticAnalyzer
                 break;
             case UsingStatement usingStmt:
                 AnalyzeUsing(usingStmt);
+                break;
+            case DelStatement delStmt:
+                if (delStmt.Id is { } delId)
+                {
+                    var canonicalDel = ResolveCanonical(delId.IdName);
+                    _flow.ProvenNonNull.Remove(canonicalDel);
+                    _flow.ProvenNull.Remove(canonicalDel);
+                    _flow.NarrowedTypes.Remove(canonicalDel);
+                    _flow.Aliases.Remove(canonicalDel);
+                    _flow.KnownScalars.Remove(canonicalDel);
+                }
                 break;
             case BreakStatement:
                 _flow.Terminated = true;
@@ -291,7 +303,8 @@ internal sealed partial class StaticSemanticAnalyzer
             Identity = identity,
             DeclaredReturn = declaredReturn,
             IsAsync = syntax.IsAsync,
-            ScopeIdentity = scopeIdentity
+            ScopeIdentity = scopeIdentity,
+            UnstableNames = CollectUnstableNames(syntax.Body, syntax.Parameters)
         };
         _functionStack.Push(fnCtx);
 
@@ -557,6 +570,7 @@ internal sealed partial class StaticSemanticAnalyzer
                     _flow.ProvenNonNull.Add(name);
                 else if (valueType.IsNull)
                     _flow.ProvenNull.Add(name);
+                RecordKnownScalar(canonical, set.Value);
                 return;
             }
 
@@ -616,6 +630,7 @@ internal sealed partial class StaticSemanticAnalyzer
             _flow.Aliases.Remove(canonical);
             _flow.ProvenNonNull.Remove(canonical);
             _flow.ProvenNull.Remove(canonical);
+            _flow.NarrowedTypes.Remove(canonical);
             if (valueType.IsNull)
             {
                 _flow.ProvenNull.Add(canonical);
@@ -632,6 +647,8 @@ internal sealed partial class StaticSemanticAnalyzer
                 // Nullable variable annotated but assigned non-null remains nullable by static annotation;
                 // flow proof carries the non-null guarantee.
             }
+
+            RecordKnownScalar(canonical, set.Value);
 
             return;
         }
@@ -732,6 +749,13 @@ internal sealed partial class StaticSemanticAnalyzer
             if (variable is null || variable.IsMutable)
                 _flow.ProvenNull.Remove(key);
         }
+
+        foreach (var key in _flow.NarrowedTypes.Keys.ToList())
+        {
+            var variable = LookupVariableRaw(key);
+            if (variable is null || variable.IsMutable || variable.IsFieldOrProperty)
+                _flow.NarrowedTypes.Remove(key);
+        }
     }
 
     private void AnalyzeReturn(ReturnStatement ret)
@@ -773,21 +797,43 @@ internal sealed partial class StaticSemanticAnalyzer
         {
             // Evaluate condition in the path where previous branches didn't match.
             _flow.CopyFrom(falseFlow);
+            var baseFlowVariables = _flow.Variables.ToDictionary(static pair => pair.Key,
+                static pair => pair.Value, StringComparer.Ordinal);
+            var baseScopeVariables = new Dictionary<string, VarInfo>(CurrentScope.Variables, StringComparer.Ordinal);
+            var knownCondition = EvaluateKnownCondition(child.Condition);
             InferExpression(child.Condition);
+            var conditionChangedKeys = _flow.Variables
+                .Where(pair => !baseFlowVariables.TryGetValue(pair.Key, out var previous) ||
+                               !ReferenceEquals(previous, pair.Value))
+                .Select(static pair => pair.Key)
+                .ToList();
             var afterCondition = _flow.Clone();
 
             // Then branch.
             var thenFlow = afterCondition.Clone();
             _flow.CopyFrom(thenFlow);
             ApplyConditionPremise(child.Condition, truthy: true, _flow);
-            AnalyzeBlockBody(child.Block, createScope: true);
-            var thenResult = _flow.Clone();
+            _flow.ContractUnreachable |= knownCondition is false;
+            FlowState thenResult;
+            try
+            {
+                AnalyzeBlockBody(child.Block, createScope: true);
+                thenResult = _flow.Clone();
+            }
+            finally
+            {
+                RestoreScopeConditionBindings(CurrentScope, baseScopeVariables, conditionChangedKeys);
+            }
+
+            RestoreFlowConditionBindings(thenResult, baseFlowVariables, conditionChangedKeys);
             if (!thenResult.Terminated)
                 liveFlows.Add(thenResult);
 
-            // False path continues to next elif/else with negated premise.
+            // False path continues to next elif/else with negated premise; pattern bindings stay branch-local.
             falseFlow = afterCondition.Clone();
+            RestoreFlowConditionBindings(falseFlow, baseFlowVariables, conditionChangedKeys);
             ApplyConditionPremise(child.Condition, truthy: false, falseFlow);
+            falseFlow.ContractUnreachable |= knownCondition is true;
         }
 
         _flow.CopyFrom(falseFlow);
@@ -818,6 +864,36 @@ internal sealed partial class StaticSemanticAnalyzer
         _flow.CopyFrom(merged);
     }
 
+    private static void RestoreScopeConditionBindings(ScopeInfo scope, Dictionary<string, VarInfo> baseVariables,
+        IReadOnlyList<string> changedKeys)
+    {
+        foreach (var key in changedKeys)
+        {
+            if (baseVariables.TryGetValue(key, out var previous))
+                scope.Variables[key] = previous;
+            else
+                scope.Variables.Remove(key);
+        }
+    }
+
+    private static void RestoreFlowConditionBindings(FlowState flow, Dictionary<string, VarInfo> baseVariables,
+        IReadOnlyList<string> changedKeys)
+    {
+        foreach (var key in changedKeys)
+        {
+            if (baseVariables.TryGetValue(key, out var previous))
+                flow.Variables[key] = previous;
+            else
+                flow.Variables.Remove(key);
+        }
+    }
+
+    private static bool static_TypeIsNarrowable(string typeName) =>
+        !string.IsNullOrWhiteSpace(typeName) &&
+        !typeName.Equals("any", StringComparison.OrdinalIgnoreCase) &&
+        !typeName.Equals("object", StringComparison.OrdinalIgnoreCase) &&
+        !typeName.Equals("dynamic", StringComparison.OrdinalIgnoreCase);
+
     private void ApplyConditionPremise(LangExpression? condition, bool truthy, FlowState flow)
     {
         if (condition is null) return;
@@ -839,7 +915,8 @@ internal sealed partial class StaticSemanticAnalyzer
             return;
         }
 
-        if (condition is Operation { Opera: LangTokenType.Not } not && not.Right is not null)
+        if (condition is Operation { Opera: LangTokenType.Not or LangTokenType.Exclamation } not &&
+            not.Right is not null)
         {
             ApplyConditionPremise(not.Right, !truthy, flow);
             return;
@@ -847,14 +924,30 @@ internal sealed partial class StaticSemanticAnalyzer
 
         var premise = ExtractNullPremise(condition);
         if (premise is null) return;
-        var (name, kind, _, _) = premise.Value;
+        var (name, kind, typeName, _) = premise.Value;
         var canonical = ResolveCanonical(name);
-        if (kind == PremiseKind.TypeMatch)
+        if (!_flow.Variables.TryGetValue(canonical, out var targetVariable) ||
+            targetVariable.IsFieldOrProperty)
         {
-            if (truthy)
+            return;
+        }
+
+        if (targetVariable.Depth == 0) return;
+
+        if (kind is PremiseKind.TypeMatch or PremiseKind.TypeMismatch)
+        {
+            var positiveMatch = kind == PremiseKind.TypeMatch ? truthy : !truthy;
+            if (positiveMatch)
             {
                 flow.ProvenNonNull.Add(canonical);
                 flow.ProvenNull.Remove(canonical);
+                if (!string.IsNullOrWhiteSpace(typeName) &&
+                    static_TypeIsNarrowable(typeName))
+                    flow.NarrowedTypes[canonical] = StaticType.Parse(typeName);
+            }
+            else
+            {
+                flow.NarrowedTypes.Remove(canonical);
             }
 
             return;
@@ -877,7 +970,8 @@ internal sealed partial class StaticSemanticAnalyzer
     {
         IsNull,
         IsNonNull,
-        TypeMatch
+        TypeMatch,
+        TypeMismatch
     }
 
     private (string Name, PremiseKind Kind, string? TypeName, string? BindingName)? ExtractNullPremise(LangExpression condition)
@@ -909,13 +1003,22 @@ internal sealed partial class StaticSemanticAnalyzer
                 if (operation.Right is LangId rightNullId)
                     return (rightNullId.IdName, PremiseKind.IsNull, null, null);
             }
-            if (operation.Opera == LangTokenType.Not && operation.Right is not null)
+            if (operation.Opera is LangTokenType.Not or LangTokenType.Exclamation &&
+                operation.Right is not null)
             {
                 var inner = ExtractNullPremise(operation.Right);
                 if (inner is not null)
                 {
                     var p = inner.Value;
-                    return (p.Name, p.Kind == PremiseKind.IsNull ? PremiseKind.IsNonNull : PremiseKind.IsNull, p.TypeName, p.BindingName);
+                    var inverted = p.Kind switch
+                    {
+                        PremiseKind.IsNull => PremiseKind.IsNonNull,
+                        PremiseKind.IsNonNull => PremiseKind.IsNull,
+                        PremiseKind.TypeMatch => PremiseKind.TypeMismatch,
+                        PremiseKind.TypeMismatch => PremiseKind.TypeMatch,
+                        _ => p.Kind
+                    };
+                    return (p.Name, inverted, p.TypeName, p.BindingName);
                 }
             }
 
@@ -928,12 +1031,14 @@ internal sealed partial class StaticSemanticAnalyzer
                     return (leftId.IdName, isNullCheck ? PremiseKind.IsNull : PremiseKind.IsNonNull, null, null);
                 if (operation.Right is LangId rightId && IsNullExpression(operation.Left))
                     return (rightId.IdName, isNullCheck ? PremiseKind.IsNull : PremiseKind.IsNonNull, null, null);
-            }
-
-            if (operation.Opera == LangTokenType.Is && operation.Left is LangId isId && operation.Right is not null)
-            {
-                var typeName = operation.Right is LangId typeId ? typeId.IdName : operation.Right.ToString();
-                return (isId.IdName, PremiseKind.TypeMatch, typeName, null);
+                if (operation.Opera is LangTokenType.Is or LangTokenType.IsNot &&
+                    operation.Left is LangId testId && operation.Right is not null)
+                {
+                    var typeName = operation.Right is LangId typeId ? typeId.IdName : operation.Right.ToString();
+                    return (testId.IdName, operation.Opera == LangTokenType.Is
+                        ? PremiseKind.TypeMatch
+                        : PremiseKind.TypeMismatch, typeName, null);
+                }
             }
         }
 
@@ -960,7 +1065,7 @@ internal sealed partial class StaticSemanticAnalyzer
 
     private void AnalyzeWhile(WhileStatement whileStmt)
     {
-        _ = _flow.Clone();
+        var neverEnters = EvaluateKnownCondition(whileStmt.Condition) is false;
         InferExpression(whileStmt.Condition);
         var conditionFlow = _flow.Clone();
         var exitFalse = conditionFlow.Clone();
@@ -972,6 +1077,7 @@ internal sealed partial class StaticSemanticAnalyzer
         for (var iteration = 0; iteration < 2; iteration++)
         {
             _flow.CopyFrom(loopFlow);
+            _flow.ContractUnreachable |= neverEnters;
             AnalyzeStatement(whileStmt.Block);
             var bodyFlow = _flow.Clone();
             bodyFlow.Terminated = false;
@@ -996,6 +1102,8 @@ internal sealed partial class StaticSemanticAnalyzer
         BeginScope();
         var scopeIdentity = CurrentScope.Identity;
         AnalyzeSetStatement(forStmt.Init);
+        var neverEnters = EvaluateKnownCondition(forStmt.Condition) is false;
+        ForgetWrittenScalars(forStmt);
         var entry = _flow.Clone();
         InferExpression(forStmt.Condition);
         var conditionFlow = _flow.Clone();
@@ -1004,6 +1112,7 @@ internal sealed partial class StaticSemanticAnalyzer
         for (var iteration = 0; iteration < 2; iteration++)
         {
             _flow.CopyFrom(loopFlow);
+            _flow.ContractUnreachable |= neverEnters;
             AnalyzeBlockBody(forStmt.Block, createScope: true);
             AnalyzeStatement(forStmt.Operation);
             var bodyFlow = _flow.Clone();
@@ -1058,6 +1167,7 @@ internal sealed partial class StaticSemanticAnalyzer
             {
                 _flow.ProvenNonNull.Remove(written);
                 _flow.ProvenNull.Remove(written);
+                _flow.NarrowedTypes.Remove(written);
                 if (_flow.Variables.TryGetValue(written, out var catchVar) && !catchVar.IsExplicit)
                     catchVar.Type = Unknown;
             }
@@ -1102,6 +1212,7 @@ internal sealed partial class StaticSemanticAnalyzer
         if (tryStmt.FinallyBlock is not null)
         {
             var beforeFinally = _flow.Clone();
+            ForgetWrittenScalars(tryStmt);
             AnalyzeBlockBody(tryStmt.FinallyBlock, createScope: true);
             if (_flow.Terminated)
             {

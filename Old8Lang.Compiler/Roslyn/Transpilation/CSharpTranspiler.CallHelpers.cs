@@ -179,6 +179,9 @@ public sealed partial class CSharpTranspiler
 
     private string EmitDictionaryLiteral(DictionaryLiteralExpression dictionary)
     {
+        if (dictionary.Items.Any(item => item is DictionarySpreadItem))
+            return EmitDictionaryLiteralWithSpreads(dictionary);
+
         var entries = new List<string>(dictionary.Entries.Count);
         foreach (var entry in dictionary.Entries)
         {

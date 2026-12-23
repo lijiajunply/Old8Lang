@@ -15,7 +15,7 @@ public partial class BytecodeVisitor
         node.Expression.Accept(this);
 
         // 发出 Await 指令
-        Emit(OpCode.Await);
+        Emit(node.IgnoreCancellation ? OpCode.AwaitUncancellable : OpCode.Await);
 
         return null;
     }

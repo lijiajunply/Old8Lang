@@ -7,6 +7,8 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
+using Old8Lang.Error;
+using Old8Lang.InstanceMethods.Core;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -28,7 +30,59 @@ public static class IlTypeIntrinsics
 
     public static bool Matches(object? value, string? annotation)
     {
-        if (IsNullValue(value)) return AcceptsNull(annotation);
+        if (string.IsNullOrWhiteSpace(annotation)) return true;
+        var aliasText = TrimAnnotation(annotation);
+        if (aliasText.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+            aliasText = aliasText["const ".Length..].Trim();
+        else if (aliasText.Equals("const", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        // 先判断尚未展开注解的整体可空性：否则别名/字面量可空注解会先展开成 T?，
+        // 再走递归而绕过 ValidateValueAt 的别名与字面量约束校验。
+        if (FunctionTypeCompatibility.IsWholeNullableAnnotation(aliasText))
+        {
+            if (IsNullValue(value)) return true;
+            return Matches(value, aliasText[..^1].Trim());
+        }
+
+        var normalizedAlias = TypeAliasRuntime.ExpandAnnotation(aliasText);
+
+        if (TypeAliasRuntime.Contains(aliasText))
+        {
+            try
+            {
+                TypeAliasRuntime.ValidateValueAt(aliasText, IlValueBridge.Wrap(value), new SourcePosition(), "参数/赋值");
+            }
+            catch (TypeError)
+            {
+                return false;
+            }
+
+            if (TypeAliasRuntime.Find(aliasText) is { IsDistinct: true })
+                return true;
+            aliasText = normalizedAlias;
+        }
+        else if (TypeAliasRuntime.MayRequireValidation(aliasText))
+        {
+            try
+            {
+                TypeAliasRuntime.ValidateValueAt(aliasText, IlValueBridge.Wrap(value), new SourcePosition(), "参数/赋值");
+            }
+            catch (TypeError)
+            {
+                return false;
+            }
+
+            return true;
+        }
+        else
+        {
+            aliasText = normalizedAlias;
+        }
+
+        aliasText = FunctionTypeCompatibility.StripWrappingParentheses(aliasText.Trim());
+        if (IsNullValue(value)) return AcceptsNull(aliasText);
+        annotation = aliasText;
         if (annotation is "int") return IsIntLike(value);
         if (annotation is "double") return value is double or float or decimal or int or long or DoubleLangValue;
         if (annotation is "bool") return value is bool or BoolLangValue;
@@ -49,30 +103,6 @@ public static class IlTypeIntrinsics
         }
 
         if (text.Length == 0) return true;
-        if (text.Length >= 2 && text[0] == '[' && text[^1] == ']')
-            return value is Array or ArrayLangValue or ListLangValue;
-        if (text.Contains("->", StringComparison.Ordinal)) return IsCallableValue(value);
-        if (!HasTypeSyntaxSeparator(text) &&
-            TryMatchSimpleNamed(value, text, out var simpleResult))
-        {
-            return simpleResult;
-        }
-
-        while (text.EndsWith('?'))
-        {
-            if (IsNullValue(value)) return true;
-            text = text[..^1].Trim();
-            if (text.Length == 0) return true;
-            if (text.Length >= 2 && text[0] == '[' && text[^1] == ']')
-                return value is Array or ArrayLangValue or ListLangValue;
-        }
-
-        if (!HasTypeSyntaxSeparator(text) &&
-            TryMatchSimpleNamed(value, text, out var simpleResultAfterNullable))
-        {
-            return simpleResultAfterNullable;
-        }
-
         var unionParts = TypeTextSplitter.SplitTopLevel(text, '|');
         if (unionParts.Count > 1)
         {
@@ -93,6 +123,43 @@ public static class IlTypeIntrinsics
             }
 
             return true;
+        }
+
+        if (text.Length >= 2 && text[0] == '[' && text[^1] == ']')
+        {
+            if (value is not (Array or ArrayLangValue or ListLangValue)) return false;
+            var items = GetListItems(UnwrapScalar(value));
+            if (items is null) return false;
+            var elementAnnotation = text[1..^1].Trim();
+            for (var index = 0; index < items.Count; index++)
+            {
+                if (!Matches(items[index], elementAnnotation)) return false;
+            }
+
+            return true;
+        }
+        if (FunctionTypeCompatibility.HasTopLevelArrow(text) ||
+            FunctionTypeCompatibility.IsWholeNullableAnnotation(text))
+            return FunctionTypeCompatibility.MatchesExpected(text, value);
+        if (!HasTypeSyntaxSeparator(text) &&
+            TryMatchSimpleNamed(value, text, out var simpleResult))
+        {
+            return simpleResult;
+        }
+
+        while (text.EndsWith('?'))
+        {
+            if (IsNullValue(value)) return true;
+            text = text[..^1].Trim();
+            if (text.Length == 0) return true;
+            if (text.Length >= 2 && text[0] == '[' && text[^1] == ']')
+                return value is Array or ArrayLangValue or ListLangValue;
+        }
+
+        if (!HasTypeSyntaxSeparator(text) &&
+            TryMatchSimpleNamed(value, text, out var simpleResultAfterNullable))
+        {
+            return simpleResultAfterNullable;
         }
 
         if (IsNullValue(value))
@@ -136,6 +203,17 @@ public static class IlTypeIntrinsics
                     {
                         var pair = entries[index];
                         if (!Matches(pair.Key, args[0]) || !Matches(pair.Value, args[1])) return false;
+                    }
+
+                    return true;
+                }
+                case "tuple":
+                {
+                    var elements = GetTupleItems(unwrapped);
+                    if (elements is null || elements.Count != args.Count) return false;
+                    for (var index = 0; index < elements.Count; index++)
+                    {
+                        if (!Matches(elements[index], args[index])) return false;
                     }
 
                     return true;
@@ -399,6 +477,24 @@ public static class IlTypeIntrinsics
                 return [.. array.Cast<object?>()];
             case IList rawList:
                 return [.. rawList.Cast<object?>()];
+            default:
+                return null;
+        }
+    }
+
+    private static List<object?>? GetTupleItems(object? value)
+    {
+        switch (value)
+        {
+            case TupleLangValue langTuple:
+                return [.. langTuple.ItemValues.Cast<object?>()];
+            case System.Runtime.CompilerServices.ITuple tuple:
+            {
+                var items = new List<object?>(tuple.Length);
+                for (var index = 0; index < tuple.Length; index++)
+                    items.Add(tuple[index]);
+                return items;
+            }
             default:
                 return null;
         }

@@ -62,15 +62,26 @@ partial class StaticSemanticAnalyzer
         StaticType? valueType = null;
         var expectedKey = expected is { IsDict: true } ? expected.KeyType : Unknown;
         var expectedValue = expected is { IsDict: true } ? expected.ValueType : Unknown;
-        foreach (var entry in dict.Entries)
+        foreach (var item in dict.Items)
         {
+            if (item is DictionarySpreadItem spread)
+            {
+                var spreadType = InferExpression(spread.Source);
+                if (spreadType.IsDict)
+                {
+                    keyType = keyType is null ? spreadType.KeyType : MergeTypes(keyType, spreadType.KeyType);
+                    valueType = valueType is null ? spreadType.ValueType : MergeTypes(valueType, spreadType.ValueType);
+                }
+                continue;
+            }
+            if (item is not DictionaryKeyValueItem entry) continue;
             var key = InferExpression(entry.Key, expectedKey.IsUnknown ? null : expectedKey);
             var value = InferExpression(entry.Value, expectedValue.IsUnknown ? null : expectedValue);
             keyType = keyType is null ? key : MergeTypes(keyType, key);
             valueType = valueType is null ? value : MergeTypes(valueType, value);
         }
 
-        return new StaticType("dict", [keyType ?? Unknown, valueType ?? Unknown]);
+        return new StaticType("dict", [keyType ?? expectedKey, valueType ?? expectedValue]);
     }
 
     private StaticType InferTupleLiteral(TupleLiteralExpression tuple, StaticType? expected)
@@ -137,7 +148,10 @@ partial class StaticSemanticAnalyzer
 
         foreach (var binding in pattern.BindingNames)
         {
-            AddBinding(binding, matchedType, explicitType: false, pattern.MatchedValue.Position, isDynamicBoundary: false);
+            if (string.Equals(binding, pattern.BindingName, StringComparison.Ordinal))
+                continue;
+            AddBinding(binding, matchedType, explicitType: false, pattern.MatchedValue.Position,
+                isDynamicBoundary: false);
         }
 
         return StaticType.Bool;
@@ -292,9 +306,12 @@ partial class StaticSemanticAnalyzer
     internal StaticType EffectiveFlowType(string name, VarInfo variable)
     {
         var canonical = ResolveCanonical(name);
-        if (_flow.ProvenNull.Contains(canonical)) return StaticType.Null;
+        var isFlowLocal = _flow.Variables.ContainsKey(canonical) && !variable.IsFieldOrProperty;
+        if (isFlowLocal && _flow.ProvenNull.Contains(canonical)) return StaticType.Null;
+        if (isFlowLocal && _flow.NarrowedTypes.TryGetValue(canonical, out var narrowed))
+            return narrowed;
         var type = variable.Type;
-        if (_flow.ProvenNonNull.Contains(canonical) && type.IsNullable)
+        if (isFlowLocal && _flow.ProvenNonNull.Contains(canonical) && type.IsNullable)
             return type.NonNullable();
         return type;
     }
@@ -305,11 +322,13 @@ partial class StaticSemanticAnalyzer
             varInfo.IsMutable = true;
         _flow.ProvenNonNull.Remove(canonicalName);
         _flow.ProvenNull.Remove(canonicalName);
+        _flow.NarrowedTypes.Remove(canonicalName);
         if (CurrentFunctionContext() is { } ctx)
         {
             ctx.AssignedNames.Add(canonicalName);
         }
 
+        _flow.KnownScalars.Remove(canonicalName);
         foreach (var writeSet in _tryWriteStacks)
         {
             writeSet.Add(canonicalName);
@@ -324,6 +343,8 @@ partial class StaticSemanticAnalyzer
             var canonical = ResolveCanonical(name);
             _flow.ProvenNonNull.Remove(canonical);
             _flow.ProvenNull.Remove(canonical);
+            _flow.NarrowedTypes.Remove(canonical);
+            _flow.KnownScalars.Remove(canonical);
         }
     }
 
@@ -342,6 +363,13 @@ partial class StaticSemanticAnalyzer
             var variable = LookupVariableRaw(key);
             if (variable is null || variable.IsMutable || variable.Depth < _functionStack.Count)
                 _flow.ProvenNull.Remove(key);
+        }
+
+        foreach (var key in _flow.NarrowedTypes.Keys.ToList())
+        {
+            var variable = LookupVariableRaw(key);
+            if (variable is null || variable.IsMutable || variable.Depth < _functionStack.Count)
+                _flow.NarrowedTypes.Remove(key);
         }
     }
 

@@ -9,7 +9,8 @@ public enum ModuleExportKind
     Function,
     Class,
     Variable,
-    Enum
+    Enum,
+    TypeAlias
 }
 
 public sealed record ImportedModuleSymbol(string ModuleId, string ModulePrefix, string Name);

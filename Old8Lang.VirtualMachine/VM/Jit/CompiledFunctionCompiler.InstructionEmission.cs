@@ -83,12 +83,14 @@ public partial class VirtualMachine
                     break;
 
                 case OpCode.AssertType:
-                    Emit(Expression.Call(
-                        _vmParam,
-                        HAssertType,
-                        BuildLoadInstruction(index),
-                        _definingFileParam,
-                        _stackLocals[depth - 1]));
+                    Emit(Expression.Assign(
+                        _stackLocals[depth - 1],
+                        Expression.Call(
+                            _vmParam,
+                            HAssertType,
+                            BuildLoadInstruction(index),
+                            _definingFileParam,
+                            _stackLocals[depth - 1])));
                     break;
 
                 case OpCode.MarkAnnotationActive:

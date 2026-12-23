@@ -19,13 +19,15 @@ public partial class VirtualMachine
         private Dictionary<string, FunctionMetadata>? _dynamicGlobalFunctionCandidates;
 
         private Expression BuildValidateReturnCall(int index, int valueSlot) =>
-            Expression.Call(
-                _vmParam,
-                HValidateReturn,
-                BuildLoadInstruction(index),
-                _definingFileParam,
-                Expression.Field(_selfParam, CompiledFunctionField),
-                _stackLocals[valueSlot]);
+            Expression.Assign(
+                _stackLocals[valueSlot],
+                Expression.Call(
+                    _vmParam,
+                    HValidateReturn,
+                    BuildLoadInstruction(index),
+                    _definingFileParam,
+                    Expression.Field(_selfParam, CompiledFunctionField),
+                    _stackLocals[valueSlot]));
 
         private Expression BuildFusedArithmeticWriteBack(
             Instruction[] instructions,

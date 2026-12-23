@@ -101,10 +101,7 @@ public partial class BytecodeVisitor
 
         // 构建特化函数名：FuncName$Type1_Type2_...
         // 泛型函数体里写 f<T>(...) 时，T 要先按当前特化映射换成实际类型，否则会生成 f$T 这种特化
-        var typeArgNames = node.TypeArguments
-            .Select(typeArg => _compiler.CurrentTypeParameterMapping.GetValueOrDefault(
-                ResolveSimpleTypeName(typeArg), ResolveSimpleTypeName(typeArg)))
-            .ToList();
+        var typeArgNames = ResolveGenericTypeArgumentNames(node.TypeArguments);
         var specializedFuncName = $"{funcName}${string.Join("_", typeArgNames)}";
 
         // 检查是否已经生成过特化函数（递归调用时内层直接按名字发指令，不重复生成）

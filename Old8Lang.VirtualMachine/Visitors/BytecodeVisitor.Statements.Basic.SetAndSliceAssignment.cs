@@ -17,6 +17,24 @@ public partial class BytecodeVisitor
     public Instruction? VisitSetStatement(SetStatement node)
     {
         MarkPosition(node);
+        if (node.Value is ResultPropagationExpression propagation)
+        {
+            if (node.Id is { } targetId &&
+                ((_compiler.IsGlobalVariable(targetId.IdName) &&
+                  !_compiler.IsLocalVariable(targetId.IdName)) ||
+                 _compiler.IsCapturedVariable(targetId.IdName)))
+            {
+                throw new TypeError(propagation.Position, "单个局部变量", targetId.IdName,
+                    "Result 后缀传播只能写入当前函数的局部变量，不能写入全局、导入或外层变量");
+            }
+            var lowered = Old8Lang.Execution.ResultPropagationLowering.Lower(
+                node, propagation, _compiler.CurrentFunctionReturnType, node.Position,
+                _compiler.IsBuiltinResultDeclaration());
+            foreach (var statement in lowered)
+                statement.Accept(this);
+            return null;
+        }
+
         // 数组剩余解构：[head, ..tail] <- 来源
         if (node.DestructuringPattern is { } restDestructuring)
         {
@@ -83,6 +101,9 @@ public partial class BytecodeVisitor
             if (string.IsNullOrEmpty(typeToCheck) && _compiler.IsLocalVariable(varName))
             {
                 typeToCheck = _compiler.GetLocalType(varName);
+                if (string.IsNullOrEmpty(typeToCheck) &&
+                    TypeSystem.TypeAliasRuntime.MayRequireValidation(_compiler.GetParameterType(varName)))
+                    typeToCheck = _compiler.GetParameterType(varName);
                 // const 标记不是值类型约束
                 if (DeletionAnalysis.IsConstAnnotation(typeToCheck)) typeToCheck = "";
             }
@@ -126,8 +147,15 @@ public partial class BytecodeVisitor
                 }
             }
 
+            if (node.IsLocalDeclaration)
+            {
+                int shadowIndex = _compiler.BeginCatchBinding(varName);
+                Emit(OpCode.StoreLocal, shadowIndex);
+                if (hasOwnAnnotation)
+                    Emit(OpCode.MarkAnnotationActive, shadowIndex);
+            }
             // 检查是否是局部变量
-            if (_compiler.IsLocalVariable(varName))
+            else if (_compiler.IsLocalVariable(varName))
             {
                 int localIndex = _compiler.GetLocalIndex(varName);
 

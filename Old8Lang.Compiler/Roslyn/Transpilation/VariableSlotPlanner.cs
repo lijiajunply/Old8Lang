@@ -520,6 +520,40 @@ public static class VariableSlotPlanner
                 CollectAssignmentsFromExpression(operation.Left, topLevelNames, assignments, deletions,
                     insideFunctionScope);
                 break;
+            case DictionaryLiteralExpression dictionary:
+                foreach (var item in dictionary.Items)
+                {
+                    if (item is DictionaryKeyValueItem pair)
+                    {
+                        CollectAssignmentsFromExpression(pair.Key, topLevelNames, assignments, deletions,
+                            insideFunctionScope);
+                        CollectAssignmentsFromExpression(pair.Value, topLevelNames, assignments, deletions,
+                            insideFunctionScope);
+                    }
+                    else if (item is DictionarySpreadItem spread)
+                        CollectAssignmentsFromExpression(spread.Source, topLevelNames, assignments, deletions,
+                            insideFunctionScope);
+                }
+                break;
+            case DictionaryComprehensionExpression comprehension:
+                foreach (var clause in comprehension.Clauses)
+                {
+                    CollectAssignmentsFromExpression(clause.Iterable, topLevelNames, assignments, deletions,
+                        insideFunctionScope);
+                    if (clause.Condition is not null)
+                        CollectAssignmentsFromExpression(clause.Condition, topLevelNames, assignments, deletions,
+                            insideFunctionScope);
+                }
+                CollectAssignmentsFromExpression(comprehension.Key, topLevelNames, assignments, deletions,
+                    insideFunctionScope);
+                CollectAssignmentsFromExpression(comprehension.Value, topLevelNames, assignments, deletions,
+                    insideFunctionScope);
+                break;
+            case ChainedComparisonExpression chain:
+                foreach (var operand in chain.Operands)
+                    CollectAssignmentsFromExpression(operand, topLevelNames, assignments, deletions,
+                        insideFunctionScope);
+                break;
         }
     }
 }

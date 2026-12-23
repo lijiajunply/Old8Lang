@@ -67,7 +67,9 @@ public sealed partial class CSharpTranspiler
         IReadOnlyList<string>? genericNames,
         IReadOnlyList<string>? typeArguments,
         string callExpression,
-        SourcePosition position)
+        SourcePosition position,
+        string? inferredTarget = null,
+        string? returnAnnotation = null)
     {
         var parameterNames = string.Join(", ", parameters.Select(parameter =>
             CSharpLiteralEncoder.String(parameter.IdName)));
@@ -81,12 +83,28 @@ public sealed partial class CSharpTranspiler
         var hasParams = parameters.Any(static parameter => parameter.IsParams);
         var genericNamesArray = EmitGenericParameterNameArray(genericNames);
         var constraints = EmitGenericConstraintArray(genericParameterDecls);
-        return $"{GenericIntrinsics}.ValidateCall(" +
+        var method = inferredTarget is null ? "ValidateCall" : "InvokeInferred";
+        var extra = inferredTarget is null ? "" : $", {CSharpLiteralEncoder.String(returnAnnotation ?? "")}, {inferredTarget}";
+        if (inferredTarget is not null)
+            typeArguments = [.. genericParameterDecls!.Select(static p => p.DefaultType ?? "")];
+        return $"{GenericIntrinsics}.{method}(" +
                $"{CSharpLiteralEncoder.String(name)}, {genericNamesArray}, " +
                $"{EmitGenericTypeArray(typeArguments)}, {constraints}, " +
                $"new string[] {{ {parameterNames} }}, new string?[] {{ {parameterTypes} }}, " +
                $"new bool[] {{ {optional} }}, {(hasParams ? "true" : "false")}, " +
-               $"{callExpression}, {_managerExpression}, {PositionExpression(position)})";
+               $"{callExpression}, {_managerExpression}, {PositionExpression(position)}{extra})";
+    }
+
+    private string EmitInferredGenericCall(FunctionDecl function, string target,
+        IReadOnlyList<LangExpression> arguments, IReadOnlyList<NamedArgument> namedArguments,
+        SourcePosition position)
+    {
+        var inferred = EmitGenericValidateCall(function.Name, function.Parameters, function.GenericParameterDecls,
+            function.GenericParameters, null, EmitCallArguments(arguments, namedArguments, position), position,
+            target, function.ReturnAnnotation);
+        return function.IsAsync && !ContainsYield(function.Body)
+            ? $"global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult({inferred})"
+            : inferred;
     }
 
     private string EmitValidatedGenericCall(
@@ -100,12 +118,22 @@ public sealed partial class CSharpTranspiler
         var validated = EmitGenericValidateCall(decl.Name, decl.Parameters, decl.GenericParameterDecls,
             decl.GenericParameters, typeArguments, EmitCallArguments(arguments, namedArguments, position), position);
         var call = $"{target}({validated})";
-        if (string.IsNullOrWhiteSpace(decl.ReturnAnnotation)) return call;
-        return $"{GenericIntrinsics}.CompleteResult(" +
-               $"{CSharpLiteralEncoder.String(decl.Name)}, " +
-               $"{CSharpLiteralEncoder.String(decl.ReturnAnnotation!)}, {call}, " +
-               $"{EmitGenericParameterNameArray(decl.GenericParameters)}, " +
-               $"{EmitGenericTypeArray(typeArguments)}, {PositionExpression(position)})";
+        var isAsyncCall = decl.IsAsync && !ContainsYield(decl.Body);
+        if (string.IsNullOrWhiteSpace(decl.ReturnAnnotation))
+        {
+            return isAsyncCall
+                ? $"global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult({call})"
+                : call;
+        }
+
+        var completed = $"{GenericIntrinsics}.CompleteResult(" +
+                        $"{CSharpLiteralEncoder.String(decl.Name)}, " +
+                        $"{CSharpLiteralEncoder.String(decl.ReturnAnnotation!)}, {call}, " +
+                        $"{EmitGenericParameterNameArray(decl.GenericParameters)}, " +
+                        $"{EmitGenericTypeArray(typeArguments)}, {PositionExpression(position)})";
+        return isAsyncCall
+            ? $"global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult({completed})"
+            : completed;
     }
 
     private string EmitGenericConstructorCall(

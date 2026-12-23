@@ -139,6 +139,7 @@ public class WorkspaceSymbolHandler(DocumentManager documentManager, WorkspaceIn
             SymbolKind.EnumMember => OmniSharp.Extensions.LanguageServer.Protocol.Models.SymbolKind.EnumMember,
             SymbolKind.Interface => OmniSharp.Extensions.LanguageServer.Protocol.Models.SymbolKind.Interface,
             SymbolKind.Module => OmniSharp.Extensions.LanguageServer.Protocol.Models.SymbolKind.Module,
+            SymbolKind.TypeAlias => OmniSharp.Extensions.LanguageServer.Protocol.Models.SymbolKind.Struct,
             _ => OmniSharp.Extensions.LanguageServer.Protocol.Models.SymbolKind.Variable
         };
     }

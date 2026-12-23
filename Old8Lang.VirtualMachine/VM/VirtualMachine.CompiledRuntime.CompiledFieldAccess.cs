@@ -390,7 +390,7 @@ public partial class VirtualMachine
         }
     }
 
-    internal void CompiledValidateReturn(
+    internal VmValue CompiledValidateReturn(
         Instruction instruction,
         BytecodeFile definingFile,
         FunctionMetadata function,
@@ -398,14 +398,16 @@ public partial class VirtualMachine
     {
         if (!function.TryGetFastReturnTypeKind(out var retKind))
         {
-            return;
+            return value;
         }
 
         bool matched = retKind != FunctionMetadata.FastParameterTypeKind.Other &&
                        FastTypeMatches(retKind, value);
         if (matched || CheckTypeMatchInContext(function.ReturnType, value, instruction.SourceFile, definingFile))
         {
-            return;
+            return TryAttachFunctionSignature(value, function.ReturnType, out var annotatedValue)
+                ? annotatedValue
+                : value;
         }
 
         throw new TypeError(

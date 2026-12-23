@@ -29,13 +29,21 @@ public sealed record RecordFieldSyntax(
     string Name,
     string Type,
     SourcePosition Position,
-    LangExpression? DefaultValue = null);
+    LangExpression? DefaultValue = null)
+{
+    /// <summary>字段类型文本；模块别名改写为内部限定键时同步更新。</summary>
+    public string Type { get; internal set; } = Type;
+}
 
 /// <summary>联合类型标签负载字段。</summary>
 public sealed record UnionTagFieldSyntax(
     string Name,
     string Type,
-    SourcePosition Position);
+    SourcePosition Position)
+{
+    /// <summary>负载类型文本；模块别名改写为内部限定键时同步更新。</summary>
+    public string Type { get; internal set; } = Type;
+}
 
 /// <summary>联合类型标签：无负载为值，有负载为构造器。</summary>
 public sealed record UnionTagSyntax(

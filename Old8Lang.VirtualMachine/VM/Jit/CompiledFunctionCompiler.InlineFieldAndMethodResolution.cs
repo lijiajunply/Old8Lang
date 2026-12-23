@@ -181,13 +181,15 @@ public partial class VirtualMachine
                 return null;
             }
 
-            Expression validateCall = Expression.Call(
-                _vmParam,
-                HValidateReturn,
-                BuildInlineInstruction(calleeInstructionsLocal, instructionIndex),
-                _definingFileParam,
-                Expression.Constant(function, typeof(FunctionMetadata)),
-                value);
+            Expression validateCall = Expression.Assign(
+                value,
+                Expression.Call(
+                    _vmParam,
+                    HValidateReturn,
+                    BuildInlineInstruction(calleeInstructionsLocal, instructionIndex),
+                    _definingFileParam,
+                    Expression.Constant(function, typeof(FunctionMetadata)),
+                    value));
 
             if (returnType.Equals("int", StringComparison.OrdinalIgnoreCase))
             {

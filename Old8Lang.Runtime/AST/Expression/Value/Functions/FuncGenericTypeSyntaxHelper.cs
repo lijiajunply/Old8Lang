@@ -16,6 +16,37 @@ internal static class FuncGenericTypeSyntaxHelper
         if (string.IsNullOrEmpty(typeString))
             return typeString;
 
+        var trimmedType = typeString.Trim();
+        var asyncPrefix = string.Empty;
+        if (trimmedType.StartsWith("async ", StringComparison.OrdinalIgnoreCase))
+        {
+            asyncPrefix = trimmedType[..6];
+            trimmedType = trimmedType[6..].Trim();
+        }
+
+        var arrowIndex = trimmedType.IndexOf("->", StringComparison.Ordinal);
+        if (arrowIndex > 0)
+        {
+            var left = trimmedType[..arrowIndex].Trim();
+            var right = trimmedType[(arrowIndex + 2)..].Trim();
+            if (left.StartsWith("(", StringComparison.Ordinal) && left.EndsWith(")", StringComparison.Ordinal))
+            {
+                var inner = left[1..^1].Trim();
+                var parameters = inner.Length == 0
+                    ? []
+                    : SplitGenericParameters(inner)
+                        .Select(p => ReplaceGenericTypeParameters(p.Trim(), typeArguments))
+                        .ToList();
+                left = $"({string.Join(", ", parameters)})";
+            }
+            else
+            {
+                left = ReplaceGenericTypeParameters(left, typeArguments);
+            }
+            var replacedRight = ReplaceGenericTypeParameters(right, typeArguments);
+            return $"{asyncPrefix}{left} -> {replacedRight}";
+        }
+
         // 处理可空类型 (T?)
         if (typeString.EndsWith("?"))
         {

@@ -233,19 +233,8 @@ public class TypeAnnotationManager
     /// <summary>
     /// 查找顶层（不在泛型括号内）的分隔符
     /// </summary>
-    private int FindTopLevelSeparator(string text, char separator)
-    {
-        int depth = 0;
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (text[i] == '<') depth++;
-            else if (text[i] == '>') depth--;
-            else if (text[i] == separator && depth == 0)
-                return i;
-        }
-
-        return -1;
-    }
+    private int FindTopLevelSeparator(string text, char separator) =>
+        TypeTextSplitter.IndexOfTopLevel(text, separator);
 
     /// <summary>
     /// 按顶层分隔符分割（不分割泛型括号内的内容）
@@ -262,7 +251,7 @@ public class TypeAnnotationManager
         for (int i = openIndex + 1; i < text.Length; i++)
         {
             if (text[i] == '<') depth++;
-            else if (text[i] == '>') depth--;
+            else if (TypeTextSplitter.IsCloseAngle(text, i)) depth--;
 
             if (depth == 0)
                 return i;

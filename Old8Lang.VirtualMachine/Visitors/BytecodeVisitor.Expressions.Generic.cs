@@ -20,8 +20,40 @@ public partial class BytecodeVisitor
             throw new InvalidOperationException("字节码模式下泛型表达式必须使用简单的标识符");
         }
 
+        if (_compiler.IsGenericClass(identifier.IdName) &&
+            _compiler.GenericClasses.TryGetValue(identifier.IdName, out var genericTemplate) &&
+            genericTemplate.GenericParameters is { Count: > 0 } classParameters &&
+            node.TypeArguments.Count < classParameters.Count)
+        {
+            var filledClassArgs = Old8Lang.TypeSystem.GenericDefaultResolver.Fill(
+                classParameters, node.TypeArguments, node.Position);
+            node = CloneGenericWithTypeArguments(node, filledClassArgs);
+        }
+        else if (_compiler.IsGenericFunction(identifier.IdName))
+        {
+            var genericFunctionValue = _compiler.GenericFunctions[identifier.IdName];
+            if (genericFunctionValue.GenericParameters is { Count: > 0 } functionParameters &&
+                node.TypeArguments.Count < functionParameters.Count)
+            {
+                var filledFunctionArgs = Old8Lang.TypeSystem.GenericDefaultResolver.Fill(
+                    functionParameters, node.TypeArguments, node.Position);
+                node = CloneGenericWithTypeArguments(node, filledFunctionArgs);
+            }
+        }
+
         CompileGenericExpression(node, identifier.IdName);
         return null;
+    }
+
+    private static GenericInstanceExpression CloneGenericWithTypeArguments(GenericInstanceExpression node,
+        List<string> typeArguments)
+    {
+        var clone = node.IsFunctionCall
+            ? new GenericInstanceExpression(node.BaseExpression, typeArguments, node.CallArguments ?? [],
+                node.Position, node.NamedArgs)
+            : new GenericInstanceExpression(node.BaseExpression, typeArguments, node.Position);
+        clone.Initializers = node.Initializers;
+        return clone;
     }
 
     private void CompileGenericExpression(GenericInstanceExpression node, string name)

@@ -1,9 +1,18 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Value;
 
 namespace Old8Lang.TypeSystem;
 
 public static partial class TypeChecker
 {
+    // 动态函数的形参与返回值可以在调用时校验，绑定时仍须检查参数数量及已知类型。
+    private static bool MatchesAssignment(string expected, string actual, LangValueType value) =>
+        value is FuncLangValue or AsyncFuncLangValue &&
+        (FunctionTypeCompatibility.IsArrowAnnotation(expected) ||
+         expected.StartsWith("function<", StringComparison.OrdinalIgnoreCase) || expected == "async_func")
+            ? FunctionTypeCompatibility.MatchesExpected(expected, value)
+            : IsAssignmentCompatible(expected, actual);
+
     private static string NormalizeBracketArrayType(string typeName)
     {
         var trimmed = typeName.Trim();
@@ -24,67 +33,41 @@ public static partial class TypeChecker
     /// <returns>是否兼容</returns>
     private static bool IsFunctionTypeCompatible(string expectedType, string actualType)
     {
+        var expectedUnion = TypeTextSplitter.SplitTopLevel(expectedType, '|');
+        if (expectedUnion.Count > 1)
+            return expectedUnion.Any(part => IsFunctionTypeCompatible(part.Trim(), actualType));
+        var expectedIntersection = TypeTextSplitter.SplitTopLevel(expectedType, '&');
+        if (expectedIntersection.Count > 1)
+            return expectedIntersection.All(part => IsFunctionTypeCompatible(part.Trim(), actualType));
+        var actualUnion = TypeTextSplitter.SplitTopLevel(actualType, '|');
+        if (actualUnion.Count > 1)
+            return actualUnion.Any(part => IsFunctionTypeCompatible(expectedType, part.Trim()));
         var expectedBase = GetBaseTypeName(expectedType);
         var actualBase = GetBaseTypeName(actualType);
-
-        // 期望为 function 或箭头函数类型时兼容 function 与 async_func；期望为 async_func 时仅兼容 async_func
-        var expectedIsArrowFunc = expectedType.Contains("->", StringComparison.Ordinal);
-        var expectedIsFunc = expectedBase is "function" or "async_func" || expectedIsArrowFunc;
-        var actualIsFunc = expectedBase == "async_func"
-            ? actualBase == "async_func"
-            : actualBase is "function" or "async_func";
+        var expectedIsFunc = expectedBase is "function" or "async_func" ||
+                             FunctionTypeCompatibility.IsArrowAnnotation(expectedType);
+        var actualIsFunc = actualBase is "function" or "async_func" ||
+                           FunctionTypeCompatibility.IsArrowAnnotation(actualType);
         if (!expectedIsFunc || !actualIsFunc)
-        {
             return false;
-        }
-
-        if (expectedIsArrowFunc && !IsGenericType(expectedType))
-        {
-            return true;
-        }
-
-        // 如果期望类型是基本 function（无泛型参数），兼容任何函数
-        if (!IsGenericType(expectedType))
-        {
-            return true;
-        }
-
-        // 如果实际类型是基本 function（无泛型参数），但期望类型有泛型参数
-        // 在宽松模式下允许（因为实际函数可能没有完整的类型注解）
-        if (!IsGenericType(actualType))
-        {
-            return true;
-        }
-
-        // 两者都有泛型参数，需要解析并比较
-        var expectedParams = ParseFunctionTypeParams(expectedType);
-        var actualParams = ParseFunctionTypeParams(actualType);
-
-        if (expectedParams is null || actualParams is null)
-        {
+        if (expectedBase == "async_func" && actualBase != "async_func")
             return false;
-        }
-
-        // 检查参数数量是否匹配
-        if (expectedParams.Count != actualParams.Count)
-        {
+        if (!FunctionTypeCompatibility.TryParseShape(expectedType, out var expectedShape))
+            return expectedBase is "function" or "async_func";
+        if (!FunctionTypeCompatibility.TryParseShape(actualType, out var actualShape))
+            return actualBase is "function" or "async_func";
+        if (expectedShape.IsAsync != actualShape.IsAsync ||
+            expectedShape.Parameters.Count != actualShape.Parameters.Count)
             return false;
-        }
-
-        // 检查每个类型参数是否兼容
-        for (int i = 0; i < expectedParams.Count; i++)
+        for (var i = 0; i < expectedShape.Parameters.Count; i++)
         {
-            var expectedParam = expectedParams[i].Trim();
-            var actualParam = actualParams[i].Trim();
-
-            // 使用双向兼容性检查
+            var expectedParam = expectedShape.Parameters[i];
+            var actualParam = actualShape.Parameters[i];
             if (!IsTypeCompatible(expectedParam, actualParam) &&
                 !IsTypeCompatible(actualParam, expectedParam))
-            {
                 return false;
-            }
         }
 
-        return true;
+        return IsTypeCompatible(expectedShape.ReturnType, actualShape.ReturnType);
     }
 }

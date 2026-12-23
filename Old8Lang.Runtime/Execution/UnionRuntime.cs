@@ -656,8 +656,10 @@ public static class UnionRuntime
             return false;
         for (var i = 0; i < patternArguments.Count; i++)
         {
-            if (!string.Equals(NormalizeTypeArgumentName(patternArguments[i]),
-                    NormalizeTypeArgumentName(actualArguments[i]), StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(
+                    TypeSystem.TypeTextSplitter.RemoveWhitespace(NormalizeTypeArgumentName(patternArguments[i])),
+                    TypeSystem.TypeTextSplitter.RemoveWhitespace(NormalizeTypeArgumentName(actualArguments[i])),
+                    StringComparison.OrdinalIgnoreCase))
                 return false;
         }
         return true;

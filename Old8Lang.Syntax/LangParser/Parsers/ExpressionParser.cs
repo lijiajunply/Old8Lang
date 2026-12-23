@@ -34,6 +34,17 @@ public partial class ExpressionParser(ParserContext context, PrimaryParser prima
     /// </summary>
     private LangExpression ParseTernaryOperand()
     {
+        // 编译期计算前缀：`comptime <表达式>`，绑定到完整右侧表达式；`comptime(...)` 等仍按普通标识符/调用解析。
+        if (IsComptimePrefixAtCurrent())
+        {
+            var comptimeToken = CurrentToken;
+            var comptimePosition = new SourcePosition(comptimeToken.Line, comptimeToken.Column,
+                tokenValue: comptimeToken.Value);
+            CurrentIndex++;
+            var operand = ParseTernaryOperand();
+            return new ComptimeExpression(operand, comptimePosition);
+        }
+
         // 1. 解析逻辑表达式
         var expr = ParseBoolOpera();
         // 2. 解析空值合并表达式
@@ -167,6 +178,10 @@ public partial class ExpressionParser(ParserContext context, PrimaryParser prima
     /// <returns>三元表达式节点</returns>
     public LangExpression ParseTernaryExpression(LangExpression condition)
     {
+        // Result 后缀传播：仅在语句终止边界处把 '?' 留给赋值解析器处理。
+        if (CurrentToken.Type == LangTokenType.Question && IsPostfixPropagationQuestionAtCurrent())
+            return condition;
+
         // 检查是否有 ?，这是三元表达式的标志
         if (CurrentToken.Type == LangTokenType.Question)
         {
@@ -176,6 +191,7 @@ public partial class ExpressionParser(ParserContext context, PrimaryParser prima
             {
                 var questionIndex = CurrentIndex;
                 var questionToken = CurrentToken;
+                var wasAdjacent = IsQuestionAdjacentToQuestionIndex(questionIndex);
                 Expect(LangTokenType.Question);
 
                 // 解析问号后的表达式（true分支），记录外层三元层级以便区分真分支内的安全索引与外层冒号
@@ -196,6 +212,22 @@ public partial class ExpressionParser(ParserContext context, PrimaryParser prima
                         trueExpr,
                         falseExpr,
                         new SourcePosition(questionToken.Line, questionToken.Column));
+                }
+
+                // 紧贴操作数的 '?' 在缺少外层冒号时回退为后缀传播：
+                // 真分支可能是下一行完整的嵌套三元/调用/switch 语句；是否传播由赋值解析器登记。
+                // 同一行后仍紧跟非终止记号时属于缺少 ':' 的三元写法，必须保留明确诊断。
+                var canEndStatement = CurrentToken.Type is LangTokenType.Semicolon
+                    or LangTokenType.RightBrace or LangTokenType.EndOfFile ||
+                    (Context.IsInsideForHeader &&
+                     CurrentToken.Type is LangTokenType.Comma or LangTokenType.LeftBrace);
+                var trueBranchOnNextLine = questionIndex + 1 < Tokens.Count &&
+                    Tokens[questionIndex + 1].Line > questionToken.Line;
+                if (wasAdjacent && (canEndStatement || trueBranchOnNextLine))
+                {
+                    CurrentIndex = questionIndex;
+                    _fallbackPropagationQuestionIndex = questionIndex;
+                    return condition;
                 }
 
                 // 三元表达式缺少冒号，抛出错误
@@ -240,7 +272,311 @@ public partial class ExpressionParser(ParserContext context, PrimaryParser prima
         return condition;
     }
 
+    /// <summary>判断当前 comptime 是否为与操作数分隔的前缀形式，而非同名变量或成员访问。</summary>
+    private bool IsComptimePrefixAtCurrent()
+    {
+        if (!ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Comptime))
+            return false;
+        var nextIndex = CurrentIndex + 1;
+        if (nextIndex >= Tokens.Count)
+            return false;
+        var next = Tokens[nextIndex];
+        var tokenEnd = CurrentToken.Column + CurrentToken.Value.Length;
+        // 前缀必须与操作数同行且以空白分隔；紧贴括号/运算符/后缀均保持普通标识符语义。
+        if (next.Line != CurrentToken.Line || next.Column <= tokenEnd)
+            return false;
+        // comptime -1 是前缀；comptime - 1 保留同名变量的减法语义。
+        if (next.Type == LangTokenType.Minus)
+            return nextIndex + 1 < Tokens.Count && Tokens[nextIndex + 1].Line == next.Line &&
+                   Tokens[nextIndex + 1].Column == next.Column + 1;
+        return next.Type is LangTokenType.Identifier or LangTokenType.Number or
+            LangTokenType.String or LangTokenType.RawString or LangTokenType.Char or
+            LangTokenType.RawDslBlock or LangTokenType.True or LangTokenType.False or
+            LangTokenType.Null or LangTokenType.This or LangTokenType.Super or
+            LangTokenType.New or LangTokenType.Not or LangTokenType.LeftParen or
+            LangTokenType.LeftBracket or
+            LangTokenType.Exclamation or LangTokenType.Func or
+            LangTokenType.Async or LangTokenType.If;
+    }
+
+    /// <summary>判断当前 '?' 是否位于赋值右端末尾的 Result 传播位置，而不是三元分支。</summary>
+    public bool IsPostfixPropagationQuestionAtCurrent()
+    {
+        if (CurrentToken.Type != LangTokenType.Question)
+            return false;
+        if (_fallbackPropagationQuestionIndex == CurrentIndex)
+        {
+            _fallbackPropagationQuestionIndex = -1;
+            return true;
+        }
+
+        if (!IsQuestionAdjacentToPreviousExpression())
+            return false;
+
+        var question = CurrentToken;
+        var nextIndex = CurrentIndex + 1;
+        if (nextIndex >= Tokens.Count)
+            return true;
+        var next = Tokens[nextIndex];
+        if (next.Type is LangTokenType.Semicolon or LangTokenType.RightBrace or LangTokenType.EndOfFile)
+            return true;
+        if (Context.IsInsideForHeader &&
+            next.Type is LangTokenType.Comma or LangTokenType.LeftBrace)
+            return true;
+        if (next.Line <= question.Line)
+            return false;
+
+        if (LooksLikeStatementStart(nextIndex, question.Line))
+            return true;
+
+        // 下一行仍可能是跨行三元真分支：只有找到顶层冒号才判为三元，且声明注解 x:T <- ... 仍是新语句。
+        if (next.Type == LangTokenType.Identifier && nextIndex + 1 < Tokens.Count &&
+            Tokens[nextIndex + 1].Type == LangTokenType.Colon &&
+            ColonStartsTypedDeclaration(nextIndex + 1))
+        {
+            return true;
+        }
+
+        var depth = 0;
+        var nestedTernaryDepth = 0;
+        for (var index = nextIndex; index < Tokens.Count; index++)
+        {
+            var token = Tokens[index];
+            if (token.Type is LangTokenType.RightParen or LangTokenType.RightBracket or LangTokenType.RightBrace)
+            {
+                if (depth == 0)
+                    return true;
+                depth--;
+                continue;
+            }
+
+            if (token.Type is LangTokenType.LeftParen or LangTokenType.LeftBracket or LangTokenType.LeftBrace)
+            {
+                depth++;
+                continue;
+            }
+
+            if (depth > 0)
+                continue;
+
+            if (index > nextIndex && token.Line > question.Line &&
+                LooksLikeStatementStart(index, question.Line))
+            {
+                return true;
+            }
+
+            if (token.Type is LangTokenType.Semicolon or LangTokenType.EndOfFile or LangTokenType.RightBrace)
+                return true;
+            if (token.Type == LangTokenType.Question)
+            {
+                nestedTernaryDepth++;
+                continue;
+            }
+            if (token.Type == LangTokenType.Colon)
+            {
+                if (nestedTernaryDepth > 0)
+                {
+                    nestedTernaryDepth--;
+                    continue;
+                }
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool IsQuestionAdjacentToPreviousExpression() =>
+        IsQuestionAdjacentToQuestionIndex(CurrentIndex);
+
+    private bool IsQuestionAdjacentToQuestionIndex(int questionIndex)
+    {
+        if (questionIndex <= 0 || questionIndex >= Tokens.Count)
+            return false;
+        var previous = Tokens[questionIndex - 1];
+        var question = Tokens[questionIndex];
+        return question.Type == LangTokenType.Question && previous.Line == question.Line &&
+               question.Column == previous.Column + previous.Value.Length;
+    }
+
+    private bool LooksLikeStatementStart(int index, int questionLine)
+    {
+        if (index >= Tokens.Count)
+            return true;
+        var token = Tokens[index];
+        if (token.Line <= questionLine)
+            return false;
+        if (index > 0 && Tokens[index - 1].Line == token.Line)
+            return false;
+        if (token.Type is LangTokenType.Return or LangTokenType.Break or
+            LangTokenType.Continue or LangTokenType.Yield or LangTokenType.If or
+            LangTokenType.For or LangTokenType.While or LangTokenType.Try or
+            LangTokenType.Class or LangTokenType.Interface or
+            LangTokenType.Mixin or LangTokenType.Import or
+            LangTokenType.Using or LangTokenType.Defer or LangTokenType.Del or
+            LangTokenType.Extern or LangTokenType.Record or LangTokenType.At)
+        {
+            return true;
+        }
+
+        if (token.Type == LangTokenType.Func)
+            return index + 1 < Tokens.Count && Tokens[index + 1].Type == LangTokenType.Identifier &&
+                   Tokens[index + 1].Line == token.Line;
+
+        if (token.Type == LangTokenType.Async)
+        {
+            if (index + 1 >= Tokens.Count || Tokens[index + 1].Line != token.Line)
+                return false;
+            var next = Tokens[index + 1];
+            // async () -> ... 是表达式真分支；async func/for/scope 才是新语句。
+            return next.Type is LangTokenType.Func or LangTokenType.For ||
+                   next.Type == LangTokenType.Identifier &&
+                   next.ContextualKeyword == ContextualKeywordType.Scope;
+        }
+
+        if (token.Type is LangTokenType.This or LangTokenType.Super or LangTokenType.LeftBracket)
+            return LineHasTopLevelAssignment(index);
+
+        if (token.Type == LangTokenType.Identifier &&
+            token.ContextualKeyword is ContextualKeywordType.Type or ContextualKeywordType.Distinct)
+        {
+            return true;
+        }
+
+        if (token.Type == LangTokenType.Identifier)
+        {
+            if (index + 1 < Tokens.Count && Tokens[index + 1].Type == LangTokenType.Colon &&
+                ColonStartsTypedDeclaration(index + 1))
+            {
+                return true;
+            }
+            if (index + 1 < Tokens.Count && IsAssignmentLikeToken(Tokens[index + 1].Type))
+                return true;
+
+            var depth = 0;
+            for (var probe = index + 1; probe < Tokens.Count && Tokens[probe].Line == token.Line; probe++)
+            {
+                var probeType = Tokens[probe].Type;
+                if (probeType is LangTokenType.LeftParen or LangTokenType.LeftBracket or
+                    LangTokenType.LeftBrace or LangTokenType.LessThan)
+                {
+                    depth++;
+                    continue;
+                }
+
+                if (probeType is LangTokenType.RightParen or LangTokenType.RightBracket or
+                    LangTokenType.RightBrace or LangTokenType.GreaterThan)
+                {
+                    if (depth == 0) return false;
+                    depth--;
+                    continue;
+                }
+
+                if (depth != 0) continue;
+                if (IsAssignmentLikeToken(probeType)) return true;
+                if (probeType is LangTokenType.Question or LangTokenType.Colon) return false;
+            }
+
+            if (index + 1 < Tokens.Count &&
+                Tokens[index + 1].Type == LangTokenType.Colon &&
+                ColonStartsTypedDeclaration(index + 1))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsAssignmentLikeToken(LangTokenType type) =>
+        type is LangTokenType.Assignment or LangTokenType.NullishCoalescingAssignment or
+            LangTokenType.PlusAssignment or LangTokenType.MinusAssignment or
+            LangTokenType.StarAssignment or LangTokenType.SlashAssignment or
+            LangTokenType.PercentAssignment;
+
+    private bool ColonStartsTypedDeclaration(int colonIndex)
+    {
+        if (colonIndex <= 0 || colonIndex >= Tokens.Count) return false;
+        var colon = Tokens[colonIndex];
+        var previous = Tokens[colonIndex - 1];
+        // 类型注解冒号紧贴变量名；`x : y` 作为跨行三元真分支保留。
+        if (previous.Type != LangTokenType.Identifier || previous.Line != colon.Line ||
+            colon.Column != previous.Column + previous.Value.Length)
+            return false;
+
+        var depth = 0;
+        var sawType = false;
+        for (var index = colonIndex + 1; index < Tokens.Count; index++)
+        {
+            var token = Tokens[index];
+            if (depth == 0 && token.Line > colon.Line)
+                return sawType; // 类型注解仅占一行，下一行是后续语句
+            switch (token.Type)
+            {
+                case LangTokenType.LeftParen:
+                case LangTokenType.LeftBracket:
+                case LangTokenType.LessThan:
+                    depth++;
+                    sawType = true;
+                    continue;
+                case LangTokenType.RightParen:
+                case LangTokenType.RightBracket:
+                case LangTokenType.GreaterThan:
+                    if (depth == 0) return false;
+                    depth--;
+                    continue;
+            }
+
+            if (depth > 0)
+            {
+                sawType = true;
+                continue;
+            }
+
+            if (token.Type == LangTokenType.Assignment)
+                return sawType;
+            if (token.Type is LangTokenType.Semicolon or LangTokenType.EndOfFile or LangTokenType.RightBrace)
+                return sawType;
+            if (token.Type == LangTokenType.Colon)
+                return false;
+            if (token.Type is LangTokenType.Identifier or LangTokenType.Null or
+                LangTokenType.Pipe or LangTokenType.Ampersand or LangTokenType.Comma or
+                LangTokenType.Arrow or LangTokenType.Question or LangTokenType.Minus or
+                LangTokenType.Number or LangTokenType.String or LangTokenType.RawString or
+                LangTokenType.Char or LangTokenType.True or LangTokenType.False or
+                LangTokenType.Async or LangTokenType.Func)
+            {
+                sawType = true;
+                continue;
+            }
+
+            return false;
+        }
+
+        return sawType;
+    }
+
+    private bool LineHasTopLevelAssignment(int startIndex)
+    {
+        if (startIndex >= Tokens.Count) return false;
+        var line = Tokens[startIndex].Line;
+        var depth = 0;
+        for (var index = startIndex; index < Tokens.Count && Tokens[index].Line == line; index++)
+        {
+            var type = Tokens[index].Type;
+            if (type is LangTokenType.LeftParen or LangTokenType.LeftBracket or LangTokenType.LeftBrace)
+                depth++;
+            else if (type is LangTokenType.RightParen or LangTokenType.RightBracket or LangTokenType.RightBrace)
+                depth = Math.Max(0, depth - 1);
+            else if (depth == 0 && IsAssignmentLikeToken(type))
+                return true;
+        }
+
+        return false;
+    }
+
     private readonly List<int> _pendingTernaryQuestionDepths = [];
+    private int _fallbackPropagationQuestionIndex = -1;
     private readonly List<int> _collectionElementDepths = [];
 
     internal LangExpression ParseCollectionElementExpression()
@@ -283,104 +619,87 @@ public partial class ExpressionParser(ParserContext context, PrimaryParser prima
         }
     }
 
-    private int GetContainerDepthBefore(int tokenIndex) =>
-        Context.GetContainerDepthBefore(tokenIndex);
-
-    private enum QuestionLeftBracketRole
-    {
-        SafeIndex,
-        FullTernary,
-        SafeSlice
-    }
-
-    /// <summary>
-    /// 区分 '?['：同一表达式层完整三元 flag?[1]:[2] 保留旧义；括号内顶层冒号视为不支持的切片。
-    /// </summary>
-    private QuestionLeftBracketRole ClassifyQuestionLeftBracket()
-    {
-        var frames = new List<(char Kind, int PendingQuestions)> { ('[', 0) };
-        var index = CurrentIndex + 1;
-        while (index < Tokens.Count)
-        {
-            var type = Tokens[index].Type;
-            switch (type)
-            {
-                case LangTokenType.Question:
-                    var questionFrame = frames[^1];
-                    frames[^1] = (questionFrame.Kind, questionFrame.PendingQuestions + 1);
-                    break;
-                case LangTokenType.QuestionLeftBracket:
-                    var outerFrame = frames[^1];
-                    frames[^1] = (outerFrame.Kind, outerFrame.PendingQuestions + 1);
-                    frames.Add(('[', 0));
-                    break;
-                case LangTokenType.LeftBracket:
-                    frames.Add(('[', 0));
-                    break;
-                case LangTokenType.LeftParen:
-                    frames.Add(('(', 0));
-                    break;
-                case LangTokenType.LeftBrace:
-                    frames.Add(('{', 0));
-                    break;
-                case LangTokenType.RightBracket:
-                case LangTokenType.RightParen:
-                case LangTokenType.RightBrace:
-                    if (frames.Count == 1)
-                    {
-                        if (type != LangTokenType.RightBracket)
-                            return QuestionLeftBracketRole.SafeIndex;
-                        var nextType = index + 1 < Tokens.Count
-                            ? Tokens[index + 1].Type
-                            : LangTokenType.EndOfFile;
-                        var containerDepth = GetContainerDepthBefore(CurrentIndex);
-                        if (nextType == LangTokenType.Colon &&
-                            !_pendingTernaryQuestionDepths.Contains(containerDepth) &&
-                            !_collectionElementDepths.Contains(containerDepth))
-                            return QuestionLeftBracketRole.FullTernary;
-                        return QuestionLeftBracketRole.SafeIndex;
-                    }
-
-                    frames.RemoveAt(frames.Count - 1);
-                    break;
-                case LangTokenType.Colon:
-                    var colonFrame = frames[^1];
-                    if (colonFrame.PendingQuestions > 0)
-                        frames[^1] = (colonFrame.Kind, colonFrame.PendingQuestions - 1);
-                    else if (frames.Count == 1)
-                        return QuestionLeftBracketRole.SafeSlice;
-                    break;
-            }
-
-            index++;
-        }
-
-        return QuestionLeftBracketRole.SafeIndex;
-    }
-
-    // 比较表达式
+    // 比较表达式（支持同方向有序比较链）
     public LangExpression ParseBinaryExpression()
     {
         var left = ParseNumberOpera1();
+        if (!IsComparisonOperatorToken(CurrentToken.Type))
+            return left;
 
-        while (CurrentToken.Type is LangTokenType.In or LangTokenType.Is or LangTokenType.IsNot or LangTokenType.LessThanEquals or LangTokenType.GreaterThanEquals
-               or LangTokenType.Equals
-               or LangTokenType.NotEquals or LangTokenType.LessThan or LangTokenType.GreaterThan)
+        List<LangExpression>? operands = null;
+        List<LangTokenType>? operators = null;
+        List<SourcePosition>? operatorPositions = null;
+        LangExpression current = left;
+
+        while (IsComparisonOperatorToken(CurrentToken.Type))
         {
             var operatorToken = CurrentToken;
             var position = CreateSourcePosition(operatorToken);
+            var operatorType = operatorToken.Type;
+
             Expect(operatorToken.Type);
-            if (operatorToken.Type == LangTokenType.Is && Context.IsInsideIfCondition &&
-                primaryParser.TryParseIfPatternRhs(left, position, out var patternCondition))
+            if (operatorType == LangTokenType.Is && Context.IsInsideIfCondition &&
+                primaryParser.TryParseIfPatternRhs(current, position, out var patternCondition))
             {
-                left = patternCondition!;
+                current = patternCondition!;
+                if (IsComparisonOperatorToken(CurrentToken.Type))
+                    throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                        "链式比较不能混入 is 模式匹配；请使用 and 显式连接");
+                if (operands is not null)
+                    throw CreateSyntaxError(position, operatorToken.Value,
+                        "链式比较不能混入 is 模式匹配；请使用 and 显式连接");
                 continue;
             }
+
             var right = ParseNumberOpera1();
-            left = new Operation(left, operatorToken.Type, right, position);
+
+            if (IsOrderedComparisonOperator(operatorType))
+            {
+                if (operands is null)
+                {
+                    operands = [current];
+                    operators = [];
+                    operatorPositions = [];
+                }
+
+                if (operators!.Count > 0 && !IsSameDirection(operators[0], operatorType))
+                {
+                    throw CreateSyntaxError(position, operatorToken.Value,
+                        $"链式比较只接受同一方向的有序比较，不能混用 '{OperatorText(operators[0])}' 与 '{OperatorText(operatorType)}'；请改用显式 and");
+                }
+
+                operands.Add(right);
+                operators.Add(operatorType);
+                operatorPositions!.Add(position);
+                current = right;
+                continue;
+            }
+
+            // 单一 == / != / in / is 保持原有二元语义
+            var operation = new Operation(current, operatorType, right, position);
+            if (operands is not null)
+            {
+                throw CreateSyntaxError(position, operatorToken.Value,
+                    $"链式比较不能混入 '{OperatorText(operatorType)}'；请改用显式 and");
+            }
+            current = operation;
+
+            if (IsComparisonOperatorToken(CurrentToken.Type))
+            {
+                var next = CurrentToken;
+                throw CreateSyntaxError(CreateSourcePosition(next), next.Value,
+                    $"链式比较不能使用 '{OperatorText(operatorType)}' 后继续比较；请改用显式 and");
+            }
         }
 
-        return left;
+        if (operands is not null && operators is not null && operatorPositions is not null)
+        {
+            return operators.Count == 1
+                ? new Operation(operands[0], operators[0], operands[1], operatorPositions[0])
+                : new ChainedComparisonExpression(operands, operators, operatorPositions, left.Position);
+        }
+
+        return current;
     }
 
     // 加减表达式
@@ -436,6 +755,16 @@ public partial class ExpressionParser(ParserContext context, PrimaryParser prima
     // 处理幂运算（右结合）
     public LangExpression ParsePower()
     {
+        // 子表达式位置也允许 `comptime` 前缀（如 `1 + comptime 2`）；绑定到右侧完整表达式。
+        if (IsComptimePrefixAtCurrent())
+        {
+            var comptimeToken = CurrentToken;
+            var comptimePosition = new SourcePosition(comptimeToken.Line, comptimeToken.Column,
+                tokenValue: comptimeToken.Value);
+            CurrentIndex++;
+            return new ComptimeExpression(ParsePower(), comptimePosition);
+        }
+
         // 递归深度检查
         Context.EnterRecursion();
         try
@@ -499,279 +828,6 @@ public partial class ExpressionParser(ParserContext context, PrimaryParser prima
         }
 
         return left;
-    }
-
-// dotExpr = expression ( ("." | "?.") expression )* ;
-    public LangExpression ParseDotExpr(LangExpression left)
-    {
-        while (true)
-        {
-            if (CurrentToken.Type is LangTokenType.Dot or LangTokenType.QuestionDot)
-            {
-                // 处理成员访问: left.right / left?.right
-                var dotToken = CurrentToken;
-                var dotKind = dotToken.Type;
-                var position = new SourcePosition(dotToken.Line, dotToken.Column, tokenValue: dotToken.Value);
-                Expect(dotKind);
-
-                // `_` 是保留弃元，不能作为成员/属性名；直接检查点号后的名字，
-                // 覆盖读取、调用（`.` 后接 `(`）与赋值等全部形态。
-                if (CurrentToken.Type == LangTokenType.Identifier && CurrentToken.Value == "_")
-                {
-                    throw CreateSyntaxError("'_' 是弃元，不能作为属性名");
-                }
-
-                LangExpression right;
-                if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftBracket)
-                {
-                    var idToken = CurrentToken;
-                    var idPosition = new SourcePosition(idToken.Line, idToken.Column, tokenValue: idToken.Value);
-                    Expect(LangTokenType.Identifier);
-                    right = new LangId(idToken.Value, position: idPosition);
-                }
-                else
-                {
-                    right = primaryParser.ParsePrimary();
-                }
-                left = new Operation(left, dotKind, right, position);
-            }
-            else if (CurrentToken.Type == LangTokenType.With && Peek().Type == LangTokenType.LeftBrace)
-            {
-                var withToken = CurrentToken;
-                var position = CreateSourcePosition(withToken);
-                Expect(LangTokenType.With);
-                Expect(LangTokenType.LeftBrace);
-                var updates = new List<WithUpdate>();
-                var names = new HashSet<string>(StringComparer.Ordinal);
-                while (CurrentToken.Type != LangTokenType.RightBrace)
-                {
-                    if (CurrentToken.Type == LangTokenType.EndOfFile)
-                        throw CreateSyntaxError("record with 更新块缺少右花括号 '}'");
-                    if (CurrentToken.Type is LangTokenType.Comma or LangTokenType.Semicolon)
-                    {
-                        CurrentIndex++;
-                        continue;
-                    }
-                    if (CurrentToken.Type != LangTokenType.Identifier)
-                        throw CreateSyntaxError("record with 更新必须是 name <- value");
-                    var nameToken = CurrentToken;
-                    var updatePosition = CreateSourcePosition(nameToken);
-                    CurrentIndex++;
-                    if (!names.Add(nameToken.Value))
-                        throw CreateSyntaxError(updatePosition, nameToken.Value,
-                            $"record with 更新成员 '{nameToken.Value}' 重复");
-                    Expect(LangTokenType.Assignment);
-                    var value = ParseExpression();
-                    updates.Add(new WithUpdate(nameToken.Value, value, updatePosition));
-                }
-                Expect(LangTokenType.RightBrace);
-                left = new WithExpression(left, updates, position);
-            }
-            else if (CurrentToken.Type == LangTokenType.QuestionLeftBracket)
-            {
-                if (CurrentIndex > 0 && CurrentToken.Line > Tokens[CurrentIndex - 1].Line)
-                    break;
-
-                var role = ClassifyQuestionLeftBracket();
-                if (role == QuestionLeftBracketRole.FullTernary)
-                    break;
-
-                var safeToken = CurrentToken;
-                var position = new SourcePosition(safeToken.Line, safeToken.Column, tokenValue: safeToken.Value);
-                if (role == QuestionLeftBracketRole.SafeSlice)
-                {
-                    throw CreateSyntaxError(position, safeToken.Value,
-                        "语法错误：安全索引 '?[' 不支持切片语法；请先做空值判断或使用普通切片。");
-                }
-
-                Expect(LangTokenType.QuestionLeftBracket);
-                var right = ParseExpression();
-                Expect(LangTokenType.RightBracket);
-
-                left = left is LangId leftId
-                    ? new IndexExpression(leftId, right, position, isSafe: true)
-                    : new NestedIndexExpression(left, right, position, isSafe: true);
-            }
-            else if (CurrentToken.Type == LangTokenType.LeftBracket)
-            {
-                // 换行开头的 '[' 属于新语句（数组字面量/数组解构），不是上一行的索引访问。
-                if (CurrentIndex > 0 && CurrentToken.Line > Tokens[CurrentIndex - 1].Line)
-                    break;
-
-                var leftBracketToken = CurrentToken;
-                var position = new SourcePosition(leftBracketToken.Line, leftBracketToken.Column,
-                    tokenValue: leftBracketToken.Value);
-                Expect(LangTokenType.LeftBracket);
-
-                // 检查是否是切片语法（包含冒号）
-                var isSlice = false;
-                var lookAheadIndex = CurrentIndex;
-
-                // 向前查找冒号，但不要越过右方括号
-                while (lookAheadIndex < CurrentIndex + 10 && lookAheadIndex < Tokens.Count) // 限制查找深度避免无限循环
-                {
-                    var checkToken = Tokens[lookAheadIndex];
-                    if (checkToken.Type == LangTokenType.Colon)
-                    {
-                        isSlice = true;
-                        break;
-                    }
-                    if (checkToken.Type == LangTokenType.RightBracket)
-                    {
-                        break;
-                    }
-                    lookAheadIndex++;
-                }
-
-                if (isSlice)
-                {
-                    // 解析切片语法
-                    var start = ParseExpression();
-                    LangExpression? end = null;
-                    LangExpression? step = null;
-
-                    if (CurrentToken.Type == LangTokenType.Colon)
-                    {
-                        Expect(LangTokenType.Colon);
-
-                        // 检查是否有 end 参数
-                        if (CurrentToken.Type is not LangTokenType.Colon and not LangTokenType.RightBracket)
-                        {
-                            end = ParseExpression();
-                        }
-
-                        // 检查是否有第二个冒号（步长参数）
-                        if (CurrentToken.Type == LangTokenType.Colon)
-                        {
-                            Expect(LangTokenType.Colon);
-                            if (CurrentToken.Type != LangTokenType.RightBracket)
-                            {
-                                step = ParseExpression();
-                            }
-                        }
-                    }
-
-                    Expect(LangTokenType.RightBracket);
-
-                    // 处理嵌套切片
-                    if (left is LangId leftId)
-                    {
-                        left = new SliceExpression(leftId, start, end, step);
-                    }
-                    else if (left is IndexExpression or NestedIndexExpression or NestedSliceExpression)
-                    {
-                        // 任何可以返回集合的表达式都可以进行切片
-                        left = new NestedSliceExpression(left, start, end, step, position);
-                    }
-                    else
-                    {
-                        // 其他类型的表达式也可能返回集合，统一使用 NestedSliceExpression
-                        left = new NestedSliceExpression(left, start, end, step, position);
-                    }
-                }
-                else
-                {
-                    // 解析普通索引访问
-                    var right = ParseExpression(); // 允许索引是复杂表达式
-                    Expect(LangTokenType.RightBracket);
-
-                    // 创建 IndexExpression
-                    // 如果left是LangId，直接创建 IndexExpression
-                    if (left is LangId leftId)
-                    {
-                        left = new IndexExpression(leftId, right, position);
-                    }
-                    // 如果left是 IndexExpression，这是嵌套索引访问
-                    else if (left is IndexExpression)
-                    {
-                        // 创建一个特殊的嵌套索引访问表达式
-                        left = new NestedIndexExpression(left, right, position);
-                    }
-                    // 如果left是 NestedIndexExpression，继续嵌套
-                    else if (left is NestedIndexExpression)
-                    {
-                        // 创建更深层的嵌套索引访问
-                        left = new NestedIndexExpression(left, right, position);
-                    }
-                    // 如果left是Operation，这也是嵌套访问
-                    else
-                    {
-                        left = new NestedIndexExpression(left, right, position);
-                    }
-                }
-            }
-            else if (CurrentToken.Type == LangTokenType.LeftParen)
-            {
-                // 下一行的元组赋值或括号 switch/match 表达式语句是新语句，不是前一个表达式的调用参数。
-                if (CurrentIndex > 0 && CurrentToken.Line > Tokens[CurrentIndex - 1].Line &&
-                    (IsTupleAssignmentTargetGroup(CurrentIndex) || Peek().Type is LangTokenType.Switch or LangTokenType.Match))
-                    break;
-
-                // 处理函数调用: left(arguments)
-                var leftParenToken = CurrentToken;
-                var position = new SourcePosition(leftParenToken.Line, leftParenToken.Column,
-                    tokenValue: leftParenToken.Value);
-                Expect(LangTokenType.LeftParen);
-                functionParser.ParseArgList(out var positionalArgs, out var namedArgs);
-                Expect(LangTokenType.RightParen);
-
-                // 创建函数调用表达式（支持命名参数）
-                var callExpression = new FunctionCallExpression(left, positionalArgs, namedArgs, position);
-                if (CurrentToken.Type == LangTokenType.LeftBrace && IsObjectInitializerStart())
-                {
-                    callExpression.Initializers = ParseObjectInitializerMembers();
-                }
-                left = callExpression;
-            }
-            else
-            {
-                break;
-            }
-        }
-
-        return left;
-    }
-
-    public bool IsObjectInitializerStart()
-    {
-        if (Context.IsObjectInitializerSuppressed) return false;
-        if (CurrentToken.Type != LangTokenType.LeftBrace) return false;
-        if (CurrentIndex + 1 < Tokens.Count && Tokens[CurrentIndex + 1].Type == LangTokenType.RightBrace)
-            return true;
-        if (CurrentIndex + 2 >= Tokens.Count) return false;
-        var name = Tokens[CurrentIndex + 1];
-        var op = Tokens[CurrentIndex + 2];
-        return name.Type == LangTokenType.Identifier && op.Type == LangTokenType.Assignment;
-    }
-
-    public List<ObjectInitializerMember> ParseObjectInitializerMembers()
-    {
-        var members = new List<ObjectInitializerMember>();
-        Expect(LangTokenType.LeftBrace);
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        while (CurrentToken.Type != LangTokenType.RightBrace)
-        {
-            if (CurrentToken.Type == LangTokenType.EndOfFile)
-                throw CreateSyntaxError("对象初始化器缺少右花括号 '}'");
-            if (CurrentToken.Type is LangTokenType.Comma or LangTokenType.Semicolon)
-            {
-                CurrentIndex++;
-                continue;
-            }
-            if (CurrentToken.Type != LangTokenType.Identifier)
-                throw CreateSyntaxError("对象初始化器成员必须是 name <- value");
-            var nameToken = CurrentToken;
-            var memberPosition = CreateSourcePosition(nameToken);
-            var memberName = nameToken.Value;
-            CurrentIndex++;
-            if (!names.Add(memberName))
-                throw CreateSyntaxError($"对象初始化器成员 '{memberName}' 重复赋值");
-            Expect(LangTokenType.Assignment);
-            var value = ParseExpression();
-            members.Add(new ObjectInitializerMember(memberName, value, memberPosition));
-        }
-        Expect(LangTokenType.RightBrace);
-        return members;
     }
 
     #endregion

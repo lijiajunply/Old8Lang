@@ -30,12 +30,12 @@ public class LangId(
     /// <summary>
     /// 标识符名称
     /// </summary>
-    public readonly string IdName = name;
+    public string IdName = name;
 
     /// <summary>
     /// 类型注解，用于类型检查和推断
     /// </summary>
-    public string AssumptionType { get; } = assumptionType;
+    public string AssumptionType { get; internal set; } = assumptionType;
 
     /// <summary>
     /// 默认值表达式

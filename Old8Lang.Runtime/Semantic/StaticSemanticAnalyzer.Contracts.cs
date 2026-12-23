@@ -14,8 +14,18 @@ internal sealed partial class StaticSemanticAnalyzer
 
     private void AnalyzeContracts()
     {
+        if (!IsDynamic) PrepareContractFacts();
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var classes = new List<ClassSyntax>();
+
+        try
+        {
+            LoopInvariantScopeValidator.Validate(_options.Ast);
+        }
+        catch (Old8Exception ex)
+        {
+            ReportContractBindingFailure(ex, _options.Ast.Position);
+        }
 
         VisitContractNode(_options.Ast, visited, classes);
         CheckDerivedInvariantClasses(classes);
@@ -37,6 +47,18 @@ internal sealed partial class StaticSemanticAnalyzer
             case ClassSyntax classSyntax:
                 ProcessContractClass(classSyntax, visited, classes);
                 return;
+
+            case WhileStatement whileStatement:
+                try
+                {
+                    LoopInvariantValidator.Validate(whileStatement);
+                }
+                catch (Old8Exception ex)
+                {
+                    ReportContractBindingFailure(ex, whileStatement.Position);
+                }
+
+                break;
 
             case FunctionSyntax functionSyntax:
                 if (functionSyntax.ContractClauses.Count > 0)
@@ -75,14 +97,18 @@ internal sealed partial class StaticSemanticAnalyzer
         }
 
         classes.Add(syntax);
+        BoundClassContract? classContract = null;
         try
         {
-            ContractBinder.BindClass(syntax);
+            classContract = ContractBinder.BindClass(syntax);
         }
         catch (Old8Exception ex)
         {
             ReportContractBindingFailure(ex, syntax.Position);
         }
+
+        if (classContract is { HasInvariants: true })
+            CheckContractClassInvariantsStatically(syntax, classContract);
 
         foreach (var statement in syntax.Body.ImportStatements.Concat(syntax.Body.OtherStatements))
         {
@@ -150,6 +176,11 @@ internal sealed partial class StaticSemanticAnalyzer
     {
         var line = Math.Max(1, position.Line);
         var column = Math.Max(0, position.Column);
+        if (_diagnostics.Any(diagnostic =>
+                diagnostic.Code == StaticDiagnosticCodes.ContractDeclarationInvalid &&
+                diagnostic.Line == line && diagnostic.Column == column &&
+                string.Equals(diagnostic.Message, message, StringComparison.Ordinal)))
+            return;
         _diagnostics.Add(new StaticSemanticDiagnostic(
             StaticDiagnosticCodes.ContractDeclarationInvalid,
             StaticSemanticDiagnosticSeverity.Error,
@@ -169,7 +200,7 @@ internal sealed partial class StaticSemanticAnalyzer
         IReadOnlyList<NamedArgument> namedArguments,
         SourcePosition position)
     {
-        if (IsDynamic || InTrial || fn.Uri != _uri || fn.ContractSyntax.ContractClauses.Count == 0)
+        if (IsDynamic || InTrial || _flow.ContractUnreachable || fn.Uri != _uri || fn.ContractSyntax.ContractClauses.Count == 0)
         {
             return;
         }
@@ -197,11 +228,13 @@ internal sealed partial class StaticSemanticAnalyzer
             var evaluation = ContractEvaluator.Evaluate(
                 clause.Predicate,
                 index => index >= 0 && index < values.Length ? values[index] : null);
-            if (evaluation.Known && evaluation.Value.Kind == ContractScalarKind.Bool &&
-                !evaluation.Value.BoolValue)
+            if (evaluation.Failed ||
+                (evaluation.Known && evaluation.Value.Kind == ContractScalarKind.Bool &&
+                 !evaluation.Value.BoolValue))
             {
+                var reason = evaluation.FailureMessage is null ? "" : $"（{evaluation.FailureMessage}）";
                 Report(StaticDiagnosticCodes.ContractPreconditionViolation,
-                    $"调用 '{contract.FunctionName}' 确定违反第 {clause.OverallIndex} 条 requires 前置条件：{clause.Text}",
+                    $"调用 '{contract.FunctionName}' 确定违反第 {clause.OverallIndex} 条 requires 前置条件：{clause.Text}{reason}",
                     position,
                     "contract",
                     related: [MakeContractRelated(clause.Position, $"requires 子句位置（第 {clause.KindIndex} 条）")]);
@@ -210,7 +243,7 @@ internal sealed partial class StaticSemanticAnalyzer
         }
     }
 
-    private static ContractScalar?[] BuildContractCallValues(
+    private ContractScalar?[] BuildContractCallValues(
         FunctionDecl fn,
         BoundFunctionContract contract,
         IReadOnlyList<LangExpression> arguments,
@@ -219,7 +252,7 @@ internal sealed partial class StaticSemanticAnalyzer
         var values = new ContractScalar?[contract.Parameters.Count];
         for (var i = 0; i < arguments.Count && i < values.Length; i++)
         {
-            values[i] = TryEvaluateContractLiteral(arguments[i]);
+            values[i] = TryEvaluateContractLiteral(arguments[i], _flow.KnownScalars);
         }
 
         foreach (var named in namedArguments)
@@ -228,7 +261,7 @@ internal sealed partial class StaticSemanticAnalyzer
             {
                 if (string.Equals(fn.Parameters[i].IdName, named.Name, StringComparison.Ordinal))
                 {
-                    values[i] = TryEvaluateContractLiteral(named.Value);
+                    values[i] = TryEvaluateContractLiteral(named.Value, _flow.KnownScalars);
                     break;
                 }
             }
@@ -250,70 +283,48 @@ internal sealed partial class StaticSemanticAnalyzer
         return values;
     }
 
-    private void CheckContractFunctionPostcondition(FunctionSyntax syntax)
+    private void CheckContractClassInvariantsStatically(ClassSyntax syntax, BoundClassContract contract)
     {
-        if (IsDynamic || InTrial || syntax.ContractClauses.Count == 0)
+        // 仅对没有显式 init（默认构造直接采用字段初始化值）且字段初值为已知字面量的类做确定性检查。
+        foreach (var statement in syntax.Body.ImportStatements.Concat(syntax.Body.OtherStatements))
         {
-            return;
+            if (statement is ClassFuncInitStatement { Function.Id.IdName: "init" } or
+                FuncInit { Syntax.Id.IdName: "init" })
+                return;
         }
 
-        if (!ContractBinder.TryGetCachedFunction(syntax, out var contract) || contract is null ||
-            !contract.HasEnsures || !contract.HasResultValue)
+        var fieldValues = new Dictionary<string, ContractScalar>(StringComparer.Ordinal);
+        foreach (var statement in syntax.Body.ImportStatements.Concat(syntax.Body.OtherStatements))
         {
-            return;
-        }
-
-        // 仅对无分支、无 finally、唯一语句为 return <标量字面量> 的函数做确定性后置检查。
-        if (syntax.Body.ImportStatements.Count != 0 ||
-            syntax.Body.OtherStatements.Count != 1 ||
-            syntax.Body.OtherStatements[0] is not ReturnStatement returnStatement)
-        {
-            return;
-        }
-
-        var resultScalar = TryEvaluateContractLiteral(returnStatement.Expression);
-        if (resultScalar is null || resultScalar.Value.Kind != contract.ReturnKind)
-        {
-            return;
-        }
-
-        foreach (var clause in contract.EnsuresClauses)
-        {
-            var evaluation = ContractEvaluator.Evaluate(
-                clause.Predicate,
-                parameters: null,
-                result: () => resultScalar,
-                fields: null);
-            if (evaluation.Known && evaluation.Value.Kind == ContractScalarKind.Bool &&
-                !evaluation.Value.BoolValue)
+            if (statement is ClassFieldSetStatement fieldSet &&
+                TryEvaluateContractLiteral(fieldSet.Value) is { } scalar)
             {
-                Report(StaticDiagnosticCodes.ContractPostconditionViolation,
-                    $"函数 '{contract.FunctionName}' 确定违反第 {clause.OverallIndex} 条 ensures 后置条件：{clause.Text}",
-                    returnStatement.Position,
-                    "contract",
-                    related: [MakeContractRelated(clause.Position, $"ensures 子句位置（第 {clause.KindIndex} 条）")]);
-                break;
+                fieldValues[fieldSet.Id.IdName] = scalar;
+            }
+            else if (statement is SetStatement { Id: { } id } set &&
+                     TryEvaluateContractLiteral(set.Value) is { } setScalar)
+            {
+                fieldValues[id.IdName] = setScalar;
             }
         }
-    }
 
-    private static ContractScalar? TryEvaluateContractLiteral(LangExpression? expression)
-    {
-        switch (expression)
+        foreach (var clause in contract.Invariants)
         {
-            case ScalarLiteralExpression { Kind: LiteralKind.Int, LiteralValue: int intValue }:
-                return ContractScalar.FromInt(intValue);
-            case ScalarLiteralExpression { Kind: LiteralKind.Bool, LiteralValue: bool boolValue }:
-                return ContractScalar.FromBool(boolValue);
-            case Operation
+            var evaluation = ContractEvaluator.Evaluate(clause.Predicate,
+                parameters: null,
+                result: null,
+                fields: name => fieldValues.TryGetValue(name, out var value) ? value : null);
+            if (evaluation.Failed ||
+                (evaluation.Known && evaluation.Value.Kind == ContractScalarKind.Bool &&
+                 !evaluation.Value.BoolValue))
             {
-                Left: null,
-                Opera: LangParser.LangTokenType.Minus,
-                Right: ScalarLiteralExpression { Kind: LiteralKind.Int, LiteralValue: int negated }
-            } when negated != int.MinValue:
-                return ContractScalar.FromInt(-negated);
-            default:
-                return null;
+                var reason = evaluation.FailureMessage is null ? "" : $"（{evaluation.FailureMessage}）";
+                Report(StaticDiagnosticCodes.ContractInvariantViolation,
+                    $"类 '{syntax.ClassName}' 的默认字段初值确定违反第 {clause.OverallIndex} 条 invariant：{clause.Text}{reason}",
+                    clause.Position,
+                    "contract");
+                break;
+            }
         }
     }
 

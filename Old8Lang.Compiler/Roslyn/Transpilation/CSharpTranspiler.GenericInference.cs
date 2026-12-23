@@ -4,6 +4,7 @@ using Old8Lang.Compiler.Roslyn.Infrastructure;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
@@ -13,7 +14,9 @@ public sealed partial class CSharpTranspiler
         IReadOnlyList<NamedArgument> namedArguments, SourcePosition position)
     {
         var genericParameters = decl.GenericParameters!;
-        var bound = new HashSet<string>(StringComparer.Ordinal);
+        var genericNames = genericParameters.ToHashSet(StringComparer.Ordinal);
+        var constraints = new List<(string Pattern, ITypeInfo ActualType)>();
+        var unknownEvidence = new HashSet<string>(StringComparer.Ordinal);
         for (var index = 0; index < decl.Parameters.Count; index++)
         {
             var parameter = decl.Parameters[index];
@@ -22,21 +25,72 @@ public sealed partial class CSharpTranspiler
                 ? arguments[index]
                 : namedArguments.FirstOrDefault(named => named.Name == parameter.IdName)?.Value;
             if (argument is null) continue;
+
+            var referenced = genericParameters
+                .Where(name => ContainsGenericTypeToken(parameter.AssumptionType!, name))
+                .ToList();
+            if (referenced.Count == 0) continue;
+
             var argumentType = InferKnownArgumentType(argument);
             var isFunctionParameter = IsFunctionTypeAnnotation(parameter.AssumptionType!);
-            if (argumentType is null && isFunctionParameter) continue;
-            foreach (var genericName in genericParameters)
+            if (argumentType is null)
             {
-                if (ContainsGenericTypeToken(parameter.AssumptionType!, genericName))
-                {
-                    bound.Add(genericName);
-                }
+                // 只有形参注解本身就是类型参数（T / T?）时才保留运行期推断证据，
+                // 嵌套形状（list<T>、function<T, U>）缺少实参类型时与共享推断一样保守拒绝。
+                if (IsSimpleGenericParameterAnnotation(parameter.AssumptionType!, genericNames))
+                    unknownEvidence.UnionWith(referenced);
+                continue;
+            }
+
+            // 宽泛的函数/object/number 或箭头函数注解沿用运行期推断，不据此制造冲突。
+            var usableType = argumentType is not ("object" or "number" or "function" or "any" or "dynamic") &&
+                             !genericNames.Contains(argumentType) &&
+                             !argumentType.Contains('|') && !argumentType.Contains('&') &&
+                             !(isFunctionParameter && parameter.AssumptionType!.Contains("->", StringComparison.Ordinal));
+            if (!usableType)
+            {
+                unknownEvidence.UnionWith(referenced);
+                continue;
+            }
+
+            constraints.Add((parameter.AssumptionType!, new PrimitiveTypeInfo(argumentType)));
+        }
+
+        var inference = new GenericTypeInference(
+            new TypeAnnotationManager(new Old8Lang.Interpreter.VariateManager()));
+        var mapping = constraints.Count == 0
+            ? new Dictionary<string, ITypeInfo>(StringComparer.Ordinal)
+            : inference.InferTypeArgumentsFromPatterns(constraints);
+        if (mapping is null)
+        {
+            throw new TypeError(position, "一致的泛型实参", "无法推断",
+                $"无法推断泛型函数 '{decl.Name}' 的类型实参");
+        }
+
+        if (decl.GenericParameterDecls is { Count: > 0 } declarations)
+        {
+            foreach (var parameter in declarations)
+            {
+                if (parameter.DefaultType is not null && !mapping.ContainsKey(parameter.Name))
+                    mapping[parameter.Name] = new PrimitiveTypeInfo(parameter.DefaultType);
             }
         }
 
-        if (genericParameters.All(bound.Contains)) return;
+        var inferred = genericNames.Where(name =>
+            mapping.ContainsKey(name) || unknownEvidence.Contains(name)).ToHashSet(StringComparer.Ordinal);
+        if (genericNames.All(inferred.Contains)) return;
         throw new TypeError(position, "可推断的泛型实参", "无法推断",
             $"无法推断泛型函数 '{decl.Name}' 的类型实参");
+    }
+
+    private static bool IsSimpleGenericParameterAnnotation(string annotation,
+        IReadOnlySet<string> genericNames)
+    {
+        var text = annotation.Trim();
+        if (text.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+            text = text[6..].Trim();
+        if (text.EndsWith('?')) text = text[..^1].Trim();
+        return genericNames.Contains(text);
     }
 
     private string? InferKnownArgumentType(LangExpression expression)

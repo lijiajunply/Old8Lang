@@ -73,6 +73,7 @@ public sealed partial class CSharpTranspiler
     private readonly Dictionary<string, ClassDecl> _externalClasses = new(StringComparer.Ordinal);
     private readonly List<ClassDecl> _classOrder = [];
     private readonly Dictionary<string, string> _topLevelClassTypes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<string>> _topLevelClassTypeArguments = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string?> _topLevelAnnotations = new(StringComparer.Ordinal);
     private string _globalPrefix = string.Empty;
     private string? _currentClassName;
@@ -133,6 +134,7 @@ public sealed partial class CSharpTranspiler
         }
 
         _topLevelClassTypes.Clear();
+        _topLevelClassTypeArguments.Clear();
         _topLevelAnnotations.Clear();
         foreach (var statement in _program.ImportStatements.Concat(_program.OtherStatements))
         {
@@ -147,6 +149,8 @@ public sealed partial class CSharpTranspiler
             if (className is not null && _classes.TryGetValue(className, out var classDecl) && classDecl.IsClass)
             {
                 _topLevelClassTypes[id.IdName] = className;
+                if (TryResolveConstructorTypeArguments(set.Value, classDecl, out var typeArguments))
+                    _topLevelClassTypeArguments[id.IdName] = typeArguments;
             }
         }
     }

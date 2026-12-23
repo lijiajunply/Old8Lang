@@ -120,9 +120,11 @@ public class ExtensionMethodWrapper(
             manager.AddChildren();
             var originalReturnType = manager.CurrentFunctionReturnType;
             var originalTypeArgumentMapping = manager.CurrentFunctionTypeArgumentMapping;
+            var originalScopeBaseDepth = manager.CurrentFunctionScopeBaseDepth;
 
             try
             {
+                manager.CurrentFunctionScopeBaseDepth = manager.Scopes.Count - 1;
                 manager.CurrentFunctionReturnType = function.Id?.AssumptionType;
                 var typeArgumentMapping = GetTargetGenericTypeMapping(instance);
                 manager.CurrentFunctionTypeArgumentMapping = typeArgumentMapping;
@@ -157,6 +159,7 @@ public class ExtensionMethodWrapper(
             {
                 manager.CurrentFunctionReturnType = originalReturnType;
                 manager.CurrentFunctionTypeArgumentMapping = originalTypeArgumentMapping;
+                manager.CurrentFunctionScopeBaseDepth = originalScopeBaseDepth;
                 manager.RemoveChildren();
             }
         }
@@ -209,9 +212,11 @@ public class ExtensionMethodWrapper(
             manager.AddChildren();
             var originalReturnType = manager.CurrentFunctionReturnType;
             var originalTypeArgumentMapping = manager.CurrentFunctionTypeArgumentMapping;
+            var originalScopeBaseDepth = manager.CurrentFunctionScopeBaseDepth;
 
             try
             {
+                manager.CurrentFunctionScopeBaseDepth = manager.Scopes.Count - 1;
                 manager.CurrentFunctionReturnType = function.Id?.AssumptionType;
                 var typeArgumentMapping = GetTargetGenericTypeMapping(instance);
                 manager.CurrentFunctionTypeArgumentMapping = typeArgumentMapping;
@@ -240,6 +245,7 @@ public class ExtensionMethodWrapper(
             {
                 manager.CurrentFunctionReturnType = originalReturnType;
                 manager.CurrentFunctionTypeArgumentMapping = originalTypeArgumentMapping;
+                manager.CurrentFunctionScopeBaseDepth = originalScopeBaseDepth;
                 manager.RemoveChildren();
             }
         }

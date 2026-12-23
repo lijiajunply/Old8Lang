@@ -53,7 +53,25 @@ public static class ContextualKeywordRegistry
             "其余位置（含同名字段、方法、变量）保留普通名称绑定"),
         new("result", ContextualKeywordType.Result,
             "仅在 ensures 子句表达式内作为上下文返回值引用生效",
-            "其余位置（含变量、字段、函数与实参名）保留普通名称绑定")
+            "其余位置（含变量、字段、函数与实参名）保留普通名称绑定"),
+        new("type", ContextualKeywordType.Type,
+            "仅在模块级语句以 `type Name... <- 类型` 声明透明类型别名或字面量类型时生效",
+            "其余位置（含同名变量、形参、函数与成员）保留普通名称绑定"),
+        new("distinct", ContextualKeywordType.Distinct,
+            "仅在模块级语句以 `distinct Name <- 标量底层类型` 声明强类型别名时生效",
+            "其余位置（含同名变量、形参、函数与成员）保留普通名称绑定"),
+        new("old", ContextualKeywordType.Old,
+            "仅在同步实例方法的 ensures 子句中以 `old(this.field)` 读取入口快照时生效",
+            "其余位置（含同名函数、变量与成员调用）保留普通名称绑定"),
+        new("value", ContextualKeywordType.Value,
+            "仅在精化类型 where 谓词内作为当前值的隐式只读绑定",
+            "其余位置（含同名变量、形参、函数与成员）保留普通名称绑定"),
+        new("scope", ContextualKeywordType.Scope,
+            "仅在 `async scope {` 结构化并发块前生效",
+            "其余位置（含同名变量、函数与成员）保留普通名称绑定"),
+        new("comptime", ContextualKeywordType.Comptime,
+            "仅作为分隔前缀 `comptime <表达式>` 时生效；`comptime(...)` 保留普通函数调用",
+            "其余位置（含同名变量、函数与成员调用）保留普通名称绑定")
     ];
 
     private static readonly Dictionary<string, ContextualKeywordType> BySpelling =

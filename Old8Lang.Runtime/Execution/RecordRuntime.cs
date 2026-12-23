@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Old8Lang.AST;
@@ -12,6 +13,8 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.Syntax;
+using Old8Lang.Runtime.Contracts;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Runtime;
 
@@ -416,6 +419,9 @@ public static partial class RecordRuntime
     public static bool MatchesDeclaredType(string? typeName, object? value)
     {
         if (string.IsNullOrWhiteSpace(typeName)) return true;
+        // 别名、字面量、精化与强类型字段须与构造时采用同一套约束校验。
+        if (TypeAliasRuntime.MayRequireValidation(typeName))
+            return TypeAliasRuntime.SatisfiesAnnotation(typeName, value);
         var normalized = typeName.Trim();
         var nullable = normalized.EndsWith('?');
         if (nullable) normalized = normalized[..^1].Trim();
@@ -476,8 +482,11 @@ public static partial class RecordRuntime
         }
         foreach (var update in updates)
             clone.InstanceData[BackingName(update.Name)] = update.Value;
+        ValidateInterpreterRecordInvariants(clone, updates.Count > 0 ? updates[^1].Position : clone.Position);
         return clone;
     }
+
+
 
     public static object CloneIlRecord(object? target) => CloneIlRecord(target, new SourcePosition());
 
@@ -540,7 +549,24 @@ public static partial class RecordRuntime
                     System.Globalization.CultureInfo.InvariantCulture);
             backing.SetValue(clone, value);
         }
+        ValidateIlRecordInvariants(clone);
         return clone;
+    }
+
+    internal static void ValidateIlRecordInvariants(object clone)
+    {
+        var method = clone.GetType().GetMethod("__checkInvariant",
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        if (method is null)
+            return;
+        try
+        {
+            method.Invoke(clone, null);
+        }
+        catch (TargetInvocationException ex) when (ex.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+        }
     }
 
     public static object CloneVmRecord(object? target, SourcePosition position)
@@ -570,8 +596,11 @@ public static partial class RecordRuntime
             var name = nameValuePairs[i]?.ToString() ?? "";
             record.SetRecordField(BackingName(name), VmValue.FromObject(nameValuePairs[i + 1]));
         }
+        ValidateVmRecordInvariants(record, position);
         return record;
     }
+
+
 
     /// <summary>IL LangObject record 相等（反射按已登记的主字段名读取隐藏存储）。</summary>
     public static bool LangObjectEquals(LangObject left, object? right)

@@ -31,7 +31,7 @@ public static class IfPatternRuntime
             return true;
         }
 
-        if (node.TypeName is null || !MatchesType(value, node.TypeName, manager))
+        if (node.TypeName is null || !IsTypeMatch(value, node.TypeName, manager))
             return false;
 
         if (!string.IsNullOrEmpty(node.BindingName) && node.BindingName != "_")
@@ -58,7 +58,7 @@ public static class IfPatternRuntime
         {
             var typeName = descriptor[1] as string ?? "";
             var bindingName = descriptor.Length > 2 ? descriptor[2] as string : null;
-            if (!MatchesType(value, typeName, manager ?? RuntimeGlobalWriter.CurrentManager))
+            if (!IsTypeMatch(value, typeName, manager ?? RuntimeGlobalWriter.CurrentManager))
                 return null;
             if (!string.IsNullOrEmpty(bindingName) && bindingName != "_")
                 return [value];
@@ -105,7 +105,8 @@ public static class IfPatternRuntime
 
     /// <summary>供惰性序列 OfType 等复用 is 语义的类型匹配入口。</summary>
     public static bool IsTypeMatch(object? value, string typeName, VariateManager? manager = null) =>
-        MatchesType(value, typeName, manager);
+        TypeSystem.TypeAliasRuntime.MatchInstance(typeName, value,
+            baseType => IsTypeMatch(value, baseType, manager)) ?? MatchesType(value, typeName, manager);
 
     private static bool MatchesType(object? value, string typeName, VariateManager? manager)
     {

@@ -397,6 +397,7 @@ internal static class CompletionItemFactory
             Models.SymbolKind.EnumMember => CompletionItemKind.EnumMember,
             Models.SymbolKind.Interface => CompletionItemKind.Interface,
             Models.SymbolKind.Module => CompletionItemKind.Module,
+            Models.SymbolKind.TypeAlias => CompletionItemKind.Class,
             _ => CompletionItemKind.Text
         };
     }

@@ -375,6 +375,60 @@ public partial class VirtualMachine
             return resolvedBase + "?";
         }
 
+        // 处理函数类型签名：(T) -> bool / async (T) -> bool
+        var trimmedPattern = typePattern.Trim();
+        var asyncPrefix = string.Empty;
+        if (trimmedPattern.StartsWith("async ", StringComparison.OrdinalIgnoreCase))
+        {
+            asyncPrefix = trimmedPattern[..6];
+            trimmedPattern = trimmedPattern[6..].Trim();
+        }
+        var arrowIndex = trimmedPattern.IndexOf("->", StringComparison.Ordinal);
+        if (arrowIndex > 0)
+        {
+            var left = trimmedPattern[..arrowIndex].Trim();
+            var right = trimmedPattern[(arrowIndex + 2)..].Trim();
+            if (left.StartsWith("(", StringComparison.Ordinal) && left.EndsWith(")", StringComparison.Ordinal))
+            {
+                var inner = left[1..^1].Trim();
+                if (inner.Length == 0)
+                {
+                    left = "()";
+                }
+                else
+                {
+                    var parts = new List<string>();
+                    var depth = 0;
+                    var start = 0;
+                    for (var i = 0; i < inner.Length; i++)
+                    {
+                        switch (inner[i])
+                        {
+                            case '(' or '<' or '[':
+                                depth++;
+                                break;
+                            case ')' or '>' or ']':
+                                depth = Math.Max(0, depth - 1);
+                                break;
+                            case ',' when depth == 0:
+                                parts.Add(inner[start..i].Trim());
+                                start = i + 1;
+                                break;
+                        }
+                    }
+
+                    parts.Add(inner[start..].Trim());
+                    left = $"({string.Join(", ", parts.Select(part => ResolveGenericType(part, typeMapping)))})";
+                }
+            }
+            else
+            {
+                left = ResolveGenericType(left, typeMapping);
+            }
+
+            return $"{asyncPrefix}{left} -> {ResolveGenericType(right, typeMapping)}";
+        }
+
         // 处理泛型类型：List<T> -> List<int>
         var genericStart = typePattern.IndexOf('<');
         if (genericStart != -1)

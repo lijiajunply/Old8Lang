@@ -82,7 +82,7 @@ internal static class MatchCaseRuntimeExtensions
             return false;
 
         // 检查类型是否匹配
-        if (!CheckTypeMatch(value, node.TypeAnnotation))
+        if (!MatchesAnnotation(value, node.TypeAnnotation))
             return false;
 
         // 创建临时作用域来绑定变量，用于守卫条件评估
@@ -235,6 +235,11 @@ internal static class MatchCaseRuntimeExtensions
 
         return inRange;
     }
+
+    /// <summary>类型别名按其声明约束匹配，其余注解按基础类型匹配。</summary>
+    private static bool MatchesAnnotation(LangValueType value, string annotation) =>
+        TypeSystem.TypeAliasRuntime.MatchInstance(annotation, value, baseType => MatchesAnnotation(value, baseType)) ??
+        CheckTypeMatch(value, annotation);
 
     /// <summary>
     /// 检查值的类型是否匹配给定的类型注解

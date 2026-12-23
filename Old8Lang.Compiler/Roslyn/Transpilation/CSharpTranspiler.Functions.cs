@@ -55,11 +55,16 @@ public sealed partial class CSharpTranspiler
     private void InitializeFunctions()
     {
         _topLevelFunctions.Clear();
+        var declaredSignatures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var statement in _program.ImportStatements.Concat(_program.OtherStatements))
         {
             if (statement is FuncInit func && func.Id is not null)
             {
                 var name = func.Id.IdName;
+                var signature = BuildAliasExpandedOverloadKey(name, func.Syntax.GenericParameters?.Count ?? 0,
+                    func.Parameters);
+                if (!declaredSignatures.Add(signature))
+                    throw new Old8Lang.Error.DuplicateNameError(func.Position, name, "函数");
                 AddTopLevelFunction(new FunctionDecl(
                     name,
                     NextTopLevelFunctionCSharpName(name),
@@ -78,6 +83,10 @@ public sealed partial class CSharpTranspiler
             else if (statement is AsyncFuncInit asyncFunc && asyncFunc.Id is not null)
             {
                 var name = asyncFunc.Id.IdName;
+                var signature = BuildAliasExpandedOverloadKey(name, asyncFunc.Syntax.GenericParameters?.Count ?? 0,
+                    asyncFunc.Parameters);
+                if (!declaredSignatures.Add(signature))
+                    throw new Old8Lang.Error.DuplicateNameError(asyncFunc.Position, name, "函数");
                 AddTopLevelFunction(new FunctionDecl(
                     name,
                     NextTopLevelFunctionCSharpName(name),
@@ -94,6 +103,14 @@ public sealed partial class CSharpTranspiler
                     asyncFunc.Id.AssumptionType));
             }
         }
+    }
+
+    private static string BuildAliasExpandedOverloadKey(string name, int genericParameterCount,
+        IReadOnlyList<LangId> parameters)
+    {
+        var parameterTypes = parameters.Select(parameter =>
+            Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(parameter.AssumptionType).Trim());
+        return $"{name}|{genericParameterCount}|{string.Join("\u001f", parameterTypes)}";
     }
 
     private void AddTopLevelFunction(FunctionDecl decl)
@@ -125,70 +142,6 @@ public sealed partial class CSharpTranspiler
             _functionDepth = 0;
             EmitFunctionMethod(writer, decl);
         }
-    }
-
-    private void EmitFunctionMethod(CSharpSourceWriter writer, FunctionDecl decl)
-    {
-        writer.WriteLine();
-        var isAsyncGenerator = decl.IsAsync && ContainsYield(decl.Body);
-        var signature = decl.IsAsync && !isAsyncGenerator
-            ? $"{ModuleMemberVisibility} async global::System.Threading.Tasks.Task<object?> {decl.CSharpName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)"
-            : $"{ModuleMemberVisibility} object? {decl.CSharpName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)";
-        writer.WriteLine(signature);
-        writer.WriteLine("{");
-        writer.Indent();
-        var profilingName = _currentClassName is null ? decl.Name : _currentClassName + "." + decl.Name;
-        WriteProfilingEnter(writer, profilingName);
-        var previousAsync = _inAsyncFunction;
-        _inAsyncFunction = decl.IsAsync;
-        try
-        {
-            if (isAsyncGenerator)
-                EmitAsyncGeneratorFunctionBody(writer, decl);
-            else if (ContainsYield(decl.Body))
-                EmitGeneratorFunctionBody(writer, decl);
-            else
-                EmitFunctionBody(writer, decl);
-        }
-        finally
-        {
-            _inAsyncFunction = previousAsync;
-        }
-
-        WriteProfilingExit(writer);
-        writer.Dedent();
-        writer.WriteLine("}");
-    }
-
-    private void EmitLocalFunction(CSharpSourceWriter writer, FunctionDecl decl)
-    {
-        var isAsyncGenerator = decl.IsAsync && ContainsYield(decl.Body);
-        var signature = decl.IsAsync && !isAsyncGenerator
-            ? $"async global::System.Threading.Tasks.Task<object?> {decl.CSharpName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)"
-            : $"object? {decl.CSharpName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)";
-        writer.WriteLine(signature);
-        writer.WriteLine("{");
-        writer.Indent();
-        WriteProfilingEnter(writer, decl.Name);
-        var previousAsync = _inAsyncFunction;
-        _inAsyncFunction = decl.IsAsync;
-        try
-        {
-            if (isAsyncGenerator)
-                EmitAsyncGeneratorFunctionBody(writer, decl);
-            else if (ContainsYield(decl.Body))
-                EmitGeneratorFunctionBody(writer, decl);
-            else
-                EmitFunctionBody(writer, decl);
-        }
-        finally
-        {
-            _inAsyncFunction = previousAsync;
-        }
-
-        WriteProfilingExit(writer);
-        writer.Dedent();
-        writer.WriteLine("}");
     }
 
     private void EmitFunctionBody(CSharpSourceWriter writer, FunctionDecl decl, ClassDecl? invariantOwner = null)
@@ -547,6 +500,8 @@ public sealed partial class CSharpTranspiler
     private string EmitRawFunctionValueReference(FunctionDecl decl)
     {
         var names = decl.Parameters.Select(static parameter => CSharpLiteralEncoder.String(parameter.IdName));
+        var parameterTypes = decl.Parameters.Select(static parameter =>
+            CSharpLiteralEncoder.String(parameter.AssumptionType ?? string.Empty));
         var hasParams = decl.Parameters.Any(static parameter => parameter.IsParams);
         var target = decl.IsLocal ? decl.CSharpName : _globalPrefix + decl.CSharpName;
         var invoker = decl.IsAsync
@@ -555,11 +510,15 @@ public sealed partial class CSharpTranspiler
         var displayName = decl.IsLambda ? "<lambda>" : decl.Name;
         var hasDefaultParams = decl.Parameters.Any(static parameter => HasRealDefaultValue(parameter));
         var isGeneric = decl.GenericParameters is { Count: > 0 };
+        var returnType = string.IsNullOrWhiteSpace(decl.ReturnAnnotation)
+            ? "null"
+            : CSharpLiteralEncoder.String(decl.ReturnAnnotation!);
         return $"new global::Old8Lang.Runtime.IlSupport.IlCallable(" +
                $"{CSharpLiteralEncoder.String(displayName)}, " +
                $"new string[] {{ {string.Join(", ", names)} }}, {(hasParams ? "true" : "false")}, {invoker}, " +
                $"{(hasDefaultParams ? "true" : "false")}, {(isGeneric ? "true" : "false")}, " +
-               $"{(decl.IsAsync ? "true" : "false")})";
+               $"{(decl.IsAsync ? "true" : "false")}, " +
+               $"new string[] {{ {string.Join(", ", parameterTypes)} }}, {returnType})";
     }
 
     private void EmitThrow(CSharpSourceWriter writer, ThrowStatement statement)

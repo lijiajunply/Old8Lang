@@ -194,12 +194,21 @@ public class ContractCrossModeTests
     {
         ContractTestHost.AssertDeclarationRejectedAllBackends("""
             func f(x:int):int
-                requires { x + 1 }
+                requires { x / 1 }
             {
                 return x
             }
             PrintLine("side")
             """, "不支持操作符");
+
+        ContractTestHost.AssertDeclarationRejectedAllBackends("""
+            func f(x:int):int
+                requires { x + 1 }
+            {
+                return x
+            }
+            PrintLine("side")
+            """, "bool 类型");
 
         ContractTestHost.AssertDeclarationRejectedAllBackends("""
             func f(x:int):int

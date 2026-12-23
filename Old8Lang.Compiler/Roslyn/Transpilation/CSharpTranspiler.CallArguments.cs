@@ -80,9 +80,10 @@ public sealed partial class CSharpTranspiler
         IReadOnlyList<NamedArgument> namedArguments,
         SourcePosition position)
     {
-        return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.InvokeCallable(" +
+        return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
+               "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.InvokeCallable(" +
                $"{callableExpression}, {EmitPositionalArray(arguments)}, {EmitNamedArray(namedArguments)}, " +
-               $"{PositionExpression(position)})";
+               $"{PositionExpression(position)}))";
     }
 
     private void ValidateDirectCall(

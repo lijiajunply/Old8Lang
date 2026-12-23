@@ -1,3 +1,4 @@
+using Old8Lang.Execution;
 using System.Collections;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
@@ -14,12 +15,38 @@ public partial class VirtualMachine
     private bool CheckTypeMatchInContext(string typeName, VmValue val,
         string? sourceFile, BytecodeFile? definingFile)
     {
-        if (typeName.Contains("->", StringComparison.Ordinal))
-            return CheckFunctionTypeMatch(typeName, val.ToObject());
-        if (typeName.Length >= 2 && typeName[0] == '[' && typeName[^1] == ']')
+        if (TypeAliasRuntime.Contains(typeName))
         {
-            return val.Kind == VmValueKind.Object && val.ObjectRef is Array or IList;
+            try
+            {
+                TypeAliasRuntime.ValidateValueAt(typeName,
+                    StructuralPatternRuntime.ToLangValue(val.ToObject()), new SourcePosition());
+            }
+            catch (TypeError)
+            {
+                return false;
+            }
+            if (TypeAliasRuntime.IsDistinctTypeName(typeName))
+                return true;
         }
+        else if (TypeAliasRuntime.MayRequireValidation(typeName))
+        {
+            try
+            {
+                TypeAliasRuntime.ValidateValueAt(typeName,
+                    StructuralPatternRuntime.ToLangValue(val.ToObject()), new SourcePosition());
+            }
+            catch (TypeError)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        typeName = TypeAliasRuntime.ExpandAnnotation(typeName);
+        // 复杂形状（联合/交叉/泛型容器/函数）统一交对象重载按顶层语法顺序处理，
+        // 这里不再以 Contains("->") 抢占 `list<(int) -> int>` 等嵌套类型。
         // 空值走统一的 null 契约（与解释器 TypeChecker 一致）：
         // 非可空值类型注解拒绝，引用类型注解与 any/object 接受。
         if (val.Kind == VmValueKind.Null ||
@@ -108,17 +135,167 @@ public partial class VirtualMachine
     }
 
     private bool CheckTypeMatch(string typeName, object? val) =>
-        CheckTypeMatchInContext(typeName, val, null, null);
+        val is VmValue vmVal
+            ? CheckTypeMatchInContext(typeName, vmVal, null, null)
+            : CheckTypeMatchInContext(typeName, val, null, null);
 
     private bool CheckTypeMatchInContext(string typeName, object? val,
         string? sourceFile, BytecodeFile? definingFile)
     {
-        if (typeName.Contains("->", StringComparison.Ordinal))
-            return CheckFunctionTypeMatch(typeName, val);
+        if (TypeAliasRuntime.Contains(typeName))
+        {
+            try
+            {
+                var rawAliasVal = val is VmValue vmAliasVal ? vmAliasVal.ToObject() : val;
+                TypeAliasRuntime.ValidateValueAt(typeName,
+                    StructuralPatternRuntime.ToLangValue(rawAliasVal), new SourcePosition());
+            }
+            catch (TypeError)
+            {
+                return false;
+            }
+            if (TypeAliasRuntime.IsDistinctTypeName(typeName))
+                return true;
+        }
+        else if (TypeAliasRuntime.MayRequireValidation(typeName))
+        {
+            try
+            {
+                var rawAliasVal = val is VmValue vmAliasVal ? vmAliasVal.ToObject() : val;
+                TypeAliasRuntime.ValidateValueAt(typeName,
+                    StructuralPatternRuntime.ToLangValue(rawAliasVal), new SourcePosition());
+            }
+            catch (TypeError)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        typeName = FunctionTypeCompatibility.StripWrappingParentheses(
+            TypeAliasRuntime.ExpandAnnotation(typeName).Trim());
+
+        // 顶层组合与容器必须先于函数箭头判断；嵌套的 -> 不是顶层函数类型。
+        if (ContainsTopLevelChar(typeName, '&'))
+        {
+            var types = SplitTopLevel(typeName, '&');
+            foreach (var type in types)
+            {
+                if (!CheckTypeMatchInContext(type, val, sourceFile, definingFile)) return false;
+            }
+
+            return true;
+        }
+
+        if (ContainsTopLevelChar(typeName, '|'))
+        {
+            var types = SplitTopLevel(typeName, '|');
+            foreach (var type in types)
+            {
+                if (CheckTypeMatchInContext(type, val, sourceFile, definingFile)) return true;
+            }
+
+            return false;
+        }
+
+        if (FunctionTypeCompatibility.IsWholeNullableAnnotation(typeName))
+        {
+            if (val is null or AST.Expression.Value.NullLangValue or
+                VmValue { Kind: VmValueKind.Null }) return true;
+            return CheckTypeMatchInContext(typeName[..^1].Trim(), val, sourceFile, definingFile);
+        }
+
+        if (val is null or AST.Expression.Value.NullLangValue or
+            VmValue { Kind: VmValueKind.Null })
+        {
+            return TypeChecker.AcceptsNullAnnotation(typeName, IsKnownVmTypeName);
+        }
+
         if (typeName.Length >= 2 && typeName[0] == '[' && typeName[^1] == ']')
         {
-            return val is Array or IList;
+            if (val is VmValue vmArrayValue) val = vmArrayValue.ToObject();
+            if (val is not (Array or IList or AST.Expression.Value.ArrayLangValue)) return false;
+            List<object?>? rawItems = val switch
+            {
+                Array array => [.. array.Cast<object?>()],
+                IList list => [.. list.Cast<object?>()],
+                AST.Expression.Value.ArrayLangValue langArray => [.. langArray.RunResult.Cast<object?>()],
+                _ => null
+            };
+            if (rawItems is null) return false;
+            var elementType = typeName[1..^1].Trim();
+            foreach (var item in rawItems)
+            {
+                if (!CheckTypeMatchInContext(elementType, item, sourceFile, definingFile)) return false;
+            }
+
+            return true;
         }
+
+        if (typeName.StartsWith("list<", StringComparison.OrdinalIgnoreCase) && typeName.EndsWith('>'))
+        {
+            if (val is VmValue vmListValue) val = vmListValue.ToObject();
+            if (val is not IList list) return false;
+            var innerType = typeName[5..^1].Trim();
+            foreach (var item in list)
+            {
+                if (!CheckTypeMatchInContext(innerType, item, sourceFile, definingFile)) return false;
+            }
+
+            return true;
+        }
+
+        if (typeName.StartsWith("array<", StringComparison.OrdinalIgnoreCase) && typeName.EndsWith('>'))
+        {
+            if (val is VmValue vmArrayGenericValue) val = vmArrayGenericValue.ToObject();
+            if (val is not Array array) return false;
+            var innerType = typeName[6..^1].Trim();
+            foreach (var item in array)
+            {
+                if (!CheckTypeMatchInContext(innerType, item, sourceFile, definingFile)) return false;
+            }
+
+            return true;
+        }
+
+        if (typeName.StartsWith("dict<", StringComparison.OrdinalIgnoreCase) && typeName.EndsWith('>'))
+        {
+            if (val is VmValue vmDictValue) val = vmDictValue.ToObject();
+            if (val is not IDictionary dict) return false;
+            var innerTypes = SplitGenericArgs(typeName[5..^1].Trim());
+            if (innerTypes.Length != 2) return false;
+            foreach (DictionaryEntry entry in dict)
+            {
+                if (!CheckTypeMatchInContext(innerTypes[0], entry.Key, sourceFile, definingFile) ||
+                    !CheckTypeMatchInContext(innerTypes[1], entry.Value, sourceFile, definingFile))
+                    return false;
+            }
+
+            return true;
+        }
+
+        if (typeName.StartsWith("tuple<", StringComparison.OrdinalIgnoreCase) && typeName.EndsWith('>'))
+        {
+            if (val is VmValue vmTupleValue) val = vmTupleValue.ToObject();
+            if (!Runtime.VmTupleShape.TryGetElements(val, out var tupleElements)) return false;
+            var elementTypes = SplitGenericArgs(typeName[6..^1].Trim());
+            if (elementTypes.Length != tupleElements.Length) return false;
+            for (var index = 0; index < elementTypes.Length; index++)
+            {
+                if (!CheckTypeMatchInContext(elementTypes[index], tupleElements[index], sourceFile, definingFile))
+                    return false;
+            }
+
+            return true;
+        }
+
+        if (FunctionTypeCompatibility.HasTopLevelArrow(typeName))
+            return CheckFunctionTypeMatch(typeName, val);
+        if (typeName.StartsWith("function<", StringComparison.OrdinalIgnoreCase) ||
+            typeName.Equals("function", StringComparison.OrdinalIgnoreCase) ||
+            typeName.Equals("async_func", StringComparison.OrdinalIgnoreCase))
+            return CheckFunctionTypeMatch(typeName, val);
         if (val is Old8Exception codedError &&
             string.Equals(codedError.ErrorCode, typeName.Trim(), StringComparison.Ordinal))
         {
@@ -213,8 +390,8 @@ public partial class VirtualMachine
             return false;
         }
 
-        // 3. Nullable Types (T?)
-        if (typeName.EndsWith("?"))
+        // 3. Nullable Types (T?)，函数箭头返回类型上的 ? 属于返回注解而非整体可空。
+        if (FunctionTypeCompatibility.IsWholeNullableAnnotation(typeName))
         {
             if (val == null) return true;
             return CheckTypeMatchInContext(typeName.Substring(0, typeName.Length - 1), val, sourceFile, definingFile);
@@ -397,163 +574,4 @@ public partial class VirtualMachine
     /// 供 null 注解契约判定自定义类型名是否已定义：字节码类/接口/mixin，
     /// 以及运行期已注册的枚举/类型模板全局。未定义的名字不得默认当作可空引用。
     /// </summary>
-    private bool IsKnownVmTypeName(string typeName)
-    {
-        var normalized = NormalizeGenericTypeName(typeName.Trim()).TrimEnd('?');
-        foreach (var cls in _bytecodeFile.Classes)
-        {
-            if (cls.Name == typeName || cls.Name == normalized) return true;
-        }
-
-        foreach (var iface in _bytecodeFile.Interfaces)
-        {
-            if (iface.Name == typeName || iface.Name == normalized) return true;
-        }
-
-        foreach (var mixin in _bytecodeFile.Mixins)
-        {
-            if (mixin.Name == typeName || mixin.Name == normalized) return true;
-        }
-
-        // 从模块导入的接口/Mixin/类只登记在模块自己的字节码文件里，不在主文件名表中。
-        // `as` 转换失败时要把这些名字识别为「已知类型」才能返回 null，
-        // 否则会把原值当作转换结果返回（解释器/IL 为 null）。
-        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
-        {
-            var moduleFile = _moduleRegistry.GetModule(moduleName)?.BytecodeFile;
-            if (moduleFile is null)
-                continue;
-
-            foreach (var iface in moduleFile.Interfaces)
-            {
-                if (iface.Name == typeName || iface.Name == normalized) return true;
-            }
-
-            foreach (var mixin in moduleFile.Mixins)
-            {
-                if (mixin.Name == typeName || mixin.Name == normalized) return true;
-            }
-
-            foreach (var cls in moduleFile.Classes)
-            {
-                if (cls.Name == typeName || cls.Name == normalized) return true;
-            }
-        }
-
-        return _globals.TryGetValue(typeName, out var slot) &&
-               slot.Value is AST.Expression.AnyValues.EnumTemplate or AST.Expression.AnyValues.TypeTemplate;
-    }
-
-    /// <summary>
-    /// 验证函数参数类型
-    /// </summary>
-    private void ValidateParameterTypes(FunctionMetadata function, object?[] args, Instruction instruction)
-    {
-        // 如果没有参数类型信息，跳过检查
-        if (function.ParameterTypes == null || function.ParameterTypes.Count == 0)
-            return;
-
-        var checkCount = Math.Min(args.Length, function.ParameterTypes.Count);
-        var hasGenericMapping = function.GenericTypeMapping is { Count: > 0 };
-
-        for (int i = 0; i < checkCount; i++)
-        {
-            var expectedType = function.ParameterTypes[i];
-
-            // 如果没有类型注解（空字符串），跳过检查
-            if (string.IsNullOrEmpty(expectedType))
-                continue;
-
-            var actualValue = args[i];
-
-            // 热路径快速校验：无泛型映射时，常见基础类型可直接判定，避免通用类型解析分支开销。
-            if (!hasGenericMapping)
-            {
-                var fastTypeKind = function.GetFastParameterTypeKind(i);
-                if (fastTypeKind is not FunctionMetadata.FastParameterTypeKind.Other and
-                    not FunctionMetadata.FastParameterTypeKind.None)
-                {
-                    if (!FastTypeMatches(fastTypeKind, actualValue))
-                    {
-                        var actualType = GetValueTypeName(actualValue);
-                        var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
-                        throw new TypeError(
-                            GetPosition(instruction),
-                            expectedType,
-                            actualType,
-                            $"参数 '{paramName}' 类型不匹配"
-                        );
-                    }
-
-                    continue;
-                }
-            }
-
-            // 如果函数有泛型类型映射，替换泛型类型参数
-            var resolvedType = expectedType;
-            if (hasGenericMapping)
-            {
-                // 检查 GenericTypeMapping 中是否包含泛型类型参数（如 Wrapper<T>）
-                // 这是编译器的一个 bug，会导致类型解析错误
-                // 作为临时变通方案，如果检测到这种情况，跳过类型检查
-                bool hasNestedGenericMapping = function.GenericTypeMapping?.Values.Any(v => v?.Contains('<') == true) == true;
-                if (hasNestedGenericMapping)
-                {
-                    // 跳过类型检查，因为编译器生成的 GenericTypeMapping 可能不正确
-                    continue;
-                }
-
-                resolvedType = ResolveGenericType(expectedType, function.GenericTypeMapping!);
-            }
-
-            // 使用 CheckTypeMatch 进行类型检查
-            if (!CheckTypeMatch(resolvedType, actualValue))
-            {
-                var actualType = GetValueTypeName(actualValue);
-                var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
-                throw new TypeError(
-                    GetPosition(instruction),
-                    resolvedType,
-                    actualType,
-                    $"参数 '{paramName}' 类型不匹配"
-                );
-            }
-        }
-    }
-
-    /// <summary>
-    /// 在同名重载方法中选出一个与实参匹配的候选：先按实参个数（含默认值补全）过滤，
-    /// 再按已注解形参类型打分，精确元数与类型全匹配的优先级最高。
-    /// </summary>
-    /// <param name="candidates">候选方法（可含其他名字，内部按 <paramref name="methodName"/> 过滤）。</param>
-    /// <param name="methodName">目标方法名。</param>
-    /// <param name="positionalArgs">位置实参（不含隐式 this）。</param>
-    /// <param name="thisOffset">形参列表开头隐式 this 的个数：实例方法 1，静态方法 0。</param>
-    /// <param name="namedArgCount">命名实参个数（参与元数判断，不参与位置类型匹配）。</param>
-    private MethodMetadata? SelectOverloadedMethod(
-        IEnumerable<MethodMetadata> candidates,
-        string methodName,
-        object?[] positionalArgs,
-        int thisOffset,
-        int namedArgCount = 0)
-    {
-        MethodMetadata? best = null;
-        var bestScore = int.MinValue;
-        foreach (var candidate in candidates)
-        {
-            if (candidate.Name != methodName)
-            {
-                continue;
-            }
-
-            var score = ScoreOverload(candidate.Function, positionalArgs, thisOffset, namedArgCount);
-            if (score > bestScore)
-            {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-
-        return best;
-    }
 }

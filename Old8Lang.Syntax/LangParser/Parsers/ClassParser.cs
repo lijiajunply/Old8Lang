@@ -209,11 +209,6 @@ public class ClassParser(
         Expect(LangTokenType.RightParen);
 
         var bodyBlock = ParseClassBlock(out var recordInvariants);
-        if (recordInvariants.Count > 0)
-        {
-            throw CreateSyntaxError(recordInvariants[0].Position, "invariant",
-                "record 声明暂不支持 invariant 子句");
-        }
         var memberNames = new HashSet<string>(StringComparer.Ordinal);
         ValidateRecordBody(bodyBlock, memberNames);
         foreach (var field in recordFields)
@@ -231,7 +226,7 @@ public class ClassParser(
             var getterName = PropertyRuntime.GetterName(field.Name);
             var backingId = new ClassMemberId(backingName, "", [AccessModifierType.Private], field.Position);
             generated.Add(new ClassFieldSetStatement(backingId,
-                new ScalarLiteralExpression(LiteralSyntax.Null(field.Position)), field.Position));
+                new ScalarLiteralExpression(LiteralSyntax.Null(field.Position)) { IsImplicitFieldDefault = true }, field.Position));
 
             var thisField = new Operation(new ThisExpression(field.Position), LangTokenType.Dot,
                 new LangId(backingName, position: field.Position), field.Position);
@@ -283,7 +278,8 @@ public class ClassParser(
             baseTypeReferences: null,
             inheritanceSyntaxKind: ClassInheritanceSyntaxKind.Keyword,
             recordFields: recordFields,
-            isRecord: true);
+            isRecord: true,
+            invariants: recordInvariants.Count > 0 ? recordInvariants : null);
         return new ClassInit(syntax, startPosition);
     }
 
@@ -434,7 +430,7 @@ public class ClassParser(
             var getterName = PropertyRuntime.GetterName(field.Name);
             var backingId = new ClassMemberId(backingName, "", [AccessModifierType.Private], field.Position);
             generated.Add(new ClassFieldSetStatement(backingId,
-                new ScalarLiteralExpression(LiteralSyntax.Null(field.Position)), field.Position));
+                new ScalarLiteralExpression(LiteralSyntax.Null(field.Position)) { IsImplicitFieldDefault = true }, field.Position));
 
             var thisField = new Operation(new ThisExpression(field.Position), LangTokenType.Dot,
                 new LangId(backingName, position: field.Position), field.Position);
@@ -942,7 +938,7 @@ public class ClassParser(
                         CurrentIndex++;
 
                         var memberId = new ClassMemberId(fieldName, "", modifiers, position);
-                        var defaultExpr = new ScalarLiteralExpression(LiteralSyntax.Null(position));
+                        var defaultExpr = new ScalarLiteralExpression(LiteralSyntax.Null(position)) { IsImplicitFieldDefault = true };
                         var classMemberStatement = new ClassFieldSetStatement(memberId, defaultExpr, position);
                         statements.Add(classMemberStatement);
                         if (isRequired)
@@ -959,7 +955,7 @@ public class ClassParser(
                         CurrentIndex++;
 
                         var memberId = new ClassMemberId(fieldName, "", modifiers, position);
-                        var defaultExpr = new ScalarLiteralExpression(LiteralSyntax.Null(position));
+                        var defaultExpr = new ScalarLiteralExpression(LiteralSyntax.Null(position)) { IsImplicitFieldDefault = true };
                         var classMemberStatement = new ClassFieldSetStatement(memberId, defaultExpr, position);
                         statements.Add(classMemberStatement);
                         continue;
@@ -1128,7 +1124,7 @@ public class ClassParser(
         foreach (var (name, type, position) in fieldInfos)
         {
             var memberId = new ClassMemberId(name, type, modifiers, position);
-            var fieldValue = initValue ?? new ScalarLiteralExpression(LiteralSyntax.Null(position));
+            var fieldValue = initValue ?? new ScalarLiteralExpression(LiteralSyntax.Null(position)) { IsImplicitFieldDefault = true };
             var fieldStatement = new ClassFieldSetStatement(memberId, fieldValue, position);
             fields.Add(fieldStatement);
             if (isRequired)
@@ -1374,7 +1370,7 @@ public class ClassParser(
         // 计算属性不生成存储；自动属性和手写访问器共用隐藏存储。
         if (!computed)
         {
-            LangExpression initial = new ScalarLiteralExpression(LiteralSyntax.Null(position));
+            LangExpression initial = new ScalarLiteralExpression(LiteralSyntax.Null(position)) { IsImplicitFieldDefault = true };
             if (CurrentToken.Type == LangTokenType.Assignment)
             {
                 CurrentIndex++;

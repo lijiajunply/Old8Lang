@@ -343,6 +343,7 @@ public partial class VariateManager
             Path = Path,
             Interpreter = Interpreter,
             IsFunc = IsFunc,
+            AsyncCallCancellationToken = AsyncCallCancellationToken,
             CurrentFunctionReturnType = CurrentFunctionReturnType,
             CurrentFunctionTypeArgumentMapping = CurrentFunctionTypeArgumentMapping,
             IsClass = IsClass,

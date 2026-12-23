@@ -79,6 +79,11 @@ public partial class DictionaryLangValue : LangValueType, ILangList
         base(position)
     {
         Tuples = [.. list.Select(x => new TupleLangValue(x.Key, x.Value))];
+        foreach (var pair in list)
+        {
+            if (pair.Key is LangValueType keyValue && pair.Value is LangValueType value)
+                Value.Add((keyValue, value));
+        }
         KeyType = keyType;
         ValueType = valueType;
     }

@@ -141,6 +141,9 @@ public partial class SymbolTableBuilder(string uri, List<LangToken>? tokens = nu
             case EnumInit enumInit:
                 VisitEnum(enumInit, scope);
                 break;
+            case TypeAliasDeclaration typeAlias:
+                VisitTypeAlias(typeAlias, scope);
+                break;
             case SetStatement setStatement:
                 VisitVariable(setStatement, scope);
                 break;
@@ -183,6 +186,13 @@ public partial class SymbolTableBuilder(string uri, List<LangToken>? tokens = nu
             case DeferStatement deferStatement:
                 VisitStatement(deferStatement.Statement, scope);
                 break;
+            case AsyncScopeStatement asyncScope:
+            {
+                var childScope = CreateChildScope(ScopeKind.Block, scope,
+                    CreateBlockRange(asyncScope.Block, asyncScope.Position));
+                VisitBlockStatement(asyncScope.Block, childScope);
+                break;
+            }
             case BlockStatement nestedBlock:
             {
                 var childScope = CreateChildScope(ScopeKind.Block, scope, CreateBlockRange(nestedBlock, nestedBlock.Position));
@@ -538,6 +548,42 @@ public partial class SymbolTableBuilder(string uri, List<LangToken>? tokens = nu
 
     private void FindClassTokenRange(string className) =>
         (_currentClassStartTokenIndex, _currentClassEndTokenIndex) = SymbolTableRangeAndDocHelper.FindClassTokenRange(_tokens, className);
+
+    private SourcePosition ResolveTypeAliasNamePosition(TypeAliasDeclaration alias)
+    {
+        if (_tokens is not { Count: > 0 } tokens || alias.Position.Line <= 0)
+            return alias.Position;
+        var keywordIndex = tokens.FindIndex(token =>
+            token.Line == alias.Position.Line && token.Column == alias.Position.Column);
+        if (keywordIndex < 0) return alias.Position;
+        for (var index = keywordIndex + 1; index < tokens.Count; index++)
+        {
+            var token = tokens[index];
+            if (token.Line != alias.Position.Line) break;
+            if (token.Type == LangTokenType.Identifier &&
+                string.Equals(token.Value, alias.Name, StringComparison.Ordinal))
+            {
+                return new SourcePosition(token.Line, token.Column, alias.Position.FileName, token.Value);
+            }
+        }
+
+        return alias.Position;
+    }
+
+    private void VisitTypeAlias(TypeAliasDeclaration alias, SymbolScope scope)
+    {
+        var prefix = alias.IsDistinct ? "distinct" : "type";
+        var namePosition = ResolveTypeAliasNamePosition(alias);
+        var symbol = new SymbolInfo
+        {
+            Name = alias.Name,
+            Kind = SymbolKind.TypeAlias,
+            Type = $"{prefix} {alias.Name} <- {alias.BaseType ?? alias.TargetType}",
+            Location = CreateLocation(namePosition, alias.Name.Length, alias.Position),
+            HasExplicitTypeAnnotation = true
+        };
+        scope.Declare(symbol);
+    }
 
     private void VisitNativeStatement(NativeStatement nativeStatement, SymbolScope scope) =>
         SymbolTableExternalDeclarationHelper.VisitNativeStatement(uri, nativeStatement, scope);

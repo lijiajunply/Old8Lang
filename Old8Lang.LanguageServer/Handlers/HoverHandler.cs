@@ -56,8 +56,10 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
             return Task.FromResult<Hover?>(null);
         }
 
+        // 类型收窄证据：同一标识符使用点若已有收窄类型，优先显示收窄结果。
+        var narrowedType = FindNarrowedType(document, binding.Symbol, request.Position);
         // 构建悬停内容（含绑定来源说明）
-        var content = BuildHoverContent(binding.Symbol, BuildOriginNote(binding));
+        var content = BuildHoverContent(binding.Symbol, BuildOriginNote(binding), narrowedType);
 
         var hover = new Hover
         {
@@ -142,7 +144,26 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         return lines.Count == 0 ? string.Empty : string.Join("\n", lines) + "\n\n";
     }
 
-    private static string BuildHoverContent(Models.SymbolInfo symbol, string originNote)
+    private static string? FindNarrowedType(Models.DocumentParseResult document, Models.SymbolInfo symbol,
+        Position position)
+    {
+        var evidence = document.SemanticResult?.Evidence;
+        if (evidence is null) return null;
+        var line = position.Line + 1;
+        foreach (var item in evidence.Reverse())
+        {
+            if (!item.IsKnown || item.Kind != "identifier" ||
+                !string.Equals(item.Name, symbol.Name, StringComparison.Ordinal)) continue;
+            if (item.Line != line) continue;
+            if (position.Character < item.Column || position.Character >= item.Column + symbol.Name.Length) continue;
+            if (item.TypeName is "unknown" or "") continue;
+            return item.TypeName;
+        }
+
+        return null;
+    }
+
+    private static string BuildHoverContent(Models.SymbolInfo symbol, string originNote, string? narrowedType = null)
     {
         var lines = new List<string>();
 
@@ -181,6 +202,10 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
                 ? $"{symbol.Name}({parameters})"
                 : $"{symbol.Name}({parameters}):{symbol.Type}";
         }
+        else if (!string.IsNullOrEmpty(narrowedType) && symbol.Kind is Models.SymbolKind.Variable or Models.SymbolKind.Parameter)
+        {
+            displayType = $"{symbol.Name}: {narrowedType}";
+        }
         else if (!string.IsNullOrEmpty(symbol.Type))
         {
             // 对于变量、参数与具名元组字段，显示 "名称: 类型" 的格式
@@ -201,6 +226,7 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
                 Models.SymbolKind.Enum => $"enum {symbol.Name}",
                 Models.SymbolKind.Method => $"func {symbol.Name}",
                 Models.SymbolKind.Property => $"{symbol.Name}",
+                Models.SymbolKind.TypeAlias => $"type {symbol.Name}",
                 _ => symbol.Name
             };
         }

@@ -189,7 +189,7 @@ public class ContractStaticAndExportTests
         var error = Assert.Throws<ContractDeclarationError>(() =>
             ContractJsonExporter.Export(new ContractExportSource("bad.old8", """
                 func f(x:int):int
-                    requires { x * 2 > 0 }
+                    requires { x / 2 > 0 }
                 {
                     return x
                 }

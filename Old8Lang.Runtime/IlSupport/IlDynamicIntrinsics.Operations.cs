@@ -313,7 +313,9 @@ public static partial class IlDynamicIntrinsics
     public static object? ValidateType(object? value, string? annotation, string variableName, SourcePosition position)
     {
         if (string.IsNullOrWhiteSpace(annotation)) return value;
-        var trimmed = IlTypeIntrinsics.TrimAnnotation(annotation);
+        if (TypeAliasRuntime.MayRequireValidation(annotation))
+            TypeAliasRuntime.ValidateValueAt(annotation, IlValueBridge.Wrap(value), position, $"变量 '{variableName}'");
+        var trimmed = IlTypeIntrinsics.TrimAnnotation(TypeAliasRuntime.ExpandAnnotation(annotation));
         if (trimmed.Equals("const", StringComparison.OrdinalIgnoreCase)) return value;
         if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
             trimmed = trimmed["const ".Length..].Trim();
@@ -326,7 +328,8 @@ public static partial class IlDynamicIntrinsics
             return new Dictionary<object, object?>();
         }
 
-        if (IlTypeIntrinsics.Matches(value, trimmed)) return value;
+        if (IlTypeIntrinsics.Matches(value, trimmed))
+            return AttachDeclaredFunctionType(value, annotation);
         var actualType = IlTypeIntrinsics.DescribeType(value);
         var message = trimmed.StartsWith("dict<", StringComparison.OrdinalIgnoreCase) ||
                       trimmed.StartsWith("dictionary<", StringComparison.OrdinalIgnoreCase)
@@ -361,16 +364,38 @@ public static partial class IlDynamicIntrinsics
         string functionName, SourcePosition position)
     {
         if (string.IsNullOrWhiteSpace(annotation)) return value;
-        var trimmed = IlTypeIntrinsics.TrimAnnotation(annotation);
+        if (TypeAliasRuntime.MayRequireValidation(annotation))
+            TypeAliasRuntime.ValidateValueAt(annotation, IlValueBridge.Wrap(value), position, $"参数 '{parameterName}'");
+        var trimmed = IlTypeIntrinsics.TrimAnnotation(TypeAliasRuntime.ExpandAnnotation(annotation));
         if (trimmed.Equals("const", StringComparison.OrdinalIgnoreCase)) return value;
         if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
             trimmed = trimmed["const ".Length..].Trim();
         if (trimmed is "" or "any" or "object" or "function" or "void" or "null") return value;
         if (ContainsGenericParameterToken(trimmed)) return value;
-        if (IlTypeIntrinsics.Matches(value, trimmed)) return value;
+        if (IlTypeIntrinsics.Matches(value, trimmed))
+            return AttachDeclaredFunctionType(value, annotation);
         _ = functionName;
         throw new TypeError(position, trimmed, IlTypeIntrinsics.DescribeType(value),
             $"参数 '{parameterName}' 类型不匹配");
+    }
+
+    internal static object? AttachDeclaredFunctionType(object? value, string? annotation)
+    {
+        if (value is not (IlCallable or IlCallableFuncLangValue)) return value;
+        if (string.IsNullOrWhiteSpace(annotation)) return value;
+        var trimmed = TypeAliasRuntime.ExpandSignature(annotation);
+        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed["const ".Length..].Trim();
+        if (!FunctionTypeCompatibility.IsArrowAnnotation(trimmed) &&
+            !trimmed.StartsWith("function<", StringComparison.OrdinalIgnoreCase))
+            return value;
+        return value switch
+        {
+            IlCallable callable => callable.WithDeclaredFunctionType(trimmed),
+            IlCallableFuncLangValue wrapped => new IlCallableFuncLangValue(
+                wrapped.Callable.WithDeclaredFunctionType(trimmed)),
+            _ => value
+        };
     }
 
     private static bool ContainsGenericParameterToken(string annotation)
@@ -434,7 +459,9 @@ public static partial class IlDynamicIntrinsics
                     function.Ids?.Any(static id => id.IsParams) ?? false,
                     call => UnwrapResult(function.Run(new VariateManager(),
                         [.. call.Positional.Select(item =>
-                            (LangExpression)new BridgedArgumentExpression(IlValueBridge.Wrap(item)))])));
+                            (LangExpression)new BridgedArgumentExpression(IlValueBridge.Wrap(item)))])),
+                    parameterTypes: function.Ids?.Select(static id => id.AssumptionType ?? string.Empty).ToArray(),
+                    returnType: function.Id?.AssumptionType);
             default:
                 throw new TypeError(position, "function", IlTypeIntrinsics.DescribeType(value),
                     $"装饰器 '{owner}' 必须返回函数");

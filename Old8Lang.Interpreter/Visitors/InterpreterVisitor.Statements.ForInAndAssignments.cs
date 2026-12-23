@@ -59,6 +59,40 @@ partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitSetStatement(SetStatement node)
     {
+        if (node.Value is ResultPropagationExpression propagation)
+        {
+            if (node.Id is { } targetId)
+            {
+                var baseDepth = manager.CurrentFunctionScopeBaseDepth;
+                var localExists = baseDepth >= 0 && manager.Scopes.Count > baseDepth &&
+                                  manager.Scopes.Skip(baseDepth).Any(scope => scope.ContainsKey(targetId.IdName));
+                var outerExists = baseDepth >= 0
+                    ? manager.Scopes.Take(baseDepth).Any(scope => scope.ContainsKey(targetId.IdName))
+                    : manager.Scopes.Any(scope => scope.ContainsKey(targetId.IdName));
+                if (outerExists && !localExists)
+                {
+                    throw new Old8Lang.Error.TypeError(propagation.Position, "单个局部变量", targetId.IdName,
+                        "Result 后缀传播只能写入当前函数的局部变量，不能写入全局、导入或外层变量");
+                }
+            }
+            var resultTemplate = manager.ResolveTypeTemplate("Result");
+            var targetResultBuiltin = resultTemplate is not null
+                ? string.Equals(resultTemplate.Position.FileName, Old8Lang.Execution.ResultPrelude.FileName,
+                    StringComparison.Ordinal)
+                : manager.TryGetPendingClassSyntax("Result", out var resultSyntax) &&
+                  resultSyntax is not null &&
+                  string.Equals(resultSyntax.Position.FileName, Old8Lang.Execution.ResultPrelude.FileName,
+                      StringComparison.Ordinal);
+            var lowered = Old8Lang.Execution.ResultPropagationLowering.Lower(
+                node, propagation, manager.CurrentFunctionReturnType, node.Position, targetResultBuiltin);
+            foreach (var statement in lowered)
+            {
+                statement.Accept(this);
+                if (manager.IsReturn)
+                    break;
+            }
+            return new VoidLangValue();
+        }
 
         var result = node.Value.Accept(this);
 
@@ -394,6 +428,11 @@ partial class InterpreterVisitor
                         superProxy.SetParentMember(memberNameObj.IdName, result, manager);
                         return new VoidLangValue();
                     }
+                    if (leftValue is DistinctValueLangValue distinctValueObj)
+                    {
+                        throw new InvalidOperationError(distinctValueObj,
+                            $"强类型别名 '{distinctValueObj.TypeName}' 的 'Value' 为只读成员，不能写入");
+                    }
                     // null 接收者的成员写入必须是错误；静默成功会掩盖空引用（R08）。
                     if (leftValue is NullLangValue)
                     {
@@ -509,7 +548,8 @@ partial class InterpreterVisitor
             // 否则错误要等到方法结束同步字段时才抛出，包住该赋值的 try/catch 捕获不到（G1）。
             // 只有当该名字最近的绑定恰好落在字段克隆帧时才校验：
             // 方法形参、内层 lambda/嵌套函数的形参或局部遮蔽字段时跳过。
-            if (manager.IsDefined("this") &&
+            if (!node.IsLocalDeclaration &&
+                manager.IsDefined("this") &&
                 manager.GetValue(new LangId("this")) is AnyLangValue thisInstance &&
                 manager.ParameterShadowedFields?.Contains(node.Id.IdName) != true &&
                 manager.FieldBindingScopeDepth >= 0 &&
@@ -518,7 +558,10 @@ partial class InterpreterVisitor
                 thisInstance.ValidateDirectFieldWrite(node.Id.IdName, result, node.Position);
             }
 
-            manager.Set(node.Id, result);
+            if (node.IsLocalDeclaration)
+                manager.SetLocal(node.Id, result);
+            else
+                manager.Set(node.Id, result);
         }
     
     

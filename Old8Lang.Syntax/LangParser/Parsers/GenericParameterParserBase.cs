@@ -106,7 +106,19 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
                 structuredConstraints = ParseGenericConstraintsStructured(genericParamNames);
             }
 
-            parameters.Add(new GenericParameter(paramName, structuredConstraints, position, isNullable));
+            string? defaultType = null;
+            if (CurrentToken.Type == LangTokenType.Assignment)
+            {
+                var defaultStart = CurrentToken;
+                CurrentIndex++;
+                defaultType = ParseGenericDefaultType(defaultStart);
+            }
+
+            var genericParameter = new GenericParameter(paramName, structuredConstraints, position, isNullable)
+            {
+                DefaultType = defaultType
+            };
+            parameters.Add(genericParameter);
 
             if (CurrentToken.Type == LangTokenType.Comma)
             {
@@ -118,6 +130,7 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
         }
 
         Expect(LangTokenType.GreaterThan);
+        ValidateGenericDefaults(parameters);
         return parameters;
     }
 
@@ -264,7 +277,10 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
                 genericParam.Name,
                 mergedConstraints,
                 genericParam.Position,
-                genericParam.IsNullable);
+                genericParam.IsNullable)
+            {
+                DefaultType = genericParam.DefaultType
+            };
 
             if (CurrentToken.Type != LangTokenType.Comma)
             {
@@ -272,6 +288,81 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
             }
 
             Expect(LangTokenType.Comma);
+        }
+    }
+
+    private string ParseGenericDefaultType(LangToken defaultStart)
+    {
+        if (CurrentToken.Type is not (LangTokenType.Identifier or LangTokenType.LeftParen
+            or LangTokenType.LeftBracket or LangTokenType.Null or LangTokenType.Minus
+            or LangTokenType.Number))
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "泛型默认类型必须是类型表达式");
+
+        var parts = new List<string>();
+        var angleDepth = 0;
+        var parenDepth = 0;
+        var bracketDepth = 0;
+        while (CurrentToken.Type != LangTokenType.EndOfFile)
+        {
+            if (angleDepth == 0 && parenDepth == 0 && bracketDepth == 0 &&
+                CurrentToken.Type is LangTokenType.Comma or LangTokenType.GreaterThan)
+                break;
+            if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.Null
+                or LangTokenType.LessThan or LangTokenType.GreaterThan
+                or LangTokenType.Comma or LangTokenType.Arrow
+                or LangTokenType.Pipe or LangTokenType.Ampersand
+                or LangTokenType.Question or LangTokenType.LeftParen
+                or LangTokenType.RightParen or LangTokenType.LeftBracket
+                or LangTokenType.RightBracket or LangTokenType.Minus
+                or LangTokenType.Number or LangTokenType.True or LangTokenType.False)
+            {
+                parts.Add(CurrentToken.Value);
+                if (CurrentToken.Type == LangTokenType.LessThan) angleDepth++;
+                else if (CurrentToken.Type == LangTokenType.GreaterThan) angleDepth--;
+                else if (CurrentToken.Type == LangTokenType.LeftParen) parenDepth++;
+                else if (CurrentToken.Type == LangTokenType.RightParen) parenDepth--;
+                else if (CurrentToken.Type == LangTokenType.LeftBracket) bracketDepth++;
+                else if (CurrentToken.Type == LangTokenType.RightBracket) bracketDepth--;
+                CurrentIndex++;
+                continue;
+            }
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "泛型默认类型包含不支持的记号");
+        }
+
+        if (parts.Count == 0)
+            throw CreateSyntaxError(CreateSourcePosition(defaultStart), defaultStart.Value,
+                "泛型默认类型不能为空");
+        return string.Concat(parts);
+    }
+
+    private void ValidateGenericDefaults(List<GenericParameter> parameters)
+    {
+        var seenDefault = false;
+        var names = new HashSet<string>(parameters.Select(parameter => parameter.Name), StringComparer.Ordinal);
+        for (var index = 0; index < parameters.Count; index++)
+        {
+            var parameter = parameters[index];
+            if (parameter.DefaultType is null)
+            {
+                if (seenDefault)
+                    throw CreateSyntaxError(parameter.Position, parameter.Name,
+                        $"带默认类型的泛型参数必须连续位于末尾；'{parameter.Name}' 缺少默认类型");
+                continue;
+            }
+
+            seenDefault = true;
+            foreach (var token in parameter.DefaultType.Split(['<', '>', ',', '|', '&', '?', '-',
+                         '(', ')', '[', ']', ' '], StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!names.Contains(token))
+                    continue;
+                var refIndex = parameters.FindIndex(candidate => candidate.Name == token);
+                if (refIndex >= index)
+                    throw CreateSyntaxError(parameter.Position, parameter.Name,
+                        $"泛型参数 '{parameter.Name}' 的默认类型不能引用自身或后续类型参数 '{token}'");
+            }
         }
     }
 }

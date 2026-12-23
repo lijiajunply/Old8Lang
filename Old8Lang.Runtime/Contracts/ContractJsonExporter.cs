@@ -207,6 +207,11 @@ public static class ContractJsonExporter
         };
     }
 
+    private static string PublicFieldName(string name) =>
+        name.StartsWith(Old8Lang.AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal)
+            ? name[Old8Lang.AST.PropertyRuntime.FieldPrefix.Length..]
+            : name;
+
     private static JsonObject BuildExpressionNode(ContractPredicate predicate)
     {
         switch (predicate)
@@ -223,7 +228,26 @@ public static class ContractJsonExporter
                 return new JsonObject { ["result"] = true };
 
             case ContractFieldPredicate field:
-                return new JsonObject { ["field"] = field.FieldName };
+                return new JsonObject { ["field"] = PublicFieldName(field.FieldName) };
+
+            case ContractOldFieldPredicate oldField:
+                return new JsonObject { ["oldField"] = PublicFieldName(oldField.FieldName) };
+
+            case ContractArithmeticPredicate arithmetic:
+                return new JsonObject
+                {
+                    ["op"] = arithmetic.Operator switch
+                    {
+                        ContractArithmeticOperator.Add => "add",
+                        ContractArithmeticOperator.Subtract => "sub",
+                        ContractArithmeticOperator.Multiply => "mul",
+                        _ => "neg"
+                    },
+                    ["args"] = arithmetic.Right is null
+                        ? new JsonArray(BuildExpressionNode(arithmetic.Left))
+                        : new JsonArray(BuildExpressionNode(arithmetic.Left),
+                            BuildExpressionNode(arithmetic.Right))
+                };
 
             case ContractNotPredicate not:
                 return new JsonObject
