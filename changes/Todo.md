@@ -53,3 +53,16 @@
   - **现象**：`CollectionPerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: False)` 实测 5,625,680 B（预算 3,750,000 B），`ObjectAggregate_StaysWithinAllocationBudget(vm: False)` 实测 21,121,216 B（预算 20,000,000 B）；VM 两项通过。该用例仅测量运行期执行分配，与第三轮编译期泛型推断修改无关，疑似 Roslyn 后端替换后基线未同步。
   - **复查（第四轮审查）**：Debug 单独运行 6 项通过，Release 全量门禁未再失败，暂未复现。
   - **待办**：核对当前 Roslyn IL 执行路径的稳定分配基线，确认是更新预算还是优化执行期分配。
+
+## IL 强类型特化方案调研发现的跨模式差异（2026-12-23）
+
+来源：[IL 强类型特化方案](2026-12-23-IL强类型特化达到原生性能/test.md) 的语义探测，在 `335615e9` 上实测。方案保持 IL 现状，不在其中修复。
+
+- [ ] **`-> int` 函数的返回值校验**：`return null` 在 IL 返回 `null`，解释器和 VM 报 TYPE_ERROR。返回 `3.7` 时三种模式分别得到 `3.7`、`3`、TYPE_ERROR。
+- [ ] **整数溢出**：`func f(a:int,b:int):int { return a + b }` 传入 `2147483647, 1`，解释器得 `2147483648`，IL 回绕为负数，VM 报 TYPE_ERROR。IL 的无注解加法和 `c:int <- a - b` 同样回绕。
+- [ ] **派生类以不同参数类型声明同名方法**：基类 `score(x:int)`、派生类 `score(x:string)`，对派生实例调用 `score(1)`，IL 调用基类版本，解释器和 VM 报 TYPE_ERROR。
+- [ ] **函数名被重新赋值**：`func f(n:int):int { return 1 }` 后执行 `f <- (n:int) -> 2`，`f(0)` 在 IL 得 `2`，解释器和 VM 得 `1`。
+- [ ] **形参改写为其他类型**：`x:int` 形参执行 `x <- "s"`，IL 报 TYPE_ERROR，解释器和 VM 接受。
+- [ ] **`double` 局部变量接收整数**：`x:double <- 3` 后 `x / 2`，IL 得 `1.5`，解释器和 VM 得 `1`。
+- [ ] **`double` 取余 0**：`7.5 % 0.0` 解释器和 IL 报除零，VM 得 `NaN`。IL 的错误位置为 `0:0`。
+- [ ] **无限递归**：解释器抛可捕获的 RecursionError，IL 和 VM 栈溢出并终止进程。
