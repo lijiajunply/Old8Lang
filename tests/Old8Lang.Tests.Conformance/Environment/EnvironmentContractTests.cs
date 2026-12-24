@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -9,6 +11,7 @@ using System.Text.Json;
 using Jint;
 using Microsoft.Data.Sqlite;
 using Old8Lang.DatabaseLib;
+using Old8Lang.Modules.Official;
 using Old8Lang.NetLib;
 using SysEnvironment = System.Environment;
 
@@ -223,6 +226,108 @@ public class EnvironmentContractTests
         connection.Open();
         var rows = connection.Query("SELECT 1 AS v").ToList();
         Assert.Single(rows);
+    }
+
+    [Fact]
+    public void MySql_OrmInsert_FillsGeneratedKey()
+    {
+        using var plan = LoadPlan();
+        if (!IsRequested(plan, "mysql")) return;
+
+        using var connection = new MySqlConnectionWrapper(
+            $"Server=127.0.0.1;Port={EndpointPort(plan, "mysql")};Database=o8test;User ID=root;" +
+            "SslMode=Disabled;AllowPublicKeyRetrieval=True;Connection Timeout=15");
+        VerifyOrmInsert(connection, "Id INT AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(50)");
+        VerifyTable(connection, "CREATE TABLE `order` (`Id` INT AUTO_INCREMENT PRIMARY KEY, `full name` VARCHAR(50), " +
+                                "`Count` INT, `Score` DOUBLE, `Active` BOOLEAN)", "DROP TABLE IF EXISTS `order`");
+    }
+
+    [Fact]
+    public void Postgres_OrmInsert_FillsGeneratedKey()
+    {
+        using var plan = LoadPlan();
+        if (!IsRequested(plan, "postgres")) return;
+
+        using var connection = new PostgresConnectionWrapper(
+            $"Host=127.0.0.1;Port={EndpointPort(plan, "postgres")};Database=o8test;Username=postgres;" +
+            "SSL Mode=Disable;Timeout=15");
+        VerifyOrmInsert(connection, "Id SERIAL PRIMARY KEY, Name VARCHAR(50)");
+        VerifyTable(connection, "CREATE TABLE \"order\" (\"Id\" SERIAL PRIMARY KEY, \"full name\" VARCHAR(50), " +
+                                "\"Count\" INT, \"Score\" DOUBLE PRECISION, \"Active\" BOOLEAN)", "DROP TABLE IF EXISTS \"order\"");
+    }
+
+    [Table("o8_orm_people")]
+    private sealed class OrmPerson
+    {
+        [Key] public int Id { get; set; }
+        public string Name { get; set; } = "";
+    }
+
+    /// <summary>
+    /// Database.Table 在真实数据库上的增删改查、空值写入、保留字表名与事务回滚
+    /// </summary>
+    private static void VerifyTable(object connection, string create, string drop)
+    {
+        DatabaseLibBinding.ExecuteNonQuery(connection, drop);
+        DatabaseLibBinding.ExecuteNonQuery(connection, create);
+        try
+        {
+            var table = DatabaseTableModule.Table(connection, "order");
+            const string name = "中'; DROP TABLE x; --";
+            Assert.Equal(1, table.Insert(new Dictionary<string, object?>
+                { ["full name"] = name, ["Count"] = 3, ["Score"] = 1.5, ["Active"] = true }));
+            Assert.Equal(2, table.Insert(new Dictionary<string, object?>
+                { ["full name"] = "bob", ["Count"] = null, ["Score"] = null, ["Active"] = null }));
+            Assert.Equal(10, table.Insert(new Dictionary<string, object?> { ["Id"] = 10, ["Count"] = 4 }));
+
+            var row = Assert.IsType<Dictionary<object, object?>>(table.Find(1));
+            Assert.Equal((name, 3, 1.5, true), (row["full name"], row["Count"], row["Score"], Convert.ToBoolean(row["Active"])));
+            Assert.Equal(1, table.Update(new Dictionary<string, object?> { ["Id"] = 1, ["Count"] = null, ["Score"] = 2.5 }));
+            Assert.Equal(2, table.Where(new Dictionary<string, object?> { ["Count"] = null }).Count);
+            Assert.Equal(2, table.Where(new Dictionary<string, object?> { ["Id"] = new List<object?> { 1, 10, 99 } }).Count);
+            Assert.Single(table.Where("Score > @min".Replace("Score", connection is PostgresConnectionWrapper ? "\"Score\"" : "Score"),
+                new Dictionary<string, object?> { ["min"] = 2 }));
+
+            var rollback = DatabaseLibBinding.BeginTransaction(connection);
+            table.Insert(new Dictionary<string, object?> { ["full name"] = "rolled back" });
+            Assert.Equal(4, table.All().Count);
+            DatabaseLibBinding.RollbackTransaction(rollback);
+            Assert.Equal(3, table.All().Count);
+
+            var commit = DatabaseLibBinding.BeginTransaction(connection);
+            Assert.Equal(1, table.Delete(10));
+            DatabaseLibBinding.CommitTransaction(commit);
+            Assert.Null(table.Find(10));
+        }
+        finally
+        {
+            DatabaseLibBinding.ExecuteNonQuery(connection, drop);
+        }
+    }
+
+    private static void VerifyOrmInsert(object connection, string columns)
+    {
+        DatabaseLibBinding.OpenConnection(connection);
+        DatabaseLibBinding.ExecuteNonQuery(connection, "DROP TABLE IF EXISTS o8_orm_people");
+        DatabaseLibBinding.ExecuteNonQuery(connection, $"CREATE TABLE o8_orm_people ({columns})");
+        try
+        {
+            var orm = DatabaseLibBinding.CreateOrm(connection);
+            var first = new OrmPerson { Name = "alice" };
+            var second = new OrmPerson { Name = "bob" };
+
+            Assert.Equal(1, DatabaseLibBinding.Insert(orm, first));
+            Assert.Equal(1, DatabaseLibBinding.Insert(orm, second));
+
+            Assert.Equal(1, first.Id);
+            Assert.Equal(2, second.Id);
+            var stored = Assert.IsType<OrmPerson>(DatabaseLibBinding.QueryById(orm, typeof(OrmPerson), second.Id));
+            Assert.Equal("bob", stored.Name);
+        }
+        finally
+        {
+            DatabaseLibBinding.ExecuteNonQuery(connection, "DROP TABLE IF EXISTS o8_orm_people");
+        }
     }
 
     [Fact]

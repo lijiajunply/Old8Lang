@@ -74,10 +74,26 @@ public class GuiLibTests
     }
 
     [Fact]
-    public void Binding_OnlyWrapsStringState_AndRejectsNonStringWrites()
+    public void Binding_WrapsScalarState_AndRejectsOtherKinds()
     {
-        var number = new GuiState(1);
-        AssertGuiError(() => number.Bind(), "Gui.Bind");
+        AssertGuiError(() => new GuiState(new List<object?>()).Bind(), "Gui.Bind");
+        AssertGuiError(() => new GuiState(new Dictionary<object, object?>()).Bind(), "Gui.Bind");
+
+        var number = new GuiState(1).Bind();
+        number.Set(2.5);
+        Assert.Equal(2.5, number.Get());
+        AssertGuiError(() => number.Set("x"), "Gui.Binding.Set", "数值");
+        AssertGuiError(() => number.Set(double.NaN), "Gui.Binding.Set", "数值");
+        var flag = new GuiState(false).Bind();
+        AssertGuiError(() => flag.Set(1), "Gui.Binding.Set", "布尔");
+        AssertGuiError(() => { _ = new TextFieldGuiView("h", number); }, "Gui.TextField", "第 2 个参数");
+        AssertGuiError(() => { _ = new CheckboxGuiView("h", number); }, "Gui.Checkbox", "第 2 个参数");
+        AssertGuiError(() => { _ = new SelectGuiView(["a"], flag); }, "Gui.Select", "第 2 个参数");
+        AssertGuiError(() => { _ = new SelectGuiView(["a", "a"], new GuiState("a").Bind()); }, "Gui.Select", "第 1 个参数");
+        AssertGuiError(() => { _ = new SliderGuiView(0, 1, flag); }, "Gui.Slider", "第 3 个参数");
+        AssertGuiError(() => { _ = new SliderGuiView(1, 1, number); }, "Gui.Slider", "第 2 个参数");
+        AssertGuiError(() => { _ = new TableGuiView([], []); }, "Gui.Table", "第 1 个参数");
+        AssertGuiError(() => { _ = new TableGuiView(["a", "a"], []); }, "Gui.Table", "第 1 个参数");
 
         var state = new GuiState("start");
         var binding = state.Bind();
@@ -87,6 +103,26 @@ public class GuiLibTests
         Assert.Equal("next", binding.Get());
         AssertGuiError(() => binding.Set(123), "Gui.Binding.Set", "第 1 个参数");
         Assert.Equal("next", state.Get());
+    }
+
+    [Fact]
+    public void Session_EveryBoundControl_IsObservedInsideContainers()
+    {
+        foreach (var (state, next, create) in new (GuiState, object, Func<GuiState, GuiView>)[]
+                 {
+                     (new GuiState("a"), "b", s => new TextFieldGuiView("h", s.Bind())),
+                     (new GuiState(false), true, s => new CheckboxGuiView("h", s.Bind())),
+                     (new GuiState("a"), "b", s => new SelectGuiView(["a", "b"], s.Bind())),
+                     (new GuiState(1), 2, s => new SliderGuiView(0, 5, s.Bind()))
+                 })
+        {
+            var session = new GuiSession(() => new ScrollGuiView(new PaddingGuiView(
+                new StackGuiView(GuiStackOrientation.Horizontal, [create(state).Key("k")]), 1)));
+            session.AttachHost(new RecordingHost());
+            session.Start();
+            state.Set(next);
+            Assert.Equal(2, session.RenderCount);
+        }
     }
 
     [Fact]

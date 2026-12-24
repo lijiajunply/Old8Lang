@@ -83,7 +83,7 @@
 | 字典推导式 `{键: 值 for ...}` | ✅ | ⚠️ | ✅ | 立即求值；重复键按字面量规则后写覆盖；支持多层 `for` 与 `if` 守卫；跳过项不执行投影；结果为空时为空字典；投影异常传播 |
 | 字典展开 `{...a, "k": 2, ...b}` | ✅ | ✅ | ✅ | 按来源字典迭代顺序浅复制，后写同名键获胜且来源不变；来源为 null/非字典报错并停止后续求值；含键值对项的字典花括号才按字典构造；只含展开项 `{...xs}` 按列表字面量解析（来源须为数组/列表），空 `{}` 保持既有空集合语境 |
 | `comptime` 编译期计算前缀 | ✅ | ✅ | ✅ | 仅允许受限纯表达式与同模块表达式体纯函数；拒绝外部变量、递归、I/O、装饰器/泛型/异步函数、超步骤/深度预算；结果为标量字面量；前缀需空白分隔并绑定右侧完整表达式（可作子表达式，`comptime -1`/`comptime (-1)` 均有效，`comptime - 1` 按减法解析）；同一程序函数表隔离，函数体变化使缓存失效 |
-| 列表推导式 | ⚠️ | ⚠️ | ⚠️ | 立即求值，得到列表；支持多层、过滤和空源。元素为 lambda 或类实例时见 [已登记缺陷](#已登记缺陷) |
+| 列表推导式 | ✅ | ⚠️ | ⚠️ | 立即求值，得到列表；支持多层、过滤和空源。IL 中元素为 lambda、VM 中元素为 lambda 或循环变量与外层同名时见 [已登记缺陷](#已登记缺陷) |
 | 集合展开 `...items`（数组/列表字面量） | ✅ | ✅ | ✅ | `[...a, 1]`、`{0, ...xs}` 逐元素浅展开；源须为数组/列表，对 null、元组、其他值报错；同一字面量内可多次出现，求值顺序自左向右 |
 | 圆括号惰性推导式 `(e for x in src if c)` | ✅ | ✅ | ✅ | 创建时只求值一次最外层来源；重复来源每次消费重新过滤/投影，单次来源第二次遍历报 `INVALID_OPERATION_ERROR`；外层变量晚绑定，函数返回后同帧闭包的写回对后续消费可见。IL 用 `NativeLazySequenceValue`，VM 用 `NativeLazySequenceRuntime` 原生实现，无解释回退；提前终止时三模式都释放来源生成器并执行其 `finally` |
 | 原文嵌入 DSL 块 `dsl <id> """…"""` | ✅ | ✅ | ✅ | 三模式共用同一 Runtime 分发，IL/VM 无解释回退；正文逐字符保真，`-s` 与编译阶段不执行 DSL、不读取 DSL 内部导入；结果为插件所属 `object` 值，只能由该插件导出模块解包；缺失插件在求值期报 `DSL_PLUGIN_NOT_FOUND`；插件由 `o8package.json` 的 `old8lang.plugins` 显式启用 |
@@ -208,9 +208,10 @@
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
 | `import` 简单导入 | ✅ | ✅ | ✅ | 标准库（`Math`/`Regex`/`Crypto`/`Csv`/`Time`/`Vector`/`Net` 等）与文件模块均可导入，含 VM 字节码往返；同一模块只执行一次 |
-| 命名导入 / 别名导入 / 通配符导入 | ✅ | ✅ | ✅ | 同名符号后导入覆盖先导入，选择性别名按各模块自身导出绑定。经模块别名只能访问函数和变量，不能写 `别名.类名()`，类须用选择性导入 |
+| 命名导入 / 别名导入 / 通配符导入 | ✅ | ✅ | ✅ | 同名符号后导入覆盖先导入，选择性别名按各模块自身导出绑定。经模块别名可以访问函数、变量和 `union`，不能写 `别名.类名()`，类须用选择性导入 |
 | 模块注册表 / 加载器 | ✅ | ✅ | ✅ | `ModuleRegistry` / `ModuleLoader` |
-| GUI 桌面 UI（`import "Gui"`） | ✅ | ✅ | ✅ | 解释（`-f`）、IL（`-il`/`-c`）与 VM（`-vm` 及字节码往返）均支持，各模式在当前后端同步执行回调且不回退解释器；无桌面环境可构建视图与操作状态，仅 `Gui.Run` 需要桌面 GUI 组件；独立持久化 IL 发行物与 Windows/Linux 真窗待另行验收 |
+| GUI 桌面 UI（`import "Gui"`） | ✅ | ✅ | ✅ | 解释（`-f`）、IL（`-il`/`-c`）与 VM（`-vm` 及字节码往返）均支持，各模式在当前后端执行回调且不回退解释器；无桌面环境可构建视图与操作状态，仅 `Gui.Run` 需要桌面 GUI 组件；列表与字典状态、`Checkbox`/`Select`/`Slider`/`Scroll`/`Table`、异步按钮、后台写状态和 `Gui.OpenWindow` 三模式一致；独立持久化 IL 发行物与 Windows/Linux 真窗待另行验收 |
+| 行覆盖率（`--coverage`） | ✅ | ✅ | ✅ | 三种模式的可执行行与是否执行一致，用法见 [CLI_GUIDE](./CLI_GUIDE.md#行覆盖率) |
 | 官方按需源码模块（`import "Scope"`） | ✅ | ✅ | ✅ | 官方模块目录注册的语言源码模块，导入后在当前执行会话作用域注册 `object` 的 `Let`/`Also` 扩展方法；未导入会话不可见；三模式按需导入行为一致 |
 
 ### 12. 外部互操作
@@ -274,11 +275,12 @@
 |------|--------|-----|--------|------|
 | LINQ 查询 | ✅ | ✅ | ✅ | |
 | 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个静态方法（`Assert.Equal` 等）三模式可用，失败均可被 `try/catch` 捕获；捕获值三模式均为 `AssertionError`（IL 自 2026-12-13 起绑定语言错误对象，`Message`/`ErrorCode`/`typeof` 与解释器/VM 一致）。全局 `Assert(actual, expected)` 在三种模式下都执行检查，失败抛 `AssertionError`，通过返回 `true`。 |
+| 测试运行器（`TestRunner`） | ✅ | ✅ | ✅ | 用例函数可为异步函数或返回任务的函数，任务结束后才判定结果；`Describe` 只接受同步函数，否则报 `ARGUMENT_ERROR`；`Each` 参数化用例三模式一致；`Assert.Throws`/`NotThrows` 同样等待任务 |
 | 字节码序列化 | ❌ | ❌ | ✅ | `BytecodeFile` / `ConstantPool`；`-compile` 产出、`-execute` 载入，有 CLI 与测试覆盖 |
 | 调试器 | ✅ | ❌ | ✅ | 解释器用 `debug-start <文件>`；虚拟机用 `--dap`（标准 DAP，含 VS Code 集成）；IL 可用 .NET 调试器调试生成的 PDB |
 | 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
 | 反汇编器 | ❌ | ✅ | ✅ | IL 用 `-il --disasm`（`IlDisassembler`）；VM 用 `-vm --disasm`（字节码 `Disassembler`）；解释器不产出指令序列 |
-| WebAPI 服务端 (`Net.WebApiServer`) | ✅ | ✅ | ✅ | 三模式均支持同步语言回调（解释器、IL/`-c`、虚拟机，均可）：支持精确路径 `GET`/`POST`、`request.Json()`、JSON/文本/204 响应、400/404/405/413/415/500/503 错误语义、单进程拥有者线程串行回调与优雅停机 |
+| WebAPI 服务端 (`Net.WebApiServer`) | ✅ | ✅ | ✅ | 三模式均支持同步与异步语言回调（解释器、IL/`-c`、虚拟机），请求逐个处理：支持 `GET`/`POST`/`PUT`/`DELETE`/`PATCH`、路径参数 `{id}`、查询参数与请求头、`Net.WebApiResponse` 自定义状态码和响应头、`Before`/`After` 中间件与请求内数据、`request.Json()`、JSON/文本/204 响应、400/404/405/413/415/500/503 错误语义、单进程拥有者线程串行回调与优雅停机 |
 
 ---
 
@@ -289,7 +291,7 @@
 - 类实例化直接写 `ClassName()` 或 `Box<int>()`，没有 `new` 关键字。
 - `spawn` 只创建线程，调用 `Start()` 后才执行，未启动就 `Join()` 会报错。
 - `&&`、`||`、`!` 只能用于预编译指令，其他位置用 `and`、`or`、`not`。
-- 模块别名只能访问函数和变量，不能写 `别名.类名()`。使用模块中的类须写 `import { 类名 } from "模块"`。
+- 模块别名可以访问函数、变量和 `union`，不能访问类，即不能写 `别名.类名()`。使用模块中的类须写 `import { 类名 } from "模块"`。
 - `catch` 过滤条件和 `defer` 块内不能写 `await`。
 
 ### 报错阶段不同
@@ -311,7 +313,7 @@
 | 场景 | 应为 | 解释器 | IL | 虚拟机 |
 |------|------|--------|-----|--------|
 | **数值** |  |  |  |  |
-| `int` 溢出：`2147483647 + 1` | `OVERFLOW_ERROR` | 提升为 `double` | 回绕为负数 | 得到 `Int64` |
+| `int` 溢出：`2147483647 + 1` | `OVERFLOW_ERROR` | 提升为 `double` | 可捕获的 `OVERFLOW_ERROR`（含 `+ - *`、一元负号、递增递减及最小值除以 `-1`，与注解无关） | 得到 `Int64` |
 | `2 ^ 40`、`[2147483647, 1].Sum()` | `OVERFLOW_ERROR` | 错误值 | 错误值 | 错误值 |
 | `7 / 0.0` | `ZERO_DIVISION_ERROR` | 正确 | 正确 | `Infinity` |
 | `7.5 / 0.0`、`7.5 % 0.0` | `ZERO_DIVISION_ERROR` | 正确 | 正确 | `Infinity`、`NaN` |
@@ -323,7 +325,7 @@
 | **运算符与名称** |  |  |  |  |
 | `true or false and false` | `true` | `false` | `false` | `false` |
 | `await v() < 5` | 先等待再比较 | 报错 | 报错 | 报错 |
-| 在表达式中自增顶层变量：`c <- b++` | 返回旧值 | 正确 | 编译失败 | 正确 |
+| 在表达式中自增顶层变量：`c <- b++` | 返回旧值 | 正确 | 已注解或推断为 `int`、`double` 时正确 | 正确 |
 | 函数内 `x:int <- 7` 与全局变量同名 | 声明局部变量 | 改写全局 | 正确 | 改写全局 |
 | 函数名重新赋值为 lambda | 调用新值 | 调用旧函数 | 正确 | 调用旧函数 |
 | 经模块别名读变量：`a.count` | 当前值 | 导入时的值 | 正确 | 正确 |
@@ -348,9 +350,10 @@
 | **函数与推导式** |  |  |  |  |
 | 非常量默认参数 | 每次调用求值 | 正确 | 正确 | 编译失败 |
 | 默认值引用其他形参 | `NAME_ERROR` | 正确 | 接受 | 编译失败 |
-| 列表推导式的元素为 lambda | 每轮各自捕获 | 不可调用 | 编译失败 | 都得到最后一个值 |
+| 列表推导式的元素为 lambda | 每轮各自捕获 | 正确 | 编译失败 | 都得到最后一个值 |
 | 字典推导式的值为 lambda | 每轮各自捕获 | 正确 | 编译失败 | 正确 |
-| 列表推导式的元素为类实例 | 保留类型 | 变为 `Object` | 正确 | 正确 |
+| 列表推导式的循环变量与外层变量同名 | 外层变量不变 | 正确 | 正确 | 外层变量被覆盖 |
+| 条件中含 lambda：`if f(() -> 1) == 1` | 正常执行 | 正确 | 编译失败 | 正确 |
 | **资源、线程与错误** |  |  |  |  |
 | `using` 释放大写的 `Dispose()` | 调用一次 | 不调用 | 正确 | 正确 |
 | `using` 块内首次声明的变量 | 块外不可见 | 可见 | 正确 | 可见 |
@@ -359,7 +362,16 @@
 | `spawn(f).Retry(n)` | 失败后重试 | 正确 | 不重试 | 正确 |
 | 启动前 `Cancel()`，再 `Start()` | 待定 | 照常执行 | 照常执行 | `Start()` 报错 |
 | 无限递归 | 可捕获的错误 | 正确 | 进程终止 | 进程终止 |
+| `Assert.Throws(() -> { Assert.True(false) })` | 待定 | 通过 | 通过 | 抛出 `ASSERTION_ERROR` |
+| `TestRunner.RunTest` 失败结果的 `r["errorMessage"].Contains("x")` | `true` | 正确 | 正确 | 报错 |
 | `GetClassInfo(5)`、`GetField(5, "x")` | 语言级错误 | 正确 | 正确 | 抛出 .NET 异常 |
+| 异步函数抛出字符串，`catch e` 得到的类型 | 待定 | `String` | `String` | `CustomError` |
+| `list.Map` 回调抛出字符串，`catch e` 得到的类型 | 待定 | `InvalidOperationError` | `String` | `InvalidOperationError` |
+| **宿主模块调用** |  |  |  |  |
+| 超过 7 个元素的元组传给 `Serialization.MsgPackToJson` | 输出平铺数组 | 报错 | 报错 | 输出右嵌套数组 |
+| 给宿主只读属性赋值：`response.Status <- 500` | 报错 | 静默忽略 | 正确 | 正确 |
+| 选择性导入的宿主函数使用命名实参：`MsgPackToJson(obj: 1)` | 可调用 | 正确 | 正确 | `NAME_ERROR` |
+| 宿主异步方法的返回值：`client.GetAsync("x")` | 待定 | 等待后的结果 | 等待后的结果 | 未等待的任务 |
 
 ### 解释器模式
 
@@ -402,10 +414,10 @@
 
 ### GUI 桌面模块
 
-- `import "Gui"` 在解释模式（`-f`）、IL 模式（`-il` / `-c`）与 VM 模式（`-vm` 及字节码 `.o8c` 序列化往返）下均可用。三个后端各自通过同步原生调用上下文执行 `Body` 与按钮回调，不会静默回退到解释器。
+- `import "Gui"` 在解释模式（`-f`）、IL 模式（`-il` / `-c`）与 VM 模式（`-vm` 及字节码 `.o8c` 序列化往返）下均可用。三个后端各自通过原生调用上下文执行 `Body` 与按钮回调，不会静默回退到解释器。
 - 只有 `Gui.Run` 会打开窗口，且需要带 GUI 组件的桌面环境；普通脚本、模板列举、模板帮助与纯逻辑测试不初始化图形平台。命令行发行版内置 Avalonia 桌面适配器；缺少适配器的宿主调用 `Gui.Run` 会报明确错误（`未注册 Gui 桌面适配器`）。
-- 单窗口、单次运行：`Gui.Run` 在 GUI 主线程进入同步事件循环，脚本回调与 UI 在同一线程串行执行；禁止嵌套调用、同一进程第二次运行、已有桌面事件循环时调用，以及异步 `Body` / 异步按钮回调。
-- 渲染期间禁止创建或写入 `Gui.State`；GUI 主线程之外禁止写状态或直接派发事件（后台写状态会失败并关闭会话，后台派发事件被拒绝且不执行回调）。长回调会阻塞 UI。回调或渲染错误停止后续事件、关闭窗口并在 `Gui.Run` 边界用原异常信息重新抛出；已关闭会话忽略旧回调。
+- 单次运行：`Gui.Run` 在 GUI 主线程进入同步事件循环；禁止嵌套调用、同一进程第二次运行、已有桌面事件循环时调用，以及异步 `Body`。其他窗口用 `Gui.OpenWindow` 打开。
+- 渲染期间禁止创建或写入 `Gui.State`；后台线程可以写状态，刷新转到 GUI 主线程。同步的长回调会阻塞 UI，异步按钮在等待期间不会；异步动作与界面回调并行，共用的普通变量需要脚本自行保护。回调或渲染错误停止后续事件、关闭窗口并在 `Gui.Run` 边界用原异常信息重新抛出；已关闭会话忽略旧回调。
 - 状态写入驱动整棵 `Body` 重新计算并合并同事件内的多次写入；字符串输入只在实际文本变化时写回绑定；键重复在同级刷新更新前报错。
 - 独立持久化 IL 发行物（`PersistedIlCompiler`）与 Windows / Linux 真实桌面窗口尚未完成独立验收，暂不声明支持。macOS 真窗自动化测试已参数化覆盖 `-f` / `-il` / `-c` / `-vm`，需在授予系统辅助功能权限的交互桌面会话中执行。
 
@@ -417,8 +429,8 @@
 
 | 模块 | 宿主专用入口 | 原因 |
 |------|--------------|------|
-| `Database` | `Insert` / `Update` / `Delete(entity)`、`QueryAll` / `QueryById(entityType)` | entity 必须是带 `[Table]` / `[Key]` 标注的宿主 CLR 类实例，entityType 必须是 `System.Type`；语言侧的字典/列表/类实例与类型名都不是 CLR 实体（IL 动态生成的模式类也没有属性），无法参与 ORM 映射 |
-| `Serialization` | `MsgPackDeserialize` / `MsgPackDeserializeFromFile` / `ProtobufDeserialize` / `ProtobufDeserializeFromFile` 的 `targetType` | 需要宿主 `System.Type`；语言侧 `GetType("X")` 交给宿主时只是类型名字符串，Protobuf 还要求 protoc 生成的 `IMessage` 类型 |
+| `Database` | `Insert` / `Update` / `Delete(entity)`、`QueryAll` / `QueryById(entityType)` | entity 必须是带 `[Table]` / `[Key]` 标注的宿主 CLR 类实例，entityType 必须是 `System.Type`；语言侧的字典/列表/类实例与类型名都不是 CLR 实体（IL 动态生成的模式类也没有属性），无法参与 ORM 映射。语言侧请用 `Database.Table`，三种模式一致 |
+| `Serialization` | `ProtobufSerialize` 等全部 Protobuf 入口；`MsgPackDeserialize` / `MsgPackDeserializeFromFile` 的可选参数 `targetType`（省略即可在语言侧使用） | 需要宿主 `System.Type`；语言侧 `GetType("X")` 交给宿主时只是类型名字符串，Protobuf 还要求 protoc 生成的 `IMessage` 类型 |
 | `MachineLearning` | 无 | 「加载 → 拆分 → 训练 → 评估 → 保存 → 加载」全链路可由语言调用 |
 
 `MachineLearning` 的补充约定：二分类训练器在绑定层把标签列规范化为 Boolean（数值非零即真、
@@ -434,7 +446,8 @@
 
 - 插件只在 `o8package.json` 的 `old8lang.plugins` 中显式启用，版本取自同文件 `References`；
   只读取已还原的包（项目 `packages/` 与 `~/.old8lang/packages/`），运行时不自动安装或联网。
-- `-s` 不加载、不校验、不实例化插件；没有启用插件时求值期报 `DSL_PLUGIN_NOT_FOUND`，
+- `-s` 不加载、不校验、不实例化插件；编辑器中的 DSL 检查由语言服务器在受信任的项目中单独提供，见
+  [DEVELOPER_TOOLS](./DEVELOPER_TOOLS.md#dsl-插件支持)。没有启用插件时求值期报 `DSL_PLUGIN_NOT_FOUND`，
   不会退回解释器或其他进程级注册。
 - `-il`、`-vm`、`-compile` + `-execute` 均在全新进程按项目配置解析插件；VM 字节码序列化后
   仍可重载执行，不依赖编译进程对象。

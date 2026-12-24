@@ -75,4 +75,9 @@ public interface IVirtualMachine
     /// 枚举虚拟机后端的单次来源（生成器等）；返回 null 时交给通用来源规则。
     /// </summary>
     IEnumerable<object?>? EnumerateSequenceSource(object? source) => null;
+
+    /// <summary>
+    /// 供原生模块绑定回调的上下文。异步函数等工作线程没有显式压入上下文，由此取得；返回 null 表示不提供。
+    /// </summary>
+    Old8Lang.Runtime.NativeCallContext? NativeCalls => null;
 }

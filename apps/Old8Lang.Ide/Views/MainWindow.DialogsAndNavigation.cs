@@ -88,6 +88,16 @@ partial class MainWindow
             "取消启动");
     }
 
+    private Task<bool> ConfirmProjectTrustAsync(string root, IReadOnlyList<string> plugins) =>
+        _modalService.ShowConfirmAsync(
+            "是否信任此项目的 DSL 插件",
+            $"项目 {root} 配置了 DSL 插件：\n\n{string.Join("\n", plugins.Select(item => $"• {item}"))}\n\n" +
+            "信任后，编辑器会运行插件中的代码来检查和补全 DSL，插件拥有你的全部权限。只信任来源可靠的项目。\n" +
+            "可以在命令面板中用“更改项目信任”修改。",
+            "信任",
+            "不信任",
+            confirmIsDefault: false);
+
     private async Task<bool> ConfirmWorkspaceEditAsync(IReadOnlyList<WorkspaceEditPreviewItem> previews)
     {
         var errorBrush = Services.ThemeResourceResolver.ResolveBrush("Status.Error", "#F75464", this);

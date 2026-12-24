@@ -25,7 +25,7 @@ public sealed partial class CSharpTranspiler
         return clone;
     }
 
-    private string EmitExpression(LangExpression expression)
+    private string EmitExpressionCore(LangExpression expression)
     {
         switch (expression)
         {
@@ -316,6 +316,8 @@ public sealed partial class CSharpTranspiler
         if (initializers is not { Count: > 0 }) return targetExpression;
         var names = string.Join(", ", initializers.Select(member => CSharpLiteralEncoder.String(member.Name)));
         var factories = string.Join(", ", initializers.Select(member => $"() => {EmitExpression(member.Value)}"));
+        // 目标调用可能自带位置，但逐个写入成员仍依赖语句标记。
+        _selfLocated = false;
         return "global::Old8Lang.Runtime.IlSupport.IlObjectInitializerIntrinsics.Apply(" +
                $"{targetExpression}, new string[] {{ {names} }}, " +
                $"new global::System.Func<object?>[] {{ {factories} }}, " +

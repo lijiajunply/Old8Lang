@@ -35,19 +35,22 @@ public class OrmWrapper : IDisposable
             throw new InvalidOperationException($"实体 {typeof(T).Name} 没有非主键属性可插入");
         }
 
-        var columns = string.Join(", ", properties.Select(p => p.Name));
-        var values = string.Join(", ", properties.Select(p => $"@{p.Name}"));
-
-        var sql = $"INSERT INTO {tableName} ({columns}) VALUES ({values})";
-        var result = Execute(sql, entity);
-
-        // 获取并设置自增主键
         var primaryKey = GetPrimaryKey<T>();
-        if (primaryKey != null && IsAutoIncrementKey(primaryKey))
+        var generatedKey = primaryKey is not null && IsAutoIncrementKey(primaryKey) ? primaryKey : null;
+        var statement = OrmInsertSql.Build(
+            GetDialect(), tableName, [.. properties.Select(p => p.Name)], generatedKey?.Name);
+
+        if (statement.ReturnsKey)
         {
-            var lastIdSql = "SELECT last_insert_rowid()";
-            var lastId = ExecuteScalar<long>(lastIdSql);
-            primaryKey.SetValue(entity, Convert.ChangeType(lastId, primaryKey.PropertyType));
+            // 插入语句直接返回主键，取回一行即写入一行。
+            SetGeneratedKey(entity, generatedKey!, ExecuteScalar<long>(statement.InsertSql, entity));
+            return 1;
+        }
+
+        var result = Execute(statement.InsertSql, entity);
+        if (statement.FetchKeySql is not null)
+        {
+            SetGeneratedKey(entity, generatedKey!, ExecuteScalar<long>(statement.FetchKeySql));
         }
 
         return result;
@@ -284,6 +287,14 @@ public class OrmWrapper : IDisposable
             InMemoryConnectionWrapper memory => memory.ExecuteScalar<T>(sql, parameters),
             _ => throw new InvalidOperationException("不支持的数据库连接类型")
         };
+    }
+
+    private OrmSqlDialect GetDialect() => OrmInsertSql.GetDialect(_connection);
+
+    private static void SetGeneratedKey<T>(T entity, PropertyInfo key, long value)
+    {
+        var targetType = Nullable.GetUnderlyingType(key.PropertyType) ?? key.PropertyType;
+        key.SetValue(entity, Convert.ChangeType(value, targetType, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     /// <summary>

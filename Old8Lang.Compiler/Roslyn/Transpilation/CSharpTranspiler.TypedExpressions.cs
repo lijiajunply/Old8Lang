@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
@@ -13,17 +14,27 @@ namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
 public sealed partial class CSharpTranspiler
 {
+    private const string FastOps = "global::Old8Lang.Runtime.IlSupport.IlFast";
+
+    private static string StringComparisonMethod(LangTokenType opera) => opera switch
+    {
+        LangTokenType.LessThan => "StringLess",
+        LangTokenType.GreaterThan => "StringGreater",
+        LangTokenType.LessThanEquals => "StringLessEqual",
+        _ => "StringGreaterEqual"
+    };
+
     private string EmitConditionExpression(LangExpression condition)
     {
+        if (_typedLowering) return RequireBool(LowerForSlot(condition, StaticType.Bool));
         if (TryEmitTypedExpression(condition, "bool", out var typed)) return typed;
         return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool({EmitExpression(condition)})";
     }
 
-    private bool TryEmitTypedExpression(LangExpression expression, string expectedType, out string result,
-        bool checkedIntAddition = false)
+    private bool TryEmitTypedExpression(LangExpression expression, string expectedType, out string result)
     {
         result = string.Empty;
-        if (!TryEmitTypedExpressionAny(expression, checkedIntAddition, out var type, out var text)) return false;
+        if (!TryEmitTypedExpressionAny(expression, out var type, out var text)) return false;
         return TryCoerceTyped(type, text, expectedType, out result);
     }
 
@@ -45,7 +56,7 @@ public sealed partial class CSharpTranspiler
         return false;
     }
 
-    private bool TryEmitTypedExpressionAny(LangExpression expression, bool checkedIntAddition,
+    private bool TryEmitTypedExpressionAny(LangExpression expression,
         out string type, out string text)
     {
         type = string.Empty;
@@ -65,22 +76,22 @@ public sealed partial class CSharpTranspiler
                 return false;
             case CallExpression call:
                 return TryEmitTypedDirectCall(call.Id.IdName, call.Arguments, call.NamedArguments, call.Position,
-                    checkedIntAddition, out type, out text);
+                    out type, out text);
             case FunctionCallExpression { FunctionExpression: LangId callId } call:
                 return TryEmitTypedDirectCall(callId.IdName, call.Arguments, call.NamedArguments, call.Position,
-                    checkedIntAddition, out type, out text);
+                    out type, out text);
             case Instance instance:
                 return TryEmitTypedDirectCall(instance.Id.IdName, instance.Ids, instance.NamedArgs,
-                    instance.Position, checkedIntAddition, out type, out text);
+                    instance.Position, out type, out text);
             case Operation operation:
-                return TryEmitTypedOperation(operation, checkedIntAddition, out type, out text);
+                return TryEmitTypedOperation(operation, out type, out text);
             default:
                 return false;
         }
     }
 
     private bool TryEmitTypedDirectCall(string name, IReadOnlyList<LangExpression> arguments,
-        IReadOnlyList<NamedArgument> namedArguments, SourcePosition position, bool checkedIntAddition,
+        IReadOnlyList<NamedArgument> namedArguments, SourcePosition position,
         out string type, out string text)
     {
         type = string.Empty;
@@ -96,8 +107,7 @@ public sealed partial class CSharpTranspiler
         for (var index = 0; index < arguments.Count; index++)
         {
             var parameter = info.Parameters[index];
-            if (TryEmitTypedExpression(arguments[index], parameter.ClrType, out var typed,
-                    checkedIntAddition: checkedIntAddition))
+            if (TryEmitTypedExpression(arguments[index], parameter.ClrType, out var typed))
             {
                 parts.Add(typed);
             }
@@ -150,7 +160,7 @@ public sealed partial class CSharpTranspiler
         }
     }
 
-    private bool TryEmitTypedOperation(Operation operation, bool checkedIntAddition,
+    private bool TryEmitTypedOperation(Operation operation,
         out string type, out string text)
     {
         type = string.Empty;
@@ -158,7 +168,7 @@ public sealed partial class CSharpTranspiler
         if (operation.Left is null)
         {
             if (!TryEmitTypedExpressionAny(operation.Right ?? throw Unsupported("一元运算缺少操作数", operation.Position),
-                    checkedIntAddition, out var rightType, out var rightText))
+                    out var rightType, out var rightText))
             {
                 return false;
             }
@@ -167,7 +177,7 @@ public sealed partial class CSharpTranspiler
             {
                 case LangTokenType.Minus when rightType is "int" or "double":
                     type = rightType;
-                    text = $"(-({rightText}))";
+                    text = rightType == "int" ? NegateIntCode(rightText) : $"(-({rightText}))";
                     return true;
                 case LangTokenType.Plus:
                     type = rightType;
@@ -183,8 +193,8 @@ public sealed partial class CSharpTranspiler
         }
 
         if (operation.Right is null) return false;
-        if (!TryEmitTypedExpressionAny(operation.Left, checkedIntAddition, out var leftType, out var leftText) ||
-            !TryEmitTypedExpressionAny(operation.Right, checkedIntAddition, out var rhsType, out var rhsText))
+        if (!TryEmitTypedExpressionAny(operation.Left, out var leftType, out var leftText) ||
+            !TryEmitTypedExpressionAny(operation.Right, out var rhsType, out var rhsText))
         {
             return false;
         }
@@ -208,9 +218,7 @@ public sealed partial class CSharpTranspiler
         {
             case LangTokenType.Plus when leftType == "int" && rhsType == "int":
                 type = "int";
-                text = checkedIntAddition
-                    ? $"checked({leftText} + {rhsText})"
-                    : $"unchecked({leftText} + {rhsText})";
+                text = CheckedInt("AddChecked", leftText, rhsText);
                 return true;
             case LangTokenType.Plus when leftType == "double" && rhsType == "double":
                 type = "double";
@@ -218,11 +226,17 @@ public sealed partial class CSharpTranspiler
                 return true;
             case LangTokenType.Plus when leftType == "string" && rhsType == "string":
                 type = "string";
-                text = $"({leftText} + {rhsText})";
+                text = $"{FastOps}.Concat({leftText}, {rhsText})";
                 return true;
             case LangTokenType.LessThan or LangTokenType.GreaterThan
                 or LangTokenType.LessThanEquals or LangTokenType.GreaterThanEquals
-                when leftType == rhsType && leftType is "int" or "double" or "char" or "string":
+                when leftType == "string" && rhsType == "string":
+                type = "bool";
+                text = $"{FastOps}.{StringComparisonMethod(operation.Opera)}({leftText}, {rhsText})";
+                return true;
+            case LangTokenType.LessThan or LangTokenType.GreaterThan
+                or LangTokenType.LessThanEquals or LangTokenType.GreaterThanEquals
+                when leftType == rhsType && leftType is "int" or "double" or "char":
             {
                 type = "bool";
                 var symbol = operation.Opera switch

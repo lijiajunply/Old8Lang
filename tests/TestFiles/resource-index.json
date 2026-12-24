@@ -36,8 +36,8 @@
   {
    "targetPath": "tests/TestFiles/Backends/Fixtures/Interpreter/test_python_simple.old8",
    "oldPath": null,
-   "sha256": "0a5ccd690ce6704a3708d2c61b72f2b38835a683d96a1a8cb8ee7ec5dfd7b352",
-   "bytes": 218,
+   "sha256": "d8cd1c94d830c2639ec87fae9c24f37c12b11c3fb78037e93bc9ca40beade772",
+   "bytes": 215,
    "extension": ".old8",
    "lastLine": "Assert.Equal(30, result)",
    "expectsError": false,
@@ -1080,8 +1080,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/manifest.json",
    "oldPath": "TestFiles/Conformance/manifest.json",
-   "sha256": "6657c8009223c955659738fa1345c1328e369641deeb81ee10035b3ba57140f8",
-   "bytes": 62610,
+   "sha256": "e955a579565a944fad12cd3458f286e4f54fec50c03c712b82283308adb2ce08",
+   "bytes": 67477,
    "extension": ".json",
    "lastLine": "}",
    "expectsError": false,

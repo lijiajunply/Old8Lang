@@ -105,6 +105,8 @@ public partial class VirtualMachine : IVirtualMachine
     /// </summary>
     public StandardLibraryCatalog StandardLibraries => _standardLibraries;
 
+    public Runtime.NativeCallContext NativeCalls => field ??= new VmNativeCallContext(this);
+
     /// <summary>
     /// 此虚拟机执行 DSL 原文块时使用的插件目录。
     /// </summary>
@@ -385,7 +387,7 @@ public partial class VirtualMachine : IVirtualMachine
         var previousVM = VMContext.CurrentVM;
         VMContext.CurrentVM = this;
         using var errorScope = LangErrorRuntime.BeginHostScope();
-        using var nativeCallContextScope = Runtime.NativeCallContext.Push(new VmNativeCallContext(this));
+        using var nativeCallContextScope = Runtime.NativeCallContext.Push(NativeCalls);
 
         try
         {

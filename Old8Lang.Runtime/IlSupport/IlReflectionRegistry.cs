@@ -16,6 +16,34 @@ public static class IlReflectionRegistry
     private static readonly ConditionalWeakTable<VariateManager, Dictionary<string, BytecodeClassMetadata>> Tables = new();
     private static readonly ConditionalWeakTable<VariateManager, Dictionary<string, Func<IlCallArguments, object?>>> Factories = new();
 
+    private sealed class RegistrationOwner
+    {
+        public object? Module;
+        public readonly HashSet<string> Parts = new(StringComparer.Ordinal);
+    }
+
+    private static readonly ConditionalWeakTable<VariateManager, RegistrationOwner> Owners = new();
+
+    /// <summary>
+    /// 同一模块实例重复执行时元数据不变，只需登记一次；其间有其他模块登记过则重新登记。
+    /// 登记表本就经工厂委托持有模块实例，这里不改变其生命周期。
+    /// </summary>
+    public static bool BeginRegistration(VariateManager? manager, object module, string part)
+    {
+        if (manager is null) return false;
+        var owner = Owners.GetOrCreateValue(manager);
+        lock (owner)
+        {
+            if (!ReferenceEquals(owner.Module, module))
+            {
+                owner.Module = module;
+                owner.Parts.Clear();
+            }
+
+            return owner.Parts.Add(part);
+        }
+    }
+
     public static void RegisterClass(
         VariateManager? manager,
         string name,

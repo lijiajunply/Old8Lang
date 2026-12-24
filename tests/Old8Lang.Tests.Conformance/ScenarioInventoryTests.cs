@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Old8Lang.Tests.Conformance;
 
 /// <summary>
-/// 把已编译套件中的逻辑用例落盘为本轮计划清单，并校验场景清单没有陈旧或悬空映射。
+/// 把已编译套件中的逻辑用例落盘为本轮计划清单，供 conformance_report.py 计算覆盖；引用未登记特性时失败。
 /// 仅统计引用了语法/API 清单条目的用例；P1/P4 等自造 FeatureId 的用例不进入覆盖分母。
 /// </summary>
 [Trait("Category", "Conformance")]
@@ -18,53 +18,22 @@ public class ScenarioInventoryTests
     };
 
     [Fact]
-    public void CatalogBoundCases_MatchScenarioCatalog()
+    public void Inventory_CoversCatalogBoundCases()
     {
         var inventory = CollectInventory();
         Assert.NotEmpty(inventory.Cases);
-        WriteInventory(inventory);
 
-        var catalogPath = Path.Combine(LocateCatalogDirectory(), "scenario-catalog.json");
-        Assert.True(File.Exists(catalogPath),
-            $"缺少场景清单 {catalogPath}；请先运行 dotnet test --filter ScenarioInventoryTests 生成 inventory，" +
-            "再运行 tests/Tools/update_scenario_catalog.py。");
-
-        using var document = JsonDocument.Parse(File.ReadAllText(catalogPath));
-        var scenarioIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var entry in document.RootElement.GetProperty("entries").EnumerateArray())
-        {
-            foreach (var scenario in entry.GetProperty("scenarios").EnumerateArray())
+        var registry = CatalogRegistry.Default;
+        var unknown = inventory.Cases
+            .SelectMany(caseDef => caseDef.ScenarioIds.Select(scenarioId => (caseDef.CaseId, ScenarioId: scenarioId)))
+            .Where(item =>
             {
-                scenarioIds.Add(scenario.GetProperty("id").GetString()!);
-            }
-
-            if (!entry.TryGetProperty("extraScenarios", out var extras))
-            {
-                continue;
-            }
-
-            foreach (var extra in extras.EnumerateArray())
-            {
-                scenarioIds.Add(extra.GetProperty("id").GetString()!);
-            }
-        }
-
-        Assert.NotEmpty(scenarioIds);
-
-        var missing = new List<string>();
-        foreach (var caseDef in inventory.Cases)
-        {
-            foreach (var scenarioId in caseDef.ScenarioIds)
-            {
-                if (!scenarioIds.Contains(scenarioId))
-                {
-                    missing.Add($"{caseDef.CaseId} -> {scenarioId}");
-                }
-            }
-        }
-
-        Assert.True(missing.Count == 0,
-            "场景清单缺少以下映射，请重新生成 scenario-catalog.json：\n" + string.Join("\n", missing.Take(40)));
+                var entryId = item.ScenarioId.Split(':', 2)[0];
+                return !registry.HasFeature(entryId) && !registry.HasApi(entryId);
+            })
+            .Select(item => $"{item.CaseId} -> {item.ScenarioId}")
+            .ToArray();
+        Assert.Equal(string.Empty, string.Join("\n", unknown.Take(40)));
 
         WriteInventory(inventory);
     }
@@ -96,6 +65,7 @@ public class ScenarioInventoryTests
                         FeatureIds = caseDef.FeatureIds,
                         ApiIds = caseDef.ApiIds,
                         ScenarioIds = caseDef.ResolveScenarioIds(),
+                        HasExplicitScenarioIds = caseDef.ScenarioIds.Count > 0,
                         Modes = [.. caseDef.GetTargetModes().Select(m => m.ToString())],
                         AssertionIdsByMode = caseDef.GetTargetModes().ToDictionary(
                             m => m.ToString(),
@@ -188,29 +158,6 @@ public class ScenarioInventoryTests
         File.WriteAllText(path, JsonSerializer.Serialize(inventory, JsonOptions));
     }
 
-    private static string LocateCatalogDirectory()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            var sharedCatalog = Path.Combine(dir.FullName, "tests", "Catalog");
-            if (Directory.Exists(sharedCatalog))
-            {
-                return sharedCatalog;
-            }
-
-            var candidate = Path.Combine(dir.FullName, "Old8Lang.Tests", "Conformance", "Catalog");
-            if (Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            dir = dir.Parent;
-        }
-
-        throw new DirectoryNotFoundException("无法定位 Old8Lang.Tests/Conformance/Catalog。");
-    }
-
     private static string LocateRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -242,6 +189,9 @@ public class ScenarioInventoryTests
         public required IReadOnlyList<string> FeatureIds { get; init; }
         public required IReadOnlyList<string> ApiIds { get; init; }
         public required IReadOnlyList<string> ScenarioIds { get; init; }
+
+        /// <summary>场景由用例显式声明；为 false 时由 ScenarioKind 推导，只作附注。</summary>
+        public required bool HasExplicitScenarioIds { get; init; }
         public required string[] Modes { get; init; }
         public required IReadOnlyDictionary<string, string[]> AssertionIdsByMode { get; init; }
         public string? KnownDefectLink { get; init; }

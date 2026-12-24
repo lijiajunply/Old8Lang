@@ -70,8 +70,14 @@ public static class Compiler
     private static IDisposable PushCompilationOptions(CompilationOptions options)
     {
         var previous = ActiveOptions.Value;
+        var previousTypedLowering = IlCompilerOptions.TypedLoweringEnabled;
         ActiveOptions.Value = options;
-        return new CompilationOptionsScope(() => ActiveOptions.Value = previous);
+        IlCompilerOptions.TypedLoweringEnabled = previousTypedLowering && options.EnableTypedLowering;
+        return new CompilationOptionsScope(() =>
+        {
+            ActiveOptions.Value = previous;
+            IlCompilerOptions.TypedLoweringEnabled = previousTypedLowering;
+        });
     }
 
     private sealed class CompilationOptionsScope(Action restore) : IDisposable

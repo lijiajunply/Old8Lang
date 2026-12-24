@@ -55,4 +55,18 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 
 ## 4. 实测记录
 
-尚未执行。
+### 全量门禁
+
+2026-12-24，提交 `c6e69ec47`，macOS arm64，Release，`--gate pr`：8373 项全部通过。
+
+| Parser | Conformance | Runtime | Backends | Libraries | LanguageServer | Integration |
+|---|---|---|---|---|---|---|
+| 1451 | 2931 | 431 | 1749 | 274 | 932 | 605 |
+
+本批刚完成时单独跑过一次，8294 项中 1 项失败（`API-MOD-REGEX003-N1`）：标准库方法返回 `null` 的语义修正改变了预期，已更新用例并写入 CHANGELOG。
+
+### 其他
+
+- 拆分 Web 绑定前后，54 个测试事件文件对比无差异。
+- VS Code 扩展测试全部通过。ESLint 的 8 处报错在改动前就有。
+- 没有在 Windows 和 Linux 上验证。

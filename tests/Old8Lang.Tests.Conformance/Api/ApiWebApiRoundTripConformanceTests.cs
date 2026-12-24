@@ -1,0 +1,265 @@
+using System.Globalization;
+using Old8Lang.NetLib;
+
+namespace Old8Lang.Tests.Conformance.Api;
+
+/// <summary>
+/// WebApiServer 注册入口与请求对象（API-MOD-317..322、324..327）的三模式契约：
+/// 脚本启动回环服务，再用 WebApiClient 发出真实 HTTP 请求。
+/// </summary>
+[Trait("Category", "Conformance")]
+[Trait("Phase", "P3Api")]
+public class ApiWebApiRoundTripConformanceTests
+{
+    /// <summary>执行前才替换为空闲端口，避免端口在等待执行期间被占用。</summary>
+    private const string PortPlaceholder = "18080";
+
+    private static readonly string[] RoutingIds =
+        ["API-MOD-317", "API-MOD-318", "API-MOD-319", "API-MOD-320", "API-MOD-321", "API-MOD-322"];
+
+    private static readonly string[] MiddlewareIds = ["API-MOD-324", "API-MOD-325", "API-MOD-326", "API-MOD-327"];
+
+    // Send：宿主异步方法在解释器与 IL 中直接得到响应，在 VM 中得到任务，两种形式都要接受。
+    private const string Helpers = $$"""
+        log <- {}
+        func CodeOf(action):string {
+            try {
+                action()
+                return "accepted"
+            } catch e {
+                return e.ErrorCode
+            }
+        }
+        func Send(call) {
+            response <- call()
+            try {
+                response <- response.Result
+            } catch e {
+                return response
+            }
+            return response
+        }
+        func Drive(app, client, requests):int {
+            for i in [1~100] {
+                try {
+                    probe <- Send(() -> client.GetAsync("ready"))
+                    if probe.StatusCode == 404 { break }
+                } catch e {
+                    Thread.Sleep(20)
+                }
+            }
+            try {
+                requests(client)
+            } catch e {
+                log.Add("FAILED " + e.ToStr())
+            }
+            app.Stop()
+            return 0
+        }
+        func Exchange(app, client, requests) {
+            driver <- Task.Run(() -> Drive(app, client, requests))
+            app.Run("127.0.0.1", {{PortPlaceholder}})
+            finished <- driver.Result
+        }
+        func Show() {
+            for line in log { PrintLine(line) }
+        }
+
+        """;
+
+    private const string ClientUrl = $"\"http://127.0.0.1:{PortPlaceholder}\"";
+
+    public static IReadOnlyList<ConformanceCase> Cases { get; } =
+    [
+        Create("API-MOD-WEB009-N1", RoutingIds, "normal", ScenarioKind.Normal, $$"""
+            import Net
+            {{Helpers}}
+            app <- Net.WebApiServer()
+            app.Put("/items/{id}", (r) -> { return r.Method + " " + r.Param("id") + " " + r.Body })
+            app.Patch("/items/{id}", (r) -> { return r.Method + " " + r.Param("id") + " " + r.Body })
+            app.Delete("/items/{id}", (r) -> { return r.Method + " " + r.Param("id") + " " + r.Query("force") + " " + r.Header("X-Token") })
+            client <- Net.WebApiClient({{ClientUrl}})
+            client.AddDefaultHeader("X-Token", "abc")
+            Exchange(app, client, (c) -> {
+                log.Add(Send(() -> c.PutAsync("items/5", {"k": 1})).Content)
+                log.Add(Send(() -> c.PatchAsync("items/6", {"k": 2})).Content)
+                log.Add(Send(() -> c.DeleteAsync("items/7?force=yes")).Content)
+            })
+            Show()
+            """, "PUT 5 {\"k\":1}\nPATCH 6 {\"k\":2}\nDELETE 7 yes abc\n"),
+        Create("API-MOD-WEB010-N1", RoutingIds, "import_alias_and_selective", ScenarioKind.Normal, $$"""
+            import Net as N
+            import { WebApiServer, WebApiClient } from Net
+            {{Helpers}}
+            func Serve(app, client) {
+                app.Put("/a/{id}", (r) -> { return "put " + r.Param("id") })
+                app.Patch("/a/{id}", (r) -> { return "patch " + r.Query("q") })
+                app.Delete("/a/{id}", (r) -> { return "delete " + r.Header("X-Token") })
+                client.AddDefaultHeader("X-Token", "t")
+                Exchange(app, client, (c) -> {
+                    log.Add(Send(() -> c.PutAsync("a/1", {"k": 1})).Content)
+                    log.Add(Send(() -> c.PatchAsync("a/1?q=2", {"k": 1})).Content)
+                    log.Add(Send(() -> c.DeleteAsync("a/1")).Content)
+                })
+            }
+            Serve(N.WebApiServer(), N.WebApiClient({{ClientUrl}}))
+            Serve(WebApiServer(), WebApiClient({{ClientUrl}}))
+            Show()
+            """, "put 1\npatch 2\ndelete t\nput 1\npatch 2\ndelete t\n"),
+        Create("API-MOD-WEB011-N1", RoutingIds, "boundary", ScenarioKind.Boundary, $$"""
+            import Net
+            {{Helpers}}
+            app <- Net.WebApiServer()
+            app.Put("/items/{id}", (r) -> { return "[" + r.Param("id") + "][" + r.Body + "]" })
+            app.Put("/items/me", (r) -> { return "fixed" })
+            app.Delete("/items/{id}", (r) -> { return "[" + r.Body + "]" })
+            app.Patch("/values", (r) -> {
+                return "[" + r.Query("empty") + "][" + r.Query("same") + "][" + (r.Query("SAME") ?? "none") + "][" +
+                    r.Header("x-TOKEN") + "][" + (r.Header("X-None") ?? "none") + "]"
+            })
+            client <- Net.WebApiClient({{ClientUrl}})
+            client.AddDefaultHeader("X-Token", "abc")
+            Exchange(app, client, (c) -> {
+                log.Add(Send(() -> c.PutAsync("items/a%2Fb%20c")).Content)
+                log.Add(Send(() -> c.PutAsync("items/me")).Content)
+                log.Add(Send(() -> c.DeleteAsync("items/1")).Content)
+                log.Add(Send(() -> c.PatchAsync("values?empty=&same=1&same=2")).Content)
+                log.Add(Send(() -> c.PatchAsync("items/1")).StatusCode.ToStr())
+            })
+            Show()
+            """, "[a/b c][]\nfixed\n[]\n[][1][none][abc][none]\n405\n"),
+        Create("API-MOD-WEB012-N1", RoutingIds, "invalid_args_negative", ScenarioKind.Error, $$"""
+            import Net
+            {{Helpers}}
+            app <- Net.WebApiServer()
+            app.Put("/a/{id}", (r) -> { return "a" })
+            app.Delete("/a/{id}", (r) -> { return "a" })
+            app.Patch("/a/{id}", (r) -> { return "a" })
+            PrintLine(CodeOf(() -> { app.Put("/a/{other}", (r) -> { return "b" }) }))
+            PrintLine(CodeOf(() -> { app.Delete("/a/{other}", (r) -> { return "b" }) }))
+            PrintLine(CodeOf(() -> { app.Patch("/a/{other}", (r) -> { return "b" }) }))
+            PrintLine(CodeOf(() -> { app.Put("/a-{id}", (r) -> { return "b" }) }))
+            PrintLine(CodeOf(() -> { app.Delete("/b", 1) }))
+            PrintLine(CodeOf(() -> { app.Patch("/b", (x, y) -> { return "b" }) }))
+            app.Get("/codes", (r) -> {
+                return CodeOf(() -> { r.Param("id") }) + "," + CodeOf(() -> { r.Param() }) + "," +
+                    CodeOf(() -> { r.Query() }) + "," + CodeOf(() -> { r.Header() })
+            })
+            Exchange(app, Net.WebApiClient({{ClientUrl}}), (c) -> {
+                log.Add(Send(() -> c.GetAsync("codes")).Content)
+            })
+            Show()
+            """, "INVALID_OPERATION_ERROR\nINVALID_OPERATION_ERROR\nINVALID_OPERATION_ERROR\n" +
+                 "ARGUMENT_ERROR\nARGUMENT_ERROR\nARGUMENT_ERROR\n" +
+                 "ARGUMENT_ERROR,ARGUMENT_ERROR,ARGUMENT_ERROR,ARGUMENT_ERROR\n"),
+        Create("API-MOD-WEB013-N1", MiddlewareIds, "normal", ScenarioKind.Normal, $$"""
+            import Net
+            {{Helpers}}
+            app <- Net.WebApiServer()
+            app.Before((r) -> { r.Set("order", "b1") })
+            app.Before((r) -> { r.Set("order", r.Get("order") + ",b2") })
+            app.After((r, response) -> { log.Add("a1 " + response.Status.ToStr()) })
+            app.After((r, response) -> { log.Add("a2 " + r.Get("order")) })
+            app.Get("/x", (r) -> { return r.Get("order") + ",handler" })
+            Exchange(app, Net.WebApiClient({{ClientUrl}}), (c) -> {
+                log.Add(Send(() -> c.GetAsync("x")).Content)
+            })
+            Show()
+            """, "a2 b1,b2\na1 200\nb1,b2,handler\n"),
+        Create("API-MOD-WEB014-N1", MiddlewareIds, "import_alias_and_selective", ScenarioKind.Normal, $$"""
+            import Net as N
+            import { WebApiServer, WebApiClient } from Net
+            {{Helpers}}
+            func Serve(app, client) {
+                app.Before((r) -> { r.Set("name", "n") })
+                app.After((r, response) -> { log.Add("after " + r.Get("name")) })
+                app.Get("/x", (r) -> { return "handler " + r.Get("name") })
+                Exchange(app, client, (c) -> { log.Add(Send(() -> c.GetAsync("x")).Content) })
+            }
+            Serve(N.WebApiServer(), N.WebApiClient({{ClientUrl}}))
+            Serve(WebApiServer(), WebApiClient({{ClientUrl}}))
+            Show()
+            """, "after n\nhandler n\nafter n\nhandler n\n"),
+        Create("API-MOD-WEB015-N1", MiddlewareIds, "boundary", ScenarioKind.Boundary, $$"""
+            import Net
+            {{Helpers}}
+            app <- Net.WebApiServer()
+            app.Before((r) -> {
+                if r.Query("deny") != null { return Net.WebApiResponse(401, "denied") }
+                if r.Query("keep") != null {
+                    r.Set("value", "old")
+                    r.Set("value", {"list": {1, 2} })
+                    r.Set("empty", null)
+                }
+                return null
+            })
+            app.After((r, response) -> {
+                log.Add("after " + response.Status.ToStr())
+                if r.Query("replace") != null { return Net.WebApiResponse(202, "replaced") }
+                return null
+            })
+            app.Get("/x", (r) -> {
+                value <- r.Get("value")
+                if value == null { return "missing" }
+                return value["list"][1].ToStr() + (r.Get("empty") == null).ToStr()
+            })
+            Exchange(app, Net.WebApiClient({{ClientUrl}}), (c) -> {
+                log.Add(Send(() -> c.GetAsync("x?keep=1")).Content)
+                log.Add(Send(() -> c.GetAsync("x")).Content)
+                log.Add(Send(() -> c.GetAsync("x?deny=1")).Content)
+                log.Add(Send(() -> c.GetAsync("x?replace=1")).Content)
+                log.Add(Send(() -> c.GetAsync("none")).StatusCode.ToStr())
+            })
+            Show()
+            """, "after 200\n2true\nafter 200\nmissing\nafter 401\ndenied\nafter 200\nreplaced\n404\n"),
+        Create("API-MOD-WEB016-N1", MiddlewareIds, "invalid_args_negative", ScenarioKind.Error, $$"""
+            import Net
+            {{Helpers}}
+            app <- Net.WebApiServer()
+            PrintLine(CodeOf(() -> { app.Before(1) }))
+            PrintLine(CodeOf(() -> { app.Before((a, b) -> { return null }) }))
+            PrintLine(CodeOf(() -> { app.After("x") }))
+            PrintLine(CodeOf(() -> { app.After((a) -> { return null }) }))
+            app.Get("/codes", (r) -> {
+                return CodeOf(() -> { r.Set("a") }) + "," + CodeOf(() -> { r.Get() }) + "," +
+                    CodeOf(() -> { app.Before((x) -> { return null }) }) + "," +
+                    CodeOf(() -> { app.After((x, y) -> { return null }) })
+            })
+            Exchange(app, Net.WebApiClient({{ClientUrl}}), (c) -> {
+                log.Add(Send(() -> c.GetAsync("codes")).Content)
+            })
+            Show()
+            """, "ARGUMENT_ERROR\nARGUMENT_ERROR\nARGUMENT_ERROR\nARGUMENT_ERROR\n" +
+                 "ARGUMENT_ERROR,ARGUMENT_ERROR,INVALID_OPERATION_ERROR,INVALID_OPERATION_ERROR\n")
+    ];
+
+    private static ConformanceCase Create(
+        string caseId, string[] apiIds, string dimension, ScenarioKind kind, string source, string stdout) => new()
+    {
+        CaseId = caseId,
+        ApiIds = apiIds,
+        ScenarioIds = [.. apiIds.Select(id => $"{id}:{dimension}")],
+        ScenarioKind = kind,
+        SourceCode = source,
+        EnvironmentDependencies = ["loopback_network"],
+        Timeout = TimeSpan.FromSeconds(30),
+        CommonExpectation = ModeExpectation.Success(stdout: stdout)
+    };
+
+    public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
+
+    [Theory]
+    [MemberData(nameof(CaseData))]
+    public void WebApiRoundTrip_PassesThreeModes(string caseId, ConformanceCase caseDef)
+    {
+        Assert.Equal(caseId, caseDef.CaseId);
+        var port = WebApiHttpServer.FindAvailableLoopbackPort().ToString(CultureInfo.InvariantCulture);
+        ConformanceHarness.Verify(caseDef with { SourceCode = caseDef.SourceCode.Replace(PortPlaceholder, port) });
+    }
+
+    [Fact]
+    public void WebApiRoundTripSuite_ValidatesAgainstCatalog()
+    {
+        Assert.Empty(CaseValidator.ValidateSuite(Cases, CatalogRegistry.Default));
+    }
+}

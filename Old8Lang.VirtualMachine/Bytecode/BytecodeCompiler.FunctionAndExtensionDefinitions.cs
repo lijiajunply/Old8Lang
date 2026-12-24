@@ -239,6 +239,8 @@ public partial class BytecodeCompiler
                 continue;
             }
 
+            // 导入模块的扩展方法由导入方从这棵独立解析的语法树编译，需要单独登记
+            Testing.Coverage.CoverageCollector.Current?.AddSource(resolvedPath, moduleBlock);
             PreprocessExtensionDefinitions(moduleBlock, resolvedPath, visited);
         }
     }

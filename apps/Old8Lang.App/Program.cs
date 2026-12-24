@@ -101,9 +101,11 @@ public abstract class Program
         // 重新解析普通命令行的调试和日志设置（保持普通命令原有任意位置 -d/-l 兼容）
         args = ParseDebugAndLogOptions(args, ref debugEnabled, ref logLevel);
 
-        // 显式测试运行选项（--test-filter / --test-events / --test-run-id）从命令行移除并配置运行时会话
+        // 显式测试运行选项（--test-filter / --test-events / --test-junit / --test-run-id）从命令行移除并配置运行时会话
         args = ParseTestOptions(args, out var testOptions);
         TestModeSession.Configure(testOptions);
+        args = ParseCoverageOption(args, out var coveragePath);
+        CoverageSession.Configure(coveragePath);
 
         // 设置编译器的调试输出开关和日志级别
         Compiler.Compiler.DebugOutputEnabled = debugEnabled;
@@ -143,7 +145,8 @@ public abstract class Program
         {
             try
             {
-                return command.Execute(commandArgs);
+                var exitCode = command.Execute(commandArgs);
+                return exitCode == 0 && CoverageSession.IsPending ? CoverageSession.ReportUnsupported() : exitCode;
             }
             catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
@@ -372,6 +375,7 @@ public abstract class Program
         var filters = new List<string>();
         string? runId = null;
         string? eventsPath = null;
+        string? junitPath = null;
         var enabled = false;
         var processed = new List<string>(args.Length);
 
@@ -392,6 +396,13 @@ public abstract class Program
                 continue;
             }
 
+            if (arg == "--test-junit" && i + 1 < args.Length)
+            {
+                junitPath = Path.GetFullPath(args[++i]);
+                enabled = true;
+                continue;
+            }
+
             if (arg == "--test-run-id" && i + 1 < args.Length)
             {
                 runId = args[++i];
@@ -402,8 +413,24 @@ public abstract class Program
             processed.Add(arg);
         }
 
-        testOptions = new TestRunOptions(enabled, runId, filters, eventsPath);
+        testOptions = new TestRunOptions(enabled, runId, filters, eventsPath, junitPath);
         return [.. processed];
+    }
+
+    /// <summary>
+    /// 解析 --coverage &lt;文件&gt;，与测试选项一样可以出现在任意位置
+    /// </summary>
+    private static string[] ParseCoverageOption(string[] args, out string? reportPath)
+    {
+        var index = Array.IndexOf(args, "--coverage");
+        if (index < 0 || index + 1 >= args.Length)
+        {
+            reportPath = null;
+            return args;
+        }
+
+        reportPath = Path.GetFullPath(args[index + 1]);
+        return [.. args[..index], .. args[(index + 2)..]];
     }
 
     private static string[] ParseDebugAndLogOptions(string[] args, ref bool debugEnabled,

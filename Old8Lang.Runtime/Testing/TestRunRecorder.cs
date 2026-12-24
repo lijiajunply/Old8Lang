@@ -25,6 +25,11 @@ public sealed class TestRunEventRecord
     [JsonPropertyName("total")] public int? Total { get; set; }
     [JsonPropertyName("passed")] public int? Passed { get; set; }
     [JsonPropertyName("failed")] public int? Failed { get; set; }
+
+    /// <summary>参数化声明的用例 ID；只在单组数据的事件中出现，其他事件的字段与之前完全相同。</summary>
+    [JsonPropertyName("parentCaseId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ParentCaseId { get; set; }
 }
 
 /// <summary>
@@ -44,6 +49,10 @@ public sealed class TestRunRecorder : IDisposable
     private readonly List<TestCaseCandidate> _discovered;
     private readonly HashSet<int> _usedCandidates = [];
     private readonly Dictionary<TestRunner.TestCase, TestCaseCandidate> _mapping = new();
+    private readonly Dictionary<TestRunner.ParameterizedTest, TestCaseCandidate?> _parameterizedMapping =
+        new(ReferenceEqualityComparer.Instance);
+    private readonly string? _junitPath;
+    private readonly List<JUnitCase> _junitCases = [];
     private readonly StreamWriter? _writer;
     private int _completed;
     private int _passed;
@@ -58,12 +67,14 @@ public sealed class TestRunRecorder : IDisposable
         string code,
         string runId,
         IReadOnlyList<string> filters,
-        string? eventsPath)
+        string? eventsPath,
+        string? junitPath = null)
     {
         _runId = string.IsNullOrWhiteSpace(runId) ? Guid.NewGuid().ToString("N") : runId;
         _relativePath = relativePath.Replace('\\', '/');
         _filters = filters;
         _discovered = [.. TestDiscovery.Discover(code)];
+        _junitPath = junitPath;
 
         if (!string.IsNullOrWhiteSpace(eventsPath))
         {
@@ -127,51 +138,75 @@ public sealed class TestRunRecorder : IDisposable
 
     private void OnTestRegistered(TestRunner.TestSuite suite, TestRunner.TestCase test)
     {
-        for (var i = 0; i < _discovered.Count; i++)
+        // 同一次 Each 的各组数据共用一个静态声明，只在首组时认领。
+        if (test.Parameterized is { } declaration)
         {
-            if (_usedCandidates.Contains(i))
+            if (!_parameterizedMapping.TryGetValue(declaration, out var shared))
             {
-                continue;
+                shared = ClaimCandidate(suite.Name, declaration.Name, isParameterized: true);
+                _parameterizedMapping[declaration] = shared;
             }
 
-            var candidate = _discovered[i];
-            if (!string.Equals(candidate.SuiteName, suite.Name, StringComparison.Ordinal) ||
-                !string.Equals(candidate.CaseName, test.Name, StringComparison.Ordinal))
+            if (shared is not null)
             {
-                continue;
+                _mapping[test] = shared;
             }
 
-            _usedCandidates.Add(i);
-            _mapping[test] = candidate;
             return;
         }
+
+        if (ClaimCandidate(suite.Name, test.Name, isParameterized: false) is { } candidate)
+        {
+            _mapping[test] = candidate;
+        }
+    }
+
+    private TestCaseCandidate? ClaimCandidate(string suiteName, string caseName, bool isParameterized)
+    {
+        for (var i = 0; i < _discovered.Count; i++)
+        {
+            var candidate = _discovered[i];
+            if (candidate.IsParameterized == isParameterized &&
+                string.Equals(candidate.SuiteName, suiteName, StringComparison.Ordinal) &&
+                string.Equals(candidate.CaseName, caseName, StringComparison.Ordinal) &&
+                _usedCandidates.Add(i))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private bool OnFilter(TestRunner.TestSuite suite, TestRunner.TestCase test)
     {
         _filterEvaluations++;
-        if (_filters.Count == 0)
+        if (_filters.Count > 0 && !MatchesFilter(test))
         {
-            _filterMatched++;
-            return true;
+            return false;
         }
 
+        _filterMatched++;
+        return true;
+    }
+
+    private bool MatchesFilter(TestRunner.TestCase test)
+    {
+        // 动态注册无法静态精确定位，筛选时不运行
         if (!_mapping.TryGetValue(test, out var candidate))
         {
             return false;
         }
 
-        var id = TestDiscovery.BuildCaseId(_relativePath, candidate);
-        var qualified = $"{candidate.SuiteName}/{candidate.CaseName}";
-        if (_filters.Any(filter =>
-                string.Equals(filter, id, StringComparison.Ordinal) ||
-                string.Equals(filter, qualified, StringComparison.Ordinal)))
-        {
-            _filterMatched++;
-            return true;
-        }
-
-        return false;
+        string[] accepted =
+        [
+            TestDiscovery.BuildCaseId(_relativePath, candidate),
+            $"{candidate.SuiteName}/{candidate.CaseName}"
+        ];
+        return _filters.Any(filter => accepted.Any(id =>
+            string.Equals(filter, id, StringComparison.Ordinal) ||
+            (test.DataIndex > 0 &&
+             string.Equals(filter, TestDiscovery.BuildDataCaseId(id, test.DataIndex), StringComparison.Ordinal))));
     }
 
     private void OnTestCompleted(TestRunner.TestSuite suite, TestRunner.TestCase test, TestRunner.TestResult result)
@@ -186,26 +221,10 @@ public sealed class TestRunRecorder : IDisposable
             _failed++;
         }
 
-        if (_mapping.TryGetValue(test, out var candidate))
-        {
-            WriteEvent(new TestRunEventRecord
-            {
-                RunId = _runId,
-                Kind = "case",
-                File = _relativePath,
-                Suite = suite.Name,
-                Case = test.Name,
-                CaseId = TestDiscovery.BuildCaseId(_relativePath, candidate),
-                Line = candidate.CasePosition.Line,
-                Column = candidate.CasePosition.Column,
-                Status = result.Passed ? "passed" : "failed",
-                DurationMs = result.ElapsedMilliseconds,
-                Error = result.ErrorMessage,
-                RuntimeDiscovered = false
-            });
-            return;
-        }
-
+        var candidate = _mapping.GetValueOrDefault(test);
+        var declarationId = candidate is not null
+            ? TestDiscovery.BuildCaseId(_relativePath, candidate)
+            : $"runtime:{suite.Order}/{test.Parameterized?.Order ?? test.Order}:{suite.Name}/{test.Parameterized?.Name ?? test.Name}";
         WriteEvent(new TestRunEventRecord
         {
             RunId = _runId,
@@ -213,12 +232,22 @@ public sealed class TestRunRecorder : IDisposable
             File = _relativePath,
             Suite = suite.Name,
             Case = test.Name,
-            CaseId = $"runtime:{suite.Order}/{test.Order}:{suite.Name}/{test.Name}",
+            CaseId = test.DataIndex > 0 ? TestDiscovery.BuildDataCaseId(declarationId, test.DataIndex) : declarationId,
+            ParentCaseId = test.DataIndex > 0 ? declarationId : null,
+            Line = candidate?.CasePosition.Line,
+            Column = candidate?.CasePosition.Column,
             Status = result.Passed ? "passed" : "failed",
             DurationMs = result.ElapsedMilliseconds,
             Error = result.ErrorMessage,
-            RuntimeDiscovered = true
+            RuntimeDiscovered = candidate is null || test.DataIndex > 0
         });
+
+        if (_junitPath is not null)
+        {
+            _junitCases.Add(new JUnitCase(
+                suite.Order, suite.Name, test.Name, result.ElapsedMilliseconds, candidate?.CasePosition.Line,
+                result.Passed ? null : result.ErrorMessage ?? "测试失败"));
+        }
     }
 
     private void WriteEvent(TestRunEventRecord record)
@@ -265,5 +294,11 @@ public sealed class TestRunRecorder : IDisposable
         TestRunner.TestRegistered = null;
         TestRunner.TestCompleted = null;
         _writer?.Dispose();
+
+        if (_junitPath is not null)
+        {
+            var error = _error ?? (Status == "no-match" ? "筛选没有匹配到任何用例，未执行测试" : null);
+            JUnitReportWriter.Write(_junitPath, _relativePath, _junitCases, error);
+        }
     }
 }

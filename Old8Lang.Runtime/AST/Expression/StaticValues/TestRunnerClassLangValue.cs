@@ -1,7 +1,9 @@
+using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Testing;
 
 using Old8Lang.AST.Visitor;
 
@@ -41,6 +43,7 @@ public partial class TestRunnerClassLangValue : LangValueType
                 "Describe" => Describe,
                 "It" => It,
                 "Test" => Test,
+                "Each" => Each,
                 "RunAll" => RunAll,
                 "RunSuite" => RunSuite,
                 "RunTest" => RunTest,
@@ -77,6 +80,7 @@ public partial class TestRunnerClassLangValue : LangValueType
                 "Describe" => new TestRunnerStaticMethodWrapper("Describe", Describe),
                 "It" => new TestRunnerStaticMethodWrapper("It", It),
                 "Test" => new TestRunnerStaticMethodWrapper("Test", Test),
+                "Each" => new TestRunnerStaticMethodWrapper("Each", Each),
                 "RunAll" => new TestRunnerStaticMethodWrapper("RunAll", RunAll),
                 "RunSuite" => new TestRunnerStaticMethodWrapper("RunSuite", RunSuite),
                 "RunTest" => new TestRunnerStaticMethodWrapper("RunTest", RunTest),
@@ -109,6 +113,7 @@ public partial class TestRunnerClassLangValue : LangValueType
             "Describe" => Describe,
             "It" => It,
             "Test" => Test,
+            "Each" => Each,
             "RunAll" => RunAll,
             "RunSuite" => RunSuite,
             "RunTest" => RunTest,
@@ -147,7 +152,13 @@ public partial class TestRunnerClassLangValue : LangValueType
             throw new TypeError(tempNode, "string", args[0].TypeToString());
         }
 
-        if (args[1] is not FuncLangValue suiteSetup)
+        var suiteSetup = args[1];
+        if (CallbackCompletion.IsAsyncFunction(suiteSetup))
+        {
+            throw new ArgumentError(position, CallbackCompletion.AsyncSuiteMessage);
+        }
+
+        if (suiteSetup is not FuncLangValue)
         {
             var tempNode = new NullLangValue(position);
             throw new TypeError(tempNode, "function", args[1].TypeToString());
@@ -155,9 +166,9 @@ public partial class TestRunnerClassLangValue : LangValueType
 
         try
         {
-            TestRunner.Describe(suiteName.Value, () => suiteSetup.Run(new VariateManager(), []));
+            CallbackCompletion.DescribeSuite(suiteName.Value, () => CallbackCompletion.Invoke(suiteSetup), position);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not ArgumentError)
         {
             throw new Exception($"Describe 执行失败: {ex.Message}");
         }
@@ -182,7 +193,8 @@ public partial class TestRunnerClassLangValue : LangValueType
             throw new TypeError(tempNode, "string", args[0].TypeToString());
         }
 
-        if (args[1] is not FuncLangValue testAction)
+        var testAction = args[1];
+        if (!CallbackCompletion.IsLanguageFunction(testAction))
         {
             var tempNode = new NullLangValue(position);
             throw new TypeError(tempNode, "function", args[1].TypeToString());
@@ -190,7 +202,7 @@ public partial class TestRunnerClassLangValue : LangValueType
 
         try
         {
-            TestRunner.It(testName.Value, () => testAction.Run(new VariateManager(), []));
+            TestRunner.It(testName.Value, () => CallbackCompletion.InvokeAndWait(testAction));
         }
         catch (Exception ex)
         {
@@ -206,6 +218,35 @@ public partial class TestRunnerClassLangValue : LangValueType
     internal static LangValueType Test(List<LangValueType> args, SourcePosition position)
     {
         return It(args, position);
+    }
+
+    /// <summary>
+    /// Each 静态方法实现：每组数据注册为一个独立用例
+    /// </summary>
+    internal static LangValueType Each(List<LangValueType> args, SourcePosition position)
+    {
+        if (args.Count != 3)
+        {
+            throw new ArgumentError(position,
+                $"Each 期望 3 个参数(testName, cases, testAction)，但提供了 {args.Count} 个");
+        }
+
+        if (args[0] is not StringLangValue testName)
+        {
+            throw new TypeError(new NullLangValue(position), "string", args[0].TypeToString());
+        }
+
+        var testAction = args[2];
+        if (!CallbackCompletion.IsLanguageFunction(testAction))
+        {
+            throw new TypeError(new NullLangValue(position), "function", testAction.TypeToString());
+        }
+
+        ParameterizedCases.Register(testName.Value, args[1],
+            data => data is AnyLangValue instance ? instance.ClassId.IdName : data?.ToString() ?? "null",
+            values => CallbackCompletion.InvokeAndWait(testAction, [.. values.Cast<LangValueType>()]),
+            position);
+        return new VoidLangValue();
     }
 
     /// <summary>
@@ -270,7 +311,8 @@ public partial class TestRunnerClassLangValue : LangValueType
             throw new TypeError(tempNode, "string", args[0].TypeToString());
         }
 
-        if (args[1] is not FuncLangValue testAction)
+        var testAction = args[1];
+        if (!CallbackCompletion.IsLanguageFunction(testAction))
         {
             var tempNode = new NullLangValue(position);
             throw new TypeError(tempNode, "function", args[1].TypeToString());
@@ -278,7 +320,7 @@ public partial class TestRunnerClassLangValue : LangValueType
 
         try
         {
-            var result = TestRunner.RunTest(testName.Value, () => testAction.Run(new VariateManager(), []));
+            var result = TestRunner.RunTest(testName.Value, () => CallbackCompletion.InvokeAndWait(testAction));
             return ConvertTestResult(result);
         }
         catch (Exception ex)
@@ -532,7 +574,7 @@ public partial class TestRunnerClassLangValue : LangValueType
     /// 虚拟机可直接复用的方法（不需要回调虚拟机里的函数值）。
     /// </summary>
     /// <remarks>
-    /// <c>Describe</c> / <c>It</c> / <c>Test</c> / <c>RunTest</c> 需要执行 VM 的
+    /// <c>Describe</c> / <c>It</c> / <c>Test</c> / <c>Each</c> / <c>RunTest</c> 需要执行 VM 的
     /// <c>ClosureValue</c> / <c>FunctionMetadata</c>，由虚拟机自己实现；
     /// 其余方法只做统计与输出，直接复用这里的实现。
     /// </remarks>
@@ -549,26 +591,4 @@ public partial class TestRunnerClassLangValue : LangValueType
             ["RunAllWithReport"] = RunAllWithReport,
             ["GetStatistics"] = GetStatistics,
         };
-}
-
-/// <summary>
-/// TestRunner 静态方法的包装器
-/// </summary>
-public partial class TestRunnerStaticMethodWrapper(
-    string methodName,
-    Func<List<LangValueType>, SourcePosition, LangValueType> method)
-    : LangValueType
-{
-    public override string TypeToString() => "TestRunnerStaticMethod";
-
-    public override string ToDisplayString() => $"TestRunner.{methodName}";
-
-    /// <summary>
-    /// 执行静态方法
-    /// </summary>
-    public LangValueType Invoke(List<LangValueType> args, SourcePosition position)
-    {
-        return method(args, position);
-    }
-
 }

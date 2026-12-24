@@ -419,14 +419,37 @@ old8lang run test
 
 | 选项 | 说明 |
 |---|---|
-| `--test-filter <用例ID>` | 只执行匹配的 `TestRunner` 用例，可重复；接受静态发现的用例 ID（`相对路径:行:列:套件/用例`）或 `套件/用例` |
+| `--test-filter <用例ID>` | 只执行匹配的 `TestRunner` 用例，可重复；接受静态发现的用例 ID（`相对路径:行:列:套件/用例`）或 `套件/用例`；参数化用例加 `#序号` 只运行一组，如 `数学/加法#2` |
 | `--test-events <文件>` | 把版本化 JSONL 事件写入独立文件，避免与 `PrintLine` 输出混在一起 |
+| `--test-junit <文件>` | 写入 JUnit XML 报告，供 CI 平台读取；可与 `--test-events` 同时使用 |
 | `--test-run-id <ID>` | 指定运行 ID；不传时自动生成 |
 
-- 事件每行一个 JSON 对象，字段包括 `protocolVersion`（当前为 `1`）、`runId`、`kind`（`start` / `case` / `finish`）、`file`（项目相对路径）、`suite`、`case`、`caseId`、`line` / `column`（声明位置，1 起始行、0 起始列）、`status`（`passed` / `failed` / `no-match` / `no-tests` / `incomplete`）、`durationMs`、`error`、`runtimeDiscovered`，`finish` 另带 `total` / `passed` / `failed`。
+- 事件每行一个 JSON 对象，字段包括 `protocolVersion`（当前为 `1`）、`runId`、`kind`（`start` / `case` / `finish`）、`file`（项目相对路径）、`suite`、`case`、`caseId`、`line` / `column`（声明位置，1 起始行、0 起始列）、`status`（`passed` / `failed` / `no-match` / `no-tests` / `incomplete`）、`durationMs`、`error`、`runtimeDiscovered`；`TestRunner.Each` 的各组数据另带 `parentCaseId`（声明的用例 ID）；`finish` 另带 `total` / `passed` / `failed`。
 - 筛选在 `TestRunner.RunAll` / `RunSuite` 层生效；未设置筛选时行为与原来一致。脚本里的统计断言（如 `stats["total"] > 0`）仍按筛选后的结果计算，零匹配时脚本断言失败并由完成事件标为 `no-match`。
 - 有失败用例、脚本异常或筛选零匹配时显式测试进程返回非零退出码；取消/进程被中断时不会写出 `finish` 事件，客户端据此标为未完成。
 - 三模式（解释、IL、VM）在测试脚本入口处使用同一测试会话与事件协议。
+- 不带上述任何选项的普通运行，即使有用例失败也返回 0。CI 请使用 `--test-junit` 或 `--test-events`。
+- JUnit 报告在运行结束时写入；脚本异常退出、筛选零匹配各写成一个 `error` 用例。开始前会删除同名的旧报告。
+  每次运行对应一个文件，多个测试文件请分别生成。
+
+```bash
+old8lang -f tests/test_main.old8 --test-junit artifacts/test-main.xml
+```
+
+### 行覆盖率
+
+```bash
+old8lang -f tests/test_main.old8 --coverage artifacts/coverage.xml     # 也可以用 -il、-vm
+old8lang run test --coverage artifacts/coverage.xml --test-junit artifacts/junit.xml
+```
+
+- 解释、IL、VM 三种模式都支持，同一脚本得到相同的可执行行与覆盖结果。报告开头的注释写明执行模式。
+- 解释模式下不能与 `--perf-detailed` 同时使用。不支持 `build-dll` 产物和 `.o8c` 文件，也不合并多次运行的报告。
+- 输出 Cobertura XML，并在终端显示总行覆盖率。只统计行，不统计分支。
+- 开启后运行会变慢，不要同时用来测量性能；不开启时没有影响。
+- 每条语句的起始行算一行，包括 `-> 表达式` 函数体。空行、注释、导入、函数与类的声明、字段默认值不计入。
+- 被导入但从未调用的函数会显示为未覆盖；没有被导入的文件不出现。项目 `packages/` 下的依赖不计入。
+- 脚本执行失败时仍写出报告，退出码不变；脚本本身有语法错误时没有报告。
 
 ### 持久解释会话（`session`）
 

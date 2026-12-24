@@ -212,6 +212,13 @@ def main() -> int:
         print("布局门禁未通过，终止测试运行。", file=sys.stderr)
         return 2
 
+    # 覆盖登记的历史校验与其单元测试：秒级，构建前就能发现绕过，也不受 --skip-conformance-report 影响。
+    if args.profile == "default" and not args.projects:
+        for script in ("coverage_history.py", "test_coverage_history.py"):
+            if subprocess.run([sys.executable, str(TESTS / "Tools" / script)], cwd=REPO).returncode != 0:
+                print(f"{script} 未通过，终止测试运行。", file=sys.stderr)
+                return 2
+
     run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
     platform_id = f"{sys.platform}-{platform.machine()}".lower().replace("/", "-")
     run_root = TESTS / "artifacts" / run_id
@@ -428,6 +435,7 @@ def main() -> int:
                     "--inventory", str(run_root / "inventory.json"),
                     "--evidence", str(run_root / "evidence"),
                     "--run-id", run_id,
+                    "--self-test",
                 ]
                 if args.gate == "strict":
                     report_cmd.append("--strict")

@@ -49,8 +49,6 @@ public sealed partial class MainViewModel
     public object BuildProjectConfigurationPayload(IReadOnlyList<string> roots) =>
         _projectInspectionService.BuildProjectConfigurationPayload(roots);
 
-    public Task PushProjectConfigurationAsync() => _projectInspectionService.PushProjectConfigurationAsync();
-
     [RelayCommand]
     public Task InspectCurrentProjectAsync() => _projectInspectionService.InspectCurrentProjectAsync();
 

@@ -243,23 +243,24 @@ public partial class VirtualMachine
     }
 
     /// <summary>
-    /// 在当前虚拟机上同步执行一个函数值并丢弃它的返回值，同时保证求值栈恢复原状。
+    /// 在当前虚拟机上同步执行一个函数值并返回结果（没有返回值时为 <c>null</c>），同时保证求值栈恢复原状。
     /// </summary>
     /// <remarks>
     /// <c>ExecuteFrame</c> 的 finally 只归还 locals 与帧，不回滚求值栈，因此被调用帧在表达式求值中途
     /// 抛异常时会把自己的中间值留在栈上，污染调用方后续的 Pop/Add。这里照抄
     /// <c>VirtualMachine.ExecuteFunction</c> 的“快照 + 回滚”范式。
     /// </remarks>
-    private void CallCallableSafely(object callable, object?[] args, SourcePosition position)
+    private object? CallCallableSafely(object callable, object?[] args, SourcePosition position)
     {
         var snapshot = Stack.Count;
         try
         {
             InvokeCallable(callable, args, position);
+            return Stack.Count > snapshot ? Stack.PopObject() : null;
         }
         finally
         {
-            // 无论正常返回还是抛异常，都把这次调用在求值栈上留下的值（返回值与中途的中间值）清掉
+            // 无论正常返回还是抛异常，都把这次调用在求值栈上留下的中间值清掉
             while (Stack.Count > snapshot)
             {
                 Stack.PopDiscard();

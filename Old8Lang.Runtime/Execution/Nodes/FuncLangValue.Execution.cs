@@ -484,7 +484,8 @@ public partial class FuncLangValue
 
             var values = ids.Select(expr => expr.Accept(RuntimeVisitors.CreateInterpreter(variateManagerFunc))).ToList();
             var convertedValues = values
-                .Select(static value => value is FuncLangValue or AsyncFuncLangValue ? value : value.GetValue())
+                // 函数与类实例没有对应的 CLR 值，原样交给宿主；类实例的 GetValue 只会得到空 object。
+                .Select(static value => value is FuncLangValue or AsyncFuncLangValue or AnyLangValue ? value : value.GetValue())
                 .ToArray();
 
             // 根据目标参数类型转换参数
@@ -607,8 +608,11 @@ public partial class FuncLangValue
                 Old8Exception.PopCallStack();
             }
 
+            // 有返回值的方法返回 null 是语言 null；只有 void 方法才没有值。
             if (invoke is null)
-                return VoidLangValue.Instance;
+                return Method is null || Method.ReturnType == typeof(void)
+                    ? VoidLangValue.Instance
+                    : NullLangValue.Instance;
 
             var manager = new VariateManager { StandardLibraries = variateManagerFunc.StandardLibraries };
             var convertedValue = ObjToValue(invoke);

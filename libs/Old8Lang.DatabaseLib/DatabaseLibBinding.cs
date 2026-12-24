@@ -397,7 +397,7 @@ public static class DatabaseLibBinding
 
     /// <summary>
     /// 判断类型是否由语言运行时承载。解释器/VM 的语言值来自这几个程序集，
-    /// IL 的模式类实例则来自动态程序集；它们都没有 ORM 需要的 CLR 属性标注。
+    /// IL 编译出的类继承其中的运行时基类，因此要沿继承链检查；它们都没有 ORM 需要的 CLR 属性标注。
     /// 注意不能用命名空间前缀判断——宿主测试工程也叫 <c>Old8Lang.Tests.*</c>。
     /// </summary>
     private static bool IsLanguageCarriedType(Type type)
@@ -405,8 +405,14 @@ public static class DatabaseLibBinding
         if (type.Assembly.IsDynamic)
             return true;
 
-        return type.Assembly.GetName().Name is "Old8Lang.Runtime" or "Old8Lang.Syntax"
-            or "Old8Lang.Interpreter" or "Old8Lang.Compiler" or "Old8Lang.VirtualMachine";
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current.Assembly.GetName().Name is "Old8Lang.Runtime" or "Old8Lang.Syntax"
+                or "Old8Lang.Interpreter" or "Old8Lang.Compiler" or "Old8Lang.VirtualMachine")
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>

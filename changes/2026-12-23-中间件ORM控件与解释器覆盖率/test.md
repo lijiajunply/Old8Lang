@@ -52,4 +52,29 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 
 ## 4. 实测记录
 
-尚未执行。
+### 全量门禁
+
+2026-12-24，提交 `c6e69ec47`，macOS arm64，Release，`--gate pr`：8373 项全部通过。
+
+| Parser | Conformance | Runtime | Backends | Libraries | LanguageServer | Integration |
+|---|---|---|---|---|---|---|
+| 1451 | 2931 | 431 | 1749 | 274 | 932 | 605 |
+
+本批刚完成时单独跑过一次，8347 项中 1 项失败（`Records_MatchBaselineGoldens`）：语法节点新增的公共属性改变了解析器金标准，改为内部属性后通过。
+
+### 数据库
+
+环境档 `mysql,postgres`（strict）12 项通过，含 `Database.Table` 与事务。
+
+### GUI 控件
+
+- 无窗口 Avalonia 测试通过，含 1 万行表格只绘制可见行。
+- 真实窗口：`-f` 打开含输入框、复选框、下拉框、滑块和 200 行表格的窗口，后台写入状态后正常刷新并退出。
+  **外观没有人工确认**：系统没有授予屏幕录制权限，无法截图。
+
+### 覆盖率
+
+- 逐行结果与手工标注一致。
+- 解释器运行时间（5 次中位数）：改动前 0.91 秒，改动后 0.83 秒，开启覆盖率 0.94 秒。
+
+没有在 Windows 和 Linux 上验证。

@@ -1,6 +1,7 @@
 using System.Collections;
-using System.Runtime.ExceptionServices;
+using Old8Lang.AST.Expression;
 using Old8Lang.GuiLib;
+using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
 namespace Old8Lang.Modules.Official;
@@ -28,15 +29,8 @@ public static class Gui
             throw GuiErrors.Argument("Gui.Button", 1, "必须是字符串");
         }
 
-        var bound = BindZeroParameterSyncCallback(
-            "Gui.Button",
-            2,
-            action,
-            asyncMessage: "首版不支持异步动作",
-            invalidTypeMessage: "必须是零参数同步函数",
-            out _);
-
-        return new ButtonGuiView(text, () => bound.Invoke());
+        var bound = BindZeroParameterCallback("Gui.Button", 2, action, out _);
+        return new ButtonGuiView(text, () => bound.InvokeAsync());
     }
 
     public static StackGuiView VStack(object? children)
@@ -61,12 +55,64 @@ public static class Gui
             throw GuiErrors.Argument("Gui.TextField", 1, "必须是字符串");
         }
 
-        if (binding is not GuiBinding guiBinding)
+        return new TextFieldGuiView(text, RequireBinding("Gui.TextField", 2, binding));
+    }
+
+    public static CheckboxGuiView Checkbox(object? label, object? binding) =>
+        new(label as string ?? throw GuiErrors.Argument("Gui.Checkbox", 1, "必须是字符串"),
+            RequireBinding("Gui.Checkbox", 2, binding));
+
+    public static SelectGuiView Select(object? options, object? binding) =>
+        new(RequireStrings("Gui.Select", 1, options), RequireBinding("Gui.Select", 2, binding));
+
+    public static SliderGuiView Slider(object? min, object? max, object? binding) =>
+        new(GuiErrors.RequireFiniteNumber("Gui.Slider", 1, min), GuiErrors.RequireFiniteNumber("Gui.Slider", 2, max),
+            RequireBinding("Gui.Slider", 3, binding));
+
+    public static ScrollGuiView Scroll(object? child) =>
+        new(child as GuiView ?? throw GuiErrors.Argument("Gui.Scroll", 1, "必须是一个 Gui 视图"));
+
+    public static TableGuiView Table(object? columns, object? rows)
+    {
+        var names = RequireStrings("Gui.Table", 1, columns);
+        if (LanguageValueProjection.ToPlain(rows, VariateManager.CurrentNativeCallManager) is not IList items)
         {
-            throw GuiErrors.Argument("Gui.TextField", 2, "必须是 Gui.State(...).Bind() 返回的字符串绑定");
+            throw GuiErrors.Argument("Gui.Table", 2, "必须是字典列表");
         }
 
-        return new TextFieldGuiView(text, guiBinding);
+        var cells = new List<IReadOnlyList<string>>(items.Count);
+        foreach (var item in items)
+        {
+            if (item is not IDictionary row)
+            {
+                throw GuiErrors.Argument("Gui.Table", 2, $"第 {cells.Count + 1} 行必须是字典或类实例");
+            }
+
+            cells.Add([.. names.Select(name => row.Contains(name) ? CellText(row[name]) : string.Empty)]);
+        }
+
+        return new TableGuiView(names, cells);
+    }
+
+    private static string CellText(object? value) => value switch
+    {
+        null => string.Empty,
+        string text => text,
+        _ => LangValueType.ObjToValue(value).ToDisplayString()
+    };
+
+    private static GuiBinding RequireBinding(string functionName, int argumentPosition, object? binding) =>
+        binding as GuiBinding ?? throw GuiErrors.Argument(functionName, argumentPosition,
+            "必须是 Gui.State(...).Bind() 返回的绑定");
+
+    private static IReadOnlyList<string> RequireStrings(string functionName, int argumentPosition, object? value)
+    {
+        if (value is not IList list || list.Cast<object?>().Any(item => item is not string))
+        {
+            throw GuiErrors.Argument(functionName, argumentPosition, "必须是字符串列表");
+        }
+
+        return [.. list.Cast<string>()];
     }
 
     public static void Run(object? title, object? body)
@@ -76,40 +122,39 @@ public static class Gui
             throw GuiErrors.Argument("Gui.Run", 1, "必须是字符串");
         }
 
-        var bound = BindZeroParameterSyncCallback(
-            "Gui.Run",
-            2,
-            body,
-            asyncMessage: "首版不支持异步 Body",
-            invalidTypeMessage: "必须是零参数函数",
-            out var context);
-
-        var desktop = GuiDesktopRegistry.GetRequired(context.StandardLibraries);
-        var session = new GuiSession(() => InvokeBody(bound));
-        desktop.Run(windowTitle, session);
-        if (session.Error is not null)
-        {
-            ExceptionDispatchInfo.Capture(session.Error).Throw();
-        }
+        var bound = BindBody("Gui.Run", body, out var context);
+        GuiApplication.Run(GuiDesktopRegistry.GetRequired(context.StandardLibraries), windowTitle, () => InvokeBody("Gui.Run", bound));
     }
 
-    private static IBoundNativeCallback BindZeroParameterSyncCallback(
+    public static GuiWindow OpenWindow(object? title, object? body)
+    {
+        if (title is not string windowTitle)
+        {
+            throw GuiErrors.Argument("Gui.OpenWindow", 1, "必须是字符串");
+        }
+
+        var bound = BindBody("Gui.OpenWindow", body, out var context);
+        return GuiApplication.OpenWindow(GuiDesktopRegistry.GetRequired(context.StandardLibraries), windowTitle,
+            () => InvokeBody("Gui.OpenWindow", bound));
+    }
+
+    /// <summary>界面描述必须立即返回，因此 Body 只接受同步函数</summary>
+    private static IBoundNativeCallback BindBody(string functionName, object? body, out NativeCallContext context)
+    {
+        var bound = BindZeroParameterCallback(functionName, 2, body, out context);
+        return bound.IsAsync ? throw GuiErrors.Argument(functionName, 2, "不支持异步 Body") : bound;
+    }
+
+    private static IBoundNativeCallback BindZeroParameterCallback(
         string functionName,
         int argumentPosition,
         object? rawCallback,
-        string asyncMessage,
-        string invalidTypeMessage,
         out NativeCallContext context)
     {
         context = RequireContext(functionName);
-        if (!context.TryBindCallback(rawCallback, out var bound) || bound is null)
+        if (!context.TryBindCallback(rawCallback, out var bound) || bound is null || bound.IsGenericOrGenerator)
         {
-            throw GuiErrors.Argument(functionName, argumentPosition, invalidTypeMessage);
-        }
-
-        if (bound.IsAsync)
-        {
-            throw GuiErrors.Argument(functionName, argumentPosition, asyncMessage);
+            throw GuiErrors.Argument(functionName, argumentPosition, "必须是零参数函数");
         }
 
         if (bound.DeclaredParameterCount != 0)
@@ -120,12 +165,12 @@ public static class Gui
         return bound;
     }
 
-    private static GuiView InvokeBody(IBoundNativeCallback body)
+    private static GuiView InvokeBody(string functionName, IBoundNativeCallback body)
     {
         var result = body.Invoke();
         if (result is not GuiView view)
         {
-            throw new GuiException("Gui.Run: Body 必须返回一个 Gui 视图");
+            throw new GuiException($"{functionName}: Body 必须返回一个 Gui 视图");
         }
 
         return view;

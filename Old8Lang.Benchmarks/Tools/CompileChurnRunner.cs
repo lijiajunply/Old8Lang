@@ -577,8 +577,8 @@ public static class CompileChurnRunner
             Assembly? asm = value switch
             {
                 Delegate del => del.Target?.GetType().Assembly ?? del.Method.DeclaringType?.Assembly,
-                IlCallable callable => callable.Invoker.Target?.GetType().Assembly ??
-                                       callable.Invoker.Method.DeclaringType?.Assembly,
+                IlCallable callable => callable.EntryPoint.Target?.GetType().Assembly ??
+                                       callable.EntryPoint.Method.DeclaringType?.Assembly,
                 _ => value?.GetType().Assembly
             };
             if (asm is not null && asm.IsCollectible)

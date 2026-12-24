@@ -13,6 +13,11 @@ public static class GuiChildReconciler
         ButtonGuiView => "Button",
         StackGuiView stack => stack.Orientation == GuiStackOrientation.Vertical ? "VStack" : "HStack",
         TextFieldGuiView => "TextField",
+        CheckboxGuiView => "Checkbox",
+        SelectGuiView => "Select",
+        SliderGuiView => "Slider",
+        ScrollGuiView => "Scroll",
+        TableGuiView => "Table",
         _ => view.GetType().Name
     };
 

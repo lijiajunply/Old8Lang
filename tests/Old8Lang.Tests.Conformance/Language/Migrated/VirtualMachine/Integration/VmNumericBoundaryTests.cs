@@ -12,7 +12,7 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.VirtualMachine.Integratio
 /// <item>语言没有 Int64 运行时值：超出 int32 的整数字面量按 double 承载（见 <c>LiteralSyntax.TryParseInteger</c>），
 /// 因此 9223372036854775807 三模式都按 double 的最短往返格式显示为 9.223372036854776E+18；</item>
 /// <item>整数算术溢出/下溢：解释器提升为 double、VM 保留 Int64（值相同、<c>TypeOf</c> 不同），
-/// IL 保持 32 位 unchecked 回绕（既定差异，仅 IL 的数值输出不同）；</item>
+/// IL 抛 OVERFLOW_ERROR（既定差异，不回绕也不提升）；</item>
 /// <item>double 显示三模式统一为 InvariantCulture 最短往返格式：整数值不带小数点，
 /// 超大/超小值用科学计数法（1E+20 / 1E-09），不再出现 VM 的 <c>F0</c> 专用格式。</item>
 /// </list>
@@ -52,6 +52,10 @@ public class VmNumericBoundaryTests
     {
         return MigratedConformanceBridge.Vm(code).Trim();
     }
+
+    private static void AssertIlOverflows(string code, int line) => Assert.Equal(line,
+        Assert.Throws<Error.OverflowError>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code))
+            .Position.Line);
 
     private static void AssertThreeModesAgree(string code)
     {
@@ -112,11 +116,11 @@ public class VmNumericBoundaryTests
             PrintLine(a + 2147483646)
             """;
 
-        // 解释器提升为 double、VM 保留 Int64，数值一致；IL 是既定的 32 位回绕。
+        // 解释器提升为 double、VM 保留 Int64，数值一致；IL 报溢出错误。
         var interpreterOutput = RunInterpreter(code);
         Assert.Equal("2147483648\n4294967293", interpreterOutput);
         Assert.Equal(interpreterOutput, RunVm(code));
-        Assert.Equal("-2147483648\n-3", RunIl(code));
+        AssertIlOverflows(code, line: 2);
 
         const string vmCode = """
             a <- 2147483647
@@ -137,11 +141,11 @@ public class VmNumericBoundaryTests
             PrintLine(m - 2147483647)
             """;
 
-        // 解释器与 VM 数值一致（解释器 Double / VM Int64），IL 是既定的 32 位回绕。
+        // 解释器与 VM 数值一致（解释器 Double / VM Int64），IL 报溢出错误。
         var interpreterOutput = RunInterpreter(code);
         Assert.Equal("-2147483649\n-4294967295", interpreterOutput);
         Assert.Equal(interpreterOutput, RunVm(code));
-        Assert.Equal("2147483647\n1", RunIl(code));
+        AssertIlOverflows(code, line: 2);
 
         const string vmTypeCode = """
             m <- -2147483648
@@ -166,10 +170,8 @@ public class VmNumericBoundaryTests
         var interpreterOutput = RunInterpreter(code);
         Assert.Equal("4294967294\n2147483648\n-2147483649", interpreterOutput);
         Assert.Equal(interpreterOutput, RunVm(code));
-        // IL 的乘法已按语言语义提升，两处 int 乘积超出 int 范围后不再按 32 位回绕；
-        // 减法仍由 CLR 按 unchecked 32 位回绕（-1073741824 - 1073741825 -> 2147483647），
-        // 与另外两端的提升结果不同，属于未修复的减法缺口。
-        Assert.Equal("4294967294\n2147483648\n2147483647", RunIl(code));
+        AssertIlOverflows(code, line: 1);
+        AssertIlOverflows("PrintLine(-1073741824 - 1073741825)", line: 1);
     }
 
     // ===== 3. 边界比较 =====
@@ -192,7 +194,7 @@ public class VmNumericBoundaryTests
     [Fact]
     public void PromotedOverflowResult_ComparesLikeInterpreter_InVm()
     {
-        // IL 的 x 已回绕成 -2147483648，比较结果属于既定的 32 位映射差异，不参与本断言。
+        // IL 在第一行就报溢出错误，不产生可比较的 x。
         const string code = """
             x <- 2147483647 + 1
             PrintLine(x == 2147483648)
@@ -203,7 +205,7 @@ public class VmNumericBoundaryTests
         var interpreterOutput = RunInterpreter(code);
         Assert.Equal("true\ntrue\n2147483648", interpreterOutput);
         Assert.Equal(interpreterOutput, RunVm(code));
-        Assert.Equal("false\nfalse\n-2147483648", RunIl(code));
+        AssertIlOverflows(code, line: 1);
     }
 
     // ===== 4. double 显示口径统一 =====

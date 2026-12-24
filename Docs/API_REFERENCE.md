@@ -969,9 +969,9 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 | 模块 | 注册实现 | 语言侧可用范围 |
 |------|---------|----------------|
 | `Vector` | `Vector2` / `Vector3` / `Vector4` / `VectorN`（普通类，非静态类） | 需先构造实例再用其方法 |
-| `Net` | `SocketClient` / `HttpWebClient` / `MqttClientWrapper` / `WebSocketClient` / `WebApiClient` / `WebApiServer` | 需先构造实例；`WebApiServer` 在解释、IL 与虚拟机三模式下均可用，提供 `Get(path, handler)`、`Post(path, handler)`、`Run(host, port)`、`Stop()`、`Dispose()`，回调接收只读 `request`（`Method`、`Path`、`ContentType`、`Body`、`Json()`） |
-| `Database` | `DatabaseLibBinding` | 连接/建表/命名参数增删改/`ExecuteScalar` 可用；ORM 的 `Insert`/`Update`/`Delete` 与 `QueryAll`/`QueryById` **仅供宿主 C#** |
-| `Serialization` | `SerializationLibBinding` | `MsgPackSerialize` / `MsgPackToJson` / `ProtobufSerialize` 等**序列化**入口可用；**反序列化**入口 **仅供宿主 C#** |
+| `Net` | `SocketClient` / `HttpWebClient` / `MqttClientWrapper` / `WebSocketClient` / `WebApiClient` / `WebApiServer` / `WebApiResponse` | 需先构造实例；`WebApiServer` 三种模式均可用，用法见下文 [Net](#net) |
+| `Database` | `DatabaseLibBinding` | 连接/建表/命名参数增删改/`ExecuteScalar`/单表操作 `Table` 可用；宿主 ORM 的 `Insert`/`Update`/`Delete` 与 `QueryAll`/`QueryById` **仅供宿主 C#** |
+| `Serialization` | `SerializationLibBinding` | MessagePack 读写均可用；Protobuf 需要 protoc 生成的类型，**仅供宿主 C#** |
 | `MachineLearning` | `MachineLearningLibBinding` | 训练→评估→保存→加载的完整链路可用；训练产物是**不透明句柄** |
 
 #### Net
@@ -980,22 +980,44 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 都支持同步语言回调，回调在所选后端中执行，不会回退到解释器。
 
 - 构造：`Net.WebApiServer()` 或 `Net.WebApiServer(maxQueueSize)`（请求队列上限，默认 64）。
-- 路由：`Get(path, handler)` / `Post(path, handler)` 注册精确路径；同一路径的 GET 与 POST 可分别注册，
-  重复注册、处理器不是同步函数或参数签名不合法会在注册点抛出可捕获错误
-  （`INVALID_OPERATION_ERROR` / `ARGUMENT_ERROR`）。
-- 回调：可为具名函数、捕获闭包或导入模块函数，必须是同步函数且不是泛型函数/生成器；
+- 路由：`Get` / `Post` / `Put` / `Delete` / `Patch`，参数均为 `(path, handler)`。同一路径的不同方法可分别注册。
+  重复注册报 `INVALID_OPERATION_ERROR`；处理器的参数签名或路径写法不合法报 `ARGUMENT_ERROR`。
+- 路径参数写成 `{名称}`，必须占据完整的一段，如 `/users/{id}`。固定文字优先于参数，与注册顺序无关：
+  `/users/me` 总是先于 `/users/{id}`。只有参数名不同的两条路径视为同一条。区分大小写，末尾斜杠有意义。
+  中文和空格可以直接写在路径里；参数值中的 `%2F` 不会变成新的分段。
+- 回调：可为具名函数、捕获闭包或导入模块函数，同步或异步函数均可，不能是泛型函数或生成器；
   首参数接收只读 `request`，后续参数必须带默认值（IL 委托形态要求恰好 1 个参数）。
-- 请求：`request` 仅暴露 `Method`、`Path`、`ContentType`、`Body` 与 `Json()`。
+- 请求：`request` 只读，提供 `Method`、`Path`（未解码）、`ContentType`、`Body`、`Json()` 和下列方法，返回值都是字符串：
+
+  | 方法 | 说明 |
+  |---|---|
+  | `Param(name)` | 路径参数；路由没有声明该参数时报 `ARGUMENT_ERROR` |
+  | `Query(name)` | 查询参数；不存在时为 `null`，同名多次出现取第一个 |
+  | `Header(name)` | 请求头，名称不区分大小写；不存在时为 `null` |
+
   `Json()` 要求 `application/json`（可带合法 `charset` 参数）或 `*/*+json` 媒体类型，
   成功时返回语言字典；空体、非法 JSON、数组/标量根或超过 32 层嵌套返回 `400`，非 JSON 媒体类型返回 `415`。
 - 响应：返回 `null` / 无返回值时为 `204` 空体；返回字符串时为 `text/plain; charset=utf-8`；
   其余标量、列表、数组、字典等按 JSON 返回。循环引用、非有限数、超过 32 层嵌套或不支持的对象返回通用 `500`。
   回调主动抛出的异常同样返回通用 `500`，不暴露内部消息；后续请求不受影响。
+- 自定义响应：返回 `Net.WebApiResponse(status, body?, headers?)`。`status` 为 200 到 599；`body` 的转换规则与直接返回相同，
+  204 和 304 不能带正文；`headers` 是字典，值为字符串，或字符串列表（如多个 `Set-Cookie`）。
+  头的值只能包含可见 ASCII 字符和空格，不能设置 `Content-Length`、`Transfer-Encoding`、`Connection`。
+  不合法时在构造处报 `ARGUMENT_ERROR`。响应对象可用 `Status` 读状态码，`Header(name)` 读响应头，
+  `SetHeader(name, value)` 设置响应头并替换同名的旧值。
+- 中间件：`Before(handler)` 在处理器之前执行，接收 `request`；`After(handler)` 在得到响应之后执行，接收 `(request, response)`。
+  `Before` 按注册顺序执行，返回非 `null` 值时直接作为响应，跳过后续 `Before` 和处理器。
+  `After` 按相反顺序执行，返回非 `null` 值时替换响应；提前返回和出错的响应同样会经过 `After`，`After` 自身出错返回 `500`。
+  两者只对匹配到路由的请求生效，`Run` 之后不能再注册。
+- 请求数据：`request.Set(name, value)` 保存、`request.Get(name)` 读取，只在当前请求内有效，不存在时为 `null`。
 - 生命周期：`Run(host, port)` 绑定监听并阻塞处理请求（端口须在 `1..65535`），通常使用 `127.0.0.1`；
   `Stop()` 可重复调用以停止服务并释放端口，`Dispose()` 释放资源。请求体上限为 1 MiB，超限返回 `413`；
   未知路径返回 `404`，方法不匹配返回 `405`（带 `Allow`），队列满返回 `503`。
-- 执行模型：请求在拥有者线程上串行执行语言回调；不支持在单进程内并行执行脚本回调，
-  用户回调中的死循环无法靠网络超时中断。
+- 异步：处理器、`Before`、`After` 可以是异步函数，也可以返回任务，都会等任务结束再继续。
+  **请求仍然逐个处理**：前一个请求完全结束后才开始下一个，因此异步不会提高吞吐量，慢请求会让后面的请求排队。
+  处理器启动但没有等待的任务会与后续请求并行，此时读写同一个全局变量可能丢失更新。
+- 停止：异步处理器执行时收到停止信号，最多再等 5 秒，超时返回 `503`；未结束的任务不会被取消。
+  同步回调中的死循环无法中断。
 
 ```old8
 import "Net"
@@ -1006,6 +1028,25 @@ app.Get("/health", (request) -> {
 })
 app.Post("/echo", (request) -> {
     return request.Json()
+})
+app.Get("/report", async (request) -> {
+    await Task.Delay(100)
+    return {"ready": true}
+})
+app.Get("/users/{id}", (request) -> {
+    return {"id": request.Param("id"), "page": request.Query("page") ?? "1"}
+})
+app.Put("/users/{id}", (request) -> {
+    return Net.WebApiResponse(201, request.Json(), {"Location": "/users/" + request.Param("id")})
+})
+app.Before((request) -> {
+    if request.Header("Authorization") == null {
+        return Net.WebApiResponse(401, {"error": "未登录"})
+    }
+    request.Set("user", "alice")
+})
+app.After((request, response) -> {
+    response.SetHeader("X-App", "demo")
 })
 app.Run("127.0.0.1", 8080)
 ```
@@ -1026,22 +1067,62 @@ n <- Database.ExecuteScalar(conn, "SELECT COUNT(*) FROM users WHERE Name = @name
   注意 `ExecuteQuery` 返回的行是 `DapperRow`（只显式实现 `IDictionary<string, object>`）；
   运行时自 2026-12-13 起按条目 `Key`/`Value` 把它转换为语言字典，`rows[0]["Name"]` 可直接取值，
   只读泛型字典（`IReadOnlyDictionary<,>`）同样可转换。
-- ORM 的 `Insert(orm, entity)` / `Update(orm, entity)` / `Delete(orm, entity)` 要求 entity 是
+- `Database.Table(conn, name, key = "Id")` 返回单表操作对象，创建时不访问数据库：
+
+  | 方法 | 返回 | 说明 |
+  |---|---|---|
+  | `Insert(row)` | 主键 | 没有给出主键或主键为 `null` 时由数据库生成 |
+  | `Update(row)` | 影响行数 | 必须包含主键和至少一个其他列，只更新给出的列 |
+  | `Delete(key)` | 影响行数 | |
+  | `Find(key)` | 字典或 `null` | |
+  | `All()` | 字典列表 | |
+  | `Where(condition, parameters?)` | 字典列表 | 见下 |
+
+  `row` 是字典或类实例（取公开字段和属性，含继承的），值只能是字符串、数字、布尔值或 `null`。
+  类实例的主键字段请声明为可空；默认值 `0` 会被当作真实主键插入。
+
+  `Where` 的条件是字典时各项同时满足：值为 `null` 表示 `IS NULL`，值为列表表示 `IN`，空列表返回空结果。
+  条件是字符串时原样作为 `WHERE` 之后的 SQL，值必须通过 `parameters` 传入，**不要把用户输入拼进字符串**。
+
+  表名和列名会加引号，因此 PostgreSQL 区分大小写。读写会自动加入 `BeginTransaction` 开始的事务。
+  不支持表关联、排序和分页，这些请用 `ExecuteQuery`，或在字符串条件中写 `ORDER BY`。
+
+  ```old8
+  users <- Database.Table(conn, "users")
+  id <- users.Insert({"Name": "alice", "Age": 20})
+  users.Update({"Id": id, "Age": 21})
+  adults <- users.Where("Age >= @min", {"min": 18})
+  names <- users.All().Map((row) -> row["Name"])
+  ```
+- 宿主 ORM 的 `Insert(orm, entity)` / `Update(orm, entity)` / `Delete(orm, entity)` 要求 entity 是
   **带 `[Table]` / `[Key]` 标注的宿主 CLR 类实例**；`QueryAll(orm, entityType)` / `QueryById(orm, entityType, id)`
   要求 `entityType` 是宿主 `System.Type`。语言侧的字典、列表、类实例与
   `TypeLangValue`/类型名字符串都**不是** CLR 类型，传进去会得到
   `ARGUMENT_ERROR`（消息里注明「仅供宿主 C# 调用」）。
-  语言侧请改用 `ExecuteNonQuery` + SQL，或在宿主代码里调用这些入口。
+  语言侧请改用上面的 `Database.Table`，或在宿主代码里调用这些入口。
 
 #### Serialization
 
 - `MsgPackSerialize(obj)` / `MsgPackSerializeToFile(obj, path)` / `MsgPackToJson(obj)` /
   `ProtobufSerialize(obj)` / `ProtobufSerializeToFile(obj, path)` / `DeepClone(obj)`
-  可以直接传语言值（字典、列表、标量）；Protobuf 的被序列化对象必须是 protoc 生成的 `IMessage`，
+  可以直接传语言值（字典、列表、标量）。MessagePack 还接受类和记录的实例，写入公开字段与属性（含继承的），
+  读回时是字典；`DeepClone` 不支持类实例。函数和循环引用报 `ARGUMENT_ERROR`。Protobuf 的被序列化对象必须是 protoc 生成的 `IMessage`，
   否则报「必须实现 IMessage 接口」。
-- `MsgPackDeserialize(data, targetType)` / `MsgPackDeserializeFromFile(path, targetType)` /
-  `ProtobufDeserialize(data, targetType)` / `ProtobufDeserializeFromFile(path, targetType)`
-  的 `targetType` 是宿主 `System.Type`（C# 的 `typeof(T)`），**语言侧无法构造**：
+- `MsgPackDeserialize(data)` / `MsgPackDeserializeFromFile(path)` 按数据自身结构还原：
+
+  | MessagePack | 语言值 |
+  |---|---|
+  | 整数 | `Int`；超出 32 位范围时为 `Double`，绝对值超过 2^53 会损失精度 |
+  | 浮点、布尔、字符串、空 | `Double`、`Bool`、`String`、`null` |
+  | 数组 | `List`（列表、数组、元组写入后读回都是 `List`） |
+  | 字典 | `Dictionary`；键只能是字符串、数字或布尔值 |
+  | 二进制 | 字节列表 |
+  | 时间戳 | ISO 8601 字符串 |
+
+  `Char` 写入时是整数，读回也是 `Int`。数据损坏、不完整、末尾多余、嵌套过深或含其他扩展类型时报 `ARGUMENT_ERROR`。
+- 上述两个函数的第二个参数 `targetType`，以及 `ProtobufDeserialize(data, targetType)` /
+  `ProtobufDeserializeFromFile(path, targetType)` 的 `targetType`
+  是宿主 `System.Type`（C# 的 `typeof(T)`），**语言侧无法构造**：
   `GetType("X")` 交给宿主时只是类型名字符串，不是 CLR 类型，调用会得到
   `ARGUMENT_ERROR`（消息里注明「仅供宿主 C# 调用」）。
 
@@ -1072,7 +1153,7 @@ restored <- MachineLearning.LoadModel("model.zip")
 
 ### 4.12 Gui
 
-单窗口桌面 UI 模块，支持解释（`-f`）、IL（`-il` / `-c`）与 VM（`-vm` 及字节码往返）三种执行模式；命令行发行版内置 Avalonia 桌面适配器。普通脚本、模板列举与帮助不会初始化图形平台，只有调用 `Gui.Run` 才打开窗口。`Body` 与按钮动作由当前执行后端同步执行，无需在脚本中指定回调后端。独立持久化 IL 发行物与 Windows / Linux 真窗在各自完成独立验收前不声明支持。
+桌面 UI 模块，支持解释（`-f`）、IL（`-il` / `-c`）与 VM（`-vm` 及字节码往返）三种执行模式；命令行发行版内置 Avalonia 桌面适配器。普通脚本、模板列举与帮助不会初始化图形平台，只有调用 `Gui.Run` 才打开窗口。`Body` 与按钮动作由当前执行后端执行，无需在脚本中指定回调后端。独立持久化 IL 发行物与 Windows / Linux 真窗在各自完成独立验收前不声明支持。
 
 ```old8
 import "Gui"
@@ -1091,17 +1172,60 @@ Gui.Run("Counter", Body)
 
 | 入口 | 说明 |
 |---|---|
-| `Gui.Run(title, body)` | 在 GUI 主线程同步启动 `body` 生成的单窗口；`body` 必须为零参数同步函数，每次刷新重新执行并返回一个 `Gui` 视图。窗口关闭或出错后返回；出错时先关窗，再在 `Gui.Run` 处以原异常信息抛出。禁止异步 `Body`、嵌套调用、同一进程第二次运行或已有桌面事件循环时调用。 |
+| `Gui.Run(title, body)` | 在 GUI 主线程打开主窗口并等待它关闭；`body` 必须为零参数同步函数，每次刷新重新执行并返回一个 `Gui` 视图。主窗口关闭时其他窗口一起关闭；任一窗口出错时先关闭全部窗口，再在 `Gui.Run` 处以原异常信息抛出。禁止异步 `Body`、嵌套调用、同一进程第二次运行或已有桌面事件循环时调用。 |
+| `Gui.OpenWindow(title, body)` | 打开另一个窗口，立即返回窗口对象；`body` 的要求与 `Gui.Run` 相同。对象提供 `Close()`（可重复调用）和只读的 `IsOpen`。只能在 `Gui.Run` 运行期间、渲染之外调用。 |
 | `Gui.Text(text)` | 字符串文本视图；`.FontSize(n)` 仅用于文本视图，`n` 必须为正的有限数值。 |
-| `Gui.Button(label, action)` | 按钮视图；`label` 为字符串，`action` 必须为零参数同步函数，异步函数报参数错误。 |
+| `Gui.Button(label, action)` | 按钮视图；`label` 为字符串，`action` 为零参数函数，可以是异步函数。 |
 | `Gui.VStack(children)` / `Gui.HStack(children)` | 纵向 / 横向堆叠视图；`children` 为 `Gui` 视图数组 / 列表；`.Spacing(n)` 仅用于堆叠视图，`n` 必须为非负有限数值。 |
-| `Gui.State(value)` | 创建字符串 / 布尔 / 有限数值状态，返回 `GuiState`；`.Get()` 读取，`.Set(value)` 写入（类型须与初值一致，写入相同值不刷新）。 |
-| `Gui.State(value).Bind()` / `Gui.TextField(hint, binding)` | `Bind()` 仅用于字符串状态，返回字符串绑定；`TextField` 的 `hint` 为字符串，`binding` 必须来自 `Bind()`；输入只在文本实际变化时写回状态。 |
+| `Gui.State(value)` | 创建状态，返回 `GuiState`。`value` 为字符串、布尔、有限数值，或由它们与 `null` 组成的列表、字典（最多嵌套 32 层）；`.Get()` 读取，`.Set(value)` 写入（类型须与初值一致，内容相同不刷新）。 |
+| `Gui.State(value).Bind()` | 返回输入控件使用的绑定，仅用于字符串、布尔和数值状态。 |
+| `Gui.TextField(hint, binding)` | 输入框，绑定字符串状态；只在文本实际变化时写回。 |
+| `Gui.Checkbox(label, binding)` | 复选框，绑定布尔状态。 |
+| `Gui.Select(options, binding)` | 下拉框，绑定字符串状态；`options` 为不重复的字符串列表。状态不在选项中时显示为未选择，状态不变。 |
+| `Gui.Slider(min, max, binding)` | 滑块，绑定数值状态。状态超出范围时只影响显示，拖动后才写回。 |
+| `Gui.Scroll(child)` | 可滚动区域，只有一个子视图。 |
+| `Gui.Table(columns, rows)` | 只读表格；`columns` 为要显示的键，`rows` 为字典或类实例的列表，缺少的键显示为空。只绘制可见行。 |
 | `.Padding(n)` / `.Key(id)` | 所有视图可用。`Padding` 要求非负有限数值；`Key` 要求非空字符串，且同一父级同级内唯一（重复键在刷新更新前报错）。 |
+
+- 集合状态按值保存：修改取出的列表不影响状态，必须调用 `Set` 才会刷新。数组和列表取出时都是列表；空列表 `{}` 与字典可以互相写入。
+- 没有单独的列表控件，用推导式生成子视图即可。`Gui.Scroll` 和 `Gui.Table` 放在 `Gui.VStack` 中时高度最多 320，其他位置填满可用空间。
+
+```old8
+items <- Gui.State(["买菜"])
+func Body() {
+    return Gui.VStack([
+        Gui.Button("添加", () -> { items.Set([...items.Get(), "新任务"]) }),
+        Gui.Scroll(Gui.VStack([Gui.Text(x) for x in items.Get()]))
+    ])
+}
+```
+
+- 异步按钮：等待期间界面可以继续操作；同一个按钮的上一次动作结束前，再次点击无效；不同按钮可以同时执行。
+  窗口关闭后仍在执行的动作不会取消，`Gui.Run` 也不等待它，之后的错误只写警告。
+- 任何线程都可以写状态：值立即生效，刷新转到界面线程。单次 `Get`、`Set` 是安全的，“读出、加一、写回”在并行时可能丢失更新。
+- 多个窗口可以使用同一个状态，写入后都会刷新。
+
+```old8
+status <- Gui.State("空闲")
+
+func Settings() { return Gui.Text("状态：" + status.Get()) }
+
+func Body() {
+    return Gui.VStack([
+        Gui.Text(status.Get()),
+        Gui.Button("加载", async () -> {
+            status.Set("加载中")
+            await Task.Delay(1000)
+            status.Set("完成")
+        }),
+        Gui.Button("设置", () -> { Gui.OpenWindow("设置", Settings) })
+    ])
+}
+```
 
 - 视图描述不可变：修饰符返回新描述，原描述可继续复用；每次刷新重新执行 `Body`，同一事件内的多次状态写入合并为一次刷新。
 - 控件按父级、类型、`Key` 与同级位置复用：被聚焦的输入框在文本提交、选择 / 光标变化及输入法组合期间遇到无关刷新时保持焦点与组合状态；焦点在输入框上时外部写入延后到失焦再应用。
-- 渲染期间禁止创建或写入状态；GUI 主线程之外禁止写状态或调用事件回调；已关闭会话忽略旧回调；回调错误停止后续事件并关窗。缺少桌面适配器时 `Gui.Run` 报明确错误（`未注册 Gui 桌面适配器`）。
+- 渲染期间禁止创建或写入状态；已关闭会话忽略旧回调；回调错误停止后续事件并关窗。缺少桌面适配器时 `Gui.Run` 报明确错误（`未注册 Gui 桌面适配器`）。
 
 ### 4.13 Scope
 
@@ -1178,8 +1302,8 @@ IL 捕获到的语言值为 `ExceptionWrapper`（内部仍为 `AssertionError`�
 | `Empty` / `AssertEmpty` | `collection, message?` | 集合非空 |
 | `NotEmpty` / `AssertNotEmpty` | `collection, message?` | 集合为空 |
 | `Length` / `AssertLength` | `collection, expectedLength, message?` | 长度不等于 `expectedLength` |
-| `Throws` / `AssertThrows` | `action, message?` | 函数未抛异常 |
-| `NotThrows` / `AssertNotThrows` | `action, message?` | 函数抛出异常 |
+| `Throws` / `AssertThrows` | `action, message?` | 函数未抛异常；`action` 可为异步函数，见下 |
+| `NotThrows` / `AssertNotThrows` | `action, message?` | 函数抛出异常；`action` 可为异步函数，见下 |
 | `InstanceOf` / `AssertInstanceOf` | `obj, expectedType, message?` | 不是 `expectedType` 的实例 |
 | `NotInstanceOf` / `AssertNotInstanceOf` | `obj, expectedType, message?` | 是 `expectedType` 的实例 |
 
@@ -1193,6 +1317,8 @@ try {
 }
 ```
 
+`Throws` / `NotThrows` 的 `action` 是异步函数，或返回一个任务（如 `() -> load()`）时，会等任务结束再判定。
+
 > 与 [2.6](#26-进程与执行) 的全局 `Assert(actual, expected)` 不是同一个 API：
 > 全局版本只在解释器执行检查，IL/VM 直接返回 `true`。
 
@@ -1200,9 +1326,10 @@ try {
 
 | 方法 | 参数 | 说明 |
 |------|------|------|
-| `Describe` | `suiteName, suiteSetup` | 注册测试套件；`suiteSetup` 为无参函数 |
-| `It` | `testName, testAction` | 注册单个测试；`testAction` 为无参函数 |
+| `Describe` | `suiteName, suiteSetup` | 注册测试套件；`suiteSetup` 为无参同步函数，异步函数或返回任务的函数报 `ARGUMENT_ERROR` |
+| `It` | `testName, testAction` | 注册单个测试；`testAction` 为无参函数，可以是异步函数 |
 | `Test` | `testName, testAction` | 同 `It` |
+| `Each` | `testName, cases, testAction` | 参数化测试：`cases` 的每组数据注册为一个独立测试 |
 | `RunTest` | `testName, testAction` | 立即执行一个测试 |
 | `RunAll` | — | 执行全部已注册测试，返回结果 |
 | `RunSuite` | `suite` | 执行指定套件，返回结果 |
@@ -1213,6 +1340,31 @@ try {
 | `PrintDetailed` | `results` | 打印逐项结果 |
 | `RunAllWithReport` | — | 执行全部并打印报告 |
 | `GetStatistics` | `results` | 返回统计字典 |
+
+`It` / `Test` / `RunTest` 的函数是异步函数，或返回一个任务时，会等任务结束再判定通过与否，耗时包含等待时间。
+没有超时限制，永不结束的任务会让测试一直等待。
+
+```old8
+TestRunner.Describe("加载", () -> {
+    TestRunner.It("返回数据", async () -> {
+        data <- await Load()
+        Assert.Equal(3, data.Count())
+    })
+})
+```
+
+`Each` 中，某组数据是列表、数组或元组时展开为多个参数，其他值作为单个参数；要整体传入列表就再包一层。
+每组单独执行、单独计时，参数个数不符记为该组失败。`cases` 为空报 `ARGUMENT_ERROR`。
+
+```old8
+TestRunner.Describe("数学", () -> {
+    TestRunner.Each("加法", [[1, 2, 3], [2, 2, 4]], (a, b, sum) -> {
+        Assert.Equal(sum, a + b)
+    })
+})
+```
+
+各组显示为 `加法 #1 [1, 2, 3]`，可以只运行其中一组，见 [CLI_GUIDE](./CLI_GUIDE.md#显式测试运行与测试事件)。
 
 ### 6.3 Mock 模拟对象
 

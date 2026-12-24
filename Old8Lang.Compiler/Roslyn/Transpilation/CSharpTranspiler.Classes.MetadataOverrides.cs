@@ -4,10 +4,11 @@ namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
 public sealed partial class CSharpTranspiler
 {
-    private static void WriteConstrainedFieldOverride(CSharpSourceWriter writer, ClassDecl decl, ClassDecl? parent)
+    private void WriteConstrainedFieldOverride(CSharpSourceWriter writer, ClassDecl decl, ClassDecl? parent)
     {
         var fields = decl.Fields
-            .Where(static field => TypeSystem.TypeAliasRuntime.MayRequireValidation(field.Annotation))
+            .Where(field => TypeSystem.TypeAliasRuntime.MayRequireValidation(field.Annotation) ||
+                            LayoutOf(decl, field) is { Storage.IsNative: true })
             .ToList();
         if (fields.Count == 0) return;
         writer.WriteLine("public override string? GetConstrainedFieldAnnotation(string name) => name switch");

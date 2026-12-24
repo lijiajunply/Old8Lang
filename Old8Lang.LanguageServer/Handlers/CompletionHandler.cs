@@ -1,7 +1,9 @@
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
+using Old8Lang.LanguageServer.Dsl;
 using Old8Lang.LanguageServer.Services;
+using Old8Lang.Tooling.Protocol;
 using Old8Lang.LangParser;
 
 namespace Old8Lang.LanguageServer.Handlers;
@@ -9,7 +11,10 @@ namespace Old8Lang.LanguageServer.Handlers;
 /// <summary>
 /// 自动补全处理器
 /// </summary>
-public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null) : ICompletionHandler
+public class CompletionHandler(
+    DocumentManager documentManager,
+    WorkspaceIndex? workspaceIndex = null,
+    DslEditorService? dsl = null) : ICompletionHandler
 {
     public CompletionRegistrationOptions GetRegistrationOptions(
         CompletionCapability capability,
@@ -23,6 +28,37 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         };
     }
 
+    /// <summary>光标在 DSL 正文内时返回所在的块</summary>
+    internal static (DslRegion Region, DslHostPointDto Point)? FindDslPosition(Models.DocumentParseResult? document, Position position)
+    {
+        foreach (var region in document is null ? [] : DslRegion.Find(document))
+        {
+            if (region.ToBody(position.Line, position.Character) is { } point)
+            {
+                return (region, point);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>DSL 正文内只提供插件的补全，不混入 Old8Lang 的关键字和符号</summary>
+    private static async Task<CompletionList> CompleteDslAsync(
+        DslEditorService dsl, string uri, DslRegion region, DslHostPointDto point, CancellationToken cancellationToken)
+    {
+        var items = await dsl.CompleteAsync(uri, region, point, cancellationToken).ConfigureAwait(false);
+        return new CompletionList(items.Select(item => new CompletionItem
+        {
+            Label = item.Label,
+            Kind = CompletionItemKind.Text,
+            InsertText = item.InsertText ?? item.Label,
+            Detail = item.Detail,
+            Documentation = item.Documentation is null
+                ? null
+                : new StringOrMarkupContent(new MarkupContent { Kind = MarkupKind.Markdown, Value = item.Documentation })
+        }), isIncomplete: false);
+    }
+
     public Task<CompletionList> Handle(CompletionParams request, CancellationToken cancellationToken)
     {
         // 检查取消令牌
@@ -30,6 +66,11 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
 
         var uri = request.TextDocument.Uri.ToString();
         var document = documentManager.GetDocument(uri);
+        if (dsl is not null && FindDslPosition(document, request.Position) is { } inside)
+        {
+            return CompleteDslAsync(dsl, uri, inside.Region, inside.Point, cancellationToken);
+        }
+
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
         var recovered = document is { Ast: null }
             ? CompletionRecovery.TryCloseCurrentLineCalls(document, request.Position, cancellationToken)

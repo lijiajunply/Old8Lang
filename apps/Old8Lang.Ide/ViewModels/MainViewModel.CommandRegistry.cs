@@ -43,6 +43,7 @@ partial class MainViewModel
             CancelProjectInspection();
             return Task.CompletedTask;
         });
+        CommandRegistry.BindHandler(IdeCommandRegistry.ProjectChangeTrust, ChangeProjectTrustAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.EditExpandSelection, () =>
         {
             if (ActiveTab is { } stillTab)

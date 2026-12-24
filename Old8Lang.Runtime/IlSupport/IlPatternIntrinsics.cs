@@ -23,4 +23,12 @@ public static class IlPatternIntrinsics
         slot = bindings[index];
         return true;
     }
+
+    /// <summary>绑定到强类型类槽位；值不是该类实例时报 <c>TYPE_ERROR</c>。</summary>
+    public static bool Bind<T>(out T? slot, object?[]? bindings, int index) where T : IlClassInstance
+    {
+        var bound = Bind(out object? value, bindings, index);
+        slot = IlFast.CastClass<T>(value);
+        return bound;
+    }
 }

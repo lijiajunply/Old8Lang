@@ -19,7 +19,7 @@ public class CompilerCommand : ICommand
 {
     public string Name => "-il";
     public string Description => "以 IL 模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine roslyn] [--no-cache] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
+    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine roslyn] [--no-cache] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--coverage 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
                           "别名: -c（等价，向后兼容）\n" +
                           "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；\n" +
                           "--il-engine     选择 IL 后端引擎（唯一取值 roslyn，保留参数以兼容旧脚本）；\n" +
@@ -135,6 +135,7 @@ public class CompilerCommand : ICommand
         var stopwatch = new Stopwatch();
         monitor?.StartMonitoring(perfOptions.CreateConfig());
         TestRunSession? testSession = null;
+        CoverageSession? coverage = null;
 
         try
         {
@@ -155,6 +156,7 @@ public class CompilerCommand : ICommand
                 return 1;
             }
             testSession = TestModeSession.BeginForFile(fileName, sourceCode);
+            coverage = CoverageSession.BeginCompiled("il", fileName);
             var ast = interpreter.Build(sourceCode, fileName, preprocessorSymbols);
             if (dumpCSharp || !string.IsNullOrWhiteSpace(emitCSharpPath))
             {
@@ -282,6 +284,7 @@ public class CompilerCommand : ICommand
         finally
         {
             testSession?.Dispose();
+            coverage?.Dispose();
             if (monitor is not null)
             {
                 monitor.StopMonitoring();

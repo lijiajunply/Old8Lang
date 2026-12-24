@@ -262,6 +262,7 @@ public partial class MainWindow : Window
         vm.ConfirmSaveAndRunAsync = ConfirmSaveAndRunAsync;
         vm.ConfirmSaveDirtyFilesAsync = ConfirmSaveDirtyFilesAsync;
         vm.ConfirmWorkspaceEditAsync = ConfirmWorkspaceEditAsync;
+        vm.ConfirmProjectTrustAsync = ConfirmProjectTrustAsync;
         vm.ChooseDebugBackendForIlAsync = ChooseDebugBackendForIlAsync;
         vm.LayoutResetRequested += OnLayoutResetRequested;
         vm.FocusEditorRequested += FocusCodeEditor;

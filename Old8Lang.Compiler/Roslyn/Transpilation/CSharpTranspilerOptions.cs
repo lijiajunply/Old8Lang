@@ -56,4 +56,5 @@ public sealed record CSharpTranspilerOptions(
     StandardLibraryCatalog? StandardLibraries = null,
     ILangInterpreter? Interpreter = null,
     string? ModuleClassName = null,
-    RoslynPersistedOptions? Persisted = null);
+    RoslynPersistedOptions? Persisted = null,
+    ClassGraphFacts? ClassFacts = null);

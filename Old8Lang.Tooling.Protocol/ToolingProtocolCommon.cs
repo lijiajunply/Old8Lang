@@ -12,6 +12,7 @@ public static class ToolingProtocolConstants
 
     public const string LspAstMethod = "old8lang/ast";
     public const string LspUpdateDebugSnapshotMethod = "old8lang/updateDebugSnapshot";
+    public const string LspWorkspaceTrustMethod = "old8lang/workspaceTrust";
 
     public const string WorkerPingMethod = "worker/ping";
     public const string WorkerBuildMethod = "worker/build";

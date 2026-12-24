@@ -3,6 +3,8 @@
 using System.Reflection;
 using System.Text;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.AnyValues;
+using Old8Lang.AST.Expression.Value;
 
 namespace Old8Lang;
 
@@ -63,7 +65,8 @@ public static class Apis
         {
             if (value is null)
                 throw new ArgumentException("列表元素必须是语言值；请使用 NullLangValue 表示语言 null。", nameof(a));
-            result.Add(value.GetValue());
+            // 函数与类实例没有对应的 CLR 值，保留原值；它们的 GetValue 只会得到空 object。
+            result.Add(value is FuncLangValue or AsyncFuncLangValue or AnyLangValue ? value : value.GetValue());
         }
         return result;
     }

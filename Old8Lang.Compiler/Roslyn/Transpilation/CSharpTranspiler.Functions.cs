@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.LangParser;
@@ -144,8 +145,14 @@ public sealed partial class CSharpTranspiler
         }
     }
 
-    private void EmitFunctionBody(CSharpSourceWriter writer, FunctionDecl decl, ClassDecl? invariantOwner = null)
+    private void EmitFunctionBody(CSharpSourceWriter writer, FunctionDecl decl, ClassDecl? invariantOwner = null,
+        CoreFunction? core = null)
     {
+        var (previousCoreReturn, previousProven) = (_coreReturn, _returnProven);
+        _coreReturn = core?.Signature.ReturnType ?? StaticType.Object;
+        _returnProven = true;
+        string? quietScope = null;
+        var quietScopePoint = default(CSharpSourceWriter.Position);
         var frameName = _currentClassName is null ? decl.Name : _currentClassName + "." + decl.Name;
         if (Old8Lang.Execution.ErrorSyntaxScanner.ContainsTryOrThrow(decl.Body))
         {
@@ -157,10 +164,15 @@ public sealed partial class CSharpTranspiler
         else
         {
             // 纯计算函数/闭包保持无分配入口：无活跃异常处理器时 BeginFunctionScope() 返回共享空作用域。
-            writer.WriteLine(
-                $"using var __frame_{_localCounter++} = " +
-                "global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope();");
+            quietScope = $"using var __frame_{_localCounter++} = " +
+                         "global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope();";
+            quietScopePoint = writer.Checkpoint();
         }
+
+        var previousPosition = _statementPosition;
+        if (decl.Position.Line > 0) _statementPosition = decl.Position;
+        var previousUsesRuntime = _functionUsesRuntime;
+        _functionUsesRuntime = !_typedLowering;
         var wrapSignals = HasFinallyControl(decl.Body);
         if (wrapSignals)
         {
@@ -168,6 +180,8 @@ public sealed partial class CSharpTranspiler
             writer.WriteLine("{");
             writer.Indent();
         }
+        var previousPrivateLists = _privateLists;
+        _privateLists = FindPrivateLists(decl);
         PushScope();
         _functionDepth++;
         var hasDefer = DeferStatementScanner.ContainsDefer(decl.Body);
@@ -179,7 +193,9 @@ public sealed partial class CSharpTranspiler
         try
         {
             PreRegisterFunctions(decl.Body);
-            EmitParameterBindings(writer, decl);
+            if (UsesFixedEntry(decl)) EmitFixedParameterBindings(writer, decl);
+            else if (core is null) EmitParameterBindings(writer, decl);
+            else BindCoreParameters(writer, decl, core);
             if (_inAsyncFunction)
             {
                 writer.WriteLine("await global::System.Threading.Tasks.Task.CompletedTask;");
@@ -209,7 +225,12 @@ public sealed partial class CSharpTranspiler
             EmitStatements(writer, decl.Body.OtherStatements);
             EmitPendingFunctions(writer);
             EmitPendingDirectLambdas(writer);
-            if (!EndsWithReturn(decl.Body.OtherStatements))
+            WriteLocalAdapters(writer);
+            if (!EndsWithReturn(decl.Body.OtherStatements) && _coreReturn.IsNative)
+            {
+                writer.WriteLine($"return {DefaultLiteral(_coreReturn.ClrText.TrimEnd('?'))};");
+            }
+            else if (!EndsWithReturn(decl.Body.OtherStatements))
             {
                 var returnAnnotation = NormalizeAnnotation(decl.ReturnAnnotation);
                 var genericReturn = returnAnnotation is not null &&
@@ -255,12 +276,19 @@ public sealed partial class CSharpTranspiler
                 writer.WriteLine("}");
             }
 
+            _privateLists = previousPrivateLists;
             _deferStackName = previousDefer;
             _thisExpression = previousThis;
             _bindThisToFirstParameter = previousBindThis;
             _currentReturnAnnotation = previousReturnAnnotation;
             _functionDepth--;
             PopScope();
+            // 处理器作用域只影响语言级抛出与动态调用；全部语句都已静态降级时无需建立。
+            if (quietScope is not null && _functionUsesRuntime) writer.InsertLine(quietScopePoint, quietScope);
+            _functionUsesRuntime = previousUsesRuntime;
+            _statementPosition = previousPosition;
+            if (core is not null) core.Signature.ReturnProven = _returnProven;
+            (_coreReturn, _returnProven) = (previousCoreReturn, previousProven);
         }
     }
 
@@ -309,7 +337,7 @@ public sealed partial class CSharpTranspiler
             var slot = DeclareLocal(null, parameter.IdName, parameter.AssumptionType);
             if (NormalizeAnnotation(parameter.AssumptionType) is { } declaredAnnotation)
             {
-                slot = slot with { AnnotationName = null, AnnotationText = declaredAnnotation };
+                slot = slot with { AnnotationName = null, AnnotationText = declaredAnnotation, ClassType = null };
                 _scopes.Peek()[parameter.IdName] = slot;
             }
 
@@ -364,6 +392,7 @@ public sealed partial class CSharpTranspiler
 
     private string EmitReturnValue(ReturnStatement statement)
     {
+        if (_typedLowering) return EmitLoweredReturnValue(statement);
         var value = EmitExpression(statement.Expression!);
         var annotation = _currentReturnAnnotation;
         if (string.IsNullOrWhiteSpace(annotation)) return value;
@@ -418,6 +447,13 @@ public sealed partial class CSharpTranspiler
             return;
         }
 
+        if (statement.Expression is null && _coreReturn.IsNative)
+        {
+            _returnProven = false;
+            writer.WriteLine($"return {DefaultLiteral(_coreReturn.ClrText.TrimEnd('?'))};");
+            return;
+        }
+
         if (statement.Expression is null)
         {
             writer.WriteLine("return global::Old8Lang.AST.Expression.Intermediates.VoidLangValue.Instance;");
@@ -451,6 +487,7 @@ public sealed partial class CSharpTranspiler
                 func.Id.AssumptionType);
             _functionScopes.Peek()[name] = decl;
             _pendingFunctions.Peek().Add(decl);
+            RegisterLocalSignature(decl);
         }
     }
 
@@ -458,13 +495,23 @@ public sealed partial class CSharpTranspiler
     {
         if (_pendingFunctions.Count == 0) return;
         var pending = _pendingFunctions.Peek();
-        if (pending.Count == 0) return;
+        if (pending.Count == 0)
+        {
+            WriteLocalAdapters(writer);
+            return;
+        }
+
         var declarations = pending.ToArray();
         pending.Clear();
+        var definite = _definiteTopLevel;
         foreach (var decl in declarations)
         {
+            _definiteTopLevel = _definiteAtCreation.TryGetValue(decl.Body, out var snapshot) ? snapshot : [];
             EmitLocalFunction(writer, decl);
         }
+
+        _definiteTopLevel = definite;
+        WriteLocalAdapters(writer);
     }
 
     private FunctionDecl? FindFunction(string name)
@@ -499,6 +546,7 @@ public sealed partial class CSharpTranspiler
 
     private string EmitRawFunctionValueReference(FunctionDecl decl)
     {
+        if (UsesFixedEntry(decl)) return EmitFixedCallable(decl);
         var names = decl.Parameters.Select(static parameter => CSharpLiteralEncoder.String(parameter.IdName));
         var parameterTypes = decl.Parameters.Select(static parameter =>
             CSharpLiteralEncoder.String(parameter.AssumptionType ?? string.Empty));

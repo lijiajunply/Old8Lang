@@ -233,7 +233,7 @@ public class ClassParser(
             var getterFn = new FunctionSyntax(
                 new LangId(getterName, field.Type, position: field.Position),
                 [],
-                new BlockStatement([new ReturnStatement(thisField, field.Position)], field.Position),
+                new BlockStatement([new ReturnStatement(thisField, field.Position)], field.Position) { IsSynthesized = true },
                 null, null, null, false, field.Position);
             generated.Add(new ClassFuncInitStatement(
                 new ClassMemberId(getterName, field.Type, [AccessModifierType.Public], field.Position),
@@ -251,7 +251,7 @@ public class ClassParser(
         var initFn = new FunctionSyntax(
             new LangId("init",  position: classNamePosition),
             initParams,
-            new BlockStatement(initBodyStatements, classNamePosition),
+            new BlockStatement(initBodyStatements, classNamePosition) { IsSynthesized = true },
             null, null, null, false, classNamePosition);
         generated.Add(new ClassFuncInitStatement(
             new ClassMemberId("init", "", [], classNamePosition), initFn, classNamePosition));
@@ -437,7 +437,7 @@ public class ClassParser(
             var getterFn = new FunctionSyntax(
                 new LangId(getterName, field.Type, position: field.Position),
                 [],
-                new BlockStatement([new ReturnStatement(thisField, field.Position)], field.Position),
+                new BlockStatement([new ReturnStatement(thisField, field.Position)], field.Position) { IsSynthesized = true },
                 null, null, null, false, field.Position);
             generated.Add(new ClassFuncInitStatement(
                 new ClassMemberId(getterName, field.Type, [AccessModifierType.Public], field.Position),
@@ -455,7 +455,7 @@ public class ClassParser(
         var initFn = new FunctionSyntax(
             new LangId("init",  position: classNamePosition),
             initParams,
-            new BlockStatement(initBodyStatements, classNamePosition),
+            new BlockStatement(initBodyStatements, classNamePosition) { IsSynthesized = true },
             null, null, null, false, classNamePosition);
         generated.Add(new ClassFuncInitStatement(
             new ClassMemberId("init", "", [], classNamePosition), initFn, classNamePosition));
@@ -500,7 +500,7 @@ public class ClassParser(
             var factoryReturnType = genericTypeArgs.Count > 0
                 ? $"{className}<{string.Join(", ", genericTypeArgs)}>"
                 : className;
-            var factoryBody = new BlockStatement([new ReturnStatement(ctorCall, tag.Position)], tag.Position);
+            var factoryBody = new BlockStatement([new ReturnStatement(ctorCall, tag.Position)], tag.Position) { IsSynthesized = true };
             var factoryFn = new FunctionSyntax(
                 new LangId(tag.Name, factoryReturnType, position: tag.Position),
                 factoryParams,
@@ -1307,7 +1307,8 @@ public class ClassParser(
                         getterBody = ParseAccessorBlock(accessorPosition, arrowExpr);
                     }
                     else if (autoAccessor)
-                        getterBody = ParseAccessorBlock(accessorPosition, fieldAccess);
+                        getterBody = new BlockStatement([new ReturnStatement(fieldAccess, fieldAccess.Position)], accessorPosition)
+                            { IsSynthesized = true };
                     else
                         getterBody = ParseAccessorBlock(accessorPosition, null);
                 }
@@ -1328,7 +1329,7 @@ public class ClassParser(
                     if (setterArrowStatement is not null)
                         body = new BlockStatement([setterArrowStatement], accessorPosition);
                     else if (autoAccessor)
-                        body = new BlockStatement([assignment], accessorPosition);
+                        body = new BlockStatement([assignment], accessorPosition) { IsSynthesized = true };
                     else
                         body = ParseAccessorBlock(accessorPosition, null);
 
@@ -1337,7 +1338,8 @@ public class ClassParser(
                         var markerClear = new SetStatement(new Operation(new ThisExpression(accessorPosition), LangTokenType.Dot,
                             new LangId(PropertyRuntime.RequiredMarkerName(name), position: accessorPosition), accessorPosition),
                             new ScalarLiteralExpression(LiteralSyntax.Bool(false, accessorPosition)), accessorPosition);
-                        body = new BlockStatement(body.OtherStatements.Cast<IOldLangTree>().Append(markerClear), accessorPosition);
+                        body = new BlockStatement(body.OtherStatements.Cast<IOldLangTree>().Append(markerClear), accessorPosition)
+                            { IsSynthesized = body.IsSynthesized };
                     }
                     var fn = new FunctionSyntax(
                         new LangId(isInit ? initSetterName : setterName,  position: accessorPosition),

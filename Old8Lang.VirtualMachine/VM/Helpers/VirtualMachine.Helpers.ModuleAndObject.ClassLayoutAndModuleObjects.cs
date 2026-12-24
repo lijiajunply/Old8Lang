@@ -112,7 +112,10 @@ public partial class VirtualMachine
             [.. mutableIndices],
             [.. interfaces],
             [.. mixins],
-            [.. assignableTypes]);
+            [.. assignableTypes])
+        {
+            Hierarchy = [.. hierarchy.Select(static entry => entry.Item1)]
+        };
 
         bool requiresPropertyInitGuard = false;
         foreach (var (current, _) in hierarchy)

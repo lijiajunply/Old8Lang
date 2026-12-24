@@ -6,14 +6,15 @@ public sealed partial class CSharpTranspiler
 {
     private void WriteReflectionMetadataRegistrations(CSharpSourceWriter writer)
     {
-        foreach (var decl in _classOrder)
+        var declarations = _classOrder.Where(decl => !decl.IsExternal &&
+            string.Equals(decl.ModulePrefix, _modulePrefix, StringComparison.Ordinal)).ToList();
+        if (declarations.Count == 0) return;
+        writer.WriteLine("if (global::Old8Lang.Runtime.IlSupport.IlReflectionRegistry.BeginRegistration(" +
+                         $"{_managerExpression}, this, {CSharpLiteralEncoder.String(_moduleId)}))");
+        writer.WriteLine("{");
+        writer.Indent();
+        foreach (var decl in declarations)
         {
-            if (decl.IsExternal ||
-                !string.Equals(decl.ModulePrefix, _modulePrefix, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
             var interfaces = string.Join(", ", decl.Interfaces.Select(CSharpLiteralEncoder.String));
             var mixins = string.Join(", ", decl.Mixins.Select(CSharpLiteralEncoder.String));
             var instanceFields = decl.Fields.Where(static field => !field.IsStatic)
@@ -48,6 +49,9 @@ public sealed partial class CSharpTranspiler
                     $"__call => {_globalPrefix}{decl.FactoryName}(__call));");
             }
         }
+
+        writer.Dedent();
+        writer.WriteLine("}");
     }
 
     private static string FieldDescriptor(ClassFieldDecl field)
