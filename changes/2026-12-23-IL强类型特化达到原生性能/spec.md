@@ -57,6 +57,8 @@ Roslyn 转译后端对带完整注解的代码仍生成动态形态：参数打�
 
 耗时一律与**同一次运行**的 C# 对照比较，不跨日期比绝对值。
 
+**2026-12-24 用户确认**：C# 对照改用 `checked` 算术，与 IL 的溢出报错语义一致；各项倍数上限不变。此前记录的倍数均以不检查溢出的 C# 为对照。
+
 | 编号 | 场景 | 耗时上限 | 分配上限 |
 |---|---|---|---|
 | A1 | ArithmeticLoop、FunctionCall_8Args、ObjectFieldAndMethod、PolymorphicDispatch | C# 的 2 倍 | 每次执行 4 KB |

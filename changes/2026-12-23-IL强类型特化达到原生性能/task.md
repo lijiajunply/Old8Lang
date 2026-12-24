@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [验证](test.md)
 
-当前进度：评审通过，P0、P1 完成；P2 功能完成，FunctionCall_8Args 未达 A1，待维护者决定后进入 P3。
+当前进度：评审通过，P0~P2 完成，P3 进行中。
 
 ## 评审
 
@@ -37,7 +37,7 @@
 - [x] P2-04 覆盖局部函数与静态方法
 - [x] P2-05 递归、互递归、`return null`、无返回落空、函数名重新赋值用例
 - [x] P2-06 `--perf`、`--disasm`、`build-dll` 回归
-- [ ] P2-07 差分、FunctionCall_8Args、冷编译验收（差分与冷编译通过；FunctionCall_8Args 为 C# 的 2.35 倍，仅因溢出检查未达 A1，待维护者决定）
+- [x] P2-07 差分、FunctionCall_8Args、冷编译验收（对照改用 `checked` 后为 1.03 倍）
 
 ## P3 类与对象
 
