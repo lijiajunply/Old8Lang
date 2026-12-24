@@ -1,6 +1,6 @@
 # Old8Lang 性能指南
 
-**最后更新**: 2026-12-05
+**最后更新**: 2026-12-24
 
 本文档是 Old8Lang 性能相关的唯一说明，分两部分：
 
@@ -129,6 +129,25 @@ IL List 的 BDN 三 launch 确认时间与分配收益；对象聚合时间波�
 
 JSON 全量校验与热计时分离，热测消费每条输出；批次 P95/P99 是整批时长分位数，只有带时间戳的独立探针才报告单消息延迟。CLI 使用预构建产物计时，OS 文件缓存可能为热；诊断复跑见 change 下 `diagnostics/run.py`。
 
+### VM 函数编译的开销与收益（2026-12-24 Release）
+
+VM 默认在函数首次进入时把字节码编译成委托，编译结果挂在字节码对象上，同一进程内再次创建 VM 可以复用。以下在 Apple M4、.NET 10 上测得，采样后源码仍有小幅修改，只用于判断量级。
+
+| 情形 | 编译 | 只执行字节码 |
+|---|---:|---:|
+| 10 次整数循环，新字节码首次执行 | 约 5.8 ms | 约 0.004 ms |
+| 5 万次整数循环，重复执行 | 约 0.12 ms | 约 0.97 ms |
+| 约 96 万次循环，只调用一次，`.o8c` 整个进程 | 约 102 ms | 约 149 ms |
+| 10 次整数循环，`.o8c` 整个进程 | 约 100 ms | 约 76 ms |
+
+- 编译一个小函数约 5 ms。只运行一次的短脚本，执行阶段的时间几乎都花在编译上。
+- 长期运行的宿主应复用同一个字节码对象，不要每次重新反序列化，否则每次都要重新编译。
+- 含 `try`、规约、默认参数、可变参数、泛型映射的函数，以及异步函数和生成器不参与编译，始终执行字节码。热循环尽量放在普通函数里。
+- 同一调用点出现的接收者类型超过四种时，多出的类型走完整分派，耗时约为四种以内的十倍以上。
+- 挂载调试器或分析器后，VM 改为执行字节码。启动线程或异步任务、给任务登记 `Then` 等回调后也是如此，且该 VM 不再恢复。这时测得的耗时不代表正常运行。
+
+内部另有先执行字节码、变热后再编译的自适应策略，默认未启用：它让单次长循环和每次新建 VM 的负载明显变慢。数据与判定见 [分层 JIT 验证记录](../changes/2026-12-22-VM自适应分层JIT与热点优化/test.md)。
+
 #### 复跑命令
 
 ```bash
@@ -144,6 +163,9 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-m
 # 阶段 5 专项：真实负载 / 并发扩展 / 冷启动摊销 / 长时内存曲线
 dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite
 dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite --soak --minutes 30
+
+# VM 函数编译策略：首次 / 同 VM 重复 / 跨 VM 复用（策略 off、eager、observe、adaptive、tier2）
+dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --vm-tiering --policies eager,off,adaptive --processes 5
 ```
 
 ### 性能优化建议

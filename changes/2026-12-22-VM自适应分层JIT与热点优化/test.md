@@ -1,6 +1,6 @@
 # 验证计划与实测记录
 
-截至 2026-12-22，只有第 1 节的前期实验和第 6 节的方案自检属于已执行工作。T01–T12、G1–G7 均为后续开发验收项。
+第 1 节是前期实验，第 2–5 节是执行前冻结的方案，第 6–7 节是实测记录与待测项。发布结论见 [7.6](#76-发布判据与结论)。
 
 ## 1. 前期探索
 
@@ -108,3 +108,111 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-m
 | 2026-12-22 | 方案 | `python3 tools/dev_check.py` | 布局阶段退出码 2。R-DOCS 报告仓库已有的三处断链，已登记在 `changes/Todo.md` 文档链接检查项。本次未修改无关引用 |
 | 2026-12-22 | 单独补验 | `dotnet build Old8Lang.slnx --configuration Debug -warnaserror --no-restore -v q -clp:ErrorsOnly --nologo -m:1 --disable-build-servers` | 全解决方案构建通过，0 警告、0 错误 |
 | 2026-12-22 | 单独补验 | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Debug --no-build --filter 'FullyQualifiedName~Old8Lang.Tests.Integration.Architecture' --nologo` | 77 项通过，0 失败、0 跳过。单独补验不改变自检的断链失败结论 |
+| 2026-12-23 | P1–P5（收尾修改前） | 每阶段 `dotnet test tests/Old8Lang.Tests.Backends/… --filter 'FullyQualifiedName~Backends.VirtualMachine'` | 依次 642、711、722 项通过，0 失败、0 跳过 |
+| 2026-12-24 | P6（收尾修改前） | 全解决方案 Debug 构建（`-warnaserror`）、Architecture 测试 | 0 警告、0 错误，77 项通过 |
+| 2026-12-24 | P6 | 默认档七个项目 | 未完成，待复验 |
+| 2026-12-24 | P6 | 性能档 | 未完成，待复验 |
+| 2026-12-24 | P6 | `python3 tools/dev_check.py` | 未完成，待复验 |
+
+## 7. 实测记录
+
+环境：Apple M4（4 性能核、6 能效核），macOS，.NET 10.0.0，SDK 11.0.100，Release。改动前基线为 `335615e9`，从独立目录构建，只加入测量代码。
+
+### 7.1 测试与编号对应
+
+| 编号 | 覆盖位置（`VirtualMachine/Optimization/` 下，另注明者除外） |
+|---|---|
+| T01、T06、T07 | `VmJitPolicyTests` |
+| T02、T03、T04 | `VmTierPromotionTests` |
+| T05 | `VmTierSemanticsTests`：每段程序在各策略下的输出、结果、错误类型与位置都与 Off 一致 |
+| T08 | `VmPolymorphicDispatchTests`，访问与参数错误在 `VmTierSemanticsTests` |
+| T09 | `VmTierInvalidationTests`，同长原地写入审计见 [设计](design.md#同长度原地改写审计) |
+| T10 | `VmTierSpecializationTests` |
+| T11 | `Performance/VmTierLifecycleTests`（性能档），容量上限在 `VmTierPromotionTests` |
+| T12 | `Old8Lang.Benchmarks` 的 `--vm-tiering` |
+
+语义矩阵的期望值大多用解释器独立核对过。例外是私有方法越权访问，解释器与 VM 原本就不同，已登记在 `changes/Todo.md`。
+
+### 7.2 阈值选择
+
+调参只用非保留负载，2 个进程、每进程 7 轮，原始数据在 `artifacts/P3/threshold-scan/`。构建一个小函数约 5 ms，每次回跳执行委托比执行字节码约省 17 ns，因此约 30 万次回跳才能摊平一次编译。
+
+- 方案里的候选值 32 / 1,024 让 `SmallCalls_40` 的首次执行从约 0.015 ms 变成 4.7–6 ms，违反“冷短脚本零编译”。
+- 选定 2,048 / 16,384 后，该负载首次约 0.014 ms，同 VM 重复执行仍在第二次进入时晋级。
+
+### 7.3 多态退化的根因（P4）
+
+逐项关闭或加入改动后对照，原始数据在 `artifacts/P4/`。每步只有 1 个进程，用于定位原因，不作发布判据。r0 是 P4 改动前的路径，r1–r3 依次累加改动。
+
+| 步骤 | 改动 | 结果 |
+|---|---|---|
+| r1 | 编译代码直调改用与建帧路径相同的形参校验（收尾时改为先按类身份匹配，见 [设计](design.md#形参类名的匹配规则)，需重测） | `PolymorphicDispatch_10k` 每次执行分配 3,920,680 → 240,680 B，M2 5.75 → 1.51 ms |
+| r2 | 按索引解析的具名函数直接缓存函数本身，不再依赖全局槽 | 只影响字节码路径，上述负载的分配不变 |
+| r3 | 四槽占满后跳过唯一性证明与条目分配 | 8 种类型每次执行分配 13.43 → 11.17 MB，耗时降幅在噪声范围内 |
+
+双类型变慢的主因是类名形参每次调用都按调用方可见性重新解析，与缓存槽数无关。5 种及以上类型的耗时主要在完整分派，本次没有改变。
+
+### 7.4 Tier 2 启动依据（P5）
+
+单一接收者类型的方法调用在 Tier 1 约 0.38 ms，同算法静态内联约 0.16 ms，差约 57%，达到启动条件。
+
+正式采样发现，以列表 `Add` 为主的两个保留负载在 Tier 2 下慢 21%–29%。原因是采样代码遇到内建接收者时从不停用。改为立即停用，并由生成代码先读标志后，`ObjectCreateAndField_10k` 与 `CollectionList_10k` 在复核中仍慢 14.2% 和 5.1%，判定见 [7.6](#76-发布判据与结论)。
+
+### 7.5 采样过程
+
+1. **首轮**：3 个进程，每个进程依次跑完 21 个负载，结果在 `artifacts/P6/f23e5b5a-worktree/`。同一负载的耗时会随进程内先前执行的负载改变，例如 `SingleLongLoop_1M` 在 adaptive 下三个进程都约 13 ms，单独运行约 2.8 ms。关闭 CLR 动态 PGO 后，`PolymorphicDispatch_10k` 从 2.66 ms 变为 1.37 ms。
+2. **复核**：每个负载、每种策略各用独立进程，5 次，结果在 `artifacts/P6/recheck-isolated/`。同机有其他构建任务，脚本在外部 CPU 占用均值超过 120%（单核为 100%）时作废重测。复核前按首轮结果修了 7.4 所述采样开销，并去掉 Eager 直接调用路径上多余的线程检查和栈清零。
+
+M1–M3 以复核为准，M4、M5 取自首轮目录。两批样本都早于 [7.7](#77-收尾修改与待验证项2026-12-24) 的修改，需用最终代码重跑。
+
+```bash
+python3 changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/isolated_recheck.py --dll <当前 dll> --baseline <基线 dll> --out <目录> --processes 5
+python3 changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/gates.py <目录>/samples.json
+python3 changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/m4_end_to_end.py
+dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --vm-tiering --soak fixed --policies tier2 --seconds 1800
+```
+
+### 7.6 发布判据与结论
+
+下表由 `artifacts/P6/recheck-isolated/samples.json` 用 `gates.py` 算出，M4、M5 取自 `artifacts/P6/f23e5b5a-worktree/`。**这些样本都在 2026-12-24 收尾修改之前采集，不能证明最终代码达标。**
+
+| 编号 | 结果 | 依据 |
+|---|---|---|
+| G1 | 未通过 | 84 项比较中 17 项增幅超过 5%。两项不受样本波动影响：`FunctionCall_8Args_30k` 的 M3 慢 28.2%，`Polymorphic_4Types` 的 M1 慢 8.7%。其余 15 项随样本波动，证据不足 |
+| G2 | 证据不足 | 21 项中 2 项超限且随样本波动：`FunctionCall_8Args_30k` 5.4%，`ExceptionDense_1k` 30.1% |
+| G3 | 通过 | 10 次循环首次执行 0.0042 ms，即时编译为 6.06 ms |
+| G4 | **未通过** | 晋级后的三个 M2 负载达标。`SingleLongLoop_1M` 的 M1 慢 62.4%，M3 慢 718%。21 个负载的 M3 全部变慢，从 10% 到 22 倍以上。M4 单次长循环慢 24.6%（`.old8`）和 44.7%（`.o8c`），2 万次小函数的 `.o8c` 慢 13.4% |
+| G5 | 通过 | 双类型比 Off 快 83.0%，8 种和 16 种类型分别快 10.0% 和 7.8% |
+| G6 | **未通过** | 目标负载快 60.5%，但 `Polymorphic_2Types` 慢 17.4%，不受样本波动影响。`Polymorphic_4Types`、`ObjectCreateAndField_10k`、`CollectionList_10k` 分别慢 9.7%、14.2%、5.1%，随样本波动 |
+| G7 | 部分通过 | Tier 2 固定与轮换字节码各运行 30 分钟，存活 VM 数始终为 0，强制 GC 后存活量前后两半中位数都约 1.61 MB。Adaptive 没有单独做长时测试 |
+
+**结论：默认策略保持 Eager，Adaptive 与 Tier 2 保持关闭。**
+
+- G4 不达标是设计取舍的直接结果。没有执行中替换栈帧，单次长循环只能一直执行字节码；编译产物归单个 VM 所有，每次新建 VM 都要重新积累热度。降低阈值会让短脚本重新付出约 5 ms 编译，违反 G3。要解决需另立 OSR 或宿主级共享缓存方案。
+- G6 做了针对性修改：不稳定的调用点累计 8 个窗口后停止采样，停用后的检查改用局部变量，类型变化时撤回特化请求。效果没有测量，因此不改变关闭决定。
+- G1 直接关系到默认策略。收尾又改了直调形参校验，必须重测。若 `FunctionCall_8Args_30k` 的 M3 仍然超限，要先查清公共路径的开销再合并。
+
+### 7.7 收尾修改与待验证项（2026-12-24）
+
+收尾修改写完后，审核流程报告定向构建 0 警告、0 错误，`Backends.VirtualMachine` 739 项通过、0 失败、0 跳过。基准没有重跑。
+
+随后的代码审核发现一处遗漏：编译后的主文件函数进入模块委托时，传入的是主文件。并发中途开启后，冷目标的帧因此被当成主文件的函数，它再调用的同名辅助函数会取错。739 项用例只从顶层字节码进入模块函数，没有覆盖到。现已改为按目标函数解析所属文件，并补了用例。**这次修正之后还没有构建和运行测试，上面的 739 项结果不包含它。**
+
+| 修改 | 回归用例 |
+|---|---|
+| 登记任务回调时由当前线程开启并发全局 | `VmJitPolicyTests.TaskCallbackRegistration_StopsFurtherDelegateEntriesBeforeCallbackRuns` |
+| 冷目标直接建帧，模块函数按自己的文件解析索引 | `VmJitPolicyTests.ModuleFunction_KeepsItsOwnHelpersWhenConcurrencyStartsMidCall`（从顶层字节码进入）、`ModuleCode_KeepsItsOwnHelpersWhenEnteredFromCompiledCaller`（从编译后的函数按名、按函数值、按方法进入） |
+| 编译代码直调恢复识别导入别名形参 | `VmJitPolicyTests.ImportedClassAlias_IsAcceptedByCompiledDirectCall` |
+| 特化时按实际接收者类型检查字段权限 | `VmTierSpecializationTests.DerivedPrivateField_IsNotReadThroughInheritedInline`、`BaseReceiverSpecialization_DispatchesDerivedOverride` |
+| 特化绑定由本 VM 保存；即时策略不生成画像代码 | `VmTierSpecializationTests.InterleavedVms_SpecializeFromTheirOwnBindings`、`VmPolymorphicDispatchTests.EagerVm_IgnoresProfilingSoSharedDelegatesStayClean` |
+| 类型变化时撤回特化请求，长期不稳定则停止采样 | `VmTierSpecializationTests.ReceiverChangeAfterStability_WithdrawsPendingRequest`、`AlternatingReceivers_StopSamplingAfterUnstableWindows` |
+| 发布新特化时清零保护失败计数 | `VmTierSpecializationTests.FailuresFromRetiredFrames_DoNotCountAgainstNextSpecialization` |
+| 回跳额度停在 0，不再回绕 | `VmTierPromotionTests.BackEdgeQuota_StopsAtZeroInsteadOfWrapping` |
+| 同名环境变量不再改变默认策略 | 无自动用例。设置 `O8VmJitDefault=Adaptive` 后做普通构建，再运行 `VmJitPolicyTests.DefaultConstructor_KeepsEagerPolicy` |
+
+待测：
+
+1. 全解决方案构建（警告视为错误）与 `python3 tools/dev_check.py`。
+2. `Backends.VirtualMachine` 全部用例、默认档七个项目、性能档。性能档的 `PythonExternCli_ExitsAfterExecution` 在基线上同样失败，按已知问题对照。
+3. 用最终代码重跑 G1–G7。`Task.Retry` 和异步数据流的并发时机没有修改，也没有专门用例。
+4. `spec.md` 和 `task.md` 的状态行仍是实现前的内容，这两个文件不在本轮允许修改的范围内。

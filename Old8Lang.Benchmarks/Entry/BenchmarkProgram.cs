@@ -4,6 +4,7 @@ using Old8Lang.Benchmarks.Benchmarks.Parser;
 using Old8Lang.Benchmarks.Benchmarks.Reflection;
 using Old8Lang.Benchmarks.Benchmarks.VM.Reports;
 using Old8Lang.Benchmarks.Benchmarks.VM.Suites;
+using Old8Lang.Benchmarks.Benchmarks.VM.Tiering;
 using Old8Lang.Benchmarks.Tools;
 
 namespace Old8Lang.Benchmarks.Entry;
@@ -41,6 +42,7 @@ internal static class BenchmarkProgram
             BenchmarkCommand.Phase5Suite => Phase5WorkloadRunner.Run(remainingArgs),
             BenchmarkCommand.CompileChurn => CompileChurnRunner.Run(remainingArgs),
             BenchmarkCommand.ClosureApp => ClosureAppBenchmarkRunner.Run(remainingArgs),
+            BenchmarkCommand.VmTiering => VmTieringBenchmarkRunner.Run(remainingArgs),
             _ => RunDefaultParserBenchmarks(remainingArgs)
         };
     }

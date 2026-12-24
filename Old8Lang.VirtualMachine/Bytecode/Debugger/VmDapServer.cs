@@ -357,7 +357,8 @@ public sealed partial class VmDapServer : IDisposable
         var bytecodeFile = compiler.Compile(ast, fullProgramPath);
         _bytecodeFile = bytecodeFile;
 
-        var vm = new VirtualMachine(bytecodeFile, _workingDirectory, _standardLibraries);
+        var vm = VirtualMachine.Create(
+            bytecodeFile, _noDebug ? VmJitPolicy.Default : VmJitPolicy.Off, _workingDirectory, _standardLibraries);
         var debugger = new VMDebugger(bytecodeFile.DebugInfo);
         debugger.Start();
 

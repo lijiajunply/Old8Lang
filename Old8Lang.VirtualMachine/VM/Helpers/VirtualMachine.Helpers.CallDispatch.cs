@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
@@ -239,6 +240,33 @@ public partial class VirtualMachine
         stack.PushRef(obj);
     }
 
+    private bool IsMainFileFrame(CallFrame frame) =>
+        frame.DefiningFile is null || ReferenceEquals(frame.DefiningFile, _bytecodeFile);
+
+    /// <summary>
+    /// 模块函数在导入方虚拟机里执行时，按它自己文件的函数表解析索引；拿去查主文件会命中同名函数。
+    /// 装饰过的函数和捕获外层变量的函数仍走按名绑定。
+    /// </summary>
+    private bool TryResolveModuleFunction(
+        CallFrame frame, string name, int index, [NotNullWhen(true)] out FunctionMetadata? function,
+        out ClosureEnvironment? closureEnvironment, out ConstantPool? constantPool)
+    {
+        function = null;
+        closureEnvironment = null;
+        constantPool = null;
+        if (IsMainFileFrame(frame) || frame.DefiningFile is not { } file || (uint)index >= (uint)file.Functions.Count ||
+            file.Functions[index] is not { IsDecorated: false, NeedsClosureEnvironment: false } indexed ||
+            indexed.Name != name)
+        {
+            return false;
+        }
+
+        function = indexed;
+        closureEnvironment = AttachModuleGlobalsEnvironment(null, FindLoadedModuleForFile(file)?.Globals);
+        constantPool = file.ConstantPool;
+        return true;
+    }
+
     private void ExecuteCallInstruction(Instruction instruction, CallFrame frame)
     {
         var operands = (object[])instruction.Operand!;
@@ -273,13 +301,27 @@ public partial class VirtualMachine
                 return;
             }
 
-            if (TryResolveCallableFunction(frame, funcName, functionIndexHint, position, out var function, out var closureEnvironment,
-                    out var closureConstantPool))
+            if (TryResolveModuleFunction(frame, funcName, functionIndexHint, out var function, out var closureEnvironment,
+                    out var closureConstantPool) ||
+                TryResolveCallableFunction(frame, funcName, functionIndexHint, position, out function, out closureEnvironment,
+                    out closureConstantPool))
             {
-                if (frame.ClosureEnvironment is null or { IsEmpty: true } &&
-                    _globals.TryGetValue(funcName, out var callGlobalSlot))
+                if (frame.ClosureEnvironment is null or { IsEmpty: true })
                 {
-                    instruction.InlineCache = new GlobalCallInlineCache(callGlobalSlot, argCount, _globalsOwnerId);
+                    // 具名函数通常不登记全局槽，按索引绑定时直接缓存函数，不依赖槽位存在。
+                    var isIndexBound = !function.IsDecorated && !function.NeedsClosureEnvironment &&
+                                       (uint)functionIndexHint < (uint)_bytecodeFile.Functions.Count &&
+                                       ReferenceEquals(_bytecodeFile.Functions[functionIndexHint], function);
+                    if (isIndexBound)
+                    {
+                        instruction.InlineCache = new GlobalCallInlineCache(
+                            VmValue.FromReference(function), argCount, _globalsOwnerId);
+                    }
+                    // 模块函数还需要模块存储和常量池，这里的缓存放不下，每次重新解析。
+                    else if (IsMainFileFrame(frame) && _globals.TryGetValue(funcName, out var callGlobalSlot))
+                    {
+                        instruction.InlineCache = new GlobalCallInlineCache(callGlobalSlot, argCount, _globalsOwnerId);
+                    }
                 }
 
                 if (!function.IsAsync &&
@@ -393,8 +435,10 @@ public partial class VirtualMachine
         var namedArgValues = PopArguments(namedCount);
         var positionalArgs = PopArguments(positionalCount);
 
-        if (!TryResolveCallableFunction(frame, namedFuncName, namedFunctionIndexHint, position, out var namedFunction,
-                out var namedClosureEnvironment, out var namedClosureConstantPool))
+        if (!TryResolveModuleFunction(frame, namedFuncName, namedFunctionIndexHint, out var namedFunction,
+                out var namedClosureEnvironment, out var namedClosureConstantPool) &&
+            !TryResolveCallableFunction(frame, namedFuncName, namedFunctionIndexHint, position, out namedFunction,
+                out namedClosureEnvironment, out namedClosureConstantPool))
         {
             if (TryInvokeNamedGlobalFunction(namedFuncName, positionalArgs, namedArgNames, namedArgValues, out var namedGlobalResult))
             {
