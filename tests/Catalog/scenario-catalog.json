@@ -4,20 +4,20 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261223T054900Z-507aa2b3",
-    "catalogVersion": "e709e4a8f125d23a"
+    "inventoryRunId": "20261224T010055Z-394ee030",
+    "catalogVersion": "2f35e5a675d30446"
   },
   "summary": {
-    "entries": 978,
-    "declarationEntries": 199,
-    "executableCases": 705,
-    "applicableScenarios": 3092,
+    "entries": 995,
+    "declarationEntries": 216,
+    "executableCases": 710,
+    "applicableScenarios": 3143,
     "coveredScenarios": 2753,
-    "declaredScenarios": 339,
+    "declaredScenarios": 390,
     "excludedDimensions": 814,
     "uncoveredScenarios": 0,
     "extraScenarios": 275,
-    "mappingRate": 0.8904
+    "mappingRate": 0.8759
   },
   "caseIndex": {
     "API-GLB-001-N1": {
@@ -16088,6 +16088,101 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-OP-001-MIX-DIV": {
+      "caseId": "SYN-OP-001-MIX-DIV",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.IntDoubleArithmeticConformanceTests",
+      "entryIds": [
+        "SYN-OP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OP-001:type_combinations"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm",
+        "VmRoundTrip"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OP-001-MIX-LOOP": {
+      "caseId": "SYN-OP-001-MIX-LOOP",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.IntDoubleArithmeticConformanceTests",
+      "entryIds": [
+        "SYN-OP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OP-001:type_combinations"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm",
+        "VmRoundTrip"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OP-001-MIX-MOD": {
+      "caseId": "SYN-OP-001-MIX-MOD",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.IntDoubleArithmeticConformanceTests",
+      "entryIds": [
+        "SYN-OP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OP-001:type_combinations"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm",
+        "VmRoundTrip"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OP-001-MIX-MOD-INT-ZERO": {
+      "caseId": "SYN-OP-001-MIX-MOD-INT-ZERO",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.IntDoubleArithmeticConformanceTests",
+      "entryIds": [
+        "SYN-OP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OP-001:div_mod_zero_negative"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm",
+        "VmRoundTrip"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OP-001-MIX-MOD-ZERO": {
+      "caseId": "SYN-OP-001-MIX-MOD-ZERO",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.IntDoubleArithmeticConformanceTests",
+      "entryIds": [
+        "SYN-OP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OP-001:div_mod_zero_negative"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm",
+        "VmRoundTrip"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-OP-001-N1": {
       "caseId": "SYN-OP-001-N1",
       "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
@@ -18828,6 +18923,9 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-OP-001-MIX-DIV",
+            "SYN-OP-001-MIX-LOOP",
+            "SYN-OP-001-MIX-MOD",
             "SYN-OP-001-T1"
           ]
         },
@@ -18839,7 +18937,9 @@
           "caseIds": [
             "SYN-OP-001-D1",
             "SYN-OP-001-E1",
-            "SYN-OP-001-E2"
+            "SYN-OP-001-E2",
+            "SYN-OP-001-MIX-MOD-INT-ZERO",
+            "SYN-OP-001-MIX-MOD-ZERO"
           ]
         },
         {
@@ -19563,6 +19663,76 @@
             "Interpreter",
             "Il",
             "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-001-MIX-DIV",
+          "scenarioIds": [
+            "SYN-OP-001:type_combinations"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm",
+            "VmRoundTrip"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-001-MIX-LOOP",
+          "scenarioIds": [
+            "SYN-OP-001:type_combinations"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm",
+            "VmRoundTrip"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-001-MIX-MOD",
+          "scenarioIds": [
+            "SYN-OP-001:type_combinations"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm",
+            "VmRoundTrip"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-001-MIX-MOD-INT-ZERO",
+          "scenarioIds": [
+            "SYN-OP-001:div_mod_zero_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm",
+            "VmRoundTrip"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-001-MIX-MOD-ZERO",
+          "scenarioIds": [
+            "SYN-OP-001:div_mod_zero_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -31086,6 +31256,788 @@
           "dimension": "reentrancy",
           "status": "excluded",
           "reason": "由 Backends 跨模式契约套件覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-COL-009",
+      "kind": "syntax",
+      "family": "CollectionsAndDestructuring",
+      "name": "字典推导式 ({key: value for ... if ...})",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-COL-009:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-COL-009:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-COL-009:effect_and_side_effect",
+          "dimension": "effect_and_side_effect",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-COL-010",
+      "kind": "syntax",
+      "family": "CollectionsAndDestructuring",
+      "name": "字典展开 ({...a, \"k\": v, ...b})",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-COL-010:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-COL-010:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-COL-010:effect_and_side_effect",
+          "dimension": "effect_and_side_effect",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-OP-010",
+      "kind": "syntax",
+      "family": "OperatorsAndAccess",
+      "name": "链式比较 (a <= b < c) 与混向拒绝",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "short_circuit_side_effect"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-OP-010:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OP-010:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OP-010:short_circuit_side_effect",
+          "dimension": "short_circuit_side_effect",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-MOD-008",
+      "kind": "syntax",
+      "family": "ModulesExternAndTypes",
+      "name": "透明类型别名 (type Name <- Target)",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cross_module_identity"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-MOD-008:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-MOD-008:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-MOD-008:cross_module_identity",
+          "dimension": "cross_module_identity",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-MOD-009",
+      "kind": "syntax",
+      "family": "ModulesExternAndTypes",
+      "name": "强类型别名 (distinct Name <- scalar)",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cross_module_identity"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-MOD-009:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-MOD-009:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-MOD-009:cross_module_identity",
+          "dimension": "cross_module_identity",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-MOD-010",
+      "kind": "syntax",
+      "family": "ModulesExternAndTypes",
+      "name": "字面量联合类型 (type State <- \"on\" | \"off\")",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "exhaustiveness"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-MOD-010:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-MOD-010:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-MOD-010:exhaustiveness",
+          "dimension": "exhaustiveness",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-FN-008",
+      "kind": "syntax",
+      "family": "FunctionsAndGenerics",
+      "name": "泛型默认类型参数 (<T <- int>)",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "type_inference"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-FN-008:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-FN-008:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-FN-008:type_inference",
+          "dimension": "type_inference",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-FN-009",
+      "kind": "syntax",
+      "family": "FunctionsAndGenerics",
+      "name": "函数类型与异步函数类型注解 ((int) -> string / async)",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "callback_validation"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-FN-009:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-FN-009:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-FN-009:callback_validation",
+          "dimension": "callback_validation",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-OP-011",
+      "kind": "syntax",
+      "family": "OperatorsAndAccess",
+      "name": "可空类型收窄 (is / null 守卫与提前返回)",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "control_flow_narrowing"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-OP-011:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OP-011:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OP-011:control_flow_narrowing",
+          "dimension": "control_flow_narrowing",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-MOD-012",
+      "kind": "syntax",
+      "family": "ModulesExternAndTypes",
+      "name": "精化类型 (type Age <- int where 0 <= value <= 150)",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "boundary"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-MOD-012:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-MOD-012:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-MOD-012:boundary",
+          "dimension": "boundary",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-ERR-007",
+      "kind": "syntax",
+      "family": "ExceptionsResourcesAndAsync",
+      "name": "Result 后缀传播 (expr?)",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cleanup"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-ERR-007:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-ERR-007:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-ERR-007:cleanup",
+          "dimension": "cleanup",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-ERR-008",
+      "kind": "syntax",
+      "family": "ExceptionsResourcesAndAsync",
+      "name": "结构化并发 async scope { ... }",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cancellation"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-ERR-008:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-ERR-008:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-ERR-008:cancellation",
+          "dimension": "cancellation",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-ERR-009",
+      "kind": "syntax",
+      "family": "ExceptionsResourcesAndAsync",
+      "name": "异步资源 await using",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cleanup"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-ERR-009:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-ERR-009:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-ERR-009:cleanup",
+          "dimension": "cleanup",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-FN-010",
+      "kind": "syntax",
+      "family": "FunctionsAndGenerics",
+      "name": "函数规约算术与 old(this.field) 入口快照",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "static_check_export"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-FN-010:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-FN-010:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-FN-010:static_check_export",
+          "dimension": "static_check_export",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-CTL-008",
+      "kind": "syntax",
+      "family": "ScopeAndControlFlow",
+      "name": "while 循环不变量 (invariant { ... })",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "reentrancy"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-CTL-008:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-CTL-008:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-CTL-008:reentrancy",
+          "dimension": "reentrancy",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-OOP-013",
+      "kind": "syntax",
+      "family": "ClassesAndOOP",
+      "name": "record 不变量 (invariant { ... })",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "boundary"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-OOP-013:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-013:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-013:boundary",
+          "dimension": "boundary",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-OP-012",
+      "kind": "syntax",
+      "family": "OperatorsAndAccess",
+      "name": "编译期计算前缀 (comptime expr)",
+      "status": "MappedSpecialized",
+      "statusNote": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "cache_invalidation"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "SYN-OP-012:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OP-012:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OP-012:cache_invalidation",
+          "dimension": "cache_invalidation",
+          "status": "declared",
+          "reason": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。",
           "caseIds": []
         }
       ],

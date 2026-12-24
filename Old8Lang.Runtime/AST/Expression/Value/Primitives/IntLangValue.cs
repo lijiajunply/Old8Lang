@@ -112,8 +112,17 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = Create(enumVal.Value);
-        if (otherLangValueType is DoubleLangValue)
-            return otherLangValueType.Divide(this);
+        if (otherLangValueType is DoubleLangValue otherDouble)
+        {
+            // 直接计算，不调用 otherDouble.Divide(this)，避免操作数颠倒
+            if (otherDouble.Value == 0)
+            {
+                throw new ZeroDivisionError(this);
+            }
+
+            return DoubleLangValue.Create(Value / otherDouble.Value);
+        }
+
         if (otherLangValueType is IntLangValue otherInt)
         {
             if (otherInt.Value == 0)
@@ -132,8 +141,17 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = Create(enumVal.Value);
-        if (otherLangValueType is DoubleLangValue)
-            return otherLangValueType.Mod(this);
+        if (otherLangValueType is DoubleLangValue otherDouble)
+        {
+            // 直接计算，不调用 otherDouble.Mod(this)，避免操作数颠倒
+            if (otherDouble.Value == 0)
+            {
+                throw new ZeroDivisionError(this);
+            }
+
+            return DoubleLangValue.Create(Value % otherDouble.Value);
+        }
+
         if (otherLangValueType is IntLangValue otherInt)
         {
             if (otherInt.Value == 0)

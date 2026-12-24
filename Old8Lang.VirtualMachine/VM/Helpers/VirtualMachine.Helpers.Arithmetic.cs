@@ -458,7 +458,22 @@ public partial class VirtualMachine
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Double)
             return VmValue.FromDouble(a.AsDouble % b.AsDouble);
 
+        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Double)
+            return ModMixed(a.AsInt, b.AsDouble);
+
+        if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Int)
+            return ModMixed(a.AsDouble, b.AsInt);
+
         return VmValue.FromObject(ModSlow(a.ToObject(), b.ToObject()));
+    }
+
+    /// <summary>int 与 double 混合取模；除数为零时抛出的异常由各执行路径统一转换为 ZeroDivisionError。</summary>
+    private static VmValue ModMixed(double dividend, double divisor)
+    {
+        if (divisor == 0)
+            throw new DivideByZeroException();
+
+        return VmValue.FromDouble(dividend % divisor);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
