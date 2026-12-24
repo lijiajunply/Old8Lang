@@ -10,7 +10,9 @@ Gates (non-zero exit on failure):
   4. TRX <-> plan: every planned CaseId appears as a passed Theory row; TRX case rows not in
      the plan are rejected (declaration-only Facts cannot satisfy coverage).
   5. Scenario coverage (scenario_coverage.py): computed from the catalogs, the plan and this run's
-     evidence. Hand-written status is rejected; gaps outside coverage-gaps.json fail the gate.
+     evidence. Hand-written status is rejected; gaps outside coverage-gaps.json fail the gate, and
+     --write-gaps only ever removes entries. scenario-dimensions.json catches deleted or unknown
+     dimensions.
   6. Shared stage contract: stage-vectors.json structural coverage of Parse/Compile/Execute;
      manifest error stages stay inside the contract.
 Artifacts (written to --output):
@@ -832,6 +834,58 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     snapshot["ebnf_rules"] = set(snapshot["ebnf_rules"]) | {"selfTestStatement"}
     _expect(evaluate(snapshot), "EBNF 规则未归属任何特性: selfTestStatement", "R-COVERAGE(new-ebnf-rule)", failures)
 
+    # R-DIMENSION：删除已覆盖维度、删除缺口维度并同步改基线、降级为补充证据、错误维度、悬空补充场景
+    def drop_dimension(snapshot: dict, scenario_id: str) -> None:
+        entry_id, dimension = scenario_id.split(":", 1)
+        for catalog in (snapshot["syntax_catalog"], snapshot["api_catalog"]):
+            for entry in catalog["entries"]:
+                if entry["id"] == entry_id:
+                    entry["applicableDimensions"].remove(dimension)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    covered_id = first_covered(snapshot)["id"]
+    drop_dimension(snapshot, covered_id)
+    found = evaluate(snapshot)
+    _expect(found, f"已登记的维度被删除: {covered_id}", "R-DIMENSION(deleted-covered)", failures)
+    _expect(found, "用例引用了已删除的维度", "R-DIMENSION(deleted-reference)", failures)
+
+    entry_id, dimension = covered_id.split(":", 1)
+    snapshot["dimension_ledger"]["supplementary"].setdefault(entry_id, []).append(dimension)
+    _expect(evaluate(snapshot), "登记过的维度不能降级为补充证据", "R-DIMENSION(demoted)", failures)
+
+    if base_snapshot["gap_baseline"]:
+        snapshot = copy.deepcopy(base_snapshot)
+        gap_id = min(snapshot["gap_baseline"])
+        drop_dimension(snapshot, gap_id)
+        snapshot["gap_baseline"].discard(gap_id)
+        _expect(evaluate(snapshot), f"已登记的维度被删除: {gap_id}", "R-DIMENSION(deleted-gap)", failures)
+        snapshot["dimension_ledger"]["retired"][gap_id] = " "
+        _expect(evaluate(snapshot), f"撤销维度缺少理由: {gap_id}", "R-DIMENSION(retired-without-reason)", failures)
+        snapshot["dimension_ledger"]["retired"][gap_id] = "自检：语义上不存在"
+        if any(gap_id in error for error in evaluate(snapshot)):
+            failures.append("R-DIMENSION(retired): 带理由撤销的维度仍被拒绝")
+
+    snapshot = copy.deepcopy(base_snapshot)
+    explicit_case = next(c for c in snapshot["inventory"]["cases"] if c.get("hasExplicitScenarioIds"))
+    wrong_id = explicit_case["scenarioIds"][0].split(":", 1)[0] + ":selftest_wrong_dimension"
+    explicit_case["scenarioIds"].append(wrong_id)
+    _expect(evaluate(snapshot), f"用例引用了未声明的维度: {explicit_case['caseId']} -> {wrong_id}", "R-DIMENSION(unknown)", failures)
+
+    # 显式引用推导维度名同样必须声明；只有自动推导的附注可以例外。
+    snapshot = copy.deepcopy(base_snapshot)
+    derived_case = next(
+        (c for c in snapshot["inventory"]["cases"] if not c.get("hasExplicitScenarioIds")
+         and any(s in set(compute_snapshot_coverage(snapshot)["extraScenarios"]) for s in c["scenarioIds"])), None)
+    if derived_case:
+        derived_case["hasExplicitScenarioIds"] = True
+        _expect(evaluate(snapshot), f"用例引用了未声明的维度: {derived_case['caseId']}", "R-DIMENSION(explicit-derived)", failures)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    snapshot["dimension_ledger"]["supplementary"]["SYN-LEX-001"] = ["selftest_unused"]
+    _expect(evaluate(snapshot), "补充场景没有任何用例: SYN-LEX-001:selftest_unused", "R-DIMENSION(dangling)", failures)
+
+    failures.extend(run_baseline_probe(base_snapshot))
+
     # R-DEFECT：缺陷用例计为通过 / KnownDefectRecovered 都必须失败
     snapshot = copy.deepcopy(base_snapshot)
     row = snapshot["evidence_rows"][0]
@@ -970,8 +1024,80 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     for failure in failures:
         print(f"SELFTEST FAIL {failure}", file=sys.stderr)
     if not failures:
-        print("门禁自检：R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-STAGE 反例全部检出")
+        print("门禁自检：R-COVERAGE / R-DIMENSION / R-BASELINE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-STAGE 反例全部检出")
     return 1 if failures else 0
+
+
+def run_baseline_probe(base_snapshot: dict) -> list[str]:
+    """R-BASELINE：真实运行 --write-gaps，任何失败路径都不得改动基线，成功时只能移除条目。"""
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="o8_baseline_probe_") as temp:
+        root = Path(temp)
+        baseline_path = root / "gaps.json"
+        inventory_path = root / "inventory.json"
+
+        def write_gaps(label: str, inventory: dict | None, gaps: set[str], raw: str | None = None) -> tuple[int, str, bytes, bytes]:
+            if raw is None:
+                scenario_coverage.write_baseline(baseline_path, gaps)
+            else:
+                baseline_path.write_text(raw, encoding="utf-8")
+            inventory_path.unlink(missing_ok=True)
+            if inventory is not None:
+                inventory_path.write_text(json.dumps(inventory, ensure_ascii=False), encoding="utf-8")
+            before = baseline_path.read_bytes()
+            command = [sys.executable, "-B", str(Path(__file__).resolve()), "--repo-root", base_snapshot["_repo"]]
+            for path in base_snapshot["_trx_paths"]:
+                command += ["--trx", path]
+            command += [
+                "--inventory", str(inventory_path), "--evidence", base_snapshot["_evidence_path"],
+                "--run-id", base_snapshot["expected_run_id"], "--coverage-gaps", str(baseline_path),
+                "--output", str(root / label), "--write-gaps",
+            ]
+            result = subprocess.run(command, capture_output=True, text=True, timeout=180, cwd=base_snapshot["_repo"])
+            return result.returncode, result.stdout + result.stderr, before, baseline_path.read_bytes()
+
+        # 以本轮真实缺口为起点，使探针不依赖仓库基线是否已更新。
+        coverage = compute_snapshot_coverage(base_snapshot)
+        gaps = scenario_coverage.gap_ids(coverage)
+        inventory = base_snapshot["inventory"]
+        scenario_count = {case["caseId"]: len(case["scenarioIds"]) for case in inventory["cases"]}
+        # 目标用例还关联其他场景，解除关联后只会产生一个新缺口，不会触发别的错误。
+        covered = next(
+            s for entry in coverage["entries"] for s in entry["scenarios"]
+            if s["status"] == scenario_coverage.COVERED and len(s["caseIds"]) == 1 and scenario_count[s["caseIds"][0]] > 1)
+        unlinked = copy.deepcopy(inventory)
+        for case in unlinked["cases"]:
+            if case["caseId"] == covered["caseIds"][0]:
+                case["scenarioIds"].remove(covered["id"])
+        for label, plan, raw, reason in (
+            ("new-gap", unlinked, None, f"新增覆盖缺口: {covered['id']}"),
+            ("missing-inventory", None, None, "本轮计划 inventory不存在"),
+            ("invalid-baseline", inventory, '{"gaps": "broken"}', "缺口基线无法读取"),
+        ):
+            code, output, before, after = write_gaps(label, plan, gaps, raw)
+            if code == 0 or reason not in output:
+                failures.append(f"R-BASELINE({label}): --write-gaps 未以“{reason}”失败（exit={code}）")
+            if before != after:
+                failures.append(f"R-BASELINE({label}): 失败时仍改写了基线")
+
+        code, _, _, after = write_gaps("shrink", inventory, gaps | {covered["id"]})
+        if code != 0 or set(json.loads(after)["gaps"]) != gaps:
+            failures.append(f"R-BASELINE(shrink): 未能只移除已补上的缺口（exit={code}）")
+
+        # 写入中途失败时保留原文件，且不遗留临时文件。
+        before = baseline_path.read_bytes()
+        original_replace = os.replace
+        os.replace = lambda *_: (_ for _ in ()).throw(OSError("自检注入失败"))
+        try:
+            scenario_coverage.write_baseline(baseline_path, set())
+            failures.append("R-BASELINE(atomic): 注入的替换失败被吞掉")
+        except OSError:
+            pass
+        finally:
+            os.replace = original_replace
+        if baseline_path.read_bytes() != before or list(root.glob(".gaps.json.*")):
+            failures.append("R-BASELINE(atomic): 写入失败后基线被改动或遗留临时文件")
+    return failures
 
 
 def run_stage_mutation_probe(manifest_path: str | None, app: str | None, repo: str | None) -> list[str]:
@@ -1015,6 +1141,19 @@ def run_stage_mutation_probe(manifest_path: str | None, app: str | None, repo: s
     return failures
 
 
+def apply_gap_update(
+    path: Path, coverage: dict, baseline: set[str], errors: list[str],
+) -> tuple[list[str], set[str]]:
+    """在全部检查之后收缩基线；除“基线过期”外还有任何错误时不写入。"""
+    blocking = [error for error in errors if not error.startswith("缺口基线过期: ")]
+    updated = scenario_coverage.shrink_baseline(path, coverage, baseline, blocking)
+    if blocking:
+        print(f"缺口基线未更新：存在 {len(blocking)} 项门禁错误", file=sys.stderr)
+        return errors, baseline
+    print(f"缺口基线: {len(updated)} 项（移除 {len(baseline - updated)}）")
+    return blocking, updated
+
+
 def compute_snapshot_coverage(snapshot: dict) -> dict:
     _, _, deferred, _, _ = build_plan(
         snapshot["inventory"], snapshot["strict"], snapshot["expected_run_id"], snapshot["catalog_version"])
@@ -1050,6 +1189,8 @@ def reconcile_snapshot(snapshot: dict) -> list[str]:
     errors.extend(scenario_coverage.validate_catalogs(
         snapshot["syntax_catalog"], snapshot["api_catalog"], snapshot["inventory"]))
     errors.extend(scenario_coverage.validate_ebnf(snapshot["syntax_catalog"], snapshot["ebnf_rules"]))
+    errors.extend(scenario_coverage.validate_dimensions(
+        snapshot["syntax_catalog"], snapshot["api_catalog"], snapshot["inventory"], snapshot["dimension_ledger"]))
     errors.extend(scenario_coverage.check_gaps(
         compute_snapshot_coverage(snapshot), snapshot["gap_baseline"], snapshot["strict"]))
     validate_stage_contract(snapshot["stage_vectors"], snapshot["manifest"], errors)
@@ -1066,7 +1207,8 @@ def main() -> int:
     parser.add_argument("--output", default="conformance-artifacts")
     parser.add_argument("--inventory", default="TestResults/conformance-inventory.json")
     parser.add_argument("--coverage-gaps", default="tests/Catalog/coverage-gaps.json")
-    parser.add_argument("--write-gaps", action="store_true", help="按本轮证据重写缺口基线（须在评审中说明增减）")
+    parser.add_argument("--write-gaps", action="store_true", help="从基线移除已补上的缺口；有新缺口或其他门禁错误时不写入")
+    parser.add_argument("--dimensions", default="tests/Catalog/scenario-dimensions.json")
     parser.add_argument("--evidence", default="TestResults/conformance-evidence")
     parser.add_argument("--known-defects", default="tests/Catalog/known-defects.json")
     parser.add_argument("--run-id", default=None)
@@ -1122,12 +1264,31 @@ def main() -> int:
         )
 
     gaps_path = Path(args.coverage_gaps).resolve()
+    gap_baseline: set[str] = set()
+    ledger: dict = {}
+    for label, path, loader in (
+        ("缺口基线", gaps_path, scenario_coverage.load_baseline),
+        ("维度台账", Path(args.dimensions).resolve(), scenario_coverage.load_ledger),
+    ):
+        try:
+            loaded = loader(path)
+        except (OSError, ValueError, AttributeError) as exc:
+            errors.append(f"{label}无法读取 {path}: {exc}")
+            continue
+        if loader is scenario_coverage.load_baseline:
+            gap_baseline = loaded
+        else:
+            ledger = loaded
     snapshot = {
         "trx": trx,
         "inventory": inventory,
         "evidence_rows": evidence_rows,
         "ebnf_rules": scenario_coverage.ebnf_rules((repo / "Docs" / "Old8Lang.ebnf").read_text(encoding="utf-8")),
-        "gap_baseline": scenario_coverage.load_baseline(gaps_path),
+        "gap_baseline": gap_baseline,
+        "dimension_ledger": ledger,
+        "_gaps_path": str(gaps_path),
+        "_trx_paths": [str(path) for path in trx_paths],
+        "_evidence_path": str(evidence_path),
         "stage_vectors": stage_vectors,
         "manifest": manifest_data,
         "expected_run_id": expected_run_id,
@@ -1146,13 +1307,6 @@ def main() -> int:
     }
 
     coverage = compute_snapshot_coverage(snapshot)
-    if args.write_gaps:
-        gaps = scenario_coverage.gap_ids(coverage)
-        added, removed = gaps - snapshot["gap_baseline"], snapshot["gap_baseline"] - gaps
-        scenario_coverage.write_baseline(gaps_path, gaps)
-        snapshot["gap_baseline"] = gaps
-        print(f"缺口基线已更新: {len(gaps)} 项（新增 {len(added)}，移除 {len(removed)}）")
-
     if args.self_test:
         if run_self_test(snapshot, errors) != 0:
             return 1
@@ -1172,8 +1326,11 @@ def main() -> int:
     ))
     errors.extend(scenario_coverage.validate_catalogs(syntax_catalog, api_catalog, inventory))
     errors.extend(scenario_coverage.validate_ebnf(syntax_catalog, snapshot["ebnf_rules"]))
+    errors.extend(scenario_coverage.validate_dimensions(syntax_catalog, api_catalog, inventory, ledger))
     errors.extend(scenario_coverage.check_gaps(coverage, snapshot["gap_baseline"], args.strict))
     stage_stats = validate_stage_contract(stage_vectors, manifest_data, errors)
+    if args.write_gaps:
+        errors, gap_baseline = apply_gap_update(gaps_path, coverage, gap_baseline, errors)
 
     anchor_count = sum(
         path.read_text(encoding="utf-8", errors="ignore").count("differenceDocAnchor:")

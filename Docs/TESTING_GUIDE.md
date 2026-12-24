@@ -140,9 +140,12 @@ dotnet run --project apps/Old8Lang.App -- -vm <file.old8>   # VM
 - 豁免：`excludedDimensions` 只用于**语义上不存在**的维度，如零参函数没有非法实参。“由别的套件覆盖”“三模式不一致”
   不是豁免理由，应关联用例、计为缺口或登记缺陷。
 - 覆盖缺口：`tests/Catalog/coverage-gaps.json` 只减不增。新增语法、API 或维度而没有用例时，PR 门禁失败；
-  补上用例后也须移除对应条目。用正式门禁的产物重算基线：
+  补上用例后也须移除对应条目。用正式门禁的产物收缩基线（只移除、不新增；有新缺口或其他门禁错误时不写入）：
   `python3 tests/Tools/conformance_report.py --trx <run>/Conformance/results.trx --inventory <run>/inventory.json --evidence <run>/evidence --run-id <runId> --write-gaps`，
   其中 `<run>` 为 `tests/artifacts/<runId>`。
+- 维度台账：`tests/Catalog/scenario-dimensions.json` 记录登记过的维度，只增不减。新增语法、API 或维度后运行
+  `python3 tests/Tools/scenario_coverage.py --register-dimensions` 补登；删除维度须在 `retired` 写明理由。
+  用例显式引用的场景必须是清单声明的维度，或列入台账的 `supplementary`（补充证据，不计入覆盖率）。
 - EBNF 对账：每条规则须归属某个特性的 `ebnfRules`，或写入 `auxiliaryEbnfRules` 并说明理由。
 - 共享文件：`manifest.json` 入口写 `scenarioIds`（如 `SYN-OP-009:normal`）后计入覆盖，未写的只执行、不计入。
 - 精确已知缺陷：`tests/Catalog/known-defects.json`。每条必须有 DefectId、Todo 链接、稳定 TestId、

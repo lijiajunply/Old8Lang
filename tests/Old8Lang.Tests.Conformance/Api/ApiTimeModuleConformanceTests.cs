@@ -115,8 +115,8 @@ public class ApiTimeModuleConformanceTests
         {
             CaseId = "API-MOD-TIME004-N1",
             ApiIds = ["API-MOD-039", "API-MOD-040", "API-MOD-041", "API-MOD-042", "API-MOD-043",
-                "API-MOD-044", "API-MOD-050", "API-MOD-051", "API-MOD-055", "API-MOD-062", "API-MOD-063"],
-            ScenarioIds = Dims([39, 40, 41, 42, 43, 44, 50, 51, 55, 62, 63], "boundary"),
+                "API-MOD-044", "API-MOD-045", "API-MOD-046", "API-MOD-050", "API-MOD-051", "API-MOD-055", "API-MOD-062", "API-MOD-063"],
+            ScenarioIds = Dims([39, 40, 41, 42, 43, 44, 45, 46, 50, 51, 55, 62, 63], "boundary"),
             ScenarioKind = ScenarioKind.Boundary,
             SourceCode = """
                 import Time
@@ -173,8 +173,48 @@ public class ApiTimeModuleConformanceTests
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=23\n")
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-TIME006-N1",
+            ApiIds = ["API-MOD-045", "API-MOD-046"],
+            ScenarioIds = Dims([45, 46], "boundary"),
+            ScenarioKind = ScenarioKind.Boundary,
+            IncludeVmRoundTrip = true,
+            // 纪元前、32 位整数两侧，以及可表示时间的首尾（0001-01-01 与 9999-12-31）。
+            SourceCode = """
+                import Time
+                f <- "yyyy-MM-dd HH:mm:ss"
+                for s in [-1, 2147483647, 2147483648, -62135596800, 253402300799] { PrintLine(Time.FromUnixTimeSeconds(s, f)) }
+                g <- "yyyy-MM-dd HH:mm:ss.fff"
+                for m in [-1, 999, 1000, 2147483648, -62135596800000, 253402300799999] { PrintLine(Time.FromUnixTimeMilliseconds(m, g)) }
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1969-12-31 23:59:59\n2038-01-19 03:14:07\n2038-01-19 03:14:08\n" +
+                        "0001-01-01 00:00:00\n9999-12-31 23:59:59\n" +
+                        "1969-12-31 23:59:59.999\n1970-01-01 00:00:00.999\n1970-01-01 00:00:01.000\n" +
+                        "1970-01-25 20:31:23.648\n0001-01-01 00:00:00.000\n9999-12-31 23:59:59.999\n")
+        },
+        OutOfRange("API-MOD-TIME006-E1", 46, "FromUnixTimeSeconds(253402300800)"),
+        OutOfRange("API-MOD-TIME006-E2", 46, "FromUnixTimeSeconds(-62135596801)"),
+        OutOfRange("API-MOD-TIME006-E3", 45, "FromUnixTimeMilliseconds(253402300800000)"),
+        OutOfRange("API-MOD-TIME006-E4", 45, "FromUnixTimeMilliseconds(-62135596800001)")
     ];
+
+    /// <summary>时间戳超出可表示范围一个单位：三端统一报 ARGUMENT_ERROR。</summary>
+    private static ConformanceCase OutOfRange(string caseId, int api, string call) => new()
+    {
+        CaseId = caseId,
+        ApiIds = [$"API-MOD-{api:000}"],
+        ScenarioIds = Dims([api], "boundary"),
+        ScenarioKind = ScenarioKind.Error,
+        IncludeVmRoundTrip = true,
+        SourceCode = $"import Time\nPrintLine(Time.{call})\n",
+        CommonExpectation = ModeExpectation.ExpectError(
+            stage: ExecutionStage.Execute,
+            errorCode: "ARGUMENT_ERROR",
+            messageContains: ["Valid values are between"])
+    };
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
 

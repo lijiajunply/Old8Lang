@@ -16062,9 +16062,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "当前时刻/计时器类入口无边界输入形态（输出依赖运行时刻）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-046",
@@ -16096,9 +16094,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "当前时刻/计时器类入口无边界输入形态（输出依赖运行时刻）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-047",

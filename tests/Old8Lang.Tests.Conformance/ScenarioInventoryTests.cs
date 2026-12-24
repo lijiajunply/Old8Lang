@@ -65,6 +65,7 @@ public class ScenarioInventoryTests
                         FeatureIds = caseDef.FeatureIds,
                         ApiIds = caseDef.ApiIds,
                         ScenarioIds = caseDef.ResolveScenarioIds(),
+                        HasExplicitScenarioIds = caseDef.ScenarioIds.Count > 0,
                         Modes = [.. caseDef.GetTargetModes().Select(m => m.ToString())],
                         AssertionIdsByMode = caseDef.GetTargetModes().ToDictionary(
                             m => m.ToString(),
@@ -188,6 +189,9 @@ public class ScenarioInventoryTests
         public required IReadOnlyList<string> FeatureIds { get; init; }
         public required IReadOnlyList<string> ApiIds { get; init; }
         public required IReadOnlyList<string> ScenarioIds { get; init; }
+
+        /// <summary>场景由用例显式声明；为 false 时由 ScenarioKind 推导，只作附注。</summary>
+        public required bool HasExplicitScenarioIds { get; init; }
         public required string[] Modes { get; init; }
         public required IReadOnlyDictionary<string, string[]> AssertionIdsByMode { get; init; }
         public string? KnownDefectLink { get; init; }

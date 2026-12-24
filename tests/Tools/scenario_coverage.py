@@ -11,12 +11,21 @@
   excluded     该维度在语义上不存在
 
 现有缺口记录在 tests/Catalog/coverage-gaps.json，只减不增：出现新缺口、或已补上的缺口仍留在
-基线中，都会使门禁失败。
+基线中，都会使门禁失败；--write-gaps 只能移除条目，不能新增。
+
+登记过的维度记录在 tests/Catalog/scenario-dimensions.json（台账，只增不减）。删除维度会同时减少
+覆盖率的分母与缺口，因此必须在台账的 retired 中写明理由。登记新维度：
+
+  python3 tests/Tools/scenario_coverage.py --register-dimensions
 """
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import re
+import sys
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -32,6 +41,14 @@ INVALID_EXEMPTION_MARKERS = (
     "缺口", "未建立", "未单列", "未纳入", "本轮",
     "无三模式", "无统一", "不一致", "缺陷", "不可被语言", "不可捕获", "框架禁止", "宿主异常", "changes/Todo",
 )
+
+
+# 用例未显式声明 ScenarioIds 时，ConformanceCase.ResolveScenarioIds 按 ScenarioKind 推导的维度。
+# 它们是执行证据的附注，清单没有对应维度时不计入覆盖，也不算引用错误。
+DERIVED_DIMENSIONS = frozenset({
+    "normal", "boundary", "side_effect", "return_value_and_side_effect",
+    "error", "difference", "unsupported", "environment",
+})
 
 
 def case_outcomes(evidence_rows: list[dict], planned_modes: dict[str, set[str]], run_id: str) -> dict[str, str]:
@@ -94,6 +111,7 @@ def compute(
         "runId": run_id,
         "summary": {kind: _summarize(counter) for kind, counter in totals.items()}
         | {"total": _summarize(totals["syntax"] + totals["api"])},
+        # 清单未声明、但有用例执行的场景；合法性由 validate_dimensions 判定。
         "extraScenarios": sorted(set(by_scenario) - declared),
         "entries": entries,
     }
@@ -172,31 +190,154 @@ def validate_ebnf(syntax_catalog: dict, rules: set[str]) -> list[str]:
     return errors
 
 
+def catalog_dimensions(syntax_catalog: dict, api_catalog: dict) -> dict[str, set[str]]:
+    return {
+        entry["id"]: set(entry.get("applicableDimensions") or [])
+        for catalog in (syntax_catalog, api_catalog)
+        for entry in catalog.get("entries", [])
+        if entry.get("id")
+    }
+
+
+def _scenario_ids(mapping: dict) -> set[str]:
+    return {f"{entry_id}:{dimension}" for entry_id, dimensions in mapping.items() for dimension in dimensions}
+
+
+def validate_dimensions(syntax_catalog: dict, api_catalog: dict, inventory: dict | None, ledger: dict) -> list[str]:
+    """维度有效性：清单与台账一致，用例引用的维度必须已声明，或登记为补充证据。
+
+    registered     登记过的适用维度，只增不减
+    retired        已撤销的维度及理由
+    supplementary  用例显式引用、但不属于覆盖要求的补充场景
+    """
+    declared = _scenario_ids(catalog_dimensions(syntax_catalog, api_catalog))
+    registered = _scenario_ids(ledger.get("registered") or {})
+    supplementary = _scenario_ids(ledger.get("supplementary") or {})
+    retired = ledger.get("retired") or {}
+
+    errors = [
+        f"维度未登记到台账: {s}（运行 scenario_coverage.py --register-dimensions）" for s in sorted(declared - registered)]
+    errors += [
+        f"已登记的维度被删除: {s}（恢复该维度，或在台账 retired 中写明理由）"
+        for s in sorted(registered - declared - set(retired))]
+    for scenario_id, reason in sorted(retired.items()):
+        if not str(reason).strip():
+            errors.append(f"撤销维度缺少理由: {scenario_id}")
+        if scenario_id not in registered:
+            errors.append(f"撤销了从未登记的维度: {scenario_id}")
+        if scenario_id in declared:
+            errors.append(f"维度已撤销但仍在清单中: {scenario_id}")
+    errors += [
+        f"补充场景与登记维度重复: {s}（登记过的维度不能降级为补充证据）" for s in sorted(supplementary & registered)]
+
+    referenced: set[str] = set()
+    for case in (inventory or {}).get("cases", []):
+        explicit = case.get("hasExplicitScenarioIds", True)
+        for scenario_id in case.get("scenarioIds") or []:
+            referenced.add(scenario_id)
+            if scenario_id in declared or scenario_id in supplementary:
+                continue
+            if scenario_id in registered:
+                errors.append(f"用例引用了已删除的维度: {case.get('caseId')} -> {scenario_id}")
+            elif explicit or scenario_id.split(":", 1)[-1] not in DERIVED_DIMENSIONS:
+                errors.append(f"用例引用了未声明的维度: {case.get('caseId')} -> {scenario_id}")
+    if inventory is not None:
+        errors += [f"补充场景没有任何用例: {s}" for s in sorted(supplementary - referenced)]
+    return errors
+
+
+def load_ledger(path: Path) -> dict:
+    document = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("registered", "supplementary", "retired"):
+        if not isinstance(document.get(key), dict):
+            raise ValueError(f"缺少对象字段 {key}")
+    return document
+
+
+def dump_ledger(ledger: dict) -> str:
+    """每个入口一行，便于评审增减并减少合并冲突。"""
+    def block(mapping: dict) -> str:
+        rows = [f"    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in sorted(mapping.items())]
+        return "{\n" + ",\n".join(rows) + "\n  }" if rows else "{}"
+
+    parts = [f'  "description": {json.dumps(ledger["description"], ensure_ascii=False)}']
+    parts += [f'  "{key}": {block(ledger[key])}' for key in ("retired", "supplementary", "registered")]
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
+def register_dimensions(ledger: dict, dimensions: dict[str, set[str]]) -> list[str]:
+    """把清单中的新维度补入台账；从不移除已有登记。"""
+    added = sorted(_scenario_ids(dimensions) - _scenario_ids(ledger["registered"]))
+    for scenario_id in added:
+        entry_id, dimension = scenario_id.split(":", 1)
+        ledger["registered"][entry_id] = sorted({*ledger["registered"].get(entry_id, []), dimension})
+    return added
+
+
+def atomic_write(path: Path, text: str) -> None:
+    """同目录临时文件加 os.replace；中途失败时原文件保持不变。"""
+    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, path.stat().st_mode & 0o777 if path.exists() else 0o644)
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
 def load_baseline(path: Path) -> set[str]:
-    if not path.exists():
-        return set()
-    return set(json.loads(path.read_text(encoding="utf-8")).get("gaps") or [])
+    """基线缺失或格式错误时抛出异常，不能当作空基线。"""
+    gaps = json.loads(path.read_text(encoding="utf-8")).get("gaps")
+    if not isinstance(gaps, list) or not all(isinstance(item, str) for item in gaps):
+        raise ValueError("gaps 必须是字符串数组")
+    if len(gaps) != len(set(gaps)):
+        raise ValueError("gaps 含重复条目")
+    return set(gaps)
 
 
 def write_baseline(path: Path, gaps: set[str]) -> None:
     document = {
-        "description": "已知覆盖缺口，只减不增。补上用例后用 conformance_report.py --write-gaps 更新，不得为通过门禁而手工新增。",
+        "description": "已知覆盖缺口，只减不增。补上用例后用 conformance_report.py --write-gaps 移除条目，不得为通过门禁而新增。",
         "gaps": sorted(gaps),
     }
-    path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    atomic_write(path, json.dumps(document, ensure_ascii=False, indent=2) + "\n")
+
+
+def new_gaps(coverage: dict, baseline: set[str]) -> list[str]:
+    return sorted(gap_ids(coverage) - baseline)
+
+
+def stale_gaps(coverage: dict, baseline: set[str]) -> list[str]:
+    status = {s["id"]: s["status"] for entry in coverage["entries"] for s in entry["scenarios"]}
+    # 环境缺失时无法判断缺口是否已补上，保留基线。
+    return sorted(s for s in baseline if status.get(s) not in (GAP, DEFERRED))
 
 
 def check_gaps(coverage: dict, baseline: set[str], strict: bool) -> list[str]:
-    status = {s["id"]: s["status"] for entry in coverage["entries"] for s in entry["scenarios"]}
-    gaps = gap_ids(coverage)
-    errors = [f"新增覆盖缺口: {scenario_id}（请补充用例）" for scenario_id in sorted(gaps - baseline)]
-    for scenario_id in sorted(baseline - gaps):
-        # 环境缺失时无法判断缺口是否已补上，保留基线。
-        if status.get(scenario_id) != DEFERRED:
-            errors.append(f"缺口基线过期: {scenario_id} 已不是缺口，请从 coverage-gaps.json 移除")
-    if strict and gaps:
+    errors = [f"新增覆盖缺口: {scenario_id}（请补充用例）" for scenario_id in new_gaps(coverage, baseline)]
+    errors += [
+        f"缺口基线过期: {scenario_id} 已不是缺口，请用 --write-gaps 移除" for scenario_id in stale_gaps(coverage, baseline)]
+    if strict and (gaps := gap_ids(coverage)):
         errors.append(f"严格档存在 {len(gaps)} 个覆盖缺口")
     return errors
+
+
+def shrink_baseline(path: Path, coverage: dict, baseline: set[str], blocking_errors: list[str]) -> set[str]:
+    """从基线移除已补上的缺口并返回新基线。
+
+    只有本轮门禁除“基线过期”外没有任何错误时才写入：输入缺失、证据失败或出现新缺口时，
+    计算出的缺口不可信，写入会把问题固化为“已知”。
+    """
+    stale = set(stale_gaps(coverage, baseline))
+    if blocking_errors or new_gaps(coverage, baseline) or not stale:
+        return baseline
+    remaining = baseline - stale
+    write_baseline(path, remaining)
+    return remaining
 
 
 def report_lines(coverage: dict) -> list[str]:
@@ -218,3 +359,22 @@ def gap_lines(coverage: dict) -> list[str]:
         if missing:
             lines.append(f"- {entry['id']} {entry['name']}：{', '.join(missing)}")
     return lines or ["- 无"]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="维度台账维护")
+    parser.add_argument("--register-dimensions", action="store_true", required=True, help="把清单中的新维度补入台账，不移除已有登记")
+    parser.parse_args()
+    catalog_dir = Path(__file__).resolve().parents[1] / "Catalog"
+    syntax, api = (json.loads((catalog_dir / f"{kind}-catalog.json").read_text(encoding="utf-8")) for kind in ("syntax", "api"))
+    path = catalog_dir / "scenario-dimensions.json"
+    ledger = load_ledger(path)
+    added = register_dimensions(ledger, catalog_dimensions(syntax, api))
+    if added:
+        atomic_write(path, dump_ledger(ledger))
+    print(f"新登记维度 {len(added)} 项" + "".join(f"\n  {scenario_id}" for scenario_id in added))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

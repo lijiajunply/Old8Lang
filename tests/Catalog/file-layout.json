@@ -156,6 +156,7 @@
     "tests/Catalog/environment-contracts.json",
     "tests/Tools/run_tests.py",
     "tests/Catalog/coverage-gaps.json",
+    "tests/Catalog/scenario-dimensions.json",
     "tests/Catalog/properties-plan.json",
     "tests/Catalog/pairwise-plan.json",
     "tests/Tools/scenario_coverage.py",
