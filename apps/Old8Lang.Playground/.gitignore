@@ -1,0 +1,3 @@
+editor/node_modules/
+# 由 editor/ 打包生成，见 tools/publish_playground.py
+wwwroot/editor.js

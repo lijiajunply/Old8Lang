@@ -7,6 +7,7 @@
   <Folder Name="/apps/">
     <Project Path="apps/Old8Lang.App/Old8Lang.App.csproj" />
     <Project Path="apps/Old8Lang.Ide/Old8Lang.Ide.csproj" />
+    <Project Path="apps/Old8Lang.Playground/Old8Lang.Playground.csproj" />
     <Project Path="apps/Old8Lang.Tooling.Worker/Old8Lang.Tooling.Worker.csproj" />
   </Folder>
   <Folder Name="/libs/">
@@ -41,6 +42,7 @@
   <Project Path="Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj" />
   <Project Path="Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj" />
   <Project Path="Old8Lang.Observability/Old8Lang.Observability.csproj" />
+  <Project Path="Old8Lang.Playground.Core/Old8Lang.Playground.Core.csproj" />
   <Project Path="Old8Lang.ProjectSystem/Old8Lang.ProjectSystem.csproj" />
   <Project Path="Old8Lang.Runtime/Old8Lang.Runtime.csproj" />
   <Project Path="Old8Lang.Syntax/Old8Lang.Syntax.csproj" />

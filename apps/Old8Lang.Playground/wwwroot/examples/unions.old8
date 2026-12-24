@@ -1,0 +1,26 @@
+// record、union 与模式匹配
+record Point(x:int, y:int) {}
+
+union Shape {
+    Circle(center: Point, radius: int)
+    Rect(width: int, height: int)
+    Empty
+}
+
+func describe(shape: Shape):string {
+    return switch shape {
+        case Shape.Circle(center, radius) -> $"圆心 ({center.x}, {center.y})，半径 {radius}"
+        case Shape.Rect(width, height) -> $"面积 {width * height}"
+        case Shape.Empty -> "空"
+    }
+}
+
+PrintLine(describe(Shape.Circle(Point(1, 2), 5)))
+PrintLine(describe(Shape.Rect(3, 4)))
+PrintLine(describe(Shape.Empty))
+
+// record 按值比较，with 复制并修改
+a <- Point(1, 2)
+b <- a with { y <- 3 }
+PrintLine(a == Point(1, 2))
+PrintLine(b.y)

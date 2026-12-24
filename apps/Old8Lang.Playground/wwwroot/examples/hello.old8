@@ -1,0 +1,9 @@
+// 变量用 <- 赋值，字符串模板用 $"..."
+name <- "Old8Lang"
+year <- 2026
+PrintLine($"你好，{name}！")
+PrintLine($"明年是 {year + 1} 年")
+
+// 类型注解可以省略，写上之后会检查
+price:double <- 19.9
+PrintLine($"{price:F2}")

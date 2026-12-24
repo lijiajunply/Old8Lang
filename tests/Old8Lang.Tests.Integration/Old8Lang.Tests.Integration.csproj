@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\Old8Lang.VirtualMachine\Old8Lang.VirtualMachine.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Concurrency\Old8Lang.Concurrency.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Observability\Old8Lang.Observability.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Playground.Core\Old8Lang.Playground.Core.csproj" />
     <ProjectReference Include="..\..\Old8Lang.ProjectSystem\Old8Lang.ProjectSystem.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />

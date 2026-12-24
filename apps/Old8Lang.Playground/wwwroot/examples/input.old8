@@ -1,0 +1,15 @@
+// 在下方“输入”框中填写内容，每次读取一行
+import "Regex" as Regex
+
+name <- Input()
+count <- ReadLine().ToInt()
+
+total <- 0
+i <- 0
+while i < count {
+    total <- total + ReadLine().ToInt()
+    i <- i + 1
+}
+
+PrintLine($"{name}，{count} 个数的和是 {total}")
+PrintLine(Regex.RegexReplace(name, "[aeiou]", "*"))

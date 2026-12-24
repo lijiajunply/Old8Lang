@@ -1,0 +1,24 @@
+// 函数、默认参数、闭包与高阶函数
+func greet(name:string, mark:string <- "！"):string {
+    return "你好，" + name + mark
+}
+
+func counter() {
+    count <- 0
+    return () -> {
+        count <- count + 1
+        return count
+    }
+}
+
+PrintLine(greet("小明"))
+PrintLine(greet("小红", "～"))
+
+next <- counter()
+next()
+next()
+PrintLine($"调用了 {next()} 次")
+
+numbers <- [1, 2, 3, 4, 5, 6]
+squares <- numbers.Filter((n) -> n % 2 == 0).Map((n) -> n * n)
+PrintLine(squares)
