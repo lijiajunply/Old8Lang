@@ -9,12 +9,12 @@ Gates (non-zero exit on failure):
      KnownDefectRecovered and defect-linked Passed fail; KnownFailure fails in strict mode only.
   4. TRX <-> plan: every planned CaseId appears as a passed Theory row; TRX case rows not in
      the plan are rejected (declaration-only Facts cannot satisfy coverage).
-  5. Scenario catalog: summary arithmetic, caseIndex/scenario consistency, covered scenarios
-     must reference planned cases, inventory scenario ids must exist with a verdict.
+  5. Scenario coverage (scenario_coverage.py): computed from the catalogs, the plan and this run's
+     evidence. Hand-written status is rejected; gaps outside coverage-gaps.json fail the gate.
   6. Shared stage contract: stage-vectors.json structural coverage of Parse/Compile/Execute;
      manifest error stages stay inside the contract.
 Artifacts (written to --output):
-  coverage.json, conformance-report.md, unrun.md, discrepancy.md
+  coverage.json, scenarios.json, conformance-report.md, unrun.md, discrepancy.md
 
 --self-test mutates the real inputs in memory (coverage/defect/evidence variants) and, when
 --app is given, reruns the Python CLI bridge against a wrong-stage manifest; every mutation
@@ -35,19 +35,15 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
-from collections import Counter
 from pathlib import Path
+
+import scenario_coverage
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
-KNOWN_STATUSES = {"Mapped", "MappedUnexecuted", "MappedKnownDefect", "MappedSpecialized", "MappedEnvironmentGated"}
-UNRUN_STATUSES = {"MappedUnexecuted", "MappedEnvironmentGated", "MappedKnownDefect", "MappedSpecialized"}
-CASE_ID_RE = re.compile(r"^(?:API|SYN|P\d)-[A-Z0-9]+(?:-[A-Z0-9]+)+$")
-FACT_REF_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$")
 TRX_CASE_RE = re.compile(r'caseId: "([^"]+)"')
-SCENARIO_STATUSES = {"covered", "declared", "excluded", "uncovered"}
 MODES = ("Interpreter", "Il", "Vm", "VmRoundTrip")
 CONTRACT_STAGES = ("Parse", "Compile", "Execute")
 OUTCOMES = {"Passed", "Failed", "KnownFailure", "KnownDefectRecovered", "SkippedEnvironment", "Blocked"}
@@ -63,7 +59,7 @@ def fail(errors: list[str], message: str) -> None:
 
 def compute_catalog_version(catalog_dir: Path) -> str:
     digest = hashlib.sha256()
-    for name in ("syntax-catalog.json", "api-catalog.json", "scenario-catalog.json"):
+    for name in ("syntax-catalog.json", "api-catalog.json"):
         path = catalog_dir / name
         if not path.exists():
             continue
@@ -544,143 +540,6 @@ def reconcile_trx(
     return errors
 
 
-def reconcile_scenarios(
-    catalog: dict | None,
-    inventory: dict | None,
-    plan_case_ids: set[str],
-    executed_case_ids: set[str],
-    strict: bool,
-) -> tuple[list[str], dict]:
-    errors: list[str] = []
-    stats = {
-        "entries": 0,
-        "registrationRate": 0.0,
-        "mappingRate": 0.0,
-        "executionRate": 0.0,
-        "correctPassRate": 0.0,
-        "covered": 0,
-        "declared": 0,
-        "uncovered": 0,
-        "excluded": 0,
-        "applicable": 0,
-        "executedScenarios": 0,
-        "passedScenarios": 0,
-        "uncoveredByEntry": {},
-    }
-    if not catalog:
-        return errors, stats
-
-    summary = catalog.get("summary", {})
-    entries = catalog.get("entries", [])
-    case_index = catalog.get("caseIndex", {})
-    stats["entries"] = len(entries)
-
-    # 登记率：条目必须带稳定 ID、至少一个场景，且每个场景都有维度与状态（无空记录）。
-    registered = sum(
-        1
-        for entry in entries
-        if entry.get("id")
-        and entry.get("scenarios")
-        and all(
-            scenario.get("id") and scenario.get("dimension") and scenario.get("status")
-            for scenario in entry["scenarios"]
-        )
-    )
-    stats["registrationRate"] = round(registered / len(entries), 4) if entries else 0.0
-    if registered != len(entries):
-        errors.append(f"登记不完整: {len(entries) - registered}/{len(entries)} 个条目缺少 ID、场景或维度")
-
-    covered = int(summary.get("coveredScenarios", 0))
-    declared = int(summary.get("declaredScenarios", 0))
-    uncovered = int(summary.get("uncoveredScenarios", 0))
-    applicable = int(summary.get("applicableScenarios", 0))
-    stats.update({"covered": covered, "declared": declared, "uncovered": uncovered, "applicable": applicable})
-    stats["mappingRate"] = round(covered / applicable, 4) if applicable else 0.0
-    if covered + declared + uncovered != applicable:
-        errors.append(
-            f"场景清单算术不一致: covered({covered}) + declared({declared}) + uncovered({uncovered}) "
-            f"!= applicable({applicable})"
-        )
-    if int(summary.get("executableCases", 0)) != len(case_index):
-        errors.append(f"场景清单 executableCases={summary.get('executableCases')} 与 caseIndex={len(case_index)} 不一致")
-
-    scenario_ids: set[str] = set()
-    covered_scenarios: list[tuple[str, dict]] = []
-    for entry in entries:
-        for scenario in entry.get("scenarios", []):
-            scenario_id = scenario.get("id")
-            scenario_ids.add(scenario_id)
-            status = scenario.get("status")
-            if status not in SCENARIO_STATUSES:
-                errors.append(f"场景状态非法: {scenario_id} -> {status}")
-            if status == "covered":
-                covered_scenarios.append((scenario_id, scenario))
-        for scenario in entry.get("extraScenarios", []):
-            scenario_ids.add(scenario.get("id"))
-
-    for scenario_id, scenario in covered_scenarios:
-        refs = scenario.get("caseIds") or []
-        if not refs:
-            errors.append(f"covered 场景没有映射用例: {scenario_id}")
-            continue
-        dangling = [ref for ref in refs if ref not in plan_case_ids]
-        if dangling:
-            errors.append(f"covered 场景引用了计划外用例: {scenario_id} -> {', '.join(dangling[:5])}")
-
-    if inventory:
-        for case in inventory.get("cases", []):
-            case_id = case.get("caseId")
-            index_entry = case_index.get(case_id)
-            if index_entry is None:
-                errors.append(f"场景清单 caseIndex 缺少用例: {case_id}")
-                continue
-            if set(index_entry.get("scenarioIds") or []) != set(case.get("scenarioIds") or []):
-                errors.append(f"场景清单与计划场景不一致: {case_id}")
-            if set(index_entry.get("modes") or []) != set(case.get("modes") or []):
-                errors.append(f"场景清单与计划模式不一致: {case_id}")
-            for scenario_id in case.get("scenarioIds") or []:
-                if scenario_id not in scenario_ids:
-                    errors.append(f"计划用例引用未知场景: {case_id} -> {scenario_id}")
-
-    # 未覆盖明细（按入口聚合前 200 条）
-    for entry in entries:
-        for scenario in entry.get("scenarios", []):
-            if scenario.get("status") == "uncovered":
-                stats["uncoveredByEntry"].setdefault(entry.get("id", "?"), []).append(scenario.get("id"))
-
-    if strict:
-        if uncovered:
-            errors.append(f"严格档存在未覆盖场景: {uncovered}（适用场景必须映射并执行）")
-        if declared:
-            errors.append(f"严格档存在仅有声明的场景: {declared}（声明不计行为覆盖）")
-    return errors, stats
-
-
-def summarize_scenario_execution(
-    inventory: dict | None,
-    evidence_rows: list[dict],
-    expected_run_id: str,
-) -> dict:
-    if not inventory:
-        return {"executed": 0, "passed": 0}
-    case_scenarios = {
-        case.get("caseId"): case.get("scenarioIds") or [] for case in inventory.get("cases", [])
-    }
-    executed: set[str] = set()
-    passed: dict[str, bool] = {}
-    for row in evidence_rows:
-        if row.get("runId") != expected_run_id:
-            continue
-        case_id = row.get("caseId")
-        outcome = row.get("modeOutcome")
-        if outcome in {"SkippedEnvironment", "Blocked"}:
-            continue
-        for scenario_id in case_scenarios.get(case_id, []):
-            executed.add(scenario_id)
-            passed[scenario_id] = passed.get(scenario_id, True) and outcome == "Passed"
-    return {"executed": len(executed), "passed": sum(1 for ok in passed.values() if ok)}
-
-
 def validate_stage_contract(stage_vectors: list[dict] | None, manifest: dict | None, errors: list[str]) -> dict:
     stats = {"vectors": 0, "stages": []}
     if stage_vectors is not None:
@@ -717,8 +576,7 @@ def build_report_lines(
     trx: dict,
     inventory: dict | None,
     evidence_stats: dict,
-    scenario_stats: dict,
-    execution_stats: dict,
+    coverage: dict,
     stage_stats: dict,
     manifest_summary: dict,
     strict: bool,
@@ -726,7 +584,6 @@ def build_report_lines(
     persisted_gap_ids: list[str] | None = None,
     warnings: list[str] | None = None,
 ) -> list[str]:
-    applicable = scenario_stats.get("applicable", 0) or 0
     lines = [
         "# Conformance 覆盖与门禁报告",
         "",
@@ -761,17 +618,14 @@ def build_report_lines(
         )
     lines.extend(
         [
-            f"- 场景登记/映射: entries={scenario_stats['entries']} applicable={applicable} "
-            f"covered={scenario_stats['covered']} declared={scenario_stats['declared']} "
-            f"uncovered={scenario_stats['uncovered']} mappingRate={scenario_stats['mappingRate']:.2%}",
-            f"- 场景执行率: executed={execution_stats['executed']}/{applicable}"
-            f"（{execution_stats['executed'] / applicable:.2%}）" if applicable else "- 场景执行率: n/a",
-            f"- 正确契约通过率: passed={execution_stats['passed']}/{applicable}"
-            f"（{execution_stats['passed'] / applicable:.2%}）" if applicable else "- 正确契约通过率: n/a",
             f"- 共享文件清单: entries={manifest_summary.get('entries')} resources={manifest_summary.get('resources')}",
             f"- 阶段契约向量: {stage_stats['vectors']} 条，覆盖 {', '.join(stage_stats['stages'])}",
             f"- 持久化 IL 校验缺口: cases={len(persisted_gap_ids or [])} (persistedIlVerificationGaps；按精确 CaseId 跳过 ILVerify，非静默通过)",
             "- 未预期跨模式差异由 ConformanceRunner 的差分比较直接判失败，本报告不重复计算。",
+            "",
+            "## 场景覆盖（由本轮证据计算）",
+            "",
+            *scenario_coverage.report_lines(coverage),
             "",
             "## 门禁结果",
             "",
@@ -852,84 +706,12 @@ def load_catalog(path: Path, summary_key: str, errors: list[str]) -> dict:
     return data
 
 
-def scan_sources(source_root: Path) -> tuple[set[str], dict[str, set[str]]]:
-    case_ids: set[str] = set()
-    class_methods: dict[str, set[str]] = {}
+def scan_case_ids(source_root: Path) -> set[str]:
     case_re = re.compile(r'CaseId\s*=\s*"([^"]+)"')
-    class_re = re.compile(r"\bclass\s+([A-Za-z_][A-Za-z0-9_]*)")
-    method_re = re.compile(r"\b(?:public|private|internal|protected)\b[^;{}()]*?\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
-    for path in source_root.rglob("*.cs"):
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        case_ids.update(case_re.findall(text))
-        for class_name in class_re.findall(text):
-            class_methods.setdefault(class_name, set()).update(method_re.findall(text))
-    return case_ids, class_methods
-
-
-def declared_fact_matches(test_name: str, class_name: str, method_name: str) -> bool:
-    """TRX 显示名可能是 Theory 带参形式；只比较类.方法后缀。"""
-    short = test_name.split("(", 1)[0]
-    return short == f"{class_name}.{method_name}" or short.endswith(f".{class_name}.{method_name}")
-
-
-def validate_catalog_references(
-    catalog: dict,
-    catalog_name: str,
-    case_ids: set[str],
-    class_methods: dict[str, set[str]],
-    passed_names: list[str] | None,
-    errors: list[str],
-) -> None:
-    seen_ids: set[str] = set()
-    for entry in catalog.get("entries", []):
-        entry_id = entry.get("id", "<missing>")
-        if entry_id in seen_ids:
-            fail(errors, f"{catalog_name}: 重复 ID {entry_id}")
-        seen_ids.add(entry_id)
-        status = entry.get("status")
-        if status not in KNOWN_STATUSES:
-            fail(errors, f"{catalog_name}: {entry_id} 状态非法或未裁决: {status}")
-        mapped = entry.get("mappedCases") or []
-        if not mapped:
-            fail(errors, f"{catalog_name}: {entry_id} 缺少 mappedCases")
-            continue
-        for reference in mapped:
-            if CASE_ID_RE.match(reference):
-                if reference not in case_ids:
-                    fail(errors, f"{catalog_name}: {entry_id} 引用不存在的 CaseId: {reference}")
-                continue
-            match = FACT_REF_RE.match(reference)
-            if not match:
-                fail(errors, f"{catalog_name}: {entry_id} 无法识别的映射引用: {reference}")
-                continue
-            class_name, method_name = match.groups()
-            if method_name not in class_methods.get(class_name, set()):
-                fail(errors, f"{catalog_name}: {entry_id} 引用不存在的声明方法: {reference}")
-                continue
-            if status in UNRUN_STATUSES and passed_names is not None:
-                if not any(declared_fact_matches(name, class_name, method_name) for name in passed_names):
-                    fail(
-                        errors,
-                        f"{catalog_name}: {entry_id} 仅有声明但声明用例未在本轮 TRX 通过: {reference}",
-                    )
-
-
-def build_coverage(catalog: dict) -> dict:
-    statuses = Counter(entry.get("status") for entry in catalog.get("entries", []))
-    modes = Counter()
-    scenarios = 0
-    for entry in catalog.get("entries", []):
-        for mode, support in (entry.get("modeExpectation") or {}).items():
-            if support == "supported":
-                modes[mode] += 1
-        scenarios += len(entry.get("applicableDimensions") or [])
-    registered = sum(count for status, count in statuses.items() if status in KNOWN_STATUSES)
     return {
-        "statuses": dict(statuses),
-        "supportedModes": dict(modes),
-        "scenarioDimensions": scenarios,
-        "registered": registered,
-        "entries": len(catalog.get("entries", [])),
+        case_id
+        for path in source_root.rglob("*.cs")
+        for case_id in case_re.findall(path.read_text(encoding="utf-8", errors="ignore"))
     }
 
 
@@ -993,9 +775,6 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     if not base_snapshot.get("evidence_rows"):
         print("SELFTEST FAIL 缺少证据记录，无法执行反例", file=sys.stderr)
         return 1
-    if not base_snapshot.get("scenario_catalog"):
-        print("SELFTEST FAIL 缺少场景清单，无法执行反例", file=sys.stderr)
-        return 1
     def evaluate(snapshot: dict) -> list[str]:
         return reconcile_snapshot(snapshot)
 
@@ -1008,14 +787,50 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
         row["modeOutcome"] = "KnownFailure"
         _expect(evaluate(snapshot), "后置检查缺失或失败", "R-EVIDENCE(postconditions)", failures)
 
-    # R-COVERAGE：covered 场景移除映射后必须报缺口
+    # R-COVERAGE：未登记维度、删除唯一用例、过期基线、手写状态、“由别处覆盖”的豁免、引用未登记特性
+    def first_covered(snapshot: dict) -> dict:
+        coverage = compute_snapshot_coverage(snapshot)
+        return next(
+            s for entry in coverage["entries"] for s in entry["scenarios"]
+            if s["status"] == scenario_coverage.COVERED and len(s["caseIds"]) == 1
+        )
+
     snapshot = copy.deepcopy(base_snapshot)
-    for entry in snapshot["scenario_catalog"].get("entries", []):
-        target = next((s for s in entry.get("scenarios", []) if s.get("status") == "covered" and s.get("caseIds")), None)
-        if target:
-            target["caseIds"] = []
-            break
-    _expect(evaluate(snapshot), "covered 场景没有映射用例", "R-COVERAGE", failures)
+    snapshot["syntax_catalog"]["entries"].append(
+        {"id": "SYN-SELFTEST-001", "name": "自检语法", "applicableDimensions": ["normal"], "excludedDimensions": {}})
+    _expect(evaluate(snapshot), "新增覆盖缺口: SYN-SELFTEST-001:normal", "R-COVERAGE(new-syntax)", failures)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    snapshot["syntax_catalog"]["entries"].append(
+        {"id": "SYN-SELFTEST-002", "name": "自检语法", "applicableDimensions": ["negative"], "excludedDimensions": {}})
+    _expect(evaluate(snapshot), "SYN-SELFTEST-002 缺少必需维度", "R-COVERAGE(missing-dimension)", failures)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    target = first_covered(snapshot)
+    snapshot["inventory"]["cases"] = [
+        case for case in snapshot["inventory"]["cases"] if case["caseId"] != target["caseIds"][0]]
+    _expect(evaluate(snapshot), f"新增覆盖缺口: {target['id']}", "R-COVERAGE(removed-case)", failures)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    snapshot["gap_baseline"] = set(snapshot["gap_baseline"]) | {first_covered(snapshot)["id"]}
+    _expect(evaluate(snapshot), "缺口基线过期", "R-COVERAGE(stale-baseline)", failures)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    snapshot["syntax_catalog"]["entries"][0]["status"] = "Mapped"
+    _expect(evaluate(snapshot), "含手写覆盖状态字段 status", "R-COVERAGE(handwritten)", failures)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    entry = snapshot["syntax_catalog"]["entries"][0]
+    entry["excludedDimensions"] = {entry["applicableDimensions"][0]: "由文件桥接共享入口覆盖。"}
+    _expect(evaluate(snapshot), "的豁免理由无效", "R-COVERAGE(invalid-exemption)", failures)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    snapshot["inventory"]["cases"][0]["scenarioIds"] = ["SYN-UNKNOWN-999:normal"]
+    _expect(evaluate(snapshot), "用例引用了未登记的特性", "R-COVERAGE(unknown-feature)", failures)
+
+    snapshot = copy.deepcopy(base_snapshot)
+    snapshot["ebnf_rules"] = set(snapshot["ebnf_rules"]) | {"selfTestStatement"}
+    _expect(evaluate(snapshot), "EBNF 规则未归属任何特性: selfTestStatement", "R-COVERAGE(new-ebnf-rule)", failures)
 
     # R-DEFECT：缺陷用例计为通过 / KnownDefectRecovered 都必须失败
     snapshot = copy.deepcopy(base_snapshot)
@@ -1104,31 +919,6 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
         row["assertions"] = row["assertions"][1:]
         _expect(evaluate(snapshot), "断言计划缺少证据", "R-ASSERTION(plan-missing)", failures)
 
-    # R-DECLARED：仅有声明/未执行的目录项，其声明 Fact 必须在本轮 TRX 真实通过
-    declared_ref = None
-    for catalog in (base_snapshot.get("api_catalog") or {}, base_snapshot.get("syntax_catalog") or {}):
-        for entry in catalog.get("entries", []):
-            if entry.get("status") not in UNRUN_STATUSES:
-                continue
-            for reference in entry.get("mappedCases") or []:
-                if FACT_REF_RE.match(reference):
-                    declared_ref = reference
-                    break
-            if declared_ref:
-                break
-        if declared_ref:
-            break
-    if declared_ref:
-        class_name, method_name = declared_ref.split(".")
-        snapshot = copy.deepcopy(base_snapshot)
-        snapshot["trx"]["passed_names"] = [
-            name for name in snapshot["trx"].get("passed_names", [])
-            if not declared_fact_matches(name, class_name, method_name)
-        ]
-        _expect(evaluate(snapshot), "仅有声明但声明用例未在本轮 TRX 通过", "R-DECLARED", failures)
-    else:
-        failures.append("R-DECLARED: 目录中没有可用的声明 Fact 反例")
-
     # R-DEFECT-PRECISE：缺陷表现变化 / 缺陷恢复 / 基线用例未执行都必须阻断。
     # 全绿运次不会产生 KnownFailure 行（当前基线只剩非本平台缺陷），此时在内存副本里
     # 追加一条合成 KnownFailure 及其登记项作为反例载体；它不会写入真实证据，也不影响正式判定。
@@ -1180,7 +970,7 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     for failure in failures:
         print(f"SELFTEST FAIL {failure}", file=sys.stderr)
     if not failures:
-        print("门禁自检：R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出")
+        print("门禁自检：R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-STAGE 反例全部检出")
     return 1 if failures else 0
 
 
@@ -1225,6 +1015,14 @@ def run_stage_mutation_probe(manifest_path: str | None, app: str | None, repo: s
     return failures
 
 
+def compute_snapshot_coverage(snapshot: dict) -> dict:
+    _, _, deferred, _, _ = build_plan(
+        snapshot["inventory"], snapshot["strict"], snapshot["expected_run_id"], snapshot["catalog_version"])
+    return scenario_coverage.compute(
+        snapshot["syntax_catalog"], snapshot["api_catalog"], snapshot["inventory"],
+        snapshot["evidence_rows"], deferred, snapshot["expected_run_id"])
+
+
 def reconcile_snapshot(snapshot: dict) -> list[str]:
     errors: list[str] = []
     trx = snapshot["trx"]
@@ -1249,18 +1047,11 @@ def reconcile_snapshot(snapshot: dict) -> list[str]:
         trx, plan_case_ids, snapshot.get("source_case_ids"), deferred,
         {row.get("caseId") for row in snapshot["evidence_rows"] if row.get("caseId")},
     ))
-    scenario_errors, _ = reconcile_scenarios(
-        snapshot["scenario_catalog"], snapshot["inventory"], plan_case_ids, set(), snapshot["strict"]
-    )
-    errors.extend(scenario_errors)
-    for name, catalog in (
-        ("api-catalog.json", snapshot.get("api_catalog") or {"entries": []}),
-        ("syntax-catalog.json", snapshot.get("syntax_catalog") or {"entries": []}),
-    ):
-        validate_catalog_references(
-            catalog, name, snapshot.get("source_case_ids") or set(),
-            snapshot.get("class_methods") or {}, trx.get("passed_names"), errors,
-        )
+    errors.extend(scenario_coverage.validate_catalogs(
+        snapshot["syntax_catalog"], snapshot["api_catalog"], snapshot["inventory"]))
+    errors.extend(scenario_coverage.validate_ebnf(snapshot["syntax_catalog"], snapshot["ebnf_rules"]))
+    errors.extend(scenario_coverage.check_gaps(
+        compute_snapshot_coverage(snapshot), snapshot["gap_baseline"], snapshot["strict"]))
     validate_stage_contract(snapshot["stage_vectors"], snapshot["manifest"], errors)
     return errors
 
@@ -1274,7 +1065,8 @@ def main() -> int:
     parser.add_argument("--trx", action="append", required=True, help="可重复传入多个 TRX")
     parser.add_argument("--output", default="conformance-artifacts")
     parser.add_argument("--inventory", default="TestResults/conformance-inventory.json")
-    parser.add_argument("--scenario-catalog", default="tests/Catalog/scenario-catalog.json")
+    parser.add_argument("--coverage-gaps", default="tests/Catalog/coverage-gaps.json")
+    parser.add_argument("--write-gaps", action="store_true", help="按本轮证据重写缺口基线（须在评审中说明增减）")
     parser.add_argument("--evidence", default="TestResults/conformance-evidence")
     parser.add_argument("--known-defects", default="tests/Catalog/known-defects.json")
     parser.add_argument("--run-id", default=None)
@@ -1305,7 +1097,6 @@ def main() -> int:
     evidence_rows, evidence_load_errors = load_evidence(evidence_path)
     errors.extend(evidence_load_errors)
 
-    scenario_catalog = load_json(Path(args.scenario_catalog).resolve(), "场景清单", errors)
     stage_document = load_json(Path(args.stage_vectors).resolve(), "阶段契约向量", errors)
     stage_vectors = (stage_document or {}).get("vectors") if stage_document else None
 
@@ -1314,13 +1105,9 @@ def main() -> int:
     )
 
     source_root = repo / "tests" / "Old8Lang.Tests.Conformance"
-    source_case_ids, class_methods = scan_sources(source_root)
+    source_case_ids = scan_case_ids(source_root)
     api_catalog = load_catalog(catalog_dir / "api-catalog.json", "totalEntries", errors)
     syntax_catalog = load_catalog(catalog_dir / "syntax-catalog.json", "totalFeatures", errors)
-    for name, catalog in (("api-catalog.json", api_catalog), ("syntax-catalog.json", syntax_catalog)):
-        validate_catalog_references(
-            catalog, name, source_case_ids, class_methods, trx.get("passed_names"), errors
-        )
     catalog_entry_ids = {
         entry.get("id") for catalog in (api_catalog, syntax_catalog) for entry in catalog.get("entries", [])
     }
@@ -1334,11 +1121,13 @@ def main() -> int:
             f"(persistedIlVerificationGaps，精确 CaseId 跳过 ILVerify): {preview}"
         )
 
+    gaps_path = Path(args.coverage_gaps).resolve()
     snapshot = {
         "trx": trx,
         "inventory": inventory,
         "evidence_rows": evidence_rows,
-        "scenario_catalog": scenario_catalog,
+        "ebnf_rules": scenario_coverage.ebnf_rules((repo / "Docs" / "Old8Lang.ebnf").read_text(encoding="utf-8")),
+        "gap_baseline": scenario_coverage.load_baseline(gaps_path),
         "stage_vectors": stage_vectors,
         "manifest": manifest_data,
         "expected_run_id": expected_run_id,
@@ -1348,7 +1137,6 @@ def main() -> int:
         "_app": str(Path(args.app).resolve()) if args.app else None,
         "_repo": str(repo),
         "source_case_ids": source_case_ids,
-        "class_methods": class_methods,
         "api_catalog": api_catalog,
         "syntax_catalog": syntax_catalog,
         "catalog_entry_ids": catalog_entry_ids,
@@ -1356,6 +1144,14 @@ def main() -> int:
         "persistedIlVerificationGaps": persisted_gap_ids,
         "_load_errors": bool(trx_errors or evidence_load_errors),
     }
+
+    coverage = compute_snapshot_coverage(snapshot)
+    if args.write_gaps:
+        gaps = scenario_coverage.gap_ids(coverage)
+        added, removed = gaps - snapshot["gap_baseline"], snapshot["gap_baseline"] - gaps
+        scenario_coverage.write_baseline(gaps_path, gaps)
+        snapshot["gap_baseline"] = gaps
+        print(f"缺口基线已更新: {len(gaps)} 项（新增 {len(added)}，移除 {len(removed)}）")
 
     if args.self_test:
         if run_self_test(snapshot, errors) != 0:
@@ -1374,66 +1170,17 @@ def main() -> int:
         trx, plan_case_ids, source_case_ids, deferred,
         {row.get("caseId") for row in evidence_rows if row.get("caseId")},
     ))
-    scenario_errors, scenario_stats = reconcile_scenarios(scenario_catalog, inventory, plan_case_ids, set(), args.strict)
-    errors.extend(scenario_errors)
+    errors.extend(scenario_coverage.validate_catalogs(syntax_catalog, api_catalog, inventory))
+    errors.extend(scenario_coverage.validate_ebnf(syntax_catalog, snapshot["ebnf_rules"]))
+    errors.extend(scenario_coverage.check_gaps(coverage, snapshot["gap_baseline"], args.strict))
     stage_stats = validate_stage_contract(stage_vectors, manifest_data, errors)
 
-    execution_stats = summarize_scenario_execution(inventory, evidence_rows, expected_run_id)
-    api_coverage = build_coverage(api_catalog)
-    syntax_coverage = build_coverage(syntax_catalog)
     anchor_count = sum(
         path.read_text(encoding="utf-8", errors="ignore").count("differenceDocAnchor:")
         for path in source_root.rglob("*.cs")
     )
 
-    unrun = []
-    for catalog_name, catalog in (("api", api_catalog), ("syntax", syntax_catalog)):
-        for entry in catalog.get("entries", []):
-            if entry.get("status") in UNRUN_STATUSES:
-                unrun.append(
-                    {
-                        "catalog": catalog_name,
-                        "id": entry.get("id"),
-                        "name": entry.get("name"),
-                        "status": entry.get("status"),
-                        "mappedCases": entry.get("mappedCases", []),
-                        "knownDefectLink": entry.get("knownDefectLink")
-                        or ("knownDifferences" if entry.get("knownDifferences") else None),
-                    }
-                )
-
-    declared_scenarios = []
-    for entry in (scenario_catalog or {}).get("entries", []):
-        scenarios = [scenario for scenario in entry.get("scenarios", []) if scenario.get("status") == "declared"]
-        if not scenarios:
-            continue
-        declared_scenarios.append(
-            {
-                "id": entry.get("id"),
-                "name": entry.get("name"),
-                "status": entry.get("status"),
-                "reason": next((scenario.get("reason") for scenario in scenarios if scenario.get("reason")), None),
-                "scenarioCount": len(scenarios),
-                "scenarios": [scenario.get("id") for scenario in scenarios],
-                "mappedCases": next(
-                    (
-                        catalog_entry.get("mappedCases") or []
-                        for catalog in (api_catalog, syntax_catalog)
-                        for catalog_entry in catalog.get("entries", [])
-                        if catalog_entry.get("id") == entry.get("id")
-                    ),
-                    [],
-                ),
-            }
-        )
-
-    applicable = scenario_stats.get("applicable", 0) or 0
-    scenario_stats["executionRate"] = round(execution_stats["executed"] / applicable, 4) if applicable else 0.0
-    scenario_stats["correctPassRate"] = round(execution_stats["passed"] / applicable, 4) if applicable else 0.0
-    scenario_stats["executedScenarios"] = execution_stats["executed"]
-    scenario_stats["passedScenarios"] = execution_stats["passed"]
-
-    coverage = {
+    summary = {
         "runId": expected_run_id,
         "catalogVersion": catalog_version,
         "strict": args.strict,
@@ -1443,7 +1190,7 @@ def main() -> int:
             "caseModes": len(plan),
         },
         "evidence": evidence_stats,
-        "scenarios": scenario_stats,
+        "scenarios": coverage["summary"],
         "environmentDeferred": {
             "count": len(deferred),
             "cases": environment_report,
@@ -1454,8 +1201,6 @@ def main() -> int:
             "caseIds": persisted_gap_ids,
             "strictPolicy": "warn" if args.strict else "registered-skip",
         },
-        "syntax": syntax_coverage,
-        "api": api_coverage,
         "fileManifest": manifest_summary,
         "declaredDifferences": {
             "differenceDocAnchors": anchor_count,
@@ -1463,81 +1208,21 @@ def main() -> int:
             "syntaxKnownDifferences": sum(1 for e in syntax_catalog.get("entries", []) if e.get("knownDifferences")),
             "syntaxDocConflicts": sum(1 for e in syntax_catalog.get("entries", []) if e.get("docConflicts")),
         },
-        "unrun": unrun,
-        "uncoveredScenarios": scenario_stats.get("uncoveredByEntry", {}),
         "errors": errors,
     }
-    (output / "coverage.json").write_text(json.dumps(coverage, ensure_ascii=False, indent=2), encoding="utf-8")
+    (output / "coverage.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    (output / "scenarios.json").write_text(json.dumps(coverage, ensure_ascii=False, indent=2), encoding="utf-8")
 
     report = build_report_lines(
-        trx, inventory, evidence_stats, scenario_stats, execution_stats, stage_stats,
+        trx, inventory, evidence_stats, coverage, stage_stats,
         manifest_summary, args.strict, errors, persisted_gap_ids, warnings,
     )
     (output / "conformance-report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
 
-    unrun_lines = ["# 未执行 / 特殊覆盖清单", ""]
-    unrun_lines.extend([
-        "## 本轮真实执行（对照）",
-        "",
-        f"- 证据记录: executed={evidence_stats['executed']} passed={evidence_stats['passed']} "
-        f"knownFailure={len(evidence_stats['knownFailures'])} "
-        f"supplemental={evidence_stats['supplemental']} missing={evidence_stats['missing']}",
-        f"- 场景: executed={execution_stats['executed']} passed={execution_stats['passed']} "
-        f"applicable={applicable}",
-        f"- 仅声明/未执行目录项 {len(unrun)} 项：其声明用例均须在本轮 TRX 通过（R-DECLARED）",
-        "",
-    ])
-    known_defect_items = [item for item in unrun if item["status"] == "MappedKnownDefect"]
-    other_items = [item for item in unrun if item["status"] != "MappedKnownDefect"]
-    unrun_lines.extend(["## 已知缺陷（声明为缺陷，不计为通过）", ""])
-    if known_defect_items:
-        for item in known_defect_items:
-            link = f"（缺陷记录: {item['knownDefectLink']}）" if item["knownDefectLink"] else ""
-            unrun_lines.append(
-                f"- {item['id']} {item['name']} — 声明用例: {', '.join(item['mappedCases'])}{link}"
-            )
-    else:
-        unrun_lines.append("- 无")
-    unrun_lines.extend(["", "## 声明未执行 / 平台或环境限定", ""])
-    if other_items:
-        for item in other_items:
-            unrun_lines.append(
-                f"- [{item['status']}] {item['id']} {item['name']} — 声明用例: {', '.join(item['mappedCases'])}"
-            )
-    else:
-        unrun_lines.append("- 无")
-    unrun_lines.extend(["", "## 环境缺失待调度用例（不计入通过分子）", ""])
-    if environment_report:
-        for case_id, tags in sorted(environment_report.items()):
-            unrun_lines.append(f"- {case_id}: 缺少 {', '.join(tags)}")
-    else:
-        unrun_lines.append("- 无")
-    unrun_lines.extend(["", "## 场景级仅声明（scenario-catalog declared，逐入口分类）", ""])
-    declared_known = [item for item in declared_scenarios if item["status"] == "MappedKnownDefect"]
-    declared_env = [item for item in declared_scenarios if item["status"] == "MappedEnvironmentGated"]
-    declared_other = [
-        item for item in declared_scenarios
-        if item["status"] not in {"MappedKnownDefect", "MappedEnvironmentGated"}
-    ]
-    unrun_lines.append(
-        f"- 入口 {len(declared_scenarios)} 个：已知缺陷 {len(declared_known)} / 环境限定 {len(declared_env)} / "
-        f"其他声明未执行 {len(declared_other)}"
-    )
-    for label, items in (("已知缺陷", declared_known), ("环境限定", declared_env), ("声明未执行", declared_other)):
-        if not items:
-            continue
-        unrun_lines.append(f"- {label}:")
-        for item in items:
-            reason = f"；原因: {item['reason']}" if item["reason"] else ""
-            cases = ", ".join(item["mappedCases"]) if item["mappedCases"] else "无声明用例"
-            unrun_lines.append(
-                f"  - {item['id']} {item['name']} — {item['scenarioCount']} 项场景；声明用例: {cases}{reason}"
-            )
-    unrun_lines.extend(["", "## 未覆盖场景（按入口，最多每入口 12 条）", ""])
-    for entry_id, scenarios in sorted(scenario_stats.get("uncoveredByEntry", {}).items())[:400]:
-        shown = ", ".join(scenarios[:12])
-        suffix = " ..." if len(scenarios) > 12 else ""
-        unrun_lines.append(f"- {entry_id}: {len(scenarios)} 项 — {shown}{suffix}")
+    unrun_lines = ["# 未覆盖清单", "", "## 环境缺失而未执行的用例", ""]
+    unrun_lines.extend(
+        [f"- {case_id}: 缺少 {', '.join(tags)}" for case_id, tags in sorted(environment_report.items())] or ["- 无"])
+    unrun_lines.extend(["", "## 覆盖缺口（按入口）", "", *scenario_coverage.gap_lines(coverage)])
     (output / "unrun.md").write_text("\n".join(unrun_lines) + "\n", encoding="utf-8")
 
     discrepancy_lines = ["# 计划 / 证据 / TRX 对账差异", ""]
@@ -1551,9 +1236,11 @@ def main() -> int:
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
         return 1
+    total = coverage["summary"]["total"]
     print(
-        f"conformance gate passed: {trx['passed']} tests, {len(unrun)} declared unrun entries, "
-        f"scenarios mapped {scenario_stats['covered']}/{applicable}, executed {execution_stats['executed']}"
+        f"conformance gate passed: {trx['passed']} tests, scenarios covered {total['covered']}/{total['applicable']} "
+        f"({total['coverageRate']:.2%}), gaps {total['gap']}, defect-only {total['defect_only']}, "
+        f"deferred {total['deferred']}"
     )
     return 0
 

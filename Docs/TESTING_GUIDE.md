@@ -135,9 +135,16 @@ dotnet run --project apps/Old8Lang.App -- -vm <file.old8>   # VM
   不再进入日常门禁热路径
 - 布局门禁规则：`check_layout.py` 执行 R-LAYOUT-01~09（根目录禁放、一级目录白名单、禁阶段命名、命名空间对齐、
   Backends 禁跨模式、禁 `Console.SetOut`、延时必标性能、禁弱断言/无断言、文件行数红线）与文档断链检查
-- 场景清单：`tests/Catalog/scenario-catalog.json`。新增/修改 Conformance 用例后先运行
-  `ScenarioInventoryTests` 刷新 `TestResults/conformance-inventory.json`，再运行
-  `python3 tests/Tools/update_scenario_catalog.py` 重生成；契约报告会拒绝未登记用例。
+- 场景覆盖：`conformance_report.py` 按“特性清单 × 本轮证据”计算，结果写入 `conformance-artifacts/scenarios.json`，不入库。
+  清单只写该测什么，不写测没测：出现 `status`、`mappedCases` 等手写状态会使门禁失败。
+- 豁免：`excludedDimensions` 只用于**语义上不存在**的维度，如零参函数没有非法实参。“由别的套件覆盖”“三模式不一致”
+  不是豁免理由，应关联用例、计为缺口或登记缺陷。
+- 覆盖缺口：`tests/Catalog/coverage-gaps.json` 只减不增。新增语法、API 或维度而没有用例时，PR 门禁失败；
+  补上用例后也须移除对应条目。用正式门禁的产物重算基线：
+  `python3 tests/Tools/conformance_report.py --trx <run>/Conformance/results.trx --inventory <run>/inventory.json --evidence <run>/evidence --run-id <runId> --write-gaps`，
+  其中 `<run>` 为 `tests/artifacts/<runId>`。
+- EBNF 对账：每条规则须归属某个特性的 `ebnfRules`，或写入 `auxiliaryEbnfRules` 并说明理由。
+- 共享文件：`manifest.json` 入口写 `scenarioIds`（如 `SYN-OP-009:normal`）后计入覆盖，未写的只执行、不计入。
 - 精确已知缺陷：`tests/Catalog/known-defects.json`。每条必须有 DefectId、Todo 链接、稳定 TestId、
   平台范围、正确期望与实际失败指纹；禁止按名称前缀或异常大类放行。`pr` 接受并列出为 KnownFailure，
   `strict` 失败；修复后必须清理基线，当前通过而基线仍在时门禁失败。
@@ -184,7 +191,7 @@ CodeQL 不直接分析 `.old8` 语料，也不替代三模式契约测试、依�
 | 新语法规则 | 特性条目（ID、来源锚点、`modeExpectation`、场景） | `tests/Catalog/syntax-catalog.json` |
 | 新全局函数/实例方法/模块方法 | API 条目（ID、签名锚点、`modeExpectation`、场景维度） | `tests/Catalog/api-catalog.json` |
 | 行为用例 | `ConformanceCase`：正常例断言值/输出/副作用，负例 `ExpectError(stage, errorCode, line)` | `tests/Old8Lang.Tests.Conformance/Language/` 或 `Api/` |
-| 跨模式共享文件用例 | 入口 `.old8` + manifest 的 `entries`/`resources` 登记 | `tests/TestFiles/Conformance/` |
+| 跨模式共享文件用例 | 入口 `.old8` + manifest 的 `entries`/`resources` 登记，用 `scenarioIds` 关联场景 | `tests/TestFiles/Conformance/` |
 | 语法解析细节 | 显式 AST/位置断言（不得只断言 `NotNull`） | `tests/Old8Lang.Tests.Parser/` |
 | 后端机制/现场 | 只在对应后端项目验证 | `tests/Old8Lang.Tests.Backends/` |
 

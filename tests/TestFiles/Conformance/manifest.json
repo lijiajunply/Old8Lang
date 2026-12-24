@@ -108,6 +108,9 @@
     {
       "id": "WEBAPI-DUP-001",
       "file": "webapi/duplicate_registration_error.old8",
+      "scenarioIds": [
+        "API-MOD-305:invalid_args_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -128,6 +131,9 @@
     {
       "id": "WEBAPI-BADTYPE-001",
       "file": "webapi/invalid_handler_type_error.old8",
+      "scenarioIds": [
+        "API-MOD-305:invalid_args_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -148,6 +154,9 @@
     {
       "id": "WEBAPI-BADSIG-001",
       "file": "webapi/invalid_handler_signature_error.old8",
+      "scenarioIds": [
+        "API-MOD-305:invalid_args_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -393,6 +402,18 @@
     {
       "id": "LAZY-CHAIN-001",
       "file": "lazy_chain_api.old8",
+      "scenarioIds": [
+        "API-INS-401:normal",
+        "API-INS-402:normal",
+        "API-INS-403:normal",
+        "API-INS-404:normal",
+        "API-INS-405:normal",
+        "API-INS-406:normal",
+        "API-INS-407:normal",
+        "API-INS-408:normal",
+        "API-INS-409:normal",
+        "API-INS-410:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -701,6 +722,11 @@
     {
       "id": "A5-SAFE-INDEX-001",
       "file": "safe_index.old8",
+      "scenarioIds": [
+        "SYN-OP-009:normal",
+        "SYN-OP-009:boundary",
+        "SYN-OP-009:effect_and_side_effect"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -717,6 +743,11 @@
     {
       "id": "A5-COMPOUND-ASSIGN-001",
       "file": "compound_assignment.old8",
+      "scenarioIds": [
+        "SYN-OP-009:normal",
+        "SYN-OP-009:boundary",
+        "SYN-OP-009:effect_and_side_effect"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -733,6 +764,9 @@
     {
       "id": "A5-COMPOUND-DISCARD-TARGET",
       "file": "errors/compound_discard_target.old8",
+      "scenarioIds": [
+        "SYN-OP-009:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -752,6 +786,9 @@
     {
       "id": "A5-COMPOUND-SLICE-TARGET",
       "file": "errors/compound_slice_target.old8",
+      "scenarioIds": [
+        "SYN-OP-009:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -771,6 +808,9 @@
     {
       "id": "A5-COMPOUND-SAFE-MEMBER-TARGET",
       "file": "errors/compound_safe_member_target.old8",
+      "scenarioIds": [
+        "SYN-OP-009:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -790,6 +830,9 @@
     {
       "id": "A5-SAFE-INDEX-ASSIGN-TARGET",
       "file": "errors/safe_index_assignment_target.old8",
+      "scenarioIds": [
+        "SYN-OP-009:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -809,6 +852,9 @@
     {
       "id": "A5-SAFE-INDEX-SLICE-TARGET",
       "file": "errors/safe_index_slice_target.old8",
+      "scenarioIds": [
+        "SYN-OP-009:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -901,6 +947,9 @@
     {
       "id": "A6-D7-NAMEOF-001",
       "file": "nameof.old8",
+      "scenarioIds": [
+        "SYN-OP-013:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -917,6 +966,9 @@
     {
       "id": "A6-D7-NAMEOF-CONFLICT",
       "file": "nameof_conflict.old8",
+      "scenarioIds": [
+        "SYN-LEX-009:same_name_binding"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -933,6 +985,9 @@
     {
       "id": "A6-D7-NAMEOF-CALL",
       "file": "errors/nameof_call.old8",
+      "scenarioIds": [
+        "SYN-OP-013:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -952,6 +1007,9 @@
     {
       "id": "A6-D7-NAMEOF-LITERAL",
       "file": "errors/nameof_literal.old8",
+      "scenarioIds": [
+        "SYN-OP-013:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -971,6 +1029,9 @@
     {
       "id": "A6-D7-NAMEOF-INDEX",
       "file": "errors/nameof_index.old8",
+      "scenarioIds": [
+        "SYN-OP-013:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -990,6 +1051,9 @@
     {
       "id": "A6-D7-NAMEOF-DISCARD",
       "file": "errors/nameof_discard.old8",
+      "scenarioIds": [
+        "SYN-OP-013:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1009,6 +1073,9 @@
     {
       "id": "A6-D7-NAMEOF-UNKNOWN",
       "file": "errors/nameof_unknown.old8",
+      "scenarioIds": [
+        "SYN-OP-013:unknown_name_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1041,6 +1108,9 @@
     {
       "id": "A6-D7-NAMEOF-UNKNOWN-MEMBER",
       "file": "errors/nameof_unknown_member.old8",
+      "scenarioIds": [
+        "SYN-OP-013:unknown_name_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1241,6 +1311,9 @@
     {
       "id": "A7-D6-FORMAT",
       "file": "format_templates.old8",
+      "scenarioIds": [
+        "SYN-LEX-007:format_spec"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1257,6 +1330,9 @@
     {
       "id": "A9-D11-RAW",
       "file": "raw_strings.old8",
+      "scenarioIds": [
+        "SYN-LEX-010:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1273,6 +1349,10 @@
     {
       "id": "A8-D8-CONVERT",
       "file": "safe_conversions.old8",
+      "scenarioIds": [
+        "API-GLB-901:normal",
+        "API-GLB-902:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1321,6 +1401,9 @@
     {
       "id": "A7-D6-ERR-SPEC",
       "file": "errors/format_invalid_specifier.old8",
+      "scenarioIds": [
+        "SYN-LEX-007:format_spec_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1341,6 +1424,9 @@
     {
       "id": "A7-D6-ERR-PRECISION",
       "file": "errors/format_precision_out_of_range.old8",
+      "scenarioIds": [
+        "SYN-LEX-007:format_spec_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1361,6 +1447,9 @@
     {
       "id": "A7-D6-ERR-ALIGN",
       "file": "errors/format_alignment_out_of_range.old8",
+      "scenarioIds": [
+        "SYN-LEX-007:format_spec_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1381,6 +1470,9 @@
     {
       "id": "A7-D6-ERR-TYPE",
       "file": "errors/format_type_mismatch.old8",
+      "scenarioIds": [
+        "SYN-LEX-007:format_spec_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1401,6 +1493,9 @@
     {
       "id": "A9-D11-ERR-INDENT",
       "file": "errors/raw_indent_missing.old8",
+      "scenarioIds": [
+        "SYN-LEX-010:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1421,6 +1516,9 @@
     {
       "id": "A9-D11-ERR-UNTERM",
       "file": "errors/raw_unterminated.old8",
+      "scenarioIds": [
+        "SYN-LEX-010:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1441,6 +1539,9 @@
     {
       "id": "A9-D11-ERR-START",
       "file": "errors/raw_start_not_standalone.old8",
+      "scenarioIds": [
+        "SYN-LEX-010:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1461,6 +1562,9 @@
     {
       "id": "A9-D11-ERR-END",
       "file": "errors/raw_end_not_standalone.old8",
+      "scenarioIds": [
+        "SYN-LEX-010:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1481,6 +1585,9 @@
     {
       "id": "A9-D11-ERR-FORMAT",
       "file": "errors/raw_template_invalid_format.old8",
+      "scenarioIds": [
+        "SYN-LEX-010:negative_syntax"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1577,6 +1684,9 @@
     {
       "id": "A8-D8-ERR-NULLCHECK",
       "file": "errors/string_null_check_type.old8",
+      "scenarioIds": [
+        "API-GLB-901:negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1618,6 +1728,9 @@
     {
       "id": "A6-D7-NAMEOF-DYNAMIC-MEMBER",
       "file": "errors/nameof_dynamic_member.old8",
+      "scenarioIds": [
+        "SYN-OP-013:unknown_name_negative"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1666,6 +1779,9 @@
     {
       "id": "A9-D11-RAW-CRLF",
       "file": "raw_strings_crlf.old8",
+      "scenarioIds": [
+        "SYN-LEX-010:crlf_normalization"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1820,6 +1936,10 @@
     {
       "id": "STAGE2-B1-PROPERTIES",
       "file": "stage_2/b1_properties_const.old8",
+      "scenarioIds": [
+        "SYN-OOP-008:normal",
+        "SYN-OOP-008:effect_and_side_effect"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1836,6 +1956,9 @@
     {
       "id": "STAGE2-B2-INITIALIZERS",
       "file": "stage_2/b2_initializers_required.old8",
+      "scenarioIds": [
+        "SYN-OOP-009:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1852,6 +1975,10 @@
     {
       "id": "STAGE2-B3-RECORDS",
       "file": "stage_2/b3_records.old8",
+      "scenarioIds": [
+        "SYN-OOP-010:normal",
+        "API-GLB-132:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1868,6 +1995,9 @@
     {
       "id": "STAGE2-B4-TUPLE-SPREAD",
       "file": "stage_2/b4_named_tuple_spread.old8",
+      "scenarioIds": [
+        "SYN-COL-008:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1884,6 +2014,18 @@
     {
       "id": "STAGE2-B5-LAZY-SEQUENCES",
       "file": "stage_2/b5_lazy_sequences.old8",
+      "scenarioIds": [
+        "API-INS-411:normal",
+        "API-INS-412:normal",
+        "API-INS-413:normal",
+        "API-INS-414:normal",
+        "API-INS-416:normal",
+        "API-INS-418:normal",
+        "API-INS-420:normal",
+        "API-INS-421:normal",
+        "API-INS-423:normal",
+        "API-INS-424:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1900,6 +2042,15 @@
     {
       "id": "STAGE2-B6-TIME",
       "file": "stage_2/b6_time.old8",
+      "scenarioIds": [
+        "API-STC-065:normal",
+        "API-STC-067:normal",
+        "API-STC-068:normal",
+        "API-STC-069:normal",
+        "API-STC-070:normal",
+        "API-STC-071:normal",
+        "API-STC-074:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1916,6 +2067,10 @@
     {
       "id": "STAGE2-B7-ASYNC",
       "file": "stage_2/b7_task_async.old8",
+      "scenarioIds": [
+        "API-STC-064:normal",
+        "API-INS-427:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -1932,6 +2087,9 @@
     {
       "id": "STAGE2-E2E-SERVICE",
       "file": "stage_2/e2e_service.old8",
+      "scenarioIds": [
+        "API-INS-415:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2044,6 +2202,10 @@
     {
       "id": "STAGE4-E1-UNION-IDENTITY",
       "file": "stage_4/e1_union_identity.old8",
+      "scenarioIds": [
+        "SYN-OOP-011:normal",
+        "SYN-OOP-011:generic_type"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2061,6 +2223,9 @@
     {
       "id": "STAGE4-E1-GENERIC-ARGUMENTS",
       "file": "stage_4/e1_generic_arguments.old8",
+      "scenarioIds": [
+        "SYN-OOP-011:generic_type"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2078,6 +2243,9 @@
     {
       "id": "STAGE4-E1-CROSS-MODULE",
       "file": "stage_4/e1_union_cross_module.old8",
+      "scenarioIds": [
+        "SYN-OOP-011:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2098,6 +2266,18 @@
     {
       "id": "STAGE4-E2-RESULT-COMBINATORS",
       "file": "stage_4/e2_result_combinators.old8",
+      "scenarioIds": [
+        "API-INS-434:normal",
+        "API-INS-435:normal",
+        "API-INS-436:normal",
+        "API-INS-437:normal",
+        "API-INS-438:normal",
+        "API-INS-439:normal",
+        "API-INS-440:normal",
+        "API-INS-441:normal",
+        "API-INS-442:normal",
+        "API-INS-443:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2115,6 +2295,10 @@
     {
       "id": "STAGE4-E2-RESULT-CAPTURE",
       "file": "stage_4/e2_result_capture.old8",
+      "scenarioIds": [
+        "API-GLB-117:normal",
+        "API-STC-078:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2200,6 +2384,10 @@
     {
       "id": "STAGE4-E4-SCOPE-EXTENSIONS",
       "file": "stage_4/e4_scope_extensions.old8",
+      "scenarioIds": [
+        "API-INS-444:normal",
+        "API-INS-445:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2219,6 +2407,12 @@
     {
       "id": "STAGE4-E5-IMMUTABLE-COLLECTIONS",
       "file": "stage_4/e5_immutable_collections.old8",
+      "scenarioIds": [
+        "API-INS-430:normal",
+        "API-INS-431:normal",
+        "API-INS-432:normal",
+        "API-INS-433:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2287,6 +2481,9 @@
     {
       "id": "CONTRACT-FN-001",
       "file": "contracts/function_contracts.old8",
+      "scenarioIds": [
+        "SYN-FN-007:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",
@@ -2304,6 +2501,9 @@
     {
       "id": "CONTRACT-INV-001",
       "file": "contracts/type_invariants.old8",
+      "scenarioIds": [
+        "SYN-OOP-012:normal"
+      ],
       "modes": [
         "Interpreter",
         "Il",

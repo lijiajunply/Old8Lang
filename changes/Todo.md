@@ -54,10 +54,7 @@
 
 ## 测试与门禁
 
-- [ ] **`conformance_report.py --strict` 基线仍有 339 条 declared 场景缺口**
-  - **来源**：复核严格档验收；121 个仅声明未执行条目（`MappedUnexecuted` / `MappedKnownDefect` / `MappedSpecialized` / `MappedEnvironmentGated`）的 339 个适用维度只有声明 Fact 而无行为执行。
-  - **现状**：本轮拒绝批量写入 `excludedDimensions` 洗白，保留 catalog 真实状态；默认档 `--gate pr` 契约报告通过，严格档按既定策略失败并如实记录。
-  - **待办**：按条目补真实三模式行为用例，或针对已知缺陷/平台环境建立正式分类与调度闭环后移出声明缺口。
+- [ ] **覆盖缺口 893 项**：清单见 `tests/Catalog/coverage-gaps.json`，由 [语言契约测试体系](2026-12-23-语言契约测试体系/task.md) P5 清理，严格档在此之前会失败。
 - [ ] **性能报告与采样回调并发访问 `MemoryHistory`**：`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举时采样回调仍在追加，`PerformanceEvolutionTests.GenerateMarkdownReport_ShouldContainSessionAndFunctionRows` 和 `DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 因此偶发 “Collection was modified”。应对 `MemoryHistory` 取快照或加锁。
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
@@ -69,7 +66,6 @@
   - **复查（第四轮审查）**：Debug 单独运行 6 项通过，Release 全量门禁未再失败，暂未复现。
   - **待办**：核对当前 Roslyn IL 执行路径的稳定分配基线，确认是更新预算还是优化执行期分配。
 - [ ] **CI 固定的 SDK 构建 Runtime 报 CA1708**：用 SDK 10.0.100（`.github/workflows` 固定版本）单独构建 `Old8Lang.Runtime` Release 报 3 处 CA1708（`AnyValueFuncStatic.cs`、`ClassSyntaxRuntimeFactory.cs`、`GeneratorExecutionExtensions.cs` 的 `extension` 成员），因警告视为错误而失败；本机默认的 SDK 11.0.100 不报。基线 `335615e9` 在 macOS 上复现，未在 CI 上核实。仓库没有 `global.json`，两边 SDK 版本不一致不会被提前发现。
-- [ ] **`syntax-catalog.json` 有一处失效锚点**：`MODE_SUPPORT.md#5-控制流` 应为 `#5-语句与控制流`。修改后须重新生成场景清单。
 - [ ] **`Old8Lang.CodeGen` 仍生成已删除后端的骨架**：`generate-stubs` 会输出 `CompilerVisitor` 和 `TypeInferenceVisitor`，两者已不存在。
 
 ## 扩展库

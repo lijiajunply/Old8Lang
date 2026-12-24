@@ -162,7 +162,7 @@ public static class EvidenceRecorder
         }
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (var fileName in new[] { "syntax-catalog.json", "api-catalog.json", "scenario-catalog.json" })
+        foreach (var fileName in new[] { "syntax-catalog.json", "api-catalog.json" })
         {
             var path = Path.Combine(catalogDirectory, fileName);
             if (!File.Exists(path))
