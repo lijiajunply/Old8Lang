@@ -48,7 +48,7 @@ public sealed partial class CSharpTranspiler
     private int _localCounter;
     private string _managerExpression = "context.Manager";
 
-    private sealed record LocalSlot(string CSharpName, bool HasDeletion, string AliveName, string? AnnotationName = null, bool IsConst = false, string? AnnotationText = null, string? ClrType = null, string? ClassType = null);
+    private sealed record LocalSlot(string CSharpName, bool HasDeletion, string AliveName, string? AnnotationName = null, bool IsConst = false, string? AnnotationText = null, string? ClrType = null, string? ClassType = null, bool IsPrivateList = false);
 
     public CSharpTranspiler(BlockStatement program, string sourcePath, CSharpTranspilerOptions? options = null)
     {
@@ -103,6 +103,7 @@ public sealed partial class CSharpTranspiler
         InitializeConstants();
         ResetScopes();
         PlanClassLayouts();
+        PlanTopLevelLambdas();
         PlanFunctionSignatures();
         ResetScopes();
     }
@@ -311,12 +312,13 @@ public sealed partial class CSharpTranspiler
             return;
         }
 
+        var lambdaVariables = TopLevelLambdaVariables();
         foreach (var slot in _plan.TopLevel.Values)
         {
-            var field = FieldName(slot.Name);
+            var value = lambdaVariables.Contains(slot.Name) ? ExportedFunctionValue(slot) : FieldName(slot.Name);
             writer.WriteLine(
-                $"global::Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.Write(target, " +
-                $"{CSharpLiteralEncoder.String(slot.Name)}, {field});");
+                $"global::Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.{(_typedLowering && slot.CSharpType == "int" ? "WriteInt" : "Write")}(target, " +
+                $"{CSharpLiteralEncoder.String(slot.Name)}, {value});");
         }
 
         writer.Dedent();

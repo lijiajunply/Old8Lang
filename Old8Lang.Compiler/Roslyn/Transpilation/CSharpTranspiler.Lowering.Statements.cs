@@ -78,6 +78,11 @@ public sealed partial class CSharpTranspiler
             LeftExpression: Operation { Opera: LangTokenType.Dot, Right: LangId }, DestructuringPattern: null,
             Value: not ResultPropagationExpression
         } => true,
+        SetStatement
+        {
+            LeftExpression: IndexExpression or NestedIndexExpression, DestructuringPattern: null,
+            Value: not ResultPropagationExpression
+        } => true,
         WhileStatement { Invariants.Count: 0 } => true,
         FuncInit or AsyncFuncInit or ClassInit or ExtensionDeclaration or EnumInit or NativeStatement
             or ExternStatement or ImportStatement or TypeAliasDeclaration => true,
@@ -107,6 +112,12 @@ public sealed partial class CSharpTranspiler
     private bool TryEmitLoweredLocalSet(CSharpSourceWriter writer, LocalSlot slot, string name, SetStatement set)
     {
         var annotation = NormalizeAnnotation(set.Id?.AssumptionType) ?? slot.AnnotationText;
+        if (slot.IsPrivateList)
+        {
+            writer.WriteLine($"{slot.CSharpName} = ({ListType}?){EmitExpression(set.Value)};");
+            return true;
+        }
+
         if (slot.ClassType is not null)
         {
             var type = SlotType(slot);

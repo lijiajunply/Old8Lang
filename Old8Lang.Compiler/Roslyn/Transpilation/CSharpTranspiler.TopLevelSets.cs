@@ -97,6 +97,7 @@ public sealed partial class CSharpTranspiler
                 return;
             }
 
+            RecordTopLevelLambda(name, set);
             EmitTopLevelSet(writer, name, set);
             if (global.HasDeletion) writer.WriteLine($"{GlobalAliveName(name)} = true;");
             return;

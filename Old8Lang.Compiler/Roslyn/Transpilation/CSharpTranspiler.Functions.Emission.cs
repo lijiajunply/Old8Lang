@@ -57,7 +57,9 @@ public sealed partial class CSharpTranspiler
         var isAsyncGenerator = decl.IsAsync && ContainsYield(decl.Body);
         var signature = decl.IsAsync && !isAsyncGenerator
             ? $"async global::System.Threading.Tasks.Task<object?> {decl.CSharpName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)"
-            : $"object? {decl.CSharpName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)";
+            : $"object? {decl.CSharpName}(" + (UsesFixedEntry(decl)
+                ? FixedEntryParameters(decl)
+                : "global::Old8Lang.Runtime.IlSupport.IlCallArguments __call") + ")";
         writer.WriteLine(signature);
         writer.WriteLine("{");
         writer.Indent();

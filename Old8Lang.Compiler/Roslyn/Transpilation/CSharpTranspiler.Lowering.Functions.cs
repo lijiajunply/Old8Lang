@@ -342,6 +342,8 @@ public sealed partial class CSharpTranspiler
     private void WriteModuleAdapters(CSharpSourceWriter writer)
     {
         WriteMemberAdapters(writer);
+        WriteTopLevelLambdas(writer);
+        WriteCallableInfos(writer);
         foreach (var (decl, signature) in _signatures)
         {
             if (!decl.IsLocal) WriteAdapters(writer, decl, signature);

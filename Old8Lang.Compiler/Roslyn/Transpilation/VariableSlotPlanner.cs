@@ -326,7 +326,11 @@ public static class VariableSlotPlanner
         }
     }
 
-    private static void CollectSetTargetNames(SetStatement set, HashSet<string> names)
+    /// <summary>
+    /// 收集一条赋值写入的全部变量名。固定数组与对象解构的目标被解析器合并在同一个 <see cref="LangId"/> 中
+    /// （如 <c>add,other</c>、<c>x:add,y:other</c>），需要识别写入目标的分析都应经此拆分。
+    /// </summary>
+    internal static void CollectSetTargetNames(SetStatement set, HashSet<string> names)
     {
         if (set.Id is { } id && id.IdName != "_") names.Add(id.IdName);
         if (set.DestructuringPattern is { } pattern)

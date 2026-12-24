@@ -101,12 +101,29 @@ public static class RuntimeGlobalWriter
         target.Set(new LangId(name), ConvertValue(value, converted));
     }
 
+    /// <summary>
+    /// <c>int</c> 槽位的写回，不经装箱。不与 <see cref="Write(VariateManager, string, object)"/> 重载：
+    /// <c>char</c> 会隐式转换为 <c>int</c> 而丢失类型。
+    /// </summary>
+    public static void WriteInt(VariateManager target, string name, int value)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        target.Set(new LangId(name), IntLangValue.Create(value));
+    }
+
     private static LangValueType ConvertValue(object? value, Dictionary<object, LangValueType>? converted)
     {
-        if (value is LangValueType languageValue)
-            return languageValue;
-        if (value is null)
-            return LangValueType.ObjToValue(null);
+        switch (value)
+        {
+            case LangValueType languageValue: return languageValue;
+            case null: return LangValueType.ObjToValue(null);
+            // 与 ObjToValue 的标量分支相同；直接转换可跳过其中逐项的反射判断。
+            case int number: return IntLangValue.Create(number);
+            case double number: return DoubleLangValue.Create(number);
+            case bool flag: return BoolLangValue.Create(flag);
+            case string text: return StringLangValue.Create(text);
+            case char character: return CharLangValue.Create(character);
+        }
 
         // 惰性序列不能在这里枚举：回写只持久化变量值，枚举会把投影/筛选副作用再执行一遍，
         // 单次来源（生成器）还会在程序结束时误报"已被消费"。包成原生对象保留同一实例。

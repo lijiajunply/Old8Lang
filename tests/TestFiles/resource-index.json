@@ -36,8 +36,8 @@
   {
    "targetPath": "tests/TestFiles/Backends/Fixtures/Interpreter/test_python_simple.old8",
    "oldPath": null,
-   "sha256": "0a5ccd690ce6704a3708d2c61b72f2b38835a683d96a1a8cb8ee7ec5dfd7b352",
-   "bytes": 218,
+   "sha256": "d8cd1c94d830c2639ec87fae9c24f37c12b11c3fb78037e93bc9ca40beade772",
+   "bytes": 215,
    "extension": ".old8",
    "lastLine": "Assert.Equal(30, result)",
    "expectsError": false,

@@ -111,7 +111,7 @@ public static class IlArgumentBinder
         return [];
     }
 
-    private static bool TryBind(IlCallArguments call, int index, string name, out object? value)
+    internal static bool TryBind(IlCallArguments call, int index, string name, out object? value)
     {
         value = null;
         if (call.Positional.Length > index)
@@ -133,43 +133,80 @@ public static class IlArgumentBinder
     }
 }
 
-/// <summary>Roslyn 转译产生的可调用值：封装调用入口与参数元数据。</summary>
+/// <summary>可调用值的静态描述；同一处 lambda 反复创建闭包时共用一份。</summary>
+public sealed record IlCallableInfo(
+    string Name,
+    string[] ParameterNames,
+    bool HasParams = false,
+    bool HasDefaultParams = false,
+    bool IsGeneric = false,
+    bool IsAsync = false,
+    string[]? ParameterTypes = null,
+    string? ReturnType = null,
+    string BindingName = "",
+    SourcePosition Position = default);
+
+public delegate object? IlEntry0();
+
+public delegate object? IlEntry1(object? a0);
+
+public delegate object? IlEntry2(object? a0, object? a1);
+
+public delegate object? IlEntry3(object? a0, object? a1, object? a2);
+
+public delegate object? IlEntry4(object? a0, object? a1, object? a2, object? a3);
+
+/// <summary>
+/// Roslyn 转译产生的可调用值：封装调用入口与参数元数据。入口是接收参数包的通用形式，
+/// 或 0~4 个参数的定长形式（<see cref="IlEntry0"/> 等，形参校验由入口自身完成）。
+/// </summary>
 public sealed class IlCallable
 {
+    /// <summary>定长入口中“未提供该实参”的标记。</summary>
+    internal static readonly object Missing = new();
+
+    private readonly IlCallableInfo _info;
+
     public IlCallable(string name, string[] parameterNames, bool hasParams, Func<IlCallArguments, object?> invoker,
         bool hasDefaultParams = false, bool isGeneric = false, bool isAsync = false,
         string[]? parameterTypes = null, string? returnType = null, string? declaredFunctionType = null)
+        : this(new IlCallableInfo(name, parameterNames, hasParams, hasDefaultParams, isGeneric, isAsync,
+            parameterTypes, returnType), invoker, declaredFunctionType)
     {
-        Name = name;
-        ParameterNames = parameterNames;
-        HasParams = hasParams;
-        Invoker = invoker;
-        HasDefaultParams = hasDefaultParams;
-        IsGeneric = isGeneric;
-        IsAsync = isAsync;
-        ParameterTypes = parameterTypes;
-        ReturnType = returnType;
+    }
+
+    public IlCallable(IlCallableInfo info, Delegate entryPoint, string? declaredFunctionType = null)
+    {
+        _info = info;
+        EntryPoint = entryPoint;
         DeclaredFunctionType = declaredFunctionType;
     }
 
-    public string Name { get; }
-    public string[] ParameterNames { get; }
-    public bool HasParams { get; }
-    public bool HasDefaultParams { get; }
-    public bool IsGeneric { get; }
-    public bool IsAsync { get; }
-    public string[]? ParameterTypes { get; }
-    public string? ReturnType { get; }
+    public string Name => _info.Name;
+    public string[] ParameterNames => _info.ParameterNames;
+    public bool HasParams => _info.HasParams;
+    public bool HasDefaultParams => _info.HasDefaultParams;
+    public bool IsGeneric => _info.IsGeneric;
+    public bool IsAsync => _info.IsAsync;
+    public string[]? ParameterTypes => _info.ParameterTypes;
+    public string? ReturnType => _info.ReturnType;
     public string? DeclaredFunctionType { get; }
-    public Func<IlCallArguments, object?> Invoker { get; }
+
+    /// <summary>编译产物中的入口委托。</summary>
+    public Delegate EntryPoint { get; }
+
+    /// <summary>通用调用入口；定长入口在此按名称和位置绑定参数包。</summary>
+    public Func<IlCallArguments, object?> Invoker =>
+        EntryPoint.GetType() == typeof(Func<IlCallArguments, object?>)
+            ? (Func<IlCallArguments, object?>)EntryPoint
+            : InvokeFixed;
 
     public IlCallable WithDeclaredFunctionType(string? functionType)
     {
         if (string.IsNullOrWhiteSpace(functionType) ||
             string.Equals(DeclaredFunctionType, functionType.Trim(), StringComparison.Ordinal))
             return this;
-        return new IlCallable(Name, ParameterNames, HasParams, Invoker, HasDefaultParams, IsGeneric, IsAsync,
-            ParameterTypes, ReturnType, functionType.Trim());
+        return new IlCallable(_info, EntryPoint, functionType.Trim());
     }
 
     public object? Invoke(object?[] positional, KeyValuePair<string, object?>[] named, SourcePosition position)
@@ -193,7 +230,7 @@ public sealed class IlCallable
             }
         }
 
-        var result = Invoker(new IlCallArguments(positional, named));
+        var result = InvokeEntry(positional, named);
         if (hasDeclaredShape && !IsAsync && !declaredShape.IsAsync)
         {
             TypeAliasRuntime.ValidateConcreteValue(declaredShape.ReturnType,
@@ -201,6 +238,41 @@ public sealed class IlCallable
         }
 
         return result;
+    }
+
+    private object? InvokeEntry(object?[] positional, KeyValuePair<string, object?>[] named)
+    {
+        if (named.Length == 0 && positional.Length == ParameterNames.Length)
+        {
+            switch (EntryPoint)
+            {
+                case IlEntry0 entry: return entry();
+                case IlEntry1 entry: return entry(positional[0]);
+                case IlEntry2 entry: return entry(positional[0], positional[1]);
+                case IlEntry3 entry: return entry(positional[0], positional[1], positional[2]);
+                case IlEntry4 entry: return entry(positional[0], positional[1], positional[2], positional[3]);
+            }
+        }
+
+        return Invoker(new IlCallArguments(positional, named));
+    }
+
+    private object? InvokeFixed(IlCallArguments call)
+    {
+        var names = ParameterNames;
+        IlArgumentBinder.Validate(call, names.Length, names, HasParams, _info.BindingName, _info.Position);
+        return EntryPoint switch
+        {
+            IlEntry0 entry => entry(),
+            IlEntry1 entry => entry(Argument(0)),
+            IlEntry2 entry => entry(Argument(0), Argument(1)),
+            IlEntry3 entry => entry(Argument(0), Argument(1), Argument(2)),
+            IlEntry4 entry => entry(Argument(0), Argument(1), Argument(2), Argument(3)),
+            _ => throw new InvalidOperationException($"可调用值 '{Name}' 的入口类型无效")
+        };
+
+        object? Argument(int index) =>
+            IlArgumentBinder.TryBind(call, index, names[index], out var value) ? value : Missing;
     }
 }
 

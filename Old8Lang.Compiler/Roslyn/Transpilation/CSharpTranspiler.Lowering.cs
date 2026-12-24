@@ -39,10 +39,19 @@ public sealed partial class CSharpTranspiler
                 return LowerOperation(operation, context);
             case Operation member when TryLowerQualifiedStaticCall(member, out var lowered):
                 return lowered;
+            case Operation { Opera: LangTokenType.Dot } member when TryLowerPrivateListCount(member, out var lowered):
+                return lowered;
             case Operation { Opera: LangTokenType.Dot } member when TryLowerMember(member, out var lowered):
                 return lowered;
             case ThisExpression when CurrentLayout is { } current:
                 return new Lowered("this", current.Type);
+            case LambdaExpression:
+                // 创建闭包不会出错，不需要位置。
+                return new Lowered(EmitExpressionCore(expression), StaticType.Object);
+            case IndexExpression { IsSafe: false } index:
+                return LowerIndexRead(index.Target, index.Key);
+            case NestedIndexExpression { IsSafe: false } nested:
+                return LowerIndexRead(nested.Target, nested.Index);
             case TernaryExpression ternary when CanLowerTernary(ternary):
                 return LowerTernary(ternary);
             case CallExpression { Initializers: not { Count: > 0 } } call
@@ -58,8 +67,7 @@ public sealed partial class CSharpTranspiler
                     out var lowered):
                 return lowered;
             default:
-                _needsMark = true;
-                var code = EmitExpressionCore(expression);
+                var code = EmitUnloweredExpression(expression);
                 // 未被通用路径取用的接收者缓存不得留给同一节点的下次发射。
                 if (expression is Operation { Left: { } unused }) _loweredLeaves.Remove(unused);
                 return new Lowered(code,
@@ -95,9 +103,8 @@ public sealed partial class CSharpTranspiler
     private Lowered LowerTopLevelRead(LangId id, VariableSlotInfo global)
     {
         var type = StaticType.FromClr(global.CSharpType);
-        // 未声明检查与动态形态共用一处；标量槽位在此基础上免去 ReadGlobal 的装箱。
-        var dynamicCode = EmitIdentifier(id);
-        if (type.IsObject) return new Lowered(dynamicCode, type);
+        // 编译期的未声明检查与动态形态共用一处；读取本身免去 ReadGlobal 的调用与装箱。
+        _ = EmitIdentifier(id);
         var field = GlobalFieldName(id.IdName);
         if (!_isRootModule || _definiteTopLevel.Contains(id.IdName)) return new Lowered(field, type);
         return new Lowered(
@@ -334,12 +341,17 @@ public sealed partial class CSharpTranspiler
         lowered = default;
         if (Old8Lang.TypeSystem.TypeAliasRuntime.IsDistinctTypeName(name)) return false;
         if (FindDirectLambda(name) is { } lambda)
-            return TryLowerDirectLambdaCall(lambda, arguments, namedArguments, position, context, out lowered);
+            return TryLowerDirectLambdaCall(lambda, arguments, namedArguments, position, isTopLevel: false, out lowered);
+        if (TryLowerTopLevelLambdaCall(name, arguments, namedArguments, position, out lowered)) return true;
         return TryLowerNamedFunctionCall(name, arguments, namedArguments, position, out lowered);
     }
 
+    /// <summary>
+    /// 直接调用 lambda。局部 lambda 在两种形态下都就地校验实参；顶层 lambda 的动态形态是函数值调用，
+    /// 须先求值全部实参再校验，实参也按普通表达式求值。
+    /// </summary>
     private bool TryLowerDirectLambdaCall(DirectLambdaInfo info, IReadOnlyList<LangExpression> arguments,
-        IReadOnlyList<NamedArgument> namedArguments, SourcePosition position, LowerContext context,
+        IReadOnlyList<NamedArgument> namedArguments, SourcePosition position, bool isTopLevel,
         out Lowered lowered)
     {
         lowered = default;
@@ -350,12 +362,21 @@ public sealed partial class CSharpTranspiler
             return false;
         }
 
+        var values = arguments.Select((argument, index) => isTopLevel
+            ? Lower(argument, default)
+            : LowerForSlot(argument, StaticType.FromClr(info.Parameters[index].ClrType))).ToList();
+        if (isTopLevel && ValidatesBeforeEvaluation(info, arguments, values))
+        {
+            KeepLowered(arguments, values);
+            return false;
+        }
+
         var parts = new List<string>(arguments.Count);
         for (var index = 0; index < arguments.Count; index++)
         {
             var parameter = info.Parameters[index];
             var type = StaticType.FromClr(parameter.ClrType);
-            var value = LowerForSlot(arguments[index], type);
+            var value = values[index];
             if (TryCoerce(value, type, out var code))
             {
                 parts.Add(code);

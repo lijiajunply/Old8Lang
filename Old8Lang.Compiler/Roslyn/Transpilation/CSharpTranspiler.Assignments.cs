@@ -171,7 +171,7 @@ public sealed partial class CSharpTranspiler
     }
     private void EmitLeftSet(CSharpSourceWriter writer, SetStatement set)
     {
-        if (_typedLowering && TryEmitFieldWrite(writer, set)) return;
+        if (_typedLowering && (TryEmitFieldWrite(writer, set) || TryEmitItemWrite(writer, set))) return;
         _needsMark = true;
         if (set.LeftExpression is Operation { Opera: LangTokenType.Dot, Left: { } staticReceiver, Right: LangId staticMember } &&
             TryResolveStaticClassReceiver(staticReceiver, out var staticClass, out _))

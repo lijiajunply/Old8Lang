@@ -180,6 +180,8 @@ public sealed partial class CSharpTranspiler
             writer.WriteLine("{");
             writer.Indent();
         }
+        var previousPrivateLists = _privateLists;
+        _privateLists = FindPrivateLists(decl);
         PushScope();
         _functionDepth++;
         var hasDefer = DeferStatementScanner.ContainsDefer(decl.Body);
@@ -191,7 +193,8 @@ public sealed partial class CSharpTranspiler
         try
         {
             PreRegisterFunctions(decl.Body);
-            if (core is null) EmitParameterBindings(writer, decl);
+            if (UsesFixedEntry(decl)) EmitFixedParameterBindings(writer, decl);
+            else if (core is null) EmitParameterBindings(writer, decl);
             else BindCoreParameters(writer, decl, core);
             if (_inAsyncFunction)
             {
@@ -273,6 +276,7 @@ public sealed partial class CSharpTranspiler
                 writer.WriteLine("}");
             }
 
+            _privateLists = previousPrivateLists;
             _deferStackName = previousDefer;
             _thisExpression = previousThis;
             _bindThisToFirstParameter = previousBindThis;
@@ -542,6 +546,7 @@ public sealed partial class CSharpTranspiler
 
     private string EmitRawFunctionValueReference(FunctionDecl decl)
     {
+        if (UsesFixedEntry(decl)) return EmitFixedCallable(decl);
         var names = decl.Parameters.Select(static parameter => CSharpLiteralEncoder.String(parameter.IdName));
         var parameterTypes = decl.Parameters.Select(static parameter =>
             CSharpLiteralEncoder.String(parameter.AssumptionType ?? string.Empty));

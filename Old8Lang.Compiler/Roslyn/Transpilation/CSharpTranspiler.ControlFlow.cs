@@ -82,7 +82,7 @@ public sealed partial class CSharpTranspiler
         try
         {
             var itemName = "__item_" + _localCounter++;
-            writer.WriteLine($"foreach (var {itemName} in global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.Enumerate({EmitExpression(forIn.Expression)}))");
+            writer.WriteLine($"foreach (var {itemName} in {(_typedLowering ? FastOps : DynamicOps)}.Enumerate({EmitExpression(forIn.Expression)}))");
             writer.WriteLine("{");
             writer.Indent();
             PushScope();
