@@ -55,30 +55,30 @@ Old8Lang（老八语言）是一种动态类型编程语言，具有类似 C#/Ja
 
 **元数据指令**（用于记录文件信息）：
 ```old8
-#not encoding utf-8             // 文件编码
-#not author 张三                 // 作者
-#not version 1.0.0              // 版本号
-#not date 2025-12-28           // 创建日期
-#not description 文件描述       // 文件说明
+#!encoding utf-8             // 文件编码
+#!author 张三                 // 作者
+#!version 1.0.0              // 版本号
+#!date 2025-12-28           // 创建日期
+#!description 文件描述       // 文件说明
 ```
 
 **编译器/解释器配置指令**：
 ```old8
-#not debug true                 // 启用调试输出
-#not verify-il true             // 启用 IL 代码验证（IL 模式）
-#not type-inference true        // 启用类型推断
-#not typecheck checked          // 新增语义检查级别，取 dynamic、checked 或 strict
-#not type-inference-debug false // 类型推断调试输出
-#not optimize 2                 // 优化级别 (0-3)
+#!debug true                 // 启用调试输出
+#!verify-il true             // 启用 IL 代码验证（IL 模式）
+#!type-inference true        // 启用类型推断
+#!typecheck checked          // 新增语义检查级别，取 dynamic、checked 或 strict
+#!type-inference-debug false // 类型推断调试输出
+#!optimize 2                 // 优化级别 (0-3)
 ```
 
 **示例**：
 ```old8
-#not encoding utf-8
-#not author 老八
-#not version 2.0
-#not debug false
-#not verify-il true
+#!encoding utf-8
+#!author 老八
+#!version 2.0
+#!debug false
+#!verify-il true
 
 // 正常的代码从这里开始
 func main():void {
