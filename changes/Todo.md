@@ -56,6 +56,7 @@
 
 - [ ] **覆盖缺口 893 项**：清单见 `tests/Catalog/coverage-gaps.json`，由 [语言契约测试体系](2026-12-23-语言契约测试体系/task.md) P5 清理，严格档在此之前会失败。
 - [ ] **性能报告与采样回调并发访问 `MemoryHistory`**：`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举时采样回调仍在追加，`PerformanceEvolutionTests.GenerateMarkdownReport_ShouldContainSessionAndFunctionRows` 和 `DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 因此偶发 “Collection was modified”。应对 `MemoryHistory` 取快照或加锁。
+- [ ] **`HttpWebClientTests.HttpClient_ShouldHandleTimeout` 偶发失败**：客户端 500 毫秒超时后立即断言服务端已记录请求，机器繁忙时服务端可能尚未读到。`7145ba26f` 的 CI 门禁因此失败，该提交只改了基准脚本和文档。应先等待服务端记录请求，再断言。
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
   - **再次出现（2026-12-23）**：官方模块缺陷修复的 Release 全量门禁中测得 166456 B；单独运行 5 次、Backends 全项目运行 3 次均通过。
