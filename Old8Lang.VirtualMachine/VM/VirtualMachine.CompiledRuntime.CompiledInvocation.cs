@@ -32,7 +32,7 @@ public partial class VirtualMachine
 
             if (validateTypes && target.FastParameterKinds is { } kinds)
             {
-                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile);
+                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile, rented);
             }
 
             return InvokeCompiledPrepared(target, rented, closureEnv, pool, definingFile);
@@ -68,8 +68,8 @@ public partial class VirtualMachine
 
             if (validateTypes && target.FastParameterKinds is { } kinds)
             {
-                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile);
+                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile, rented);
             }
 
             return InvokeCompiledPrepared(target, rented, closureEnv, pool, definingFile);
@@ -107,9 +107,9 @@ public partial class VirtualMachine
 
             if (validateTypes && target.FastParameterKinds is { } kinds)
             {
-                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile);
+                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile, rented);
             }
 
             return InvokeCompiledPrepared(target, rented, closureEnv, pool, definingFile);
@@ -149,10 +149,10 @@ public partial class VirtualMachine
 
             if (validateTypes && target.FastParameterKinds is { } kinds)
             {
-                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile);
+                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile, rented);
             }
 
             return InvokeCompiledPrepared(target, rented, closureEnv, pool, definingFile);
@@ -194,11 +194,11 @@ public partial class VirtualMachine
 
             if (validateTypes && target.FastParameterKinds is { } kinds)
             {
-                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 4, a4, callInstruction, definingFile);
+                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 4, a4, callInstruction, definingFile, rented);
             }
 
             return InvokeCompiledPrepared(target, rented, closureEnv, pool, definingFile);
@@ -242,12 +242,12 @@ public partial class VirtualMachine
 
             if (validateTypes && target.FastParameterKinds is { } kinds)
             {
-                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 4, a4, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 5, a5, callInstruction, definingFile);
+                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 4, a4, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 5, a5, callInstruction, definingFile, rented);
             }
 
             return InvokeCompiledPrepared(target, rented, closureEnv, pool, definingFile);
@@ -293,13 +293,13 @@ public partial class VirtualMachine
 
             if (validateTypes && target.FastParameterKinds is { } kinds)
             {
-                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 4, a4, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 5, a5, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 6, a6, callInstruction, definingFile);
+                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 4, a4, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 5, a5, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 6, a6, callInstruction, definingFile, rented);
             }
 
             return InvokeCompiledPrepared(target, rented, closureEnv, pool, definingFile);
@@ -347,14 +347,14 @@ public partial class VirtualMachine
 
             if (validateTypes && target.FastParameterKinds is { } kinds)
             {
-                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 4, a4, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 5, a5, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 6, a6, callInstruction, definingFile);
-                ValidateCompiledArgument(kinds, function, 7, a7, callInstruction, definingFile);
+                if (!skipReceiverValidation) ValidateCompiledArgument(kinds, function, 0, a0, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 1, a1, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 2, a2, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 3, a3, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 4, a4, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 5, a5, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 6, a6, callInstruction, definingFile, rented);
+                ValidateCompiledArgument(kinds, function, 7, a7, callInstruction, definingFile, rented);
             }
 
             return InvokeCompiledPrepared(target, rented, closureEnv, pool, definingFile);

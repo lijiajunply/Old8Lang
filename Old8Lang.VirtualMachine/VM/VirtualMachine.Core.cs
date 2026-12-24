@@ -126,7 +126,8 @@ public partial class VirtualMachine : IVirtualMachine
         : this(bytecodeFile, baseDirectory, null, null, 0, null, null, null, null,
             standardLibraries ?? StandardLibraryRegistry.DefaultCatalog,
             dslPlugins ?? DslPluginDirectory.Empty,
-            initializeRuntimeMetadata: true)
+            initializeRuntimeMetadata: true,
+            VmJitPolicy.Default)
     {
     }
 
@@ -142,8 +143,18 @@ public partial class VirtualMachine : IVirtualMachine
         ModuleRegistry? sharedModuleRegistry,
         StandardLibraryCatalog standardLibraries,
         DslPluginDirectory dslPlugins,
-        bool initializeRuntimeMetadata)
+        bool initializeRuntimeMetadata,
+        VmJitPolicy jitPolicy)
     {
+        _jitPolicy = jitPolicy;
+        _jitAllowed = jitPolicy.AllowsCompiledCode;
+        _tiers = _jitAllowed && jitPolicy.Mode == VmJitMode.Adaptive
+            ? new FunctionTierTable(jitPolicy.MaxTrackedFunctions)
+            : null;
+        // 即时编译的委托由多个虚拟机共享，不能带上只属于本虚拟机的画像代码。
+        _callSites = _tiers is not null && jitPolicy.ProfileCallSites
+            ? new CallSiteProfileTable(jitPolicy.MaxTrackedCallSites)
+            : null;
         _bytecodeFile = bytecodeFile ?? throw new ArgumentNullException(nameof(bytecodeFile));
         _baseDirectory = baseDirectory ?? Directory.GetCurrentDirectory();
         _standardLibraries = standardLibraries;
@@ -220,7 +231,8 @@ public partial class VirtualMachine : IVirtualMachine
             _moduleRegistry,
             _standardLibraries,
             _dslPlugins,
-            initializeRuntimeMetadata: false);
+            initializeRuntimeMetadata: false,
+            _jitPolicy);
     }
 
     private readonly Dictionary<(Type TargetType, string MethodName), BytecodeExtensionMethod> _vmExtensionMethods = new();

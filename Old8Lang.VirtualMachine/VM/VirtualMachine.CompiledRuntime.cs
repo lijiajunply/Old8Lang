@@ -44,6 +44,28 @@ public partial class VirtualMachine
         public FunctionMetadata.FastParameterTypeKind[]? FastParameterKinds;
         public bool HasUpValueLocals;
         public object?[] StaticRefs = [];
+
+        /// <summary>自适应策略下所属函数的分层状态；共享的即时编译产物恒为 null。</summary>
+        public FunctionTierState? Tier;
+
+        /// <summary>已内联进本委托的函数版本；任一失效则整个委托失效。</summary>
+        public BytecodeVersion[] Dependencies = [];
+
+        public bool HasCurrentDependencies
+        {
+            get
+            {
+                foreach (ref readonly var dependency in Dependencies.AsSpan())
+                {
+                    if (!dependency.IsCurrent)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        }
     }
 
     internal delegate bool CompiledFunctionBody(
@@ -58,22 +80,23 @@ public partial class VirtualMachine
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal CompiledFunction? GetCompiledFunctionCached(FunctionMetadata function)
     {
+        // 只由正在执行的委托经调用辅助方法进入；资格检查仍须先于缓存命中。
+        if (!CanStayInCompiledCode())
+        {
+            return null;
+        }
+
+        if (_tiers is { } tiers)
+        {
+            return tiers.Find(function)?.FindDirectlyEnterable();
+        }
+
         if (function.VmCompiledCache is CompiledFunctionCacheEntry entry && entry.IsCurrent(function))
         {
             return entry.Compiled;
         }
 
-        if (!_toolingEnabled && !_globalsState.IsConcurrent &&
-            Environment.CurrentManagedThreadId == _ownerThreadId)
-        {
-            var instructions = function.GetInstructionArray();
-            if (TryGetCompiledFunction(function, instructions, out var compiled))
-            {
-                return compiled;
-            }
-        }
-
-        return null;
+        return TryGetCompiledFunction(function, function.GetInstructionArray(), out var compiled) ? compiled : null;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

@@ -68,6 +68,7 @@
 - [ ] **CI 固定的 SDK 构建 Runtime 报 CA1708**：用 SDK 10.0.100（`.github/workflows` 固定版本）单独构建 `Old8Lang.Runtime` Release 报 3 处 CA1708（`AnyValueFuncStatic.cs`、`ClassSyntaxRuntimeFactory.cs`、`GeneratorExecutionExtensions.cs` 的 `extension` 成员），因警告视为错误而失败；本机默认的 SDK 11.0.100 不报。基线 `335615e9` 在 macOS 上复现，未在 CI 上核实。仓库没有 `global.json`，两边 SDK 版本不一致不会被提前发现。
 - [ ] **`syntax-catalog.json` 有一处失效锚点**：`MODE_SUPPORT.md#5-控制流` 应为 `#5-语句与控制流`。修改后须重新生成场景清单。
 - [ ] **`Old8Lang.CodeGen` 仍生成已删除后端的骨架**：`generate-stubs` 会输出 `CompilerVisitor` 和 `TypeInferenceVisitor`，两者已不存在。
+- [ ] **Python extern 用例使用已移除的语法**：性能档的 `PythonProcessExitTests.PythonExternCli_ExitsAfterExecution` 稳定失败。其脚本 `tests/TestFiles/Backends/Fixtures/Interpreter/test_python_simple.old8` 仍写 `func add(a:int, b:int) -> int`，解析时报 SYNTAX_ERROR，`335615e9` 同样失败。改为 `:int` 后需确认进程能正常退出。
 
 ## 扩展库
 

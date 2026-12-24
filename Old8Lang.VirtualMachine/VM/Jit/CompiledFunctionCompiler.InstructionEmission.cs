@@ -206,6 +206,24 @@ public partial class VirtualMachine
                         break;
                     }
 
+                    if (_session?.CreateFeedback(instruction, _vm._globalsOwnerId) is { } feedback)
+                    {
+                        // 在函数入口取进局部变量：停用采样后，每次调用只剩一次字段读取和判断。
+                        var site = DeclareLocal(typeof(CallSiteFeedback), $"site{index}");
+                        _statements.Insert(0, Expression.Assign(site, Expression.Constant(feedback)));
+                        Emit(Expression.IfThen(
+                            Expression.Field(site, nameof(CallSiteFeedback.Active)),
+                            Expression.Call(
+                                site, nameof(CallSiteFeedback.Observe), Type.EmptyTypes, _stackLocals[receiverSlot])));
+                    }
+
+                    if (argCount > 1 && IsTaskCallbackMethod((string)operands[1]))
+                    {
+                        Emit(Expression.Call(
+                            _vmParam, nameof(MarkConcurrentForTaskCallback), Type.EmptyTypes, _stackLocals[receiverSlot]));
+                    }
+
+                    EmitDispatchProfile(instruction, argCount, receiverSlot, Emit);
                     var method = HCallMethod[argCount - 1];
                     var callArgs = new Expression[3 + argCount];
                     callArgs[0] = BuildLoadInstruction(index);
