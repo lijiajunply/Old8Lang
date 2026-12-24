@@ -71,4 +71,4 @@
 - [ ] **`double` 加法产生 NaN**：正负无穷相加，解释器报 OVERFLOW_ERROR；IL 赋给 `double` 局部变量时得 NaN，直接返回时报错；VM 得 NaN。
 - [ ] **`int` 与 `double` 的除法、取余操作数颠倒**：`IntLangValue.Divide`、`Mod` 遇到 `double` 时调用 `other.Divide(this)`。`7 % 2.5` 在解释器和 IL 得 `2.5`，应为 `2`；VM 报 INVALID_OPERATION_ERROR。解释器的 `7 / 2.0` 同样受影响，IL 的除法有独立分支，结果正确。
 - [ ] **作用域扩展用例依赖 10 ms 延时顺序**：`STAGE4-E4-SCOPE-EXTENSIONS` 与 `ScopeExtensionsCrossModeTests.ImportedLetAlso_...` 断言 `after-call` 先于 `slow-end`，主线程若超过 10 ms 未打印就会失败。IL 无缓存运行 25 次，特化改动前的版本失败 2 次。应改为由主线程放行的同步点。
-- [ ] **枚举写入 `int` 目标**：`x:int <- Color.Green` 或写入 `int` 字段，解释器和 VM 报 TYPE_ERROR；IL 的变量和形参得到整数 `1`，字段则保留枚举身份（`p.x == Color.Green` 为真）。
+- [ ] **枚举写入 `int` 变量或形参**：`x:int <- Color.Green` 解释器和 VM 报 TYPE_ERROR，IL 得到整数 `1`（字段已按 2026-12-24 裁定报错）。

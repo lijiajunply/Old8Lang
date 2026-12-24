@@ -9,11 +9,10 @@ using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
-/// <summary>整个模块依赖图的类事实：单个模块无法判断同名类、跨模块继承与枚举是否存在。</summary>
+/// <summary>整个模块依赖图的类事实：单个模块无法判断同名类与跨模块继承是否存在。</summary>
 public sealed record ClassGraphFacts(
     IReadOnlySet<string> DuplicateNames,
-    IReadOnlySet<string> ExternallyExtendedNames,
-    bool DeclaresEnum);
+    IReadOnlySet<string> ExternallyExtendedNames);
 
 /// <summary>
 /// 类布局规划：以继承树为单位判断能否特化，决定字段的原生存储，并把同名方法编为强类型方法组。
@@ -57,15 +56,11 @@ public sealed partial class CSharpTranspiler
         var declared = new HashSet<string>(StringComparer.Ordinal);
         var duplicates = new HashSet<string>(StringComparer.Ordinal);
         var extended = new HashSet<string>(StringComparer.Ordinal);
-        var declaresEnum = false;
         foreach (var program in programs)
         {
             var classes = new List<ClassInit>();
             foreach (var statement in program.ImportStatements.Concat(program.OtherStatements))
-            {
                 CollectClassDeclarations(statement, classes);
-                declaresEnum |= ContainsEnum(statement);
-            }
 
             var own = classes.Select(static item => item.ClassName).ToHashSet(StringComparer.Ordinal);
             foreach (var item in classes)
@@ -80,16 +75,8 @@ public sealed partial class CSharpTranspiler
             }
         }
 
-        return new ClassGraphFacts(duplicates, extended, declaresEnum);
+        return new ClassGraphFacts(duplicates, extended);
     }
-
-    private static bool ContainsEnum(OldStatement statement) => statement switch
-    {
-        EnumInit => true,
-        BlockStatement block => block.ImportStatements.Concat(block.OtherStatements).Any(ContainsEnum),
-        ClassInit item => item.Body.ImportStatements.Concat(item.Body.OtherStatements).Any(ContainsEnum),
-        _ => false
-    };
 
     private void PlanClassLayouts()
     {
@@ -170,9 +157,8 @@ public sealed partial class CSharpTranspiler
         if (field.Name.StartsWith(PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
             return StaticType.Object;
         var type = NativeAnnotationType(field.Annotation);
-        // double 字段会保留写入的 int；声明了枚举的程序中 int 字段会保留枚举身份，二者都不能原生存储。
-        if (type.Kind == StaticKind.Double || (type.Kind == StaticKind.Int && _classFacts!.DeclaresEnum))
-            return StaticType.Object;
+        // double 字段会保留写入的 int，不能原生存储。
+        if (type.Kind == StaticKind.Double) return StaticType.Object;
         return type.IsNative && IsProvableInitializer(field.Value, type) ? type : StaticType.Object;
     }
 

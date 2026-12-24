@@ -211,15 +211,23 @@ public class IlTypedObjectTests
             }
             PrintLine(f(Point()))
             """, "1"),
-        ("声明枚举时 int 字段保留枚举身份", """
+        ("枚举写入 int 字段报错且不改写字段", """
             enum Color { Red, Green }
-            class Point { public x:int <- 0 }
-            func f(p:Point):bool {
-                p.x <- Color.Green
-                return p.x == Color.Green
+            class Point {
+                public x:int <- 7
+                public y:int? <- null
+                public func own(c:object):void { this.x <- c }
             }
-            PrintLine(f(Point()))
-            """, "true"),
+            func f(p:Point):void { p.x <- Color.Green }
+            func g(p:Point):void { p.y <- Color.Green }
+            p <- Point()
+            try { f(p) } catch e { PrintLine(e.Message) }
+            try { g(p) } catch e { PrintLine(e.Message) }
+            try { p.own(Color.Green) } catch e { PrintLine(e.Message) }
+            PrintLine(p.x)
+            """, "类型不匹配: 期望 int，但得到 Color。变量 'x' 赋值类型不匹配|" +
+                 "类型不匹配: 期望 int?，但得到 Color。变量 'y' 赋值类型不匹配|" +
+                 "类型不匹配: 期望 int，但得到 Color。变量 'x' 赋值类型不匹配|7"),
         ("枚举写入 int 变量不再崩溃", """
             enum Color { Red, Green }
             func f():int {

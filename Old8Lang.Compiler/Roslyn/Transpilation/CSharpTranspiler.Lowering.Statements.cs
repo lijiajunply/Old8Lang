@@ -135,7 +135,7 @@ public sealed partial class CSharpTranspiler
 
     /// <summary>把值降级为目标标量类型：已证明的直接使用，动态值经 <c>IlFast.AssignXxx</c> 校验拆箱。</summary>
     private string LowerScalarValue(LangExpression value, StaticType type, string annotation, string name,
-        SetStatement set)
+        SetStatement set, bool isField = false)
     {
         if (type.Kind == StaticKind.Int &&
             value is Operation { Opera: LangTokenType.Plus, Left: { } leftOperand, Right: { } rightOperand })
@@ -153,9 +153,10 @@ public sealed partial class CSharpTranspiler
         }
 
         var lowered = LowerForSlot(value, type);
+        var suffix = isField && type.Kind == StaticKind.Int ? "Field" : string.Empty;
         return TryCoerce(lowered, type, out var code)
             ? code
-            : $"{FastOps}.Assign{type.Kind}({lowered.Code}, {AssignmentArguments(annotation, name, set)})";
+            : $"{FastOps}.Assign{type.Kind}{suffix}({lowered.Code}, {AssignmentArguments(annotation, name, set)})";
     }
 
     private bool TryEmitLoweredTopLevelSet(CSharpSourceWriter writer, string name, SetStatement set)

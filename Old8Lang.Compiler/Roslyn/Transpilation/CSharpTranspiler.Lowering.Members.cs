@@ -328,7 +328,7 @@ public sealed partial class CSharpTranspiler
     private string LowerFieldValue(FieldLayout field, string? annotation, string name, SetStatement set)
     {
         if (field.Storage.Kind is StaticKind.Int or StaticKind.Char or StaticKind.String)
-            return LowerScalarValue(set.Value, field.Storage, annotation!, name, set);
+            return LowerScalarValue(set.Value, field.Storage, annotation!, name, set, isField: true);
         var value = Lower(set.Value, default);
         if (field.Storage.IsNative)
         {
@@ -342,7 +342,7 @@ public sealed partial class CSharpTranspiler
                                    TryScalarClrType(annotation) == "double" && value.Type.IsNumeric))
             return value.Code;
         _needsMark = true;
-        return $"{DynamicOps}.ValidateType({value.Code}, {CSharpLiteralEncoder.String(annotation)}, " +
+        return $"{DynamicOps}.ValidateFieldType({value.Code}, {CSharpLiteralEncoder.String(annotation)}, " +
                $"{CSharpLiteralEncoder.String(name)}, {PositionExpression(set.Position)})";
     }
 

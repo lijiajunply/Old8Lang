@@ -122,7 +122,7 @@ public sealed partial class CSharpTranspiler
                 var validated = "__val_" + _localCounter++;
                 writer.WriteLine($"object? {validated} = {fieldValue};");
                 writer.WriteLine(
-                    $"{validated} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
+                    $"{validated} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateFieldType(" +
                     $"{validated}, {CSharpLiteralEncoder.String(classField.Annotation!.Trim())}, " +
                     $"{CSharpLiteralEncoder.String(name)}, {PositionExpression(set.Position)});");
                 fieldValue = validated;

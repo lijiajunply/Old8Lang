@@ -46,10 +46,28 @@ public static partial class IlFast
         return old;
     }
 
+    /// <summary>动态值写入 <c>int</c> 字段；与变量不同，枚举值报 <c>TYPE_ERROR</c>。</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int AssignIntField(object? value, string annotation, string name, string file, int line,
+        int column) =>
+        value is int typed ? typed : AssignIntFieldSlow(value, annotation, name, file, line, column);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int AssignIntFieldSlow(object? value, string annotation, string name, string file, int line,
+        int column)
+    {
+        IlExecutionLocationTracker.Mark(file, line, column);
+        return IlDynamicIntrinsics.ToInt(IlDynamicIntrinsics.ValidateFieldType(value, annotation, name,
+            new SourcePosition(line, column, file)));
+    }
+
     // 以下供 TrySetField 使用：反射、字典转换等动态写入最终都经过这里，类型不符一律报 TYPE_ERROR。
 
     public static int StoreInt(object? value, string annotation, string name) =>
-        value is int typed ? typed : IlDynamicIntrinsics.ToInt(ValidateStore(value, annotation, name));
+        value is int typed
+            ? typed
+            : IlDynamicIntrinsics.ToInt(
+                IlDynamicIntrinsics.ValidateFieldType(value, annotation, name, CurrentPosition));
 
     public static bool StoreBool(object? value, string annotation, string name) =>
         value is bool typed ? typed : IlDynamicIntrinsics.ToBool(ValidateStore(value, annotation, name));

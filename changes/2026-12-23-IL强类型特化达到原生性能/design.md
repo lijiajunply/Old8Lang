@@ -102,7 +102,7 @@ internal readonly record struct Lowered(string Code, StaticType Type, Effects Ef
 | 注解 | 存储 | 原因 |
 |---|---|---|
 | `bool` `char` | 原生 | 三种模式都拒绝写入其他类型和 `null` |
-| `int` | 原生；程序声明了 `enum` 时为 `object?` | IL 现在允许把枚举写入 `int` 字段并保留枚举身份，原生 `int` 会丢失它。待维护者决定 |
+| `int` | 原生 | 枚举写入 `int` 字段按 2026-12-24 裁定报 `TYPE_ERROR`，不再需要保留枚举身份 |
 | `string` | `string?` | — |
 | 用户类 | `__cls_X?` | 三种模式都允许写 `null` |
 | `double` | `object?` | 写入 `3` 后 `TypeOf` 为 `Int`，且 `3 / 2` 为 `1`。改成 `double` 会改变结果 |

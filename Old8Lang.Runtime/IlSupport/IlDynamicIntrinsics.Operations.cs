@@ -341,6 +341,18 @@ public static partial class IlDynamicIntrinsics
         throw new TypeError(position, trimmed, actualType, message);
     }
 
+    /// <summary>字段写入的注解校验：在 <see cref="ValidateType"/> 之上，<c>int</c> 字段不接受枚举值。</summary>
+    public static object? ValidateFieldType(object? value, string? annotation, string fieldName, SourcePosition position)
+    {
+        if (value is EnumLangValue && IlTypeIntrinsics.IsIntAnnotation(annotation))
+        {
+            throw new TypeError(position, annotation!.Trim(), IlTypeIntrinsics.DescribeType(value),
+                $"变量 '{fieldName}' 赋值类型不匹配");
+        }
+
+        return ValidateType(value, annotation, fieldName, position);
+    }
+
     private static bool IsEmptyDictionaryAnnotation(string annotation)
     {
         if (annotation.Equals("dict", StringComparison.OrdinalIgnoreCase) ||
