@@ -128,7 +128,7 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 | 函数 | 参数 | 说明 |
 |------|------|------|
 | `JsonSerialize` / `jsonSerialize` / `json` | `value` | 对象 → JSON 字符串（记录保留字段名与类型；union 输出 `$union`、`$unionId`、`$typeArgs`、`$tag`、`$payload`） |
-| `JsonDeserializeRecord` | `json, template` | 按模板记录反序列化；缺字段、未知字段与字段类型为 `null` 时抛 `INVALID_OPERATION_ERROR`；union 还须 `$unionId`（项目命名空间 `project:<包/项目身份>:<完整相对路径>` 或独立脚本 `standalone:<绝对路径>`）与 `$typeArgs` 均与模板一致，旧格式或截断/未知身份拒绝并报迁移提示（见 [§5.7.11 可辨识联合类型](#5711-可辨识联合类型union)） |
+| `JsonDeserializeRecord` | `json, template` | 按模板记录反序列化；缺字段、未知字段与字段类型为 `null` 时抛 `INVALID_OPERATION_ERROR`；union 还须 `$unionId`（项目命名空间 `project:<包/项目身份>:<完整相对路径>` 或独立脚本 `standalone:<绝对路径>`）与 `$typeArgs` 均与模板一致，旧格式或截断/未知身份拒绝并报迁移提示（见 [语法文档 §5.7.11](./Old8Lang_Grammar.md#5711-可辨识联合类型union)） |
 | `JsonDeserialize` / `jsonDeserialize` | `json` | JSON 字符串 → 对象 |
 | `JsonSerializeToFile` | `obj, filePath` | 序列化到文件 |
 | `JsonDeserializeFromFile` | `filePath` | 从文件反序列化 |

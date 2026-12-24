@@ -734,7 +734,6 @@ dotnet build
 
 # 运行调试器单元测试
 dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~Diagnostics"
-```
 
 # 测试调试功能
 old8lang debug-start tests/TestFiles/Manual/Debugger/test_breakpoints.old8

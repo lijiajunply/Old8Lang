@@ -320,7 +320,7 @@ dotnet run --project apps/Old8Lang.App -- -vm scripts/app.old8 --debug-session -
 调试会话命令：`c` 继续、`s` 单步进入、`n` 单步跳过、`o` 跳出、`bt` 调用栈、
 `p <name>` 查看参数、`h` 帮助、`q` 退出。
 
-**⚠️ 注意**: VM 模式仍有限制（异步函数装饰器等），详见 [MODE_SUPPORT.md](./MODE_SUPPORT.md#虚拟机模式)。
+**⚠️ 注意**: VM 模式仍有限制，详见 [MODE_SUPPORT.md](./MODE_SUPPORT.md#虚拟机模式)。
 
 ### 性能对比示例
 

@@ -1,55 +1,75 @@
 # 全局待办清单（Todo）
 
-记录在各开发任务测试中发现的、与当次任务范围无关的遗留问题与后续待办。
+记录各任务中发现、但不在当次范围内的遗留问题。
 
-## VM 非常量默认参数（2026-12-23）
+- 语言行为问题的现象和三模式结果只写在 [MODE_SUPPORT 的已登记缺陷表](../Docs/MODE_SUPPORT.md#已登记缺陷)，这里只写原因和处理。标有 CMD 编号的，正确行为见 [裁定表](2026-12-23-语言契约测试体系/design.md#6-裁定表)。
+- 修复并合入后，删除这里的条目和缺陷表中对应的行，不保留已勾选项。
 
-- [ ] 普通函数 `func make():int -> 5`、`func load(n:int <- make()):int -> n` 后调用 `PrintLine(load())`，解释和 IL 输出 5，VM 的 `BytecodeVisitor.EvaluateConstantExpression` 拒绝 CallExpression。无类型别名亦可复现。后续核对默认参数求值支持范围及模式矩阵。
+## 语言行为：多个模式
 
-## 语言扩展审查中确认的存量问题（2026-12-23）
+- [ ] **整数溢出**（CMD-025、CMD-026）：统一报 `OVERFLOW_ERROR`。IL 的 `+ - *`、取负、自增自减由 [IL 强类型特化](2026-12-23-IL强类型特化达到原生性能/spec.md) 完成，解释器、VM、幂运算和 `Sum()` 待处理。VM 溢出后得到的 `Int64` 也不能取模，随本项解决。
+- [ ] **浮点除零**（CMD-027、CMD-032）：`7 / 0.0`、`7.5 % 0.0`、`0.0 ^ -1` 统一报 `ZERO_DIVISION_ERROR`。IL 取余的错误位置为 `0:0`。
+- [ ] **`int` 与 `double` 混合的 `/`、`%`**（CMD-033、CMD-034）：已在分支 `fix/int-double-division` 修复，尚未提交。合入时删除本条，以及缺陷表中的 `7 / 2.0`、`7 % 2.5` 两行，并把 `7 / 0.0` 一行的解释器改为“正确”。见 [验证记录](2026-12-23-语言契约测试体系/test.md#4-cmd-033cmd-034-修复)。
+- [ ] **逻辑运算符优先级**（CMD-028）：改为 `and` 高于 `xor` 高于 `or`，同步修改语法文档 §4.1 和 EBNF。
+- [ ] **`await` 的结合方式**（CMD-029）：`PrimaryParser` 用完整表达式解析 `await` 的操作数，应只取基本表达式。
+- [ ] **类中的 `async func` 不可调用**（CMD-021）：`await using` 的 `DisposeAsync()` 目前须写成返回任务的普通方法。
+- [ ] **生成器内的 `defer`**（CMD-005）：三个模式各不相同，都不正确。
+- [ ] **推导式内的 lambda**（CMD-019）：IL 引用了不存在的 `__lambda_N`；解释器的列表形式得不到函数；VM 没有逐轮捕获。
+- [ ] **`Thread.Cancel()` 在启动前调用**：解释器和 IL 无效果，VM 使 `Start()` 报错。须先确定正确行为。
+- [ ] **类型校验不一致**（CMD-007、008、009、011、012、013、017）：涉及返回值、形参改写、整数转 `double`、静态字段、属性、`list<int>` 重新赋值、带注解的同名局部变量。带别名约束的字段和属性已在三模式校验。
+- [ ] **函数名重新赋值、派生类重载**（CMD-015、CMD-016）：解释器和 VM 需要修改。
+- [ ] **`using` 块内变量的可见性**（CMD-018）：解释器和 VM 应与 `if`、`await using` 一致，块外不可见。
 
-以下问题未随语言扩展修复一并改动。除最后一项为偶发、未在旧提交上验证外，均在提交 `f940ba27` 上同样复现。
+## 语言行为：解释器
 
-- [ ] **类中 `async func` 方法不可调用**：`class A { public async func hi():int {...} }` 后 `a.hi()` 三模式均报 METHOD_NOT_FOUND_ERROR。`await using` 的 `DisposeAsync()` 目前须写成返回任务的普通方法。
-- [ ] **推导式内含 lambda**：`[() -> i for i in [1,2,3]]` 与 `{i: () -> i for i in [1,2,3]}` 在 IL 报 ROSLYN_COMPILE_ERROR（`__lambda_N` 不存在）；列表形式的调用在解释器中还报“不是函数”。
-- [ ] **VM 的 `defer` 与 `finally` 顺序**：`defer` 后执行 `try { return } finally {...}`，解释和 IL 先执行 `finally`，VM 先执行 `defer`。
-- [ ] **静态字段与属性写入校验不一致**：向 `static s:int` 写字符串，解释和 IL 接受、VM 拒绝；向带 `get; set;` 的 `int` 属性写字符串，解释和 IL 拒绝、VM 接受。带别名约束（精化、字面量、强类型）的静态字段与属性已在三模式校验，仅普通类型仍不一致。
-- [ ] **IL 普通字段复合赋值不校验类型**：`h.age +<- "x"`（`age:int`）在 IL 得到 `1x`，解释和 VM 拒绝。别名约束字段已在写入处校验。
-- [ ] **VM 中 int 传入 double 形参后除法结果不同**：`func wide(x:double):double -> x` 后 `wide(3) / 2`，解释和 IL 得 1.5，VM 得 1。
-- [ ] **容器元素与裸泛型名判定不一致**：`b:list<int>` 字段写入 `{"x"}`，解释器接受，IL 和 VM 拒绝；`Pair<int,string>()` 的 `is Pair`，解释和 IL 为真，VM 为假。
-- [ ] **同步 `using` 块内变量可见性**：块内首次声明的变量在块外读取，解释和 VM 可见，IL 报未声明；`if`、`await using`、`async scope` 三模式均不可见。
-- [ ] **LSP 性能分析器用例偶发失败**：`DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 在全量并行时出现过 “Collection was modified”（`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举采样列表），单独重跑三次通过。
+- [ ] **`using` 不调用大写的 `Dispose()`**（CMD-004）。
+- [ ] **列表推导式丢失类实例类型**（CMD-020）：`TypeOf` 得到 `NativeObject<Object>`。列表字面量、`for` 循环和 `rows.Map(...)` 正常。
+- [ ] **极小除数被当作零**（CMD-035）：`DoubleLangValue.Divide`、`Mod` 以 `0.000001` 为阈值，应只判断恰为零。IL 的 `%` 也受影响。
+- [ ] **经模块别名读变量得到旧值**：`a.bump()` 修改模块变量后，`a.count` 仍为导入时的值，`a.get()` 正确。
 
-## Todo 存量问题治理复验发现（2026-12-23）
+## 语言行为：IL
 
-- [ ] **前置 IDE 提交遗留 3 处布局门禁违规（禁止通过扩容白名单/基线洗白，交由 IDE 专项整改）**
-  - **来源**：`73f016e1` / `c7fbc46a` 引入，`python3 tests/Tools/check_layout.py` 仍报 `R-LAYOUT-01` `tests/Old8Lang.Tests.LanguageServer/CrossFileRefactorEngineTests.cs` 根目录放置，以及 `R-LAYOUT-09` `apps/Old8Lang.Ide/Services/DebugSessionLifecycleService.cs`（625 行）、`apps/Old8Lang.Ide/Views/MainWindow.axaml.cs`（719 行）新增文件超 600 行。
-  - **待办**：由 IDE 专项按职责迁目录/拆分文件修复；在维护者明确批准前不扩大 `file-layout.json` 白名单或 `legacy-large-files.json` 基线。
+- [ ] **不能调用接口类型形参的方法**：`func f(x:Shape):int { return x.area() }` 在编译期报 METHOD_NOT_FOUND_ERROR，接口方法有无默认实现都一样。接口类型的变量、字段、返回值和列表元素正常。
+- [ ] **`spawn(f).Retry(n)` 不重试**：首次失败后直接抛出。现有用例只覆盖首次即成功的函数。
+- [ ] **表达式中自增顶层变量**：`c <- b++`、`a * b++` 报 `ROSLYN_R1_UNSUPPORTED`，函数内正常。
+- [ ] **私有方法检查可绕过**：`A().p()` 或经未注解形参调用时不检查。
+- [ ] **解构绕过别名约束**（CMD-003）：元组和数组解构都可写入越界值。
+- [ ] **字段 `+<-` 不校验类型**（CMD-010）。
+- [ ] **静态字段默认值引用顶层变量**：报 NAME_ERROR。
+- [ ] **默认值可引用其他形参**（CMD-031）：应拒绝。
+- [ ] **缺失的枚举成员**：报 ATTRIBUTE_ERROR，其他模式为 NAME_ERROR。
 
-- [ ] **VM 原生 CLR 异常尚未统一包装为 `Old8Exception` 子类**
-  - **来源**：T-05 批量收敛 `VMTypeErrorTests` 后精确实测：泛型约束违反抛出宿主 `ArgumentException`，`GetClassInfo` 非类实例抛出宿主 `InvalidOperationException`；原生反射 `GetField` 以基元接收者调用在 VM 中同样暴露宿主 `InvalidOperationException`（Conformance 路径记为 HostException）。
-  - **待办**：在 VM 类型校验/原生调用边界归一为语言级异常子类并补 Conformance 精确负例。
+## 语言行为：虚拟机
 
-- [ ] **带类型注解的同名赋值遮蔽全局变量存在既有跨模式差异（非本轮引入）**
-  - **来源**：T-03 语义核对复现实测 `x <- 100; func make() -> object { x:int <- 7; return () -> x }`：`-f` / `-vm` 写穿全局得到 `7,7`，`-il` 产生局部遮蔽得到 `7,100`。
-  - **待办**：统一三模式对显式类型注解同名赋值的遮蔽契约，并补三模式契约用例。
+- [ ] **私有方法访问判定过宽**（CMD-022）：`ExecuteBytecodeInstanceMethodCall` 把“任一活跃帧的首个实参是同类实例”当作类内调用，因此首参恰为该类实例的普通函数会被放行。
+- [ ] **函数值的形参注解未校验**（CMD-001、CMD-002）：`CallDynamic` 只校验附着了声明签名的函数值，lambda 自身的注解没有检查。
+- [ ] **非常量默认参数**（CMD-030）：`BytecodeVisitor.EvaluateConstantExpression` 只接受字面量，静态字段和 mixin 字段的默认值同样受限。
+- [ ] **`defer` 早于 `finally` 执行**（CMD-006）。
+- [ ] **`is Pair` 对泛型实例为假**（CMD-014）。
+- [ ] **`/`、`%` 不接受枚举作右操作数**：`7 + C.D`、`C.D % 2` 正常。
+- [ ] **.NET 异常未包装为语言错误**（CMD-024）：`GetClassInfo(5)`、`GetField(5, "x")` 抛出 `InvalidOperationException`，捕获后没有 `ErrorCode`。应在原生调用边界统一转换，并补负例。
+- [ ] **泛型类构造不支持命名参数**：`Box<int>(v: 3)` 报缺少参数，`Box(v: 3)` 编译失败。
+- [ ] **无限递归终止进程**（CMD-023）：IL 相同。
+
+## 测试与门禁
 
 - [ ] **`conformance_report.py --strict` 基线仍有 339 条 declared 场景缺口**
   - **来源**：复核严格档验收；121 个仅声明未执行条目（`MappedUnexecuted` / `MappedKnownDefect` / `MappedSpecialized` / `MappedEnvironmentGated`）的 339 个适用维度只有声明 Fact 而无行为执行。
   - **现状**：本轮拒绝批量写入 `excludedDimensions` 洗白，保留 catalog 真实状态；默认档 `--gate pr` 契约报告通过，严格档按既定策略失败并如实记录。
   - **待办**：按条目补真实三模式行为用例，或针对已知缺陷/平台环境建立正式分类与调度闭环后移出声明缺口。
-
-- [ ] **Profiler 报告生成与采样回调并发修改 MemoryHistory 偶发失败（非本轮引入）**
-  - **来源**：2026-12-23 语法精简修复的 Release 默认门禁复跑。
-  - **现象**：`PerformanceEvolutionTests.GenerateMarkdownReport_ShouldContainSessionAndFunctionRows` 报 `Collection was modified`，栈在 `PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks`（`session.MemoryHistory.Max`）；同一用例在 Debug/前一轮 Release 均通过。报告生成时采样回调仍在追加 `MemoryHistory`，缺少快照或同步。
-  - **待办**：在 `PerformanceCollector`/`AnalyzeMemoryUsageBottlenecks` 边界对 `MemoryHistory` 做快照或锁保护，避免并行/定时采样竞态；与本次语法改造无关，未顺手修改。
-
+- [ ] **性能报告与采样回调并发访问 `MemoryHistory`**：`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举时采样回调仍在追加，`PerformanceEvolutionTests.GenerateMarkdownReport_ShouldContainSessionAndFunctionRows` 和 `DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 因此偶发 “Collection was modified”。应对 `MemoryHistory` 取快照或加锁。
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
   - **待办**：复核该分配阈值与并行测试背景噪声敏感度，避免门禁偶发抖动。
-
 - [ ] **IL 集合分配冒烟用例超出旧基线（2026-12-23）**
   - **来源**：第三轮审查回归全量 Conformance 复跑。
   - **现象**：`CollectionPerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: False)` 实测 5,625,680 B（预算 3,750,000 B），`ObjectAggregate_StaysWithinAllocationBudget(vm: False)` 实测 21,121,216 B（预算 20,000,000 B）；VM 两项通过。该用例仅测量运行期执行分配，与第三轮编译期泛型推断修改无关，疑似 Roslyn 后端替换后基线未同步。
   - **复查（第四轮审查）**：Debug 单独运行 6 项通过，Release 全量门禁未再失败，暂未复现。
   - **待办**：核对当前 Roslyn IL 执行路径的稳定分配基线，确认是更新预算还是优化执行期分配。
+- [ ] **CI 固定的 SDK 构建 Runtime 报 CA1708**：用 SDK 10.0.100（`.github/workflows` 固定版本）单独构建 `Old8Lang.Runtime` Release 报 3 处 CA1708（`AnyValueFuncStatic.cs`、`ClassSyntaxRuntimeFactory.cs`、`GeneratorExecutionExtensions.cs` 的 `extension` 成员），因警告视为错误而失败；本机默认的 SDK 11.0.100 不报。基线 `335615e9` 在 macOS 上复现，未在 CI 上核实。仓库没有 `global.json`，两边 SDK 版本不一致不会被提前发现。
+- [ ] **`syntax-catalog.json` 有一处失效锚点**：`MODE_SUPPORT.md#5-控制流` 应为 `#5-语句与控制流`。修改后须重新生成场景清单。
+- [ ] **`Old8Lang.CodeGen` 仍生成已删除后端的骨架**：`generate-stubs` 会输出 `CompilerVisitor` 和 `TypeInferenceVisitor`，两者已不存在。
+
+## 扩展库
+
+- [ ] **ORM 非自增主键无法使用**：`OrmWrapper` 把所有带 `[Key]` 的属性都当作自增主键，`Insert` 会忽略调用方给出的值，再用数据库生成的整数回填。字符串或 GUID 主键因此写不进去，回填时类型转换也会失败。来源：[官方模块缺陷修复](2026-12-23-官方模块缺陷修复/spec.md) 调研时阅读 `libs/Old8Lang.DatabaseLib/OrmWrapper.cs` 得出，未运行验证。

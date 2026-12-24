@@ -9,7 +9,7 @@
 Old8Lang 是一门用 C#（.NET 10.0）实现的**动态类型**编程语言，支持三种执行模式：
 
 - **解释模式**（`-f`）：逐条执行 AST，启动最快，支持全部动态特性（泛型、运算符重载、Python 互操作）。用于开发与脚本。
-- **IL 模式**（`-il`，`-c` 为等价别名）：编译成 .NET IL 再执行，运行性能最高，**要求完整类型注解**，不支持部分动态特性。用于生产与性能敏感场景。
+- **IL 模式**（`-il`，`-c` 为等价别名）：转译为 C# 14，再由 Roslyn 编译成 .NET 程序集执行，运行性能最高。**建议写全类型注解**：赋给变量的 lambda 须标注形参类型；其余位置可省略，省略后走动态分派，性能较低。不支持动态脚本 `extern`。用于生产与性能敏感场景。
 - **虚拟机模式**（`-vm`）：编译成自定义字节码由 VM 执行，支持字节码序列化、跨平台分发与高级调试（实验性）。用于分发与调试。
 
 语言特性包括函数、类、异常处理、async/await、泛型，以及一套完整的标准库。
@@ -121,14 +121,14 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 
 `Old8Lang.Syntax/LangParser/LangParser.cs` 把源码解析成 AST，语法节点在 `Old8Lang.Syntax/AST/Expressions/`、
 `Old8Lang.Syntax/AST/Statements/`，基类 `LangExpression`、`OldStatement` 在 `Old8Lang.Syntax/AST/`。
-同一棵 AST 由不同 Visitor 处理成三种执行方式，**四个 Visitor 分属不同程序集**：
+同一棵 AST 由各后端处理成三种执行方式。解释器和 VM 使用 Visitor，IL 后端是转译器：
 
-| Visitor | 位置 | 作用 |
-|---------|------|------|
+| 实现 | 位置 | 作用 |
+|------|------|------|
 | `InterpreterVisitor` | `Old8Lang.Interpreter/Visitors/` | 解释执行 |
-| `CompilerVisitor` | `Old8Lang.Compiler/Visitors/` | 生成 IL |
+| `CSharpTranspiler` | `Old8Lang.Compiler/Roslyn/Transpilation/` | 转译为 C# 14，交给 Roslyn 编译 |
 | `BytecodeVisitor` | `Old8Lang.VirtualMachine/Visitors/` | 生成字节码 |
-| `TypeInferenceVisitor` | `Old8Lang.Runtime/AST/Visitor/` | 类型推断（仍在 Runtime） |
+| `StaticSemanticAnalyzer` | `Old8Lang.Runtime/Semantic/` | 静态类型与规约分析，不执行代码 |
 
 `IVisitor<TResult>` 接口是自动生成的（`Old8Lang.Runtime/AST/Visitor/Generated/IVisitor.generated.cs`），
 新增 AST 节点后必须用 `Old8Lang.CodeGen` 重新生成；扫描目录与输出目录见 `Old8Lang.CodeGen/visitor-codegen.json`。
@@ -153,7 +153,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 详细内容见 [Docs/ARCHITECTURE.md](Docs/ARCHITECTURE.md)：
 
 - 三种执行模式对比与选择 → [§1.3 执行模式](Docs/ARCHITECTURE.md#13-执行模式-execution-modes)
-- Visitor 模式与四个实现 → [§4 Visitor 模式详解](Docs/ARCHITECTURE.md#4-visitor-模式详解)
+- Visitor 模式与各后端实现 → [§4 Visitor 模式详解](Docs/ARCHITECTURE.md#4-visitor-模式详解)
 - 模块划分与目录结构 → [§2 模块架构](Docs/ARCHITECTURE.md#2-模块架构)、[§11 项目目录结构](Docs/ARCHITECTURE.md#11-项目目录结构)
 - 类型系统 → [§7 Type System](Docs/ARCHITECTURE.md#7-type-system-类型系统)
 
@@ -165,9 +165,9 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 |----|------|------|
 | 基础 | `Old8Lang.Core/` | 源位置、语言元数据、`Old8Exception`/`SyntaxError`、词法与预处理器、文档注释模型（只引用 BCL） |
 | 语法 | `Old8Lang.Syntax/` | `LangParser` 与全部专用解析器、AST 语法节点、`IVisitor` 生成模型（只引用 Core） |
-| 运行时 | `Old8Lang.Runtime/` | 运行时值（`LangValueType` 及子类）、内置函数、实例方法与模块/类型系统、字节码格式、共享契约与执行状态（`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`）、`TypeInferenceVisitor` |
+| 运行时 | `Old8Lang.Runtime/` | 运行时值（`LangValueType` 及子类）、内置函数、实例方法与模块/类型系统、字节码格式、共享契约与执行状态（`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`）、静态语义分析（`StaticSemanticAnalyzer`） |
 | 后端 | `Old8Lang.Interpreter/` | `InterpreterVisitor`、`LangInterpreter`、解释器调试器 |
-| 后端 | `Old8Lang.Compiler/` | `CompilerVisitor`、`Compiler` 驱动、IL 辅助与验证、异步状态机 |
+| 后端 | `Old8Lang.Compiler/` | `CSharpTranspiler`、Roslyn 编译与缓存、`Compiler` 驱动、持久化 DLL、IL 校验与反汇编 |
 | 后端 | `Old8Lang.VirtualMachine/` | `BytecodeVisitor`、`BytecodeCompiler`、VM 引擎、VM 调试/分析/Interop |
 | 装配 | `Old8Lang.Hosting/` | 组合根：`Old8HostBuilder`/`Old8Host`，逐宿主装配三个后端与官方模块目录（`StandardLibraryCatalog`，类型在 Runtime） |
 | 装配 | `Old8Lang.Modules.Abstractions/` | 模块描述接口（不含任何扩展程序集绑定） |
@@ -186,7 +186,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 扩展库 | `libs/Old8Lang.NetLib/`、`libs/Old8Lang.SerializationLib/`、`libs/Old8Lang.DatabaseLib/`、`libs/Old8Lang.MachineLearningLib/` | 网络、序列化、数据库、机器学习 |
 | 扩展库 | `libs/Old8Lang.GuiLib/`、`libs/Old8Lang.GuiLib.Avalonia/` | GUI 运行时与 Avalonia 绑定 |
 | 扩展库 | `libs/Old8Lang.SonqelraDsl/` | DSL 插件示例：Sonqelra 适配，按包依赖分发（不引用相邻仓库源码） |
-| 测试 | `tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}/` | 七个可发现 xUnit 项目，职责/目录归属与依赖边界见 [TESTING_GUIDE §1](Docs/TESTING_GUIDE.md#1-七个测试项目与目录归属)（程序集边界测试在 Integration 的 `Architecture/`） |
+| 测试 | `tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}/` | 七个可发现 xUnit 项目，职责/目录归属与依赖边界见 [TESTING_GUIDE §1](Docs/TESTING_GUIDE.md#1-七个测试项目)（程序集边界测试在 Integration 的 `Architecture/`） |
 | 测试 | `tests/Old8Lang.Tests.Shared/` | 非测试工具库（IO、进程、配置、产物），禁止导入测试 SDK |
 | 测试 | `Old8Lang.Benchmarks/` | 性能基准测量（非测试项目，保留测量工具与工作负载） |
 
@@ -205,12 +205,12 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 加/改语法、加 AST 节点 | [DEVELOPMENT_WORKFLOW §1–§2](Docs/DEVELOPMENT_WORKFLOW.md#1-新功能新语法添加流程) | 四级测试顺序、节点规范、重生成 `IVisitor` |
 | 新增或修改关键字、上下文关键字 | [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范) | 统一词法登记、Token 身份、禁止 Parser 手工字符串识别、同名兼容与测试 |
 | 判断代码该放哪个程序集 | [DEVELOPMENT_WORKFLOW §4.1](Docs/DEVELOPMENT_WORKFLOW.md#41-程序集边界与宿主模块迁移后) | 程序集对照表与跨层约束 |
-| 跑测试、用例分档、`.old8` 放哪 | [TESTING_GUIDE §1–§4](Docs/TESTING_GUIDE.md#1-单元测试xunit) | 性能分档、目录归属、测试顺序 |
+| 跑测试、用例分档、`.old8` 放哪 | [TESTING_GUIDE §1–§4](Docs/TESTING_GUIDE.md#1-七个测试项目) | 性能分档、目录归属、测试顺序 |
 | 某语法在三种模式支不支持 | [MODE_SUPPORT 支持矩阵](Docs/MODE_SUPPORT.md#支持矩阵)、[已知限制](Docs/MODE_SUPPORT.md#已知限制) | **唯一权威**，逐行实测 |
 | 函数/方法签名 | [API_REFERENCE](Docs/API_REFERENCE.md) | **API 唯一出处**，三种调用形式 |
 | CLI 参数、包管理 | [CLI_GUIDE](Docs/CLI_GUIDE.md) | 运行命令、`pack`/`publish`/`sign`/`cert` |
 | 三种模式怎么选、执行流程 | [ARCHITECTURE §1.3](Docs/ARCHITECTURE.md#13-执行模式-execution-modes) | 模式对比与选择 |
-| Visitor 结构、重生成接口 | [ARCHITECTURE §4](Docs/ARCHITECTURE.md#4-visitor-模式详解) | 接口生成与四个实现 |
+| Visitor 结构、重生成接口 | [ARCHITECTURE §4](Docs/ARCHITECTURE.md#4-visitor-模式详解) | 接口生成与各后端实现 |
 | 模块划分、目录结构 | [ARCHITECTURE §2](Docs/ARCHITECTURE.md#2-模块架构)、[§11](Docs/ARCHITECTURE.md#11-项目目录结构) | 模块图与目录树 |
 | 类型系统 | [ARCHITECTURE §7](Docs/ARCHITECTURE.md#7-type-system-类型系统) | 推断、检查、泛型 |
 | 性能优化与基准 | [PERFORMANCE_GUIDE](Docs/PERFORMANCE_GUIDE.md) | 写法优化 + 运行时内部优化 |

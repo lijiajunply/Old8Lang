@@ -71,7 +71,7 @@ dotnet run --project apps/Old8Lang.App -- -vm tests/artifacts/scratch/<case>.old
 ```
 
 - `-s` 通过只说明能解析，**不代表语义正确**，必须继续跑 `-f` 复核。
-- IL 模式要求完整类型注解，函数参数必须有类型注解或默认值。
+- IL 模式建议写全类型注解：赋给变量的 lambda 须标注形参类型；其余位置可省略，省略后走动态分派，性能较低。
 - 某模式确实不支持时，先查 `Docs/MODE_SUPPORT.md` 的「支持矩阵 / 已知限制」，不要凭记忆判断。
 
 ### 1.5 更新文档
@@ -88,7 +88,7 @@ dotnet run --project apps/Old8Lang.App -- -vm tests/artifacts/scratch/<case>.old
 
 1. **先复现**：写一个最小的 `.old8` 用例，确认在哪一模式失败；必要时对比三模式结果。
 2. **只改相关后端**：`Old8Lang.Interpreter`、`Old8Lang.Compiler`、`Old8Lang.VirtualMachine` 互不引用，不要跨后端直接 `new` 另一种 Visitor。
-3. 需要跨层能力时只用 Runtime 契约：`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`、`IAsyncStateMachineGenerator`。
+3. 需要跨层能力时只用 Runtime 契约：`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`。
 4. **补回归测试**：xUnit 一条（放对应后端目录）+ `.old8` 一条（放对应模式目录）。
 5. 测试中发现与本次无关的问题，记到 `changes/Todo.md`，**不要顺手改**；不再使用的测试文件及时删除。
 

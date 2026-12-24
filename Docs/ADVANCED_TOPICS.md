@@ -1106,8 +1106,8 @@ public class CallCounter : IVisitor<int>
 }
 ```
 
-> `IVisitor<TResult>` 共有 52 个 `Visit` 方法（与 AST 节点一一对应，无默认实现），
-> 实现时要写全签名；只关心个别节点时，其余方法返回默认值即可。需要完整遍历逻辑时，参考四个内置 Visitor 的写法。
+> `IVisitor<TResult>` 为每个 AST 节点声明一个 `Visit` 方法（无默认实现），
+> 实现时要写全签名；只关心个别节点时，其余方法返回默认值即可。需要完整遍历逻辑时，参考 `InterpreterVisitor` 和 `BytecodeVisitor` 的写法。
 
 **使用自定义 Visitor**
 
@@ -1461,7 +1461,7 @@ dotnet run --project apps/Old8Lang.App -- jit test.old8
 
 #### 示例代码
 
-- `Old8Lang.Interpreter/Visitors/`、`Old8Lang.Compiler/Visitors/`、`Old8Lang.VirtualMachine/Visitors/` - 四个 Visitor 实现示例
+- `Old8Lang.Interpreter/Visitors/`、`Old8Lang.VirtualMachine/Visitors/` - Visitor 实现示例；`Old8Lang.Compiler/Roslyn/Transpilation/` - C# 转译示例
 - `libs/Old8LangLib/` - 标准库实现示例
 - `tests/` - 七个测试项目与测试用例示例
 

@@ -71,7 +71,7 @@ dotnet run --project apps/Old8Lang.App -- -f src/main.old8 -d
 
 **劣势**:
 - 启动时间长（需要编译）
-- 需要完整的类型注解
+- 缺少类型注解时走动态分派，性能收益下降
 - 不支持某些动态特性
 
 **推荐场景**:

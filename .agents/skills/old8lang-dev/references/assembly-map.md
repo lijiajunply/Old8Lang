@@ -34,7 +34,6 @@ Old8Lang.Core（SourcePosition、诊断、词法、预处理）
 - `ILangInterpreter`：调用解释执行
 - `IVirtualMachine`：调用 VM
 - `IBytecodeCompiler`：调用字节码编译
-- `IAsyncStateMachineGenerator`：异步状态机生成
 
 原则：需要另一种后端的能力时，通过上述契约注入，**不要** `new` 对方的 Visitor / 后端类型。
 
