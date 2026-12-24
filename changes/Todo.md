@@ -87,3 +87,22 @@
   - **文件头被误改**：`f940ba27b` 把 `!` 批量替换为 `not` 时，将 `#!encoding`、`#!author` 等改成了 `#not encoding`、`#not author`。
   - **旧语法未迁移**：恢复文件头后只有 `api-stdlib.old8` 通过，其余还有 `-> 类型 { ... }`、`catch (e)`、`extends` 等已删除的写法。
   - **待办**：恢复文件头，迁移旧写法，逐个用 `-s` 和 `-f` 复核，并纳入上述解析测试。这些示例原先按维护者要求保留不改，2026-12-24 已同意迁移。
+
+## IL 强类型特化方案调研发现的跨模式差异（2026-12-23）
+
+来源：[IL 强类型特化方案](2026-12-23-IL强类型特化达到原生性能/spec.md) 的语义探测，在 `335615e9` 上实测。以下保留基线观察，已知进展在各条中注明。
+
+- [ ] **`-> int` 函数的返回值校验**：`return null` 在 IL 返回 `null`，解释器和 VM 报 TYPE_ERROR。返回 `3.7` 时三种模式分别得到 `3.7`、`3`、TYPE_ERROR。
+- [ ] **整数溢出**：`func f(a:int,b:int):int { return a + b }` 传入 `2147483647, 1`，解释器得 `2147483648`，VM 报 TYPE_ERROR。IL 已按 2026-12-23 裁定统一抛 OVERFLOW_ERROR，解释器和 VM 待跟进。`2 ^ 40` 与 `Sum()` 的溢出三端都未处理。
+- [ ] **派生类以不同参数类型声明同名方法**：基类 `score(x:int)`、派生类 `score(x:string)`，对派生实例调用 `score(1)`，IL 调用基类版本，解释器和 VM 报 TYPE_ERROR。
+- [ ] **函数名被重新赋值**：`func f(n:int):int { return 1 }` 后执行 `f <- (n:int) -> 2`，`f(0)` 在 IL 得 `2`，解释器和 VM 得 `1`。
+- [ ] **形参改写为其他类型**：`x:int` 形参执行 `x <- "s"`，IL 报 TYPE_ERROR，解释器和 VM 接受。
+- [ ] **`double` 局部变量接收整数**：`x:double <- 3` 后 `x / 2`，IL 得 `1.5`，解释器和 VM 得 `1`。
+- [ ] **`double` 除以或取余 0**：`1.5 / 0.0`、`7.5 % 0.0` 解释器和 IL 报除零，VM 得 `Infinity`、`NaN`。IL 取余的错误位置为 `0:0`。
+- [ ] **无限递归**：解释器抛可捕获的 RecursionError，IL 和 VM 栈溢出并终止进程。
+- [ ] **类型别名遮蔽标量注解名**：`type Number <- int` 后 `func f(x:Number):object { return x }`，`f(3)` 在 IL 按内置 `number` 转成 double，解释器和 VM 保持 int。
+- [ ] **单个大写字母的类名跳过类型校验**：`class A {...}` 的 `a:A` 变量在 IL 可改写为 `5`（`A` 被当成泛型形参），解释器和 VM 报 TYPE_ERROR。
+- [ ] **`double` 加法产生 NaN**：正负无穷相加，解释器报 OVERFLOW_ERROR；IL 赋给 `double` 局部变量时得 NaN，直接返回时报错；VM 得 NaN。
+- 历史记录（主线已修复，见 [混合运算变更](../Docs/CHANGELOG.md)）：**`int` 与 `double` 的除法、取余操作数颠倒**：`IntLangValue.Divide`、`Mod` 遇到 `double` 时调用 `other.Divide(this)`。`7 % 2.5` 在解释器和 IL 得 `2.5`，应为 `2`；VM 报 INVALID_OPERATION_ERROR。解释器的 `7 / 2.0` 同样受影响，IL 的除法有独立分支，结果正确。
+- [ ] **作用域扩展用例依赖 10 ms 延时顺序**：`STAGE4-E4-SCOPE-EXTENSIONS` 与 `ScopeExtensionsCrossModeTests.ImportedLetAlso_...` 断言 `after-call` 先于 `slow-end`，主线程若超过 10 ms 未打印就会失败。IL 无缓存运行 25 次，特化改动前的版本失败 2 次。应改为由主线程放行的同步点。
+- [ ] **枚举写入 `int` 变量或形参**：`x:int <- Color.Green` 解释器和 VM 报 TYPE_ERROR，IL 得到整数 `1`（字段已按 2026-12-24 裁定报错）。

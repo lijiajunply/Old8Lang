@@ -18,6 +18,7 @@ public sealed partial class CSharpTranspiler
         }
 
         _pendingFunctions.Peek().Add(decl);
+        _definiteAtCreation[lambda.Body] = new HashSet<string>(_definiteTopLevel, StringComparer.Ordinal);
         return EmitFunctionValueReference(decl);
     }
 

@@ -456,13 +456,13 @@ public class CompilationSessionLifecycleTests
     {
         if (value is IlCallable callable)
         {
-            var targetAssembly = callable.Invoker.Target?.GetType().Assembly;
+            var targetAssembly = callable.EntryPoint.Target?.GetType().Assembly;
             if (targetAssembly is not null && targetAssembly.IsCollectible)
             {
                 return targetAssembly;
             }
 
-            var methodAssembly = callable.Invoker.Method.DeclaringType?.Assembly;
+            var methodAssembly = callable.EntryPoint.Method.DeclaringType?.Assembly;
             if (methodAssembly is not null && methodAssembly.IsCollectible)
             {
                 return methodAssembly;

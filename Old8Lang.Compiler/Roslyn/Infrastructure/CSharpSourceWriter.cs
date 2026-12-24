@@ -116,6 +116,16 @@ public sealed class CSharpSourceWriter
         _atLineStart = text.EndsWith('\n');
     }
 
+    /// <summary>可回插位置：记录行首偏移与当时缩进。</summary>
+    public readonly record struct Position(int Offset, int Indent);
+
+    /// <summary>记录当前行首，供稍后用 <see cref="InsertLine"/> 回插。</summary>
+    public Position Checkpoint() => new(_builder.Length, _indent);
+
+    /// <summary>在先前记录的行首插入一行；只影响该位置之后的内容。</summary>
+    public void InsertLine(Position position, string text) =>
+        _builder.Insert(position.Offset, new string(' ', position.Indent * 4) + text + "\n");
+
     public string ToSource() => _builder.ToString();
 
     private void WriteIndentIfNeeded()

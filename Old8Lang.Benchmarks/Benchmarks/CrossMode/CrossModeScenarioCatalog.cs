@@ -5,6 +5,7 @@ namespace Old8Lang.Benchmarks.Benchmarks.CrossMode;
 /// <summary>
 /// 三端（解释器 / IL / VM）与 C# 同算法对照场景定义。
 /// 所有脚本均使用完整类型注解，确保三端在 Int32 安全范围内语义一致并可精确校验结果。
+/// 核心场景的 C# 对照使用 <c>checked</c> 算术：IL 的整数溢出一律报错，对照须付出相同的检查。
 /// </summary>
 public sealed record CrossModeScenario(
     string Name,
@@ -53,14 +54,17 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 1_249_975_000L,
             CSharpBaseline: static () =>
             {
-                int sum = 0;
-                int i = 0;
-                while (i < 50_000)
+                checked
                 {
-                    sum += i;
-                    i++;
+                    int sum = 0;
+                    int i = 0;
+                    while (i < 50_000)
+                    {
+                        sum += i;
+                        i++;
+                    }
+                    return sum;
                 }
-                return sum;
             }),
 
         new(
@@ -89,15 +93,18 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 450_825_000L,
             CSharpBaseline: static () =>
             {
-                static int Fold8(int a, int b, int c, int d, int e, int f, int g, int h) =>
-                    a + b + c + d + e + f + g + h;
-
-                int sum = 0;
-                for (int i = 0; i < 30_000; i++)
+                checked
                 {
-                    sum += Fold8(i, 1, 2, 3, 4, 5, 6, 7);
+                    static int Fold8(int a, int b, int c, int d, int e, int f, int g, int h) =>
+                        a + b + c + d + e + f + g + h;
+
+                    int sum = 0;
+                    for (int i = 0; i < 30_000; i++)
+                    {
+                        sum += Fold8(i, 1, 2, 3, 4, 5, 6, 7);
+                    }
+                    return sum;
                 }
-                return sum;
             }),
 
         new(
@@ -131,14 +138,17 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 1_251_775_000L,
             CSharpBaseline: static () =>
             {
-                int a = 1, b = 2, c = 3, d = 4, e = 5, f = 6, g = 7, h = 8;
-                Func<int, int> adder = x => x + a + b + c + d + e + f + g + h;
-                int sum = 0;
-                for (int i = 0; i < 50_000; i++)
+                checked
                 {
-                    sum += adder(i);
+                    int a = 1, b = 2, c = 3, d = 4, e = 5, f = 6, g = 7, h = 8;
+                    Func<int, int> adder = x => x + a + b + c + d + e + f + g + h;
+                    int sum = 0;
+                    for (int i = 0; i < 50_000; i++)
+                    {
+                        sum += adder(i);
+                    }
+                    return sum;
                 }
-                return sum;
             }),
 
         new(
@@ -164,14 +174,17 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 1_250_025_000L,
             CSharpBaseline: static () =>
             {
-                Func<int, int> f = x => x + 1;
-                Func<int, int> wrapper = x => f(x);
-                int sum = 0;
-                for (int i = 0; i < 50_000; i++)
+                checked
                 {
-                    sum += wrapper(i);
+                    Func<int, int> f = x => x + 1;
+                    Func<int, int> wrapper = x => f(x);
+                    int sum = 0;
+                    for (int i = 0; i < 50_000; i++)
+                    {
+                        sum += wrapper(i);
+                    }
+                    return sum;
                 }
-                return sum;
             }),
 
         new(
@@ -203,14 +216,17 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 50_005_000L,
             CSharpBaseline: static () =>
             {
-                static Func<int, int> MakeAdder(int baseVal) => x => x + baseVal;
-                int sum = 0;
-                for (int i = 0; i < 10_000; i++)
+                checked
                 {
-                    var fn = MakeAdder(i);
-                    sum += fn(1);
+                    static Func<int, int> MakeAdder(int baseVal) => x => x + baseVal;
+                    int sum = 0;
+                    for (int i = 0; i < 10_000; i++)
+                    {
+                        var fn = MakeAdder(i);
+                        sum += fn(1);
+                    }
+                    return sum;
                 }
-                return sum;
             }),
 
         new(
@@ -243,12 +259,15 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 20_000L,
             CSharpBaseline: static () =>
             {
-                var c = new CSharpCounter();
-                for (int i = 0; i < 20_000; i++)
+                checked
                 {
-                    c.Add(1);
+                    var c = new CSharpCounter();
+                    for (int i = 0; i < 20_000; i++)
+                    {
+                        c.Add(1);
+                    }
+                    return c.Value;
                 }
-                return c.Value;
             }),
 
         new(
@@ -286,13 +305,16 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 50_005_000L,
             CSharpBaseline: static () =>
             {
-                int total = 0;
-                for (int i = 0; i < 10_000; i++)
+                checked
                 {
-                    var p = new CSharpPoint(i, 1);
-                    total += p.Sum();
+                    int total = 0;
+                    for (int i = 0; i < 10_000; i++)
+                    {
+                        var p = new CSharpPoint(i, 1);
+                        total += p.Sum();
+                    }
+                    return total;
                 }
-                return total;
             }),
 
         new(
@@ -345,14 +367,17 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 50_010_000L,
             CSharpBaseline: static () =>
             {
-                CSharpShape c = new CSharpCircle();
-                CSharpShape sq = new CSharpSquare();
-                int sum = 0;
-                for (int i = 0; i < 10_000; i++)
+                checked
                 {
-                    sum += (i % 2 == 0 ? c : sq).Score(i);
+                    CSharpShape c = new CSharpCircle();
+                    CSharpShape sq = new CSharpSquare();
+                    int sum = 0;
+                    for (int i = 0; i < 10_000; i++)
+                    {
+                        sum += (i % 2 == 0 ? c : sq).Score(i);
+                    }
+                    return sum;
                 }
-                return sum;
             }),
 
         new(
@@ -383,31 +408,37 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 49_995_000L,
             CSharpBaseline: static () =>
             {
-                var items = new List<int>();
-                for (int i = 0; i < 10_000; i++)
+                checked
                 {
-                    items.Add(i);
+                    var items = new List<int>();
+                    for (int i = 0; i < 10_000; i++)
+                    {
+                        items.Add(i);
+                    }
+                    int sum = 0;
+                    for (int j = 0; j < 10_000; j++)
+                    {
+                        sum += items[j];
+                    }
+                    return sum;
                 }
-                int sum = 0;
-                for (int j = 0; j < 10_000; j++)
-                {
-                    sum += items[j];
-                }
-                return sum;
             },
             CSharpDynamicBaseline: static () =>
             {
-                var items = new List<object?>();
-                for (int i = 0; i < 10_000; i++)
+                checked
                 {
-                    items.Add(i);
+                    var items = new List<object?>();
+                    for (int i = 0; i < 10_000; i++)
+                    {
+                        items.Add(i);
+                    }
+                    int sum = 0;
+                    for (int j = 0; j < 10_000; j++)
+                    {
+                        sum += (int)items[j]!;
+                    }
+                    return sum;
                 }
-                int sum = 0;
-                for (int j = 0; j < 10_000; j++)
-                {
-                    sum += (int)items[j]!;
-                }
-                return sum;
             }),
 
         new(
@@ -432,12 +463,15 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 4_000L,
             CSharpBaseline: static () =>
             {
-                string s = "";
-                for (int i = 0; i < 2_000; i++)
+                checked
                 {
-                    s += "ab";
+                    string s = "";
+                    for (int i = 0; i < 2_000; i++)
+                    {
+                        s += "ab";
+                    }
+                    return s.Length;
                 }
-                return s.Length;
             }),
 
         new(
@@ -469,23 +503,26 @@ public static class CrossModeScenarioCatalog
             ExpectedResult: 37_507_500L,
             CSharpBaseline: static () =>
             {
-                int sum = 0;
-                for (int i = 0; i < 10_000; i++)
+                checked
                 {
-                    try
+                    int sum = 0;
+                    for (int i = 0; i < 10_000; i++)
                     {
-                        if (i % 4 == 0)
+                        try
                         {
-                            throw new InvalidOperationException("err");
+                            if (i % 4 == 0)
+                            {
+                                throw new InvalidOperationException("err");
+                            }
+                            sum += i;
                         }
-                        sum += i;
+                        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+                        {
+                            sum += 3;
+                        }
                     }
-                    catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-                    {
-                        sum += 3;
-                    }
+                    return sum;
                 }
-                return sum;
             })
     ];
 
@@ -509,7 +546,7 @@ public static class CrossModeScenarioCatalog
         public int Value;
         public int Add(int delta)
         {
-            Value += delta;
+            Value = checked(Value + delta);
             return Value;
         }
     }
@@ -518,7 +555,7 @@ public static class CrossModeScenarioCatalog
     {
         public int X = x;
         public int Y = y;
-        public int Sum() => X + Y;
+        public int Sum() => checked(X + Y);
     }
 
     private class CSharpShape
@@ -528,11 +565,11 @@ public static class CrossModeScenarioCatalog
 
     private sealed class CSharpCircle : CSharpShape
     {
-        public override int Score(int x) => x + 1;
+        public override int Score(int x) => checked(x + 1);
     }
 
     private sealed class CSharpSquare : CSharpShape
     {
-        public override int Score(int x) => x + 2;
+        public override int Score(int x) => checked(x + 2);
     }
 }

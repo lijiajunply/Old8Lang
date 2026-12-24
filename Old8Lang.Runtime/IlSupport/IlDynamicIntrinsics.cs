@@ -113,8 +113,10 @@ public static partial class IlDynamicIntrinsics
     public static object? PostIncrement(ref object? slot, bool isIncrement, SourcePosition position)
     {
         var old = slot;
-        slot = isIncrement ? Add(slot, 1) : Sub(slot, 1);
-        _ = position;
+        // 只有即将溢出时才登记位置，正常自增不付出额外开销。
+        if (old is int value && value == (isIncrement ? int.MaxValue : int.MinValue))
+            IlExecutionLocationTracker.Mark(position.FileName, position.Line, position.Column);
+        slot = isIncrement ? Add(old, 1) : Sub(old, 1);
         return old;
     }
 
@@ -510,6 +512,8 @@ public static partial class IlDynamicIntrinsics
         double doubleValue => checked((int)doubleValue),
         float floatValue => checked((int)floatValue),
         char charValue => charValue,
+        // 枚举解包后仍是自身，不能递归转换。
+        EnumLangValue enumValue => enumValue.Value,
         LangValueType langValue => ToInt(IlValueBridge.Unwrap(langValue)),
         _ => throw new TypeError(new SourcePosition(), "int", value?.GetType().Name ?? "null")
     };

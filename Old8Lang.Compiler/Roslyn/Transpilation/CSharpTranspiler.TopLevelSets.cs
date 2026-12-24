@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
@@ -96,6 +97,7 @@ public sealed partial class CSharpTranspiler
                 return;
             }
 
+            RecordTopLevelLambda(name, set);
             EmitTopLevelSet(writer, name, set);
             if (global.HasDeletion) writer.WriteLine($"{GlobalAliveName(name)} = true;");
             return;
@@ -111,13 +113,17 @@ public sealed partial class CSharpTranspiler
                     classField.IsPrivate ? "private" : "protected");
             }
 
+            if (!classField.IsStatic && CurrentLayout is { } layout &&
+                TryEmitFieldStore(writer, new Lowered("this", layout.Type), layout, name, set))
+                return;
+            _needsMark = true;
             var fieldValue = EmitExpression(set.Value);
             if (!string.IsNullOrWhiteSpace(classField.Annotation))
             {
                 var validated = "__val_" + _localCounter++;
                 writer.WriteLine($"object? {validated} = {fieldValue};");
                 writer.WriteLine(
-                    $"{validated} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
+                    $"{validated} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateFieldType(" +
                     $"{validated}, {CSharpLiteralEncoder.String(classField.Annotation!.Trim())}, " +
                     $"{CSharpLiteralEncoder.String(name)}, {PositionExpression(set.Position)});");
                 fieldValue = validated;

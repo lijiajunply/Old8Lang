@@ -351,12 +351,14 @@ public class OperatorsConformanceTests
                 PrintLine((b is double).ToStr() + "," + (b is int).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "2147483648\ntrue,false\n"),
-            // 已知差异（MODE_SUPPORT 已知限制）：解释器/VM 溢出提升，IL 32 位 unchecked 回绕；
+            // 已知差异（MODE_SUPPORT 已知限制）：解释器/VM 溢出提升，IL 报 OVERFLOW_ERROR；
             // VM 提升后的数值既不满足 is double 也不满足 is int。
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
-                [ExecutionMode.Il] = ModeExpectation.Success(
-                    stdout: "-2147483648\nfalse,true\n",
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    ExecutionStage.Execute,
+                    errorCode: "OVERFLOW_ERROR",
+                    expectedLine: 2,
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
                 [ExecutionMode.Vm] = ModeExpectation.Success(
                     stdout: "2147483648\nfalse,false\n",

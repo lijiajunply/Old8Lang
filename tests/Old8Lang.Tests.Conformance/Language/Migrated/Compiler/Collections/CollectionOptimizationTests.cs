@@ -164,9 +164,9 @@ public class CollectionOptimizationTests
             }
             result:int <- run()
             """;
-        var error = Assert.Throws<Error.Old8Exception>(() =>
+        var error = Assert.Throws<Error.OverflowError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "overflow.old8"));
-        Assert.IsType<OverflowException>(error.InnerException);
+        Assert.Equal(4, error.Position.Line);
     }
 
     // 集合语义案例与非集合回退均覆盖 DLL 加载和独立进程两类执行边界。

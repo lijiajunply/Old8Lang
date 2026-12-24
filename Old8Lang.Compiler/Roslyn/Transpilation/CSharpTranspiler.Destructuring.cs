@@ -218,7 +218,7 @@ public sealed partial class CSharpTranspiler
             if (local.IsConst) EmitConstDestructureFailure(writer, name, position);
             if (local.HasDeletion) writer.WriteLine($"{local.AliveName} = true;");
             var assigned = local.ClrType is null
-                ? valueExpression
+                ? SlotStore(local, valueExpression)
                 : ConvertObjectToScalar(valueExpression, local.ClrType);
             writer.WriteLine($"{local.CSharpName} = {assigned};");
             return;

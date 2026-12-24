@@ -393,6 +393,15 @@ public static class IlTypeIntrinsics
         return unwrapped is IlCallable or IlCallableFuncLangValue or Delegate or FuncLangValue;
     }
 
+    /// <summary>注解是否为 <c>int</c> 或 <c>int?</c>（含别名展开与 <c>const</c> 前缀）。</summary>
+    internal static bool IsIntAnnotation(string? annotation)
+    {
+        if (annotation is null or "int") return annotation is not null;
+        var text = TrimAnnotation(TypeAliasRuntime.ExpandAnnotation(annotation));
+        if (text.StartsWith("const ", StringComparison.OrdinalIgnoreCase)) text = text["const ".Length..].Trim();
+        return text.TrimEnd('?').ToLowerInvariant() is "int" or "int32" or "integer";
+    }
+
     private static bool IsIntLike(object? value) =>
         value is int or long or short or byte or sbyte or uint or ulong or ushort
             or IntLangValue or EnumLangValue;

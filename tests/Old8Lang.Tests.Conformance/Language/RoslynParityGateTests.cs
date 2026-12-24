@@ -47,13 +47,60 @@ public class RoslynParityGateTests
         Assert.Contains("#line 1 \"r0_minimal.old8\"", source);
         Assert.Contains("private int __g_a;", source);
         Assert.Contains("__g_a = ", source);
-        Assert.Contains("IlDynamicIntrinsics.Add(1, 2)", source);
+        Assert.Contains("IlFast.AddChecked(1, 2, ", source);
+        var dynamicSource = TypedLoweringDifferential.WithTypedLowering(false,
+            () => RoslynIlCompiler.GenerateSource(ast, "r0_minimal.old8"));
+        Assert.Contains("IlDynamicIntrinsics.Add(1, 2)", dynamicSource);
         Assert.Contains("ExportGlobals", source);
-        Assert.Contains("RuntimeGlobalWriter.Write(target, \"a\", __g_a)", source);
+        Assert.Contains("RuntimeGlobalWriter.WriteInt(target, \"a\", __g_a)", source);
+        Assert.Contains("RuntimeGlobalWriter.Write(target, \"a\", __g_a)", dynamicSource);
         Assert.DoesNotContain("IlAstBridge", source);
         Assert.DoesNotContain("RuntimeVisitors", source);
         Assert.DoesNotContain("__Source", source);
         Assert.DoesNotContain("dynamic ", source);
+    }
+
+    /// <summary>只有 <c>int</c> 槽位走 <c>WriteInt</c>；其他标量写回后必须保持自己的类型和值。</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R0_ScalarGlobals_ExportWithTheirOwnTypes(bool typedLowering)
+    {
+        const string code = """
+            top:int <- 2147483647
+            low <- 0 - 5
+            letter <- 'A'
+            ratio <- 2.0
+            flag <- true
+            text <- "5"
+            mixed <- "x"
+            mixed <- 7
+            """;
+        var interpreter = new LangInterpreter();
+        var ast = interpreter.Build(code, "r0_scalars.old8");
+
+        var source = TypedLoweringDifferential.WithTypedLowering(typedLowering, () =>
+        {
+            var generated = RoslynIlCompiler.GenerateSource(ast, "r0_scalars.old8");
+            Old8Lang.Compiler.Compiler.Compile(ast, "r0_scalars.old8", interpreter,
+                new CompilationOptions(Engine: IlEngineKind.RoslynCSharp))();
+            return generated;
+        });
+
+        var intWriter = typedLowering ? "WriteInt" : "Write";
+        Assert.Contains($"RuntimeGlobalWriter.{intWriter}(target, \"top\", __g_top)", source);
+        Assert.Contains($"RuntimeGlobalWriter.{intWriter}(target, \"low\", __g_low)", source);
+        foreach (var name in (string[])["letter", "ratio", "flag", "text", "mixed"])
+            Assert.Contains($"RuntimeGlobalWriter.Write(target, \"{name}\", __g_{name})", source);
+        Assert.Equal(int.MaxValue, Assert.IsType<IntLangValue>(Global("top")).Value);
+        Assert.Equal(-5, Assert.IsType<IntLangValue>(Global("low")).Value);
+        Assert.Equal('A', Assert.IsType<CharLangValue>(Global("letter")).Value);
+        Assert.Equal(2.0, Assert.IsType<DoubleLangValue>(Global("ratio")).Value);
+        Assert.True(Assert.IsType<BoolLangValue>(Global("flag")).Value);
+        Assert.Equal("5", Assert.IsType<StringLangValue>(Global("text")).Value);
+        Assert.Equal(7, Assert.IsType<IntLangValue>(Global("mixed")).Value);
+
+        object? Global(string name) => interpreter.Manager.GetValue(new LangId(name));
     }
 
     [Fact]

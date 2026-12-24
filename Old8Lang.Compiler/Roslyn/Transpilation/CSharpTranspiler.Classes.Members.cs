@@ -245,6 +245,7 @@ public sealed partial class CSharpTranspiler
                 _currentClassName = decl.Name;
                 foreach (var field in decl.OwnFields.Where(static field => field.IsStatic))
                 {
+                    _statementPosition = field.Position;
                     writer.WriteLine($"{StaticFieldName(decl, field)} = {EmitExpression(field.Value)};");
                 }
             }

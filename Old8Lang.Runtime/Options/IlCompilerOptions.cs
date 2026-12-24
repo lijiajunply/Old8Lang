@@ -16,6 +16,7 @@ public static class IlCompilerOptions
     private static readonly AsyncLocal<bool?> IlVerificationState = new();
     private static readonly AsyncLocal<bool?> AsyncStateMachineAwaitState = new();
     private static readonly AsyncLocal<bool?> DebugLocationsState = new();
+    private static readonly AsyncLocal<bool?> TypedLoweringState = new();
 
     /// <summary>调试输出开关，默认为关闭（按异步执行上下文隔离，避免并发测试串味）。</summary>
     public static bool DebugOutputEnabled
@@ -39,6 +40,16 @@ public static class IlCompilerOptions
     {
         get => DebugLocationsState.Value ?? true;
         set => DebugLocationsState.Value = value;
+    }
+
+    /// <summary>
+    /// 是否把可证明类型的代码降级为原生 C# 形态，默认为开启（按异步执行上下文隔离）。
+    /// 仅供差分测试与回滚使用，不对外暴露为命令行参数；关闭后退回全动态形态，结果应保持一致。
+    /// </summary>
+    public static bool TypedLoweringEnabled
+    {
+        get => TypedLoweringState.Value ?? true;
+        set => TypedLoweringState.Value = value;
     }
 
     /// <summary>

@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
@@ -18,12 +19,17 @@ public sealed partial class CSharpTranspiler
         string CSharpName,
         IReadOnlyList<(LangId Parameter, string ClrType, string CSharpName)> Parameters,
         string ReturnClrType,
-        LangExpression ReturnExpression,
+        ReturnStatement Return,
         SetStatement Declaration,
         SourcePosition Position);
 
     private readonly Stack<Dictionary<string, DirectLambdaInfo>> _directLambdaScopes = new();
     private readonly Stack<List<DirectLambdaInfo>> _pendingDirectLambdas = new();
+
+    /// <summary>直接 lambda 只有一个返回表达式；不标注时，IL 稍长就会被 JIT 拒绝内联。</summary>
+    private const string InlineAttribute =
+        "[global::System.Runtime.CompilerServices.MethodImpl(" +
+        "global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)] ";
 
     private static string? TryScalarClrType(string? annotation)
     {
@@ -94,24 +100,34 @@ public sealed partial class CSharpTranspiler
         if (!scanner.ScanStatement(body)) return;
         if (active.Count == 0) return;
 
-        var resolved = new Dictionary<string, DirectLambdaInfo>(StringComparer.Ordinal);
+        ResolveDirectLambdas(candidates, active, (name, info) =>
+        {
+            _directLambdaScopes.Peek()[name] = info;
+            _pendingDirectLambdas.Peek().Add(info);
+        });
+    }
+
+    /// <summary>反复推断返回类型，直到没有新的 lambda 可以确定；后定的可以调用先定的。</summary>
+    private void ResolveDirectLambdas(
+        Dictionary<string, (SetStatement Declaration, LambdaExpression Lambda)> candidates, HashSet<string> active,
+        Action<string, DirectLambdaInfo> register)
+    {
+        var resolved = new HashSet<string>(StringComparer.Ordinal);
         var progress = true;
         while (progress && resolved.Count < active.Count)
         {
             progress = false;
             foreach (var (name, candidate) in candidates)
             {
-                if (!active.Contains(name) || resolved.ContainsKey(name)) continue;
+                if (!active.Contains(name) || resolved.Contains(name)) continue;
                 if (!TryGetSimpleDirectLambda(candidate.Lambda, out var parameters)) continue;
                 if (!TryInferDirectLambdaReturn(name, candidate.Lambda, parameters, out var returnType)) continue;
                 var csharpName = CSharpIdentifierEscaper.Escape($"__dl_{_localCounter++}_{name}");
-                var info = new DirectLambdaInfo(name, csharpName,
+                resolved.Add(name);
+                register(name, new DirectLambdaInfo(name, csharpName,
                     [.. parameters.Select(parameter => (parameter, TryScalarClrType(parameter.AssumptionType)!, CSharpIdentifierEscaper.Escape("__dlp_" + parameter.IdName)))],
-                    returnType, ((ReturnStatement)candidate.Lambda.Body.OtherStatements[0]).Expression!,
-                    candidate.Declaration, candidate.Lambda.Position);
-                resolved[name] = info;
-                _directLambdaScopes.Peek()[name] = info;
-                _pendingDirectLambdas.Peek().Add(info);
+                    returnType, (ReturnStatement)candidate.Lambda.Body.OtherStatements[0],
+                    candidate.Declaration, candidate.Lambda.Position));
                 progress = true;
             }
         }
@@ -151,7 +167,8 @@ public sealed partial class CSharpTranspiler
             }
 
             var expression = ((ReturnStatement)lambda.Body.OtherStatements[0]).Expression!;
-            if (!TryEmitTypedExpressionAny(expression, false, out var type, out _)) return false;
+            if (!TryEmitTypedExpressionAny(expression, out var type, out _) &&
+                !TryInferLoweredScalar(expression, out type)) return false;
             if (type is "void" or "object" or "null") return false;
             returnType = type;
             return true;
@@ -175,15 +192,22 @@ public sealed partial class CSharpTranspiler
         }
     }
 
-    private void EmitDirectLambdaFunction(CSharpSourceWriter writer, DirectLambdaInfo info)
+    private void EmitDirectLambdaFunction(CSharpSourceWriter writer, DirectLambdaInfo info,
+        bool isTopLevel = false)
     {
+        var modifier = isTopLevel ? ModuleMemberVisibility + " " : string.Empty;
         var parameterSignature = string.Join(", ", info.Parameters.Select(parameter =>
             $"{ClrTypeKeyword(parameter.ClrType)} {parameter.CSharpName}"));
         writer.WriteLine();
-        writer.WriteLine($"{ClrTypeKeyword(info.ReturnClrType)} {info.CSharpName}({parameterSignature})");
+        writer.WriteLine($"{(_typedLowering ? InlineAttribute : string.Empty)}{modifier}{ClrTypeKeyword(info.ReturnClrType)} {info.CSharpName}({parameterSignature})");
         writer.WriteLine("{");
         writer.Indent();
-        writer.WriteLine("using var __frame = global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope();");
+        var needsMark = _needsMark;
+        var outerPosition = _statementPosition;
+        _needsMark = false;
+        _statementPosition = info.Return.Position.Line > 0 ? info.Return.Position
+            : info.Position.Line > 0 ? info.Position : info.Declaration.Position;
+        var scopePoint = writer.Checkpoint();
         PushScope();
         try
         {
@@ -194,11 +218,18 @@ public sealed partial class CSharpTranspiler
                     parameter.Parameter.AssumptionType, parameter.ClrType);
             }
 
-            var expression = EmitTypedValueForType(info.ReturnExpression, info.ReturnClrType, info.Position);
+            var expression = EmitTypedValueForType(info.Return.Expression!, info.ReturnClrType, info.Position,
+                slotRules: !isTopLevel);
             writer.WriteLine($"return {expression};");
+            EmitPendingFunctions(writer);
+            if (!_typedLowering || _needsMark)
+                writer.InsertLine(scopePoint,
+                    "using var __frame = global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope();");
         }
         finally
         {
+            _needsMark = needsMark;
+            _statementPosition = outerPosition;
             PopScope();
             writer.Dedent();
             writer.WriteLine("}");
@@ -238,8 +269,20 @@ public sealed partial class CSharpTranspiler
         return $"{info.CSharpName}({string.Join(", ", parts)})";
     }
 
-    private string EmitTypedValueForType(LangExpression expression, string expectedType, SourcePosition position)
+    /// <param name="slotRules">沿用标量槽位的浮点加法规则；为 false 时结果为 NaN 会报错。</param>
+    private string EmitTypedValueForType(LangExpression expression, string expectedType, SourcePosition position,
+        bool slotRules)
     {
+        if (_typedLowering)
+        {
+            var target = StaticType.FromClr(expectedType);
+            var value = slotRules ? LowerForSlot(expression, target) : Lower(expression, default);
+            if (TryCoerce(value, target, out var code)) return code;
+            return ConvertObjectToScalar($"{DynamicOps}.ValidateType({value.Code}, " +
+                                         $"{CSharpLiteralEncoder.String(expectedType)}, \"value\", " +
+                                         $"{PositionExpression(position)})", expectedType);
+        }
+
         if (TryEmitTypedExpression(expression, expectedType, out var typed)) return typed;
         var raw = EmitExpression(expression);
         var validated = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
@@ -249,19 +292,21 @@ public sealed partial class CSharpTranspiler
 
     private sealed class DirectLambdaUsageScanner(
         Dictionary<string, (SetStatement Declaration, LambdaExpression Lambda)> candidates,
-        HashSet<string> active)
+        HashSet<string> active,
+        bool scanClasses = false)
     {
         public bool ScanStatement(OldStatement statement)
         {
             switch (statement)
             {
                 case SetStatement set:
-                    if (set.Id is { } id && candidates.TryGetValue(id.IdName, out var candidate))
+                    var targets = new HashSet<string>(StringComparer.Ordinal);
+                    VariableSlotPlanner.CollectSetTargetNames(set, targets);
+                    foreach (var target in targets)
                     {
-                        if (!ReferenceEquals(set, candidate.Declaration))
-                        {
-                            active.Remove(id.IdName);
-                        }
+                        if (!candidates.TryGetValue(target, out var candidate) ||
+                            !ReferenceEquals(set, candidate.Declaration))
+                            active.Remove(target);
                     }
 
                     if (set.LeftExpression is not null && !ScanExpression(set.LeftExpression)) return false;
@@ -284,18 +329,23 @@ public sealed partial class CSharpTranspiler
                     return ScanStatement(forStatement.Init) && ScanExpression(forStatement.Condition) &&
                            ScanStatement(forStatement.Operation) && ScanStatement(forStatement.Block);
                 case ForInStatement forIn:
-                    return ScanExpression(forIn.Expression) && ScanStatement(forIn.Body);
+                    foreach (var loopVariable in forIn.Ids) active.Remove(loopVariable.IdName);
+                    return ScanExpression(forIn.Expression) && ScanOptional(forIn.Filter) &&
+                           ScanStatement(forIn.Body);
                 case AsyncForInStatement asyncFor:
-                    return ScanExpression(asyncFor.Expression) && ScanStatement(asyncFor.Body);
+                    foreach (var loopVariable in asyncFor.Ids) active.Remove(loopVariable.IdName);
+                    return ScanExpression(asyncFor.Expression) && ScanOptional(asyncFor.Filter) &&
+                           ScanStatement(asyncFor.Body);
                 case ReturnStatement returnStatement:
                     return returnStatement.Expression is null || ScanExpression(returnStatement.Expression);
                 case FuncRunStatement { Expression: not null } run:
                     return ScanExpression(run.Expression);
                 case ThrowStatement throwStatement:
-                    return throwStatement.Expression is null || ScanExpression(throwStatement.Expression);
+                    return ScanOptional(throwStatement.Expression) && ScanOptional(throwStatement.CauseExpression);
                 case DelStatement:
                     return true;
                 case UsingStatement usingStatement:
+                    if (usingStatement.VariableName is { } resource) active.Remove(resource);
                     return ScanExpression(usingStatement.ResourceExpression) &&
                            ScanStatement(usingStatement.BlockStatement);
                 case DeferStatement deferStatement:
@@ -303,7 +353,12 @@ public sealed partial class CSharpTranspiler
                 case TryStatement tryStatement:
                     if (!ScanStatement(tryStatement.TryBlock)) return false;
                     foreach (var clause in tryStatement.CatchClauses)
+                    {
+                        if (clause.Variable is { } variable) active.Remove(variable.IdName);
+                        if (clause.Filter is not null && !ScanExpression(clause.Filter)) return false;
                         if (!ScanStatement(clause.Body)) return false;
+                    }
+
                     if (tryStatement.ElseBlock is not null && !ScanStatement(tryStatement.ElseBlock)) return false;
                     return tryStatement.FinallyBlock is null || ScanStatement(tryStatement.FinallyBlock);
                 case SwitchStatement switchStatement:
@@ -317,10 +372,12 @@ public sealed partial class CSharpTranspiler
                     return switchStatement.DefaultBlockStatement is null ||
                            ScanStatement(switchStatement.DefaultBlockStatement);
                 case FuncInit func:
-                    return ScanStatement(func.Body);
+                    return ScanFunction(func.Parameters, func.Syntax.Decorators, func.Body);
                 case AsyncFuncInit asyncFunc:
-                    return ScanStatement(asyncFunc.Body);
-                case ClassInit:
+                    return ScanFunction(asyncFunc.Parameters, asyncFunc.Syntax.Decorators, asyncFunc.Body);
+                case ClassInit classInit:
+                    return !scanClasses || ScanStatement(classInit.Body);
+                case EnumInit or TypeAliasDeclaration:
                     return true;
                 case BreakStatement or ContinueStatement or ImportStatement or ExternStatement or NativeStatement:
                     return true;
@@ -354,11 +411,7 @@ public sealed partial class CSharpTranspiler
                         }
                     }
 
-                    foreach (var argument in call.Arguments)
-                        if (!ScanExpression(argument)) return false;
-                    foreach (var named in call.NamedArguments)
-                        if (!ScanExpression(named.Value)) return false;
-                    return true;
+                    return ScanArguments(call.Arguments, call.NamedArguments, call.Initializers);
                 case FunctionCallExpression call:
                     if (call.FunctionExpression is LangId functionId &&
                         candidates.TryGetValue(functionId.IdName, out var functionCandidate))
@@ -374,11 +427,7 @@ public sealed partial class CSharpTranspiler
                         return false;
                     }
 
-                    foreach (var argument in call.Arguments)
-                        if (!ScanExpression(argument)) return false;
-                    foreach (var named in call.NamedArguments)
-                        if (!ScanExpression(named.Value)) return false;
-                    return true;
+                    return ScanArguments(call.Arguments, call.NamedArguments, call.Initializers);
                 case Instance instance:
                     if (candidates.TryGetValue(instance.Id.IdName, out var instanceCandidate))
                     {
@@ -389,11 +438,11 @@ public sealed partial class CSharpTranspiler
                         }
                     }
 
-                    foreach (var argument in instance.Ids)
-                        if (!ScanExpression(argument)) return false;
-                    foreach (var named in instance.NamedArgs)
-                        if (!ScanExpression(named.Value)) return false;
-                    return true;
+                    return ScanArguments(instance.Ids, instance.NamedArgs, instance.Initializers);
+                case PatternConditionExpression pattern:
+                    // 条件模式命中后会写入绑定名。
+                    foreach (var name in pattern.BindingNames) active.Remove(name);
+                    return ScanExpression(pattern.MatchedValue);
                 case Operation operation:
                     if (operation.Opera is LangTokenType.Dot or LangTokenType.QuestionDot)
                     {
@@ -402,8 +451,7 @@ public sealed partial class CSharpTranspiler
                         {
                             null => true,
                             LangId => true,
-                            CallExpression call => call.Arguments.All(ScanExpression) &&
-                                                   call.NamedArguments.All(named => ScanExpression(named.Value)),
+                            CallExpression call => ScanArguments(call.Arguments, call.NamedArguments, call.Initializers),
                             _ => ScanExpression(operation.Right)
                         };
                     }
@@ -415,8 +463,12 @@ public sealed partial class CSharpTranspiler
                 case ArrayLiteralExpression array:
                     return array.Elements.All(ScanExpression);
                 case DictionaryLiteralExpression dictionary:
-                    return dictionary.Entries.All(entry =>
-                        ScanExpression(entry.Key) && ScanExpression(entry.Value));
+                    return dictionary.Items.All(item => item switch
+                    {
+                        DictionaryKeyValueItem pair => ScanExpression(pair.Key) && ScanExpression(pair.Value),
+                        DictionarySpreadItem source => ScanExpression(source.Source),
+                        _ => false
+                    });
                 case TupleLiteralExpression tuple:
                     return tuple.Elements.All(ScanExpression);
                 case SpreadElementExpression spread:
@@ -439,11 +491,10 @@ public sealed partial class CSharpTranspiler
                            (slice.End is null || ScanExpression(slice.End)) &&
                            (slice.Step is null || ScanExpression(slice.Step));
                 case LambdaExpression lambda:
-                    return ScanStatement(lambda.Body);
+                    return ScanFunction(lambda.Parameters, null, lambda.Body);
                 case GenericInstanceExpression generic:
                     return ScanExpression(generic.BaseExpression) &&
-                           (generic.CallArguments?.All(ScanExpression) ?? true) &&
-                           (generic.NamedArgs?.All(named => ScanExpression(named.Value)) ?? true);
+                           ScanArguments(generic.CallArguments ?? [], generic.NamedArgs ?? [], generic.Initializers);
                 case MatchExpression match:
                     if (!ScanExpression(match.MatchValue)) return false;
                     foreach (var matchCase in match.Cases)
@@ -458,6 +509,20 @@ public sealed partial class CSharpTranspiler
                     return false;
             }
         }
+
+        private bool ScanOptional(LangExpression? expression) => expression is null || ScanExpression(expression);
+
+        private bool ScanArguments(IReadOnlyList<LangExpression> arguments,
+            IReadOnlyList<NamedArgument> namedArguments, IReadOnlyList<ObjectInitializerMember>? initializers) =>
+            arguments.All(ScanExpression) && namedArguments.All(named => ScanExpression(named.Value)) &&
+            (initializers?.All(member => ScanExpression(member.Value)) ?? true);
+
+        /// <summary>形参默认值与装饰器实参在函数体之外求值，其中的 lambda 同样可能改写候选变量。</summary>
+        private bool ScanFunction(IReadOnlyList<LangId> parameters, IReadOnlyList<FunctionDecorator>? decorators,
+            BlockStatement body) =>
+            parameters.All(parameter => !HasRealDefaultValue(parameter) || ScanExpression(parameter.DefaultValue!)) &&
+            (decorators?.All(decorator => decorator.Arguments?.All(ScanExpression) ?? true) ?? true) &&
+            ScanStatement(body);
 
         private static bool ValidCallShape(IReadOnlyList<LangExpression> arguments,
             IReadOnlyList<NamedArgument> namedArguments, LambdaExpression lambda)
