@@ -12,6 +12,9 @@ public class IlTypedLoweringSemanticsTests
     /// <summary>期望值：普通文本为标准输出（以 <c>|</c> 连接行），<c>!码</c> 结尾表示抛出该错误码。</summary>
     public sealed record Probe(string Name, string Source, string Interpreter, string Il, string Vm)
     {
+        /// <summary>已批准的行为变化（D1）：特化与动态形态允许不同，不参与差分。</summary>
+        public bool ApprovedChange { get; init; }
+
         public override string ToString() => Name;
     }
 
@@ -20,7 +23,7 @@ public class IlTypedLoweringSemanticsTests
 
     private static readonly Probe[] Probes =
     [
-        // D3：连续加法链的内层加法与纯局部变量写法一致，溢出报错而不是回绕。
+        // 两个 int 运算溢出一律报 OVERFLOW_ERROR，中间结果也不例外（D3 及 2026-12-23 裁定）。
         new("加法链含函数调用时内层溢出", """
             func f(x:int):int { return x }
             func g():int {
@@ -29,15 +32,15 @@ public class IlTypedLoweringSemanticsTests
                 return s
             }
             PrintLine(g())
-            """, "!TYPE_ERROR", "-2147483647", "!TYPE_ERROR"),
+            """, "!TYPE_ERROR", "!OVERFLOW_ERROR", "!TYPE_ERROR"),
         new("加法链为纯局部变量时内层溢出", """
             func g(a:int, b:int):int {
                 s:int <- a + b + 1
                 return s
             }
             PrintLine(g(2147483647, 1))
-            """, "!TYPE_ERROR", "!RUNTIME_ERROR", "!TYPE_ERROR"),
-        new("减号下的内层加法保持回绕", """
+            """, "!TYPE_ERROR", "!OVERFLOW_ERROR", "!TYPE_ERROR"),
+        new("减号下的内层加法溢出", """
             func f(x:int):int { return x }
             func g():int {
                 s:int <- 2147483647
@@ -45,37 +48,37 @@ public class IlTypedLoweringSemanticsTests
                 return s
             }
             PrintLine(g())
-            """, "!TYPE_ERROR", "2147483647", "!TYPE_ERROR"),
-        new("返回表达式的加法回绕", """
+            """, "!TYPE_ERROR", "!OVERFLOW_ERROR", "!TYPE_ERROR"),
+        new("返回表达式的加法溢出", """
             func f(a:int, b:int):int { return a + b }
             PrintLine(f(2147483647, 1))
-            """, "2147483648", "-2147483648", "!TYPE_ERROR"),
-        new("赋值减法回绕", """
+            """, "2147483648", "!OVERFLOW_ERROR", "!TYPE_ERROR"),
+        new("赋值减法溢出", """
             func f(a:int, b:int):int {
                 c:int <- a - b
                 return c
             }
             PrintLine(f(-2147483648, 1))
-            """, "!TYPE_ERROR", "2147483647", "!TYPE_ERROR"),
-        new("乘法溢出提升后不能返回 int", """
+            """, "!TYPE_ERROR", "!OVERFLOW_ERROR", "!TYPE_ERROR"),
+        new("返回 int 的乘法溢出", """
             func f(a:int, b:int):int { return a * b }
             PrintLine(f(65536, 65536))
-            """, "4294967296", "!RUNTIME_ERROR", "!TYPE_ERROR"),
-        new("乘法溢出提升后不能赋给 int", """
+            """, "4294967296", "!OVERFLOW_ERROR", "!TYPE_ERROR"),
+        new("赋给 int 的乘法溢出", """
             func f(a:int, b:int):int {
                 c:int <- a * b
                 return c
             }
             PrintLine(f(65536, 65536))
-            """, "!TYPE_ERROR", "!TYPE_ERROR", "!TYPE_ERROR"),
-        new("乘法中间结果溢出但最终落回 int", """
+            """, "!TYPE_ERROR", "!OVERFLOW_ERROR", "!TYPE_ERROR"),
+        new("乘法中间结果溢出", """
             func f(a:int, b:int):int { return a * b - a * b + 3 }
             PrintLine(f(65536, 65536))
-            """, "3", "3", "!TYPE_ERROR"),
-        Same("object 返回的乘法提升", """
+            """, "3", "!OVERFLOW_ERROR", "!TYPE_ERROR"),
+        new("返回 object 的乘法溢出", """
             func f(a:int, b:int):object { return a * b }
             PrintLine(f(65536, 65536))
-            """, "4294967296"),
+            """, "4294967296", "!OVERFLOW_ERROR", "4294967296"),
         Same("整数除法与取余", """
             func f(a:int, b:int):object { return a / b }
             func m(a:int, b:int):object { return a % b }
@@ -293,7 +296,7 @@ public class IlTypedLoweringSemanticsTests
             func g(s:Shape):object { return s.score(1) }
             PrintLine(g(Named()))
             """, "d"),
-        // D2：方法内溢出的错误类型在特化落地后与普通函数一致。
+        // D2：方法内溢出的错误类型与普通函数一致。
         new("外部调用方法内溢出的错误类型", """
             class Worker {
                 public func run(a:int):int {
@@ -305,7 +308,7 @@ public class IlTypedLoweringSemanticsTests
                 try { w.run(2147483647) } catch e { PrintLine(TypeOf(e)) }
             }
             g(Worker())
-            """, "TypeError", "InvalidOperationError", "TypeError"),
+            """, "TypeError", "OverflowError", "TypeError"),
         new("函数内溢出的错误类型", """
             func run(a:int):int {
                 c:int <- a + 1
@@ -315,7 +318,7 @@ public class IlTypedLoweringSemanticsTests
                 try { run(2147483647) } catch e { PrintLine(TypeOf(e)) }
             }
             g()
-            """, "TypeError", "OverflowException", "TypeError"),
+            """, "TypeError", "OverflowError", "TypeError"),
 
         // 集合与顶层变量。
         Same("list<int> 接受字符串元素", """
@@ -350,6 +353,7 @@ public class IlTypedLoweringSemanticsTests
     public void 边界语义与实测一致(string name)
     {
         var probe = Probes.Single(candidate => candidate.Name == name);
+        TypedLoweringDifferential.SuppressForCurrentCase.Value = probe.ApprovedChange;
         Assert.Equal(
             (probe.Interpreter, probe.Il, probe.Vm),
             (Observe(ExecutionMode.Interpreter, probe.Source), Observe(ExecutionMode.Il, probe.Source),

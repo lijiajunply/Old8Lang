@@ -177,9 +177,7 @@ public static class VariableSlotPlanner
         return operation.Opera switch
         {
             LangTokenType.Plus when left == "string" && rhs == "string" => "string",
-            LangTokenType.Star when left == "double" || rhs == "double" => "double",
-            LangTokenType.Star => null,
-            LangTokenType.Plus or LangTokenType.Minus
+            LangTokenType.Plus or LangTokenType.Minus or LangTokenType.Star
                 or LangTokenType.Slash or LangTokenType.Percent
                 when left is "int" or "double" && rhs is "int" or "double"
                 => left == "double" || rhs == "double" ? "double" : "int",

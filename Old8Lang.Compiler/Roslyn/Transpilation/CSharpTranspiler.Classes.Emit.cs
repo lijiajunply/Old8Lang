@@ -347,6 +347,7 @@ public sealed partial class CSharpTranspiler
             foreach (var field in decl.Fields.Where(static field => !field.IsStatic))
             {
                 if (!string.IsNullOrEmpty(field.ModulePrefix)) _modulePrefix = field.ModulePrefix;
+                _statementPosition = field.Position;
                 var value = EmitExpression(field.Value);
                 if (TypeSystem.TypeAliasRuntime.MayRequireValidation(field.Annotation) &&
                     field.Value is not ScalarLiteralExpression { IsImplicitFieldDefault: true })

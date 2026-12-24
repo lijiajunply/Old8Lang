@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [验证](test.md)
 
-当前进度：评审通过，P0 完成，P1 进行中。
+当前进度：评审通过，P0、P1 完成，P2 待开始。
 
 ## 评审
 
@@ -20,14 +20,14 @@
 
 ## P1 类型化降级与冷路径
 
-- [ ] P1-01 `StaticType` 与注解解析
-- [ ] P1-02 `Lowered` 单一入口，移除 `TryEmitTypedExpressionAny` 双路径
-- [ ] P1-03 `VariableSlotPlanner` 复用同一套推断
-- [ ] P1-04 `IlFast` 算术、比较、拼接及冷路径
-- [ ] P1-05 `int * int` 在 `int` 目标内的原生路径
-- [ ] P1-06 `EffectAnalyzer`，按需发射 `Mark`
-- [ ] P1-07 安静函数省去 `BeginFunctionScope`，验证错误原因链不变
-- [ ] P1-08 差分、位置回归、ArithmeticLoop 验收
+- [x] P1-01 `StaticType` 与注解解析
+- [x] P1-02 `Lowered` 单一入口。`TryEmitTypedExpressionAny` 只留给关闭特化时的形态与纯标量判定
+- [ ] P1-03 `VariableSlotPlanner` 复用同一套推断（未做，并入 P2-01：返回类型不动点需要同一套推断）
+- [x] P1-04 `IlFast` 算术、比较、拼接及冷路径，整数溢出统一抛 `OVERFLOW_ERROR`
+- [x] P1-05 `int * int` 总是原生乘法，静态类型为 `Int`（取代整型推测）
+- [x] P1-06 按需发射 `Mark`（在降级时直接记录，未单独建 `EffectAnalyzer`）
+- [x] P1-07 安静函数省去 `BeginFunctionScope`，验证错误原因链不变
+- [x] P1-08 差分、位置回归、ArithmeticLoop 验收
 
 ## P2 函数直调
 

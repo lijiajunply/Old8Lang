@@ -46,20 +46,18 @@ internal readonly record struct Lowered(string Code, StaticType Type, Effects Ef
 
 ### 运算规则
 
-以当前 IL 行为为准，只在能证明等价时使用原生运算。
+除整数溢出按下述裁定改变外，以当前 IL 行为为准，只在能证明等价时使用原生运算。
 
 | 运算 | 静态类型 | 生成 |
 |---|---|---|
-| `+` | int, int | `int` 注解的赋值目标内用 `AddChecked`，其余 `unchecked` |
-| `-` | int, int | `unchecked`，与现状一致 |
-| `*` | int, int | 见下 |
-| `/` `%` | int, int | `IlFast.DivInt` / `ModInt`，除数为 0 走冷路径 |
+| `+` `-` `*`、一元 `-`、`++` `--` | int | `IlFast.AddChecked` 等，类型 `Int`，溢出抛 `OVERFLOW_ERROR` |
+| `/` `%` | int, int | `IlFast.DivideInt` / `RemainderInt`，除数为 0 或 -1 走冷路径。最小值除以 -1 报溢出，取余得 0 |
 | `+ - * /` | 含 double | 原生 double 运算，除数为 0 走冷路径 |
 | `+` | string, string | `IlFast.Concat`，`null` 按 `"null"` 拼接 |
 | 大小比较 | string, string | `string.CompareOrdinal`，先用测试锁定现有排序规则 |
 | 其他 | — | 退回 `IlDynamicIntrinsics` |
 
-`int * int` 溢出时提升为 `double`，所以静态类型不是 `Int`。只有同时满足两个条件才走原生路径：结果流向 `int` 注解的目标，且整棵表达式只含 `+ - *` 和无副作用操作数。溢出时进入冷路径，抛出与现在相同的错误。其余情况保持 `Object`。
+**整数溢出（2026-12-23 维护者裁定）**：两个 `int` 运算溢出一律抛 `OVERFLOW_ERROR`，不回绕，也不提升为 `double`，与注解和结果去向无关。强类型路径与 `IlDynamicIntrinsics` 同时采用，开关两侧一致。因此 `int * int` 的静态类型就是 `Int`，原方案的整型推测不再需要。
 
 ## 3. 三层函数入口（R2）
 
@@ -156,6 +154,8 @@ private static int __callT_Counter_add(__cls_Counter? self, int delta, int line,
 | 含动态原语、内建函数或未知调用 | 保留 `Mark` |
 
 冷路径复用现有异常类型和包装流程，因此错误码与消息不变。
+
+可回收程序集直接按完全优化编译，没有 PGO 数据，JIT 不知道哪条分支冷。溢出分支因此必须调用恒抛出、且不标 `NoInlining` 的方法，JIT 才会把它移出循环。改用有返回值的慢路径时，`ArithmeticLoop` 会从 C# 的 1.55 倍升到 2.14 倍。
 
 未选用“从 PDB 反查位置”：优化后的代码会合并抛出点，行号不可靠，持久化 DLL 也可能没有 PDB。
 

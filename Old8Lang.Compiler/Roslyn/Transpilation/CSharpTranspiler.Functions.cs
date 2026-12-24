@@ -146,6 +146,8 @@ public sealed partial class CSharpTranspiler
 
     private void EmitFunctionBody(CSharpSourceWriter writer, FunctionDecl decl, ClassDecl? invariantOwner = null)
     {
+        string? quietScope = null;
+        var quietScopePoint = default(CSharpSourceWriter.Position);
         var frameName = _currentClassName is null ? decl.Name : _currentClassName + "." + decl.Name;
         if (Old8Lang.Execution.ErrorSyntaxScanner.ContainsTryOrThrow(decl.Body))
         {
@@ -157,10 +159,15 @@ public sealed partial class CSharpTranspiler
         else
         {
             // 纯计算函数/闭包保持无分配入口：无活跃异常处理器时 BeginFunctionScope() 返回共享空作用域。
-            writer.WriteLine(
-                $"using var __frame_{_localCounter++} = " +
-                "global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope();");
+            quietScope = $"using var __frame_{_localCounter++} = " +
+                         "global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope();";
+            quietScopePoint = writer.Checkpoint();
         }
+
+        var previousPosition = _statementPosition;
+        if (decl.Position.Line > 0) _statementPosition = decl.Position;
+        var previousUsesRuntime = _functionUsesRuntime;
+        _functionUsesRuntime = !_typedLowering;
         var wrapSignals = HasFinallyControl(decl.Body);
         if (wrapSignals)
         {
@@ -261,6 +268,10 @@ public sealed partial class CSharpTranspiler
             _currentReturnAnnotation = previousReturnAnnotation;
             _functionDepth--;
             PopScope();
+            // 处理器作用域只影响语言级抛出与动态调用；全部语句都已静态降级时无需建立。
+            if (quietScope is not null && _functionUsesRuntime) writer.InsertLine(quietScopePoint, quietScope);
+            _functionUsesRuntime = previousUsesRuntime;
+            _statementPosition = previousPosition;
         }
     }
 
@@ -364,6 +375,7 @@ public sealed partial class CSharpTranspiler
 
     private string EmitReturnValue(ReturnStatement statement)
     {
+        if (_typedLowering) return EmitLoweredReturnValue(statement);
         var value = EmitExpression(statement.Expression!);
         var annotation = _currentReturnAnnotation;
         if (string.IsNullOrWhiteSpace(annotation)) return value;
@@ -461,10 +473,14 @@ public sealed partial class CSharpTranspiler
         if (pending.Count == 0) return;
         var declarations = pending.ToArray();
         pending.Clear();
+        var definite = _definiteTopLevel;
         foreach (var decl in declarations)
         {
+            _definiteTopLevel = _definiteAtCreation.TryGetValue(decl.Body, out var snapshot) ? snapshot : [];
             EmitLocalFunction(writer, decl);
         }
+
+        _definiteTopLevel = definite;
     }
 
     private FunctionDecl? FindFunction(string name)

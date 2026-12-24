@@ -245,8 +245,12 @@ public sealed partial class CSharpTranspiler
             throw Unsupported($"R1 转译器暂不支持声明 {statement.GetType().Name}", statement.Position);
         }
 
+        _definiteTopLevel.Clear();
+        _straightLineTopLevel = true;
         EmitStatements(writer, _program.OtherStatements);
+        _straightLineTopLevel = false;
         EmitPendingFunctions(writer);
+        _definiteTopLevel.Clear();
         writer.WriteRaw("#line default\n");
     }
 
@@ -322,17 +326,26 @@ public sealed partial class CSharpTranspiler
 
     private void EmitStatement(CSharpSourceWriter writer, OldStatement statement)
     {
-        if (statement.Position.Line > 0)
+        if (_typedLowering)
         {
-            var file = !string.IsNullOrEmpty(statement.Position.FileName)
-                ? statement.Position.FileName
-                : _sourcePath;
-            writer.WriteLine(
-                $"global::Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.Mark(" +
-                $"{CSharpLiteralEncoder.String(file)}, {statement.Position.Line}, {Math.Max(0, statement.Position.Column)});");
-            writer.WriteRaw($"#line {statement.Position.Line} {CSharpLiteralEncoder.String(file)}\n");
+            EmitLoweredStatement(writer, statement);
+            return;
         }
 
+        var outerPosition = _statementPosition;
+        if (statement.Position.Line > 0)
+        {
+            _statementPosition = statement.Position;
+            writer.WriteLine(LocationMark(statement.Position));
+            WriteLineDirective(writer, statement.Position);
+        }
+
+        EmitStatementCore(writer, statement);
+        _statementPosition = outerPosition;
+    }
+
+    private void EmitStatementCore(CSharpSourceWriter writer, OldStatement statement)
+    {
         switch (statement)
         {
             case SetStatement set when set.Value is ResultPropagationExpression propagation:
@@ -355,7 +368,7 @@ public sealed partial class CSharpTranspiler
                 EmitSet(writer, set);
                 break;
             case FuncRunStatement { Expression: not null } run:
-                writer.WriteLine(EmitExpression(run.Expression) + ";");
+                writer.WriteLine(ExpressionStatement(run.Expression));
                 break;
             case IfStatement ifStatement:
                 EmitIf(writer, ifStatement);
@@ -502,99 +515,4 @@ public sealed partial class CSharpTranspiler
 
         DeclareTryHoistedLocals(writer, block);
     }
-
-    private void EmitWhile(CSharpSourceWriter writer, WhileStatement whileStatement)
-    {
-        var hasInvariants = whileStatement.Invariants.Count > 0;
-        var skipExitCheck = $"__while_skip_exit_{_localCounter++}";
-        writer.WriteLine("{");
-        writer.Indent();
-        PushScope();
-        try
-        {
-            if (hasInvariants)
-                writer.WriteLine($"bool {skipExitCheck} = true;");
-            writer.WriteLine("while (true)");
-            writer.WriteLine("{");
-            writer.Indent();
-            PushScope();
-            try
-            {
-                EmitWhileInvariantChecks(writer, whileStatement);
-                DeclarePatternBindings(writer, whileStatement.Condition, forceShadow: true);
-                if (hasInvariants)
-                    writer.WriteLine($"if (!({EmitConditionExpression(whileStatement.Condition)})) {{ {skipExitCheck} = true; break; }}");
-                else
-                    writer.WriteLine($"if (!({EmitConditionExpression(whileStatement.Condition)})) break;");
-                if (hasInvariants)
-                    writer.WriteLine($"{skipExitCheck} = false;");
-                EmitBody(writer, whileStatement.Block);
-            }
-            finally
-            {
-                PopScope();
-                writer.Dedent();
-                writer.WriteLine("}");
-            }
-
-            if (hasInvariants)
-            {
-                writer.WriteLine($"if (!{skipExitCheck})");
-                writer.WriteLine("{");
-                writer.Indent();
-                EmitWhileInvariantChecks(writer, whileStatement);
-                writer.Dedent();
-                writer.WriteLine("}");
-            }
-        }
-        finally
-        {
-            PopScope();
-            writer.Dedent();
-            writer.WriteLine("}");
-        }
-    }
-
-    private void EmitWhileInvariantChecks(CSharpSourceWriter writer, WhileStatement whileStatement)
-    {
-        for (var index = 0; index < whileStatement.Invariants.Count; index++)
-        {
-            var clause = whileStatement.Invariants[index];
-            writer.WriteLine(
-                "global::Old8Lang.Runtime.Contracts.LoopInvariantRuntime.Check(" +
-                $"() => {EmitLoopInvariantExpression(clause.Predicate)}, \"while\", {index + 1}, " +
-                $"{CSharpLiteralEncoder.String(clause.Text)}, {PositionExpression(clause.Position)});");
-        }
-    }
-
-    private string EmitLoopInvariantExpression(LangExpression expression)
-    {
-        const string runtime = "global::Old8Lang.Runtime.Contracts.LoopInvariantRuntime";
-        const string tokens = "global::Old8Lang.LangParser.LangTokenType";
-        switch (expression)
-        {
-            case ChainedComparisonExpression chain:
-            {
-                var operands = string.Join(", ", chain.Operands.Select(
-                    operand => $"(global::System.Func<object?>)(() => {EmitLoopInvariantExpression(operand)})"));
-                var operators = string.Join(", ",
-                    chain.Operators.Select(op => $"{tokens}.{op}"));
-                return $"{runtime}.CheckChained(new[] {{ {operators} }}, new global::System.Func<object?>[] {{ {operands} }})";
-            }
-            case Operation operation when operation.Left is null:
-                return $"{runtime}.Unary({tokens}.{operation.Opera}, {EmitLoopInvariantExpression(operation.Right!)})";
-            case Operation { Left: not null, Right: not null, Opera: Old8Lang.LangParser.LangTokenType.And } logical:
-                return $"({runtime}.ToBool({EmitLoopInvariantExpression(logical.Left)}) && " +
-                       $"{runtime}.ToBool({EmitLoopInvariantExpression(logical.Right)}))";
-            case Operation { Left: not null, Right: not null, Opera: Old8Lang.LangParser.LangTokenType.Or } logical:
-                return $"({runtime}.ToBool({EmitLoopInvariantExpression(logical.Left)}) || " +
-                       $"{runtime}.ToBool({EmitLoopInvariantExpression(logical.Right)}))";
-            case Operation operation:
-                return $"{runtime}.Binary({tokens}.{operation.Opera}, " +
-                       $"{EmitLoopInvariantExpression(operation.Left!)}, {EmitLoopInvariantExpression(operation.Right!)})";
-            default:
-                return EmitExpression(expression);
-        }
-    }
-
 }

@@ -25,7 +25,7 @@ public sealed partial class CSharpTranspiler
         return clone;
     }
 
-    private string EmitExpression(LangExpression expression)
+    private string EmitExpressionCore(LangExpression expression)
     {
         switch (expression)
         {

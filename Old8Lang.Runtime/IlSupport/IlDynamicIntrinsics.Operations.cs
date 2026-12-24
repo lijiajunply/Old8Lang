@@ -16,15 +16,24 @@ public static partial class IlDynamicIntrinsics
     public static object? Add(object? left, object? right)
     {
         if (TryInvokeBinaryOverload(left, "_add", right, out var result)) return result;
-        if (left is int leftInt && right is int rightInt) return unchecked(leftInt + rightInt);
+        if (left is int leftInt && right is int rightInt) return RequireIntRange((long)leftInt + rightInt, IntegerAddition);
         return UnwrapResult(IlValueBridge.Wrap(left).Plus(IlValueBridge.Wrap(right)));
     }
 
-    public static object? AddCheckedInt(object? left, object? right)
-    {
-        if (left is int leftInt && right is int rightInt) return checked(leftInt + rightInt);
-        return Add(left, right);
-    }
+    internal const string IntegerAddition = "整数加法";
+    internal const string IntegerSubtraction = "整数减法";
+    internal const string IntegerMultiplication = "整数乘法";
+    internal const string IntegerNegation = "整数取负";
+    private const string IntegerDivision = "整数除法";
+
+    internal static OverflowError IntegerOverflow(string operation, SourcePosition position) =>
+        new(position, operation);
+
+    /// <summary>int 运算结果超出 32 位范围时报错，不回绕也不提升；位置取当前语句。</summary>
+    private static int RequireIntRange(long value, string operation) =>
+        value is >= int.MinValue and <= int.MaxValue
+            ? (int)value
+            : throw IntegerOverflow(operation, IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition());
 
     public static bool IgnoreAndFalse(object? value) => false;
 
@@ -55,23 +64,14 @@ public static partial class IlDynamicIntrinsics
     public static object? Sub(object? left, object? right)
     {
         if (TryInvokeBinaryOverload(left, "_sub", right, out var result)) return result;
-        if (left is int leftInt && right is int rightInt) return unchecked(leftInt - rightInt);
+        if (left is int leftInt && right is int rightInt) return RequireIntRange((long)leftInt - rightInt, IntegerSubtraction);
         return UnwrapResult(IlValueBridge.Wrap(left).Minus(IlValueBridge.Wrap(right)));
     }
 
     public static object? Mul(object? left, object? right)
     {
         if (TryInvokeBinaryOverload(left, "_mul", right, out var result)) return result;
-        if (left is int leftInt && right is int rightInt)
-        {
-            var product = (long)leftInt * rightInt;
-            if (product is > int.MaxValue or < int.MinValue)
-            {
-                return (double)leftInt * rightInt;
-            }
-
-            return (int)product;
-        }
+        if (left is int leftInt && right is int rightInt) return RequireIntRange((long)leftInt * rightInt, IntegerMultiplication);
         return UnwrapResult(IlValueBridge.Wrap(left).Times(IlValueBridge.Wrap(right)));
     }
 
@@ -81,7 +81,7 @@ public static partial class IlDynamicIntrinsics
         {
             if (rightInt == 0)
                 throw new ZeroDivisionError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition());
-            return leftInt / rightInt;
+            return RequireIntRange((long)leftInt / rightInt, IntegerDivision);
         }
         if (left is double leftDouble && right is double rightDouble)
         {
@@ -119,7 +119,7 @@ public static partial class IlDynamicIntrinsics
         {
             if (rightInt == 0)
                 throw new ZeroDivisionError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition());
-            return leftInt % rightInt;
+            return (int)((long)leftInt % rightInt);
         }
         if (TryInvokeBinaryOverload(left, "_mod", right, out var result)) return result;
         return UnwrapResult(IlValueBridge.Wrap(left).Mod(IlValueBridge.Wrap(right)));
@@ -151,7 +151,7 @@ public static partial class IlDynamicIntrinsics
 
         return IlValueBridge.Wrap(value) switch
         {
-            IntLangValue intValue => -intValue.Value,
+            IntLangValue intValue => RequireIntRange(-(long)intValue.Value, IntegerNegation),
             DoubleLangValue doubleValue => -doubleValue.Value,
             AnyLangValue anyValue => UnwrapResult(anyValue.Negate()),
             var other => throw new InvalidOperationError(new SourcePosition(),

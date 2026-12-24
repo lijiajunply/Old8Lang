@@ -47,7 +47,10 @@ public class RoslynParityGateTests
         Assert.Contains("#line 1 \"r0_minimal.old8\"", source);
         Assert.Contains("private int __g_a;", source);
         Assert.Contains("__g_a = ", source);
-        Assert.Contains("IlDynamicIntrinsics.Add(1, 2)", source);
+        Assert.Contains("IlFast.AddChecked(1, 2, ", source);
+        var dynamicSource = TypedLoweringDifferential.WithTypedLowering(false,
+            () => RoslynIlCompiler.GenerateSource(ast, "r0_minimal.old8"));
+        Assert.Contains("IlDynamicIntrinsics.Add(1, 2)", dynamicSource);
         Assert.Contains("ExportGlobals", source);
         Assert.Contains("RuntimeGlobalWriter.Write(target, \"a\", __g_a)", source);
         Assert.DoesNotContain("IlAstBridge", source);

@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
@@ -151,7 +152,8 @@ public sealed partial class CSharpTranspiler
             }
 
             var expression = ((ReturnStatement)lambda.Body.OtherStatements[0]).Expression!;
-            if (!TryEmitTypedExpressionAny(expression, false, out var type, out _)) return false;
+            if (!TryEmitTypedExpressionAny(expression, out var type, out _) &&
+                !TryInferLoweredScalar(expression, out type)) return false;
             if (type is "void" or "object" or "null") return false;
             returnType = type;
             return true;
@@ -183,7 +185,11 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine($"{ClrTypeKeyword(info.ReturnClrType)} {info.CSharpName}({parameterSignature})");
         writer.WriteLine("{");
         writer.Indent();
-        writer.WriteLine("using var __frame = global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope();");
+        var needsMark = _needsMark;
+        var outerPosition = _statementPosition;
+        _needsMark = false;
+        _statementPosition = info.Position.Line > 0 ? info.Position : info.Declaration.Position;
+        var scopePoint = writer.Checkpoint();
         PushScope();
         try
         {
@@ -196,9 +202,14 @@ public sealed partial class CSharpTranspiler
 
             var expression = EmitTypedValueForType(info.ReturnExpression, info.ReturnClrType, info.Position);
             writer.WriteLine($"return {expression};");
+            if (!_typedLowering || _needsMark)
+                writer.InsertLine(scopePoint,
+                    "using var __frame = global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope();");
         }
         finally
         {
+            _needsMark = needsMark;
+            _statementPosition = outerPosition;
             PopScope();
             writer.Dedent();
             writer.WriteLine("}");
@@ -240,6 +251,16 @@ public sealed partial class CSharpTranspiler
 
     private string EmitTypedValueForType(LangExpression expression, string expectedType, SourcePosition position)
     {
+        if (_typedLowering)
+        {
+            var target = StaticType.FromClr(expectedType);
+            var value = LowerForSlot(expression, target);
+            if (TryCoerce(value, target, out var code)) return code;
+            return ConvertObjectToScalar($"{DynamicOps}.ValidateType({value.Code}, " +
+                                         $"{CSharpLiteralEncoder.String(expectedType)}, \"value\", " +
+                                         $"{PositionExpression(position)})", expectedType);
+        }
+
         if (TryEmitTypedExpression(expression, expectedType, out var typed)) return typed;
         var raw = EmitExpression(expression);
         var validated = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +

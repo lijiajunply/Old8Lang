@@ -59,7 +59,7 @@
 来源：[IL 强类型特化方案](2026-12-23-IL强类型特化达到原生性能/test.md) 的语义探测，在 `335615e9` 上实测。方案保持 IL 现状，不在其中修复。
 
 - [ ] **`-> int` 函数的返回值校验**：`return null` 在 IL 返回 `null`，解释器和 VM 报 TYPE_ERROR。返回 `3.7` 时三种模式分别得到 `3.7`、`3`、TYPE_ERROR。
-- [ ] **整数溢出**：`func f(a:int,b:int):int { return a + b }` 传入 `2147483647, 1`，解释器得 `2147483648`，IL 回绕为负数，VM 报 TYPE_ERROR。IL 的无注解加法和 `c:int <- a - b` 同样回绕。
+- [ ] **整数溢出**：`func f(a:int,b:int):int { return a + b }` 传入 `2147483647, 1`，解释器得 `2147483648`，VM 报 TYPE_ERROR。IL 已按 2026-12-23 裁定统一抛 OVERFLOW_ERROR，解释器和 VM 待跟进。`2 ^ 40` 与 `Sum()` 的溢出三端都未处理。
 - [ ] **派生类以不同参数类型声明同名方法**：基类 `score(x:int)`、派生类 `score(x:string)`，对派生实例调用 `score(1)`，IL 调用基类版本，解释器和 VM 报 TYPE_ERROR。
 - [ ] **函数名被重新赋值**：`func f(n:int):int { return 1 }` 后执行 `f <- (n:int) -> 2`，`f(0)` 在 IL 得 `2`，解释器和 VM 得 `1`。
 - [ ] **形参改写为其他类型**：`x:int` 形参执行 `x <- "s"`，IL 报 TYPE_ERROR，解释器和 VM 接受。
@@ -69,3 +69,4 @@
 - [ ] **类型别名遮蔽标量注解名**：`type Number <- int` 后 `func f(x:Number):object { return x }`，`f(3)` 在 IL 按内置 `number` 转成 double，解释器和 VM 保持 int。
 - [ ] **单个大写字母的类名跳过类型校验**：`class A {...}` 的 `a:A` 变量在 IL 可改写为 `5`（`A` 被当成泛型形参），解释器和 VM 报 TYPE_ERROR。
 - [ ] **`double` 加法产生 NaN**：正负无穷相加，解释器报 OVERFLOW_ERROR；IL 赋给 `double` 局部变量时得 NaN，直接返回时报错；VM 得 NaN。
+- [ ] **`int` 与 `double` 的除法、取余操作数颠倒**：`IntLangValue.Divide`、`Mod` 遇到 `double` 时调用 `other.Divide(this)`。`7 % 2.5` 在解释器和 IL 得 `2.5`，应为 `2`；VM 报 INVALID_OPERATION_ERROR。解释器的 `7 / 2.0` 同样受影响，IL 的除法有独立分支，结果正确。
