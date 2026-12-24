@@ -1,5 +1,5 @@
 {
-  "description": "维度台账。registered 只增不减，用 scenario_coverage.py --register-dimensions 补登；撤销维度须在 retired 写明理由（键为“入口:维度”）；supplementary 是用例显式引用但不属于覆盖要求的补充场景，不计入分母。",
+  "description": "维度台账。registered 只增不减，用 scenario_coverage.py --register-dimensions 补登；撤销维度须在 retired 登记可核验的依据（键为“入口:维度”，格式见 scenario_coverage.py 的 retirement_problem）；supplementary 是用例显式引用但不属于覆盖要求的补充场景，不计入分母。",
   "retired": {},
   "supplementary": {
     "API-GLB-009": ["lifecycle_sequence"],

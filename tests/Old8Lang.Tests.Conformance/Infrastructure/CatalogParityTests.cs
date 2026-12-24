@@ -118,9 +118,9 @@ public class CatalogParityTests
                     {
                         missing.Add($"{catalogName}/{id}: 禁止使用模板化维度豁免理由");
                     }
-                    if (reason.Length is > 0 and < 12)
+                    if (reason.Trim().Length < 12)
                     {
-                        missing.Add($"{catalogName}/{id}: 豁免理由过短，缺少可审计依据");
+                        missing.Add($"{catalogName}/{id}: 豁免理由为空或过短，缺少可审计依据");
                     }
                     if (reason.Contains($"{id}-N1", StringComparison.Ordinal) ||
                         reason.Contains($"{id}-E1", StringComparison.Ordinal))

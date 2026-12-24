@@ -23,6 +23,7 @@
 ## 语言行为：解释器
 
 - [ ] **`using` 不调用大写的 `Dispose()`**（CMD-004）。
+- [ ] **`using` 释放时读不到全局变量，异常也被吞掉**：`dispose()` 内访问模块变量会失败，但没有任何提示，释放动作因此中断；直接调用 `r.dispose()` 正常。IL 能读到变量，但同样吞掉 `dispose()` 抛出的异常，VM 会上报。须先确定释放异常的正确行为。
 - [ ] **列表推导式丢失类实例类型**（CMD-020）：`TypeOf` 得到 `NativeObject<Object>`。列表字面量、`for` 循环和 `rows.Map(...)` 正常。
 - [ ] **极小除数被当作零**（CMD-035）：`DoubleLangValue.Divide`、`Mod` 以 `0.000001` 为阈值，应只判断恰为零。IL 的 `%` 也受影响。
 - [ ] **经模块别名读变量得到旧值**：`a.bump()` 修改模块变量后，`a.count` 仍为导入时的值，`a.get()` 正确。
@@ -45,6 +46,7 @@
 - [ ] **函数值的形参注解未校验**（CMD-001、CMD-002）：`CallDynamic` 只校验附着了声明签名的函数值，lambda 自身的注解没有检查。
 - [ ] **非常量默认参数**（CMD-030）：`BytecodeVisitor.EvaluateConstantExpression` 只接受字面量，静态字段和 mixin 字段的默认值同样受限。
 - [ ] **`defer` 早于 `finally` 执行**（CMD-006）。
+- [ ] **用户类 `dispose()` 的返回值残留在操作数栈上**：函数内 `using a <- R() { ... }` 后返回，`"r " + f().ToStr()` 的左操作数变成空值并报 INVALID_OPERATION_ERROR。先把 `f()` 赋给变量再拼接则正常，内置资源也正常。
 - [ ] **`is Pair` 对泛型实例为假**（CMD-014）。
 - [ ] **`/`、`%` 不接受枚举作右操作数**：`7 + C.D`、`C.D % 2` 正常。
 - [ ] **.NET 异常未包装为语言错误**（CMD-024）：`GetClassInfo(5)`、`GetField(5, "x")` 抛出 `InvalidOperationException`，捕获后没有 `ErrorCode`。应在原生调用边界统一转换，并补负例。
@@ -55,6 +57,8 @@
 ## 测试与门禁
 
 - [ ] **覆盖缺口 893 项**：清单见 `tests/Catalog/coverage-gaps.json`，由 [语言契约测试体系](2026-12-23-语言契约测试体系/task.md) P5 清理，严格档在此之前会失败。
+- [ ] **227 项维度豁免待逐项复核**：只按理由文字筛查过，独立复审已证实 14 项不成立。其中 69 项的理由含“由 normal 用例覆盖”一类说法，按新的文字标准不合格，应优先处理。属于 P1-05。
+- [ ] **42 个已覆盖场景的关联用例没有调用对应 API**：独立复审按源码比对得出，例如 `API-GLB-039:normal` 关联的 `API-GLB-007-N1` 只调用了 `CyclicBarrierAwaitTimeout`。须改正关联或补用例，可随 P1-07 处理。
 - [ ] **性能报告与采样回调并发访问 `MemoryHistory`**：`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举时采样回调仍在追加，`PerformanceEvolutionTests.GenerateMarkdownReport_ShouldContainSessionAndFunctionRows` 和 `DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 因此偶发 “Collection was modified”。应对 `MemoryHistory` 取快照或加锁。
 - [ ] **`HttpWebClientTests.HttpClient_ShouldHandleTimeout` 偶发失败**：客户端 500 毫秒超时后立即断言服务端已记录请求，机器繁忙时服务端可能尚未读到。`7145ba26f` 的 CI 门禁因此失败，该提交只改了基准脚本和文档。应先等待服务端记录请求，再断言。
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**

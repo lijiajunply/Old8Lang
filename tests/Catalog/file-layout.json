@@ -160,6 +160,8 @@
     "tests/Catalog/properties-plan.json",
     "tests/Catalog/pairwise-plan.json",
     "tests/Tools/scenario_coverage.py",
+    "tests/Tools/coverage_history.py",
+    "tests/Tools/test_coverage_history.py",
     "tests/Tools/check_layout.py",
     "tests/Tools/reconcile_results.py",
     "tests/Tools/conformance_report.py"

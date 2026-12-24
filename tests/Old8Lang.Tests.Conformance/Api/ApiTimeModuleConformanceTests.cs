@@ -198,8 +198,42 @@ public class ApiTimeModuleConformanceTests
         OutOfRange("API-MOD-TIME006-E1", 46, "FromUnixTimeSeconds(253402300800)"),
         OutOfRange("API-MOD-TIME006-E2", 46, "FromUnixTimeSeconds(-62135596801)"),
         OutOfRange("API-MOD-TIME006-E3", 45, "FromUnixTimeMilliseconds(253402300800000)"),
-        OutOfRange("API-MOD-TIME006-E4", 45, "FromUnixTimeMilliseconds(-62135596800001)")
+        OutOfRange("API-MOD-TIME006-E4", 45, "FromUnixTimeMilliseconds(-62135596800001)"),
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-TIME007-N1",
+            ApiIds = ["API-MOD-049", "API-MOD-054"],
+            ScenarioIds = Dims([49, 54], "boundary"),
+            ScenarioKind = ScenarioKind.Boundary,
+            IncludeVmRoundTrip = true,
+            // format 的边界：空串与 null 取默认格式，纯字面量原样输出，"%" 前缀的单字符格式生效。
+            SourceCode = """
+                import Time
+                PrintLine((Time.GetLocalTime("").Length > 10).ToStr() + "," + (Time.GetUtcTime("").Length > 10).ToStr())
+                PrintLine((Time.GetLocalTime(null).Length > 10).ToStr() + "," + (Time.GetUtcTime(null).Length > 10).ToStr())
+                PrintLine(Time.GetLocalTime("'abc'") + "," + Time.GetUtcTime("'abc'"))
+                PrintLine(Time.GetLocalTime("yyyyyyyy").Length.ToStr() + "," + Time.GetUtcTime("yyyyyyyy").Length.ToStr())
+                PrintLine(Time.GetUtcTime("%K"))
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "true,true\ntrue,true\nabc,abc\n8,8\nZ\n")
+        },
+        BadFormat("API-MOD-TIME007-E1", 49, "GetLocalTime"),
+        BadFormat("API-MOD-TIME007-E2", 54, "GetUtcTime")
     ];
+
+    /// <summary>不完整的格式串 "%"：三端统一报 ARGUMENT_ERROR。</summary>
+    private static ConformanceCase BadFormat(string caseId, int api, string method) => new()
+    {
+        CaseId = caseId,
+        ApiIds = [$"API-MOD-{api:000}"],
+        ScenarioIds = Dims([api], "boundary"),
+        ScenarioKind = ScenarioKind.Error,
+        IncludeVmRoundTrip = true,
+        SourceCode = $"import Time\nPrintLine(Time.{method}(\"%\"))\n",
+        CommonExpectation = ModeExpectation.ExpectError(
+            stage: ExecutionStage.Execute,
+            errorCode: "ARGUMENT_ERROR")
+    };
 
     /// <summary>时间戳超出可表示范围一个单位：三端统一报 ARGUMENT_ERROR。</summary>
     private static ConformanceCase OutOfRange(string caseId, int api, string call) => new()

@@ -344,8 +344,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "原子读取/算术入口无参数边界形态；CAS 竞争与零初始值边界由 009/015 覆盖。"
+        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。"
       }
     },
     {
@@ -374,9 +373,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "原子读取/算术入口无参数边界形态；CAS 竞争与零初始值边界由 009/015 覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-013",
@@ -404,9 +401,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "原子读取/算术入口无参数边界形态；CAS 竞争与零初始值边界由 009/015 覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-014",
@@ -434,9 +429,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "原子读取/算术入口无参数边界形态；CAS 竞争与零初始值边界由 009/015 覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-015",
@@ -707,8 +700,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "阻塞调用无超时/参数边界，由 normal 用例覆盖；非阻塞边界见对应 Try* 入口。"
+        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。"
       }
     },
     {
@@ -765,9 +757,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "阻塞调用无超时/参数边界，由 normal 用例覆盖；非阻塞边界见对应 Try* 入口。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-026",
@@ -824,8 +814,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "阻塞调用无超时/参数边界，由 normal 用例覆盖；非阻塞边界见对应 Try* 入口。"
+        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。"
       }
     },
     {
@@ -1183,8 +1172,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "阻塞调用无超时/参数边界，由 normal 用例覆盖；非阻塞边界见对应 Try* 入口。"
+        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。"
       }
     },
     {
@@ -16194,9 +16182,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "当前时刻/计时器类入口无边界输入形态（输出依赖运行时刻）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-050",
@@ -16360,9 +16346,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "当前时刻/计时器类入口无边界输入形态（输出依赖运行时刻）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-055",

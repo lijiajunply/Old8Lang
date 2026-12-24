@@ -852,9 +852,7 @@
         "enumerator_dispose_on_break_return_throw",
         "negative"
       ],
-      "excludedDimensions": {
-        "enumerator_dispose_on_break_return_throw": "语言层没有可观测的枚举器释放钩子（无 IDisposable/finalizer 回调语法），三模式均无法在 .old8 用例中验证 Dispose 时机。"
-      },
+      "excludedDimensions": {},
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": []
@@ -1557,9 +1555,7 @@
         "concurrency_resource_auto_dispose",
         "negative"
       ],
-      "excludedDimensions": {
-        "nested_lifo_order": "资源 ID 为宿主整数句柄，释放顺序不可在语言层观测（Dispose 只移除 ID，无回调钩子）；释放本身已由 dispose_on_normal_and_exception 的失效检查覆盖，LIFO 顺序无断言入口。"
-      },
+      "excludedDimensions": {},
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": []

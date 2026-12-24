@@ -14,7 +14,8 @@
 基线中，都会使门禁失败；--write-gaps 只能移除条目，不能新增。
 
 登记过的维度记录在 tests/Catalog/scenario-dimensions.json（台账，只增不减）。删除维度会同时减少
-覆盖率的分母与缺口，因此必须在台账的 retired 中写明理由。登记新维度：
+覆盖率的分母与缺口，因此必须在台账的 retired 中登记可核验的依据（见 retirement_problem）。
+基线、台账和豁免另由 coverage_history.py 与 Git 历史比较，不能靠同时修改几个文件绕过。登记新维度：
 
   python3 tests/Tools/scenario_coverage.py --register-dimensions
 """
@@ -41,6 +42,44 @@ INVALID_EXEMPTION_MARKERS = (
     "缺口", "未建立", "未单列", "未纳入", "本轮",
     "无三模式", "无统一", "不一致", "缺陷", "不可被语言", "不可捕获", "框架禁止", "宿主异常", "changes/Todo",
 )
+
+
+# 新写或改写的理由还不得声称由别处覆盖。存量豁免中有同类措辞，尚待复核，暂不追溯。
+ELSEWHERE_PATTERN = re.compile(r"(由|被|已).{0,24}(覆盖|承担|验证|断言|测试)|无需(单独)?(测试|断言|覆盖)")
+MIN_REASON_LENGTH = 12
+
+RETIREMENT_KINDS = {
+    "replaced": "by 列出同一入口在其后新增、且本轮有用例通过的维度",
+    "feature_removed": "整个入口已从清单移除，且 EBNF 规则或实现也已删除",
+}
+
+
+def reason_problem(reason: object) -> str | None:
+    """检查理由文字；文字合格不代表事实成立。"""
+    if not isinstance(reason, str) or not reason.strip():
+        return "理由为空"
+    if len(reason.strip()) < MIN_REASON_LENGTH:
+        return "理由过短，缺少可审计依据"
+    marker = next((m for m in INVALID_EXEMPTION_MARKERS if m in reason), None)
+    if marker or (match := ELSEWHERE_PATTERN.search(reason)):
+        return f"含“{marker or match[0]}”，说明维度存在，应关联用例或计为缺口"
+    return None
+
+
+def retirement_problem(record: object) -> str | None:
+    """撤销记录的结构：{"kind", "reason"}，replaced 另有 "by"。单凭一段文字不能撤销维度。"""
+    if not isinstance(record, dict):
+        return "须为对象并写明 kind，不能只写文字理由"
+    kind = record.get("kind")
+    if kind not in RETIREMENT_KINDS:
+        return f"kind 须为 {' 或 '.join(RETIREMENT_KINDS)}"
+    if set(record) != {"kind", "reason"} | ({"by"} if kind == "replaced" else set()):
+        return "字段不符"
+    if kind == "replaced":
+        by = record["by"]
+        if not isinstance(by, list) or not by or not all(isinstance(x, str) and ":" in x for x in by) or len(by) != len(set(by)):
+            return "by 须为不重复的场景 ID 列表"
+    return reason_problem(record["reason"])
 
 
 # 用例未显式声明 ScenarioIds 时，ConformanceCase.ResolveScenarioIds 按 ScenarioKind 推导的维度。
@@ -164,6 +203,8 @@ def validate_catalogs(syntax_catalog: dict, api_catalog: dict, inventory: dict |
             for dimension, reason in (entry.get("excludedDimensions") or {}).items():
                 if dimension not in dimensions:
                     errors.append(f"{name}: {entry_id} 豁免了未声明的维度 {dimension}")
+                if len(str(reason or "").strip()) < MIN_REASON_LENGTH:
+                    errors.append(f"{name}: {entry_id}:{dimension} 的豁免理由为空或过短")
                 marker = next((m for m in INVALID_EXEMPTION_MARKERS if m in str(reason)), None)
                 if marker:
                     errors.append(f"{name}: {entry_id}:{dimension} 的豁免理由无效（含“{marker}”），应关联用例或计为缺口")
@@ -199,7 +240,7 @@ def catalog_dimensions(syntax_catalog: dict, api_catalog: dict) -> dict[str, set
     }
 
 
-def _scenario_ids(mapping: dict) -> set[str]:
+def scenario_ids(mapping: dict) -> set[str]:
     return {f"{entry_id}:{dimension}" for entry_id, dimensions in mapping.items() for dimension in dimensions}
 
 
@@ -207,22 +248,21 @@ def validate_dimensions(syntax_catalog: dict, api_catalog: dict, inventory: dict
     """维度有效性：清单与台账一致，用例引用的维度必须已声明，或登记为补充证据。
 
     registered     登记过的适用维度，只增不减
-    retired        已撤销的维度及理由
+    retired        已撤销的维度及可核验的依据
     supplementary  用例显式引用、但不属于覆盖要求的补充场景
     """
-    declared = _scenario_ids(catalog_dimensions(syntax_catalog, api_catalog))
-    registered = _scenario_ids(ledger.get("registered") or {})
-    supplementary = _scenario_ids(ledger.get("supplementary") or {})
+    declared = scenario_ids(catalog_dimensions(syntax_catalog, api_catalog))
+    registered = scenario_ids(ledger.get("registered") or {})
+    supplementary = scenario_ids(ledger.get("supplementary") or {})
     retired = ledger.get("retired") or {}
 
     errors = [
         f"维度未登记到台账: {s}（运行 scenario_coverage.py --register-dimensions）" for s in sorted(declared - registered)]
     errors += [
-        f"已登记的维度被删除: {s}（恢复该维度，或在台账 retired 中写明理由）"
+        f"已登记的维度被删除: {s}（恢复该维度，或在台账 retired 中登记依据）"
         for s in sorted(registered - declared - set(retired))]
-    for scenario_id, reason in sorted(retired.items()):
-        if not str(reason).strip():
-            errors.append(f"撤销维度缺少理由: {scenario_id}")
+    # 撤销依据是否成立由 coverage_history.py 核对，这里只看与清单、台账是否一致。
+    for scenario_id in sorted(retired):
         if scenario_id not in registered:
             errors.append(f"撤销了从未登记的维度: {scenario_id}")
         if scenario_id in declared:
@@ -267,7 +307,7 @@ def dump_ledger(ledger: dict) -> str:
 
 def register_dimensions(ledger: dict, dimensions: dict[str, set[str]]) -> list[str]:
     """把清单中的新维度补入台账；从不移除已有登记。"""
-    added = sorted(_scenario_ids(dimensions) - _scenario_ids(ledger["registered"]))
+    added = sorted(scenario_ids(dimensions) - scenario_ids(ledger["registered"]))
     for scenario_id in added:
         entry_id, dimension = scenario_id.split(":", 1)
         ledger["registered"][entry_id] = sorted({*ledger["registered"].get(entry_id, []), dimension})

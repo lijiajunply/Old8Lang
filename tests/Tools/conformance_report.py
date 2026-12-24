@@ -12,6 +12,8 @@ Gates (non-zero exit on failure):
   5. Scenario coverage (scenario_coverage.py): computed from the catalogs, the plan and this run's
      evidence. Hand-written status is rejected; gaps outside coverage-gaps.json fail the gate, and
      --write-gaps only ever removes entries. scenario-dimensions.json catches deleted or unknown
+     dimensions. coverage_history.py compares baseline, ledger and exemptions with Git history,
+     so editing several of these files together cannot hide a gap.json catches deleted or unknown
      dimensions.
   6. Shared stage contract: stage-vectors.json structural coverage of Parse/Compile/Execute;
      manifest error stages stay inside the contract.
@@ -33,12 +35,14 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import coverage_history
 import scenario_coverage
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -859,11 +863,9 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
         drop_dimension(snapshot, gap_id)
         snapshot["gap_baseline"].discard(gap_id)
         _expect(evaluate(snapshot), f"已登记的维度被删除: {gap_id}", "R-DIMENSION(deleted-gap)", failures)
-        snapshot["dimension_ledger"]["retired"][gap_id] = " "
-        _expect(evaluate(snapshot), f"撤销维度缺少理由: {gap_id}", "R-DIMENSION(retired-without-reason)", failures)
-        snapshot["dimension_ledger"]["retired"][gap_id] = "自检：语义上不存在"
-        if any(gap_id in error for error in evaluate(snapshot)):
-            failures.append("R-DIMENSION(retired): 带理由撤销的维度仍被拒绝")
+        for record in (" ", "自检：语义上不存在，无法构造", {"kind": "other", "reason": "自检理由，长度足够用于检查"}):
+            snapshot["dimension_ledger"]["retired"][gap_id] = record
+            _expect(evaluate(snapshot), f"撤销记录无效: {gap_id}", f"R-DIMENSION(retired {record!r})", failures)
 
     snapshot = copy.deepcopy(base_snapshot)
     explicit_case = next(c for c in snapshot["inventory"]["cases"] if c.get("hasExplicitScenarioIds"))
@@ -885,6 +887,7 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     _expect(evaluate(snapshot), "补充场景没有任何用例: SYN-LEX-001:selftest_unused", "R-DIMENSION(dangling)", failures)
 
     failures.extend(run_baseline_probe(base_snapshot))
+    failures.extend(run_history_probe(base_snapshot))
 
     # R-DEFECT：缺陷用例计为通过 / KnownDefectRecovered 都必须失败
     snapshot = copy.deepcopy(base_snapshot)
@@ -1024,7 +1027,7 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     for failure in failures:
         print(f"SELFTEST FAIL {failure}", file=sys.stderr)
     if not failures:
-        print("门禁自检：R-COVERAGE / R-DIMENSION / R-BASELINE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-STAGE 反例全部检出")
+        print("门禁自检：R-COVERAGE / R-DIMENSION / R-BASELINE / R-HISTORY / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-STAGE 反例全部检出")
     return 1 if failures else 0
 
 
@@ -1080,9 +1083,14 @@ def run_baseline_probe(base_snapshot: dict) -> list[str]:
             if before != after:
                 failures.append(f"R-BASELINE({label}): 失败时仍改写了基线")
 
-        code, _, _, after = write_gaps("shrink", inventory, gaps | {covered["id"]})
-        if code != 0 or set(json.loads(after)["gaps"]) != gaps:
-            failures.append(f"R-BASELINE(shrink): 未能只移除已补上的缺口（exit={code}）")
+        # 给一条通过的用例补上某个缺口的关联，该缺口应当且只有它被移除。
+        if gaps:
+            filled = min(gaps)
+            linked = copy.deepcopy(inventory)
+            next(c for c in linked["cases"] if c["caseId"] == covered["caseIds"][0])["scenarioIds"].append(filled)
+            code, _, _, after = write_gaps("shrink", linked, gaps)
+            if code != 0 or set(json.loads(after)["gaps"]) != gaps - {filled}:
+                failures.append(f"R-BASELINE(shrink): 未能只移除已补上的缺口（exit={code}）")
 
         # 写入中途失败时保留原文件，且不遗留临时文件。
         before = baseline_path.read_bytes()
@@ -1097,6 +1105,150 @@ def run_baseline_probe(base_snapshot: dict) -> list[str]:
             os.replace = original_replace
         if baseline_path.read_bytes() != before or list(root.glob(".gaps.json.*")):
             failures.append("R-BASELINE(atomic): 写入失败后基线被改动或遗留临时文件")
+    return failures
+
+
+def run_history_probe(base_snapshot: dict) -> list[str]:
+    """R-HISTORY：在临时仓库视图中修改清单、基线与台账，再真实运行本脚本。
+
+    临时目录以 .git 文件指向原仓库，只读取历史；同时核对合法变更不会被误报。
+    """
+    failures: list[str] = []
+    repo = Path(base_snapshot["_repo"])
+    names = {"syntax": "syntax-catalog.json", "api": "api-catalog.json", "ledger": "scenario-dimensions.json", "gaps": "coverage-gaps.json"}
+    git_dir = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "--absolute-git-dir"], capture_output=True, text=True, check=True).stdout.strip()
+    coverage = compute_snapshot_coverage(base_snapshot)
+    syntax_ids = {entry["id"] for entry in base_snapshot["syntax_catalog"]["entries"]}
+    # 不选 normal：删除它会先触发“缺少必需维度”，掩盖要验证的规则。
+    targets = [g for g in sorted(base_snapshot["gap_baseline"]) if g.split(":")[0] in syntax_ids and ":normal" not in g]
+    targets = list({g.split(":")[0]: g for g in targets}.values())[:3]
+    passing = next(
+        s for entry in coverage["entries"] if entry["kind"] == "syntax" for s in entry["scenarios"]
+        if s["status"] == scenario_coverage.COVERED)
+
+    def entry_of(files: dict, scenario_id: str) -> dict:
+        return next(e for e in files["syntax"]["entries"] if e["id"] == scenario_id.split(":")[0])
+
+    def drop(files: dict, scenario_id: str) -> None:
+        entry_of(files, scenario_id)["applicableDimensions"].remove(scenario_id.split(":", 1)[1])
+        files["gaps"]["gaps"].remove(scenario_id)
+
+    def register(files: dict, entry_id: str, dimensions: list[str]) -> None:
+        files["ledger"]["registered"][entry_id] = sorted({*files["ledger"]["registered"].get(entry_id, []), *dimensions})
+
+    # ---- 应当被拦截
+    def grow_baseline(files: dict, _: dict) -> None:
+        dimensions = ["boundary", "normal"]
+        files["syntax"]["entries"].append(
+            {"id": "SYN-SELFTEST-900", "name": "自检语法", "ebnfRules": [], "applicableDimensions": dimensions, "excludedDimensions": {}})
+        files["syntax"]["summary"]["totalFeatures"] += 1
+        register(files, "SYN-SELFTEST-900", dimensions)
+        files["gaps"]["gaps"] += [f"SYN-SELFTEST-900:{d}" for d in dimensions]
+
+    def exempt(reason: str):
+        def apply(files: dict, _: dict) -> None:
+            entry_of(files, targets[0])["excludedDimensions"][targets[0].split(":", 1)[1]] = reason
+            files["gaps"]["gaps"].remove(targets[0])
+        return apply
+
+    def retire(reason: object):
+        def apply(files: dict, _: dict) -> None:
+            drop(files, targets[1])
+            files["ledger"]["retired"][targets[1]] = reason
+        return apply
+
+    def erase(files: dict, _: dict) -> None:
+        drop(files, targets[2])
+        entry_id, dimension = targets[2].split(":", 1)
+        files["ledger"]["registered"][entry_id].remove(dimension)
+
+    def combined(files: dict, inventory: dict) -> None:
+        for apply in (grow_baseline, exempt(""), retire("由其他用例覆盖"), erase):
+            apply(files, inventory)
+
+    # ---- 应当放行
+    def bind(inventory: dict, scenario_id: str) -> None:
+        next(c for c in inventory["cases"] if c["caseId"] in passing["caseIds"])["scenarioIds"].append(scenario_id)
+
+    def add_covered(files: dict, inventory: dict) -> None:
+        entry_id = passing["id"].split(":")[0]
+        entry_of(files, passing["id"])["applicableDimensions"].append("selftest_added")
+        register(files, entry_id, ["selftest_added"])
+        bind(inventory, f"{entry_id}:selftest_added")
+
+    def replace_gap(files: dict, inventory: dict) -> None:
+        entry_id = targets[1].split(":")[0]
+        drop(files, targets[1])
+        entry_of(files, targets[1])["applicableDimensions"].append("selftest_split")
+        register(files, entry_id, ["selftest_split"])
+        files["ledger"]["retired"][targets[1]] = {
+            "kind": "replaced", "by": [f"{entry_id}:selftest_split"], "reason": "自检：原维度改名，范围不变，另列新名称"}
+        bind(inventory, f"{entry_id}:selftest_split")
+
+    grown = "缺口基线只减不增，SYN-SELFTEST-900:normal"
+    variants: list[tuple[str, object, list[str] | None]] = [
+        ("control", lambda *_: None, None),
+        ("covered-dimension-added", add_covered, None),
+        ("baseline-grown", grow_baseline, [grown]),
+        ("no-git", lambda *_: None, ["历史校验无法完成"]),
+    ]
+    if len(targets) == 3:
+        variants += [
+            ("dimension-replaced", replace_gap, None),
+            ("exempt-empty", exempt(""), ["的豁免理由为空或过短", f"豁免只减不增，{targets[0]}"]),
+            ("exempt-elsewhere", exempt("由 normal 用例覆盖，无需单独断言。"), [f"豁免只减不增，{targets[0]}"]),
+            ("retired-text", retire("由其他用例覆盖"), [f"撤销记录无效: {targets[1]}"]),
+            ("retired-shared-entry", retire({"kind": "replaced", "by": [f"{targets[1].split(':')[0]}:normal"], "reason": "共享入口已经有对应的用例说明"}),
+             ["不能借用原有维度"]),
+            ("erased-everywhere", erase, [f"维度台账只增不减，{targets[2]}"]),
+            ("combined", combined, [grown, f"豁免只减不增，{targets[0]}", f"撤销记录无效: {targets[1]}", f"维度台账只增不减，{targets[2]}"]),
+        ]
+    else:
+        print("R-HISTORY: 语法缺口不足 3 个入口，缺口类变体改由 test_coverage_history.py 单独验证")
+
+    with tempfile.TemporaryDirectory(prefix="o8_history_probe_") as temp:
+        root = Path(temp).resolve() / "repo"
+        ignore = shutil.ignore_patterns("bin", "obj", "TestResults")
+        for relative in ("tests/Catalog", "tests/Old8Lang.Tests.Conformance", "tests/TestFiles/Conformance"):
+            shutil.copytree(repo / relative, root / relative, ignore=ignore)
+        (root / "Docs").mkdir()
+        shutil.copyfile(repo / "Docs" / "Old8Lang.ebnf", root / "Docs" / "Old8Lang.ebnf")
+        catalog_dir = root / "tests" / "Catalog"
+        original = {key: (catalog_dir / name).read_text(encoding="utf-8") for key, name in names.items()}
+        for label, mutate, expected in variants:
+            files = {key: json.loads(text) for key, text in original.items()}
+            inventory = copy.deepcopy(base_snapshot["inventory"])
+            mutate(files, inventory)
+            for key, name in names.items():
+                (catalog_dir / name).write_text(json.dumps(files[key], ensure_ascii=False), encoding="utf-8")
+            # 等价于修改后重跑测试：计划与证据都换成新的清单版本。
+            version = inventory["catalogVersion"] = compute_catalog_version(catalog_dir)
+            rows = [{k: v for k, v in row.items() if k != "_source"} | {"catalogVersion": version} for row in base_snapshot["evidence_rows"]]
+            work = root.parent / label
+            work.mkdir()
+            (work / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False), encoding="utf-8")
+            (work / "evidence.jsonl").write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in rows), encoding="utf-8")
+            pointer = root / ".git"
+            pointer.unlink(missing_ok=True)
+            if label != "no-git":
+                pointer.write_text(f"gitdir: {git_dir}\n", encoding="utf-8")
+            command = [sys.executable, "-B", str(Path(__file__).resolve()), "--repo-root", str(root)]
+            for path in base_snapshot["_trx_paths"]:
+                command += ["--trx", path]
+            command += [
+                "--inventory", str(work / "inventory.json"), "--evidence", str(work / "evidence.jsonl"),
+                "--run-id", base_snapshot["expected_run_id"], "--output", str(work / "out"),
+            ]
+            result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=180, cwd=root)
+            output = result.stdout + result.stderr
+            if expected is None:
+                if result.returncode != 0:
+                    failures.append(f"R-HISTORY({label}): 合法变更被误报: {output.strip()[:300]}")
+                continue
+            missing = [text for text in expected if text not in output]
+            if result.returncode == 0 or missing:
+                failures.append(f"R-HISTORY({label}): 未被正确拦截（exit={result.returncode}，缺少 {missing}）")
     return failures
 
 
@@ -1162,6 +1314,23 @@ def compute_snapshot_coverage(snapshot: dict) -> dict:
         snapshot["evidence_rows"], deferred, snapshot["expected_run_id"])
 
 
+def coverage_errors(snapshot: dict, coverage: dict) -> list[str]:
+    """覆盖登记的全部检查；正式报告与反向自测共用，避免两处不一致。"""
+    syntax, api, ledger = snapshot["syntax_catalog"], snapshot["api_catalog"], snapshot["dimension_ledger"]
+    errors = scenario_coverage.validate_catalogs(syntax, api, snapshot["inventory"])
+    errors += scenario_coverage.validate_ebnf(syntax, snapshot["ebnf_rules"])
+    errors += scenario_coverage.validate_dimensions(syntax, api, snapshot["inventory"], ledger)
+    errors += scenario_coverage.check_gaps(coverage, snapshot["gap_baseline"], snapshot["strict"])
+    if snapshot["history"] is None:
+        errors.append(f"历史校验无法完成: {snapshot['_history_error']}")
+    else:
+        statuses = {s["id"]: s["status"] for entry in coverage["entries"] for s in entry["scenarios"]}
+        errors += coverage_history.validate(
+            snapshot["history"], snapshot["gap_baseline"], syntax, api, ledger,
+            snapshot["ebnf_rules"], Path(snapshot["_repo"]), statuses)
+    return errors
+
+
 def reconcile_snapshot(snapshot: dict) -> list[str]:
     errors: list[str] = []
     trx = snapshot["trx"]
@@ -1186,13 +1355,7 @@ def reconcile_snapshot(snapshot: dict) -> list[str]:
         trx, plan_case_ids, snapshot.get("source_case_ids"), deferred,
         {row.get("caseId") for row in snapshot["evidence_rows"] if row.get("caseId")},
     ))
-    errors.extend(scenario_coverage.validate_catalogs(
-        snapshot["syntax_catalog"], snapshot["api_catalog"], snapshot["inventory"]))
-    errors.extend(scenario_coverage.validate_ebnf(snapshot["syntax_catalog"], snapshot["ebnf_rules"]))
-    errors.extend(scenario_coverage.validate_dimensions(
-        snapshot["syntax_catalog"], snapshot["api_catalog"], snapshot["inventory"], snapshot["dimension_ledger"]))
-    errors.extend(scenario_coverage.check_gaps(
-        compute_snapshot_coverage(snapshot), snapshot["gap_baseline"], snapshot["strict"]))
+    errors.extend(coverage_errors(snapshot, compute_snapshot_coverage(snapshot)))
     validate_stage_contract(snapshot["stage_vectors"], snapshot["manifest"], errors)
     return errors
 
@@ -1279,6 +1442,12 @@ def main() -> int:
             gap_baseline = loaded
         else:
             ledger = loaded
+    history: list | None = None
+    history_error = ""
+    try:
+        history = coverage_history.load_history(repo)
+    except coverage_history.HistoryError as exc:
+        history_error = str(exc)
     snapshot = {
         "trx": trx,
         "inventory": inventory,
@@ -1286,7 +1455,8 @@ def main() -> int:
         "ebnf_rules": scenario_coverage.ebnf_rules((repo / "Docs" / "Old8Lang.ebnf").read_text(encoding="utf-8")),
         "gap_baseline": gap_baseline,
         "dimension_ledger": ledger,
-        "_gaps_path": str(gaps_path),
+        "history": history,
+        "_history_error": history_error,
         "_trx_paths": [str(path) for path in trx_paths],
         "_evidence_path": str(evidence_path),
         "stage_vectors": stage_vectors,
@@ -1307,10 +1477,6 @@ def main() -> int:
     }
 
     coverage = compute_snapshot_coverage(snapshot)
-    if args.self_test:
-        if run_self_test(snapshot, errors) != 0:
-            return 1
-
     plan, plan_case_ids, deferred, environment_report, plan_errors = build_plan(
         inventory, args.strict, expected_run_id, catalog_version
     )
@@ -1324,13 +1490,11 @@ def main() -> int:
         trx, plan_case_ids, source_case_ids, deferred,
         {row.get("caseId") for row in evidence_rows if row.get("caseId")},
     ))
-    errors.extend(scenario_coverage.validate_catalogs(syntax_catalog, api_catalog, inventory))
-    errors.extend(scenario_coverage.validate_ebnf(syntax_catalog, snapshot["ebnf_rules"]))
-    errors.extend(scenario_coverage.validate_dimensions(syntax_catalog, api_catalog, inventory, ledger))
-    errors.extend(scenario_coverage.check_gaps(coverage, snapshot["gap_baseline"], args.strict))
+    errors.extend(coverage_errors(snapshot, coverage))
     stage_stats = validate_stage_contract(stage_vectors, manifest_data, errors)
     if args.write_gaps:
         errors, gap_baseline = apply_gap_update(gaps_path, coverage, gap_baseline, errors)
+        snapshot["gap_baseline"] = gap_baseline
 
     anchor_count = sum(
         path.read_text(encoding="utf-8", errors="ignore").count("differenceDocAnchor:")
@@ -1392,6 +1556,9 @@ def main() -> int:
         print("conformance gate FAILED:", file=sys.stderr)
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
+        return 1
+    # 放在正式检查之后：存在真实错误时先如实报告，不被自测输出掩盖。
+    if args.self_test and run_self_test(snapshot, errors) != 0:
         return 1
     total = coverage["summary"]["total"]
     print(
