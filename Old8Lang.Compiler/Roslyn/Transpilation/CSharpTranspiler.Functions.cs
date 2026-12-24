@@ -223,7 +223,7 @@ public sealed partial class CSharpTranspiler
             EmitPendingFunctions(writer);
             EmitPendingDirectLambdas(writer);
             WriteLocalAdapters(writer);
-            if (!EndsWithReturn(decl.Body.OtherStatements) && _coreReturn.IsScalar)
+            if (!EndsWithReturn(decl.Body.OtherStatements) && _coreReturn.IsNative)
             {
                 writer.WriteLine($"return {DefaultLiteral(_coreReturn.ClrText.TrimEnd('?'))};");
             }
@@ -333,7 +333,7 @@ public sealed partial class CSharpTranspiler
             var slot = DeclareLocal(null, parameter.IdName, parameter.AssumptionType);
             if (NormalizeAnnotation(parameter.AssumptionType) is { } declaredAnnotation)
             {
-                slot = slot with { AnnotationName = null, AnnotationText = declaredAnnotation };
+                slot = slot with { AnnotationName = null, AnnotationText = declaredAnnotation, ClassType = null };
                 _scopes.Peek()[parameter.IdName] = slot;
             }
 
@@ -443,7 +443,7 @@ public sealed partial class CSharpTranspiler
             return;
         }
 
-        if (statement.Expression is null && _coreReturn.IsScalar)
+        if (statement.Expression is null && _coreReturn.IsNative)
         {
             _returnProven = false;
             writer.WriteLine($"return {DefaultLiteral(_coreReturn.ClrText.TrimEnd('?'))};");

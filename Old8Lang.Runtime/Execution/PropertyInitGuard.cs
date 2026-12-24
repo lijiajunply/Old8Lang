@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Old8Lang.Error;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Execution;
 
@@ -15,17 +16,30 @@ public static class PropertyInitGuard
 
     public static void Begin(object instance)
     {
+        if (instance is IlClassInstance il)
+        {
+            il.InitializationDepth++;
+            return;
+        }
+
         States.GetOrCreateValue(instance).Depth++;
     }
 
     public static void End(object instance)
     {
+        if (instance is IlClassInstance il)
+        {
+            if (il.InitializationDepth > 0) il.InitializationDepth--;
+            return;
+        }
+
         if (States.TryGetValue(instance, out var state) && state.Depth > 0)
             state.Depth--;
     }
 
-    public static bool IsInitializing(object instance) =>
-        States.TryGetValue(instance, out var state) && state.Depth > 0;
+    public static bool IsInitializing(object instance) => instance is IlClassInstance il
+        ? il.InitializationDepth > 0
+        : States.TryGetValue(instance, out var state) && state.Depth > 0;
 
     public static void EnsureInitializing(object instance, string propertyName)
     {

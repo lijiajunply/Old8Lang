@@ -512,6 +512,8 @@ public static partial class IlDynamicIntrinsics
         double doubleValue => checked((int)doubleValue),
         float floatValue => checked((int)floatValue),
         char charValue => charValue,
+        // 枚举解包后仍是自身，不能递归转换。
+        EnumLangValue enumValue => enumValue.Value,
         LangValueType langValue => ToInt(IlValueBridge.Unwrap(langValue)),
         _ => throw new TypeError(new SourcePosition(), "int", value?.GetType().Name ?? "null")
     };

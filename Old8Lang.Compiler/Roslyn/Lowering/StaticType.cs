@@ -34,6 +34,9 @@ internal readonly record struct StaticType(StaticKind Kind, string? ClassName = 
     public bool IsScalar => Kind is StaticKind.Int or StaticKind.Double or StaticKind.Bool or StaticKind.Char
         or StaticKind.String;
 
+    /// <summary>可作为槽位、字段、形参或返回值的原生类型。</summary>
+    public bool IsNative => IsScalar || Kind == StaticKind.Class;
+
     /// <summary>槽位、参数与返回值使用的 C# 类型文本。</summary>
     public string ClrText => Kind switch
     {

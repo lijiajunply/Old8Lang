@@ -39,6 +39,10 @@ public sealed partial class CSharpTranspiler
                 return LowerOperation(operation, context);
             case Operation member when TryLowerQualifiedStaticCall(member, out var lowered):
                 return lowered;
+            case Operation { Opera: LangTokenType.Dot } member when TryLowerMember(member, out var lowered):
+                return lowered;
+            case ThisExpression when CurrentLayout is { } current:
+                return new Lowered("this", current.Type);
             case TernaryExpression ternary when CanLowerTernary(ternary):
                 return LowerTernary(ternary);
             case CallExpression { Initializers: not { Count: > 0 } } call
@@ -55,7 +59,10 @@ public sealed partial class CSharpTranspiler
                 return lowered;
             default:
                 _needsMark = true;
-                return new Lowered(EmitExpressionCore(expression),
+                var code = EmitExpressionCore(expression);
+                // 未被通用路径取用的接收者缓存不得留给同一节点的下次发射。
+                if (expression is Operation { Left: { } unused }) _loweredLeaves.Remove(unused);
+                return new Lowered(code,
                     expression is StringTemplateValue ? StaticType.String : StaticType.Object);
         }
     }
@@ -74,9 +81,12 @@ public sealed partial class CSharpTranspiler
     private Lowered LowerIdentifier(LangId id)
     {
         if (id.IdName != "_" && FindLocal(id.IdName) is { } local)
-            return new Lowered(EmitIdentifier(id), StaticType.FromClr(local.ClrType));
+            return new Lowered(EmitIdentifier(id), SlotType(local));
         if (id.IdName != "_" && _plan.TopLevel.TryGetValue(id.IdName, out var global) && !global.HasDeletion)
             return LowerTopLevelRead(id, global);
+        if (id.IdName != "_" && !_plan.TopLevel.ContainsKey(id.IdName) && CurrentLayout is { } current &&
+            TryLowerFieldRead(new Lowered("this", current.Type), current, id.IdName, id.Position, out var member))
+            return member;
         // 变量与函数值读取自带位置；类成员和标准库成员经桥接层，可能依赖当前语句位置。
         if (FindFunctions(id.IdName).Count == 0) _needsMark = true;
         return new Lowered(EmitIdentifier(id), StaticType.Object);
@@ -325,7 +335,7 @@ public sealed partial class CSharpTranspiler
         if (Old8Lang.TypeSystem.TypeAliasRuntime.IsDistinctTypeName(name)) return false;
         if (FindDirectLambda(name) is { } lambda)
             return TryLowerDirectLambdaCall(lambda, arguments, namedArguments, position, context, out lowered);
-        return TryLowerNamedFunctionCall(name, arguments, namedArguments, out lowered);
+        return TryLowerNamedFunctionCall(name, arguments, namedArguments, position, out lowered);
     }
 
     private bool TryLowerDirectLambdaCall(DirectLambdaInfo info, IReadOnlyList<LangExpression> arguments,
@@ -365,12 +375,14 @@ public sealed partial class CSharpTranspiler
         return true;
     }
 
-    /// <summary>已证明的值能否无校验地放入目标类型；int 可放入 double。</summary>
-    private static bool TryCoerce(Lowered value, StaticType target, out string code)
+    /// <summary>已证明的值能否无校验地放入目标类型；int 可放入 double，派生类可放入基类。</summary>
+    private bool TryCoerce(Lowered value, StaticType target, out string code)
     {
         code = value.Code;
         if (value.Type == target) return true;
         if (value.Type.Kind == StaticKind.Null && target.Kind is StaticKind.String or StaticKind.Class) return true;
+        if (value.Type.Kind == StaticKind.Class && target.Kind == StaticKind.Class)
+            return IsAssignable(value.Type, target);
         if (value.Type.Kind != StaticKind.Int || target.Kind != StaticKind.Double) return false;
         code = AsDouble(value);
         return true;

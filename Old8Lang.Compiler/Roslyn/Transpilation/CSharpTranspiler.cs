@@ -33,6 +33,7 @@ public sealed partial class CSharpTranspiler
     private string _modulePrefix;
     private readonly string _moduleClassName;
     private readonly RoslynPersistedOptions? _persisted;
+    private readonly ClassGraphFacts? _classFacts;
     private readonly bool _isRootModule;
     private readonly ModuleImportBindings _imports;
     private readonly IReadOnlyList<ChildModuleInfo> _childModules;
@@ -47,7 +48,7 @@ public sealed partial class CSharpTranspiler
     private int _localCounter;
     private string _managerExpression = "context.Manager";
 
-    private sealed record LocalSlot(string CSharpName, bool HasDeletion, string AliveName, string? AnnotationName = null, bool IsConst = false, string? AnnotationText = null, string? ClrType = null);
+    private sealed record LocalSlot(string CSharpName, bool HasDeletion, string AliveName, string? AnnotationName = null, bool IsConst = false, string? AnnotationText = null, string? ClrType = null, string? ClassType = null);
 
     public CSharpTranspiler(BlockStatement program, string sourcePath, CSharpTranspilerOptions? options = null)
     {
@@ -64,6 +65,7 @@ public sealed partial class CSharpTranspiler
         _interpreter = options?.Interpreter;
         _moduleClassName = options?.ModuleClassName ?? DefaultModuleClassName;
         _persisted = options?.Persisted;
+        _classFacts = options?.ClassFacts;
     }
 
     // 开关按异步上下文可变；一次转译内必须取同一值。
@@ -100,6 +102,7 @@ public sealed partial class CSharpTranspiler
         InitializeExtensions();
         InitializeConstants();
         ResetScopes();
+        PlanClassLayouts();
         PlanFunctionSignatures();
         ResetScopes();
     }

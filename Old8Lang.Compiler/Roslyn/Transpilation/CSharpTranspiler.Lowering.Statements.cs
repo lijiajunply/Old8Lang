@@ -73,6 +73,11 @@ public sealed partial class CSharpTranspiler
             => true,
         ReturnStatement or FuncRunStatement or IfStatement or BlockStatement or BreakStatement or ContinueStatement
             => true,
+        SetStatement
+        {
+            LeftExpression: Operation { Opera: LangTokenType.Dot, Right: LangId }, DestructuringPattern: null,
+            Value: not ResultPropagationExpression
+        } => true,
         WhileStatement { Invariants.Count: 0 } => true,
         FuncInit or AsyncFuncInit or ClassInit or ExtensionDeclaration or EnumInit or NativeStatement
             or ExternStatement or ImportStatement or TypeAliasDeclaration => true,
@@ -101,8 +106,18 @@ public sealed partial class CSharpTranspiler
 
     private bool TryEmitLoweredLocalSet(CSharpSourceWriter writer, LocalSlot slot, string name, SetStatement set)
     {
-        if (slot.ClrType is null) return false;
         var annotation = NormalizeAnnotation(set.Id?.AssumptionType) ?? slot.AnnotationText;
+        if (slot.ClassType is not null)
+        {
+            var type = SlotType(slot);
+            var value = Lower(set.Value, default);
+            writer.WriteLine($"{slot.CSharpName} = " + (TryCoerce(value, type, out var code)
+                ? $"{code};"
+                : $"{AssignNative(value.Code, type, annotation!, name, set)};"));
+            return true;
+        }
+
+        if (slot.ClrType is null) return false;
         if (!IsPlainScalarAnnotation(annotation)) return false;
         EmitScalarAssignment(writer, slot.CSharpName, StaticType.FromClr(slot.ClrType), annotation!, name, set);
         return true;
@@ -183,14 +198,17 @@ public sealed partial class CSharpTranspiler
     {
         var annotation = _currentReturnAnnotation?.Trim();
         var value = Lower(statement.Expression!, default);
-        if (_coreReturn.IsScalar)
+        if (_coreReturn.IsNative)
         {
-            if (value.Type == _coreReturn ||
-                (value.Type.Kind == StaticKind.Null && _coreReturn.Kind == StaticKind.String)) return value.Code;
+            // int 不自动视为 double：动态形态保留返回值的 int 身份。
+            if (value.Type.Kind != StaticKind.Int || _coreReturn.Kind == StaticKind.Int)
+            {
+                if (TryCoerce(value, _coreReturn, out var code)) return code;
+            }
+
             _returnProven = false;
             _needsMark = true;
-            return ConvertObjectToScalar(ConvertReturn(value.Code, annotation!, statement),
-                _coreReturn.ClrText.TrimEnd('?'));
+            return ConvertNative(ConvertReturn(value.Code, annotation!, statement), _coreReturn);
         }
 
         if (string.IsNullOrEmpty(annotation) || annotation is "void" or "any" or "object" or "function" or "null")

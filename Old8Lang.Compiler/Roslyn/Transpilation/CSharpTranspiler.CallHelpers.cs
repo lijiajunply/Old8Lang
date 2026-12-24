@@ -225,7 +225,7 @@ public sealed partial class CSharpTranspiler
         if (FindLocal(name) is { } local)
         {
             target = local.CSharpName;
-            type = StaticType.FromClr(local.ClrType);
+            type = SlotType(local);
         }
         else if (_plan.TopLevel.TryGetValue(name, out var global))
         {
@@ -244,6 +244,8 @@ public sealed partial class CSharpTranspiler
                 $"{DynamicOps}.PostIncrement(ref {target}, {direction}, {PositionExpression(postfix.Position)})",
             StaticKind.Int =>
                 $"{FastOps}.PostIncrementInt(ref {target}, {direction}, {SourceArguments(postfix.Position)})",
+            StaticKind.Class =>
+                $"{FastOps}.PostIncrementClass(ref {target}, {direction}, {PositionExpression(postfix.Position)})",
             StaticKind.Double => $"{FastOps}.PostIncrementDouble(ref {target}, {direction})",
             _ => throw Unsupported($"R1 转译器暂不支持对 {name} 使用后缀更新", postfix.Position)
         };

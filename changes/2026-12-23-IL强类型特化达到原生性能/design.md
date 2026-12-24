@@ -101,7 +101,8 @@ internal readonly record struct Lowered(string Code, StaticType Type, Effects Ef
 
 | 注解 | 存储 | 原因 |
 |---|---|---|
-| `int` `bool` `char` | 原生 | 三种模式都拒绝写入其他类型和 `null` |
+| `bool` `char` | 原生 | 三种模式都拒绝写入其他类型和 `null` |
+| `int` | 原生；程序声明了 `enum` 时为 `object?` | IL 现在允许把枚举写入 `int` 字段并保留枚举身份，原生 `int` 会丢失它。待维护者决定 |
 | `string` | `string?` | — |
 | 用户类 | `__cls_X?` | 三种模式都允许写 `null` |
 | `double` | `object?` | 写入 `3` 后 `TypeOf` 为 `Int`，且 `3 / 2` 为 `1`。改成 `double` 会改变结果 |
@@ -119,11 +120,13 @@ internal readonly record struct Lowered(string Code, StaticType Type, Effects Ef
 
 ### 5.3 方法分派
 
-同名方法在整个继承链上只有一种签名时，生成一组 `virtual` / `override` 强类型方法，由 CLR 分派。返回类型按整组判定：任何一个覆盖版本证明不了，整组返回 `object?`。
+特化以整棵继承树为单位：树中任一类含 mixin、`invariant`、泛型、跨模块继承或同名类，整棵树保持动态形态。子类重复声明的同名字段不直接访问，因为动态访问会落到子类槽位。
+
+同名方法在整个继承链上只有一种签名时，每个版本生成一个非虚实现；存在覆盖时再加一组 `virtual` / `override` 转发，由 CLR 分派。`super` 与通用入口直接调用非虚实现，否则会回到当前覆盖版本。返回类型按整组判定：任何一个覆盖版本证明不了，整组返回 `object?`。
 
 派生类用不同参数类型声明同名方法时，IL 现在按重载处理（已实测），整组退回动态分派。
 
-外部调用经过静态转发方法：
+实参简单时在调用点内联空检查，否则经过静态转发方法：
 
 ```csharp
 private static int __callT_Counter_add(__cls_Counter? self, int delta, int line, int col)

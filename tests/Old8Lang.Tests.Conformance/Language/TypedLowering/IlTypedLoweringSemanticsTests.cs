@@ -226,14 +226,14 @@ public class IlTypedLoweringSemanticsTests
             p.x <- "s"
             PrintLine(p.x)
             """, "!TYPE_ERROR"),
-        // D1：动态接收者写入在特化落地后与解释器、VM 一致。
+        // D1：动态接收者写入错误类型与解释器、VM 一样报错；关闭特化时仍是旧行为。
         new("经 object 接收者写入错误类型", """
             class Point { public x:int <- 0 }
             func set(o:object) { o.x <- "s" }
             p <- Point()
             set(p)
             PrintLine(p.x)
-            """, "!TYPE_ERROR", "s", "!TYPE_ERROR"),
+            """, "!TYPE_ERROR", "!TYPE_ERROR", "!TYPE_ERROR") { ApprovedChange = true },
         Same("字段初值类型不符", """
             class Point { public x:int <- "abc" }
             PrintLine(Point().x)

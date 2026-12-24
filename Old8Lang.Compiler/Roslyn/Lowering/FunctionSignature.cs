@@ -18,6 +18,9 @@ internal sealed class FunctionSignature(string coreName, IReadOnlyList<CoreParam
     /// <summary>最近一次生成函数体时，全部 return 是否都能证明为 <see cref="ReturnType"/>。</summary>
     public bool ReturnProven { get; set; } = true;
 
+    /// <summary>试生成失败（存在编译期错误），不再使用核心层，由通用形态按原有顺序报告。</summary>
+    public bool IsRejected { get; set; }
+
     /// <summary>局部函数在首次使用时才能确定返回类型；顶层函数由统一的不动点求解。</summary>
     public bool IsSettled { get; set; } = true;
 

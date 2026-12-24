@@ -36,7 +36,7 @@ public sealed partial class CSharpTranspiler
         var staticFields = decl.Fields.Where(static field => field.IsStatic).ToList();
         foreach (var field in instanceFields)
         {
-            writer.WriteLine($"protected object? {field.CSharpName};");
+            writer.WriteLine(FieldDeclaration(decl, field));
         }
 
         if (instanceFields.Count > 0) writer.WriteLine();
@@ -95,7 +95,7 @@ public sealed partial class CSharpTranspiler
         writer.Indent();
         foreach (var field in instanceFields)
         {
-            writer.WriteLine($"case {CSharpLiteralEncoder.String(field.Name)}: {field.CSharpName} = value; return true;");
+            writer.WriteLine($"case {CSharpLiteralEncoder.String(field.Name)}: {FieldStore(decl, field)} return true;");
         }
 
         foreach (var field in staticFields)
@@ -281,7 +281,7 @@ public sealed partial class CSharpTranspiler
             $"new (string Name, string Type)[] {{ {fieldEntries} }};");
         writer.WriteLine(
             "public override global::Old8Lang.Runtime.IlSupport.IlClassInstance CloneRecord() => " +
-            "(global::Old8Lang.Runtime.IlSupport.IlClassInstance)this.MemberwiseClone();");
+            "CloneInstance();");
         writer.WriteLine("public override bool Equals(object? obj)");
         writer.WriteLine("{");
         writer.Indent();
@@ -348,7 +348,7 @@ public sealed partial class CSharpTranspiler
             {
                 if (!string.IsNullOrEmpty(field.ModulePrefix)) _modulePrefix = field.ModulePrefix;
                 _statementPosition = field.Position;
-                var value = EmitExpression(field.Value);
+                var value = FieldInitialValue(decl, field);
                 if (TypeSystem.TypeAliasRuntime.MayRequireValidation(field.Annotation) &&
                     field.Value is not ScalarLiteralExpression { IsImplicitFieldDefault: true })
                     value = $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType({value}, " +
@@ -373,18 +373,29 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine("}");
     }
 
-    private void WriteInstanceClassMethod(CSharpSourceWriter writer, ClassDecl classDecl, ClassMethodDecl method)
+    private void WriteInstanceClassMethod(CSharpSourceWriter writer, ClassDecl classDecl, ClassMethodDecl method) =>
+        InInstanceMethodContext(classDecl, method, () =>
+        {
+            if (TryEmitTypedInstanceMethod(writer, classDecl, method)) return;
+            var decl = InstanceMethodFunction(method);
+            writer.WriteLine();
+            writer.WriteLine($"public object? {method.CSharpMethodName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)");
+            writer.WriteLine("{");
+            writer.Indent();
+            WriteProfilingEnter(writer, classDecl.Name + "." + method.Name);
+            if (ContainsYield(decl.Body))
+                EmitGeneratorFunctionBody(writer, decl);
+            else
+                EmitFunctionBody(writer, decl, classDecl);
+            WriteProfilingExit(writer);
+            writer.Dedent();
+            writer.WriteLine("}");
+        });
+
+    private void InInstanceMethodContext(ClassDecl classDecl, ClassMethodDecl method, Action body)
     {
-        writer.WriteLine();
-        writer.WriteLine($"public object? {method.CSharpMethodName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)");
-        writer.WriteLine("{");
-        writer.Indent();
-        WriteProfilingEnter(writer, classDecl.Name + "." + method.Name);
-        var savedPrefix = _globalPrefix;
-        var savedModulePrefix = _modulePrefix;
-        var savedManager = _managerExpression;
-        var savedClass = _currentClassName;
-        var savedThis = _thisExpression;
+        var saved = (_globalPrefix, _modulePrefix, _managerExpression, _currentClassName, _thisExpression,
+            _inInstanceMethod);
         ResetScopes();
         _functionDepth = 0;
         _globalPrefix = "__module.";
@@ -392,42 +403,16 @@ public sealed partial class CSharpTranspiler
         _managerExpression = "__module.__manager";
         _currentClassName = classDecl.Name;
         _thisExpression = "this";
-        var previousInInstance = _inInstanceMethod;
         _inInstanceMethod = true;
         try
         {
-            var decl = new FunctionDecl(
-                method.Name,
-                method.CSharpMethodName,
-                method.Syntax.Parameters,
-                method.Syntax.Body,
-                false,
-                false,
-                true,
-                method.Position,
-                method.Syntax.GenericParameters?.Select(static parameter => parameter.Name).ToArray(),
-                method.Syntax.Decorators,
-                method.Syntax.ContractClauses,
-                method.Syntax.GenericParameters,
-                method.Syntax.Id?.AssumptionType);
-            if (ContainsYield(decl.Body))
-                EmitGeneratorFunctionBody(writer, decl);
-            else
-                EmitFunctionBody(writer, decl, classDecl);
+            body();
         }
         finally
         {
-            _globalPrefix = savedPrefix;
-            _modulePrefix = savedModulePrefix;
-            _managerExpression = savedManager;
-            _currentClassName = savedClass;
-            _thisExpression = savedThis;
-            _inInstanceMethod = previousInInstance;
+            (_globalPrefix, _modulePrefix, _managerExpression, _currentClassName, _thisExpression,
+                _inInstanceMethod) = saved;
         }
-
-        WriteProfilingExit(writer);
-        writer.Dedent();
-        writer.WriteLine("}");
     }
 
     private void WriteClassSupportMethods(CSharpSourceWriter writer)
@@ -487,6 +472,8 @@ public sealed partial class CSharpTranspiler
 
     private void WriteClassFactory(CSharpSourceWriter writer, ClassDecl decl)
     {
+        WriteTypedConstructor(writer, decl);
+        var guarded = !_typedLowering || RequiresInitGuard(decl);
         writer.WriteLine();
         writer.WriteLine(
             $"{ModuleMemberVisibility} object? {decl.FactoryName}(" +
@@ -500,8 +487,12 @@ public sealed partial class CSharpTranspiler
             writer.WriteLine(
                 "global::Old8Lang.Runtime.IlSupport.IlErrorIntrinsics.BindBusinessInstance(__instance);");
         }
-        writer.WriteLine("global::Old8Lang.Execution.PropertyInitGuard.Begin(__instance);");
-        writer.WriteLine("try");
+        if (guarded)
+        {
+            writer.WriteLine("global::Old8Lang.Execution.PropertyInitGuard.Begin(__instance);");
+            writer.WriteLine("try");
+        }
+
         writer.WriteLine("{");
         writer.Indent();
         writer.WriteLine("__instance.__initFields();");
@@ -548,12 +539,8 @@ public sealed partial class CSharpTranspiler
             $"__instance, {PositionExpression(decl.Node.Position)});");
         writer.Dedent();
         writer.WriteLine("}");
-        writer.WriteLine("finally");
-        writer.WriteLine("{");
-        writer.Indent();
-        writer.WriteLine("global::Old8Lang.Execution.PropertyInitGuard.End(__instance);");
-        writer.Dedent();
-        writer.WriteLine("}");
+        if (guarded)
+            writer.WriteLine("finally { global::Old8Lang.Execution.PropertyInitGuard.End(__instance); }");
         writer.WriteLine("return __instance;");
         writer.Dedent();
         writer.WriteLine("}");

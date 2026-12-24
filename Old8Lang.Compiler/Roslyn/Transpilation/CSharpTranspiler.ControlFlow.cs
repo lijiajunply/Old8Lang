@@ -345,7 +345,7 @@ public sealed partial class CSharpTranspiler
         {
             if (FindLocal(set.Id.IdName) is { } local)
             {
-                return $"{local.CSharpName} = {EmitExpression(set.Value)}";
+                return $"{local.CSharpName} = {SlotStore(local, EmitExpression(set.Value))}";
             }
 
             if (_plan.TopLevel.ContainsKey(set.Id.IdName))
