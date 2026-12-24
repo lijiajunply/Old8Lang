@@ -15,6 +15,7 @@
 - [ ] **生成器内的 `defer`**（CMD-005）：三个模式各不相同，都不正确。
 - [ ] **推导式内的 lambda**（CMD-019）：IL 引用了不存在的 `__lambda_N`；解释器的列表形式得不到函数；VM 没有逐轮捕获。
 - [ ] **`Thread.Cancel()` 在启动前调用**：解释器和 IL 无效果，VM 使 `Start()` 报错。须先确定正确行为。
+- [ ] **`Assert.Throws` 吞掉断言失败**：解释器和 IL 把回调内的断言失败当作“抛出了异常”，可能造成假通过，异步函数相同。VM 原样上报，更合理。统一前须确认现有测试没有依赖解释器的行为。
 - [ ] **类型校验不一致**（CMD-007、008、009、011、012、013、017）：涉及返回值、形参改写、整数转 `double`、静态字段、属性、`list<int>` 重新赋值、带注解的同名局部变量。带别名约束的字段和属性已在三模式校验。
 - [ ] **函数名重新赋值、派生类重载**（CMD-015、CMD-016）：解释器和 VM 需要修改。
 - [ ] **`using` 块内变量的可见性**（CMD-018）：解释器和 VM 应与 `if`、`await using` 一致，块外不可见。
@@ -48,6 +49,7 @@
 - [ ] **`/`、`%` 不接受枚举作右操作数**：`7 + C.D`、`C.D % 2` 正常。
 - [ ] **.NET 异常未包装为语言错误**（CMD-024）：`GetClassInfo(5)`、`GetField(5, "x")` 抛出 `InvalidOperationException`，捕获后没有 `ErrorCode`。应在原生调用边界统一转换，并补负例。
 - [ ] **泛型类构造不支持命名参数**：`Box<int>(v: 3)` 报缺少参数，`Box(v: 3)` 编译失败。
+- [ ] **`TestRunner` 结果中的字符串不能调用字符串方法**：`r["errorMessage"].Contains("x")` 报错，拼接空串后仍报错。推测 `ConvertTestResult` 返回的字典保留了语言值包装，未深查。
 - [ ] **无限递归终止进程**（CMD-023）：IL 相同。
 
 ## 测试与门禁
@@ -59,6 +61,7 @@
 - [ ] **性能报告与采样回调并发访问 `MemoryHistory`**：`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举时采样回调仍在追加，`PerformanceEvolutionTests.GenerateMarkdownReport_ShouldContainSessionAndFunctionRows` 和 `DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 因此偶发 “Collection was modified”。应对 `MemoryHistory` 取快照或加锁。
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
+  - **再次出现（2026-12-23）**：官方模块缺陷修复的 Release 全量门禁中测得 166456 B；单独运行 5 次、Backends 全项目运行 3 次均通过。
   - **待办**：复核该分配阈值与并行测试背景噪声敏感度，避免门禁偶发抖动。
 - [ ] **IL 集合分配冒烟用例超出旧基线（2026-12-23）**
   - **来源**：第三轮审查回归全量 Conformance 复跑。

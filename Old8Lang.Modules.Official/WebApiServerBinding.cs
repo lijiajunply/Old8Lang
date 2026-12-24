@@ -12,6 +12,7 @@ using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.NetLib;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.Modules.Official;
 
@@ -247,6 +248,12 @@ public sealed class WebApiServer : IDisposable
         if (handler is null)
         {
             throw new HostArgumentException("WebApiServer 路由处理器必须是 Old8Lang 函数。", nameof(handler));
+        }
+
+        // 异步标记由当前后端判断：IL 的函数值继承 FuncLangValue，仅按类型区分会漏掉异步函数。
+        if (NativeCallContext.Current?.TryBindCallback(handler, out var probe) == true && probe is { IsAsync: true })
+        {
+            throw new HostArgumentException("WebApiServer 路由处理器必须是同步函数，不支持异步函数。", nameof(handler));
         }
 
         // IL 模式：直接传编译后的委托，或包装成 IlDelegateFuncLangValue 的函数值。

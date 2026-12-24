@@ -274,6 +274,7 @@
 |------|--------|-----|--------|------|
 | LINQ 查询 | ✅ | ✅ | ✅ | |
 | 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个静态方法（`Assert.Equal` 等）三模式可用，失败均可被 `try/catch` 捕获；捕获值三模式均为 `AssertionError`（IL 自 2026-12-13 起绑定语言错误对象，`Message`/`ErrorCode`/`typeof` 与解释器/VM 一致）。全局 `Assert(actual, expected)` 在三种模式下都执行检查，失败抛 `AssertionError`，通过返回 `true`。 |
+| 测试运行器（`TestRunner`） | ✅ | ✅ | ✅ | 用例函数可为异步函数或返回任务的函数，任务结束后才判定结果；`Describe` 只接受同步函数，否则报 `ARGUMENT_ERROR`；`Assert.Throws`/`NotThrows` 同样等待任务 |
 | 字节码序列化 | ❌ | ❌ | ✅ | `BytecodeFile` / `ConstantPool`；`-compile` 产出、`-execute` 载入，有 CLI 与测试覆盖 |
 | 调试器 | ✅ | ❌ | ✅ | 解释器用 `debug-start <文件>`；虚拟机用 `--dap`（标准 DAP，含 VS Code 集成）；IL 可用 .NET 调试器调试生成的 PDB |
 | 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
@@ -359,6 +360,8 @@
 | `spawn(f).Retry(n)` | 失败后重试 | 正确 | 不重试 | 正确 |
 | 启动前 `Cancel()`，再 `Start()` | 待定 | 照常执行 | 照常执行 | `Start()` 报错 |
 | 无限递归 | 可捕获的错误 | 正确 | 进程终止 | 进程终止 |
+| `Assert.Throws(() -> { Assert.True(false) })` | 待定 | 通过 | 通过 | 抛出 `ASSERTION_ERROR` |
+| `TestRunner.RunTest` 失败结果的 `r["errorMessage"].Contains("x")` | `true` | 正确 | 正确 | 报错 |
 | `GetClassInfo(5)`、`GetField(5, "x")` | 语言级错误 | 正确 | 正确 | 抛出 .NET 异常 |
 
 ### 解释器模式

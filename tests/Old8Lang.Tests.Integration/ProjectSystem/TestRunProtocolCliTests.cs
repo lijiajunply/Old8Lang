@@ -156,6 +156,36 @@ public class TestRunProtocolCliTests : IDisposable
         Assert.Equal(1, finish.GetProperty("failed").GetInt32());
     }
 
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public void RunTest_AsyncCaseFailsAfterAwait_ReportsFailureDurationAndExitCode(string mode)
+    {
+        var project = CreateProject();
+        File.WriteAllText(Path.Combine(project, "tests", "async_test.old8"), """
+            TestRunner.Clear()
+            TestRunner.Describe("suite", () -> {
+                TestRunner.It("fails later", async () -> {
+                    await Task.Delay(60)
+                    Assert.Equal(1, 2)
+                })
+            })
+            TestRunner.RunAllWithReport()
+            """);
+        var eventsPath = Path.Combine(_tempDir, $"async{mode}.jsonl");
+
+        var result = RunApp(project, mode, "tests/async_test.old8", "--test-events", eventsPath);
+
+        Assert.NotEqual(0, result.ExitCode);
+        var events = ReadEvents(eventsPath);
+        var caseEvent = Assert.Single(events, e => e.GetProperty("kind").GetString() == "case");
+        Assert.Equal("failed", caseEvent.GetProperty("status").GetString());
+        Assert.Contains("断言失败", caseEvent.GetProperty("error").GetString());
+        Assert.True(caseEvent.GetProperty("durationMs").GetInt64() >= 50, "耗时应包含等待时间");
+        Assert.Equal(1, events.Last().GetProperty("failed").GetInt32());
+    }
+
     private static List<JsonElement> ReadEvents(string path)
     {
         return [.. File.ReadAllLines(path)

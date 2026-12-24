@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Testing;
 
 using Old8Lang.AST.Visitor;
 
@@ -147,7 +148,13 @@ public partial class TestRunnerClassLangValue : LangValueType
             throw new TypeError(tempNode, "string", args[0].TypeToString());
         }
 
-        if (args[1] is not FuncLangValue suiteSetup)
+        var suiteSetup = args[1];
+        if (CallbackCompletion.IsAsyncFunction(suiteSetup))
+        {
+            throw new ArgumentError(position, CallbackCompletion.AsyncSuiteMessage);
+        }
+
+        if (suiteSetup is not FuncLangValue)
         {
             var tempNode = new NullLangValue(position);
             throw new TypeError(tempNode, "function", args[1].TypeToString());
@@ -155,9 +162,9 @@ public partial class TestRunnerClassLangValue : LangValueType
 
         try
         {
-            TestRunner.Describe(suiteName.Value, () => suiteSetup.Run(new VariateManager(), []));
+            CallbackCompletion.DescribeSuite(suiteName.Value, () => CallbackCompletion.Invoke(suiteSetup), position);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not ArgumentError)
         {
             throw new Exception($"Describe 执行失败: {ex.Message}");
         }
@@ -182,7 +189,8 @@ public partial class TestRunnerClassLangValue : LangValueType
             throw new TypeError(tempNode, "string", args[0].TypeToString());
         }
 
-        if (args[1] is not FuncLangValue testAction)
+        var testAction = args[1];
+        if (!CallbackCompletion.IsLanguageFunction(testAction))
         {
             var tempNode = new NullLangValue(position);
             throw new TypeError(tempNode, "function", args[1].TypeToString());
@@ -190,7 +198,7 @@ public partial class TestRunnerClassLangValue : LangValueType
 
         try
         {
-            TestRunner.It(testName.Value, () => testAction.Run(new VariateManager(), []));
+            TestRunner.It(testName.Value, () => CallbackCompletion.InvokeAndWait(testAction));
         }
         catch (Exception ex)
         {
@@ -270,7 +278,8 @@ public partial class TestRunnerClassLangValue : LangValueType
             throw new TypeError(tempNode, "string", args[0].TypeToString());
         }
 
-        if (args[1] is not FuncLangValue testAction)
+        var testAction = args[1];
+        if (!CallbackCompletion.IsLanguageFunction(testAction))
         {
             var tempNode = new NullLangValue(position);
             throw new TypeError(tempNode, "function", args[1].TypeToString());
@@ -278,7 +287,7 @@ public partial class TestRunnerClassLangValue : LangValueType
 
         try
         {
-            var result = TestRunner.RunTest(testName.Value, () => testAction.Run(new VariateManager(), []));
+            var result = TestRunner.RunTest(testName.Value, () => CallbackCompletion.InvokeAndWait(testAction));
             return ConvertTestResult(result);
         }
         catch (Exception ex)

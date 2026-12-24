@@ -18,6 +18,18 @@
 
 ---
 
+## 2026-12-23（官方模块缺陷修复）
+
+**API**
+
+- `TestRunner.It` / `Test` / `RunTest` 与 `Assert.Throws` / `NotThrows` 接受异步函数，并等待函数返回的任务结束后再判定，三模式一致。**此前未等待任务而误报通过的测试现在会失败。**
+- `TestRunner.Describe` 只接受同步函数，传入异步函数或返回任务的函数报 `ARGUMENT_ERROR`。
+- IL 模式下 `Net.WebApiServer` 注册异步处理器时报 `ARGUMENT_ERROR`，与解释器、虚拟机一致，不再等到请求时返回 500。
+- IL 模式下把类实例传给 `Database.Insert` / `Update` / `Delete` 报 `ARGUMENT_ERROR`，与另外两种模式一致。
+- 宿主 ORM 的 `Insert` 支持回填 MySQL 与 PostgreSQL 的自增主键。
+
+---
+
 ## 2026-12-23（17 项候选语言扩展）
 
 **语法**

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -223,6 +225,62 @@ public class EnvironmentContractTests
         connection.Open();
         var rows = connection.Query("SELECT 1 AS v").ToList();
         Assert.Single(rows);
+    }
+
+    [Fact]
+    public void MySql_OrmInsert_FillsGeneratedKey()
+    {
+        using var plan = LoadPlan();
+        if (!IsRequested(plan, "mysql")) return;
+
+        using var connection = new MySqlConnectionWrapper(
+            $"Server=127.0.0.1;Port={EndpointPort(plan, "mysql")};Database=o8test;User ID=root;" +
+            "SslMode=Disabled;AllowPublicKeyRetrieval=True;Connection Timeout=15");
+        VerifyOrmInsert(connection, "Id INT AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(50)");
+    }
+
+    [Fact]
+    public void Postgres_OrmInsert_FillsGeneratedKey()
+    {
+        using var plan = LoadPlan();
+        if (!IsRequested(plan, "postgres")) return;
+
+        using var connection = new PostgresConnectionWrapper(
+            $"Host=127.0.0.1;Port={EndpointPort(plan, "postgres")};Database=o8test;Username=postgres;" +
+            "SSL Mode=Disable;Timeout=15");
+        VerifyOrmInsert(connection, "Id SERIAL PRIMARY KEY, Name VARCHAR(50)");
+    }
+
+    [Table("o8_orm_people")]
+    private sealed class OrmPerson
+    {
+        [Key] public int Id { get; set; }
+        public string Name { get; set; } = "";
+    }
+
+    private static void VerifyOrmInsert(object connection, string columns)
+    {
+        DatabaseLibBinding.OpenConnection(connection);
+        DatabaseLibBinding.ExecuteNonQuery(connection, "DROP TABLE IF EXISTS o8_orm_people");
+        DatabaseLibBinding.ExecuteNonQuery(connection, $"CREATE TABLE o8_orm_people ({columns})");
+        try
+        {
+            var orm = DatabaseLibBinding.CreateOrm(connection);
+            var first = new OrmPerson { Name = "alice" };
+            var second = new OrmPerson { Name = "bob" };
+
+            Assert.Equal(1, DatabaseLibBinding.Insert(orm, first));
+            Assert.Equal(1, DatabaseLibBinding.Insert(orm, second));
+
+            Assert.Equal(1, first.Id);
+            Assert.Equal(2, second.Id);
+            var stored = Assert.IsType<OrmPerson>(DatabaseLibBinding.QueryById(orm, typeof(OrmPerson), second.Id));
+            Assert.Equal("bob", stored.Name);
+        }
+        finally
+        {
+            DatabaseLibBinding.ExecuteNonQuery(connection, "DROP TABLE IF EXISTS o8_orm_people");
+        }
     }
 
     [Fact]

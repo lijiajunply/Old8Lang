@@ -236,6 +236,45 @@ public class ApiDatabaseModuleConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "ins=1\nrow-name=alice\nscalar=1\nhostonly=5\ndb-host-done\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-DB006-N1",
+            ApiIds = ["API-MOD-293", "API-MOD-298", "API-MOD-304"],
+            ScenarioIds = [
+                "API-MOD-293:invalid_args_negative", "API-MOD-298:invalid_args_negative",
+                "API-MOD-304:invalid_args_negative"
+            ],
+            ScenarioKind = ScenarioKind.Error,
+            EnvironmentDependencies = ["sqlite_memory"],
+            SourceCode = """
+                import Database
+                class User {
+                    public Id:int <- 1
+                    public Name:string <- "bob"
+                }
+                class Admin : User { }
+                c <- Database.CreateInMemoryConnection()
+                Database.OpenConnection(c)
+                o <- Database.CreateOrm(c)
+                func check(name, action) {
+                    try {
+                        action()
+                        PrintLine(name + "=accepted")
+                    } catch e {
+                        PrintLine(name + "=" + e.ErrorCode + "|" + e.Message.Contains("宿主 CLR 实体").ToStr())
+                    }
+                }
+                check("insert", () -> { Database.Insert(o, User()) })
+                check("update", () -> { Database.Update(o, User()) })
+                check("delete", () -> { Database.Delete(o, User()) })
+                check("derived", () -> { Database.Insert(o, Admin()) })
+                check("list", () -> { Database.Insert(o, [1, 2]) })
+                Database.CloseConnection(c)
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "insert=ARGUMENT_ERROR|true\nupdate=ARGUMENT_ERROR|true\n" +
+                        "delete=ARGUMENT_ERROR|true\nderived=ARGUMENT_ERROR|true\nlist=ARGUMENT_ERROR|true\n")
         }
     ];
 

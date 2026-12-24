@@ -213,6 +213,43 @@ public class WebApiCrossModeContractTests : IDisposable
         Assert.Contains("6", Combined(badSignature));
     }
 
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public async Task B02_AsyncHandler_IsRejectedAtRegistrationPoint(string mode)
+    {
+        var workDir = CreateSubDir($"b02-async-{mode.TrimStart('-')}");
+        File.WriteAllText(Path.Combine(workDir, "async-route.old8"), """
+            import "Net"
+            async func Named(req) {
+                return "ok"
+            }
+            app <- Net.WebApiServer()
+            try {
+                app.Get("/lambda", async (req) -> { return "ok" })
+                PrintLine("lambda accepted")
+            } catch e {
+                PrintLine("lambda=" + e.ErrorCode)
+            }
+            try {
+                app.Post("/named", Named)
+                PrintLine("named accepted")
+            } catch e {
+                PrintLine("named=" + e.ErrorCode)
+            }
+            app.Get("/sync", (req) -> { return "ok" })
+            PrintLine("sync accepted")
+            """);
+
+        var result = await _harness.RunAsync(workDir, [mode, "async-route.old8"]);
+        Assert.Equal(0, result.ExitCode);
+        var output = Combined(result);
+        Assert.Contains("lambda=ARGUMENT_ERROR", output);
+        Assert.Contains("named=ARGUMENT_ERROR", output);
+        Assert.Contains("sync accepted", output);
+    }
+
     private static async Task VerifyContractAsync(int port)
     {
         using var http = CreateClient();

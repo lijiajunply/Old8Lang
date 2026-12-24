@@ -1178,8 +1178,8 @@ IL 捕获到的语言值为 `ExceptionWrapper`（内部仍为 `AssertionError`�
 | `Empty` / `AssertEmpty` | `collection, message?` | 集合非空 |
 | `NotEmpty` / `AssertNotEmpty` | `collection, message?` | 集合为空 |
 | `Length` / `AssertLength` | `collection, expectedLength, message?` | 长度不等于 `expectedLength` |
-| `Throws` / `AssertThrows` | `action, message?` | 函数未抛异常 |
-| `NotThrows` / `AssertNotThrows` | `action, message?` | 函数抛出异常 |
+| `Throws` / `AssertThrows` | `action, message?` | 函数未抛异常；`action` 可为异步函数，见下 |
+| `NotThrows` / `AssertNotThrows` | `action, message?` | 函数抛出异常；`action` 可为异步函数，见下 |
 | `InstanceOf` / `AssertInstanceOf` | `obj, expectedType, message?` | 不是 `expectedType` 的实例 |
 | `NotInstanceOf` / `AssertNotInstanceOf` | `obj, expectedType, message?` | 是 `expectedType` 的实例 |
 
@@ -1193,6 +1193,8 @@ try {
 }
 ```
 
+`Throws` / `NotThrows` 的 `action` 是异步函数，或返回一个任务（如 `() -> load()`）时，会等任务结束再判定。
+
 > 与 [2.6](#26-进程与执行) 的全局 `Assert(actual, expected)` 不是同一个 API：
 > 全局版本只在解释器执行检查，IL/VM 直接返回 `true`。
 
@@ -1200,8 +1202,8 @@ try {
 
 | 方法 | 参数 | 说明 |
 |------|------|------|
-| `Describe` | `suiteName, suiteSetup` | 注册测试套件；`suiteSetup` 为无参函数 |
-| `It` | `testName, testAction` | 注册单个测试；`testAction` 为无参函数 |
+| `Describe` | `suiteName, suiteSetup` | 注册测试套件；`suiteSetup` 为无参同步函数，异步函数或返回任务的函数报 `ARGUMENT_ERROR` |
+| `It` | `testName, testAction` | 注册单个测试；`testAction` 为无参函数，可以是异步函数 |
 | `Test` | `testName, testAction` | 同 `It` |
 | `RunTest` | `testName, testAction` | 立即执行一个测试 |
 | `RunAll` | — | 执行全部已注册测试，返回结果 |
@@ -1213,6 +1215,18 @@ try {
 | `PrintDetailed` | `results` | 打印逐项结果 |
 | `RunAllWithReport` | — | 执行全部并打印报告 |
 | `GetStatistics` | `results` | 返回统计字典 |
+
+`It` / `Test` / `RunTest` 的函数是异步函数，或返回一个任务时，会等任务结束再判定通过与否，耗时包含等待时间。
+没有超时限制，永不结束的任务会让测试一直等待。
+
+```old8
+TestRunner.Describe("加载", () -> {
+    TestRunner.It("返回数据", async () -> {
+        data <- await Load()
+        Assert.Equal(3, data.Count())
+    })
+})
+```
 
 ### 6.3 Mock 模拟对象
 

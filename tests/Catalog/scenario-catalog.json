@@ -4,13 +4,13 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261224T010055Z-394ee030",
-    "catalogVersion": "2f35e5a675d30446"
+    "inventoryRunId": "20261224T022810Z-e9bf39b7",
+    "catalogVersion": "630072e989bb0461"
   },
   "summary": {
     "entries": 995,
     "declarationEntries": 216,
-    "executableCases": 710,
+    "executableCases": 715,
     "applicableScenarios": 3143,
     "coveredScenarios": 2753,
     "declaredScenarios": 390,
@@ -5293,6 +5293,30 @@
         "sqlite_memory"
       ]
     },
+    "API-MOD-DB006-N1": {
+      "caseId": "API-MOD-DB006-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiDatabaseModuleConformanceTests",
+      "entryIds": [
+        "API-MOD-293",
+        "API-MOD-298",
+        "API-MOD-304"
+      ],
+      "scenarioIds": [
+        "API-MOD-293:invalid_args_negative",
+        "API-MOD-298:invalid_args_negative",
+        "API-MOD-304:invalid_args_negative"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": [
+        "sqlite_memory"
+      ]
+    },
     "API-MOD-FILE001-N1": {
       "caseId": "API-MOD-FILE001-N1",
       "suite": "Old8Lang.Tests.Conformance.Api.ApiFileModuleConformanceTests",
@@ -7957,6 +7981,88 @@
       ],
       "scenarioIds": [
         "API-STC-015:error_behavior"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-STC-ASYNC001-E1": {
+      "caseId": "API-STC-ASYNC001-E1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiAsyncCallbackConformanceTests",
+      "entryIds": [
+        "API-STC-039",
+        "API-STC-040",
+        "API-STC-041",
+        "API-STC-043"
+      ],
+      "scenarioIds": [
+        "API-STC-039:error_behavior",
+        "API-STC-040:error_behavior",
+        "API-STC-041:error_behavior",
+        "API-STC-043:error_behavior"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-STC-ASYNC002-E1": {
+      "caseId": "API-STC-ASYNC002-E1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiAsyncCallbackConformanceTests",
+      "entryIds": [
+        "API-STC-042"
+      ],
+      "scenarioIds": [
+        "API-STC-042:error_behavior"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-STC-ASYNC003-E1": {
+      "caseId": "API-STC-ASYNC003-E1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiAsyncCallbackConformanceTests",
+      "entryIds": [
+        "API-STC-035",
+        "API-STC-036"
+      ],
+      "scenarioIds": [
+        "API-STC-035:error_behavior",
+        "API-STC-036:error_behavior"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-STC-ASYNC004-E1": {
+      "caseId": "API-STC-ASYNC004-E1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiAsyncCallbackConformanceTests",
+      "entryIds": [
+        "API-STC-039",
+        "API-STC-046"
+      ],
+      "scenarioIds": [
+        "API-STC-039:error_behavior",
+        "API-STC-046:error_behavior"
       ],
       "modes": [
         "Interpreter",
@@ -79950,7 +80056,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-STC-ASSERT005-N1"
+            "API-STC-ASSERT005-N1",
+            "API-STC-ASYNC003-E1"
           ]
         }
       ],
@@ -80018,6 +80125,19 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASYNC003-E1",
+          "scenarioIds": [
+            "API-STC-035:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -80076,7 +80196,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-STC-ASSERT005-N1"
+            "API-STC-ASSERT005-N1",
+            "API-STC-ASYNC003-E1"
           ]
         }
       ],
@@ -80137,6 +80258,19 @@
         {
           "caseId": "API-STC-ASSERT006-N1",
           "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASYNC003-E1",
+          "scenarioIds": [
+            "API-STC-036:error_behavior"
+          ],
           "modes": [
             "Interpreter",
             "Il",
@@ -80454,12 +80588,40 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "API-STC-ASYNC001-E1",
+            "API-STC-ASYNC004-E1",
             "API-STC-TR009-N1"
           ]
         }
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "API-STC-ASYNC001-E1",
+          "scenarioIds": [
+            "API-STC-039:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASYNC004-E1",
+          "scenarioIds": [
+            "API-STC-039:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-STC-TR001-N1",
           "scenarioIds": [
@@ -80569,12 +80731,26 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "API-STC-ASYNC001-E1",
             "API-STC-TR009-N1"
           ]
         }
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "API-STC-ASYNC001-E1",
+          "scenarioIds": [
+            "API-STC-040:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-STC-TR001-N1",
           "scenarioIds": [
@@ -80684,12 +80860,26 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "API-STC-ASYNC001-E1",
             "API-STC-TR009-N1"
           ]
         }
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "API-STC-ASYNC001-E1",
+          "scenarioIds": [
+            "API-STC-041:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-STC-TR001-N1",
           "scenarioIds": [
@@ -80799,12 +80989,26 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "API-STC-ASYNC002-E1",
             "API-STC-TR009-N1"
           ]
         }
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "API-STC-ASYNC002-E1",
+          "scenarioIds": [
+            "API-STC-042:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-STC-TR001-N1",
           "scenarioIds": [
@@ -80914,12 +81118,26 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "API-STC-ASYNC001-E1",
             "API-STC-TR009-N1"
           ]
         }
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "API-STC-ASYNC001-E1",
+          "scenarioIds": [
+            "API-STC-043:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-STC-TR001-N1",
           "scenarioIds": [
@@ -81233,12 +81451,26 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "API-STC-ASYNC004-E1",
             "API-STC-TR009-N1"
           ]
         }
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "API-STC-ASYNC004-E1",
+          "scenarioIds": [
+            "API-STC-046:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-STC-TR001-N1",
           "scenarioIds": [
@@ -111351,7 +111583,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-MOD-DB005-N1"
+            "API-MOD-DB005-N1",
+            "API-MOD-DB006-N1"
           ]
         }
       ],
@@ -111359,6 +111592,19 @@
       "cases": [
         {
           "caseId": "API-MOD-DB005-N1",
+          "scenarioIds": [
+            "API-MOD-293:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-DB006-N1",
           "scenarioIds": [
             "API-MOD-293:invalid_args_negative"
           ],
@@ -111885,7 +112131,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-MOD-DB005-N1"
+            "API-MOD-DB005-N1",
+            "API-MOD-DB006-N1"
           ]
         }
       ],
@@ -111893,6 +112140,19 @@
       "cases": [
         {
           "caseId": "API-MOD-DB005-N1",
+          "scenarioIds": [
+            "API-MOD-298:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-DB006-N1",
           "scenarioIds": [
             "API-MOD-298:invalid_args_negative"
           ],
@@ -112452,7 +112712,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-MOD-DB005-N1"
+            "API-MOD-DB005-N1",
+            "API-MOD-DB006-N1"
           ]
         }
       ],
@@ -112460,6 +112721,19 @@
       "cases": [
         {
           "caseId": "API-MOD-DB005-N1",
+          "scenarioIds": [
+            "API-MOD-304:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-DB006-N1",
           "scenarioIds": [
             "API-MOD-304:invalid_args_negative"
           ],

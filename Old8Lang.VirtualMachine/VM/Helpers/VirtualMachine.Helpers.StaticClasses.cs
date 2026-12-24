@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Testing;
 
 // ReSharper disable once CheckNamespace
 
@@ -398,12 +399,17 @@ public partial class VirtualMachine
         }
 
         // 回调在 TestRunner 自己的 try/catch 里执行（失败会记成测试失败而不是中断整个运行）
-        void RunTestAction() => CallCallableSafely(callable, [], position);
+        void RunTestAction() => CallbackCompletion.Wait(CallCallableSafely(callable, [], position));
 
         switch (qualifiedName)
         {
             case "TestRunner.Describe":
-                TestRunner.Describe(testName, RunTestAction);
+                if (callable is ClosureValue { Function.IsAsync: true } or FunctionMetadata { IsAsync: true })
+                {
+                    throw new ArgumentError(position, CallbackCompletion.AsyncSuiteMessage);
+                }
+
+                CallbackCompletion.DescribeSuite(testName, () => CallCallableSafely(callable, [], position), position);
                 return new VoidLangValue();
 
             case "TestRunner.It":
@@ -447,7 +453,7 @@ public partial class VirtualMachine
         Exception? thrown = null;
         try
         {
-            CallCallableSafely(callable, [], position);
+            CallbackCompletion.Wait(CallCallableSafely(callable, [], position));
         }
         catch (Exception ex)
         {
