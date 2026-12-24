@@ -98,4 +98,4 @@
 - 解释器 `7 / 2.0` 得 `0.2857`。IL 的除法有自己的分支，结果正确。
 - IL 的 `7 % 2.5` 经 `IlDynamicIntrinsics.Mod` 走到共用代码，得 `2.5`，正确值是 `2`。
 
-两处已在分支 `fix/int-double-division` 修复，尚未合入。IL 任务不需要重复修改 `IntLangValue`，但请不要把合入前的 `int % double` 结果固定成预期，也不要在强类型路径中复现它。
+两处已修复并合入 `master`。IL 任务不需要重复修改 `IntLangValue`，但请不要把修复前的 `int % double` 结果固定成预期，也不要在强类型路径中复现它。

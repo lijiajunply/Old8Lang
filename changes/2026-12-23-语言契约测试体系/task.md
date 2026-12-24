@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [验证](test.md)
 
-当前进度：方案和裁定已完成，P1–P7 尚未开始。CMD-033、CMD-034 已在单独分支修复，待合入。
+当前进度：方案和裁定已完成，P1–P7 尚未开始。CMD-033、CMD-034 已单独修复并合入 `master`。
 
 ## 裁定
 
@@ -16,12 +16,10 @@
 
 ## 单独修复
 
-分支 `fix/int-double-division`，改动尚未提交。
-
 - [x] CMD-033 `int / double`：操作数顺序
 - [x] CMD-034 `int % double`：操作数顺序，VM 补混合类型分支
 - [x] 契约用例 `SYN-OP-001-MIX-*` 5 条，修复前全部失败，修复后通过
-- [ ] 提交并合入 `master`，同时更新 `MODE_SUPPORT` 缺陷表和 Todo（见 Todo 对应条目）
+- [x] 提交并合入 `master`，同步更新 `MODE_SUPPORT` 缺陷表和 Todo
 
 ## P1 真实覆盖率
 

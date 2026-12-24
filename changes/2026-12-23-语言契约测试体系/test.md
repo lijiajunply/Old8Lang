@@ -85,7 +85,7 @@ CMD-033、CMD-034 的原因是 `IntLangValue.Divide`、`Mod` 遇到 `double` 时
 | A5 | 只启用矩阵，确认报告出 N1–N4 |
 | A7 | 用自测适配器注入错误，确认可按种子复现并缩小 |
 | A8 | 比较前后三次 CI 耗时的中位数 |
-| A9 | 检查提交范围只含 `tests/`、`tools/`、`Docs/`、`changes/`、`.github/`、`.agents/`、`AGENTS.md`。CMD-033、CMD-034 的修复在单独分支，不计入 |
+| A9 | 检查提交范围只含 `tests/`、`tools/`、`Docs/`、`changes/`、`.github/`、`.agents/`、`AGENTS.md`。CMD-033、CMD-034 的修复单独提交，不计入 |
 
 ## 4. CMD-033、CMD-034 修复
 
