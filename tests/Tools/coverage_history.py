@@ -21,6 +21,8 @@ HEAD 不包含锚点、历史状态缺文件或无法解析。
 """
 from __future__ import annotations
 
+import functools
+import itertools
 import json
 import os
 import re
@@ -240,28 +242,61 @@ def _validate_retired(
 
 
 def _still_present(states: list[State], entry_id: str, ebnf_rules: set[str], source_root: Path) -> str | None:
-    """核对特性确已从语言中移除；无法核对时同样返回问题。"""
-    state = next((s for s in reversed(states) if entry_id in s.entries), None)
-    if state is None:
+    """核对特性确已从语言中移除；无法核对时同样返回问题。
+
+    从最早含该入口的状态开始核对每个历史版本：只看最近的登记，会被“先改登记、再删除入口”的两次提交绕过。
+    """
+    versions = [s for s in states if entry_id in s.entries]
+    if not versions:
         return "历史中没有该入口"
-    entry = state.entries[entry_id]
-    if "ebnfRules" in entry:
-        shared = {r for other_id, other in state.entries.items() if other_id != entry_id for r in other.get("ebnfRules") or []}
-        own = set(entry["ebnfRules"]) - shared
-        if not own:
-            return "没有专属 EBNF 规则，无法核对是否已移除"
+    if "ebnfRules" in versions[0].entries[entry_id]:
+        own: set[str] = set()
+        for state in versions:
+            shared = {r for other_id, other in state.entries.items() if other_id != entry_id for r in other.get("ebnfRules") or []}
+            own |= set(state.entries[entry_id].get("ebnfRules") or []) - shared
+            # 首轮即最早的登记：当时就没有专属规则的，不能靠后来追加的规则充当移除证据。
+            if not own:
+                return "最早的登记没有专属 EBNF 规则，无法核对是否已移除"
         remaining = sorted(own & ebnf_rules)
         return f"EBNF 仍有规则 {', '.join(remaining)}" if remaining else None
-    implementation, name = entry.get("implClass"), str(entry.get("name") or "").split(".")[-1]
-    if not implementation or not name:
+    checked: set[tuple[str, ...]] = set()
+    for state in versions:
+        registration = tuple(str(state.entries[entry_id].get(key) or "") for key in ("implClass", "implFile", "name"))
+        if registration not in checked:
+            checked.add(registration)
+            if problem := _implementation_present(source_root, state.commit, *registration):
+                return problem
+    return None
+
+
+@functools.lru_cache(maxsize=None)
+def _source_at(repo: Path, commit: str, relative: str) -> str:
+    return _git(repo, "cat-file", "blob", f"{commit}:{relative}").decode("utf-8", "replace")
+
+
+def _implementation_present(source_root: Path, commit: str, implementation: str, impl_file: str, name: str) -> str | None:
+    """先在登记时的提交中定位实现，再确认它已从当前源码消失；定位不到就无法证明移除，按未移除处理。"""
+    # implClass 可以是 "A / B"、"Result.Capture (prelude)"，实现也可能是 struct 或 record。
+    types = re.findall(r"[^\W\d]\w*", re.sub(r"\(.*?\)", "", implementation))
+    name = name.split(".")[-1]
+    if not types or not name:
         return "没有实现类信息，无法核对是否已移除"
-    declaration = re.compile(rf"\bclass\s+{re.escape(implementation.split('.')[-1])}\b")
+    declaration = re.compile(rf"\b(?:class|struct|record|interface|enum|union)\s+(?:{'|'.join(types)})\b")
     usage = re.compile(rf"\b{re.escape(name)}\b")
-    for path in source_root.rglob("*.cs"):
-        if SOURCE_EXCLUDES.isdisjoint(path.relative_to(source_root).parts[:-1]):
-            text = path.read_text(encoding="utf-8", errors="ignore")
-            if declaration.search(text) and usage.search(text):
-                return f"实现仍在 {path.relative_to(source_root).as_posix()}"
+    try:
+        original = _source_at(source_root, commit, impl_file)
+    except HistoryError:
+        return f"实现文件 {impl_file or '未登记'} 不在历史提交 {commit[:9]} 中，无法核对是否已移除"
+    if not declaration.search(original):
+        return f"{impl_file} 未声明 {implementation}（历史提交 {commit[:9]}），无法核对是否已移除"
+    # 包装类的源码可能不含入口名（如 TupleIndexOfMethod 之于 IndexOf），这时只有类被删除才算移除。
+    named = usage.search(original) is not None
+    current = source_root / impl_file
+    others = (p for p in source_root.rglob("*.cs") if SOURCE_EXCLUDES.isdisjoint(p.relative_to(source_root).parts[:-1]))
+    for path in itertools.chain([current] if current.is_file() else [], others):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if declaration.search(text) and (not named or usage.search(text)):
+            return f"实现仍在 {path.relative_to(source_root).as_posix()}"
     return None
 
 

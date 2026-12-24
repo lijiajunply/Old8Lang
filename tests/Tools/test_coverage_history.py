@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import os
 import re
@@ -46,7 +47,9 @@ class HistoryTests(unittest.TestCase):
                 entry("SYN-A", ["normal", "negative", "scope"], ebnfRules=["ruleA", "shared"]),
                 entry("SYN-B", ["normal", "odd"], ebnfRules=["shared"]),
             ]},
-            "api": {"entries": [entry("API-A", ["normal", "boundary"], implClass="AlphaFunction", name="Alpha")]},
+            "api": {"entries": [
+                entry("API-A", ["normal", "boundary"], implClass="AlphaFunction", implFile="src/Alpha.cs", name="Alpha"),
+            ]},
             "ledger": {"description": "", "retired": {}, "supplementary": {}, "registered": {
                 "SYN-A": ["negative", "normal", "scope"], "SYN-B": ["normal", "odd"], "API-A": ["boundary", "normal"]}},
             "gaps": {"gaps": ["API-A:boundary", "SYN-A:negative", "SYN-A:scope"]},
@@ -101,6 +104,20 @@ class HistoryTests(unittest.TestCase):
         self.entry(entry_id)["applicableDimensions"].append(dimension)
         self.data["ledger"]["registered"][entry_id].append(dimension)
         self.statuses[scenario_id] = status
+
+    def add_api(self, entry_id: str, **implementation) -> None:
+        self.data["api"]["entries"].append(entry(entry_id, ["normal"], **implementation))
+        self.data["ledger"]["registered"][entry_id] = ["normal"]
+
+    def retire_entry(self, *entry_ids: str) -> None:
+        """只改数据文件：删除整个入口及其缺口，并登记为特性移除。"""
+        for key in ("syntax", "api"):
+            self.data[key]["entries"] = [e for e in self.data[key]["entries"] if e["id"] not in entry_ids]
+        self.data["gaps"]["gaps"] = [g for g in self.data["gaps"]["gaps"] if g.split(":")[0] not in entry_ids]
+        for entry_id in entry_ids:
+            for dimension in self.data["ledger"]["registered"][entry_id]:
+                self.data["ledger"]["retired"][f"{entry_id}:{dimension}"] = {
+                    "kind": "feature_removed", "reason": "该写法已从语言中删除，解析器不再接受"}
 
     def assert_blocked(self, *needles: str) -> None:
         errors = self.check()
@@ -261,7 +278,89 @@ class HistoryTests(unittest.TestCase):
         (self.root / "src" / "Alpha.cs").unlink()
         self.assertEqual([], self.check())
 
+    def test_unlocated_implementation_is_not_treated_as_removed(self):
+        # 包装类不含入口名、struct、复合类名都要能定位；登记的文件或类在历史中找不到时一律拦截。
+        source = self.root / "src" / "Wrappers.cs"
+        source.write_text(
+            "class WrapIndexOfMethod : ListIndexOfMethod { }\npublic readonly record struct ClockValue(long Ticks);", encoding="utf-8")
+        self.add_api("API-WRAP", implClass="WrapIndexOfMethod", implFile="src/Wrappers.cs", name="IndexOf")
+        self.add_api("API-STRUCT", implClass="ClockValue / TimeValues", implFile="src/Wrappers.cs", name="ClockValue")
+        self.add_api("API-STALE", implClass="WrapIndexOfMethod", implFile="src/Missing.cs", name="IndexOf")
+        self.add_api("API-FOLDER", implClass="WrapIndexOfMethod", implFile="src/", name="IndexOf")
+        self.add_api("API-NOFILE", implClass="WrapIndexOfMethod", name="IndexOf")
+        self.add_api("API-NOCLASS", implClass="AbsentMethod", implFile="src/Wrappers.cs", name="IndexOf")
+        self.commit("register")
+        self.retire_entry("API-WRAP", "API-STRUCT", "API-STALE", "API-FOLDER", "API-NOFILE", "API-NOCLASS")
+        unlocated = (
+            "API-STALE:normal（实现文件 src/Missing.cs 不在历史提交", "API-FOLDER:normal（实现文件 src/ 不在历史提交",
+            "API-NOFILE:normal（实现文件 未登记 不在历史提交", "API-NOCLASS:normal（src/Wrappers.cs 未声明 AbsentMethod")
+        self.assert_blocked(
+            "API-WRAP:normal（实现仍在 src/Wrappers.cs）", "API-STRUCT:normal（实现仍在 src/Wrappers.cs）", *unlocated)
+        # 源码真正删除后，能定位的放行，不能定位的仍然拦截。
+        source.unlink()
+        self.assert_blocked(*unlocated)
+        self.assertEqual(len(unlocated), len(self.check()))
+
+    def test_registration_rewritten_before_removal(self):
+        # 第一次提交把专属规则转给别的入口、把实现改成不存在的名称，第二次再删除入口。
+        self.entry("SYN-A")["ebnfRules"] = ["shared", "ghostRule"]
+        self.entry("SYN-B")["ebnfRules"] = ["shared", "ruleA"]
+        self.entry("API-A").update(implClass="GhostFunction", implFile="src/Ghost.cs", ebnfRules=["ghostRule"])
+        self.commit("rewrite registration")
+        self.retire_entry("SYN-A", "API-A")
+        self.assert_blocked("SYN-A:scope（EBNF 仍有规则 ruleA）", "API-A:boundary（实现仍在 src/Alpha.cs）")
+        self.commit("remove entries")
+        self.assert_blocked("SYN-A:scope（EBNF 仍有规则 ruleA）", "API-A:boundary（实现仍在 src/Alpha.cs）")
+
+    def test_exclusive_rule_added_before_removal(self):
+        # 只有共享规则或没有规则的入口，先追加一条不存在的专属规则再删除，仍无法证明已移除。
+        self.data["syntax"]["entries"].append(entry("SYN-EMPTY", ["normal"], ebnfRules=[]))
+        self.data["ledger"]["registered"]["SYN-EMPTY"] = ["normal"]
+        self.commit("register")
+        self.entry("SYN-B")["ebnfRules"].append("ghostRule")
+        self.entry("SYN-EMPTY")["ebnfRules"].append("otherGhostRule")
+        self.commit("add ghost rules")
+        self.retire_entry("SYN-B", "SYN-EMPTY")
+        blocked = [f"{s}（最早的登记没有专属 EBNF 规则" for s in ("SYN-B:normal", "SYN-B:odd", "SYN-EMPTY:normal")]
+        self.assert_blocked(*blocked)
+        self.commit("remove entries")
+        self.assert_blocked(*blocked)
+
+    def test_renamed_implementation_is_still_present(self):
+        (self.root / "src" / "Alpha.cs").unlink()
+        (self.root / "src" / "Beta.cs").write_text('class BetaFunction { string Name => "Alpha"; }', encoding="utf-8")
+        self.entry("API-A").update(implClass="BetaFunction", implFile="src/Beta.cs")
+        self.commit("rename implementation")
+        self.retire_entry("API-A")
+        self.assert_blocked("API-A:boundary（实现仍在 src/Beta.cs）")
+
+    def test_real_catalog_entries_cannot_be_retired(self):
+        # 仍在清单中的入口都有实现或规则，只改数据文件不能把它们登记为已移除。
+        states = history.load_history(REPO)
+        rules = coverage.ebnf_rules((REPO / "Docs" / "Old8Lang.ebnf").read_text(encoding="utf-8"))
+        ids = [e["id"] for key in ("syntax", "api")
+               for e in json.loads((REPO / history.FILES[key]).read_text(encoding="utf-8"))["entries"]]
+        self.assertTrue(ids)
+        self.assertEqual([], [i for i in ids if history._still_present(states, i, rules, REPO) is None])
+        # 假设其后有提交把每个语法入口的规则都换成不存在的专属规则，结论不变。
+        syntax = {i: e for i, e in states[-1].entries.items() if "ebnfRules" in e}
+        self.assertTrue(syntax)
+        forged = {i: {**e, "ebnfRules": [f"ghost_{i}"]} for i, e in syntax.items()}
+        states.append(dataclasses.replace(states[-1], commit="f" * 40, entries={**states[-1].entries, **forged}))
+        self.assertEqual([], [i for i in syntax if history._still_present(states, i, rules, REPO) is None])
+
     # ---- 合法变更：不得误报
+
+    def test_method_removed_from_shared_class(self):
+        source = self.root / "src" / "MathLib.cs"
+        source.write_text("static class MathLib { void Keep() { } void Drop() { } }", encoding="utf-8")
+        self.add_api("API-KEEP", implClass="MathLib", implFile="src/MathLib.cs", name="Keep")
+        self.add_api("API-DROP", implClass="MathLib", implFile="src/MathLib.cs", name="Drop")
+        self.commit("register")
+        self.retire_entry("API-DROP")
+        self.assert_blocked("API-DROP:normal（实现仍在 src/MathLib.cs）")
+        source.write_text("static class MathLib { void Keep() { } }", encoding="utf-8")
+        self.assertEqual([], self.check())
 
     def test_unchanged(self):
         self.assertEqual([], self.check())
