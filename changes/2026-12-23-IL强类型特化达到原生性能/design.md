@@ -64,7 +64,7 @@ internal readonly record struct Lowered(string Code, StaticType Type, Effects Ef
 | 层 | 签名 | 何时生成 | 用途 |
 |---|---|---|---|
 | 核心 `__fnT_f` | `int (int, string?)` | 符合条件的函数 | 实参类型全部已知 |
-| 定位适配 `__fnB_f` | `R (object?, object?)` | 仅当存在动态实参的调用点 | 求值完所有实参后再校验转换 |
+| 定位适配 `__b<形状>__fnT_f` | 逐参为原生类型或 `object?` | 仅当存在需校验实参的调用点，按实参形状各生成一个 | 求值完所有实参后再校验转换 |
 | 通用 `__fn_f` | `object? (IlCallArguments)` | 始终 | 函数值、命名参数、展开、模块导出、`build-dll` |
 
 函数体只在核心层出现一次，另外两层只负责绑定后转发。
@@ -78,7 +78,7 @@ internal readonly record struct Lowered(string Code, StaticType Type, Effects Ef
 
 返回值不能只看注解：`func f(x:int):int { return null }` 在 IL 下确实返回 `null`。
 
-递归和互相调用用不动点求解：先假定所有带注解的函数都返回原生类型，再反复把证明不了的降为 `object?`，直到稳定。只降不升，必然终止。
+判定不另写推断规则，而是把函数体试生成一遍，看每条 `return` 的降级结果，因此与正式生成不会分叉。递归和互相调用用不动点求解：先假定所有带注解的函数都返回原生类型，再反复把证明不了的降为 `object?`，直到稳定。只降不升，必然终止。
 
 ### 不生成核心层的情况
 

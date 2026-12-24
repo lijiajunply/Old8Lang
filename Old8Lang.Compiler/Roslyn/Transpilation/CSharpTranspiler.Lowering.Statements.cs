@@ -183,6 +183,16 @@ public sealed partial class CSharpTranspiler
     {
         var annotation = _currentReturnAnnotation?.Trim();
         var value = Lower(statement.Expression!, default);
+        if (_coreReturn.IsScalar)
+        {
+            if (value.Type == _coreReturn ||
+                (value.Type.Kind == StaticKind.Null && _coreReturn.Kind == StaticKind.String)) return value.Code;
+            _returnProven = false;
+            _needsMark = true;
+            return ConvertObjectToScalar(ConvertReturn(value.Code, annotation!, statement),
+                _coreReturn.ClrText.TrimEnd('?'));
+        }
+
         if (string.IsNullOrEmpty(annotation) || annotation is "void" or "any" or "object" or "function" or "null")
             return value.Code;
         if (IsPlainScalarAnnotation(annotation) && value.Type.IsScalar &&

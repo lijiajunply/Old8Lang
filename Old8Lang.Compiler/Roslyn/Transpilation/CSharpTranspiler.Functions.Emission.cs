@@ -7,8 +7,17 @@ namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
 public sealed partial class CSharpTranspiler
 {
+    private bool TryEmitTypedFunction(CSharpSourceWriter writer, FunctionDecl decl)
+    {
+        if (GetSignature(decl) is not { } signature) return false;
+        EmitCoreFunction(writer, decl, signature);
+        EmitGenericForwarder(writer, decl, signature);
+        return true;
+    }
+
     private void EmitFunctionMethod(CSharpSourceWriter writer, FunctionDecl decl)
     {
+        if (TryEmitTypedFunction(writer, decl)) return;
         writer.WriteLine();
         var isAsyncGenerator = decl.IsAsync && ContainsYield(decl.Body);
         var signature = decl.IsAsync && !isAsyncGenerator
@@ -44,6 +53,7 @@ public sealed partial class CSharpTranspiler
 
     private void EmitLocalFunction(CSharpSourceWriter writer, FunctionDecl decl)
     {
+        if (TryEmitTypedFunction(writer, decl)) return;
         var isAsyncGenerator = decl.IsAsync && ContainsYield(decl.Body);
         var signature = decl.IsAsync && !isAsyncGenerator
             ? $"async global::System.Threading.Tasks.Task<object?> {decl.CSharpName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)"

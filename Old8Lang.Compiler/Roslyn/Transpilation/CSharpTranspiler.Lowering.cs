@@ -37,6 +37,8 @@ public sealed partial class CSharpTranspiler
             case Operation { Opera: not (LangTokenType.Dot or LangTokenType.QuestionDot) } operation
                 when operation is not PatternConditionExpression:
                 return LowerOperation(operation, context);
+            case Operation member when TryLowerQualifiedStaticCall(member, out var lowered):
+                return lowered;
             case TernaryExpression ternary when CanLowerTernary(ternary):
                 return LowerTernary(ternary);
             case CallExpression { Initializers: not { Count: > 0 } } call
@@ -323,7 +325,7 @@ public sealed partial class CSharpTranspiler
         if (Old8Lang.TypeSystem.TypeAliasRuntime.IsDistinctTypeName(name)) return false;
         if (FindDirectLambda(name) is { } lambda)
             return TryLowerDirectLambdaCall(lambda, arguments, namedArguments, position, context, out lowered);
-        return false;
+        return TryLowerNamedFunctionCall(name, arguments, namedArguments, out lowered);
     }
 
     private bool TryLowerDirectLambdaCall(DirectLambdaInfo info, IReadOnlyList<LangExpression> arguments,

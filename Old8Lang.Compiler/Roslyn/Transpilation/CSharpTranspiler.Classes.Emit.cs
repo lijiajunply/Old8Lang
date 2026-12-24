@@ -447,17 +447,28 @@ public sealed partial class CSharpTranspiler
         }
     }
 
-    private void WriteStaticClassMethod(CSharpSourceWriter writer, ClassDecl classDecl, ClassMethodDecl method)
+    private void WriteStaticClassMethod(CSharpSourceWriter writer, ClassDecl classDecl, ClassMethodDecl method) =>
+        InStaticMethodContext(classDecl, method, () =>
+        {
+            var decl = StaticMethodFunction(method);
+            if (TryEmitTypedFunction(writer, decl)) return;
+            writer.WriteLine();
+            writer.WriteLine($"{ModuleMemberVisibility} object? {method.CSharpMethodName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)");
+            writer.WriteLine("{");
+            writer.Indent();
+            WriteProfilingEnter(writer, classDecl.Name + "." + method.Name);
+            if (ContainsYield(decl.Body))
+                EmitGeneratorFunctionBody(writer, decl);
+            else
+                EmitFunctionBody(writer, decl);
+            WriteProfilingExit(writer);
+            writer.Dedent();
+            writer.WriteLine("}");
+        });
+
+    private void InStaticMethodContext(ClassDecl classDecl, ClassMethodDecl method, Action body)
     {
-        writer.WriteLine();
-        writer.WriteLine($"{ModuleMemberVisibility} object? {method.CSharpMethodName}(global::Old8Lang.Runtime.IlSupport.IlCallArguments __call)");
-        writer.WriteLine("{");
-        writer.Indent();
-        WriteProfilingEnter(writer, classDecl.Name + "." + method.Name);
-        var savedPrefix = _globalPrefix;
-        var savedModulePrefix = _modulePrefix;
-        var savedManager = _managerExpression;
-        var savedClass = _currentClassName;
+        var saved = (_globalPrefix, _modulePrefix, _managerExpression, _currentClassName);
         ResetScopes();
         _functionDepth = 0;
         _globalPrefix = string.Empty;
@@ -466,37 +477,12 @@ public sealed partial class CSharpTranspiler
         _currentClassName = classDecl.Name;
         try
         {
-            var decl = new FunctionDecl(
-                method.Name,
-                method.CSharpMethodName,
-                method.Syntax.Parameters,
-                method.Syntax.Body,
-                false,
-                false,
-                false,
-                method.Position,
-                method.Syntax.GenericParameters?.Select(static parameter => parameter.Name).ToArray(),
-                method.Syntax.Decorators,
-                method.Syntax.ContractClauses,
-                method.Syntax.GenericParameters,
-                method.Syntax.Id?.AssumptionType);
-            if (ContainsYield(decl.Body))
-                EmitGeneratorFunctionBody(writer, decl);
-            else
-                EmitFunctionBody(writer, decl);
+            body();
         }
         finally
         {
-            _globalPrefix = savedPrefix;
-            _modulePrefix = savedModulePrefix;
-            _managerExpression = savedManager;
-            _currentClassName = savedClass;
+            (_globalPrefix, _modulePrefix, _managerExpression, _currentClassName) = saved;
         }
-
-        WriteProfilingExit(writer);
-        writer.Dedent();
-        writer.WriteLine("}");
-        _ = classDecl;
     }
 
     private void WriteClassFactory(CSharpSourceWriter writer, ClassDecl decl)

@@ -100,6 +100,8 @@ public sealed partial class CSharpTranspiler
         InitializeExtensions();
         InitializeConstants();
         ResetScopes();
+        PlanFunctionSignatures();
+        ResetScopes();
     }
 
     public TranspiledModule Transpile()
@@ -181,6 +183,7 @@ public sealed partial class CSharpTranspiler
         EmitModuleBody(writer);
         writer.Dedent();
         writer.WriteLine("}");
+        WriteModuleAdapters(writer);
     }
 
     public void WriteRootExecuteMethod(CSharpSourceWriter writer)
@@ -215,6 +218,7 @@ public sealed partial class CSharpTranspiler
         EmitModuleBody(writer);
         writer.Dedent();
         writer.WriteLine("}");
+        WriteModuleAdapters(writer);
         if (_persisted is not null)
         {
             writer.WriteLine();

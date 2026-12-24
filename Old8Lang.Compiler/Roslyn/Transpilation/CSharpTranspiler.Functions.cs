@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.LangParser;
@@ -144,8 +145,12 @@ public sealed partial class CSharpTranspiler
         }
     }
 
-    private void EmitFunctionBody(CSharpSourceWriter writer, FunctionDecl decl, ClassDecl? invariantOwner = null)
+    private void EmitFunctionBody(CSharpSourceWriter writer, FunctionDecl decl, ClassDecl? invariantOwner = null,
+        CoreFunction? core = null)
     {
+        var (previousCoreReturn, previousProven) = (_coreReturn, _returnProven);
+        _coreReturn = core?.Signature.ReturnType ?? StaticType.Object;
+        _returnProven = true;
         string? quietScope = null;
         var quietScopePoint = default(CSharpSourceWriter.Position);
         var frameName = _currentClassName is null ? decl.Name : _currentClassName + "." + decl.Name;
@@ -186,7 +191,8 @@ public sealed partial class CSharpTranspiler
         try
         {
             PreRegisterFunctions(decl.Body);
-            EmitParameterBindings(writer, decl);
+            if (core is null) EmitParameterBindings(writer, decl);
+            else BindCoreParameters(writer, decl, core);
             if (_inAsyncFunction)
             {
                 writer.WriteLine("await global::System.Threading.Tasks.Task.CompletedTask;");
@@ -216,7 +222,12 @@ public sealed partial class CSharpTranspiler
             EmitStatements(writer, decl.Body.OtherStatements);
             EmitPendingFunctions(writer);
             EmitPendingDirectLambdas(writer);
-            if (!EndsWithReturn(decl.Body.OtherStatements))
+            WriteLocalAdapters(writer);
+            if (!EndsWithReturn(decl.Body.OtherStatements) && _coreReturn.IsScalar)
+            {
+                writer.WriteLine($"return {DefaultLiteral(_coreReturn.ClrText.TrimEnd('?'))};");
+            }
+            else if (!EndsWithReturn(decl.Body.OtherStatements))
             {
                 var returnAnnotation = NormalizeAnnotation(decl.ReturnAnnotation);
                 var genericReturn = returnAnnotation is not null &&
@@ -272,6 +283,8 @@ public sealed partial class CSharpTranspiler
             if (quietScope is not null && _functionUsesRuntime) writer.InsertLine(quietScopePoint, quietScope);
             _functionUsesRuntime = previousUsesRuntime;
             _statementPosition = previousPosition;
+            if (core is not null) core.Signature.ReturnProven = _returnProven;
+            (_coreReturn, _returnProven) = (previousCoreReturn, previousProven);
         }
     }
 
@@ -430,6 +443,13 @@ public sealed partial class CSharpTranspiler
             return;
         }
 
+        if (statement.Expression is null && _coreReturn.IsScalar)
+        {
+            _returnProven = false;
+            writer.WriteLine($"return {DefaultLiteral(_coreReturn.ClrText.TrimEnd('?'))};");
+            return;
+        }
+
         if (statement.Expression is null)
         {
             writer.WriteLine("return global::Old8Lang.AST.Expression.Intermediates.VoidLangValue.Instance;");
@@ -463,6 +483,7 @@ public sealed partial class CSharpTranspiler
                 func.Id.AssumptionType);
             _functionScopes.Peek()[name] = decl;
             _pendingFunctions.Peek().Add(decl);
+            RegisterLocalSignature(decl);
         }
     }
 
@@ -470,7 +491,12 @@ public sealed partial class CSharpTranspiler
     {
         if (_pendingFunctions.Count == 0) return;
         var pending = _pendingFunctions.Peek();
-        if (pending.Count == 0) return;
+        if (pending.Count == 0)
+        {
+            WriteLocalAdapters(writer);
+            return;
+        }
+
         var declarations = pending.ToArray();
         pending.Clear();
         var definite = _definiteTopLevel;
@@ -481,6 +507,7 @@ public sealed partial class CSharpTranspiler
         }
 
         _definiteTopLevel = definite;
+        WriteLocalAdapters(writer);
     }
 
     private FunctionDecl? FindFunction(string name)

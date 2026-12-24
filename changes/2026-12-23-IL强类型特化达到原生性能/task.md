@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [验证](test.md)
 
-当前进度：评审通过，P0、P1 完成，P2 待开始。
+当前进度：评审通过，P0、P1 完成；P2 功能完成，FunctionCall_8Args 未达 A1，待维护者决定后进入 P3。
 
 ## 评审
 
@@ -22,7 +22,7 @@
 
 - [x] P1-01 `StaticType` 与注解解析
 - [x] P1-02 `Lowered` 单一入口。`TryEmitTypedExpressionAny` 只留给关闭特化时的形态与纯标量判定
-- [ ] P1-03 `VariableSlotPlanner` 复用同一套推断（未做，并入 P2-01：返回类型不动点需要同一套推断）
+- [ ] P1-03 `VariableSlotPlanner` 复用同一套推断（未做：P2 的返回类型改为试生成函数体得出，不需要另一套推断；顶层变量槽仍用规划器自己的规则，留待 P4-02 一并处理）
 - [x] P1-04 `IlFast` 算术、比较、拼接及冷路径，整数溢出统一抛 `OVERFLOW_ERROR`
 - [x] P1-05 `int * int` 总是原生乘法，静态类型为 `Int`（取代整型推测）
 - [x] P1-06 按需发射 `Mark`（在降级时直接记录，未单独建 `EffectAnalyzer`）
@@ -31,13 +31,13 @@
 
 ## P2 函数直调
 
-- [ ] P2-01 `FunctionSignaturePlanner`：资格判定与返回类型不动点
-- [ ] P2-02 核心层与通用层发射，函数体只生成一次
-- [ ] P2-03 按需生成定位适配层，保持实参求值与校验顺序
-- [ ] P2-04 覆盖局部函数与静态方法
-- [ ] P2-05 递归、互递归、`return null`、无返回落空、函数名重新赋值用例
-- [ ] P2-06 `--perf`、`--disasm`、`build-dll` 回归
-- [ ] P2-07 差分、FunctionCall_8Args、冷编译验收
+- [x] P2-01 `FunctionSignaturePlanner`：资格判定与返回类型不动点
+- [x] P2-02 核心层与通用层发射，函数体只生成一次
+- [x] P2-03 按需生成定位适配层，保持实参求值与校验顺序
+- [x] P2-04 覆盖局部函数与静态方法
+- [x] P2-05 递归、互递归、`return null`、无返回落空、函数名重新赋值用例
+- [x] P2-06 `--perf`、`--disasm`、`build-dll` 回归
+- [ ] P2-07 差分、FunctionCall_8Args、冷编译验收（差分与冷编译通过；FunctionCall_8Args 为 C# 的 2.35 倍，仅因溢出检查未达 A1，待维护者决定）
 
 ## P3 类与对象
 
