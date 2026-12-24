@@ -121,4 +121,4 @@
 - 默认档全量门禁（Release）结果：Parser 1444、Conformance 2879、Runtime 427、Backends 1749、Libraries 170、LanguageServer 932、Integration 572，合计 8173 项通过，失败 0、跳过 0。
 - 第三轮登记的 IL 集合分配超基线未复现：Debug 单独运行 6 项通过，Release 全量也未失败。
 
-审查中确认的存量问题已登记到 [Todo](../Todo.md)，未随本轮修改。
+审查中确认的存量问题已登记到 [Todo](../../changes/Todo.md)，未随本轮修改。

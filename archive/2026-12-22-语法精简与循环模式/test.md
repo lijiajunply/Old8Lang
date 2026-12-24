@@ -84,7 +84,7 @@ dotnet apps/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll -vm "$file"
 
 ## 定稿复查
 
-两组设计文件的相对链接、章节锚点及代码围栏已检查。定稿时再次运行 `python3 tools/dev_check.py`，在 R-DOCS 步骤因三处无关文档链接失效而停止，见 [全局待办](../Todo.md)。单独运行 `dotnet build Old8Lang.slnx --configuration Debug -warnaserror` 得到 0 警告、0 错误，单独执行 Integration 的 Architecture 筛选测试通过 77 项，失败和跳过均为 0。尚未执行目标语法的实现验收。
+两组设计文件的相对链接、章节锚点及代码围栏已检查。定稿时再次运行 `python3 tools/dev_check.py`，在 R-DOCS 步骤因三处无关文档链接失效而停止，见 [全局待办](../../changes/Todo.md)。单独运行 `dotnet build Old8Lang.slnx --configuration Debug -warnaserror` 得到 0 警告、0 错误，单独执行 Integration 的 Architecture 筛选测试通过 77 项，失败和跳过均为 0。尚未执行目标语法的实现验收。
 
 ## 实现阶段的验收计划
 
