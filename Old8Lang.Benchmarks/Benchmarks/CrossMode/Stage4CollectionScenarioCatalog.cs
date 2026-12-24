@@ -48,7 +48,7 @@ public static class Stage4CollectionScenarioCatalog
                 _ => ""
             };
             string source = $$"""
-                func run(n:int) -> int {
+                func run(n:int):int {
                     items:list <- {}
                     sum:int <- 0
                     i:int <- 0
@@ -62,7 +62,7 @@ public static class Stage4CollectionScenarioCatalog
                 result:int <- run({{n}})
                 """;
             if (operation == "Dictionary") source = $$"""
-                func run(n:int) -> int {
+                func run(n:int):int {
                     values:dict <- {"value": 7}
                     sum:int <- 0
                     i:int <- 0

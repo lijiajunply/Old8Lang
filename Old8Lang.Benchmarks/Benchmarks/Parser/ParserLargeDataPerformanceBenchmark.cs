@@ -115,7 +115,7 @@ public class ParserLargeDataPerformanceBenchmark
 
             // 字典遍历
             key_count <- 0
-            for key, value in large_dict {
+            for (key, value) in large_dict {
                 key_count <- key_count + 1
             }
 
@@ -306,7 +306,7 @@ public class ParserLargeDataPerformanceBenchmark
             i <- 0
             while i < main_collection.length {
                 item <- main_collection[i]
-                if item % 3 == 0 || item % 5 == 0 {
+                if item % 3 == 0 or item % 5 == 0 {
                     filtered_collection <- filtered_collection.concat({item})
                 }
                 i <- i + 1
@@ -344,7 +344,7 @@ public class ParserLargeDataPerformanceBenchmark
                     }
                     j <- j + 1
                 }
-                if !already_exists {
+                if not already_exists {
                     unique_collection <- unique_collection.concat({item})
                 }
                 i <- i + 1
@@ -608,7 +608,7 @@ public class ParserLargeDataPerformanceBenchmark
             // 查找最高频值
             max_frequency <- 0
             most_frequent_value <- -1
-            for value, frequency in frequency_map {
+            for (value, frequency) in frequency_map {
                 if frequency > max_frequency {
                     max_frequency <- frequency
                     most_frequent_value <- value

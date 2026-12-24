@@ -17,7 +17,7 @@ for i <- 0, i < 50000, i <- i + 1 {
 ";
 
     private const string DenseFunctionCallCode = @"
-func add(a:int, b:int) -> int {
+func add(a:int, b:int):int {
     return a + b
 }
 
@@ -28,7 +28,7 @@ for i <- 0, i < 30000, i <- i + 1 {
 ";
 
     private const string DefaultAndNamedArgsCode = @"
-func format(name:string, age:int, prefix: ""User"") -> string {
+func format(name:string, age:int, prefix <- ""User""):string {
     return prefix + "":"" + name + "":"" + age.ToStr()
 }
 
@@ -41,13 +41,13 @@ for i <- 0, i < 10000, i <- i + 1 {
     private const string ObjectFieldAndMethodCallCode = @"
 class Counter {
     public value:int <- 0
-    public func add(delta:int) -> int {
+    public func add(delta:int):int {
         this.value <- this.value + delta
         return this.value
     }
 }
 
-func run(n:int) -> int {
+func run(n:int):int {
     c <- Counter()
     i <- 0
     while i < n {

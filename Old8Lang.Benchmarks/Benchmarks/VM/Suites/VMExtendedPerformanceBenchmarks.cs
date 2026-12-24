@@ -164,7 +164,7 @@ public class VMExtendedPerformanceBenchmarks : VMBenchmarkBase
     }
 
     private const string EdgeDeepRecursionCode = @"
-func deep(n:int) -> int {
+func deep(n:int):int {
     if n <= 0 {
         return 0
     }
@@ -175,7 +175,7 @@ result <- deep(120)
 ";
 
     private const string EdgeHighArgCountCode = @"
-func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int {
+func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int):int {
     return a + b + c + d + e + f + g + h
 }
 
@@ -220,7 +220,7 @@ for i <- 0, i < 20000, i <- i + 1 {
 ";
 
     private const string EdgeNamedArgsStressCode = @"
-func format(name:string, age:int, prefix: ""User"", suffix: ""X"") -> string {
+func format(name:string, age:int, prefix <- ""User"", suffix <- ""X""):string {
     return prefix + "":"" + name + "":"" + age.ToStr() + "":"" + suffix
 }
 
@@ -231,7 +231,7 @@ for i <- 0, i < 25000, i <- i + 1 {
 ";
 
     private const string ConcurrencySpawnJoinCode = @"
-func worker(x:int) -> int {
+func worker(x:int):int {
     return x + 1
 }
 
@@ -266,7 +266,7 @@ while true {
     } catch {
         break
     }
-    if v == null && AtomicIntGet(producerDone) == 1 {
+    if v == null and AtomicIntGet(producerDone) == 1 {
         break
     }
     if v != null {
@@ -291,7 +291,7 @@ consumed <- AtomicIntCreate(0)
 spin <- AtomicIntCreate(0)
 spinLimit <- 20000000
 
-func producer(start:int, end:int) -> void {
+func producer(start:int, end:int):void {
     for i <- start, i < end, i <- i + 1 {
         ChannelSend(ch, i)
     }
@@ -301,7 +301,7 @@ func producer(start:int, end:int) -> void {
     }
 }
 
-func consumer() -> void {
+func consumer():void {
     while true {
         v <- null
         try {
@@ -360,7 +360,7 @@ ChannelDispose(ch)
 sem <- SemaphoreCreate(1, 1)
 counter <- AtomicIntCreate(0)
 
-func worker() -> void {
+func worker():void {
     for i <- 0, i < 12500, i <- i + 1 {
         SemaphoreAcquire(sem)
         AtomicIntIncrement(counter)
@@ -404,7 +404,7 @@ SemaphoreDispose(sem)
 mutex <- MutexCreate()
 counter <- AtomicIntCreate(0)
 
-func worker() -> void {
+func worker():void {
     for i <- 0, i < 125000, i <- i + 1 {
         MutexLock(mutex)
         AtomicIntIncrement(counter)
@@ -445,7 +445,7 @@ MutexDispose(mutex)
 ";
 
     private const string ConcurrencyAsyncFanOutCode = @"
-async func work(x:int) -> int {
+async func work(x:int):int {
     return x + 1
 }
 

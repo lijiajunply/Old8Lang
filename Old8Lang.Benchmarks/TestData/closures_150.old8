@@ -1,453 +1,453 @@
 // generated workload: closures
 total:int <- 0
-func make0(offset:int) -> object {
+func make0(offset:int):object {
     return (x:int) -> { return x + offset + 0 }
 }
-func make1(offset:int) -> object {
+func make1(offset:int):object {
     return (x:int) -> { return x + offset + 1 }
 }
-func make2(offset:int) -> object {
+func make2(offset:int):object {
     return (x:int) -> { return x + offset + 2 }
 }
-func make3(offset:int) -> object {
+func make3(offset:int):object {
     return (x:int) -> { return x + offset + 3 }
 }
-func make4(offset:int) -> object {
+func make4(offset:int):object {
     return (x:int) -> { return x + offset + 4 }
 }
-func make5(offset:int) -> object {
+func make5(offset:int):object {
     return (x:int) -> { return x + offset + 5 }
 }
-func make6(offset:int) -> object {
+func make6(offset:int):object {
     return (x:int) -> { return x + offset + 6 }
 }
-func make7(offset:int) -> object {
+func make7(offset:int):object {
     return (x:int) -> { return x + offset + 7 }
 }
-func make8(offset:int) -> object {
+func make8(offset:int):object {
     return (x:int) -> { return x + offset + 8 }
 }
-func make9(offset:int) -> object {
+func make9(offset:int):object {
     return (x:int) -> { return x + offset + 9 }
 }
-func make10(offset:int) -> object {
+func make10(offset:int):object {
     return (x:int) -> { return x + offset + 10 }
 }
-func make11(offset:int) -> object {
+func make11(offset:int):object {
     return (x:int) -> { return x + offset + 11 }
 }
-func make12(offset:int) -> object {
+func make12(offset:int):object {
     return (x:int) -> { return x + offset + 12 }
 }
-func make13(offset:int) -> object {
+func make13(offset:int):object {
     return (x:int) -> { return x + offset + 13 }
 }
-func make14(offset:int) -> object {
+func make14(offset:int):object {
     return (x:int) -> { return x + offset + 14 }
 }
-func make15(offset:int) -> object {
+func make15(offset:int):object {
     return (x:int) -> { return x + offset + 15 }
 }
-func make16(offset:int) -> object {
+func make16(offset:int):object {
     return (x:int) -> { return x + offset + 16 }
 }
-func make17(offset:int) -> object {
+func make17(offset:int):object {
     return (x:int) -> { return x + offset + 17 }
 }
-func make18(offset:int) -> object {
+func make18(offset:int):object {
     return (x:int) -> { return x + offset + 18 }
 }
-func make19(offset:int) -> object {
+func make19(offset:int):object {
     return (x:int) -> { return x + offset + 19 }
 }
-func make20(offset:int) -> object {
+func make20(offset:int):object {
     return (x:int) -> { return x + offset + 20 }
 }
-func make21(offset:int) -> object {
+func make21(offset:int):object {
     return (x:int) -> { return x + offset + 21 }
 }
-func make22(offset:int) -> object {
+func make22(offset:int):object {
     return (x:int) -> { return x + offset + 22 }
 }
-func make23(offset:int) -> object {
+func make23(offset:int):object {
     return (x:int) -> { return x + offset + 23 }
 }
-func make24(offset:int) -> object {
+func make24(offset:int):object {
     return (x:int) -> { return x + offset + 24 }
 }
-func make25(offset:int) -> object {
+func make25(offset:int):object {
     return (x:int) -> { return x + offset + 25 }
 }
-func make26(offset:int) -> object {
+func make26(offset:int):object {
     return (x:int) -> { return x + offset + 26 }
 }
-func make27(offset:int) -> object {
+func make27(offset:int):object {
     return (x:int) -> { return x + offset + 27 }
 }
-func make28(offset:int) -> object {
+func make28(offset:int):object {
     return (x:int) -> { return x + offset + 28 }
 }
-func make29(offset:int) -> object {
+func make29(offset:int):object {
     return (x:int) -> { return x + offset + 29 }
 }
-func make30(offset:int) -> object {
+func make30(offset:int):object {
     return (x:int) -> { return x + offset + 30 }
 }
-func make31(offset:int) -> object {
+func make31(offset:int):object {
     return (x:int) -> { return x + offset + 31 }
 }
-func make32(offset:int) -> object {
+func make32(offset:int):object {
     return (x:int) -> { return x + offset + 32 }
 }
-func make33(offset:int) -> object {
+func make33(offset:int):object {
     return (x:int) -> { return x + offset + 33 }
 }
-func make34(offset:int) -> object {
+func make34(offset:int):object {
     return (x:int) -> { return x + offset + 34 }
 }
-func make35(offset:int) -> object {
+func make35(offset:int):object {
     return (x:int) -> { return x + offset + 35 }
 }
-func make36(offset:int) -> object {
+func make36(offset:int):object {
     return (x:int) -> { return x + offset + 36 }
 }
-func make37(offset:int) -> object {
+func make37(offset:int):object {
     return (x:int) -> { return x + offset + 37 }
 }
-func make38(offset:int) -> object {
+func make38(offset:int):object {
     return (x:int) -> { return x + offset + 38 }
 }
-func make39(offset:int) -> object {
+func make39(offset:int):object {
     return (x:int) -> { return x + offset + 39 }
 }
-func make40(offset:int) -> object {
+func make40(offset:int):object {
     return (x:int) -> { return x + offset + 40 }
 }
-func make41(offset:int) -> object {
+func make41(offset:int):object {
     return (x:int) -> { return x + offset + 41 }
 }
-func make42(offset:int) -> object {
+func make42(offset:int):object {
     return (x:int) -> { return x + offset + 42 }
 }
-func make43(offset:int) -> object {
+func make43(offset:int):object {
     return (x:int) -> { return x + offset + 43 }
 }
-func make44(offset:int) -> object {
+func make44(offset:int):object {
     return (x:int) -> { return x + offset + 44 }
 }
-func make45(offset:int) -> object {
+func make45(offset:int):object {
     return (x:int) -> { return x + offset + 45 }
 }
-func make46(offset:int) -> object {
+func make46(offset:int):object {
     return (x:int) -> { return x + offset + 46 }
 }
-func make47(offset:int) -> object {
+func make47(offset:int):object {
     return (x:int) -> { return x + offset + 47 }
 }
-func make48(offset:int) -> object {
+func make48(offset:int):object {
     return (x:int) -> { return x + offset + 48 }
 }
-func make49(offset:int) -> object {
+func make49(offset:int):object {
     return (x:int) -> { return x + offset + 49 }
 }
-func make50(offset:int) -> object {
+func make50(offset:int):object {
     return (x:int) -> { return x + offset + 50 }
 }
-func make51(offset:int) -> object {
+func make51(offset:int):object {
     return (x:int) -> { return x + offset + 51 }
 }
-func make52(offset:int) -> object {
+func make52(offset:int):object {
     return (x:int) -> { return x + offset + 52 }
 }
-func make53(offset:int) -> object {
+func make53(offset:int):object {
     return (x:int) -> { return x + offset + 53 }
 }
-func make54(offset:int) -> object {
+func make54(offset:int):object {
     return (x:int) -> { return x + offset + 54 }
 }
-func make55(offset:int) -> object {
+func make55(offset:int):object {
     return (x:int) -> { return x + offset + 55 }
 }
-func make56(offset:int) -> object {
+func make56(offset:int):object {
     return (x:int) -> { return x + offset + 56 }
 }
-func make57(offset:int) -> object {
+func make57(offset:int):object {
     return (x:int) -> { return x + offset + 57 }
 }
-func make58(offset:int) -> object {
+func make58(offset:int):object {
     return (x:int) -> { return x + offset + 58 }
 }
-func make59(offset:int) -> object {
+func make59(offset:int):object {
     return (x:int) -> { return x + offset + 59 }
 }
-func make60(offset:int) -> object {
+func make60(offset:int):object {
     return (x:int) -> { return x + offset + 60 }
 }
-func make61(offset:int) -> object {
+func make61(offset:int):object {
     return (x:int) -> { return x + offset + 61 }
 }
-func make62(offset:int) -> object {
+func make62(offset:int):object {
     return (x:int) -> { return x + offset + 62 }
 }
-func make63(offset:int) -> object {
+func make63(offset:int):object {
     return (x:int) -> { return x + offset + 63 }
 }
-func make64(offset:int) -> object {
+func make64(offset:int):object {
     return (x:int) -> { return x + offset + 64 }
 }
-func make65(offset:int) -> object {
+func make65(offset:int):object {
     return (x:int) -> { return x + offset + 65 }
 }
-func make66(offset:int) -> object {
+func make66(offset:int):object {
     return (x:int) -> { return x + offset + 66 }
 }
-func make67(offset:int) -> object {
+func make67(offset:int):object {
     return (x:int) -> { return x + offset + 67 }
 }
-func make68(offset:int) -> object {
+func make68(offset:int):object {
     return (x:int) -> { return x + offset + 68 }
 }
-func make69(offset:int) -> object {
+func make69(offset:int):object {
     return (x:int) -> { return x + offset + 69 }
 }
-func make70(offset:int) -> object {
+func make70(offset:int):object {
     return (x:int) -> { return x + offset + 70 }
 }
-func make71(offset:int) -> object {
+func make71(offset:int):object {
     return (x:int) -> { return x + offset + 71 }
 }
-func make72(offset:int) -> object {
+func make72(offset:int):object {
     return (x:int) -> { return x + offset + 72 }
 }
-func make73(offset:int) -> object {
+func make73(offset:int):object {
     return (x:int) -> { return x + offset + 73 }
 }
-func make74(offset:int) -> object {
+func make74(offset:int):object {
     return (x:int) -> { return x + offset + 74 }
 }
-func make75(offset:int) -> object {
+func make75(offset:int):object {
     return (x:int) -> { return x + offset + 75 }
 }
-func make76(offset:int) -> object {
+func make76(offset:int):object {
     return (x:int) -> { return x + offset + 76 }
 }
-func make77(offset:int) -> object {
+func make77(offset:int):object {
     return (x:int) -> { return x + offset + 77 }
 }
-func make78(offset:int) -> object {
+func make78(offset:int):object {
     return (x:int) -> { return x + offset + 78 }
 }
-func make79(offset:int) -> object {
+func make79(offset:int):object {
     return (x:int) -> { return x + offset + 79 }
 }
-func make80(offset:int) -> object {
+func make80(offset:int):object {
     return (x:int) -> { return x + offset + 80 }
 }
-func make81(offset:int) -> object {
+func make81(offset:int):object {
     return (x:int) -> { return x + offset + 81 }
 }
-func make82(offset:int) -> object {
+func make82(offset:int):object {
     return (x:int) -> { return x + offset + 82 }
 }
-func make83(offset:int) -> object {
+func make83(offset:int):object {
     return (x:int) -> { return x + offset + 83 }
 }
-func make84(offset:int) -> object {
+func make84(offset:int):object {
     return (x:int) -> { return x + offset + 84 }
 }
-func make85(offset:int) -> object {
+func make85(offset:int):object {
     return (x:int) -> { return x + offset + 85 }
 }
-func make86(offset:int) -> object {
+func make86(offset:int):object {
     return (x:int) -> { return x + offset + 86 }
 }
-func make87(offset:int) -> object {
+func make87(offset:int):object {
     return (x:int) -> { return x + offset + 87 }
 }
-func make88(offset:int) -> object {
+func make88(offset:int):object {
     return (x:int) -> { return x + offset + 88 }
 }
-func make89(offset:int) -> object {
+func make89(offset:int):object {
     return (x:int) -> { return x + offset + 89 }
 }
-func make90(offset:int) -> object {
+func make90(offset:int):object {
     return (x:int) -> { return x + offset + 90 }
 }
-func make91(offset:int) -> object {
+func make91(offset:int):object {
     return (x:int) -> { return x + offset + 91 }
 }
-func make92(offset:int) -> object {
+func make92(offset:int):object {
     return (x:int) -> { return x + offset + 92 }
 }
-func make93(offset:int) -> object {
+func make93(offset:int):object {
     return (x:int) -> { return x + offset + 93 }
 }
-func make94(offset:int) -> object {
+func make94(offset:int):object {
     return (x:int) -> { return x + offset + 94 }
 }
-func make95(offset:int) -> object {
+func make95(offset:int):object {
     return (x:int) -> { return x + offset + 95 }
 }
-func make96(offset:int) -> object {
+func make96(offset:int):object {
     return (x:int) -> { return x + offset + 96 }
 }
-func make97(offset:int) -> object {
+func make97(offset:int):object {
     return (x:int) -> { return x + offset + 97 }
 }
-func make98(offset:int) -> object {
+func make98(offset:int):object {
     return (x:int) -> { return x + offset + 98 }
 }
-func make99(offset:int) -> object {
+func make99(offset:int):object {
     return (x:int) -> { return x + offset + 99 }
 }
-func make100(offset:int) -> object {
+func make100(offset:int):object {
     return (x:int) -> { return x + offset + 100 }
 }
-func make101(offset:int) -> object {
+func make101(offset:int):object {
     return (x:int) -> { return x + offset + 101 }
 }
-func make102(offset:int) -> object {
+func make102(offset:int):object {
     return (x:int) -> { return x + offset + 102 }
 }
-func make103(offset:int) -> object {
+func make103(offset:int):object {
     return (x:int) -> { return x + offset + 103 }
 }
-func make104(offset:int) -> object {
+func make104(offset:int):object {
     return (x:int) -> { return x + offset + 104 }
 }
-func make105(offset:int) -> object {
+func make105(offset:int):object {
     return (x:int) -> { return x + offset + 105 }
 }
-func make106(offset:int) -> object {
+func make106(offset:int):object {
     return (x:int) -> { return x + offset + 106 }
 }
-func make107(offset:int) -> object {
+func make107(offset:int):object {
     return (x:int) -> { return x + offset + 107 }
 }
-func make108(offset:int) -> object {
+func make108(offset:int):object {
     return (x:int) -> { return x + offset + 108 }
 }
-func make109(offset:int) -> object {
+func make109(offset:int):object {
     return (x:int) -> { return x + offset + 109 }
 }
-func make110(offset:int) -> object {
+func make110(offset:int):object {
     return (x:int) -> { return x + offset + 110 }
 }
-func make111(offset:int) -> object {
+func make111(offset:int):object {
     return (x:int) -> { return x + offset + 111 }
 }
-func make112(offset:int) -> object {
+func make112(offset:int):object {
     return (x:int) -> { return x + offset + 112 }
 }
-func make113(offset:int) -> object {
+func make113(offset:int):object {
     return (x:int) -> { return x + offset + 113 }
 }
-func make114(offset:int) -> object {
+func make114(offset:int):object {
     return (x:int) -> { return x + offset + 114 }
 }
-func make115(offset:int) -> object {
+func make115(offset:int):object {
     return (x:int) -> { return x + offset + 115 }
 }
-func make116(offset:int) -> object {
+func make116(offset:int):object {
     return (x:int) -> { return x + offset + 116 }
 }
-func make117(offset:int) -> object {
+func make117(offset:int):object {
     return (x:int) -> { return x + offset + 117 }
 }
-func make118(offset:int) -> object {
+func make118(offset:int):object {
     return (x:int) -> { return x + offset + 118 }
 }
-func make119(offset:int) -> object {
+func make119(offset:int):object {
     return (x:int) -> { return x + offset + 119 }
 }
-func make120(offset:int) -> object {
+func make120(offset:int):object {
     return (x:int) -> { return x + offset + 120 }
 }
-func make121(offset:int) -> object {
+func make121(offset:int):object {
     return (x:int) -> { return x + offset + 121 }
 }
-func make122(offset:int) -> object {
+func make122(offset:int):object {
     return (x:int) -> { return x + offset + 122 }
 }
-func make123(offset:int) -> object {
+func make123(offset:int):object {
     return (x:int) -> { return x + offset + 123 }
 }
-func make124(offset:int) -> object {
+func make124(offset:int):object {
     return (x:int) -> { return x + offset + 124 }
 }
-func make125(offset:int) -> object {
+func make125(offset:int):object {
     return (x:int) -> { return x + offset + 125 }
 }
-func make126(offset:int) -> object {
+func make126(offset:int):object {
     return (x:int) -> { return x + offset + 126 }
 }
-func make127(offset:int) -> object {
+func make127(offset:int):object {
     return (x:int) -> { return x + offset + 127 }
 }
-func make128(offset:int) -> object {
+func make128(offset:int):object {
     return (x:int) -> { return x + offset + 128 }
 }
-func make129(offset:int) -> object {
+func make129(offset:int):object {
     return (x:int) -> { return x + offset + 129 }
 }
-func make130(offset:int) -> object {
+func make130(offset:int):object {
     return (x:int) -> { return x + offset + 130 }
 }
-func make131(offset:int) -> object {
+func make131(offset:int):object {
     return (x:int) -> { return x + offset + 131 }
 }
-func make132(offset:int) -> object {
+func make132(offset:int):object {
     return (x:int) -> { return x + offset + 132 }
 }
-func make133(offset:int) -> object {
+func make133(offset:int):object {
     return (x:int) -> { return x + offset + 133 }
 }
-func make134(offset:int) -> object {
+func make134(offset:int):object {
     return (x:int) -> { return x + offset + 134 }
 }
-func make135(offset:int) -> object {
+func make135(offset:int):object {
     return (x:int) -> { return x + offset + 135 }
 }
-func make136(offset:int) -> object {
+func make136(offset:int):object {
     return (x:int) -> { return x + offset + 136 }
 }
-func make137(offset:int) -> object {
+func make137(offset:int):object {
     return (x:int) -> { return x + offset + 137 }
 }
-func make138(offset:int) -> object {
+func make138(offset:int):object {
     return (x:int) -> { return x + offset + 138 }
 }
-func make139(offset:int) -> object {
+func make139(offset:int):object {
     return (x:int) -> { return x + offset + 139 }
 }
-func make140(offset:int) -> object {
+func make140(offset:int):object {
     return (x:int) -> { return x + offset + 140 }
 }
-func make141(offset:int) -> object {
+func make141(offset:int):object {
     return (x:int) -> { return x + offset + 141 }
 }
-func make142(offset:int) -> object {
+func make142(offset:int):object {
     return (x:int) -> { return x + offset + 142 }
 }
-func make143(offset:int) -> object {
+func make143(offset:int):object {
     return (x:int) -> { return x + offset + 143 }
 }
-func make144(offset:int) -> object {
+func make144(offset:int):object {
     return (x:int) -> { return x + offset + 144 }
 }
-func make145(offset:int) -> object {
+func make145(offset:int):object {
     return (x:int) -> { return x + offset + 145 }
 }
-func make146(offset:int) -> object {
+func make146(offset:int):object {
     return (x:int) -> { return x + offset + 146 }
 }
-func make147(offset:int) -> object {
+func make147(offset:int):object {
     return (x:int) -> { return x + offset + 147 }
 }
-func make148(offset:int) -> object {
+func make148(offset:int):object {
     return (x:int) -> { return x + offset + 148 }
 }
-func make149(offset:int) -> object {
+func make149(offset:int):object {
     return (x:int) -> { return x + offset + 149 }
 }
 closure0 <- make0(0)

@@ -142,7 +142,7 @@ public static class ClosureAppBenchmarkRunner
                 public matched:int <- 0
             }
 
-            func runPrecreated(n:int) -> int {
+            func runPrecreated(n:int):int {
                 threshold:int <- 30
                 discount:int <- 5
                 stats:OrderStats <- OrderStats()
@@ -206,7 +206,7 @@ public static class ClosureAppBenchmarkRunner
         const int batchSize = 50;
         var expected = ComputeOrderPipelinePerBatch(n, batchSize);
         var code = $$"""
-            func makeBatchProcessor(threshold:int, discount:int) -> object {
+            func makeBatchProcessor(threshold:int, discount:int):object {
                 check <- (amount:int) -> {
                     return amount >= threshold
                 }
@@ -218,7 +218,7 @@ public static class ClosureAppBenchmarkRunner
                 }
             }
 
-            func runPerBatch(n:int) -> int {
+            func runPerBatch(n:int):int {
                 total:int <- 0
                 i:int <- 0
                 batch:int <- 0
@@ -227,7 +227,7 @@ public static class ClosureAppBenchmarkRunner
                     discount:int <- 2 + (batch % 4)
                     proc <- makeBatchProcessor(threshold, discount)
                     j:int <- 0
-                    while j < {{batchSize}} && i < n {
+                    while j < {{batchSize}} and i < n {
                         amt:int <- (i % 100) + 1
                         total <- total + proc(amt)
                         i <- i + 1
@@ -283,19 +283,19 @@ public static class ClosureAppBenchmarkRunner
         const int batchSize = 50;
         var expected = ComputeOrderPipelineEscapeRelease(n, batchSize);
         var code = $$"""
-            func makeHandler(factor:int, bias:int) -> object {
+            func makeHandler(factor:int, bias:int):object {
                 return (x:int) -> {
                     return x * factor + bias
                 }
             }
 
-            func runEscapeRelease(n:int) -> int {
+            func runEscapeRelease(n:int):int {
                 total:int <- 0
                 i:int <- 0
                 while i < n {
                     handlers:list <- {}
                     j:int <- 0
-                    while j < {{batchSize}} && (i + j) < n {
+                    while j < {{batchSize}} and (i + j) < n {
                         handlers.Add(makeHandler(((i + j) % 3) + 1, (i + j) % 7))
                         j <- j + 1
                     }
@@ -350,13 +350,13 @@ public static class ClosureAppBenchmarkRunner
         var code = $$"""
             class EventSink {
                 public total:int <- 0
-                public func accumulate(v:int) -> int {
+                public func accumulate(v:int):int {
                     this.total <- this.total + v
                     return this.total
                 }
             }
 
-            func runEventCycle(n:int) -> int {
+            func runEventCycle(n:int):int {
                 sink:EventSink <- EventSink()
                 calls:int <- 0
                 onEvent <- (delta:int) -> {

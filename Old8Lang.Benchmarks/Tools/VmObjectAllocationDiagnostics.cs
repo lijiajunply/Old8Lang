@@ -115,7 +115,7 @@ public static class VmObjectAllocationDiagnostics
         class Box {
             public value:int <- 42
         }
-        func run(n:int) -> int {
+        func run(n:int):int {
             b:Box <- Box()
             sum:int <- 0
             i:int <- 0
@@ -132,7 +132,7 @@ public static class VmObjectAllocationDiagnostics
         class Box {
             public value:int <- 0
         }
-        func run(n:int) -> int {
+        func run(n:int):int {
             b:Box <- Box()
             i:int <- 0
             while i < n {
@@ -146,11 +146,11 @@ public static class VmObjectAllocationDiagnostics
 
     private static string BuildEmptyMethodCallCode(int n) => $$"""
         class Worker {
-            public func ping(x:int) -> int {
+            public func ping(x:int):int {
                 return x + 1
             }
         }
-        func run(n:int) -> int {
+        func run(n:int):int {
             w:Worker <- Worker()
             sum:int <- 0
             i:int <- 0
@@ -166,12 +166,12 @@ public static class VmObjectAllocationDiagnostics
     private static string BuildCounterAddCode(int n) => $$"""
         class Counter {
             public value:int <- 0
-            public func add(delta:int) -> int {
+            public func add(delta:int):int {
                 this.value <- this.value + delta
                 return this.value
             }
         }
-        func run(n:int) -> int {
+        func run(n:int):int {
             c:Counter <- Counter()
             i:int <- 0
             while i < n {
@@ -185,18 +185,18 @@ public static class VmObjectAllocationDiagnostics
 
     private static string BuildPolymorphicDispatchCode(int n) => $$"""
         class Shape {
-            public func score(x:int) -> int { return x }
+            public func score(x:int):int { return x }
         }
-        class Circle extends Shape {
-            public func score(x:int) -> int { return x + 1 }
+        class Circle : Shape {
+            public func score(x:int):int { return x + 1 }
         }
-        class Square extends Shape {
-            public func score(x:int) -> int { return x + 2 }
+        class Square : Shape {
+            public func score(x:int):int { return x + 2 }
         }
-        func invokeScore(s:Shape, x:int) -> int {
+        func invokeScore(s:Shape, x:int):int {
             return s.score(x)
         }
-        func run(n:int) -> int {
+        func run(n:int):int {
             c:Shape <- Circle()
             sq:Shape <- Square()
             sum:int <- 0
@@ -216,15 +216,15 @@ public static class VmObjectAllocationDiagnostics
 
     private static string BuildPolymorphicDirectCode(int n) => $$"""
         class Shape {
-            public func score(x:int) -> int { return x }
+            public func score(x:int):int { return x }
         }
-        class Circle extends Shape {
-            public func score(x:int) -> int { return x + 1 }
+        class Circle : Shape {
+            public func score(x:int):int { return x + 1 }
         }
-        class Square extends Shape {
-            public func score(x:int) -> int { return x + 2 }
+        class Square : Shape {
+            public func score(x:int):int { return x + 2 }
         }
-        func run(n:int) -> int {
+        func run(n:int):int {
             c:Shape <- Circle()
             sq:Shape <- Square()
             sum:int <- 0
@@ -247,7 +247,7 @@ public static class VmObjectAllocationDiagnostics
             public x:int <- 0
             public y:int <- 0
         }
-        func run(n:int) -> int {
+        func run(n:int):int {
             total:int <- 0
             i:int <- 0
             while i < n {
@@ -264,15 +264,15 @@ public static class VmObjectAllocationDiagnostics
         class Point {
             public x:int <- 0
             public y:int <- 0
-            func init(px:int, py:int) -> void {
+            func init(px:int, py:int) {
                 this.x <- px
                 this.y <- py
             }
-            public func sum() -> int {
+            public func sum():int {
                 return this.x + this.y
             }
         }
-        func run(n:int) -> int {
+        func run(n:int):int {
             total:int <- 0
             i:int <- 0
             while i < n {

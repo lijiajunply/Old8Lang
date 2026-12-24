@@ -140,9 +140,9 @@ public class VMNightlyPerformanceBenchmarks : VMBenchmarkNightlyBase
     {
         var lines = new List<string>
         {
-            "func mod_a(x:int) -> int { return x + 1 }",
-            "func mod_b(x:int) -> int { return x * 2 }",
-            "func mod_c(x:int) -> int { return x - 3 }",
+            "func mod_a(x:int):int { return x + 1 }",
+            "func mod_b(x:int):int { return x * 2 }",
+            "func mod_c(x:int):int { return x - 3 }",
             "sum <- 0"
         };
 
@@ -156,7 +156,7 @@ public class VMNightlyPerformanceBenchmarks : VMBenchmarkNightlyBase
     }
 
     private const string EdgeDeepRecursionCode = @"
-func deep(n:int) -> int {
+func deep(n:int):int {
     if n <= 0 {
         return 0
     }
@@ -167,7 +167,7 @@ result <- deep(220)
 ";
 
     private const string EdgeHighArgCountCode = @"
-func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int {
+func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int):int {
     return a + b + c + d + e + f + g + h
 }
 
@@ -218,7 +218,7 @@ result <- sum
 sem <- SemaphoreCreate(4, 4)
 counter <- AtomicIntCreate(0)
 
-func worker() -> void {
+func worker():void {
     for i <- 0, i < 30000, i <- i + 1 {
         SemaphoreAcquire(sem)
         AtomicIntIncrement(counter)
@@ -245,7 +245,7 @@ SemaphoreDispose(sem)
 ";
 
     private const string ConcurrencySpawnJoinCode = @"
-func worker(x:int) -> int {
+func worker(x:int):int {
     return x + 1
 }
 
@@ -265,7 +265,7 @@ ch <- ChannelCreateBounded(4096)
 producerDone <- AtomicIntCreate(0)
 consumed <- AtomicIntCreate(0)
 
-func producer(start:int, end:int) -> void {{
+func producer(start:int, end:int):void {{
     for i <- start, i < end, i <- i + 1 {{
         ChannelSend(ch, i)
     }}
@@ -275,7 +275,7 @@ func producer(start:int, end:int) -> void {{
     }}
 }}
 
-func consumer() -> void {{
+func consumer():void {{
     while true {{
         v <- null
         try {{
@@ -305,7 +305,7 @@ ChannelDispose(ch)
 mutex <- MutexCreate()
 counter <- AtomicIntCreate(0)
 
-func worker() -> void {{
+func worker():void {{
     for i <- 0, i < {iterationsPerWorker}, i <- i + 1 {{
         MutexLock(mutex)
         AtomicIntIncrement(counter)

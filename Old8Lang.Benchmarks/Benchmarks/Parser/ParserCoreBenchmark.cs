@@ -418,7 +418,7 @@ public class ParserCoreBenchmark
     public BlockStatement ParseGenericSyntax()
     {
         var code = """
-                   func generic_func<T>(value:T) -> T {
+                   func generic_func<T>(value:T):T {
                        return value
                    }
 
@@ -451,7 +451,7 @@ public class ParserCoreBenchmark
                        return x + y
                    }
 
-                   func apply(func:object, x:int, y:int) -> int {
+                   func apply(func:object, x:int, y:int):int {
                        return func(x, y)
                    }
 
@@ -492,20 +492,20 @@ public class ParserCoreBenchmark
     public BlockStatement ParseMatchExpressions()
     {
         var code = """
-                   func describe_value(value:int) -> string {
-                       return match value {
+                   func describe_value(value:int):string {
+                       return switch value {
                            case 1 -> "one"
                            case 2 -> "two"
                            case 3 -> "three"
-                           case _ -> "other"
+                           default -> "other"
                        }
                    }
 
-                   func match_complex(x:object) -> int {
-                       return match x {
+                   func match_complex(x:object):int {
+                       return switch x {
                            case 10 -> 100
                            case 20 -> 200
-                           case _ -> 0
+                           default -> 0
                        }
                    }
 

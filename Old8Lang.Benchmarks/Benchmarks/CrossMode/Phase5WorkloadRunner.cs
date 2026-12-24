@@ -95,7 +95,7 @@ public static class Phase5WorkloadRunner
                         public id:int <- 0
                         public qty:int <- 0
                         public price:int <- 0
-                        func init(oid:int, q:int, p:int) -> void {
+                        func init(oid:int, q:int, p:int) {
                             this.id <- oid
                             this.qty <- q
                             this.price <- p
@@ -103,7 +103,7 @@ public static class Phase5WorkloadRunner
                     }
 
                     jsonResult:string <- ""
-                    func runJson(n:int) -> int {
+                    func runJson(n:int):int {
                         totalLen:int <- 0
                         i:int <- 0
                         while i < n {
@@ -140,11 +140,11 @@ public static class Phase5WorkloadRunner
                     class Order {
                         public amount:int <- 0
                         public discount:int <- 0
-                        func init(a:int, d:int) -> void {
+                        func init(a:int, d:int) {
                             this.amount <- a
                             this.discount <- d
                         }
-                        public func net() -> int {
+                        public func net():int {
                             if this.amount > 50 {
                                 return this.amount - this.discount
                             }
@@ -152,7 +152,7 @@ public static class Phase5WorkloadRunner
                         }
                     }
 
-                    func runOrders(n:int) -> int {
+                    func runOrders(n:int):int {
                         orders:list <- {}
                         i:int <- 0
                         while i < n {
@@ -209,7 +209,7 @@ public static class Phase5WorkloadRunner
                 OperationsCount: 5_000,
                 OperationUnit: "elements",
                 SourceCode: """
-                    func runFilterSum(n:int) -> int {
+                    func runFilterSum(n:int):int {
                         src:list <- {}
                         i:int <- 0
                         while i < n {
@@ -273,7 +273,7 @@ public static class Phase5WorkloadRunner
                 OperationsCount: 2_000,
                 OperationUnit: "lines",
                 SourceCode: """
-                    func runStringWork(n:int) -> int {
+                    func runStringWork(n:int):int {
                         totalLen:int <- 0
                         i:int <- 0
                         while i < n {
@@ -358,7 +358,7 @@ public static class Phase5WorkloadRunner
                         public id:int <- 0
                         public qty:int <- 0
                         public price:int <- 0
-                        func init(oid:int, q:int, p:int) -> void {
+                        func init(oid:int, q:int, p:int) {
                             this.id <- oid
                             this.qty <- q
                             this.price <- p
@@ -366,7 +366,7 @@ public static class Phase5WorkloadRunner
                     }
 
                     records:list <- {}
-                    func runJsonCollect(n:int) -> int {
+                    func runJsonCollect(n:int):int {
                         i:int <- 0
                         while i < n {
                             item:OrderItem <- OrderItem(i, 3, 100)
@@ -1098,17 +1098,17 @@ public static class Phase5WorkloadRunner
             class Item {
                 public x:int <- 0
                 public y:int <- 0
-                func init(a:int, b:int) -> void {
+                func init(a:int, b:int) {
                     this.x <- a
                     this.y <- b
                 }
-                public func calc(k:int) -> int {
+                public func calc(k:int):int {
                     this.x <- this.x + k
                     return this.x + this.y
                 }
             }
 
-            func runSoakUnit(n:int) -> int {
+            func runSoakUnit(n:int):int {
                 sum:int <- 0
                 i:int <- 0
                 while i < n {
@@ -1309,7 +1309,7 @@ public static class Phase5WorkloadRunner
     }
 
     private static string BuildStartupScript(int n, bool printResult) => $$"""
-        func sumLoop(n:int) -> int {
+        func sumLoop(n:int):int {
             sum:int <- 0
             i:int <- 0
             while i < n {
@@ -1329,14 +1329,14 @@ public static class Phase5WorkloadRunner
         sb.AppendLine("ch <- ChannelCreateBounded(2048)");
         sb.AppendLine("producerDone <- AtomicIntCreate(0)");
         sb.AppendLine("consumed <- AtomicIntCreate(0)");
-        sb.AppendLine("func producer(start:int, end:int) -> void {");
+        sb.AppendLine("func producer(start:int, end:int):void {");
         sb.AppendLine("    for i <- start, i < end, i <- i + 1 {");
         sb.AppendLine("        ChannelSend(ch, i)");
         sb.AppendLine("    }");
         sb.AppendLine("    done <- AtomicIntIncrement(producerDone)");
         sb.AppendLine($"    if done == {workers} {{ ChannelClose(ch) }}");
         sb.AppendLine("}");
-        sb.AppendLine("func consumer() -> void {");
+        sb.AppendLine("func consumer():void {");
         sb.AppendLine("    while true {");
         sb.AppendLine("        v <- null");
         sb.AppendLine("        try { v <- ChannelTryReceive(ch, 10) } catch { break }");

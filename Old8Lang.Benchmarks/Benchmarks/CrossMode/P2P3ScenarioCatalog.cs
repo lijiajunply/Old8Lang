@@ -89,11 +89,11 @@ public static class P2P3ScenarioCatalog
         Notes: "范围先物化为变量再迭代（P2 前的等价路径，作为同版本基线）");
 
     private static string SequencePrelude => """
-        func isEven(x:int) -> bool {
+        func isEven(x:int):bool {
             return x % 2 == 0
         }
 
-        func double(x:int) -> int {
+        func double(x:int):int {
             return x * 2
         }
         """;

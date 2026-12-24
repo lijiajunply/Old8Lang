@@ -279,7 +279,7 @@ ChannelDispose(ch)
 ";
 
     private const string SpawnJoin10kCode = @"
-func worker(x:int) -> int {
+func worker(x:int):int {
     return x
 }
 
@@ -293,7 +293,7 @@ result <- sum
 ";
 
     private const string Await10kCode = @"
-async func worker(x:int) -> int {
+async func worker(x:int):int {
     return x + 1
 }
 

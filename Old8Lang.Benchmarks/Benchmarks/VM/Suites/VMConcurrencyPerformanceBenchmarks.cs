@@ -64,7 +64,7 @@ public class VMConcurrencyPerformanceBenchmarks : VMBenchmarkBase
     }
 
     private const string SpawnJoinColdStartCode = @"
-func worker(x:int) -> int {
+func worker(x:int):int {
     return x
 }
 
@@ -78,7 +78,7 @@ result <- sum
 ";
 
     private const string SpawnJoinHotLoopCode = @"
-func worker(x:int) -> int {
+func worker(x:int):int {
     return x
 }
 
@@ -92,7 +92,7 @@ result <- sum
 ";
 
     private const string TaskNewTaskAwaitCode = @"
-async func worker(x:int) -> int {
+async func worker(x:int):int {
     return x + 1
 }
 
@@ -105,7 +105,7 @@ result <- sum
 ";
 
     private const string AsyncFanOutFanInCode = @"
-async func worker(x:int) -> int {
+async func worker(x:int):int {
     return x + 1
 }
 
@@ -156,7 +156,7 @@ ch <- ChannelCreateBounded(4096)
 producerDone <- AtomicIntCreate(0)
 consumed <- AtomicIntCreate(0)
 
-func producer(start:int, end:int) -> void {
+func producer(start:int, end:int):void {
     for i <- start, i < end, i <- i + 1 {
         ChannelSend(ch, i)
     }
@@ -166,7 +166,7 @@ func producer(start:int, end:int) -> void {
     }
 }
 
-func consumer() -> void {
+func consumer():void {
     while true {
         v <- ChannelTryReceive(ch, 5)
         if v != null {

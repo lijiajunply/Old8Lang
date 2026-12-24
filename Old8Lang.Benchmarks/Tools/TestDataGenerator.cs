@@ -257,11 +257,11 @@ public static class TestDataGenerator
         sb.AppendLine($"// lineCount={lineCount}, seed={seed}");
         sb.AppendLine();
 
-        sb.AppendLine("func transform(x:int, offset:int) -> int {");
+        sb.AppendLine("func transform(x:int, offset:int):int {");
         sb.AppendLine("    return (x * 3 + offset) % 100000");
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine("func fold(arr) -> int {");
+        sb.AppendLine("func fold(arr):int {");
         sb.AppendLine("    s <- 0");
         sb.AppendLine("    for v in arr {");
         sb.AppendLine("        s <- s + v");

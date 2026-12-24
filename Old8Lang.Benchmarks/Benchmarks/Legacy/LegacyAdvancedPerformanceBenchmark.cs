@@ -298,7 +298,7 @@ public class LegacyAdvancedPerformanceBenchmark
         var code = @"
 func math_calc() {
     result1 <- (100 + 200) * (50 - (100 / 200)) + (200 % 50)
-    result2 <- ((100 > 200) && (200 > 50)) || ((100 + 200 + 50) > 300)
+    result2 <- ((100 > 200) and (200 > 50)) or ((100 + 200 + 50) > 300)
     result3 <- (100 * 200) / (50 + 25) - (100 - 200 + 50) * 2
     return result1 + result2 + result3
 }

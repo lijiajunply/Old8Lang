@@ -1,484 +1,484 @@
 // generated workload: inheritance
 total:int <- 0
 class Base0 {
-    func value() -> int { return 0 }
+    func value():int { return 0 }
 }
-class Derived0 extends Base0 {
-    func extra() -> int { return 1 }
+class Derived0 : Base0 {
+    func extra():int { return 1 }
 }
 class Base1 {
-    func value() -> int { return 1 }
+    func value():int { return 1 }
 }
-class Derived1 extends Base1 {
-    func extra() -> int { return 2 }
+class Derived1 : Base1 {
+    func extra():int { return 2 }
 }
 class Base2 {
-    func value() -> int { return 2 }
+    func value():int { return 2 }
 }
-class Derived2 extends Base2 {
-    func extra() -> int { return 3 }
+class Derived2 : Base2 {
+    func extra():int { return 3 }
 }
 class Base3 {
-    func value() -> int { return 3 }
+    func value():int { return 3 }
 }
-class Derived3 extends Base3 {
-    func extra() -> int { return 4 }
+class Derived3 : Base3 {
+    func extra():int { return 4 }
 }
 class Base4 {
-    func value() -> int { return 4 }
+    func value():int { return 4 }
 }
-class Derived4 extends Base4 {
-    func extra() -> int { return 5 }
+class Derived4 : Base4 {
+    func extra():int { return 5 }
 }
 class Base5 {
-    func value() -> int { return 5 }
+    func value():int { return 5 }
 }
-class Derived5 extends Base5 {
-    func extra() -> int { return 6 }
+class Derived5 : Base5 {
+    func extra():int { return 6 }
 }
 class Base6 {
-    func value() -> int { return 6 }
+    func value():int { return 6 }
 }
-class Derived6 extends Base6 {
-    func extra() -> int { return 7 }
+class Derived6 : Base6 {
+    func extra():int { return 7 }
 }
 class Base7 {
-    func value() -> int { return 7 }
+    func value():int { return 7 }
 }
-class Derived7 extends Base7 {
-    func extra() -> int { return 8 }
+class Derived7 : Base7 {
+    func extra():int { return 8 }
 }
 class Base8 {
-    func value() -> int { return 8 }
+    func value():int { return 8 }
 }
-class Derived8 extends Base8 {
-    func extra() -> int { return 9 }
+class Derived8 : Base8 {
+    func extra():int { return 9 }
 }
 class Base9 {
-    func value() -> int { return 9 }
+    func value():int { return 9 }
 }
-class Derived9 extends Base9 {
-    func extra() -> int { return 10 }
+class Derived9 : Base9 {
+    func extra():int { return 10 }
 }
 class Base10 {
-    func value() -> int { return 10 }
+    func value():int { return 10 }
 }
-class Derived10 extends Base10 {
-    func extra() -> int { return 11 }
+class Derived10 : Base10 {
+    func extra():int { return 11 }
 }
 class Base11 {
-    func value() -> int { return 11 }
+    func value():int { return 11 }
 }
-class Derived11 extends Base11 {
-    func extra() -> int { return 12 }
+class Derived11 : Base11 {
+    func extra():int { return 12 }
 }
 class Base12 {
-    func value() -> int { return 12 }
+    func value():int { return 12 }
 }
-class Derived12 extends Base12 {
-    func extra() -> int { return 13 }
+class Derived12 : Base12 {
+    func extra():int { return 13 }
 }
 class Base13 {
-    func value() -> int { return 13 }
+    func value():int { return 13 }
 }
-class Derived13 extends Base13 {
-    func extra() -> int { return 14 }
+class Derived13 : Base13 {
+    func extra():int { return 14 }
 }
 class Base14 {
-    func value() -> int { return 14 }
+    func value():int { return 14 }
 }
-class Derived14 extends Base14 {
-    func extra() -> int { return 15 }
+class Derived14 : Base14 {
+    func extra():int { return 15 }
 }
 class Base15 {
-    func value() -> int { return 15 }
+    func value():int { return 15 }
 }
-class Derived15 extends Base15 {
-    func extra() -> int { return 16 }
+class Derived15 : Base15 {
+    func extra():int { return 16 }
 }
 class Base16 {
-    func value() -> int { return 16 }
+    func value():int { return 16 }
 }
-class Derived16 extends Base16 {
-    func extra() -> int { return 17 }
+class Derived16 : Base16 {
+    func extra():int { return 17 }
 }
 class Base17 {
-    func value() -> int { return 17 }
+    func value():int { return 17 }
 }
-class Derived17 extends Base17 {
-    func extra() -> int { return 18 }
+class Derived17 : Base17 {
+    func extra():int { return 18 }
 }
 class Base18 {
-    func value() -> int { return 18 }
+    func value():int { return 18 }
 }
-class Derived18 extends Base18 {
-    func extra() -> int { return 19 }
+class Derived18 : Base18 {
+    func extra():int { return 19 }
 }
 class Base19 {
-    func value() -> int { return 19 }
+    func value():int { return 19 }
 }
-class Derived19 extends Base19 {
-    func extra() -> int { return 20 }
+class Derived19 : Base19 {
+    func extra():int { return 20 }
 }
 class Base20 {
-    func value() -> int { return 20 }
+    func value():int { return 20 }
 }
-class Derived20 extends Base20 {
-    func extra() -> int { return 21 }
+class Derived20 : Base20 {
+    func extra():int { return 21 }
 }
 class Base21 {
-    func value() -> int { return 21 }
+    func value():int { return 21 }
 }
-class Derived21 extends Base21 {
-    func extra() -> int { return 22 }
+class Derived21 : Base21 {
+    func extra():int { return 22 }
 }
 class Base22 {
-    func value() -> int { return 22 }
+    func value():int { return 22 }
 }
-class Derived22 extends Base22 {
-    func extra() -> int { return 23 }
+class Derived22 : Base22 {
+    func extra():int { return 23 }
 }
 class Base23 {
-    func value() -> int { return 23 }
+    func value():int { return 23 }
 }
-class Derived23 extends Base23 {
-    func extra() -> int { return 24 }
+class Derived23 : Base23 {
+    func extra():int { return 24 }
 }
 class Base24 {
-    func value() -> int { return 24 }
+    func value():int { return 24 }
 }
-class Derived24 extends Base24 {
-    func extra() -> int { return 25 }
+class Derived24 : Base24 {
+    func extra():int { return 25 }
 }
 class Base25 {
-    func value() -> int { return 25 }
+    func value():int { return 25 }
 }
-class Derived25 extends Base25 {
-    func extra() -> int { return 26 }
+class Derived25 : Base25 {
+    func extra():int { return 26 }
 }
 class Base26 {
-    func value() -> int { return 26 }
+    func value():int { return 26 }
 }
-class Derived26 extends Base26 {
-    func extra() -> int { return 27 }
+class Derived26 : Base26 {
+    func extra():int { return 27 }
 }
 class Base27 {
-    func value() -> int { return 27 }
+    func value():int { return 27 }
 }
-class Derived27 extends Base27 {
-    func extra() -> int { return 28 }
+class Derived27 : Base27 {
+    func extra():int { return 28 }
 }
 class Base28 {
-    func value() -> int { return 28 }
+    func value():int { return 28 }
 }
-class Derived28 extends Base28 {
-    func extra() -> int { return 29 }
+class Derived28 : Base28 {
+    func extra():int { return 29 }
 }
 class Base29 {
-    func value() -> int { return 29 }
+    func value():int { return 29 }
 }
-class Derived29 extends Base29 {
-    func extra() -> int { return 30 }
+class Derived29 : Base29 {
+    func extra():int { return 30 }
 }
 class Base30 {
-    func value() -> int { return 30 }
+    func value():int { return 30 }
 }
-class Derived30 extends Base30 {
-    func extra() -> int { return 31 }
+class Derived30 : Base30 {
+    func extra():int { return 31 }
 }
 class Base31 {
-    func value() -> int { return 31 }
+    func value():int { return 31 }
 }
-class Derived31 extends Base31 {
-    func extra() -> int { return 32 }
+class Derived31 : Base31 {
+    func extra():int { return 32 }
 }
 class Base32 {
-    func value() -> int { return 32 }
+    func value():int { return 32 }
 }
-class Derived32 extends Base32 {
-    func extra() -> int { return 33 }
+class Derived32 : Base32 {
+    func extra():int { return 33 }
 }
 class Base33 {
-    func value() -> int { return 33 }
+    func value():int { return 33 }
 }
-class Derived33 extends Base33 {
-    func extra() -> int { return 34 }
+class Derived33 : Base33 {
+    func extra():int { return 34 }
 }
 class Base34 {
-    func value() -> int { return 34 }
+    func value():int { return 34 }
 }
-class Derived34 extends Base34 {
-    func extra() -> int { return 35 }
+class Derived34 : Base34 {
+    func extra():int { return 35 }
 }
 class Base35 {
-    func value() -> int { return 35 }
+    func value():int { return 35 }
 }
-class Derived35 extends Base35 {
-    func extra() -> int { return 36 }
+class Derived35 : Base35 {
+    func extra():int { return 36 }
 }
 class Base36 {
-    func value() -> int { return 36 }
+    func value():int { return 36 }
 }
-class Derived36 extends Base36 {
-    func extra() -> int { return 37 }
+class Derived36 : Base36 {
+    func extra():int { return 37 }
 }
 class Base37 {
-    func value() -> int { return 37 }
+    func value():int { return 37 }
 }
-class Derived37 extends Base37 {
-    func extra() -> int { return 38 }
+class Derived37 : Base37 {
+    func extra():int { return 38 }
 }
 class Base38 {
-    func value() -> int { return 38 }
+    func value():int { return 38 }
 }
-class Derived38 extends Base38 {
-    func extra() -> int { return 39 }
+class Derived38 : Base38 {
+    func extra():int { return 39 }
 }
 class Base39 {
-    func value() -> int { return 39 }
+    func value():int { return 39 }
 }
-class Derived39 extends Base39 {
-    func extra() -> int { return 40 }
+class Derived39 : Base39 {
+    func extra():int { return 40 }
 }
 class Base40 {
-    func value() -> int { return 40 }
+    func value():int { return 40 }
 }
-class Derived40 extends Base40 {
-    func extra() -> int { return 41 }
+class Derived40 : Base40 {
+    func extra():int { return 41 }
 }
 class Base41 {
-    func value() -> int { return 41 }
+    func value():int { return 41 }
 }
-class Derived41 extends Base41 {
-    func extra() -> int { return 42 }
+class Derived41 : Base41 {
+    func extra():int { return 42 }
 }
 class Base42 {
-    func value() -> int { return 42 }
+    func value():int { return 42 }
 }
-class Derived42 extends Base42 {
-    func extra() -> int { return 43 }
+class Derived42 : Base42 {
+    func extra():int { return 43 }
 }
 class Base43 {
-    func value() -> int { return 43 }
+    func value():int { return 43 }
 }
-class Derived43 extends Base43 {
-    func extra() -> int { return 44 }
+class Derived43 : Base43 {
+    func extra():int { return 44 }
 }
 class Base44 {
-    func value() -> int { return 44 }
+    func value():int { return 44 }
 }
-class Derived44 extends Base44 {
-    func extra() -> int { return 45 }
+class Derived44 : Base44 {
+    func extra():int { return 45 }
 }
 class Base45 {
-    func value() -> int { return 45 }
+    func value():int { return 45 }
 }
-class Derived45 extends Base45 {
-    func extra() -> int { return 46 }
+class Derived45 : Base45 {
+    func extra():int { return 46 }
 }
 class Base46 {
-    func value() -> int { return 46 }
+    func value():int { return 46 }
 }
-class Derived46 extends Base46 {
-    func extra() -> int { return 47 }
+class Derived46 : Base46 {
+    func extra():int { return 47 }
 }
 class Base47 {
-    func value() -> int { return 47 }
+    func value():int { return 47 }
 }
-class Derived47 extends Base47 {
-    func extra() -> int { return 48 }
+class Derived47 : Base47 {
+    func extra():int { return 48 }
 }
 class Base48 {
-    func value() -> int { return 48 }
+    func value():int { return 48 }
 }
-class Derived48 extends Base48 {
-    func extra() -> int { return 49 }
+class Derived48 : Base48 {
+    func extra():int { return 49 }
 }
 class Base49 {
-    func value() -> int { return 49 }
+    func value():int { return 49 }
 }
-class Derived49 extends Base49 {
-    func extra() -> int { return 50 }
+class Derived49 : Base49 {
+    func extra():int { return 50 }
 }
 class Base50 {
-    func value() -> int { return 50 }
+    func value():int { return 50 }
 }
-class Derived50 extends Base50 {
-    func extra() -> int { return 51 }
+class Derived50 : Base50 {
+    func extra():int { return 51 }
 }
 class Base51 {
-    func value() -> int { return 51 }
+    func value():int { return 51 }
 }
-class Derived51 extends Base51 {
-    func extra() -> int { return 52 }
+class Derived51 : Base51 {
+    func extra():int { return 52 }
 }
 class Base52 {
-    func value() -> int { return 52 }
+    func value():int { return 52 }
 }
-class Derived52 extends Base52 {
-    func extra() -> int { return 53 }
+class Derived52 : Base52 {
+    func extra():int { return 53 }
 }
 class Base53 {
-    func value() -> int { return 53 }
+    func value():int { return 53 }
 }
-class Derived53 extends Base53 {
-    func extra() -> int { return 54 }
+class Derived53 : Base53 {
+    func extra():int { return 54 }
 }
 class Base54 {
-    func value() -> int { return 54 }
+    func value():int { return 54 }
 }
-class Derived54 extends Base54 {
-    func extra() -> int { return 55 }
+class Derived54 : Base54 {
+    func extra():int { return 55 }
 }
 class Base55 {
-    func value() -> int { return 55 }
+    func value():int { return 55 }
 }
-class Derived55 extends Base55 {
-    func extra() -> int { return 56 }
+class Derived55 : Base55 {
+    func extra():int { return 56 }
 }
 class Base56 {
-    func value() -> int { return 56 }
+    func value():int { return 56 }
 }
-class Derived56 extends Base56 {
-    func extra() -> int { return 57 }
+class Derived56 : Base56 {
+    func extra():int { return 57 }
 }
 class Base57 {
-    func value() -> int { return 57 }
+    func value():int { return 57 }
 }
-class Derived57 extends Base57 {
-    func extra() -> int { return 58 }
+class Derived57 : Base57 {
+    func extra():int { return 58 }
 }
 class Base58 {
-    func value() -> int { return 58 }
+    func value():int { return 58 }
 }
-class Derived58 extends Base58 {
-    func extra() -> int { return 59 }
+class Derived58 : Base58 {
+    func extra():int { return 59 }
 }
 class Base59 {
-    func value() -> int { return 59 }
+    func value():int { return 59 }
 }
-class Derived59 extends Base59 {
-    func extra() -> int { return 60 }
+class Derived59 : Base59 {
+    func extra():int { return 60 }
 }
 class Base60 {
-    func value() -> int { return 60 }
+    func value():int { return 60 }
 }
-class Derived60 extends Base60 {
-    func extra() -> int { return 61 }
+class Derived60 : Base60 {
+    func extra():int { return 61 }
 }
 class Base61 {
-    func value() -> int { return 61 }
+    func value():int { return 61 }
 }
-class Derived61 extends Base61 {
-    func extra() -> int { return 62 }
+class Derived61 : Base61 {
+    func extra():int { return 62 }
 }
 class Base62 {
-    func value() -> int { return 62 }
+    func value():int { return 62 }
 }
-class Derived62 extends Base62 {
-    func extra() -> int { return 63 }
+class Derived62 : Base62 {
+    func extra():int { return 63 }
 }
 class Base63 {
-    func value() -> int { return 63 }
+    func value():int { return 63 }
 }
-class Derived63 extends Base63 {
-    func extra() -> int { return 64 }
+class Derived63 : Base63 {
+    func extra():int { return 64 }
 }
 class Base64 {
-    func value() -> int { return 64 }
+    func value():int { return 64 }
 }
-class Derived64 extends Base64 {
-    func extra() -> int { return 65 }
+class Derived64 : Base64 {
+    func extra():int { return 65 }
 }
 class Base65 {
-    func value() -> int { return 65 }
+    func value():int { return 65 }
 }
-class Derived65 extends Base65 {
-    func extra() -> int { return 66 }
+class Derived65 : Base65 {
+    func extra():int { return 66 }
 }
 class Base66 {
-    func value() -> int { return 66 }
+    func value():int { return 66 }
 }
-class Derived66 extends Base66 {
-    func extra() -> int { return 67 }
+class Derived66 : Base66 {
+    func extra():int { return 67 }
 }
 class Base67 {
-    func value() -> int { return 67 }
+    func value():int { return 67 }
 }
-class Derived67 extends Base67 {
-    func extra() -> int { return 68 }
+class Derived67 : Base67 {
+    func extra():int { return 68 }
 }
 class Base68 {
-    func value() -> int { return 68 }
+    func value():int { return 68 }
 }
-class Derived68 extends Base68 {
-    func extra() -> int { return 69 }
+class Derived68 : Base68 {
+    func extra():int { return 69 }
 }
 class Base69 {
-    func value() -> int { return 69 }
+    func value():int { return 69 }
 }
-class Derived69 extends Base69 {
-    func extra() -> int { return 70 }
+class Derived69 : Base69 {
+    func extra():int { return 70 }
 }
 class Base70 {
-    func value() -> int { return 70 }
+    func value():int { return 70 }
 }
-class Derived70 extends Base70 {
-    func extra() -> int { return 71 }
+class Derived70 : Base70 {
+    func extra():int { return 71 }
 }
 class Base71 {
-    func value() -> int { return 71 }
+    func value():int { return 71 }
 }
-class Derived71 extends Base71 {
-    func extra() -> int { return 72 }
+class Derived71 : Base71 {
+    func extra():int { return 72 }
 }
 class Base72 {
-    func value() -> int { return 72 }
+    func value():int { return 72 }
 }
-class Derived72 extends Base72 {
-    func extra() -> int { return 73 }
+class Derived72 : Base72 {
+    func extra():int { return 73 }
 }
 class Base73 {
-    func value() -> int { return 73 }
+    func value():int { return 73 }
 }
-class Derived73 extends Base73 {
-    func extra() -> int { return 74 }
+class Derived73 : Base73 {
+    func extra():int { return 74 }
 }
 class Base74 {
-    func value() -> int { return 74 }
+    func value():int { return 74 }
 }
-class Derived74 extends Base74 {
-    func extra() -> int { return 75 }
+class Derived74 : Base74 {
+    func extra():int { return 75 }
 }
 class Base75 {
-    func value() -> int { return 75 }
+    func value():int { return 75 }
 }
-class Derived75 extends Base75 {
-    func extra() -> int { return 76 }
+class Derived75 : Base75 {
+    func extra():int { return 76 }
 }
 class Base76 {
-    func value() -> int { return 76 }
+    func value():int { return 76 }
 }
-class Derived76 extends Base76 {
-    func extra() -> int { return 77 }
+class Derived76 : Base76 {
+    func extra():int { return 77 }
 }
 class Base77 {
-    func value() -> int { return 77 }
+    func value():int { return 77 }
 }
-class Derived77 extends Base77 {
-    func extra() -> int { return 78 }
+class Derived77 : Base77 {
+    func extra():int { return 78 }
 }
 class Base78 {
-    func value() -> int { return 78 }
+    func value():int { return 78 }
 }
-class Derived78 extends Base78 {
-    func extra() -> int { return 79 }
+class Derived78 : Base78 {
+    func extra():int { return 79 }
 }
 class Base79 {
-    func value() -> int { return 79 }
+    func value():int { return 79 }
 }
-class Derived79 extends Base79 {
-    func extra() -> int { return 80 }
+class Derived79 : Base79 {
+    func extra():int { return 80 }
 }
 d0 <- Derived0()
 total <- total + d0.value() + d0.extra()

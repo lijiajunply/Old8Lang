@@ -107,7 +107,7 @@ public class VMQuickPerformanceBenchmarks : VMBenchmarkQuickBase
     }
 
     private const string EdgeDeepRecursionCode = @"
-func deep(n:int) -> int {
+func deep(n:int):int {
     if n <= 0 {
         return 0
     }
@@ -118,7 +118,7 @@ result <- deep(120)
 ";
 
     private const string EdgeHighArgCountCode = @"
-func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int {
+func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int):int {
     return a + b + c + d + e + f + g + h
 }
 
@@ -171,7 +171,7 @@ ch <- ChannelCreateBounded(2048)
 producerDone <- AtomicIntCreate(0)
 consumed <- AtomicIntCreate(0)
 
-func producer(start:int, end:int) -> void {{
+func producer(start:int, end:int):void {{
     for i <- start, i < end, i <- i + 1 {{
         ChannelSend(ch, i)
     }}
@@ -181,7 +181,7 @@ func producer(start:int, end:int) -> void {{
     }}
 }}
 
-func consumer() -> void {{
+func consumer():void {{
     while true {{
         v <- null
         try {{
@@ -211,7 +211,7 @@ ChannelDispose(ch)
 mutex <- MutexCreate()
 counter <- AtomicIntCreate(0)
 
-func worker() -> void {{
+func worker():void {{
     for i <- 0, i < {iterationsPerWorker}, i <- i + 1 {{
         MutexLock(mutex)
         AtomicIntIncrement(counter)
