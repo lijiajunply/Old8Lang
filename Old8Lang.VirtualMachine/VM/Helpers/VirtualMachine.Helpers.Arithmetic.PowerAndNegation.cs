@@ -57,9 +57,23 @@ public partial class VirtualMachine
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private VmValue Neg(VmValue a)
+    private VmValue Neg(VmValue a) => Neg(a, null, default);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private VmValue Neg(VmValue a, Instruction instruction) => Neg(a, instruction, default);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private VmValue Neg(VmValue a, SourcePosition position) => Neg(a, null, position);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private VmValue Neg(VmValue a, Instruction? instruction, SourcePosition position)
     {
-        if (a.Kind == VmValueKind.Int) return VmValue.FromInt(-a.AsInt);
+        if (a.Kind == VmValueKind.Int)
+        {
+            if (a.AsInt == int.MinValue)
+                throw new OverflowError(ResolveOverflowPosition(instruction, position), "整数取负");
+            return VmValue.FromInt(-a.AsInt);
+        }
         if (a.Kind == VmValueKind.Double) return VmValue.FromDouble(-a.AsDouble);
         if (a.Kind == VmValueKind.Long) return VmValue.FromLong(-a.AsLong);
         return VmValue.FromObject(NegSlow(a.ToObject()));

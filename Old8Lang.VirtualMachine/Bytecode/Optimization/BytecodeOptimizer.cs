@@ -230,7 +230,9 @@ public static class BytecodeOptimizer
                 if (a is int ia && b is int ib)
                 {
                     long r = (long)ia + ib;
-                    result = r is >= int.MinValue and <= int.MaxValue ? (object)(int)r : r;
+                    if (r is < int.MinValue or > int.MaxValue)
+                        return false; // 保留到运行期按 C4 抛 OVERFLOW_ERROR
+                    result = (int)r;
                     return true;
                 }
                 if (a is double da && b is double db)
@@ -259,7 +261,9 @@ public static class BytecodeOptimizer
                 if (a is int sia && b is int sib)
                 {
                     long r = (long)sia - sib;
-                    result = r is >= int.MinValue and <= int.MaxValue ? (object)(int)r : r;
+                    if (r is < int.MinValue or > int.MaxValue)
+                        return false; // 保留到运行期按 C4 抛 OVERFLOW_ERROR
+                    result = (int)r;
                     return true;
                 }
                 if (a is double sda && b is double sdb)
@@ -283,7 +287,9 @@ public static class BytecodeOptimizer
                 if (a is int mia && b is int mib)
                 {
                     long r = (long)mia * mib;
-                    result = r is >= int.MinValue and <= int.MaxValue ? (object)(int)r : r;
+                    if (r is < int.MinValue or > int.MaxValue)
+                        return false; // 保留到运行期按 C4 抛 OVERFLOW_ERROR
+                    result = (int)r;
                     return true;
                 }
                 if (a is double mda && b is double mdb)

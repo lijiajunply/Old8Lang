@@ -22,7 +22,10 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
 
     public override string ToString() => Value.ToString();
 
-    public override LangValueType Plus(LangValueType otherLangValueType)
+    public override LangValueType Plus(LangValueType otherLangValueType) =>
+        Plus(otherLangValueType, Position);
+
+    public LangValueType Plus(LangValueType otherLangValueType, SourcePosition operationPosition)
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = Create(enumVal.Value);
@@ -34,24 +37,22 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
             return otherLangValueType.Plus(this);
         if (otherLangValueType is IntLangValue otherInt)
         {
-            try
-            {
-                checked
-                {
-                    return Create(Value + otherInt.Value);
-                }
-            }
-            catch (OverflowException)
-            {
-                // 在整数溢出时自动转换为双精度浮点数
-                return DoubleLangValue.Create(Value + (double)otherInt.Value);
-            }
+            long result = (long)Value + otherInt.Value;
+            if (result is > int.MaxValue or < int.MinValue)
+                throw new OverflowError(ResolveOperationPosition(operationPosition), "整数加法");
+            return Create((int)result);
         }
 
         throw new InvalidOperationError(this, $"不支持整数与类型 '{otherLangValueType.GetType().Name}' 的加法操作");
     }
 
-    public override LangValueType Minus(LangValueType otherLangValueType)
+    private SourcePosition ResolveOperationPosition(SourcePosition operationPosition) =>
+        operationPosition.Line > 0 ? operationPosition : Position;
+
+    public override LangValueType Minus(LangValueType otherLangValueType) =>
+        Minus(otherLangValueType, Position);
+
+    public LangValueType Minus(LangValueType otherLangValueType, SourcePosition operationPosition)
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = Create(enumVal.Value);
@@ -62,24 +63,19 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
 
         if (otherLangValueType is IntLangValue otherInt)
         {
-            try
-            {
-                checked
-                {
-                    return Create(Value - otherInt.Value);
-                }
-            }
-            catch (OverflowException)
-            {
-                // 在整数溢出时自动转换为双精度浮点数
-                return DoubleLangValue.Create(Value - (double)otherInt.Value);
-            }
+            long result = (long)Value - otherInt.Value;
+            if (result is > int.MaxValue or < int.MinValue)
+                throw new OverflowError(ResolveOperationPosition(operationPosition), "整数减法");
+            return Create((int)result);
         }
 
         throw new InvalidOperationError(this, $"不支持整数与类型 '{otherLangValueType.GetType().Name}' 的减法操作");
     }
 
-    public override LangValueType Times(LangValueType otherLangValueType)
+    public override LangValueType Times(LangValueType otherLangValueType) =>
+        Times(otherLangValueType, Position);
+
+    public LangValueType Times(LangValueType otherLangValueType, SourcePosition operationPosition)
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = Create(enumVal.Value);
@@ -91,24 +87,19 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
             return otherLangValueType.Times(this);
         if (otherLangValueType is IntLangValue otherInt)
         {
-            try
-            {
-                checked
-                {
-                    return Create(Value * otherInt.Value);
-                }
-            }
-            catch (OverflowException)
-            {
-                // 在整数溢出时自动转换为双精度浮点数
-                return DoubleLangValue.Create((double)Value * otherInt.Value);
-            }
+            long result = (long)Value * otherInt.Value;
+            if (result is > int.MaxValue or < int.MinValue)
+                throw new OverflowError(ResolveOperationPosition(operationPosition), "整数乘法");
+            return Create((int)result);
         }
 
         throw new InvalidOperationError(this, $"不支持整数与类型 '{otherLangValueType.GetType().Name}' 的乘法操作");
     }
 
-    public override LangValueType Divide(LangValueType otherLangValueType)
+    public override LangValueType Divide(LangValueType otherLangValueType) =>
+        Divide(otherLangValueType, Position);
+
+    public LangValueType Divide(LangValueType otherLangValueType, SourcePosition operationPosition)
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = Create(enumVal.Value);
@@ -130,6 +121,9 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
                 // 抛出自定义的ZeroDivisionError
                 throw new ZeroDivisionError(this);
             }
+
+            if (Value == int.MinValue && otherInt.Value == -1)
+                throw new OverflowError(ResolveOperationPosition(operationPosition), "整数除法");
 
             return Create(Value / otherInt.Value);
         }

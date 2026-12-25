@@ -396,7 +396,7 @@ public partial class VirtualMachine
                         var a = PopEval();
                         var dest = PushEval();
                         var op = ci.OpCode == OpCode.Add ? VmAdd : ci.OpCode == OpCode.Sub ? VmSub : VmMul;
-                        stmts.Add(BuildInlineIntArithmeticLocal(dest, a, b, op));
+                        stmts.Add(BuildInlineIntArithmeticLocal(dest, a, b, op, BuildInlineInstruction(calleeInstructionsLocal, ciIndex)));
                         break;
                     }
                     case OpCode.Mod:
@@ -424,7 +424,7 @@ public partial class VirtualMachine
                         var dest = PushEval();
                         var op = ci.OpCode == OpCode.AddLocals ? VmAdd
                             : ci.OpCode == OpCode.SubLocals ? VmSub : VmMul;
-                        stmts.Add(BuildInlineIntArithmeticLocal(dest, inlineLocals[dst], inlineLocals[src], op));
+                        stmts.Add(BuildInlineIntArithmeticLocal(dest, inlineLocals[dst], inlineLocals[src], op, BuildInlineInstruction(calleeInstructionsLocal, ciIndex)));
                         break;
                     }
                     case OpCode.AddLocalConst:
@@ -441,7 +441,7 @@ public partial class VirtualMachine
                         stmts.Add(Expression.Assign(constLocal, constExpr));
                         var dest = PushEval();
                         var op = ci.OpCode == OpCode.AddLocalConst ? VmAdd : VmSub;
-                        stmts.Add(BuildInlineIntArithmeticLocal(dest, inlineLocals[dst], constLocal, op));
+                        stmts.Add(BuildInlineIntArithmeticLocal(dest, inlineLocals[dst], constLocal, op, BuildInlineInstruction(calleeInstructionsLocal, ciIndex)));
                         break;
                     }
                     case OpCode.GetField:

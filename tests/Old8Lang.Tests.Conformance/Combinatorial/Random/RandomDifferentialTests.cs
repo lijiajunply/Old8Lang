@@ -84,9 +84,26 @@ public class RandomDifferentialTests
     {
         var seed = Enumerable.Range(0, 500).First(s =>
             ProgramEvaluator.Evaluate(ProgramGenerator.Generate(s))!.Hazards.SetEquals([ProgramEvaluator.Overflow]));
+        var interpreterOnly = new Dictionary<string, ExecutionMode[]>
+        {
+            [ProgramEvaluator.Overflow] = [ExecutionMode.Interpreter]
+        };
+        var failures = new RandomDifferential([ExecutionMode.Interpreter, ExecutionMode.Il], (_, _) => "wrong", interpreterOnly)
+            .Run(seed);
+
+        Assert.Equal([ProgramEvaluator.Overflow],
+            failures.Single(f => f.Mode == ExecutionMode.Interpreter).KnownDefects);
+        Assert.Empty(failures.Single(f => f.Mode == ExecutionMode.Il).KnownDefects);
+    }
+
+    [Fact]
+    public void FixedOverflow_IsNoLongerTreatedAsKnownDefect()
+    {
+        var seed = Enumerable.Range(0, 500).First(s =>
+            ProgramEvaluator.Evaluate(ProgramGenerator.Generate(s))!.Hazards.SetEquals([ProgramEvaluator.Overflow]));
         var failures = new RandomDifferential([ExecutionMode.Interpreter, ExecutionMode.Il], (_, _) => "wrong").Run(seed);
 
-        Assert.Equal([ProgramEvaluator.Overflow], failures.Single(f => f.Mode == ExecutionMode.Interpreter).KnownDefects);
+        Assert.Empty(failures.Single(f => f.Mode == ExecutionMode.Interpreter).KnownDefects);
         Assert.Empty(failures.Single(f => f.Mode == ExecutionMode.Il).KnownDefects);
     }
 

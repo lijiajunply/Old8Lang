@@ -421,7 +421,7 @@ public partial class VirtualMachine
     {
         try
         {
-            return Mod(a, b);
+            return Mod(a, b, instruction);
         }
         catch (DivideByZeroException)
         {

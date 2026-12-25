@@ -5,9 +5,8 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Expressions;
 /// 无类型标注的整数乘法溢出语义的三模式回归。
 /// </summary>
 /// <remarks>
-/// 解释器与虚拟机在 <c>int × int</c> 乘积超出 int 范围时提升为更宽的数值（解释器为 double，
-/// 虚拟机为 Int64）；IL 按 2026-12-23 裁定抛 <c>OVERFLOW_ERROR</c>，既不回绕也不提升。
-/// 未溢出的乘积三端都保持 int。
+/// 三模式均按 2026-12-23 裁定（C4）在 <c>int × int</c> 乘积超出 int 范围时抛
+/// <c>OVERFLOW_ERROR</c>，既不回绕也不提升。未溢出的乘积三端都保持 int。
 /// </remarks>
 [Collection("Console output isolation")]
 public class IntegerMultiplicationOverflowCrossModeTests
@@ -18,14 +17,16 @@ public class IntegerMultiplicationOverflowCrossModeTests
     private static string RunAllThreeModes(string code) =>
         MigratedConformanceBridge.VerifyAllModesAgree(code, "test");
 
-    /// <summary>解释器与虚拟机提升后的输出一致；IL 在溢出处报错，之前的输出保留。</summary>
-    private static void AssertPromotesExceptIlOverflow(string code, string promoted, string ilOutputBeforeError)
+    /// <summary>三模式在溢出处报错，之前的输出保留且一致。</summary>
+    private static void AssertOverflowAllModes(string code, string outputBeforeError, int line)
     {
-        Assert.Equal(promoted, Normalize(MigratedConformanceBridge.Interpreter(code)));
-        Assert.Equal(promoted, Normalize(MigratedConformanceBridge.Vm(code)));
-        var (output, error) = MigratedConformanceBridge.RunOutcome(ExecutionMode.Il, code);
-        Assert.IsType<Error.OverflowError>(error);
-        Assert.Equal(ilOutputBeforeError, Normalize(output));
+        foreach (var mode in (ExecutionMode[])[ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm])
+        {
+            var (output, error) = MigratedConformanceBridge.RunOutcome(mode, code);
+            var overflow = Assert.IsType<Error.OverflowError>(error);
+            Assert.Equal(line, overflow.Position.Line);
+            Assert.Equal(outputBeforeError, Normalize(output));
+        }
     }
 
     private static string Normalize(string output) => output.ReplaceLineEndings("\n");
@@ -57,7 +58,7 @@ public class IntegerMultiplicationOverflowCrossModeTests
             PrintLine(-2147483647 * 3)
             """;
 
-        AssertPromotesExceptIlOverflow(code, "4294967296\n4294967294\n6442450941\n-6442450941\n", "");
+        AssertOverflowAllModes(code, "", line: 1);
     }
 
     [Fact]
@@ -78,8 +79,7 @@ public class IntegerMultiplicationOverflowCrossModeTests
             """;
 
         // 46340 * 46340 = 2147395600 仍可放进 int；46341 * 46341 = 2147488281 超出 int.MaxValue。
-        AssertPromotesExceptIlOverflow(code,
-            "2147395600\ntrue\n2147488281\nfalse\n2147488282\n4294976562\n", "2147395600\ntrue\n");
+        AssertOverflowAllModes(code, "2147395600\ntrue\n", line: 7);
     }
 
     [Fact]
@@ -92,8 +92,8 @@ public class IntegerMultiplicationOverflowCrossModeTests
             PrintLine(accA * 1000000000000 + accB * 1000000 + accC)
             """;
 
-        // accB * 1000000 是两个 int 相乘且超出范围：IL 报错，要得到结果须写成 double 字面量。
-        AssertPromotesExceptIlOverflow(code, "62252062252499000\n", "");
+        // accB * 1000000 是两个 int 相乘且超出范围：三模式均报错，要得到结果须写成 double 字面量。
+        AssertOverflowAllModes(code, "", line: 4);
         Assert.Equal("62252062252499000\n",
             RunAllThreeModes(code.Replace("accB * 1000000 ", "accB * 1000000.0 ", StringComparison.Ordinal)));
     }

@@ -101,10 +101,17 @@ public partial class VirtualMachine
             Expression right = isConst
                 ? Expression.Call(_constantPoolParam, ConstantPoolGetValue, Expression.Constant(srcOrConst))
                 : Expression.Call(HLoadLocal, _localsParam, Expression.Constant(srcOrConst));
+            MethodInfo compiledMethod = opMethod == VmAdd ? HCompiledAdd
+                : opMethod == VmSub ? HCompiledSub : HCompiledMul;
 
             return Expression.Assign(
                 _stackLocals[destinationDepth],
-                Expression.Call(_vmParam, opMethod, left, right));
+                Expression.Call(
+                    _vmParam,
+                    compiledMethod,
+                    Expression.Constant(instruction, typeof(Instruction)),
+                    left,
+                    right));
         }
 
         private Expression BuildRefreshConcurrencyFlag() =>

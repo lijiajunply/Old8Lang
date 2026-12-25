@@ -18,7 +18,7 @@ public partial class VirtualMachine
             {
                 var b = Stack.Pop();
                 var a = Stack.Pop();
-                Stack.Push(Add(a, b));
+                Stack.Push(Add(a, b, instruction));
             }
                 break;
 
@@ -26,7 +26,7 @@ public partial class VirtualMachine
             {
                 var b = Stack.Pop();
                 var a = Stack.Pop();
-                Stack.Push(Sub(a, b));
+                Stack.Push(Sub(a, b, instruction));
             }
                 break;
 
@@ -34,7 +34,7 @@ public partial class VirtualMachine
             {
                 var b = Stack.Pop();
                 var a = Stack.Pop();
-                Stack.Push(Mul(a, b));
+                Stack.Push(Mul(a, b, instruction));
             }
                 break;
 
@@ -42,7 +42,7 @@ public partial class VirtualMachine
             {
                 var b = Stack.Pop();
                 var a = Stack.Pop();
-                Stack.Push(Div(a, b));
+                Stack.Push(Div(a, b, instruction));
             }
                 break;
 
@@ -50,7 +50,7 @@ public partial class VirtualMachine
             {
                 var b = Stack.Pop();
                 var a = Stack.Pop();
-                Stack.Push(Mod(a, b));
+                Stack.Push(Mod(a, b, instruction));
             }
                 break;
 
@@ -65,7 +65,7 @@ public partial class VirtualMachine
             case OpCode.Neg:
             {
                 var a = Stack.Pop();
-                Stack.Push(Neg(a));
+                Stack.Push(Neg(a, instruction));
             }
                 break;
 

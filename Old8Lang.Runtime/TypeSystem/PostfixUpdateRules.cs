@@ -31,7 +31,7 @@ public static class PostfixUpdateRules
     public static bool IsNumeric(LangValueType value) => value is IntLangValue or DoubleLangValue;
 
     /// <summary>
-    /// 计算变量的新值：数值 +1/-1；整数溢出按语言既有规则提升为 <c>double</c>。
+    /// 计算变量的新值：数值 +1/-1；整数溢出按 C4 抛 <c>OVERFLOW_ERROR</c>。
     /// </summary>
     /// <exception cref="InvalidOperationError">操作数不是数值时抛出。</exception>
     public static LangValueType ComputeNext(LangValueType current, bool isIncrement, SourcePosition position)
@@ -40,6 +40,10 @@ public static class PostfixUpdateRules
             throw new InvalidOperationError(position, BuildNonNumericMessage(Describe(current)));
 
         var one = IntLangValue.Create(1);
+        if (current is IntLangValue intCurrent)
+            return isIncrement
+                ? intCurrent.Plus(one, position)
+                : intCurrent.Minus(one, position);
         return isIncrement ? current.Plus(one) : current.Minus(one);
     }
 

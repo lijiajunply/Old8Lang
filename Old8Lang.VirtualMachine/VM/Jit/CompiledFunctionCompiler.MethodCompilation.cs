@@ -141,6 +141,15 @@ public partial class VirtualMachine
         private static readonly MethodInfo VmMul =
             VmMethod("Mul", typeof(VmValue), typeof(VmValue));
 
+        private static readonly MethodInfo HCompiledAdd =
+            VmMethod(nameof(CompiledAdd), typeof(Instruction), typeof(VmValue), typeof(VmValue));
+
+        private static readonly MethodInfo HCompiledSub =
+            VmMethod(nameof(CompiledSub), typeof(Instruction), typeof(VmValue), typeof(VmValue));
+
+        private static readonly MethodInfo HCompiledMul =
+            VmMethod(nameof(CompiledMul), typeof(Instruction), typeof(VmValue), typeof(VmValue));
+
         private static readonly MethodInfo VmEqualsVm =
             VmMethod("Equals", typeof(VmValue), typeof(VmValue));
 

@@ -61,7 +61,11 @@ internal static class InterpreterOperationEvaluator
             {
                 var rightValue = node.Right?.Accept(new InterpreterVisitor(manager));
                 if (rightValue is IntLangValue intValue)
-                    return new IntLangValue(-intValue.Value);
+                {
+                    if (intValue.Value == int.MinValue)
+                        throw new OverflowError(node.Position, "整数取负");
+                    return new IntLangValue(-intValue.Value, node.Position);
+                }
                 if (rightValue is DoubleLangValue doubleValue)
                     return new DoubleLangValue(-doubleValue.Value);
                 if (rightValue is AnyLangValue anyNegValue)
@@ -326,13 +330,21 @@ internal static class InterpreterOperationEvaluator
                     throw new InvalidOperationError(node, "in 操作符右侧必须是集合类型");
                 // r (+-*/%) l
                 case LangTokenType.Plus:
-                    return leftResult.Plus(rightResult);
+                    return leftResult is IntLangValue intPlusLeft
+                        ? intPlusLeft.Plus(rightResult, node.Position)
+                        : leftResult.Plus(rightResult);
                 case LangTokenType.Minus:
-                    return leftResult.Minus(rightResult);
+                    return leftResult is IntLangValue intMinusLeft
+                        ? intMinusLeft.Minus(rightResult, node.Position)
+                        : leftResult.Minus(rightResult);
                 case LangTokenType.Star:
-                    return leftResult.Times(rightResult);
+                    return leftResult is IntLangValue intTimesLeft
+                        ? intTimesLeft.Times(rightResult, node.Position)
+                        : leftResult.Times(rightResult);
                 case LangTokenType.Slash:
-                    return leftResult.Divide(rightResult);
+                    return leftResult is IntLangValue intDivLeft
+                        ? intDivLeft.Divide(rightResult, node.Position)
+                        : leftResult.Divide(rightResult);
                 case LangTokenType.Percent:
                     return leftResult.Mod(rightResult);
                 case LangTokenType.Caret:

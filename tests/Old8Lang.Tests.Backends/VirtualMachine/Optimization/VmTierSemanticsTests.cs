@@ -361,7 +361,7 @@ public class VmTierSemanticsTests
         ["直接调用0到8参数"] = "6540",
         ["全局名称重绑定"] = "120",
         ["闭包写回"] = "60",
-        ["整数溢出"] = "29|TYPE_ERROR",
+        ["整数溢出"] = "29|OVERFLOW_ERROR",
         ["参数类型错误"] = "8|TYPE_ERROR",
         ["返回类型错误"] = "4|TYPE_ERROR",
         ["业务异常与副作用次数"] = "8012",

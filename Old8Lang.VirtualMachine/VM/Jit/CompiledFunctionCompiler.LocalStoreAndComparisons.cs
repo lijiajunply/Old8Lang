@@ -98,18 +98,21 @@ public partial class VirtualMachine
             _ => throw new UnsupportedCompiledFunctionException()
         };
 
-        private Expression BuildInlineIntArithmetic(MethodInfo fallback, int destinationSlot, int aSlot, int bSlot) =>
+        private Expression BuildInlineIntArithmetic(MethodInfo fallback, int destinationSlot, int aSlot, int bSlot,
+            Expression instructionExpr) =>
             BuildInlineIntArithmeticLocal(
                 _stackLocals[destinationSlot],
                 _stackLocals[aSlot],
                 _stackLocals[bSlot],
-                fallback);
+                fallback,
+                instructionExpr);
 
         private Expression BuildInlineIntArithmeticLocal(
             ParameterExpression destination,
             ParameterExpression a,
             ParameterExpression b,
-            MethodInfo fallback)
+            MethodInfo fallback,
+            Expression instructionExpr)
         {
             var slow = Expression.Label("arithSlow");
             var done = Expression.Label("arithDone");
@@ -121,6 +124,8 @@ public partial class VirtualMachine
                 : fallback == VmSub
                     ? Expression.Subtract(rawA, rawB)
                     : Expression.Multiply(rawA, rawB);
+            MethodInfo slowFallback = fallback == VmAdd ? HCompiledAdd
+                : fallback == VmSub ? HCompiledSub : HCompiledMul;
 
             return Expression.Block(
                 Expression.IfThen(
@@ -137,7 +142,7 @@ public partial class VirtualMachine
                 Expression.Assign(destination, Expression.Call(FromIntMethod, Expression.Convert(_tempLong, typeof(int)))),
                 Expression.Goto(done),
                 Expression.Label(slow),
-                Expression.Assign(destination, Expression.Call(_vmParam, fallback, a, b)),
+                Expression.Assign(destination, Expression.Call(_vmParam, slowFallback, instructionExpr, a, b)),
                 BuildRefreshConcurrencyFlag(),
                 Expression.Label(done));
         }

@@ -291,9 +291,9 @@ public partial class VirtualMachine
                 if (cur.Kind == VmValueKind.Int && cur.AsInt != int.MaxValue)
                     locals[localIdx] = VmValue.FromInt(cur.AsInt + 1);
                 else if (cur.Kind == VmValueKind.UpValue)
-                    cur.AsUpValue.Value = Add(cur.AsUpValue.Value, VmValue.FromInt(1));
+                    cur.AsUpValue.Value = Add(cur.AsUpValue.Value, VmValue.FromInt(1), instruction);
                 else
-                    locals[localIdx] = Add(cur, VmValue.FromInt(1));
+                    locals[localIdx] = Add(cur, VmValue.FromInt(1), instruction);
                 break;
             }
             case OpCode.DecLocal:
@@ -303,9 +303,9 @@ public partial class VirtualMachine
                 if (cur.Kind == VmValueKind.Int && cur.AsInt != int.MinValue)
                     locals[localIdx] = VmValue.FromInt(cur.AsInt - 1);
                 else if (cur.Kind == VmValueKind.UpValue)
-                    cur.AsUpValue.Value = Sub(cur.AsUpValue.Value, VmValue.FromInt(1));
+                    cur.AsUpValue.Value = Sub(cur.AsUpValue.Value, VmValue.FromInt(1), instruction);
                 else
-                    locals[localIdx] = Sub(cur, VmValue.FromInt(1));
+                    locals[localIdx] = Sub(cur, VmValue.FromInt(1), instruction);
                 break;
             }
             case OpCode.AddLocalConst:
@@ -313,7 +313,7 @@ public partial class VirtualMachine
                 int packed = instruction.IntOperand;
                 var lv = locals[(packed >> 16) & 0xFFFF];
                 if (lv.Kind == VmValueKind.UpValue) lv = lv.AsUpValue.Value;
-                stack.Push(Add(lv, constantPool.GetConstantValue(packed & 0xFFFF)));
+                stack.Push(Add(lv, constantPool.GetConstantValue(packed & 0xFFFF), instruction));
                 break;
             }
             case OpCode.SubLocalConst:
@@ -321,7 +321,7 @@ public partial class VirtualMachine
                 int packed = instruction.IntOperand;
                 var lv = locals[(packed >> 16) & 0xFFFF];
                 if (lv.Kind == VmValueKind.UpValue) lv = lv.AsUpValue.Value;
-                stack.Push(Sub(lv, constantPool.GetConstantValue(packed & 0xFFFF)));
+                stack.Push(Sub(lv, constantPool.GetConstantValue(packed & 0xFFFF), instruction));
                 break;
             }
             case OpCode.AddLocals:
@@ -331,7 +331,7 @@ public partial class VirtualMachine
                 if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
                 var lb = locals[packed & 0xFFFF];
                 if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
-                stack.Push(Add(la, lb));
+                stack.Push(Add(la, lb, instruction));
                 break;
             }
             case OpCode.SubLocals:
@@ -341,7 +341,7 @@ public partial class VirtualMachine
                 if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
                 var lb = locals[packed & 0xFFFF];
                 if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
-                stack.Push(Sub(la, lb));
+                stack.Push(Sub(la, lb, instruction));
                 break;
             }
             case OpCode.MulLocals:
@@ -351,7 +351,7 @@ public partial class VirtualMachine
                 if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
                 var lb = locals[packed & 0xFFFF];
                 if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
-                stack.Push(Mul(la, lb));
+                stack.Push(Mul(la, lb, instruction));
                 break;
             }
             case OpCode.LoadLocalAddStore:
@@ -363,9 +363,9 @@ public partial class VirtualMachine
                 var srcVal = locals[src];
                 if (srcVal.Kind == VmValueKind.UpValue) srcVal = srcVal.AsUpValue.Value;
                 if (dstVal.Kind == VmValueKind.UpValue)
-                    dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, srcVal);
+                    dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, srcVal, instruction);
                 else
-                    locals[dst] = Add(dstVal, srcVal);
+                    locals[dst] = Add(dstVal, srcVal, instruction);
                 break;
             }
             case OpCode.AddLocalConstStore:
@@ -375,9 +375,9 @@ public partial class VirtualMachine
                 var cv = constantPool.GetConstantValue(packed & 0xFFFF);
                 var dstVal = locals[dst];
                 if (dstVal.Kind == VmValueKind.UpValue)
-                    dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, cv);
+                    dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, cv, instruction);
                 else
-                    locals[dst] = Add(dstVal, cv);
+                    locals[dst] = Add(dstVal, cv, instruction);
                 break;
             }
             case OpCode.BranchIfNotEqual:

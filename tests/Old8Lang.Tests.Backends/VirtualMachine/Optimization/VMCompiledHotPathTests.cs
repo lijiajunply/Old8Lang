@@ -56,7 +56,7 @@ public class VMCompiledHotPathTests
             """;
         var file = CompileCode(overflowCode);
         var vm = new VM(file);
-        Assert.Throws<TypeError>(() => vm.Execute());
+        Assert.Throws<Old8Lang.Error.OverflowError>(() => vm.Execute());
     }
 
     [Fact]
