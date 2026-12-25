@@ -57,7 +57,7 @@ P3 与 P4 互不依赖，可以交换顺序。每个阶段独立提交，通过�
 
 ## P5 收口
 
-- 跑完整门禁和全部 11 个场景，把结果写入 `test.md`。
+- 跑完整门禁和全部 11 个场景，把结果写入 `test.md`，结论同步到 [task.md](task.md#p5-状态)（`test.md` 不入库）。
 - 更新 `CollectionPerformanceSmokeTests` 的 IL 预算，为六个核心场景补粗阈值分配用例。
 - 更新 `CHANGELOG.md`（D1~D3）、`MODE_SUPPORT.md`、`PERFORMANCE_GUIDE.md`。
 - 关闭 Todo 中的“IL 集合分配冒烟用例超出旧基线”。

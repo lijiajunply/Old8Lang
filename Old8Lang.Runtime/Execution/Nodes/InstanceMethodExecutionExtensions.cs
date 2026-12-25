@@ -3,6 +3,7 @@ using Old8Lang.AST.Visitor;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -42,7 +43,7 @@ public static class InstanceMethodExecutionExtensions
             }
             catch (Exception ex)
             {
-                if (ex is Old8Exception)
+                if (ex is Old8Exception || (method.PropagatesCallbackThrow && ex is ILanguageThrow))
                 {
                     throw;
                 }

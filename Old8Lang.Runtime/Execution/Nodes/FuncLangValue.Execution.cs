@@ -615,7 +615,7 @@ public partial class FuncLangValue
                     : NullLangValue.Instance;
 
             var manager = new VariateManager { StandardLibraries = variateManagerFunc.StandardLibraries };
-            var convertedValue = ObjToValue(invoke);
+            var convertedValue = HostTaskBridge.ConvertResult(invoke, errorPosition);
             manager.Init(new Dictionary<string, LangValueType> { { "base", convertedValue } });
             manager.IsClass = false;
             manager.Result = convertedValue;

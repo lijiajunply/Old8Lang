@@ -19,6 +19,8 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
+import affected_contracts
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
@@ -212,9 +214,12 @@ def main() -> int:
         print("布局门禁未通过，终止测试运行。", file=sys.stderr)
         return 2
 
-    # 覆盖登记的历史校验与其单元测试：秒级，构建前就能发现绕过，也不受 --skip-conformance-report 影响。
+    # 覆盖登记的历史校验，以及门禁工具的单元测试：秒级，构建前就能发现绕过，也不受 --skip-conformance-report 影响。
     if args.profile == "default" and not args.projects:
-        for script in ("coverage_history.py", "test_coverage_history.py"):
+        for script in ("coverage_history.py", "test_coverage_history.py", "test_contract_rules.py", "test_affected_contracts.py",
+                       "test_known_defects.py", "test_mode_support.py", "test_pending_outcomes.py", "mode_support.py",
+                       # 依赖 POSIX 进程组，Windows 上不运行。
+                       *(("test_cloud_acceptance.py",) if os.name == "posix" else ())):
             if subprocess.run([sys.executable, str(TESTS / "Tools" / script)], cwd=REPO).returncode != 0:
                 print(f"{script} 未通过，终止测试运行。", file=sys.stderr)
                 return 2
@@ -307,6 +312,13 @@ def main() -> int:
         "skippedFailures": [],
     }
 
+    # 语境矩阵默认只跑固定抽样；语法有变化的特性跑全部语境。历史不可用时前面的历史校验已经失败。
+    try:
+        matrix_features = affected_contracts.matrix_features(REPO, affected_contracts.default_base(REPO))
+    except (affected_contracts.coverage_history.HistoryError, ValueError) as exc:
+        print(f"无法确定有变化的语法: {exc}", file=sys.stderr)
+        return 2
+
     for project in selected:
         project_dir = run_root / project
         project_dir.mkdir(parents=True, exist_ok=True)
@@ -329,6 +341,7 @@ def main() -> int:
             "O8_CONFORMANCE_RUN_ID": run_id,
             "O8_CONFORMANCE_EVIDENCE_FILE": str(run_root / "evidence"),
             "O8_CONFORMANCE_INVENTORY_FILE": str(run_root / "inventory.json"),
+            "O8_MATRIX_FEATURES": ",".join(sorted(matrix_features)),
         }
         if env_plan is not None:
             pydll = (env_plan.get("resources") or {}).get("pythonPydll")

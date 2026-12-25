@@ -1,12 +1,10 @@
 using Old8Lang.Error;
-using Old8Lang.Hosting;
-using Old8Lang.Modules.Official;
-using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
-/// 三种模式下的异步按钮、后台写状态与多窗口。先后关系由脚本中的开关和界面队列决定，不依赖固定等待时间
+/// 三种模式下的异步按钮、后台写状态与多窗口。先后关系由脚本中的开关和界面队列决定，不依赖固定等待时间。
+/// 脚本抛出的错误验证两次：由脚本捕获 <c>Gui.Run</c> 重新抛出的错误，以及不捕获时宿主收到的语言错误。
 /// </summary>
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
@@ -53,8 +51,6 @@ public class GuiAsyncAndWindowCrossModeTests
                 Gui.Button("立即出错", FailNow)
             ])
         }
-
-        Gui.Run("main", Body)
         """;
 
     private const string WindowScript = """
@@ -104,160 +100,182 @@ public class GuiAsyncAndWindowCrossModeTests
                 Gui.Button("查看", Report)
             ])
         }
-
-        Gui.Run("main", Body)
         """;
 
-    public static TheoryData<string> Modes => ["interpreter", "il", "vm"];
+    private const string Run = "\nGui.Run(\"main\", Body)";
+    private const string RunThenPrint = Run + "\nPrintLine(\"closed\")";
+    private const string RunAndCatch = "\ntry {" + Run + "\n} catch e {\n    PrintLine(\"caught \" + e.ToStr())\n}";
 
-    [Theory]
-    [MemberData(nameof(Modes))]
-    public void AsyncButton_KeepsWindowResponsive_AndIgnoresRepeatedClicks(string mode)
-    {
-        Run(mode, AsyncScript, desktop =>
-        {
-            var main = desktop.Main;
-            foreach (var (label, expected) in new[] { ("加载", "完成 1"), ("间接加载", "完成 2") })
+    public static IReadOnlyList<ConformanceCase> Cases { get; } =
+    [
+        WithGui(Contract.Ok("API-MOD-GUI-ASYNC-N1", "API-MOD-311:normal", AsyncScript + RunThenPrint, "closed")
+                .Also("API-MOD-316:normal"),
+            KeepsResponsiveAndIgnoresRepeatedClicks,
+            desktop => Assert.Null(desktop.Main.Session.Error)),
+
+        WithGui(Contract.Ok("API-MOD-GUI-ASYNC-E1", "API-MOD-316:normal", AsyncScript + RunAndCatch, "caught before await"),
+            desktop => ClickAndRelease(desktop, "立即出错"), desktop => ClosedWithError(desktop, "before await")),
+
+        WithGui(Contract.Ok("API-MOD-GUI-ASYNC-E2", "API-MOD-316:normal", AsyncScript + RunAndCatch, "caught after await"),
+            desktop => ClickAndRelease(desktop, "稍后出错"), desktop => ClosedWithError(desktop, "after await")),
+
+        WithGui(HostError("CMD-102-GUI-NOW", "API-MOD-316:normal", AsyncScript + Run, 26, "before await")
+                .KnownDefect("CMD-102", ExecutionMode.Interpreter),
+            desktop => ClickAndRelease(desktop, "立即出错"), desktop => ClosedWithError(desktop, "before await")),
+
+        WithGui(HostError("CMD-102-GUI-LATER", "API-MOD-316:normal", AsyncScript + Run, 22, "after await")
+                .KnownDefect("CMD-102", ExecutionMode.Interpreter, ExecutionMode.Il),
+            desktop => ClickAndRelease(desktop, "稍后出错"), desktop => ClosedWithError(desktop, "after await")),
+
+        WithGui(Contract.Ok("API-MOD-GUI-WINDOW-N1", "API-MOD-343:normal", WindowScript + RunThenPrint, "closed")
+                .Also("API-MOD-343:boundary"),
+            ShareStateAndCloseIndependently, desktop => Assert.Equal(3, desktop.Windows.Count)),
+
+        WithGui(Contract.Ok("API-MOD-GUI-WINDOW-E1", "API-MOD-343:normal", WindowScript + RunAndCatch, "caught child failed"),
+            desktop =>
             {
-                var loading = main.Click(label);
-                if (label == "加载")
-                {
-                    desktop.WaitUntil(() => main.Texts[0] == "加载中");
-                    Assert.Same(loading, main.Click(label));
-                    main.Click("加一");
-                    Assert.Equal(["加载中", "1"], main.Texts);
-                    Assert.False(loading.IsCompleted);
-                    main.Click("放行");
-                }
-
-                desktop.WaitUntil(() => loading.IsCompleted);
-                Assert.Equal([expected, "1"], main.Texts);
-            }
-
-            Assert.Equal([System.Environment.CurrentManagedThreadId], main.RenderThreads);
-            Assert.Null(main.Session.Error);
-        });
-    }
-
-    [Theory]
-    [MemberData(nameof(Modes))]
-    public void AsyncButtonError_ClosesWindow_AndIsRethrownByRun(string mode)
-    {
-        foreach (var (label, message) in new[] { ("立即出错", "before await"), ("稍后出错", "after await") })
-        {
-            HeadlessGuiDesktop? used = null;
-            var error = Assert.ThrowsAny<Old8Exception>(() => Run(mode, AsyncScript, desktop =>
+                desktop.Main.Click("打开");
+                desktop.Window("child").Click("出错");
+            },
+            desktop =>
             {
-                used = desktop;
-                var failing = desktop.Main.Click(label);
-                desktop.Main.Click("放行");
-                desktop.WaitUntil(() => failing.IsCompleted);
-            }));
+                Assert.Equal(2, desktop.Windows.Count);
+                Assert.All(desktop.Windows, window => Assert.True(window.Session.IsClosed));
+            }),
 
-            Assert.Contains(message, error.Message);
-            Assert.True(used!.Main.Session.IsClosed);
-            Assert.Equal(1, used.Main.CloseCount);
-        }
-    }
+        WithGui(HostError("API-MOD-GUI-WINDOW-E2", "API-MOD-343:invalid_args_negative", WindowScript + Run, 47,
+                "Gui.OpenWindow: Body 必须返回一个 Gui 视图"),
+            desktop => desktop.Main.Click("打开错误窗口"), desktop => Assert.True(desktop.Main.Session.IsClosed)),
 
-    [Theory]
-    [MemberData(nameof(Modes))]
-    public void Windows_ShareState_AndCloseIndependently(string mode)
-    {
-        Run(mode, WindowScript, desktop =>
-        {
-            var main = desktop.Main;
-            main.Click("打开");
-            var child = desktop.Window("child");
-            Assert.Equal("open=true", main.Texts[1], ignoreCase: true);
-
-            main.Click("加一");
-            child.Click("加一");
-            Assert.Equal("主 2", main.Texts[0]);
-            Assert.Equal("子 2", child.Texts[0]);
-
-            child.Click("关闭自己");
-            Assert.True(child.Session.IsClosed);
-            Assert.False(main.Session.IsClosed);
-            main.Click("加一");
-            Assert.Equal("主 3", main.Texts[0]);
-            Assert.Equal("子 2", child.Texts[0]);
-
-            main.Click("查看");
-            Assert.Equal("open=false", main.Texts[1], ignoreCase: true);
-            Assert.Equal(1, child.CloseCount);
-
-            var opening = main.Click("后台打开");
-            desktop.WaitUntil(() => opening.IsCompleted);
-            var second = desktop.Windows[2];
-            Assert.Equal(["子 3"], second.Texts);
-            Assert.Equal([System.Environment.CurrentManagedThreadId], second.RenderThreads);
-
-            main.Session.Close();
-            Assert.True(second.Session.IsClosed);
-        });
-    }
-
-    [Theory]
-    [MemberData(nameof(Modes))]
-    public void ChildWindowError_ClosesAllWindows_AndIsRethrownByRun(string mode)
-    {
-        HeadlessGuiDesktop? used = null;
-        // 脚本直接抛出字符串：各后端的异常类型不同，只要求原始内容不变。
-        var error = Record.Exception(() => Run(mode, WindowScript, desktop =>
-        {
-            used = desktop;
-            desktop.Main.Click("打开");
-            desktop.Window("child").Click("出错");
-        }));
-        Assert.Contains("child failed", error?.Message);
-        Assert.All(used!.Windows, window => Assert.True(window.Session.IsClosed));
-
-        var bodyError = Assert.ThrowsAny<Old8Exception>(() =>
-            Run(mode, WindowScript, desktop => desktop.Main.Click("打开错误窗口")));
-        Assert.Contains("Gui.OpenWindow: Body 必须返回一个 Gui 视图", bodyError.Message);
-    }
-
-    [Theory]
-    [MemberData(nameof(Modes))]
-    public void OpenWindow_OutsideRunOrWhileRendering_IsRejected(string mode)
-    {
-        const string before = """
+        HostError("API-MOD-GUI-WINDOW-E3", "API-MOD-343:invalid_args_negative", """
             import "Gui"
             Gui.OpenWindow("child", () -> { return Gui.Text("x") })
-            """;
-        const string rendering = """
+            """, 2, "只能在 Gui.Run 运行期间调用"),
+
+        HostError("API-MOD-GUI-WINDOW-E4", "API-MOD-343:invalid_args_negative", """
             import "Gui"
             func Body() {
                 Gui.OpenWindow("child", () -> { return Gui.Text("x") })
                 return Gui.Text("x")
             }
             Gui.Run("main", Body)
-            """;
+            """, 3, "禁止在渲染期间打开窗口")
+    ];
 
-        Assert.Contains("只能在 Gui.Run 运行期间调用", Assert.ThrowsAny<Old8Exception>(() => Run(mode, before, _ => { })).Message);
-        Assert.Contains("禁止在渲染期间打开窗口", Assert.ThrowsAny<Old8Exception>(() => Run(mode, rendering, _ => { })).Message);
-    }
+    public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
 
-    private static void Run(string mode, string script, Action<HeadlessGuiDesktop> step)
+    [Theory]
+    [MemberData(nameof(CaseData))]
+    public void Gui_AsyncAndWindowContract(string caseId, ConformanceCase caseDef)
     {
-        var builder = new Old8HostBuilder();
-        OfficialModules.RegisterAll(builder);
-        builder.UseGuiDesktop(new HeadlessGuiDesktop().AddStep(step));
-        var host = builder.Build();
-        var interpreter = host.CreateInterpreter();
-        var ast = interpreter.Build(script, "gui_async.old8");
-        switch (mode)
-        {
-            case "interpreter":
-                ast.Run(interpreter.Manager);
-                break;
-            case "il":
-                Old8Lang.Compiler.Compiler.Compile(ast, "gui_async.old8", interpreter)();
-                break;
-            default:
-                host.CreateVirtualMachine(host.CreateBytecodeCompiler().Compile(ast)).Execute();
-                break;
-        }
+        Assert.Equal(caseId, caseDef.CaseId);
+        ConformanceHarness.Verify(caseDef);
     }
+
+    /// <summary>行号缺陷不得掩盖其余契约：每种执行都须抛出语言错误，保留内容，并且只关闭一次窗口。</summary>
+    [Theory]
+    [InlineData("CMD-102-GUI-NOW", "before await")]
+    [InlineData("CMD-102-GUI-LATER", "after await")]
+    public void AsyncButtonError_ReachesHostAsLanguageError(string caseId, string message)
+    {
+        var report = ConformanceHarness.RunCase(Cases.Single(c => c.CaseId == caseId));
+        Assert.Equal(4, report.ModeResults.Count);
+        Assert.All(report.ModeResults, result =>
+        {
+            var error = Assert.IsAssignableFrom<Old8Exception>(result.Execution.RawException);
+            Assert.Contains(message, error.Message);
+            Assert.Equal("RUNTIME_ERROR", error.ErrorCode);
+            Assert.Null(GuiScenario.Verify(desktop => ClosedWithError(desktop, message))(result.Execution));
+        });
+    }
+
+    private static void KeepsResponsiveAndIgnoresRepeatedClicks(HeadlessGuiDesktop desktop)
+    {
+        var main = desktop.Main;
+        foreach (var (label, expected) in new[] { ("加载", "完成 1"), ("间接加载", "完成 2") })
+        {
+            var loading = main.Click(label);
+            if (label == "加载")
+            {
+                desktop.WaitUntil(() => main.Texts[0] == "加载中");
+                Assert.Same(loading, main.Click(label));
+                main.Click("加一");
+                Assert.Equal(["加载中", "1"], main.Texts);
+                Assert.False(loading.IsCompleted);
+                main.Click("放行");
+            }
+
+            desktop.WaitUntil(() => loading.IsCompleted);
+            Assert.Equal([expected, "1"], main.Texts);
+        }
+
+        Assert.Equal([System.Environment.CurrentManagedThreadId], main.RenderThreads);
+    }
+
+    private static void ShareStateAndCloseIndependently(HeadlessGuiDesktop desktop)
+    {
+        var main = desktop.Main;
+        main.Click("打开");
+        var child = desktop.Window("child");
+        Assert.Equal("open=true", main.Texts[1], ignoreCase: true);
+
+        main.Click("加一");
+        child.Click("加一");
+        Assert.Equal("主 2", main.Texts[0]);
+        Assert.Equal("子 2", child.Texts[0]);
+
+        child.Click("关闭自己");
+        Assert.True(child.Session.IsClosed);
+        Assert.False(main.Session.IsClosed);
+        main.Click("加一");
+        Assert.Equal("主 3", main.Texts[0]);
+        Assert.Equal("子 2", child.Texts[0]);
+
+        main.Click("查看");
+        Assert.Equal("open=false", main.Texts[1], ignoreCase: true);
+        Assert.Equal(1, child.CloseCount);
+
+        var opening = main.Click("后台打开");
+        desktop.WaitUntil(() => opening.IsCompleted);
+        var second = desktop.Windows[2];
+        Assert.Equal(["子 3"], second.Texts);
+        Assert.Equal([System.Environment.CurrentManagedThreadId], second.RenderThreads);
+
+        main.Session.Close();
+        Assert.True(second.Session.IsClosed);
+    }
+
+    private static void ClickAndRelease(HeadlessGuiDesktop desktop, string label)
+    {
+        var failing = desktop.Main.Click(label);
+        desktop.Main.Click("放行");
+        desktop.WaitUntil(() => failing.IsCompleted);
+    }
+
+    private static void ClosedWithError(HeadlessGuiDesktop desktop, string message)
+    {
+        Assert.Contains(message, desktop.Main.Session.Error?.Message);
+        Assert.True(desktop.Main.Session.IsClosed);
+        Assert.Equal(1, desktop.Main.CloseCount);
+    }
+
+    /// <summary>脚本没有捕获错误：宿主须收到带错误码、行号和原始内容的语言错误。</summary>
+    private static ConformanceCase HostError(string caseId, string scenarioId, string script, int line, string message)
+    {
+        var caseDef = Contract.Error(caseId, scenarioId, script, "RUNTIME_ERROR", line);
+        return caseDef with
+        {
+            CommonExpectation = caseDef.CommonExpectation with
+            {
+                Error = caseDef.CommonExpectation.Error! with { MessageContains = [message] }
+            }
+        };
+    }
+
+    private static ConformanceCase WithGui(ConformanceCase caseDef, Action<HeadlessGuiDesktop> step,
+        Action<HeadlessGuiDesktop> afterRun) => caseDef with
+        {
+            GuiStep = step,
+            CommonExpectation = caseDef.CommonExpectation with { CustomVerifier = GuiScenario.Verify(afterRun) }
+        };
 }

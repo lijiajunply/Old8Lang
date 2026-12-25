@@ -466,6 +466,8 @@ l.Flatten()              // 展平一层
 `List` 同时拥有 `Generic`（见 3.5）的全部高阶方法：`Map` / `Filter` / `Reduce` / `Sum` /
 `Sort` / `Reverse` / `Join` / `Count` / `Contains` 等。
 
+`Map` 的回调用 `throw` 抛出的值原样传给调用方：回调 `throw "x"`，`catch e` 得到字符串 `"x"`。
+
 > **容器方法返回新集合**：`l.Sort()`、`a.Reverse()` **不修改原值**，
 > 而是返回排好序 / 反转后的新集合。要就地生效需自己接回去：`l <- l.Sort()`。
 
@@ -1149,7 +1151,33 @@ restored <- MachineLearning.LoadModel("model.zip")
   `EvaluateBinaryClassification` / `EvaluateRegression` / `EvaluateClustering` / `SaveModel`；
   传其他值（如语言列表）会得到 `ARGUMENT_ERROR`。
 
-`SocketClient.ReceiveAsync` 按 UTF-8 流解码，拆分的字符可能暂时产生空字符串；`IsReadClosed` 表示已收到远端发送方向的 EOF，`IsConnected` 表示本地连接仍打开，EOF 不阻止本地发送。`WebSocketClient` 会派发空消息。`MqttClientWrapper` 的异步事件按订阅顺序等待，订阅者失败时停止后续调用；显式断开的取消和错误会传播给调用方。
+返回 `Task` 的宿主方法（如 `WebApiClient.GetAsync`、`SocketClient.ConnectAsync`）立即返回任务，不自动等待。用 `await` 取得结果或失败原因：
+
+```old8
+request <- client.GetAsync("items")
+response <- await request
+// 或
+response <- await client.GetAsync("items")
+```
+
+异步过程中的失败在 `await` 时抛出，`typeof(e)` 为宿主异常的类型名（如 `HttpRequestException`，超时或请求被取消为 `TaskCanceledException`），`e.Message` 为原消息。调用本身的参数错误仍立即抛出。返回 `ValueTask` 的方法不支持 `await`。
+
+`SocketClient.ReceiveAsync` 按 UTF-8 流解码，拆分的字符可能暂时产生空字符串；`IsReadClosed` 表示已收到远端发送方向的 EOF，`IsConnected` 表示本地连接仍打开，EOF 不阻止本地发送。`MqttClientWrapper` 的异步事件按订阅顺序等待，订阅者失败时停止后续调用；显式断开的取消和错误会传播给调用方。
+
+**`WebSocketClient` 处理函数**（三种模式均可用，可传 lambda、具名函数或 `async` 函数）：
+
+| 方法 | 处理函数收到的参数 |
+|------|------|
+| `SetConnectedHandler`、`SetDisconnectedHandler` | 说明文本 |
+| `SetTextMessageReceivedHandler`、`SetMessageReceivedHandler`（两者等价） | 字符串；空消息也会派发 |
+| `SetBinaryMessageReceivedHandler` | 整数数组，每项 `0..255` |
+| `SetErrorHandler` | 错误值，可读取 `Message`、`ErrorCode`；处理函数用 `throw` 抛出其他值时收到原值 |
+
+- 每种事件只保留最后设置的处理函数，传入 `null` 取消。处理函数须能以一个参数调用，不能是泛型或生成器函数，否则报 `ARGUMENT_ERROR`；IL 模式还会拒绝带有额外默认值参数的函数，且不能识别生成器函数，其函数体不会执行。
+- 处理函数在其他线程执行，与主脚本并行；消息逐条处理，`async` 函数结束后才处理下一条。
+- 消息处理函数出错后停止接收，`IsConnected` 变为 `false`，并依次通知错误和断开处理函数；没有错误处理函数时，`DisposeAsync` 报告该错误。
+
+`SendBinaryAsync(data)` 的 `data` 为 `0..255` 的整数列表或数组。`HttpWebClient.UploadFilesAsync(url, filePaths, parameterName?, additionalFields?)` 的 `filePaths` 为非空的字符串列表或数组，按顺序上传；`additionalFields` 为键和值都是字符串的字典。元素类型不符时报 `ARGUMENT_ERROR`，不做隐式转换。
 
 ### 4.12 Gui
 

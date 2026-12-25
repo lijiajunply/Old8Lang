@@ -406,7 +406,7 @@ public partial class VirtualMachine
             var globalFunction = GlobalFunctionRegistry.Instance.TryGetFunction(funcName);
             if (globalFunction != null)
             {
-                Stack.PushObject(globalFunction.ExecuteInVM(fallbackArgs));
+                Stack.PushObject(InvokeGlobalFunction(globalFunction, funcName, fallbackArgs, instruction));
                 return;
             }
 
@@ -440,7 +440,8 @@ public partial class VirtualMachine
             !TryResolveCallableFunction(frame, namedFuncName, namedFunctionIndexHint, position, out namedFunction,
                 out namedClosureEnvironment, out namedClosureConstantPool))
         {
-            if (TryInvokeNamedGlobalFunction(namedFuncName, positionalArgs, namedArgNames, namedArgValues, out var namedGlobalResult))
+            if (TryInvokeNamedGlobalFunction(namedFuncName, positionalArgs, namedArgNames, namedArgValues, instruction,
+                    out var namedGlobalResult))
             {
                 Stack.PushObject(namedGlobalResult);
                 return;
@@ -509,11 +510,12 @@ public partial class VirtualMachine
     /// 命名参数调用全局函数：按 <see cref="IGlobalFunction.ParameterNames"/> 重排后走原生
     /// <see cref="IGlobalFunction.ExecuteInVM"/>，避免落到解释器语义或丢失 IL/VM 原生列表状态。
     /// </summary>
-    private static bool TryInvokeNamedGlobalFunction(
+    private bool TryInvokeNamedGlobalFunction(
         string name,
         object?[] positionalArgs,
         string[] namedArgNames,
         object?[] namedArgValues,
+        Instruction instruction,
         out object? result)
     {
         result = null;
@@ -570,7 +572,7 @@ public partial class VirtualMachine
                 continue;
             }
 
-            result = overload.ExecuteInVM([.. ordered]);
+            result = InvokeGlobalFunction(overload, name, [.. ordered], instruction);
             return true;
         }
 

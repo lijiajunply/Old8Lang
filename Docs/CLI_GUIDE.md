@@ -27,6 +27,11 @@ dotnet run --project apps/Old8Lang.App -- -f scripts/hello.old8
 > `-f` / `-il` / `-vm` 只识别本页列出的选项（`-D`、`--env`、`--perf`、`--perf-detailed`、`--perf-output` 等），
 > **不会把多余参数透传给脚本**。
 
+> 文件不存在时，`-f` / `-il` / `-vm` / `-s` 报告 `错误: 文件不存在: <路径>`。`-f` 的参数也可以是源码文本，如 `-f "PrintLine(1)"`；
+> 以 `.old8`、`.ol` 结尾，或带目录分隔符、点号的单个路径按文件处理。
+>
+> `--log-level`、`--perf-output`、`--disasm-filter`、`--break` 和 `run --mode` 的取值缺失或无效时，不执行脚本，打印原因并返回 1。
+
 **性能监控选项**:
 ```bash
 # 启用基础性能监控（执行后显示性能报告）
@@ -112,6 +117,8 @@ dotnet run --project apps/Old8Lang.App -- -s <文件路径>
 
 语法检查不读取 `o8package.json` 的插件配置，也不实例化 DSL 插件；`dsl <id> """…"""`
 只校验原文块边界，DSL 内部内容交给运行期插件。
+
+> 已知限制：`-s` 当前不执行预处理，含 `#define`、`#if` 的合法文件会报语法错误并返回 1；本轮隔离集成不扩展该 CLI 功能。
 
 ### 3.1 无执行语义检查与检查级别
 
@@ -1151,7 +1158,7 @@ old8lang cert generate -n "Production Certificate" -e production@company.com -o 
 
 > 键名大小写是现状：`description`/`author`/`license`/`tags`/`projectUrl`/`registry`/`old8lang`/`main`/`scripts`
 > 为小写驼峰（`ProjectConfig` 上的 `JsonPropertyName`），`Version`/`ProjectName`/`Framework`/`Sources`/`References`/`InstallPath`
-> 沿用包管理库的 PascalCase 序列化。包名写在 `ProjectName`，不叫 `id`；依赖写在 `References`，不是 `dependencies`。
+> 沿用包管理库的 PascalCase 序列化。包名写在 `ProjectName`；`pack` 与 `publish` 也识别 `id` 和 `name`，同时存在时依次取 `id`、`ProjectName`、`name`。依赖写在 `References`，不是 `dependencies`。
 
 ---
 

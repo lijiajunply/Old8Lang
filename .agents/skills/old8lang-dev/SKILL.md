@@ -1,6 +1,6 @@
 ---
 name: old8lang-dev
-description: Old8Lang 仓库的改代码流程。新增或修改语言语法、AST 节点、解析器、解释/IL/VM 后端行为，重生成 Visitor 接口，运行 .old8 测试与 xUnit，或判断代码该放进哪个程序集时使用。包含四级测试顺序（语法→解释→IL→VM）、测试文件约定、changes 测试报告与程序集边界。
+description: Old8Lang 仓库的改代码流程。新增或修改语言语法、AST 节点、解析器、解释/IL/VM 后端行为，重生成 Visitor 接口，运行 .old8 测试与 xUnit，或判断代码该放进哪个程序集时使用。包含先写契约用例再逐级实现的顺序（语法→解释→IL→VM）、测试文件约定、changes 测试报告与程序集边界。
 ---
 
 # Old8Lang 开发流程
@@ -11,20 +11,43 @@ description: Old8Lang 仓库的改代码流程。新增或修改语言语法、A
 
 | 任务 | 走哪条路 |
 |------|----------|
-| 新增 / 修改语言语法 | §1 八步，严格逐级 |
+| 新增 / 修改语言语法 | §1，先写契约用例，再逐级实现 |
 | 修单个后端的 bug | §2，先复现再动 |
 | 改模块装配、作用域派生 | §2 + §3 的 Architecture 测试 |
 | 只改文档 / 配置 | 改完在回复里给出测试结论，不建 change |
 
 动手前按 `AGENTS.md` 末尾的索引定位到**具体文档的具体章节**再读，不要通读整个 `Docs/`。
 
-## 1. 新增/修改语法：八步
+## 1. 新增/修改语法：先写用例，再逐级实现
 
 无论用户提出什么需求，新增语法和 API 时都必须遵循语法简洁和易用性原则：优先复用现有表达方式，保持命名与调用形式一致，避免不必要的关键字、符号和重复入口。设计与评审时先检查日常代码是否直观、易读、易写，再进入实现与验证。
 
-顺序固定，**前一步不过不进下一步**。权威流程见 `Docs/DEVELOPMENT_WORKFLOW.md §1`，测试细节见 `Docs/TESTING_GUIDE.md §4`。
+顺序固定，**前一步不过不进下一步**。权威流程见 `Docs/DEVELOPMENT_WORKFLOW.md §1`，用例写法见 `Docs/TESTING_GUIDE.md §4`。
 
-### 1.1 定义 AST 节点
+### 1.1 登记特性，写契约用例
+
+1. 在 `tests/Catalog/syntax-catalog.json`（API 用 `api-catalog.json`）增加条目和适用维度，运行
+   `python3 tests/Tools/scenario_coverage.py --register-dimensions`。
+2. 在 `tests/Old8Lang.Tests.Conformance/Language/`（或 `Api/`）用 `Contract` 写用例，每个适用维度至少一条：
+
+```csharp
+Contract.Ok("SYN-OP-013-N1", "SYN-OP-013:normal", """
+    count <- 1
+    PrintLine(nameof(count))
+    """, "count").Staged(),
+
+Contract.Error("SYN-OP-013-E1", "SYN-OP-013:negative_syntax", """
+    x <- 1
+    PrintLine(nameof(x + 1))
+    """, code: "SYNTAX_ERROR", line: 2, stage: ExecutionStage.Parse).Staged()
+```
+
+- 预期写正确行为，不照抄某一端的输出。三端不一致时按 `Docs/TESTING_GUIDE.md §4.3` 裁定，定不下来就问维护者。
+- 负例必须有错误码和行号。默认执行解释、IL、VM、字节码往返四种方式，关闭往返须写理由。
+- 不要在测试里自行创建 `LangInterpreter`、`VirtualMachine` 或调用 `Compiler.Compile`，布局门禁会拒绝。
+- `.Staged()` 只在开发期使用，全部通过后去掉。
+
+### 1.2 定义 AST 节点
 
 - 表达式继承 `LangExpression`，语句继承 `OldStatement`（均在 `Old8Lang.Syntax/AST/`）。
 - 构造函数接受 `SourcePosition position`，基类已实现 `IOldLangTree.Position`。
@@ -32,7 +55,7 @@ description: Old8Lang 仓库的改代码流程。新增或修改语言语法、A
 - 重写 `ToString()`，便于调试输出。
 - 新节点放 `Old8Lang.Syntax/AST/Expressions/` 或 `Statements/`；**尚未迁出的运行时值节点**仍在 `Old8Lang.Runtime/AST/`，动手前对照 §3 的程序集表。
 
-### 1.2 重新生成 Visitor
+### 1.3 重新生成 Visitor
 
 两处都要补，生成的文件**不要手改**：
 
@@ -47,49 +70,35 @@ dotnet run                 # 确认后写入
 
 需要把节点类标记为 `partial` 时用 `dotnet run make-partial`（可加 `--dry-run`）；需要 Visitor 实现骨架时用 `dotnet run generate-stubs`，运行前先看 diff。
 
-### 1.3 实现解析
+### 1.4 实现解析
 
-在 `Old8Lang.Syntax/LangParser/Parsers/` 加入解析逻辑（`ExpressionParser`、`StatementParser`、`PrimaryParser` 等）。改完立刻跑语法测试。
+先按 `Docs/DEVELOPMENT_WORKFLOW.md §4.2` 登记关键字，再在 `Old8Lang.Syntax/LangParser/Parsers/` 加入解析逻辑（`ExpressionParser`、`StatementParser`、`PrimaryParser` 等），并同步 `Docs/Old8Lang.ebnf` 与 `Docs/Old8Lang_Grammar.md`。
 
-### 1.4 语法测试 → 解释 → IL → VM
+### 1.5 依次实现解释 → IL → VM
+
+每完成一级就运行该特性的契约用例，失败报告会指出停在哪一级，后面各级标为 Blocked：
 
 ```bash
-dotnet build Old8Lang.slnx
-
-# 临时复现统一写到忽略目录 tests/artifacts/scratch/（不入库）
-# 1) 语法：只解析
-dotnet run --project apps/Old8Lang.App -- -s tests/artifacts/scratch/<case>.old8
-
-# 2) 解释
-dotnet run --project apps/Old8Lang.App -- -f tests/artifacts/scratch/<case>.old8
-
-# 3) IL（-c 是 -il 的等价别名）
-dotnet run --project apps/Old8Lang.App -- -il tests/artifacts/scratch/<case>.old8
-
-# 4) VM
-dotnet run --project apps/Old8Lang.App -- -vm tests/artifacts/scratch/<case>.old8
+python3 tools/dev_check.py --features SYN-OP-013
 ```
 
-- `-s` 通过只说明能解析，**不代表语义正确**，必须继续跑 `-f` 复核。
 - IL 模式建议写全类型注解：赋给变量的 lambda 须标注形参类型；其余位置可省略，省略后走动态分派，性能较低。
 - 某模式确实不支持时，先查 `Docs/MODE_SUPPORT.md` 的「支持矩阵 / 已知限制」，不要凭记忆判断。
+- 临时复现可写到忽略目录 `tests/artifacts/scratch/`，用 CLI 的 `-s`、`-f`、`-il`、`-vm` 运行；它不能代替契约用例，`-s` 通过也只说明能解析。
 
-### 1.5 更新文档
+### 1.6 收尾
 
-- `Docs/Old8Lang.ebnf` 与 `Docs/Old8Lang_Grammar.md` 同步语法定义。
+- 去掉 `.Staged()`；解析细节补到 Parser 项目，后端机制补到 Backends 项目。
 - 三模式支持有差异时，更新 `Docs/MODE_SUPPORT.md`（该表是唯一权威，逐行实测）。
 - `Docs/CHANGELOG.md` **只写语法/API 变化**，一两句话说明使用者看到的变化；不写实现细节、测试数量、文件路径。
-
-### 1.6 补 xUnit 单元测试
-
-在七个测试项目（Parser / Conformance / Runtime / Backends / Libraries / LanguageServer / Integration）中按职责落用例：行为契约走 Conformance，解析细节走 Parser，后端机制走 Backends。断言耗时/分配的用例按下节分档。
+- 运行 `python3 tools/dev_check.py`（按改动自动选择特性）和默认档门禁。断言耗时/分配的用例按 §5 分档。
 
 ## 2. 修单后端 bug / 改后端行为
 
-1. **先复现**：写一个最小的 `.old8` 用例，确认在哪一模式失败；必要时对比三模式结果。
+1. **先复现**：用 `Contract` 写一条断言正确行为的用例，确认在哪一模式失败；哪个结果正确按 `Docs/TESTING_GUIDE.md §4.3` 裁定。
 2. **只改相关后端**：`Old8Lang.Interpreter`、`Old8Lang.Compiler`、`Old8Lang.VirtualMachine` 互不引用，不要跨后端直接 `new` 另一种 Visitor。
 3. 需要跨层能力时只用 Runtime 契约：`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`。
-4. **补回归测试**：xUnit 一条（放对应后端目录）+ `.old8` 一条（放对应模式目录）。
+4. **补回归测试**：保留第 1 步的契约用例；后端内部机制另在 Backends 补一条。用例原先登记了 `KnownDefect` 的，修复后移除它和 `known-defects.json` 中的条目。
 5. 测试中发现与本次无关的问题，记到 `changes/Todo.md`，**不要顺手改**；不再使用的测试文件及时删除。
 
 ## 3. 程序集归属
@@ -158,6 +167,8 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 
 - 新增 AST 节点后只改了手写接口、忘了重跑 CodeGen，或反过来手改生成文件。
 - 只跑 `-s` 就宣称语法可用。
+- 照抄某一端的输出当预期，或用 `KnownDefect` 跳过没查清原因的失败。
+- 仿照 `CandidateExtensionsCrossModeTests` 等存量文件自行创建后端；它们在只减不增的清单里，不是范例。
 - `.old8` 测试文件放错用途目录（Parser/Backends/Conformance），不会被对应入口执行。
 - 期望失败的用例把 `error` 写在文件中间或加了其它行。
 - IL 模式少了类型注解，把「编译失败」当成语法 bug。
@@ -166,5 +177,5 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 
 ## 8. 收尾
 
-逐条过 `references/checklists.md`。最少确认：`dotnet build Old8Lang.slnx` 通过；四级测试按顺序通过；
+逐条过 `references/checklists.md`。最少确认：`dotnet build Old8Lang.slnx` 通过；契约用例在四种执行方式下通过；
 `python3 tools/dev_check.py` 通过；xUnit 默认档通过；文档与 CHANGELOG 已同步；测试报告已落到 change 的 `test.md`。

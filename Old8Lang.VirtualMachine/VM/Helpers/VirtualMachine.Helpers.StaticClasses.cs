@@ -293,7 +293,15 @@ public partial class VirtualMachine
         {
             using var taskScope = Error.Enhanced.LangErrorRuntime.BeginTaskScope();
             var workerVm = CreateWorkerVirtualMachine();
-            return workerVm.ConvertResultToLangValue(workerVm.CallCallableAndGetResult(callable, []));
+            try
+            {
+                return workerVm.ConvertResultToLangValue(workerVm.CallCallableAndGetResult(callable, []));
+            }
+            catch (VmException thrown) when (IsLanguageErrorValue(thrown.Value))
+            {
+                // 语言错误与 async 函数一样按原类型跨任务；字符串等原始值的结果尚未裁定，保持现状。
+                throw workerVm.NormalizeAsyncTaskException(thrown);
+            }
         });
 
         return new TaskLangValue(task, CancellationToken.None, position);

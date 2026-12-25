@@ -1,8 +1,8 @@
-#not encoding utf-8
-#not author Old8Lang
-#not version 1.0.0
-#not date 2026-12-18
-#not description Old8Lang 扩展库示例：Vector、Database、Serialization、MachineLearning、Net、Gui
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 扩展库示例：Vector、Database、Serialization、MachineLearning、Net、Gui
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -75,11 +75,11 @@ demoDbOrm <- Database.CreateOrm(demoDb)
 PrintLine("db-orm=" + (demoDbOrm != null).ToStr())
 // ORM 的 Insert/Update/Delete/QueryAll/QueryById 需要宿主 CLR 类型，语言侧调用会被拒绝
 demoHostOnlyCount <- 0
-try { Database.Insert(demoDbOrm, {"name": "x"}) } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
-try { Database.Update(demoDbOrm, {"name": "x"}) } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
-try { Database.Delete(demoDbOrm, {"name": "x"}) } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
-try { Database.QueryAll(demoDbOrm, "User") } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
-try { Database.QueryById(demoDbOrm, "User", 1) } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.Insert(demoDbOrm, {"name": "x"}) } catch e { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.Update(demoDbOrm, {"name": "x"}) } catch e { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.Delete(demoDbOrm, {"name": "x"}) } catch e { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.QueryAll(demoDbOrm, "User") } catch e { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.QueryById(demoDbOrm, "User", 1) } catch e { demoHostOnlyCount <- demoHostOnlyCount + 1 }
 PrintLine("db-host-only=" + demoHostOnlyCount.ToStr())
 
 demoDbTx1 <- Database.BeginTransaction(demoDb)
@@ -163,19 +163,19 @@ demoWebApp.Post("/echo", (request) -> {
 demoWebDupCaught <- false
 try {
     demoWebApp.Get("/health", DemoWebNamedHandler)
-} catch (e) {
+} catch e {
     demoWebDupCaught <- e.ErrorCode == "INVALID_OPERATION_ERROR"
 }
 demoWebBadTypeCaught <- false
 try {
     demoWebApp.Get("/bad-type", 123)
-} catch (e) {
+} catch e {
     demoWebBadTypeCaught <- e.ErrorCode == "ARGUMENT_ERROR"
 }
 demoWebBadSigCaught <- false
 try {
     demoWebApp.Get("/bad-signature", (a, b) -> b)
-} catch (e) {
+} catch e {
     demoWebBadSigCaught <- e.ErrorCode == "ARGUMENT_ERROR"
 }
 demoWebApp2.Get("/health", DemoWebNamedHandler)

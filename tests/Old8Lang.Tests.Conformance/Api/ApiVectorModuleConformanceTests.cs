@@ -1,10 +1,12 @@
+using System.Reflection;
 using System.Text.Json;
+using Old8LangLib;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
 /// Vector 模块的 Vector2/Vector3/Vector4/VectorN 公共实例行为契约（API-MOD-150..213）。
-/// 目录为按名称并集生成的产物：不存在的成员单列声明。
+/// 清单曾按名称并集误收的不存在成员已撤销，见 VectorAbsentMembers_AreRetiredFromCatalog。
 /// </summary>
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
@@ -590,44 +592,62 @@ public class ApiVectorModuleConformanceTests
     }
 
     /// <summary>
-    /// 目录按四个类的成员名并集生成：ToArray/Unit 只存在于 VectorN，Cross 只存在于 Vector2/3，
-    /// 对应 ID 并非真实成员，单列声明而不伪造契约。
+    /// 清单曾按四个类的成员名并集生成，误收了 8 个不存在的成员。它们已按 never_existed 撤销：
+    /// 类型（含继承）上确实没有该成员，清单不再登记，台账保留撤销依据。
     /// </summary>
-    [Fact]
-    public void VectorPhantomMembers_AreDeclaredCatalogArtifacts()
+    [Theory]
+    [InlineData("API-MOD-162", typeof(Vector2), "ToArray")]
+    [InlineData("API-MOD-164", typeof(Vector2), "Unit")]
+    [InlineData("API-MOD-178", typeof(Vector3), "ToArray")]
+    [InlineData("API-MOD-180", typeof(Vector3), "Unit")]
+    [InlineData("API-MOD-183", typeof(Vector4), "Cross")]
+    [InlineData("API-MOD-194", typeof(Vector4), "ToArray")]
+    [InlineData("API-MOD-196", typeof(Vector4), "Unit")]
+    [InlineData("API-MOD-199", typeof(VectorN), "Cross")]
+    public void VectorAbsentMembers_AreRetiredFromCatalog(string apiId, Type type, string member)
     {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-MOD-162"] = "Vector2.ToArray 不存在（名称并集产物）。",
-            ["API-MOD-164"] = "Vector2.Unit 不存在（Vector2 只有 UnitX/UnitY 静态属性）。",
-            ["API-MOD-178"] = "Vector3.ToArray 不存在。",
-            ["API-MOD-180"] = "Vector3.Unit 不存在。",
-            ["API-MOD-183"] = "Vector4.Cross 不存在（Vector2/Vector3 才有 Cross）。",
-            ["API-MOD-194"] = "Vector4.ToArray 不存在。",
-            ["API-MOD-196"] = "Vector4.Unit 不存在。",
-            ["API-MOD-199"] = "VectorN.Cross 不存在。"
-        };
-        Assert.Equal(8, declared.Count);
-        Assert.DoesNotContain(Cases, c => c.ApiIds.Any(declared.ContainsKey));
+        Assert.Empty(MembersNamed(type, member));
+        Assert.DoesNotContain(Cases, c => c.ApiIds.Contains(apiId));
 
-        // 清单生成器按名称并集产出的伪入口必须在 api-catalog 中带 phantom 标记，
-        // 防止后续维护把它们当成真实成员补上契约。
-        var catalogPath = Path.Combine(ResourceLocator.RepositoryRoot, "tests", "Catalog", "api-catalog.json");
-        using var stream = File.OpenRead(catalogPath);
-        using var document = JsonDocument.Parse(stream);
-        var entries = document.RootElement.GetProperty("entries").EnumerateArray()
-            .Where(entry => entry.TryGetProperty("id", out var id) && declared.ContainsKey(id.GetString()!))
-            .ToList();
+        using var catalog = ReadCatalog("api-catalog.json");
+        Assert.DoesNotContain(catalog.RootElement.GetProperty("entries").EnumerateArray(), entry =>
+            entry.GetProperty("id").GetString() == apiId ||
+            (entry.GetProperty("receiverOrModule").GetString() == $"Vector.{type.Name}" &&
+             entry.GetProperty("name").GetString() == member));
 
-        Assert.Equal(declared.Count, entries.Count);
-        foreach (var entry in entries)
+        using var ledger = ReadCatalog("scenario-dimensions.json");
+        var retired = ledger.RootElement.GetProperty("retired");
+        foreach (var dimension in ledger.RootElement.GetProperty("registered").GetProperty(apiId).EnumerateArray())
         {
-            var id = entry.GetProperty("id").GetString()!;
-            Assert.True(
-                entry.TryGetProperty("phantom", out var phantom) && phantom.ValueKind == JsonValueKind.True,
-                $"{id} 应带 phantom 标记：{declared[id]}");
+            var record = retired.GetProperty($"{apiId}:{dimension.GetString()}");
+            Assert.Equal("never_existed", record.GetProperty("kind").GetString());
+            Assert.Equal($"Vector.{type.Name}.{member}", record.GetProperty("member").GetString());
         }
     }
+
+    /// <summary>同名成员在真正拥有它的类上存在，清单登记必须保留。</summary>
+    [Theory]
+    [InlineData("API-MOD-151", typeof(Vector2), "Cross")]
+    [InlineData("API-MOD-167", typeof(Vector3), "Cross")]
+    [InlineData("API-MOD-210", typeof(VectorN), "ToArray")]
+    [InlineData("API-MOD-212", typeof(VectorN), "Unit")]
+    public void VectorSameNamedMembers_RemainInCatalog(string apiId, Type type, string member)
+    {
+        Assert.Single(MembersNamed(type, member));
+
+        using var catalog = ReadCatalog("api-catalog.json");
+        var entry = Assert.Single(catalog.RootElement.GetProperty("entries").EnumerateArray(),
+            entry => entry.GetProperty("id").GetString() == apiId);
+        Assert.Equal($"Vector.{type.Name}", entry.GetProperty("receiverOrModule").GetString());
+        Assert.Equal(member, entry.GetProperty("name").GetString());
+    }
+
+    private static MemberInfo[] MembersNamed(Type type, string member) => type.GetMember(member,
+        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static |
+        BindingFlags.FlattenHierarchy | BindingFlags.IgnoreCase);
+
+    private static JsonDocument ReadCatalog(string fileName) => JsonDocument.Parse(
+        File.ReadAllText(Path.Combine(ResourceLocator.RepositoryRoot, "tests", "Catalog", fileName)));
 
     /// <summary>
     /// Vector2/3/4/N 的 Zero（及 VectorN 的 Unit）是模块静态成员，三种模式都必须可用；

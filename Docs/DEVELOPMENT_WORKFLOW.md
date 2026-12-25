@@ -13,13 +13,37 @@
 
 ## 1. 新功能/新语法添加流程
 
-Old8Lang 一个特性要同时落进三种执行模式，所以流程必须按顺序走完，**前一步没过不要进下一步**：
+Old8Lang 一个特性要同时落进三种执行模式。**先写契约用例，再逐级实现**，前一级没过不进下一级：
 
-1. **定义 AST 节点**
+1. **登记特性，写契约用例**
+   在 `tests/Catalog/syntax-catalog.json` 增加条目（API 用 `api-catalog.json`），声明适用的维度，再运行
+   `python3 tests/Tools/scenario_coverage.py --register-dimensions`。然后在
+   `tests/Old8Lang.Tests.Conformance/Language/`（或 `Api/`）用 `Contract` 写用例，每个维度至少一条：
+
+   ```csharp
+   public static IReadOnlyList<ConformanceCase> Cases { get; } =
+   [
+       Contract.Ok("SYN-OP-013-N1", "SYN-OP-013:normal", """
+           count <- 1
+           PrintLine(nameof(count))
+           """, "count").Staged(),
+
+       Contract.Error("SYN-OP-013-E1", "SYN-OP-013:negative_syntax", """
+           x <- 1
+           PrintLine(nameof(x + 1))
+           """, code: "SYNTAX_ERROR", line: 2, stage: ExecutionStage.Parse).Staged()
+   ];
+   ```
+
+   预期写**正确行为**，不照抄任何一端的现状；拿不准时按 [TESTING_GUIDE §4.3](./TESTING_GUIDE.md#43-三种模式结果不一致时的裁定规则) 裁定。
+   `.Staged()` 按 语法 → 解释 → IL → VM → 字节码往返 推进，前一级失败时后面各级标为 Blocked。
+   写法和完整示例见 [TESTING_GUIDE §4.1](./TESTING_GUIDE.md#41-contract契约用例的统一入口)。
+
+2. **定义 AST 节点**
    在 `Old8Lang.Syntax/AST/Expressions/` 或 `Old8Lang.Syntax/AST/Statements/` 新建节点类并实现 `Accept()`，规范见第 2 节。
    （尚未迁出的运行时值节点仍在 `Old8Lang.Runtime/AST/` 下，改动前先看第 4.1 节的程序集对照表。）
 
-2. **重新生成 Visitor 接口**
+3. **重新生成 Visitor 接口**
    访问接口分两处：基础契约 `IVisitor<TResult>` **手写**在 `Old8Lang.Syntax/AST/IVisitor.cs`（每个节点一个 `VisitXxx`），
    带运行时上下文的 `IRuntimeVisitor<TResult>` 由代码生成器输出到
    `Old8Lang.Runtime/AST/Visitor/Generated/IVisitor.generated.cs`。新增节点后两处都要补上，生成部分不要手改：
@@ -32,28 +56,28 @@ Old8Lang 一个特性要同时落进三种执行模式，所以流程必须按�
 
    同目录下还有 `make-partial`（把 AST 节点类标记为 `partial`）和 `generate-stubs`（生成四个 Visitor 的实现骨架）两个命令。
 
-3. **实现解析**
-   先按 §4.2 完成语法关键字登记及词法分类，再在 `Old8Lang.Syntax/LangParser/Parsers/` 里加入对应语法结构的解析逻辑，然后先跑**语法测试**，确认新语法能被正确解析。
-
-4. **解释模式测试**
-   确认新语法在解释模式下运行结果正确。
-
-5. **IL 模式测试**
-   确认新语法在 IL 模式下编译并运行正确。类型注解要求见 [MODE_SUPPORT](./MODE_SUPPORT.md#il-模式)。
-
-6. **虚拟机模式测试**
-   确认新语法在 VM 模式下运行正确。
-
-7. **更新语法文档**
+4. **实现解析**
+   先按 §4.2 完成语法关键字登记及词法分类，再在 `Old8Lang.Syntax/LangParser/Parsers/` 里加入解析逻辑，
    同步更新 `Docs/Old8Lang.ebnf` 与 `Docs/Old8Lang_Grammar.md`。
 
-8. **补单元测试**
-   在七个测试项目（`tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}`）中按职责添加新语法的单元测试：行为契约走 Conformance，解析细节走 Parser，后端机制走 Backends；覆盖语法、三种模式、边界与异常情况。
+5. **依次实现解释器、IL、虚拟机**
+   每完成一级就运行该特性的契约用例，报告会指出停在哪一级：
 
-> 第 3–6 步用到的命令、测试文件放哪个目录、`error` 标记约定，见 [TESTING_GUIDE.md](./TESTING_GUIDE.md)。
-> 新增语法/API 的单行用例直接写 C# 原始字符串字面量；多文件契约放 `tests/TestFiles/Conformance/` 并登记 manifest；
-> 临时复现写 `tests/artifacts/scratch/`；不再向 `TestFiles/Backends/` 散放孤立 `.old8`。
-> 每一步测试完成后都要生成测试报告，规则同上。每次改动后必跑 `python3 tools/dev_check.py`。
+   ```bash
+   python3 tools/dev_check.py --features SYN-OP-013
+   ```
+
+   IL 的类型注解要求见 [MODE_SUPPORT](./MODE_SUPPORT.md#il-模式)。
+
+6. **收尾**
+   - 全部通过后去掉 `.Staged()`，此后每次回归都收集全部模式的结果。
+   - 解析细节（AST 形状、位置）补到 Parser 项目，单个后端的机制补到 Backends 项目。
+   - 在 `Combinatorial/Matrix/SyntaxSnippets.*.cs` 补一个最小片段，矩阵会把它放进各种语境（函数、闭包、循环、异步等）。
+   - 更新 `MODE_SUPPORT`（新行须在 `tests/Catalog/mode-support-bindings.json` 绑定用例）与 CHANGELOG，运行 `python3 tools/dev_check.py` 和默认档门禁，记录测试报告。
+
+> 临时复现可以写到 `tests/artifacts/scratch/`，用 CLI 的 `-s`、`-f`、`-il`、`-vm` 运行，但不能代替契约用例。
+> 多文件契约放 `tests/TestFiles/Conformance/` 并登记 manifest；不再向 `TestFiles/Backends/` 散放孤立 `.old8`。
+> 测试报告规则见 [TESTING_GUIDE §5](./TESTING_GUIDE.md#5-测试报告)。
 
 ---
 
@@ -68,7 +92,7 @@ Old8Lang 一个特性要同时落进三种执行模式，所以流程必须按�
   Syntax 的 Visitor 方法；尚未迁出的 Runtime 节点暂通过 `IRuntimeVisitor` 分发，生成器负责生成这些节点的 `Accept`。
   执行与代码生成逻辑属于各后端 Visitor/转译器，节点基类不再提供 `Run`、`LoadIlValue` 或 `GenerateIl`。
 - **重写 `ToString()`**，用于调试时打印。
-- 新增节点后记得重新生成 `IVisitor`（见第 1 节第 2 步）。
+- 新增节点后记得重新生成 `IVisitor`（见第 1 节第 3 步）。
 
 Visitor 实现与接口的关系见 [ARCHITECTURE.md §4](./ARCHITECTURE.md#4-visitor-模式详解)。它们不在同一个程序集：
 `InterpreterVisitor` 在 `Old8Lang.Interpreter/Visitors/`、`BytecodeVisitor` 在 `Old8Lang.VirtualMachine/Visitors/`；
@@ -95,7 +119,7 @@ IL 后端在 `Old8Lang.Compiler/Roslyn/Transpilation/CSharpTranspiler*.cs` 中�
   每种语言结构在 `Old8Lang.Syntax/LangParser/Parsers/` 下有独立解析器
   （`ExpressionParser`、`StatementParser`、`PrimaryParser`、`FunctionParser`、`ClassParser`、`ExtensionParser`、`LinqParser`），
   其中只有 `StatementParser` 与 `PrimaryParser` 用 `partial class` 拆成了多个文件（`StatementParser.*`、`PrimaryParser.*`）。
-- 改语法时，`Docs/Old8Lang.ebnf` 要同步改（见第 1 节里更新语法文档那一步）。
+- 改语法时，`Docs/Old8Lang.ebnf` 要同步改（见第 1 节第 4 步）。
 
 ### 4.1 程序集边界与宿主模块（迁移后）
 
@@ -222,7 +246,7 @@ if (condition)
 - 命名空间使用文件级声明并与项目目录结构 1:1 对齐（`IDE0130`）
 - 遵循根 `.editorconfig` 与 [modern-csharp 技能](../.agents/skills/modern-csharp/SKILL.md)：优先集合表达式 `[]`、
   `is null` / `is not null`、C# 14 `field`、主构造函数、`extension(...)` 扩展块；禁止静默空 `catch`
-- 新增 `.cs` 文件不超过 600 行；每批改动后运行 `python3 tools/dev_check.py`（< 15 秒）
+- 新增 `.cs` 文件不超过 600 行；每批改动后运行 `python3 tools/dev_check.py`
 
 **XML 文档注释**：公共 API 必须写，注释用中文，说明参数、返回值与可能抛出的异常。
 
@@ -316,8 +340,9 @@ CHANGELOG 的收录范围与写法见 [AGENTS.md 的 CHANGELOG 规则](../AGENTS
 ## 11. 本地门禁与 Git Hooks
 
 ```bash
-# 秒级开发门禁：布局检查 + 增量编译（零新增警告）+ Architecture 边界测试
+# 开发门禁：布局检查 + 增量编译（零新增警告）+ Architecture 边界测试 + 受影响特性的契约用例
 python3 tools/dev_check.py
+python3 tools/dev_check.py --features SYN-OP-013   # 开发中只运行指定特性的契约用例
 python3 tools/dev_check.py --rider   # 额外对 git diff 变更 .cs 运行 jb inspectcode
 
 # 启用版本化的提交前检查与提交信息校验

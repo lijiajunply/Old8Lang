@@ -169,15 +169,25 @@ public class RunCommand : ICommand
         var projectRoot = ProjectConfig.FindProjectRoot(currentDir);
         var projectConfig = projectRoot != null ? ProjectConfig.LoadFromDirectory(projectRoot) : null;
 
-        if (args.Length >= 3 && args[0] == "--mode")
+        if (args.Length >= 1 && args[0] == "--mode")
         {
-            mode = args[1].ToLowerInvariant() switch
+            var modeIndex = 0;
+            var modeName = CliOptionValue.Require(args, ref modeIndex, "一个运行模式（f / il / vm / s）");
+            mode = modeName.ToLowerInvariant() switch
             {
+                "f" or "interpreter" => "-f",
                 "il" or "c" or "compiler" => "-il",
                 "vm" or "bytecode" => "-vm",
                 "s" or "syntax" => "-s",
-                _ => "-f"
+                _ => throw CliOptionValue.Invalid("--mode", modeName, "f / il / vm / s")
             };
+            if (args.Length < 3)
+            {
+                ExecutionOutput.WriteLine("错误: 缺少文件参数");
+                ExecutionOutput.WriteLine(Help);
+                return 1;
+            }
+
             filePath = args[2];
             trailingArgsStart = 3;
         }

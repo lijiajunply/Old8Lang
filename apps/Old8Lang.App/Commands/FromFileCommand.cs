@@ -59,7 +59,7 @@ public class FromFileCommand : ICommand
         string? perfOutputFile = null;
 
         // 解析 -D、--env、--perf、--perf-detailed、--perf-output 参数
-        for (int i = 1; i < args.Length; i++)
+        for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "-D" && i + 1 < args.Length)
             {
@@ -80,11 +80,15 @@ public class FromFileCommand : ICommand
                 enablePerf = true;
                 enablePerfDetailed = true;
             }
-            else if (args[i] == "--perf-output" && i + 1 < args.Length)
+            else if (args[i] == "--perf-output")
             {
-                perfOutputFile = args[i + 1];
-                i++;
+                perfOutputFile = CliOptionValue.Require(args, ref i, PerformanceCliOptions.OutputFileHint);
             }
+        }
+
+        if (SourceFileArgument.ReportIfMissing(fileName))
+        {
+            return 1;
         }
 
         if (enablePerfDetailed && CoverageSession.IsPending)

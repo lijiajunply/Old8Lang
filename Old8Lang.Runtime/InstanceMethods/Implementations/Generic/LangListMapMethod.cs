@@ -19,6 +19,7 @@ public class LangListMapMethod : BaseLangListMethod
     public override string[] ParameterNames => ["mapper"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
+    public override bool PropagatesCallbackThrow => true;
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)

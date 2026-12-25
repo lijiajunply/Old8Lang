@@ -12,13 +12,13 @@
     "Old8Lang.VirtualMachine/Bytecode/VmStaticClassRegistry.cs"
   ],
   "summary": {
-    "totalEntries": 935,
+    "totalEntries": 927,
     "byCallForm": {
       "GlobalFunction": 119,
       "InstanceMethod": 390,
       "StaticClass": 79,
       "ModuleMethod": 208,
-      "ModuleClassMethod": 135,
+      "ModuleClassMethod": 127,
       "CliIntegration": 4
     },
     "instanceMethodInitializerDuplicates": [
@@ -283,9 +283,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-010",
@@ -313,9 +311,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "原子读取/算术入口无参数边界形态；CAS 竞争与零初始值边界由 009/015 覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-011",
@@ -516,9 +512,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。",
-        "boundary": "创建入口无参数边界形态；取消/延时取消边界由 018/019 覆盖。",
-        "invalid_args_negative": "零参入口，无实参可非法。"
+        "boundary": "创建入口无参数边界形态；取消/延时取消边界由 018/019 覆盖。"
       }
     },
     {
@@ -638,9 +632,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。",
-        "boundary": "零参入口，无参数边界形态。",
-        "invalid_args_negative": "零参入口，无实参可非法。"
+        "boundary": "零参入口，无参数边界形态。"
       }
     },
     {
@@ -669,9 +661,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-023",
@@ -904,8 +894,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "boundary": "零参入口，无参数边界形态。",
-        "invalid_args_negative": "零参入口，无实参可非法。"
+        "boundary": "零参入口，无参数边界形态。"
       }
     },
     {
@@ -935,8 +924,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "boundary": "零参入口，无参数边界形态。",
-        "invalid_args_negative": "零参入口，无实参可非法。"
+        "boundary": "零参入口，无参数边界形态。"
       }
     },
     {
@@ -965,9 +953,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-033",
@@ -1141,9 +1127,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-039",
@@ -1316,7 +1300,6 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。",
         "boundary": "零参入口，无参数边界形态。"
       }
     },
@@ -1347,8 +1330,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "阻塞调用无超时/参数边界，由 normal 用例覆盖；非阻塞边界见对应 Try* 入口。"
+        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。"
       }
     },
     {
@@ -1466,7 +1448,6 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。",
         "boundary": "零参入口，无参数边界形态。"
       }
     },
@@ -1497,8 +1478,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "阻塞调用无超时/参数边界，由 normal 用例覆盖；非阻塞边界见对应 Try* 入口。"
+        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。"
       }
     },
     {
@@ -1558,8 +1538,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "阻塞调用无超时/参数边界，由 normal 用例覆盖；非阻塞边界见对应 Try* 入口。"
+        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。"
       }
     },
     {
@@ -1704,9 +1683,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "return_value_and_type": "返回不透明资源句柄，值契约由后续操作间接断言。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-058",
@@ -1735,8 +1712,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "阻塞调用无超时/参数边界，由 normal 用例覆盖；非阻塞边界见对应 Try* 入口。"
+        "return_value_and_type": "无返回值（void），不适用返回值/类型断言。"
       }
     },
     {
@@ -1855,9 +1831,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "零参入口，无实参可非法。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-063",
@@ -1922,9 +1896,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "非字符串实参被静默接受（返回 null），无错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-065",
@@ -2089,8 +2061,7 @@
       ],
       "excludedDimensions": {
         "return_value_and_type": "无返回值（void），不适用返回值/类型断言。",
-        "boundary": "依赖真实控制台的清屏操作，无非交互稳定契约。",
-        "invalid_args_negative": "零参入口，无实参可非法。"
+        "boundary": "依赖真实控制台的清屏操作，无非交互稳定契约。"
       }
     },
     {
@@ -2122,9 +2093,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "非预期实参被静默接受并返回 false/序列化结果，无错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-071",
@@ -2250,9 +2219,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "非预期实参被静默接受并返回 false/序列化结果，无错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-075",
@@ -2372,9 +2339,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "非预期实参被静默接受并返回 false/序列化结果，无错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-079",
@@ -2688,9 +2653,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "非整数实参被静默接受（返回可操作锁），无错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-090",
@@ -2751,10 +2714,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "零参入口，无实参可非法。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-092",
@@ -2782,9 +2742,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-093",
@@ -2814,9 +2772,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-094",
@@ -2844,9 +2800,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-095",
@@ -2902,9 +2856,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-097",
@@ -2932,9 +2884,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "非预期实参被静默接受并返回 false/序列化结果，无错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-098",
@@ -2962,10 +2912,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "仅能以参数个数不匹配触发，IL 在编译期校验（ARGUMENT_ERROR），无运行时错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-099",
@@ -2993,9 +2940,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "非预期实参被静默接受并返回 false/序列化结果，无错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-100",
@@ -3023,9 +2968,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-101",
@@ -3054,8 +2997,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "SetField 以语句形式调用，返回值未被断言；效果由 GetField 观测。",
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
+        "return_value_and_type": "SetField 以语句形式调用，返回值未被断言；效果由 GetField 观测。"
       }
     },
     {
@@ -3084,10 +3026,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "仅能以参数个数不匹配触发，IL 在编译期校验（ARGUMENT_ERROR），无运行时错误契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-103",
@@ -3115,9 +3054,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "接受任意值，无非法实参形态。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-104",
@@ -3207,9 +3144,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "任意参数个数均合法，无非法实参形态。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-107",
@@ -3419,9 +3354,7 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "仅接受任意单值，无非法实参形态；参数个数错误在 IL 为编译期校验。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-GLB-114",
@@ -12987,9 +12920,7 @@
         "invalid_args_negative",
         "error_behavior"
       ],
-      "excludedDimensions": {
-        "error_behavior": "Thread/TaskScheduler 入口无错误形态（Sleep 正常返回，CurrentThread 无参，Default 为属性）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-013",
@@ -17944,7 +17875,7 @@
       "aliases": [],
       "overloads": [
         {
-          "params": "params double[][] vectors",
+          "params": "double[][] vectors",
           "return": "double[]"
         }
       ],
@@ -17966,8 +17897,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {},
-      "note": "全部模式对嵌套列表抛宿主 InvalidCastException。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-105",
@@ -19041,7 +18971,7 @@
       "aliases": [],
       "overloads": [
         {
-          "params": "string filePath, string[][] data, string[]? headers = null, char delimiter = ',', char quoteChar = '\"', Encoding? encoding = null",
+          "params": "string filePath, object data, string[]? headers = null, char delimiter = ',', char quoteChar = '\"', Encoding? encoding = null",
           "return": "void"
         }
       ],
@@ -19065,8 +18995,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {},
-      "note": "WriteCsv 家族宿主强转失败，语言层不可捕获。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-139",
@@ -19076,7 +19005,7 @@
       "aliases": [],
       "overloads": [
         {
-          "params": "string filePath, List<Dictionary<string, string>> data, char delimiter = ',', char quoteChar = '\"', Encoding? encoding = null",
+          "params": "string filePath, object data, char delimiter = ',', char quoteChar = '\"', Encoding? encoding = null",
           "return": "void"
         }
       ],
@@ -19100,8 +19029,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {},
-      "note": "WriteCsvFromDictionary 宿主强转失败。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-140",
@@ -19375,7 +19303,7 @@
       "aliases": [],
       "overloads": [
         {
-          "params": "string template, Dictionary<string, object>? variables = null",
+          "params": "string template, object? variables = null",
           "return": "string"
         }
       ],
@@ -19407,7 +19335,7 @@
       "aliases": [],
       "overloads": [
         {
-          "params": "string template, Dictionary<string, object>? variables = null",
+          "params": "string template, object? variables = null",
           "return": "string"
         }
       ],
@@ -19952,40 +19880,6 @@
       "excludedDimensions": {}
     },
     {
-      "id": "API-MOD-162",
-      "phantom": true,
-      "callForm": "ModuleClassMethod",
-      "receiverOrModule": "Vector.Vector2",
-      "name": "ToArray",
-      "aliases": [],
-      "overloads": [
-        {
-          "params": "",
-          "return": "double[]"
-        }
-      ],
-      "implClass": "Vector2",
-      "implFile": "libs/Old8LangLib/VectorLib.cs",
-      "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "partial",
-        "il": "partial",
-        "vm": "partial"
-      },
-      "envDependencies": [],
-      "knownDifferences": [],
-      "adjudicationNeeded": null,
-      "applicableDimensions": [
-        "normal",
-        "import_alias_and_selective",
-        "boundary",
-        "invalid_args_negative"
-      ],
-      "excludedDimensions": {},
-      "note": "目录名称并集产物，Vector2 无 ToArray。"
-    },
-    {
       "id": "API-MOD-163",
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector2",
@@ -20030,40 +19924,6 @@
       "excludedDimensions": {}
     },
     {
-      "id": "API-MOD-164",
-      "phantom": true,
-      "callForm": "ModuleClassMethod",
-      "receiverOrModule": "Vector.Vector2",
-      "name": "Unit",
-      "aliases": [],
-      "overloads": [
-        {
-          "params": "int dimension, int index",
-          "return": "VectorN"
-        }
-      ],
-      "implClass": "Vector2",
-      "implFile": "libs/Old8LangLib/VectorLib.cs",
-      "docAnchor": null,
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "partial",
-        "il": "partial",
-        "vm": "partial"
-      },
-      "envDependencies": [],
-      "knownDifferences": [],
-      "adjudicationNeeded": null,
-      "applicableDimensions": [
-        "normal",
-        "import_alias_and_selective",
-        "boundary",
-        "invalid_args_negative"
-      ],
-      "excludedDimensions": {},
-      "note": "目录名称并集产物，Vector2 无静态 Unit。"
-    },
-    {
       "id": "API-MOD-165",
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector2",
@@ -20096,8 +19956,7 @@
       "excludedDimensions": {
         "boundary": "Zero 为零值常量静态属性，其取值即边界值本身，无独立输入形态。",
         "invalid_args_negative": "Zero 为静态属性，无调用实参形态。"
-      },
-      "note": "可执行 KnownDefect 用例：IL/VM 不支持模块静态成员访问，保持正确契约并计 KnownFailure。"
+      }
     },
     {
       "id": "API-MOD-166",
@@ -20620,40 +20479,6 @@
       "excludedDimensions": {}
     },
     {
-      "id": "API-MOD-178",
-      "phantom": true,
-      "callForm": "ModuleClassMethod",
-      "receiverOrModule": "Vector.Vector3",
-      "name": "ToArray",
-      "aliases": [],
-      "overloads": [
-        {
-          "params": "",
-          "return": "double[]"
-        }
-      ],
-      "implClass": "Vector3",
-      "implFile": "libs/Old8LangLib/VectorLib.cs",
-      "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "partial",
-        "il": "partial",
-        "vm": "partial"
-      },
-      "envDependencies": [],
-      "knownDifferences": [],
-      "adjudicationNeeded": null,
-      "applicableDimensions": [
-        "normal",
-        "import_alias_and_selective",
-        "boundary",
-        "invalid_args_negative"
-      ],
-      "excludedDimensions": {},
-      "note": "目录名称并集产物，Vector3 无 ToArray。"
-    },
-    {
       "id": "API-MOD-179",
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector3",
@@ -20698,40 +20523,6 @@
       "excludedDimensions": {}
     },
     {
-      "id": "API-MOD-180",
-      "phantom": true,
-      "callForm": "ModuleClassMethod",
-      "receiverOrModule": "Vector.Vector3",
-      "name": "Unit",
-      "aliases": [],
-      "overloads": [
-        {
-          "params": "int dimension, int index",
-          "return": "VectorN"
-        }
-      ],
-      "implClass": "Vector3",
-      "implFile": "libs/Old8LangLib/VectorLib.cs",
-      "docAnchor": null,
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "partial",
-        "il": "partial",
-        "vm": "partial"
-      },
-      "envDependencies": [],
-      "knownDifferences": [],
-      "adjudicationNeeded": null,
-      "applicableDimensions": [
-        "normal",
-        "import_alias_and_selective",
-        "boundary",
-        "invalid_args_negative"
-      ],
-      "excludedDimensions": {},
-      "note": "目录名称并集产物，Vector3 无静态 Unit。"
-    },
-    {
       "id": "API-MOD-181",
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector3",
@@ -20764,8 +20555,7 @@
       "excludedDimensions": {
         "boundary": "Zero 为零值常量静态属性，其取值即边界值本身，无独立输入形态。",
         "invalid_args_negative": "Zero 为静态属性，无调用实参形态。"
-      },
-      "note": "同上：Vector3.Zero 仅解释器可用。"
+      }
     },
     {
       "id": "API-MOD-182",
@@ -20810,44 +20600,6 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {}
-    },
-    {
-      "id": "API-MOD-183",
-      "phantom": true,
-      "callForm": "ModuleClassMethod",
-      "receiverOrModule": "Vector.Vector4",
-      "name": "Cross",
-      "aliases": [],
-      "overloads": [
-        {
-          "params": "Vector2 other",
-          "return": "double"
-        },
-        {
-          "params": "Vector3 other",
-          "return": "Vector3"
-        }
-      ],
-      "implClass": "Vector4",
-      "implFile": "libs/Old8LangLib/VectorLib.cs",
-      "docAnchor": null,
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "partial",
-        "il": "partial",
-        "vm": "partial"
-      },
-      "envDependencies": [],
-      "knownDifferences": [],
-      "adjudicationNeeded": null,
-      "applicableDimensions": [
-        "normal",
-        "import_alias_and_selective",
-        "boundary",
-        "invalid_args_negative"
-      ],
-      "excludedDimensions": {},
-      "note": "目录名称并集产物，Vector4 无 Cross。"
     },
     {
       "id": "API-MOD-184",
@@ -21290,40 +21042,6 @@
       "excludedDimensions": {}
     },
     {
-      "id": "API-MOD-194",
-      "phantom": true,
-      "callForm": "ModuleClassMethod",
-      "receiverOrModule": "Vector.Vector4",
-      "name": "ToArray",
-      "aliases": [],
-      "overloads": [
-        {
-          "params": "",
-          "return": "double[]"
-        }
-      ],
-      "implClass": "Vector4",
-      "implFile": "libs/Old8LangLib/VectorLib.cs",
-      "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "partial",
-        "il": "partial",
-        "vm": "partial"
-      },
-      "envDependencies": [],
-      "knownDifferences": [],
-      "adjudicationNeeded": null,
-      "applicableDimensions": [
-        "normal",
-        "import_alias_and_selective",
-        "boundary",
-        "invalid_args_negative"
-      ],
-      "excludedDimensions": {},
-      "note": "目录名称并集产物，Vector4 无 ToArray。"
-    },
-    {
       "id": "API-MOD-195",
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector4",
@@ -21368,40 +21086,6 @@
       "excludedDimensions": {}
     },
     {
-      "id": "API-MOD-196",
-      "phantom": true,
-      "callForm": "ModuleClassMethod",
-      "receiverOrModule": "Vector.Vector4",
-      "name": "Unit",
-      "aliases": [],
-      "overloads": [
-        {
-          "params": "int dimension, int index",
-          "return": "VectorN"
-        }
-      ],
-      "implClass": "Vector4",
-      "implFile": "libs/Old8LangLib/VectorLib.cs",
-      "docAnchor": null,
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "partial",
-        "il": "partial",
-        "vm": "partial"
-      },
-      "envDependencies": [],
-      "knownDifferences": [],
-      "adjudicationNeeded": null,
-      "applicableDimensions": [
-        "normal",
-        "import_alias_and_selective",
-        "boundary",
-        "invalid_args_negative"
-      ],
-      "excludedDimensions": {},
-      "note": "目录名称并集产物，Vector4 无静态 Unit。"
-    },
-    {
       "id": "API-MOD-197",
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector4",
@@ -21434,8 +21118,7 @@
       "excludedDimensions": {
         "boundary": "Zero 为零值常量静态属性，其取值即边界值本身，无独立输入形态。",
         "invalid_args_negative": "Zero 为静态属性，无调用实参形态。"
-      },
-      "note": "同上：Vector4.Zero 仅解释器可用。"
+      }
     },
     {
       "id": "API-MOD-198",
@@ -21480,44 +21163,6 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {}
-    },
-    {
-      "id": "API-MOD-199",
-      "phantom": true,
-      "callForm": "ModuleClassMethod",
-      "receiverOrModule": "Vector.VectorN",
-      "name": "Cross",
-      "aliases": [],
-      "overloads": [
-        {
-          "params": "Vector2 other",
-          "return": "double"
-        },
-        {
-          "params": "Vector3 other",
-          "return": "Vector3"
-        }
-      ],
-      "implClass": "VectorN",
-      "implFile": "libs/Old8LangLib/VectorLib.cs",
-      "docAnchor": null,
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "partial",
-        "il": "partial",
-        "vm": "partial"
-      },
-      "envDependencies": [],
-      "knownDifferences": [],
-      "adjudicationNeeded": null,
-      "applicableDimensions": [
-        "normal",
-        "import_alias_and_selective",
-        "boundary",
-        "invalid_args_negative"
-      ],
-      "excludedDimensions": {},
-      "note": "目录名称并集产物，VectorN 无 Cross。"
     },
     {
       "id": "API-MOD-200",
@@ -22066,8 +21711,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {},
-      "note": "同上：VectorN.Zero 仅解释器可用。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-213",
@@ -22102,8 +21746,7 @@
       "excludedDimensions": {
         "boundary": "Zero 为零值常量静态属性，其取值即边界值本身，无独立输入形态。",
         "invalid_args_negative": "Zero 为静态属性，无调用实参形态。"
-      },
-      "note": "同上：VectorN.Unit 仅解释器可用。"
+      }
     },
     {
       "id": "API-MOD-214",
@@ -22138,7 +21781,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-215",
@@ -22173,7 +21816,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-216",
@@ -22208,7 +21851,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-217",
@@ -22243,7 +21886,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-218",
@@ -22278,7 +21921,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-219",
@@ -22313,7 +21956,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-220",
@@ -22348,7 +21991,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-221",
@@ -22383,7 +22026,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-222",
@@ -22418,7 +22061,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-223",
@@ -22453,7 +22096,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-224",
@@ -22488,7 +22131,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-225",
@@ -22525,7 +22168,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-226",
@@ -22562,7 +22205,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-227",
@@ -22597,7 +22240,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-228",
@@ -22632,7 +22275,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-229",
@@ -22667,7 +22310,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "类没有自己的 ToString，源码中的实现属于 HttpResponse。"
     },
     {
       "id": "API-MOD-230",
@@ -22702,7 +22345,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-231",
@@ -22737,7 +22380,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "语言列表不能转换为 IEnumerable<string>，正常路径不可用。"
     },
     {
       "id": "API-MOD-232",
@@ -22772,7 +22415,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-233",
@@ -22807,7 +22450,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-234",
@@ -22842,7 +22485,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-235",
@@ -22877,7 +22520,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-236",
@@ -22912,7 +22555,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-237",
@@ -22947,7 +22590,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-238",
@@ -22982,7 +22625,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-239",
@@ -23017,7 +22660,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-240",
@@ -23052,7 +22695,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-241",
@@ -23087,7 +22730,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-242",
@@ -23122,7 +22765,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-243",
@@ -23157,7 +22800,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "语言列表不能转换为 byte[]，正常路径不可用。"
     },
     {
       "id": "API-MOD-244",
@@ -23192,7 +22835,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "语言函数不能转换为 .NET 委托，正常路径不可用。"
     },
     {
       "id": "API-MOD-245",
@@ -23227,7 +22870,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "语言函数不能转换为 .NET 委托，正常路径不可用。"
     },
     {
       "id": "API-MOD-246",
@@ -23262,7 +22905,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "语言函数不能转换为 .NET 委托，正常路径不可用。"
     },
     {
       "id": "API-MOD-247",
@@ -23297,7 +22940,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "语言函数不能转换为 .NET 委托，正常路径不可用。"
     },
     {
       "id": "API-MOD-248",
@@ -23332,7 +22975,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "语言函数不能转换为 .NET 委托，正常路径不可用。"
     },
     {
       "id": "API-MOD-249",
@@ -23367,7 +23010,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "语言函数不能转换为 .NET 委托，正常路径不可用。"
     },
     {
       "id": "API-MOD-250",
@@ -23402,7 +23045,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-251",
@@ -23437,7 +23080,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-252",
@@ -23472,7 +23115,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-253",
@@ -23507,7 +23150,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-254",
@@ -23542,7 +23185,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-255",
@@ -23577,7 +23220,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-256",
@@ -23612,7 +23255,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-257",
@@ -23647,7 +23290,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-258",
@@ -23682,7 +23325,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-259",
@@ -23717,7 +23360,7 @@
         "invalid_args_negative"
       ],
       "excludedDimensions": {},
-      "note": "网络 I/O / Task / .NET 委托实参，语言侧直接可用性受限。"
+      "note": "经本机服务验证，见 ApiNetClientContractTests。"
     },
     {
       "id": "API-MOD-260",
@@ -23753,9 +23396,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-261",
@@ -23791,9 +23432,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-262",
@@ -23829,9 +23468,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-263",
@@ -23935,9 +23572,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-266",
@@ -23973,9 +23608,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-267",
@@ -24047,9 +23680,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-269",
@@ -24085,9 +23716,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-270",
@@ -24123,9 +23752,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-271",
@@ -24161,9 +23788,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-272",
@@ -24199,9 +23824,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-273",
@@ -24445,7 +24068,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主类型实参。"
       }
     },
@@ -24485,7 +24107,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主类型实参。"
       }
     },
@@ -24523,7 +24144,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主类型实参。"
       }
     },
@@ -24561,7 +24181,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主类型实参。"
       }
     },
@@ -24599,7 +24218,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主类型实参。"
       }
     },
@@ -24771,9 +24389,7 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "invalid_args_negative": "CreateInMemoryConnection 为零参入口，多余实参在三模式均被一致忽略（无错误形态），不存在负例契约。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-289",
@@ -24947,7 +24563,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主实体或类型实参。"
       }
     },
@@ -25121,7 +24736,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主实体或类型实参。"
       }
     },
@@ -25195,7 +24809,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主实体或类型实参。"
       }
     },
@@ -25235,7 +24848,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主实体或类型实参。"
       }
     },
@@ -25341,7 +24953,6 @@
       ],
       "excludedDimensions": {
         "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
-        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主实体或类型实参。"
       }
     },
@@ -25375,10 +24986,8 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。"
-      },
-      "note": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+      "excludedDimensions": {},
+      "note": "经真实 HTTP 往返验证，见 ApiWebApiRoundTripConformanceTests。"
     },
     {
       "id": "API-MOD-306",
@@ -25410,10 +25019,8 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。"
-      },
-      "note": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+      "excludedDimensions": {},
+      "note": "经真实 HTTP 往返验证，见 ApiWebApiRoundTripConformanceTests。"
     },
     {
       "id": "API-MOD-307",
@@ -25447,10 +25054,8 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。"
-      },
-      "note": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+      "excludedDimensions": {},
+      "note": "经真实 HTTP 往返验证，见 ApiWebApiRoundTripConformanceTests。"
     },
     {
       "id": "API-MOD-308",
@@ -25482,10 +25087,8 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。"
-      },
-      "note": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+      "excludedDimensions": {},
+      "note": "经真实 HTTP 往返验证，见 ApiWebApiRoundTripConformanceTests。"
     },
     {
       "id": "API-MOD-309",
@@ -25517,10 +25120,8 @@
         "boundary",
         "invalid_args_negative"
       ],
-      "excludedDimensions": {
-        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。"
-      },
-      "note": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+      "excludedDimensions": {},
+      "note": "经真实 HTTP 往返验证，见 ApiWebApiRoundTripConformanceTests。"
     },
     {
       "callForm": "ModuleMethod",
@@ -27641,10 +27242,10 @@
       "receiverOrModule": "List",
       "name": "AsAsync",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "AsAsyncInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/AsyncSequence/AsyncSequenceInstanceMethods.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27661,18 +27262,18 @@
         "negative"
       ],
       "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "note": "接收者可以是任意同步序列或异步来源，这里以列表登记。"
     },
     {
       "id": "API-INS-902",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "containsIgnoreCase",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27688,19 +27289,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-903",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "ContainsIgnoreCase",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27716,19 +27316,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-904",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "equalsIgnoreCase",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27744,19 +27343,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-905",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "EqualsIgnoreCase",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27772,19 +27370,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-906",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "getOrAdd",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictGetOrAddMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 2,
+      "maxParams": 2,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27800,19 +27397,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-907",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "GetOrAdd",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictGetOrAddMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 2,
+      "maxParams": 2,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27828,19 +27424,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-908",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "getOrNull",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictGetOrNullMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27856,19 +27451,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-909",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "indent",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27884,19 +27478,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-910",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "Indent",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27912,19 +27505,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-911",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "isBlank",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27940,19 +27532,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-912",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "IsBlank",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27968,19 +27559,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-913",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "lines",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -27996,19 +27586,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-914",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "Lines",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28024,19 +27613,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-915",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "removePrefix",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28052,19 +27640,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-916",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "RemovePrefix",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28080,19 +27667,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-917",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "removeSuffix",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28108,19 +27694,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-918",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "RemoveSuffix",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28136,8 +27721,7 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-919",
@@ -28145,10 +27729,10 @@
       "receiverOrModule": "List",
       "name": "setItem",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "ListSetItemMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Generic/ImmutableCollectionMethods.cs",
+      "minParams": 2,
+      "maxParams": 2,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28165,18 +27749,18 @@
         "negative"
       ],
       "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "note": "与 API-INS-432 相同的实现；字典另有同名方法，见 API-INS-433。"
     },
     {
       "id": "API-INS-920",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "substringAfter",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28192,19 +27776,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-921",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "SubstringAfter",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28220,19 +27803,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-922",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "substringBefore",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28248,19 +27830,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-923",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "SubstringBefore",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28276,19 +27857,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-924",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "toBoolOrNull",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28304,19 +27884,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-925",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "ToBoolOrNull",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28332,19 +27911,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-926",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "toDoubleOrNull",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28360,19 +27938,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-927",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "ToDoubleOrNull",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28388,19 +27965,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-928",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "toImmutableDictionary",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "DictionaryToImmutableMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Generic/ImmutableCollectionMethods.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28416,8 +27992,7 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-929",
@@ -28425,10 +28000,10 @@
       "receiverOrModule": "List",
       "name": "toImmutableList",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "ListToImmutableMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Generic/ImmutableCollectionMethods.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28444,19 +28019,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-930",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "toIntOrNull",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28472,19 +28046,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-931",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "ToIntOrNull",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28500,19 +28073,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-932",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "truncate",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28528,19 +28100,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-933",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "Truncate",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28556,19 +28127,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-934",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "tryAdd",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictTryAddMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 2,
+      "maxParams": 2,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28584,19 +28154,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-935",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "TryAdd",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictTryAddMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 2,
+      "maxParams": 2,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28612,19 +28181,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-936",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "tryGetValue",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictTryGetValueMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28640,19 +28208,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-937",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "TryGetValue",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictTryGetValueMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28668,19 +28235,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-938",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "tryRemove",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictTryRemoveMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28696,19 +28262,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-939",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "Dictionary",
       "name": "TryRemove",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
-      "minParams": 0,
-      "maxParams": -1,
+      "implClass": "DictTryRemoveMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictSafeMethods.cs",
+      "minParams": 1,
+      "maxParams": 1,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28724,19 +28289,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-940",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "tryToBool",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28752,19 +28316,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-941",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "TryToBool",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28780,19 +28343,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-942",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "tryToDouble",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28808,19 +28370,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-943",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "TryToDouble",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28836,19 +28397,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-944",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "tryToInt",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28864,19 +28424,18 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-INS-945",
       "callForm": "InstanceMethod",
-      "receiverOrModule": "List",
+      "receiverOrModule": "String",
       "name": "TryToInt",
       "aliases": [],
-      "implClass": "CatalogRecordedInstanceMethod",
-      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "implClass": "CommonStringMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/String/CommonStringMethod.cs",
       "minParams": 0,
-      "maxParams": -1,
+      "maxParams": 0,
       "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
@@ -28892,8 +28451,7 @@
         "boundary",
         "negative"
       ],
-      "excludedDimensions": {},
-      "note": "P3 对账补齐条目；声明 Fact 验证已注册。"
+      "excludedDimensions": {}
     },
     {
       "id": "API-MOD-317",

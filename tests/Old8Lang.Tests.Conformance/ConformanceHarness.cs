@@ -37,12 +37,14 @@ public static class ConformanceHarness
             Assert.Contains(ExecutionMode.VmRoundTrip, executedModes);
         }
 
-        var distinctTempDirs = report.ModeResults
+        // 逐级门禁中被阻断的模式没有执行，也就没有工作区；证据仍记为 Blocked，用例仍判失败。
+        var executed = report.ModeResults.Where(r => r.Execution.Status != ExecutionStatus.Blocked).ToArray();
+        var distinctTempDirs = executed
             .Select(r => r.Execution.TempDirectoryPath)
             .Where(p => !string.IsNullOrEmpty(p))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(report.ModeResults.Count, distinctTempDirs.Length);
+        Assert.Equal(executed.Length, distinctTempDirs.Length);
         Assert.All(distinctTempDirs, dir => Assert.False(Directory.Exists(dir)));
     }
 

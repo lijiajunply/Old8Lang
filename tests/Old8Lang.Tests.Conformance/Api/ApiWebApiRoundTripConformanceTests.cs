@@ -6,7 +6,7 @@ using Old8Lang.NetLib;
 namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
-/// WebApiServer 注册入口与请求对象（API-MOD-317..322、324..327）的三模式契约：
+/// WebApiServer 注册入口与请求对象（API-MOD-305..309、317..322、324..327）的三模式契约：
 /// 脚本启动回环服务，再用 WebApiClient 发出真实 HTTP 请求。
 /// </summary>
 [Trait("Category", "Conformance")]
@@ -19,12 +19,15 @@ public class ApiWebApiRoundTripConformanceTests
     private static readonly string[] RoutingIds =
         ["API-MOD-317", "API-MOD-318", "API-MOD-319", "API-MOD-320", "API-MOD-321", "API-MOD-322"];
 
+    private static readonly string[] ServerIds =
+        ["API-MOD-305", "API-MOD-306", "API-MOD-307", "API-MOD-308", "API-MOD-309"];
+
     private static readonly string[] MiddlewareIds = ["API-MOD-324", "API-MOD-325", "API-MOD-326", "API-MOD-327"];
 
     // Started：监听完成前不能发出任何连接。HttpListener 在 Listen 之后、首次 Accept 之前收到连接时会以
     // ArgumentNullException 启动失败，并把已绑定的端口泄漏在本进程内。Run 检查“已在运行”与启动监听共用一把锁：
     // 主机名 ":" 必然非法，未启动时在创建套接字之前就被拒绝，报“服务已在运行中”则说明监听已经就绪。
-    // Send：宿主异步方法在解释器与 IL 中直接得到响应，在 VM 中得到任务，两种形式都要接受。
+    // Send：宿主异步方法在三模式中都返回任务，在同步函数内用 Result 等待。
     private const string Helpers = $$"""
         log <- {}
         func CodeOf(action):string {
@@ -36,13 +39,7 @@ public class ApiWebApiRoundTripConformanceTests
             }
         }
         func Send(call) {
-            response <- call()
-            try {
-                response <- response.Result
-            } catch e {
-                return response
-            }
-            return response
+            return call().Result
         }
         func Started(app):bool {
             for i in [1~1000] {
@@ -247,7 +244,68 @@ public class ApiWebApiRoundTripConformanceTests
             })
             Show()
             """, "ARGUMENT_ERROR\nARGUMENT_ERROR\nARGUMENT_ERROR\nARGUMENT_ERROR\n" +
-                 "ARGUMENT_ERROR,ARGUMENT_ERROR,INVALID_OPERATION_ERROR,INVALID_OPERATION_ERROR\n")
+                 "ARGUMENT_ERROR,ARGUMENT_ERROR,INVALID_OPERATION_ERROR,INVALID_OPERATION_ERROR\n"),
+        Create("API-MOD-WEB017-N1", ["API-MOD-307", "API-MOD-308", "API-MOD-309"], "normal", ScenarioKind.Normal, $$"""
+            import Net
+            {{Helpers}}
+            for n in [1~2] {
+                app <- Net.WebApiServer()
+                app.Get("/x", (r) -> { return "served" })
+                Exchange(app, Net.WebApiClient({{ClientUrl}}), (c) -> { log.Add(Send(() -> c.GetAsync("x")).Content) })
+                app.Dispose()
+                log.Add("released")
+            }
+            Show()
+            """, "served\nreleased\nserved\nreleased\n"),
+        Create("API-MOD-WEB018-N1", ServerIds, "import_alias_and_selective", ScenarioKind.Normal, $$"""
+            import Net as N
+            import { WebApiServer, WebApiClient } from Net
+            {{Helpers}}
+            func Serve(app, client) {
+                app.Get("/x", (r) -> { return "get" })
+                app.Post("/x", (r) -> { return "post " + r.Body })
+                Exchange(app, client, (c) -> {
+                    log.Add(Send(() -> c.GetAsync("x")).Content)
+                    log.Add(Send(() -> c.PostAsync("x", {"k": 1})).Content)
+                })
+                app.Dispose()
+            }
+            Serve(N.WebApiServer(), N.WebApiClient({{ClientUrl}}))
+            Serve(WebApiServer(), WebApiClient({{ClientUrl}}))
+            Show()
+            """, "get\npost {\"k\":1}\nget\npost {\"k\":1}\n"),
+        Create("API-MOD-WEB019-N1", ServerIds, "boundary", ScenarioKind.Boundary, $$"""
+            import Net
+            {{Helpers}}
+            app <- Net.WebApiServer(1)
+            app.Stop()
+            app.Get("/users/{id}", (r) -> { return "id " + r.Param("id") })
+            app.Get("/users/me", (r) -> { return "me" })
+            app.Post("/users/me", (r) -> { return "[" + r.Body + "]" })
+            app.Get("/none", (r) -> { return null })
+            Exchange(app, Net.WebApiClient({{ClientUrl}}), (c) -> {
+                log.Add(Send(() -> c.GetAsync("users/me")).Content)
+                log.Add(Send(() -> c.GetAsync("users/7")).Content)
+                log.Add(Send(() -> c.PostAsync("users/me")).Content)
+                log.Add(Send(() -> c.GetAsync("none")).StatusCode.ToStr())
+                log.Add(Send(() -> c.PostAsync("none")).StatusCode.ToStr())
+            })
+            app.Stop()
+            app.Dispose()
+            app.Dispose()
+            Show()
+            """, "me\nid 7\n[]\n204\n405\n"),
+        Create("API-MOD-WEB020-N1", ["API-MOD-306", "API-MOD-307", "API-MOD-308", "API-MOD-309"], "invalid_args_negative", ScenarioKind.Error, $$"""
+            import Net
+            {{Helpers}}
+            app <- Net.WebApiServer()
+            app.Post("/a", (r) -> { return "a" })
+            PrintLine(CodeOf(() -> { app.Post("/a", (r) -> { return "b" }) }))
+            PrintLine(CodeOf(() -> { app.Post("/b", 1) }))
+            PrintLine(CodeOf(() -> { app.Run("127.0.0.1") }) != "accepted")
+            PrintLine(CodeOf(() -> { app.Stop(1) }) != "accepted")
+            PrintLine(CodeOf(() -> { app.Dispose(1) }) != "accepted")
+            """, "INVALID_OPERATION_ERROR\nARGUMENT_ERROR\ntrue\ntrue\ntrue\n")
     ];
 
     private static ConformanceCase Create(

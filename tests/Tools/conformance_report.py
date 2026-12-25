@@ -7,15 +7,17 @@ Gates (non-zero exit on failure):
   3. Evidence (逐 CaseId×Mode 记录): every planned item executed exactly once, same runId and
      catalogVersion, no unknown/duplicate/stale records; Failed/Blocked/SkippedEnvironment fail;
      KnownDefectRecovered and defect-linked Passed fail; KnownFailure fails in strict mode only.
+     AwaitingBaseline (等待清洁基线) and Undecided (待裁定) are listed, never count as coverage, and
+     fail in strict mode.
   4. TRX <-> plan: every planned CaseId appears as a passed Theory row; TRX case rows not in
      the plan are rejected (declaration-only Facts cannot satisfy coverage).
   5. Scenario coverage (scenario_coverage.py): computed from the catalogs, the plan and this run's
      evidence. Hand-written status is rejected; gaps outside coverage-gaps.json fail the gate, and
      --write-gaps only ever removes entries. scenario-dimensions.json catches deleted or unknown
      dimensions. coverage_history.py compares baseline, ledger and exemptions with Git history,
-     so editing several of these files together cannot hide a gap.json catches deleted or unknown
-     dimensions.
-  6. Shared stage contract: stage-vectors.json structural coverage of Parse/Compile/Execute;
+     so editing several of these files together cannot hide a gap.
+  6. MODE_SUPPORT.md 每一行都绑定用例（mode_support.py），历史用例都登记了对应特性。
+  7. Shared stage contract: stage-vectors.json structural coverage of Parse/Compile/Execute;
      manifest error stages stay inside the contract.
 Artifacts (written to --output):
   coverage.json, scenarios.json, conformance-report.md, unrun.md, discrepancy.md
@@ -50,9 +52,10 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 TRX_CASE_RE = re.compile(r'caseId: "([^"]+)"')
-MODES = ("Interpreter", "Il", "Vm", "VmRoundTrip")
+MODES = ("Interpreter", "Il", "Vm", "VmRoundTrip", scenario_coverage.CLI_MODE)
 CONTRACT_STAGES = ("Parse", "Compile", "Execute")
-OUTCOMES = {"Passed", "Failed", "KnownFailure", "KnownDefectRecovered", "SkippedEnvironment", "Blocked"}
+OUTCOMES = {"Passed", "Failed", "KnownFailure", "KnownDefectRecovered", "SkippedEnvironment", "Blocked",
+            "AwaitingBaseline", "Undecided"}
 ASSERTION_STATUSES = {"Passed", "Failed", "Blocked"}
 
 
@@ -354,7 +357,7 @@ def validate_assertions(row: dict, planned_ids: list[str] | None, stats: dict, e
 
     failed = [assertion_id for assertion_id, status in statuses.items() if status == "Failed"]
     blocked = [assertion_id for assertion_id, status in statuses.items() if status == "Blocked"]
-    if outcome in {"Passed", "KnownDefectRecovered"}:
+    if outcome in {"Passed", "KnownDefectRecovered", "Undecided"}:
         if failed or blocked:
             errors.append(f"断言终态与模式结果不一致（{outcome} 要求全部通过）: {case_id} [{mode}] ({source})")
     elif outcome in {"Failed", "KnownFailure"}:
@@ -392,6 +395,9 @@ def reconcile_evidence(
         "supplemental": 0,
         "knownFailures": [],
         "knownDefectRecovered": [],
+        "awaiting": [],
+        "awaitingPassed": [],
+        "undecided": [],
         "stale": 0,
         "duplicates": 0,
         "unknown": 0,
@@ -482,6 +488,16 @@ def reconcile_evidence(
                 seen_defect_rows[matched["defectId"]] = outcome
             if strict:
                 errors.append(f"严格档不允许 KnownFailure: {case_id} [{mode}] ({source})")
+        elif outcome == "AwaitingBaseline":
+            if mode not in {"Vm", "VmRoundTrip"} or not row.get("awaitingDefect"):
+                errors.append(f"只有 VM 与字节码往返可以等待清洁基线，且须写明缺陷编号: {case_id} [{mode}] ({source})")
+            stats["awaitingPassed" if row.get("modePassed") else "awaiting"].append(f"{case_id} [{mode}]")
+            if strict:
+                errors.append(f"严格档不接受等待清洁基线的模式: {case_id} [{mode}] ({source})")
+        elif outcome == "Undecided":
+            stats["undecided"].append(f"{case_id} [{mode}]")
+            if strict:
+                errors.append(f"严格档不接受待裁定用例: {case_id} [{mode}] ({source})")
         elif outcome == "Failed":
             detail = "; ".join(row.get("failureReasons") or [])
             errors.append(f"执行失败: {case_id} [{mode}] {detail}".strip())
@@ -609,6 +625,9 @@ def build_report_lines(
                 f"knownDefectRecovered={len(evidence_stats['knownDefectRecovered'])} "
                 f"missing={evidence_stats['missing']} duplicate={evidence_stats['duplicates']} "
                 f"unknown={evidence_stats['unknown']} stale={evidence_stats['stale']}",
+                f"- 不算覆盖: 等待 VM 清洁基线 {len(evidence_stats['awaiting'])} 个模式"
+                f"（另有 {len(evidence_stats['awaitingPassed'])} 个已通过，可在基线就绪后转正），"
+                f"待裁定 {len(evidence_stats['undecided'])} 个模式",
                 f"- 逐断言证据: planned={evidence_stats['assertions']['planned']} "
                 f"observed={evidence_stats['assertions']['observed']} "
                 f"failed={evidence_stats['assertions']['failed']} "
@@ -1119,16 +1138,20 @@ def run_history_probe(base_snapshot: dict) -> list[str]:
     git_dir = subprocess.run(
         ["git", "-C", str(repo), "rev-parse", "--absolute-git-dir"], capture_output=True, text=True, check=True).stdout.strip()
     coverage = compute_snapshot_coverage(base_snapshot)
-    syntax_ids = {entry["id"] for entry in base_snapshot["syntax_catalog"]["entries"]}
-    # 不选 normal：删除它会先触发“缺少必需维度”，掩盖要验证的规则。
-    targets = [g for g in sorted(base_snapshot["gap_baseline"]) if g.split(":")[0] in syntax_ids and ":normal" not in g]
-    targets = list({g.split(":")[0]: g for g in targets}.values())[:3]
+    # 语法入口优先，不足时取 API 入口。只取没有任何用例的缺口，且所属入口的 normal 已覆盖：
+    # 删除 normal 会先触发“缺少必需维度”，删除有用例的维度会先触发引用检查，都会掩盖要验证的规则。
+    targets = []
+    for entry in coverage["entries"]:
+        unbound = [s["id"] for s in entry["scenarios"] if s["status"] == scenario_coverage.GAP and not s["caseIds"]]
+        if unbound and any(s["id"].endswith(":normal") and s["status"] == scenario_coverage.COVERED for s in entry["scenarios"]):
+            targets.append(unbound[-1])
+    targets = targets[:3]
     passing = next(
         s for entry in coverage["entries"] if entry["kind"] == "syntax" for s in entry["scenarios"]
         if s["status"] == scenario_coverage.COVERED)
 
     def entry_of(files: dict, scenario_id: str) -> dict:
-        return next(e for e in files["syntax"]["entries"] if e["id"] == scenario_id.split(":")[0])
+        return next(e for name in ("syntax", "api") for e in files[name]["entries"] if e["id"] == scenario_id.split(":")[0])
 
     def drop(files: dict, scenario_id: str) -> None:
         entry_of(files, scenario_id)["applicableDimensions"].remove(scenario_id.split(":", 1)[1])
@@ -1205,7 +1228,7 @@ def run_history_probe(base_snapshot: dict) -> list[str]:
             ("combined", combined, [grown, f"豁免只减不增，{targets[0]}", f"撤销记录无效: {targets[1]}", f"维度台账只增不减，{targets[2]}"]),
         ]
     else:
-        print("R-HISTORY: 语法缺口不足 3 个入口，缺口类变体改由 test_coverage_history.py 单独验证")
+        print("R-HISTORY: 有缺口的入口不足 3 个，缺口类变体改由 test_coverage_history.py 单独验证")
 
     with tempfile.TemporaryDirectory(prefix="o8_history_probe_") as temp:
         root = Path(temp).resolve() / "repo"
@@ -1213,7 +1236,8 @@ def run_history_probe(base_snapshot: dict) -> list[str]:
         for relative in ("tests/Catalog", "tests/Old8Lang.Tests.Conformance", "tests/TestFiles/Conformance"):
             shutil.copytree(repo / relative, root / relative, ignore=ignore)
         (root / "Docs").mkdir()
-        shutil.copyfile(repo / "Docs" / "Old8Lang.ebnf", root / "Docs" / "Old8Lang.ebnf")
+        for document in ("Old8Lang.ebnf", "MODE_SUPPORT.md"):
+            shutil.copyfile(repo / "Docs" / document, root / "Docs" / document)
         catalog_dir = root / "tests" / "Catalog"
         original = {key: (catalog_dir / name).read_text(encoding="utf-8") for key, name in names.items()}
         for label, mutate, expected in variants:
@@ -1321,6 +1345,7 @@ def coverage_errors(snapshot: dict, coverage: dict) -> list[str]:
     errors += scenario_coverage.validate_ebnf(syntax, snapshot["ebnf_rules"])
     errors += scenario_coverage.validate_dimensions(syntax, api, snapshot["inventory"], ledger)
     errors += scenario_coverage.check_gaps(coverage, snapshot["gap_baseline"], snapshot["strict"])
+    errors += scenario_coverage.disproved_exemptions(coverage, syntax, api)
     if snapshot["history"] is None:
         errors.append(f"历史校验无法完成: {snapshot['_history_error']}")
     else:
@@ -1492,6 +1517,11 @@ def main() -> int:
     ))
     errors.extend(coverage_errors(snapshot, coverage))
     stage_stats = validate_stage_contract(stage_vectors, manifest_data, errors)
+    migrated = load_json(catalog_dir / "migrated-feature-map.json", "历史用例特性登记", errors) or {}
+    errors.extend(scenario_coverage.validate_migrated(migrated, source_root, catalog_entry_ids))
+    import mode_support  # 延后导入：它复用本模块的证据读取
+
+    errors.extend(mode_support.run(repo, inventory, evidence_rows))
     if args.write_gaps:
         errors, gap_baseline = apply_gap_update(gaps_path, coverage, gap_baseline, errors)
         snapshot["gap_baseline"] = gap_baseline
@@ -1544,6 +1574,7 @@ def main() -> int:
     unrun_lines.extend(
         [f"- {case_id}: 缺少 {', '.join(tags)}" for case_id, tags in sorted(environment_report.items())] or ["- 无"])
     unrun_lines.extend(["", "## 覆盖缺口（按入口）", "", *scenario_coverage.gap_lines(coverage)])
+    unrun_lines.extend(["", "## 有缺口、另有历史用例的特性（仅供参考，不计入覆盖）", "", *scenario_coverage.migrated_lines(coverage, migrated)])
     (output / "unrun.md").write_text("\n".join(unrun_lines) + "\n", encoding="utf-8")
 
     discrepancy_lines = ["# 计划 / 证据 / TRX 对账差异", ""]

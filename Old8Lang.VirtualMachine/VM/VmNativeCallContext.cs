@@ -4,6 +4,8 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Error.Enhanced;
+using Old8Lang.Execution;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Runtime;
 using Old8Lang.Testing;
@@ -60,6 +62,20 @@ internal sealed class VmNativeCallContext(VirtualMachine vm) : NativeCallContext
             LangValueType langValue => LangValueType.ValueToObj(langValue),
             var result => result
         };
+
+        public object? InvokeDetached(params object?[] arguments)
+        {
+            try
+            {
+                return context.VirtualMachine.ExecuteFunctionObjectInWorker(callable, arguments);
+            }
+            catch (VmException ex)
+            {
+                // 宿主不认识虚拟机的抛出载体，换成三个后端共用的形式，保留原始错误或抛出值。
+                if (ex.Value is ErrorLangValue error) LangErrorBridge.FoldPendingVmThrowPosition(error);
+                throw ThrownExceptionRuntime.ToException(ex.Value ?? NullLangValue.Instance, default);
+            }
+        }
 
         public object? InvokeRaw(params object?[] arguments)
         {

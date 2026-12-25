@@ -1080,8 +1080,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/manifest.json",
    "oldPath": "TestFiles/Conformance/manifest.json",
-   "sha256": "e955a579565a944fad12cd3458f286e4f54fec50c03c712b82283308adb2ce08",
-   "bytes": 67477,
+   "sha256": "c59c5756e788bc060e0b05b5109bd41821d683ef80ca9d8223c624d8949829e7",
+   "bytes": 75004,
    "extension": ".json",
    "lastLine": "}",
    "expectsError": false,

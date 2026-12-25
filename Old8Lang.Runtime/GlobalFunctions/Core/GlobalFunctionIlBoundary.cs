@@ -3,7 +3,7 @@ using Old8Lang.Error;
 namespace Old8Lang.GlobalFunctions.Core;
 
 /// <summary>
-/// 转译模式下全局函数的宿主异常边界：非语言异常统一包成语言级错误。
+/// 转译模式与虚拟机共用的全局函数宿主异常边界：非语言异常统一包成语言级错误。
 /// </summary>
 public static class GlobalFunctionIlBoundary
 {
@@ -23,6 +23,6 @@ public static class GlobalFunctionIlBoundary
 
         return new InvalidOperationError(
             new SourcePosition(line, column, fileName),
-            $"调用全局函数 {functionName} 时发生错误: {exception.Message}");
+            $"调用全局函数 {functionName} 时发生错误: {exception.Message}", exception);
     }
 }

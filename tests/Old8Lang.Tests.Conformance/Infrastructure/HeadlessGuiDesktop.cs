@@ -21,6 +21,12 @@ public sealed class HeadlessGuiDesktop : IGuiDesktop
     public GuiView? LastView => _windows.LastOrDefault()?.LastView;
     public int PendingCount => _posted.Count;
 
+    /// <summary>正常执行完的步骤数</summary>
+    public int CompletedSteps { get; private set; }
+
+    /// <summary>步骤自身的异常，如断言失败。脚本或后端可能包装或捕获它，因此单独保留</summary>
+    public Exception? StepError { get; private set; }
+
     public HeadlessWindow Window(string title) => _windows.Last(window => window.Title == title);
 
     public HeadlessGuiDesktop AddClick(string label)
@@ -56,7 +62,16 @@ public sealed class HeadlessGuiDesktop : IGuiDesktop
         {
             foreach (var step in _steps.TakeWhile(_ => !session.IsClosed))
             {
-                step(this);
+                try
+                {
+                    step(this);
+                    CompletedSteps++;
+                }
+                catch (Exception error)
+                {
+                    StepError = error;
+                    throw;
+                }
             }
         }
 

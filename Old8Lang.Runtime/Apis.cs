@@ -88,7 +88,13 @@ public static class Apis
     /// 4. 尝试从应用程序基目录查找
     /// 5. 所有尝试失败返回原始文件名
     /// </remarks>
-    public static string FromFile(string filename)
+    public static string FromFile(string filename) =>
+        FindFile(filename) is { } path ? File.ReadAllText(path, Encoding.UTF8) : filename;
+
+    /// <summary>
+    /// 按 <see cref="FromFile"/> 的查找顺序定位文件，找不到时返回 null
+    /// </summary>
+    public static string? FindFile(string filename)
     {
         // 处理macOS上缺少开头斜杠的绝对路径
         if (filename.StartsWith("Users/") || filename.StartsWith("Volumes/"))
@@ -99,25 +105,19 @@ public static class Apis
         // 如果是绝对路径，直接使用
         if (Path.IsPathFullyQualified(filename))
         {
-            return File.Exists(filename) ? File.ReadAllText(filename, Encoding.UTF8) : filename;
+            return File.Exists(filename) ? filename : null;
         }
 
         // 如果是相对路径，尝试从当前目录或应用程序目录查找
         var fullPath = Path.GetFullPath(filename);
         if (File.Exists(fullPath))
         {
-            return File.ReadAllText(fullPath, Encoding.UTF8);
+            return fullPath;
         }
 
         // 尝试从应用程序基目录查找
         var appPath = Path.Combine(AppContext.BaseDirectory, filename);
-        if (File.Exists(appPath))
-        {
-            return File.ReadAllText(appPath, Encoding.UTF8);
-        }
-
-        // 所有尝试都失败，返回原始文件名
-        return filename;
+        return File.Exists(appPath) ? appPath : null;
     }
 
     /// <summary>

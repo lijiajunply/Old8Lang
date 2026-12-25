@@ -202,6 +202,19 @@ public class NativeAnyLangValue : ImportInfo
             var parameter = parameters[index];
             if (index < values.Count)
             {
+                if (allowConversion && values[index] is { } value && !parameter.ParameterType.IsInstanceOfType(value) &&
+                    HostArgumentConverter.Handles(parameter.ParameterType))
+                {
+                    if (!HostArgumentConverter.TryConvert(value, parameter.ParameterType, NativeCallContext.Current,
+                            out result[index], out var reason))
+                    {
+                        failure = $"参数 '{parameter.Name}' {reason}";
+                        return false;
+                    }
+
+                    continue;
+                }
+
                 if (!TryConvertNativeValue(values[index], parameter.ParameterType, allowConversion, out var converted))
                 {
                     failure = $"参数 '{parameter.Name}' 无法转换为 {parameter.ParameterType.Name}";
@@ -461,6 +474,7 @@ public class NativeAnyLangValue : ImportInfo
 
             // 将 Old8Lang 值转换为 .NET 对象，并按形参列表做元数校验 / params 展开
             var nativeArguments = arguments.Select(ValueToObj).ToArray();
+            using var nativeCallScope = VariateManager.PushNativeCallManager(manager);
             if (!TryBindNativeArguments(method.GetParameters(), nativeArguments, true, out var bound, out var failure))
             {
                 throw new ArgumentError(instance.Position, $"方法 '{memberName}' {failure}");
@@ -469,7 +483,6 @@ public class NativeAnyLangValue : ImportInfo
             var errorPosition = instance.Position.Line > 0 ? instance.Position : Position;
             try
             {
-                using var _ = VariateManager.PushNativeCallManager(manager);
                 // params 数组已由绑定器展开，其余情况复用委托缓存
                 var result = method.GetParameters().Any(parameter =>
                                  parameter.GetCustomAttributes(typeof(ParamArrayAttribute), false).Any())
@@ -477,7 +490,7 @@ public class NativeAnyLangValue : ImportInfo
                     : MethodInvokerCache.Invoke(method, InstanceObj, bound);
 
                 // 将结果转换为 Old8Lang 值
-                return ObjToValue(result);
+                return HostTaskBridge.ConvertResult(result, errorPosition);
             }
             catch (TargetInvocationException ex) when (ex.InnerException is not null)
             {

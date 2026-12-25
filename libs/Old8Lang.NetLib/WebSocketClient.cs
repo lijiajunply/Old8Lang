@@ -73,7 +73,17 @@ public class WebSocketClient : IAsyncDisposable
             ObjectDisposedException.ThrowIf(_disposeTask is not null, this);
             IsConnected = true;
         }
-        _connectedHandler?.Invoke("Connected to WebSocket server");
+        try
+        {
+            _connectedHandler?.Invoke("Connected to WebSocket server");
+        }
+        catch
+        {
+            // 接收循环尚未启动，连接不可用，不能继续报告为已连接。
+            IsConnected = false;
+            _client.Abort();
+            throw;
+        }
 
         // 启动接收循环
         // 先发布任务再启动循环，确保回调内释放时可以找到正在运行的接收任务。
@@ -165,6 +175,15 @@ public class WebSocketClient : IAsyncDisposable
             InvokeReceiveCallback(() => _errorHandler?.Invoke(ex));
             IsConnected = false;
             InvokeReceiveCallback(() => _disconnectedHandler?.Invoke($"WebSocket error: {ex.Message}"));
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            // 消息处理函数自身的错误：接收已经停止，状态必须随之更新。没有错误处理函数时保留在接收任务中，释放时抛出。
+            IsConnected = false;
+            var errorHandler = _errorHandler;
+            if (errorHandler is not null) InvokeReceiveCallback(() => errorHandler(ex));
+            InvokeReceiveCallback(() => _disconnectedHandler?.Invoke("WebSocket error: message handler failed"));
+            if (errorHandler is null) throw;
         }
     }
 

@@ -340,33 +340,6 @@ public class OperatorsConformanceTests
         },
         new ConformanceCase
         {
-            CaseId = "SYN-OP-001-O1",
-            FeatureIds = ["SYN-OP-001"],
-            ScenarioKind = ScenarioKind.Normal,
-            ScenarioIds = ["SYN-OP-001:int32_overflow_diff"],
-            SourceCode = """
-                a <- 2147483647
-                b <- a + 1
-                PrintLine(b.ToStr())
-                PrintLine((b is double).ToStr() + "," + (b is int).ToStr())
-                """,
-            CommonExpectation = ModeExpectation.Success(stdout: "2147483648\ntrue,false\n"),
-            // 已知差异（MODE_SUPPORT 已知限制）：解释器/VM 溢出提升，IL 报 OVERFLOW_ERROR；
-            // VM 提升后的数值既不满足 is double 也不满足 is int。
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    ExecutionStage.Execute,
-                    errorCode: "OVERFLOW_ERROR",
-                    expectedLine: 2,
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "2147483648\nfalse,false\n",
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
-        },
-        new ConformanceCase
-        {
             CaseId = "SYN-OP-001-C1",
             FeatureIds = ["SYN-OP-001"],
             ScenarioKind = ScenarioKind.Normal,
@@ -482,20 +455,20 @@ public class OperatorsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "false,true,true,true,false,false,true\n")
         },
+        // 受裁定 C4、C6 影响的旧断言（SYN-OP-001-O1、SYN-OP-003-P1）已移到 AdjudicatedOperatorTests。
         new ConformanceCase
         {
-            CaseId = "SYN-OP-003-P1",
+            CaseId = "SYN-OP-003-P2",
             FeatureIds = ["SYN-OP-003"],
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-OP-003:precedence_associativity"],
             SourceCode = """
-                a <- true or false and false
                 b <- false and true or true
                 c <- not true and false
                 p <- 1 + 2 * 3 == 7 and true
-                PrintLine($"{a},{b},{c},{p}")
+                PrintLine($"{b},{c},{p}")
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "false,true,false,true\n")
+            CommonExpectation = ModeExpectation.Success(stdout: "true,false,true\n")
         },
         new ConformanceCase
         {

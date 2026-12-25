@@ -70,7 +70,7 @@ public class VMCommand : ICommand
         var perfOptions = PerformanceCliOptions.Parse(args);
 
         // 解析参数
-        for (int i = 1; i < args.Length; i++)
+        for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "-D" && i + 1 < args.Length)
             {
@@ -98,10 +98,15 @@ public class VMCommand : ICommand
             {
                 debugSession = true;
             }
-            else if (args[i] == "--break" && i + 1 < args.Length && int.TryParse(args[i + 1], out var breakLine))
+            else if (args[i] == "--break")
             {
+                var value = CliOptionValue.Require(args, ref i, "一个行号");
+                if (!int.TryParse(value, out var breakLine) || breakLine < 1)
+                {
+                    throw CliOptionValue.Invalid("--break", value, "从 1 开始的行号");
+                }
+
                 breakLines.Add(breakLine);
-                i++;
             }
             else if (args[i] == "--no-type-check")
             {
@@ -131,6 +136,11 @@ public class VMCommand : ICommand
         if (ext is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
+            return 1;
+        }
+
+        if (SourceFileArgument.ReportIfMissing(fileName))
+        {
             return 1;
         }
 

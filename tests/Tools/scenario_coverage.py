@@ -6,8 +6,9 @@
 
   covered      至少一个关联用例在其全部计划模式下通过
   defect_only  关联用例都执行了，但都是已登记的已知缺陷
+  undecided    关联用例只记录了现状，正确行为待裁定
   deferred     关联用例因本机缺少环境依赖而未执行
-  gap          没有关联用例，或关联用例没有通过
+  gap          没有关联用例，或关联用例没有通过；等待 VM 清洁基线登记的用例同样计为缺口
   excluded     该维度在语义上不存在
 
 现有缺口记录在 tests/Catalog/coverage-gaps.json，只减不增：出现新缺口、或已补上的缺口仍留在
@@ -30,10 +31,11 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-COVERED, DEFECT_ONLY, DEFERRED, GAP, EXCLUDED = "covered", "defect_only", "deferred", "gap", "excluded"
+COVERED, DEFECT_ONLY, UNDECIDED, DEFERRED, GAP, EXCLUDED = (
+    "covered", "defect_only", "undecided", "deferred", "gap", "excluded")
 
-# 覆盖状态必须由证据计算；出现这些字段说明有人又在手写状态。
-HANDWRITTEN_FIELDS = ("status", "statusNote", "mappedCases")
+# 覆盖状态必须由证据计算，缺陷必须写成可执行用例；出现这些字段说明有人又在手写状态。
+HANDWRITTEN_FIELDS = ("status", "statusNote", "mappedCases", "knownDefects")
 
 # 只有“该维度在语义上不存在”才能豁免。出现以下措辞说明维度存在，只是没测、测在别处或三端不一致：
 # 前两种应关联用例或计为缺口，后一种应登记缺陷。
@@ -48,10 +50,17 @@ INVALID_EXEMPTION_MARKERS = (
 ELSEWHERE_PATTERN = re.compile(r"(由|被|已).{0,24}(覆盖|承担|验证|断言|测试)|无需(单独)?(测试|断言|覆盖)")
 MIN_REASON_LENGTH = 12
 
+# 命令行契约（CliContract）的证据模式：在真实进程中运行一次，不区分执行模式。
+CLI_MODE = "Cli"
+CLI_DIMENSIONS = frozenset({"static_check_export"})
+
 RETIREMENT_KINDS = {
     "replaced": "by 列出同一入口在其后新增、且本轮有用例通过的维度",
     "feature_removed": "整个入口已从清单移除，且 EBNF 规则或实现也已删除",
+    "never_existed": "锚点提交即标记 phantom 的误收条目；member 写明该成员，它在每个历史版本中都不存在",
 }
+# 除 kind 与 reason 外，各类别还须写明的字段。
+RETIREMENT_EVIDENCE = {"replaced": {"by"}, "never_existed": {"member"}}
 
 
 def reason_problem(reason: object) -> str | None:
@@ -67,18 +76,20 @@ def reason_problem(reason: object) -> str | None:
 
 
 def retirement_problem(record: object) -> str | None:
-    """撤销记录的结构：{"kind", "reason"}，replaced 另有 "by"。单凭一段文字不能撤销维度。"""
+    """撤销记录的结构：{"kind", "reason"}，replaced 另有 "by"，never_existed 另有 "member"。单凭一段文字不能撤销维度。"""
     if not isinstance(record, dict):
         return "须为对象并写明 kind，不能只写文字理由"
     kind = record.get("kind")
     if kind not in RETIREMENT_KINDS:
         return f"kind 须为 {' 或 '.join(RETIREMENT_KINDS)}"
-    if set(record) != {"kind", "reason"} | ({"by"} if kind == "replaced" else set()):
+    if set(record) != {"kind", "reason"} | RETIREMENT_EVIDENCE.get(kind, set()):
         return "字段不符"
     if kind == "replaced":
         by = record["by"]
         if not isinstance(by, list) or not by or not all(isinstance(x, str) and ":" in x for x in by) or len(by) != len(set(by)):
             return "by 须为不重复的场景 ID 列表"
+    if kind == "never_existed" and not isinstance(record["member"], str):
+        return "member 须为“模块.类.成员”"
     return reason_problem(record["reason"])
 
 
@@ -91,7 +102,7 @@ DERIVED_DIMENSIONS = frozenset({
 
 
 def case_outcomes(evidence_rows: list[dict], planned_modes: dict[str, set[str]], run_id: str) -> dict[str, str]:
-    """把逐模式证据合并为逐用例结论：passed / known_failure / failed / missing。"""
+    """把逐模式证据合并为逐用例结论：passed / known_failure / awaiting / undecided / failed / missing。"""
     by_case: dict[str, dict[str, str]] = defaultdict(dict)
     for row in evidence_rows:
         if row.get("runId") == run_id and row.get("caseId") and row.get("mode"):
@@ -107,6 +118,8 @@ def case_outcomes(evidence_rows: list[dict], planned_modes: dict[str, set[str]],
             outcomes[case_id] = "passed"
         elif values <= {"Passed", "KnownFailure", "KnownDefectRecovered"}:
             outcomes[case_id] = "known_failure"
+        elif values <= {"Passed", "KnownFailure", "KnownDefectRecovered", "Undecided", "AwaitingBaseline"}:
+            outcomes[case_id] = "awaiting" if "AwaitingBaseline" in values else "undecided"
         else:
             outcomes[case_id] = "failed"
     return outcomes
@@ -164,8 +177,12 @@ def _resolve(case_ids: list[str], outcomes: dict[str, str], deferred: set[str]) 
         return COVERED, None
     if "known_failure" in results.values():
         return DEFECT_ONLY, "只有已知缺陷用例"
+    if "undecided" in results.values():
+        return UNDECIDED, "正确行为待裁定"
     if all(case_id in deferred for case_id in case_ids):
         return DEFERRED, "本机缺少环境依赖"
+    if "awaiting" in results.values():
+        return GAP, "用例等待 VM 清洁基线登记"
     return GAP, "关联用例没有在全部计划模式下通过"
 
 
@@ -173,7 +190,7 @@ def _summarize(counter: Counter) -> dict:
     applicable = sum(count for status, count in counter.items() if status != EXCLUDED)
     return {
         "applicable": applicable,
-        **{status: counter[status] for status in (COVERED, DEFECT_ONLY, DEFERRED, GAP, EXCLUDED)},
+        **{status: counter[status] for status in (COVERED, DEFECT_ONLY, UNDECIDED, DEFERRED, GAP, EXCLUDED)},
         "coverageRate": round(counter[COVERED] / applicable, 4) if applicable else 0.0,
     }
 
@@ -213,6 +230,20 @@ def validate_catalogs(syntax_catalog: dict, api_catalog: dict, inventory: dict |
         for scenario_id in case.get("scenarioIds") or []:
             if scenario_id.split(":", 1)[0] not in known:
                 errors.append(f"用例引用了未登记的特性: {case.get('caseId')} -> {scenario_id}")
+    return errors + validate_cli_cases(api_catalog, inventory)
+
+
+def validate_cli_cases(api_catalog: dict, inventory: dict | None) -> list[str]:
+    """命令行场景只能由命令行契约覆盖，其他场景不能用它代替各执行模式的证据。"""
+    cli_entries = {entry.get("id") for entry in api_catalog.get("entries", []) if entry.get("callForm") == "CliIntegration"}
+    errors: list[str] = []
+    for case in (inventory or {}).get("cases", []):
+        modes = set(case.get("modes") or [])
+        for scenario_id in case.get("scenarioIds") or []:
+            entry_id, _, dimension = scenario_id.partition(":")
+            is_cli = entry_id in cli_entries or dimension in CLI_DIMENSIONS
+            if modes != {CLI_MODE} if is_cli else CLI_MODE in modes:
+                errors.append(f"命令行场景与执行方式不符: {case.get('caseId')} -> {scenario_id}，模式 {', '.join(sorted(modes)) or '无'}")
     return errors
 
 
@@ -286,6 +317,34 @@ def validate_dimensions(syntax_catalog: dict, api_catalog: dict, inventory: dict
     return errors
 
 
+def validate_migrated(feature_map: dict, suite: Path, known: set[str]) -> list[str]:
+    """历史用例的特性登记：每个含测试的 Migrated 文件都有登记，且引用的特性存在。只作参考，不计入覆盖。"""
+    root = suite / "Language" / "Migrated"
+    files = {
+        path.relative_to(root).as_posix() for path in root.rglob("*.cs")
+        if not {"bin", "obj"} & set(path.parts) and re.search(r"^\s*\[(?:Fact|Theory)", path.read_text(encoding="utf-8"), re.M)}
+    registered = feature_map.get("files") or {}
+    errors = [f"历史用例未登记特性: {name}（tests/Catalog/migrated-feature-map.json）" for name in sorted(files - registered.keys())]
+    errors += [f"登记的历史用例不存在: {name}" for name in sorted(registered.keys() - files)]
+    for name, entry in registered.items():
+        if not entry.get("features"):
+            errors.append(f"历史用例没有对应特性: {name}")
+        errors += [f"历史用例引用了未登记的特性: {name} -> {i}" for i in entry.get("features") or [] if i not in known]
+    return errors
+
+
+def migrated_lines(coverage: dict, feature_map: dict) -> list[str]:
+    """有历史用例、但仍有缺口的特性，供补用例时参考。"""
+    by_feature: dict[str, list[str]] = defaultdict(list)
+    for name, entry in (feature_map.get("files") or {}).items():
+        for feature in entry["features"]:
+            by_feature[feature].append(name)
+    lines = [
+        f"- {entry['id']} {entry['name']}：{', '.join(by_feature[entry['id']])}" for entry in coverage["entries"]
+        if entry["id"] in by_feature and any(s["status"] == GAP for s in entry["scenarios"])]
+    return lines or ["- 无"]
+
+
 def load_ledger(path: Path) -> dict:
     document = json.loads(path.read_text(encoding="utf-8"))
     for key in ("registered", "supplementary", "retired"):
@@ -357,6 +416,15 @@ def stale_gaps(coverage: dict, baseline: set[str]) -> list[str]:
     return sorted(s for s in baseline if status.get(s) not in (GAP, DEFERRED))
 
 
+def disproved_exemptions(coverage: dict, *catalogs: dict) -> list[str]:
+    """已有用例通过的维度显然存在，豁免必须移除，否则用例删除后会重新变成“不适用”。"""
+    covered = {s["id"] for entry in coverage["entries"] for s in entry["scenarios"] if s["status"] == COVERED}
+    exempted = {
+        f"{entry['id']}:{dimension}" for catalog in catalogs for entry in catalog.get("entries", [])
+        for dimension in entry.get("excludedDimensions") or {}}
+    return [f"豁免的维度已有通过的用例，请移除豁免: {scenario_id}" for scenario_id in sorted(covered & exempted)]
+
+
 def check_gaps(coverage: dict, baseline: set[str], strict: bool) -> list[str]:
     errors = [f"新增覆盖缺口: {scenario_id}（请补充用例）" for scenario_id in new_gaps(coverage, baseline)]
     errors += [
@@ -382,11 +450,11 @@ def shrink_baseline(path: Path, coverage: dict, baseline: set[str], blocking_err
 
 def report_lines(coverage: dict) -> list[str]:
     labels = (("syntax", "语法"), ("api", "API"), ("total", "合计"))
-    lines = ["| 范围 | 适用 | 已覆盖 | 仅缺陷 | 缺环境 | 缺口 | 不适用 | 覆盖率 |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    lines = ["| 范围 | 适用 | 已覆盖 | 仅缺陷 | 待裁定 | 缺环境 | 缺口 | 不适用 | 覆盖率 |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for key, label in labels:
         s = coverage["summary"][key]
         lines.append(
-            f"| {label} | {s['applicable']} | {s[COVERED]} | {s[DEFECT_ONLY]} | {s[DEFERRED]} | {s[GAP]} "
+            f"| {label} | {s['applicable']} | {s[COVERED]} | {s[DEFECT_ONLY]} | {s[UNDECIDED]} | {s[DEFERRED]} | {s[GAP]} "
             f"| {s[EXCLUDED]} | {s['coverageRate']:.2%} |"
         )
     return lines

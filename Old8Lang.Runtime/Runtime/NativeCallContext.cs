@@ -50,6 +50,12 @@ public interface IBoundNativeCallback
     object? InvokeRaw(params object?[] arguments);
 
     /// <summary>
+    /// 在独立的执行状态上执行回调，返回后端原始值；宿主从其他线程触发时使用，
+    /// 避免与仍在运行的脚本共用求值栈或返回值槽。闭包和全局变量仍然共享，与 <c>Task.Run</c> 一致。
+    /// </summary>
+    object? InvokeDetached(params object?[] arguments);
+
+    /// <summary>
     /// 执行回调并等待其完成，返回后端原始值。
     /// </summary>
     /// <remarks>
@@ -160,8 +166,19 @@ public sealed class InterpreterNativeCallContext(VariateManager manager) : Nativ
 
         public object? Invoke() => IsAsync ? throw CallbackCompletion.AsyncNotAwaited() : UnwrapResult(Run([]));
 
-        public object InvokeRaw(params object?[] arguments) => Run(
-            [.. arguments.Select(static argument => argument as LangValueType ?? LangValueType.ObjToValue(argument))]);
+        public object InvokeRaw(params object?[] arguments) => Run(Wrap(arguments));
+
+        public object InvokeDetached(params object?[] arguments)
+        {
+            var detached = new InterpreterNativeCallContext(new VariateManager
+            {
+                StandardLibraries = context.StandardLibraries
+            });
+            return new InterpreterBoundCallback(detached, function).Run(Wrap(arguments));
+        }
+
+        private static List<LangExpression> Wrap(object?[] arguments) =>
+            [.. arguments.Select(static argument => argument as LangValueType ?? LangValueType.ObjToValue(argument))];
 
         private LangValueType Run(List<LangExpression> arguments)
         {

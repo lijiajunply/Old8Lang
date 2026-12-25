@@ -9,13 +9,65 @@
 
 ---
 
+## 2026-12-25（字节码保留错误行列）
+
+**API**
+
+- `-compile` 生成的 `.o8c` 保留源码行列：`-execute` 时错误的位置和 `e.Line`、`e.Column` 与 `-vm` 直接执行一致，不再为 0。旧 `.o8c` 仍可执行，重新编译后才有行列。
+
+---
+
+## 2026-12-25（Net 模块接受语言函数与集合）
+
+**API**
+
+- `WebSocketClient` 的六个 `Set...Handler` 方法在三种模式中都可传入 Old8Lang 函数（含 `async`）；错误处理函数收到错误值，二进制处理函数收到整数数组。
+- `WebSocketClient.SendBinaryAsync` 接受 `0..255` 的整数列表或数组，`HttpWebClient.UploadFilesAsync` 接受字符串列表或数组，`additionalFields` 等字符串字典参数可直接传入字典；元素类型不符时报 `ARGUMENT_ERROR`。
+- `WebSocketClient` 的消息处理函数出错后，`IsConnected` 变为 `false`，错误交给错误处理函数，未设置时由 `DisposeAsync` 报告。
+
+---
+
+## 2026-12-25（虚拟机原生调用的错误）
+
+**API**
+
+- 虚拟机模式中，内置函数、`Task` 等静态类和宿主对象的方法因实参或状态无效而失败时，抛出可捕获的语言错误，带错误码和调用位置，不再是 .NET 异常。例如 `GetField(5, "x")` 报 `INVALID_OPERATION_ERROR`。
+- 虚拟机模式中，内置函数的参数个数不符时报 `ARGUMENT_ERROR`，与解释器一致；IL 模式仍为 `INVALID_OPERATION_ERROR`。
+- 虚拟机模式中，`Task.Run`、`Task.StartNew` 的函数抛出 `ValueError` 等错误时，`await` 后得到原类型，不再是 `CustomError`；等待已取消的 `ToListAsync`、`ForEachAsync` 时报 `OPERATION_CANCELLED_ERROR`。
+
+---
+
+## 2026-12-25（命令行参数检查）
+
+**API**
+
+- `-f`、`-il`、`-vm`、`-s` 的文件不存在时报告“文件不存在”，不再把路径当作源码解析。`-f` 仍可直接执行源码文本。
+- **不兼容**：`--log-level`、`--perf-output`、`--disasm-filter`、`--break` 和 `run --mode` 的取值缺失或无效时返回 1，不再忽略后继续执行。
+- `publish` 与 `pack` 使用相同的包名规则，识别 `o8package.json` 的 `name`；没有包名，或包名会使产物写到输出目录之外时报错。
+
+---
+
+## 2026-12-25（异步抛出、`Map` 回调与宿主异步方法）
+
+**语法**
+
+- 虚拟机模式的异步函数 `throw` 任意值，`await` 后 `catch` 得到原值，不再变为 `CustomError`，与另外两种模式一致。原来读取 `e.Message` 的脚本须改用 `e`，或抛出 `ValueError("...")` 等错误对象。
+
+**API**
+
+- **不兼容**：解释器和 IL 模式调用返回 `Task` 的宿主方法（如 `client.GetAsync(x)`）时不再自动等待，与虚拟机模式一致。原来的 `response <- client.GetAsync(x)` 改为 `response <- await client.GetAsync(x)`，或先 `r <- client.GetAsync(x)`，再 `response <- await r`。
+- 虚拟机模式 `await` 宿主方法返回的 `Task<T>` 时得到其结果，不再得到 `null`。
+- `Map` 的回调抛出的值在三种模式下都原样传给调用方，不再包装为 `InvalidOperationError`。
+
+---
+
 ## 2026-12-24（IL 整数溢出与后缀更新）
 
 **语法**
 
 - IL 模式两个 `int` 运算（`+`、`-`、`*`、一元负号、`++`、`--`、复合赋值、最小值除以 `-1`）溢出时抛可捕获的 `OVERFLOW_ERROR`，不再回绕或提升为 `double`；需要更大范围时使用 `double`。解释器与 VM 行为不变。
 - IL 模式的 `b <- a++` / `b <- a--` 支持带 `int`、`double` 注解或推断为这两种类型的变量。
-- IL 模式经 `object` 接收者、反射或 `字典 as 类` 向 `int`、`bool`、`char`、`string` 及类类型字段写入不匹配的值时报 `TYPE_ERROR`，不再静默接受，与另外两种模式一致。
+- IL 模式经 `object` 接收者、反射或 `字典 as 类` 向 `int`、`bool`、`char`、`string` 及类类型字段写入不匹配的值时报 `TYPE_ERROR`，不再静默接受。前两种写法与另外两种模式一致；`字典 as 类` 三种模式都拒绝，但解释器报 `NullReferenceError`，虚拟机报 `CastError`。仅对原生存储的字段生效，无初值或初值不是字面量的 `int` 字段、泛型类的字段等仍会接受，见 [IL 字段写入校验](./MODE_SUPPORT.md#il-字段写入校验)。
 - IL 模式把枚举值写入 `int` 字段时报 `TYPE_ERROR`，与另外两种模式一致；写入 `int` 变量或形参时得到其整数值，不再崩溃。
 - IL 模式中，直接调用顶层 lambda 时实参类型错误的位置指向调用处，遍历中修改列表的错误指向 `for` 语句。
 - IL 模式中字符串大小比较可赋给 `bool` 变量；`string` 变量接收与 `null` 的拼接结果时得到 `"null"` 文本，与另外两种模式一致。

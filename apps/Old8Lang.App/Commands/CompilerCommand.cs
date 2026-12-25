@@ -72,9 +72,10 @@ public class CompilerCommand : ICommand
         var dumpCSharp = false;
         string? emitCSharpPath = null;
         var noCache = false;
+        string? disasmFilter = null;
 
-        // 解析 -D、--env、--il-engine、--dump-csharp、--emit-csharp 参数
-        for (int i = 1; i < args.Length; i++)
+        // 解析 -D、--env、--il-engine、--dump-csharp、--emit-csharp、--disasm-filter 参数
+        for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "-D" && i + 1 < args.Length)
             {
@@ -114,7 +115,14 @@ public class CompilerCommand : ICommand
                 emitCSharpPath = args[i + 1];
                 i++;
             }
+            else if (args[i] == "--disasm-filter")
+            {
+                var filter = CliOptionValue.Require(args, ref i, "一个方法名");
+                disasmFilter ??= filter;
+            }
         }
+
+        var perfOptions = PerformanceCliOptions.Parse(args);
 
         // 总是创建预编译符号管理器（即使没有符号也可以处理#define等指令）
         PreprocessorSymbols preprocessorSymbols = new PreprocessorSymbols(symbols);
@@ -127,7 +135,11 @@ public class CompilerCommand : ICommand
             return 1;
         }
 
-        var perfOptions = PerformanceCliOptions.Parse(args);
+        if (SourceFileArgument.ReportIfMissing(fileName))
+        {
+            return 1;
+        }
+
         IlCompilerOptions.FunctionProfilingEnabled = perfOptions.Requested;
         IPerformanceMonitor? monitor = perfOptions.Requested ? new PerformanceMonitor() : null;
         var reporter = new PerformanceReporter();
@@ -185,16 +197,6 @@ public class CompilerCommand : ICommand
 
             // 编译代码；--disasm / --disasm-all / --disasm-filter 时记录语句位置映射与全部已编译方法
             var disasmAll = args.Contains("--disasm-all");
-            string? disasmFilter = null;
-            for (int i = 1; i < args.Length; i++)
-            {
-                if (args[i] == "--disasm-filter" && i + 1 < args.Length)
-                {
-                    disasmFilter = args[i + 1];
-                    break;
-                }
-            }
-
             var disassemble = args.Contains("--disasm") || disasmAll || !string.IsNullOrEmpty(disasmFilter);
             var debugMap = disassemble ? new IlDebugMap() : null;
 

@@ -1,8 +1,8 @@
-#not encoding utf-8
-#not author Old8Lang
-#not version 1.0.0
-#not date 2026-12-18
-#not description Old8Lang 语法与 API 示例总览（其余示例按主题拆分在 Docs/examples/ 下）
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 语法与 API 示例总览（其余示例按主题拆分在 Docs/examples/ 下）
 
 // ============================================================
 // Old8Lang 示例总览
@@ -48,7 +48,7 @@ class DemoGreeter {
     func init(name:string) {
         this.name <- name
     }
-    func greet() -> string {
+    func greet():string {
         return "Hello, " + this.name + "!"
     }
 }

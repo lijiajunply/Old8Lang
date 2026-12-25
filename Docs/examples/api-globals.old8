@@ -1,8 +1,8 @@
-#not encoding utf-8
-#not author Old8Lang
-#not version 1.0.0
-#not date 2026-12-18
-#not description Old8Lang 全局函数 API 示例：输出/类型/JSON/反射/并发原语/惰性序列/异步数据流
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 全局函数 API 示例：输出/类型/JSON/反射/并发原语/惰性序列/异步数据流
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -95,14 +95,14 @@ PrintLine("json-record=" + demoRecBack.name + "," + demoRecBack.age.ToStr())
 class DemoReflectFoo {
     public x:int <- 1
     private secret:int <- 5
-    public func bar() -> int {
+    public func bar():int {
         return this.x + 1
     }
-    public func add(a:int, b:int) -> int {
+    public func add(a:int, b:int):int {
         return this.x + a + b
     }
 }
-func DemoReflectFn(value:int) -> int {
+func DemoReflectFn(value:int):int {
     return value * 2
 }
 
@@ -321,11 +321,11 @@ PrintLine("capacity=" + demoCapList.Count().ToStr() + "," + demoCapList[0].ToStr
 // 10. 异步数据流
 // ============================================================
 
-async func DemoAsyncTwice(x:int) -> int {
+async func DemoAsyncTwice(x:int):int {
     await Task.Delay(1)
     return x * 2
 }
-async func DemoAsyncNoop(x:int) -> int {
+async func DemoAsyncNoop(x:int):int {
     await Task.Delay(1)
     return x
 }

@@ -4,6 +4,7 @@ using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
+using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
@@ -415,11 +416,20 @@ public partial class VirtualMachine : IVirtualMachine
             var entryFunction = _bytecodeFile.Functions[_bytecodeFile.EntryPointIndex];
             CallFunction(entryFunction, []);
         }
+        catch (LangThrownException thrown) when (previousVM is null && IsRawPayload(thrown))
+        {
+            // 异步函数抛出的原始值到达程序入口仍未捕获：宿主按语言错误接收，与 IL 入口一致。
+            throw new Old8Exception(RuntimeError.ErrorCode, thrown.Message,
+                thrown.Diagnostic?.Record?.Position ?? new SourcePosition(), innerException: thrown);
+        }
         finally
         {
             VMContext.CurrentVM = previousVM;
         }
     }
+
+    private static bool IsRawPayload(LangThrownException thrown) =>
+        thrown.HasNativePayload && BusinessErrorRuntime.GetState(thrown.NativePayload) is null;
 
     /// <summary>
     /// 展开当前 VM 调用帧（外层到内层）供错误记录采集；

@@ -36,7 +36,7 @@ public partial class VirtualMachine
         // 编译期由 BytecodeVisitor 的静态类分支改写而来。
         // 分发放在全局函数注册表之前：注册表分支会把非 Old8Exception 的异常包成 InvalidOperationError，
         // 那会改写断言失败这类本应原样透传的错误。
-        if (TryInvokeStaticClassMethod(funcName, args, out var staticClassResult))
+        if (TryInvokeStaticClassMethod(funcName, args, instruction, out var staticClassResult))
         {
             return staticClassResult;
         }
@@ -45,38 +45,22 @@ public partial class VirtualMachine
         var overloadGroup = GlobalFunctionRegistry.Instance.GetOverloadGroup(funcName);
         if (overloadGroup != null)
         {
-            try
+            // 在 VM 模式下，基于运行时参数值解析重载
+            var globalFunction = ResolveOverloadForVM(overloadGroup, args);
+            if (globalFunction != null)
             {
-                // 在 VM 模式下，基于运行时参数值解析重载
-                var globalFunction = ResolveOverloadForVM(overloadGroup, args);
-                if (globalFunction != null)
+                // 仅当该全局函数无多态重载歧义（单重载）时缓存到调用点
+                if (instruction != null && overloadGroup.Overloads.Count == 1)
                 {
-                    // 仅当该全局函数无多态重载歧义（单重载）时缓存到调用点
-                    if (instruction != null && overloadGroup.Overloads.Count == 1)
-                    {
-                        instruction.InlineCache = new NativeCallInlineCache(args.Length, globalFunction);
-                    }
-                    return globalFunction.ExecuteInVM(args);
+                    instruction.InlineCache = new NativeCallInlineCache(args.Length, globalFunction);
                 }
 
-                // 如果没有找到匹配的重载，抛出错误
-                throw new InvalidOperationError(new SourcePosition(),
-                    $"找不到与参数类型匹配的 {funcName} 函数重载。参数类型: {string.Join(", ", args.Select(a => DescribeValueType(a)))}");
+                return InvokeGlobalFunction(globalFunction, funcName, args, instruction);
             }
-            catch (Old8Exception)
-            {
-                // Old8Lang 自有异常直接透传，避免重复包装带来的额外分配与丢失语义。
-                throw;
-            }
-            catch (VmException)
-            {
-                // VM throw 语义异常也直接透传。
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationError(new SourcePosition(), $"调用全局函数 {funcName} 时发生错误: {ex.Message}");
-            }
+
+            // 如果没有找到匹配的重载，抛出错误
+            throw new InvalidOperationError(instruction is null ? default : GetPosition(instruction),
+                $"找不到与参数类型匹配的 {funcName} 函数重载。参数类型: {string.Join(", ", args.Select(a => DescribeValueType(a)))}");
         }
 
         if (funcName == "__template_format")
@@ -522,7 +506,8 @@ public partial class VirtualMachine
     }
 
     /// <summary>按各重载声明的参数名绑定原生全局函数调用。</summary>
-    private object? CallNamedNativeFunction(string name, object?[] positional, string[] names, object?[] values)
+    private object? CallNamedNativeFunction(string name, object?[] positional, string[] names, object?[] values,
+        Core.Instruction instruction)
     {
         var group = GlobalFunctionRegistry.Instance.GetOverloadGroup(name);
         var candidates = new List<(IGlobalFunction Function, object?[] Arguments, int Score)>();
@@ -567,15 +552,6 @@ public partial class VirtualMachine
             throw new ArgumentError(new SourcePosition(), $"函数 {name} 的命名参数无效、重复或缺少必需参数");
 
         var selected = candidates.OrderByDescending(candidate => candidate.Score).First();
-        try
-        {
-            return selected.Function.ExecuteInVM(selected.Arguments);
-        }
-        catch (Old8Exception) { throw; }
-        catch (VmException) { throw; }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationError(new SourcePosition(), $"调用全局函数 {name} 时发生错误: {ex.Message}");
-        }
+        return InvokeGlobalFunction(selected.Function, name, selected.Arguments, instruction);
     }
 }

@@ -45,6 +45,19 @@ public abstract class Program
             });
         }
 
+        try
+        {
+            return Run(args);
+        }
+        catch (CliOptionException e)
+        {
+            Console.WriteLine($"错误: {e.Message}");
+            return 1;
+        }
+    }
+
+    private static int Run(string[] args)
+    {
         // 提前解析全局调试选项并识别模板命令（new 无需加载所在项目的 DSL 插件或初始化执行后端）
         var debugEnabled = false;
         var logLevel = Compiler.Compiler.LogLevel.Info;
@@ -148,7 +161,7 @@ public abstract class Program
                 var exitCode = command.Execute(commandArgs);
                 return exitCode == 0 && CoverageSession.IsPending ? CoverageSession.ReportUnsupported() : exitCode;
             }
-            catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+            catch (Exception e) when (e is not (CliOptionException or OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine($"命令执行错误: {e.Message}");
@@ -335,26 +348,10 @@ public abstract class Program
                 continue;
             }
 
-            if (args[index] is "-l" or "--log-level" && index + 1 < args.Length)
+            if (args[index] is "-l" or "--log-level")
             {
-                switch (args[index + 1].ToLowerInvariant())
-                {
-                    case "error":
-                        logLevel = Compiler.Compiler.LogLevel.Error;
-                        break;
-                    case "warning":
-                        logLevel = Compiler.Compiler.LogLevel.Warning;
-                        break;
-                    case "info":
-                        logLevel = Compiler.Compiler.LogLevel.Info;
-                        break;
-                    case "debug":
-                        logLevel = Compiler.Compiler.LogLevel.Debug;
-                        debugEnabled = true;
-                        break;
-                }
-
-                index += 2;
+                logLevel = ReadLogLevel(args, ref index, ref debugEnabled);
+                index++;
                 continue;
             }
 
@@ -449,33 +446,38 @@ public abstract class Program
             }
             else if (processedArgs[i] is "-l" or "--log-level")
             {
-                if (i + 1 < processedArgs.Count)
-                {
-                    var levelStr = processedArgs[i + 1].ToLowerInvariant();
-                    switch (levelStr)
-                    {
-                        case "error":
-                            logLevel = Compiler.Compiler.LogLevel.Error;
-                            break;
-                        case "warning":
-                            logLevel = Compiler.Compiler.LogLevel.Warning;
-                            break;
-                        case "info":
-                            logLevel = Compiler.Compiler.LogLevel.Info;
-                            break;
-                        case "debug":
-                            logLevel = Compiler.Compiler.LogLevel.Debug;
-                            debugEnabled = true;
-                            break;
-                    }
-
-                    processedArgs.RemoveRange(i, 2);
-                    i--;
-                }
+                var valueIndex = i;
+                logLevel = ReadLogLevel(processedArgs, ref valueIndex, ref debugEnabled);
+                processedArgs.RemoveRange(i, 2);
+                i--;
             }
         }
 
         return [.. processedArgs];
+    }
+
+    /// <summary>
+    /// 读取 -l / --log-level 的取值；取 debug 时同时启用调试输出
+    /// </summary>
+    private static Compiler.Compiler.LogLevel ReadLogLevel(IReadOnlyList<string> args, ref int index, ref bool debugEnabled)
+    {
+        const string allowed = "error / warning / info / debug";
+        var option = args[index];
+        var value = CliOptionValue.Require(args, ref index, $"一个日志级别（{allowed}）");
+        switch (value.ToLowerInvariant())
+        {
+            case "error":
+                return Compiler.Compiler.LogLevel.Error;
+            case "warning":
+                return Compiler.Compiler.LogLevel.Warning;
+            case "info":
+                return Compiler.Compiler.LogLevel.Info;
+            case "debug":
+                debugEnabled = true;
+                return Compiler.Compiler.LogLevel.Debug;
+            default:
+                throw CliOptionValue.Invalid(option, value, allowed);
+        }
     }
 
     /// <summary>

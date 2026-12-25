@@ -50,7 +50,6 @@
         "negative_syntax": "文件头指令按行首前缀整行识别、内容为自由格式，无语法错误形态；位置违规由 position_restriction 覆盖。"
       },
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -78,7 +77,6 @@
         "doc_comment_attachment": "文档注释仅服务于 LSP 与文档模型，三种执行模式均无可观测的运行时契约。"
       },
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [
         "Old8Lang.ebnf 注释 #4 声明不包含注释规则，语义以 Grammar.md §2.2 为准"
       ]
@@ -108,7 +106,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -137,9 +134,6 @@
       "excludedDimensions": {},
       "knownDifferences": [
         "32 位 int 溢出算术：解释器/VM 提升为 double，IL 为 unchecked Int32 回绕 (MODE_SUPPORT 已知限制)"
-      ],
-      "knownDefects": [
-        "Todo: 无类型标注的大整数乘法在 IL 模式结果与其他模式不一致"
       ],
       "docConflicts": [
         "Old8Lang.ebnf L459 INT 正则误含小数分支 /[0-9]*\\.[0-9]+/"
@@ -171,7 +165,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -197,7 +190,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -229,7 +221,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -254,7 +245,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [
         "Old8Lang.ebnf 未列出预编译指令产生式"
       ]
@@ -288,9 +278,6 @@
       "knownDifferences": [
         "32 位 int 溢出：解释器/VM 提升为 double，IL 32 位 unchecked 回绕 (MODE_SUPPORT 已知限制)"
       ],
-      "knownDefects": [
-        "Todo: 无类型标注的大整数乘法在 IL 模式结果与其他模式不一致"
-      ],
       "docConflicts": []
     },
     {
@@ -317,9 +304,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: IL 闭包捕获与 is 窄化交互 (noMatch 算术输出错误)"
-      ],
       "docConflicts": [
         "Old8Lang.ebnf KEYWORDS 含 isnot，comparisonExpression 写 \"is\" \"not\""
       ]
@@ -347,7 +331,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -374,7 +357,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -400,7 +382,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -429,7 +410,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [
         "Old8Lang.ebnf OPERATORS 列表未列出 ??"
       ]
@@ -462,7 +442,6 @@
       "knownDifferences": [
         "缺失成员/未知方法：IL 在编译期报错，解释器/VM 在运行期报错 (MODE_SUPPORT 已知限制)"
       ],
-      "knownDefects": [],
       "docConflicts": [
         "Old8Lang.ebnf OPERATORS 列表未列出 ?."
       ]
@@ -492,9 +471,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 新起一行以 [ 开头的语句会被解析为上一行的索引访问"
-      ],
       "docConflicts": []
     },
     {
@@ -526,7 +502,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -553,7 +528,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -580,7 +554,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -607,7 +580,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -636,7 +608,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -662,9 +633,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const"
-      ],
       "docConflicts": [
         "Old8Lang.ebnf 注释提到对象解构但未给出独立产生式"
       ]
@@ -698,9 +666,6 @@
       "knownDifferences": [
         "目标已有注解时 IL 对后续错误类型赋值的校验偏宽 (MODE_SUPPORT)"
       ],
-      "knownDefects": [
-        "Todo: 无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const，且 IL 对已定型局部写坏槽位"
-      ],
       "docConflicts": []
     },
     {
@@ -729,12 +694,6 @@
       "excludedDimensions": {},
       "knownDifferences": [
         "未声明变量：IL 编译期报错，解释器/VM 运行期报错；IL 带注解局部变量/全局的后续非 null 错误类型赋值校验偏宽"
-      ],
-      "knownDefects": [
-        "Todo: IL 带注解顶层全局重赋非 null 的错误类型仍不报错",
-        "Todo: IL 无注解动态变量经闭包写回 null 报托管 NRE / 普通重赋静默保留旧值",
-        "Todo: IL 块作用域/闭包写回注解局部变量不做类型守卫",
-        "Todo: VM 注解守卫异常被 catch 时污染调用方活动操作数栈"
       ],
       "docConflicts": []
     },
@@ -766,10 +725,6 @@
       "knownDifferences": [
         "del 未声明/只读目标：IL 与 VM 在编译期拒绝，解释器在运行期报错 (MODE_SUPPORT §5)"
       ],
-      "knownDefects": [
-        "Todo: IL del 形参后重绑定 null 仍被原形参注解拒绝",
-        "Todo: IL/VM 外层 del 后闭包写回 null 仍按捕获注解拒绝"
-      ],
       "docConflicts": []
     },
     {
@@ -795,7 +750,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -823,7 +777,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -854,7 +807,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -883,7 +835,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -910,7 +861,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -947,9 +897,6 @@
       "knownDifferences": [
         "IL 模式对复杂函数形参/返回值建议显式类型注解 (MODE_SUPPORT 已知限制)"
       ],
-      "knownDefects": [
-        "Todo: VM 1MB 默认线程深递归栈溢出边界 (需 16MB 专用线程/子进程)"
-      ],
       "docConflicts": []
     },
     {
@@ -979,7 +926,6 @@
       "knownDifferences": [
         "IL 模式 lambda 参数无注解时默认 object，高阶方法常需参数类型注解 (MODE_SUPPORT)"
       ],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1009,10 +955,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: VM 不同外层函数中的同名嵌套函数按名冲突",
-        "Todo: IL 方法体内嵌套具名函数捕获 this 编译报错"
-      ],
       "docConflicts": []
     },
     {
@@ -1040,7 +982,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1076,7 +1017,6 @@
       "knownDifferences": [
         "VM 省略类型参数推断要求实参带静态类型信息，否则显式要求类型参数 (MODE_SUPPORT §6)"
       ],
-      "knownDefects": [],
       "docConflicts": [
         "Old8Lang.ebnf 注释 #7 称泛型仅解释器模式，与 MODE_SUPPORT §6 冲突"
       ]
@@ -1107,7 +1047,6 @@
       "knownDifferences": [
         "IL 扩展方法体经预执行注册并在运行期由解释器执行 (MODE_SUPPORT IL 已知限制 #7)"
       ],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1143,9 +1082,6 @@
       "knownDifferences": [
         "未声明字段与私有成员访问：IL 编译期报错，解释器/VM 运行期报错 (MODE_SUPPORT 已知限制)"
       ],
-      "knownDefects": [
-        "Todo: IL 方法体内嵌套具名函数捕获 this 编译报错"
-      ],
       "docConflicts": [
         "Old8Lang.ebnf accessModifier 缺少 protected/abstract，但 KEYWORDS 包含两者"
       ]
@@ -1176,7 +1112,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1203,7 +1138,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1229,7 +1163,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1259,7 +1192,6 @@
       "knownDifferences": [
         "VM 省略泛型类类型参数推断不支持命名参数且要求实参带静态类型信息 (MODE_SUPPORT §7)"
       ],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1287,7 +1219,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1314,7 +1245,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1343,12 +1273,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 既有类型模式守卫绑定在解释器/VM 写穿外层同名变量",
-        "Todo: VM match 纯变量/类型绑定遮蔽形参后不恢复原值",
-        "Todo: VM 类型模式守卫在类型不匹配时求值栈为空",
-        "Todo: IL match 守卫内 await 不支持"
-      ],
       "docConflicts": []
     },
     {
@@ -1380,9 +1304,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: VM 的 Tuple 模式绑定会写穿外层同名变量"
-      ],
       "docConflicts": []
     },
     {
@@ -1407,7 +1328,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [
         "Old8Lang.ebnf 缺少方括号列表推导式产生式"
       ]
@@ -1437,7 +1357,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1463,7 +1382,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [
         "Old8Lang.ebnf 缺少 LINQ 查询产生式（仅 KEYWORDS 中保留了子句关键字）"
       ]
@@ -1494,7 +1412,6 @@
       "knownDifferences": [
         "IL 生成器 finally 内 return 为编译期错误 (MODE_SUPPORT §8/§10)"
       ],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1530,7 +1447,6 @@
       "knownDifferences": [
         "IL 生成器与异步状态机 finally 内 return 为编译期错误 (MODE_SUPPORT §10)"
       ],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1557,7 +1473,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1585,7 +1500,6 @@
       "knownDifferences": [
         "IL defer 内不允许 await/yield (MODE_SUPPORT IL 已知限制 #4)"
       ],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1619,13 +1533,6 @@
       "knownDifferences": [
         "IL 在 catch 过滤器、defer、非异步生成器 yield 及异步状态机 finally 内 return 编译期拒绝 (MODE_SUPPORT §8)"
       ],
-      "knownDefects": [
-        "Todo: 默认档 await 条件分支偶发返回空字符串 (未稳定复现)",
-        "Todo: IL 异步函数中保存局部副本后 await 重绑定全局类实例触发 MoveNext NRE (复检未复现)",
-        "Todo: IL 同步 lambda 中 await 静默跳过 (复检未复现)",
-        "Todo: IL 异步函数内闭包捕获局部变量编译失败 (MODE_SUPPORT IL #11)",
-        "Todo: VM async 函数内同步 lambda 捕获外层局部待复检"
-      ],
       "docConflicts": []
     },
     {
@@ -1655,7 +1562,6 @@
       "knownDifferences": [
         "VM 异步生成器采用同步恢复（await 阻塞等待）以避免线程本地求值栈切线程 (MODE_SUPPORT VM #1)"
       ],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1686,7 +1592,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1715,10 +1620,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: IL 文件模块别名导入失效",
-        "Todo: VM 文件模块选择性导入顶层变量失败"
-      ],
       "docConflicts": []
     },
     {
@@ -1746,9 +1647,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: IL/解释器缺失托管程序集错误消息重复 .dll 后缀"
-      ],
       "docConflicts": [
         "Old8Lang_Grammar.md §5.14–§5.15 仍标 [✅ | ❌ | ❌]，已过时，以 MODE_SUPPORT §12 三模式 ✅ 为准"
       ]
@@ -1779,9 +1677,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 原生 extern 符号解析时点不一（解释器导入即解析，IL/VM 首次调用解析）"
-      ],
       "docConflicts": [
         "Old8Lang_Grammar.md §5.16 仍标 [✅ | ⚠️ | ⚠️]，已过时，以 MODE_SUPPORT §12 三模式 ✅ 为准"
       ]
@@ -1810,7 +1705,6 @@
       "knownDifferences": [
         "IL 编译期明确拒绝；VM 依赖宿主机 PythonNet/Jint 环境 (MODE_SUPPORT §12)"
       ],
-      "knownDefects": [],
       "docConflicts": [
         "Old8Lang_Grammar.md §5.17 标 [✅ | ❌ | ❌]，MODE_SUPPORT §12 标 [✅ | ❌ | ⚠️]"
       ]
@@ -1845,12 +1739,6 @@
         "集合注解元素不匹配：解释器运行期 TYPE_ERROR，IL/VM 编译期报错 (MODE_SUPPORT 已知限制)",
         "非可空注解写 null 错误消息文本在 IL 与解释器/VM 不同 (MODE_SUPPORT IL #12)"
       ],
-      "knownDefects": [
-        "Todo: IL 未知类型注解的非 null 值放行",
-        "Todo: IL list<int> <- null 编译期拒绝，解释器/VM 接受",
-        "Todo: IL 带注解顶层全局/块局部重赋非 null 错误类型校验偏宽",
-        "Todo: VM 类型注解守卫错误缺少结构化错误码"
-      ],
       "docConflicts": [
         "MODE_SUPPORT 已知限制称集合元素不匹配 IL/VM 编译期报错，实测 VM 为运行期"
       ]
@@ -1879,9 +1767,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 解释器字典 as 类转换覆盖同名全局变量"
-      ],
       "docConflicts": []
     },
     {
@@ -1910,7 +1795,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1936,7 +1820,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1961,7 +1844,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -1986,7 +1868,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -2011,7 +1892,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -2038,7 +1918,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -2063,7 +1942,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -2089,7 +1967,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -2117,7 +1994,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -2143,7 +2019,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -2167,7 +2042,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     },
     {
@@ -2191,7 +2065,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2217,7 +2090,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2243,7 +2115,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2269,7 +2140,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2294,7 +2164,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2319,7 +2188,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2345,7 +2213,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2370,7 +2237,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2395,7 +2261,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2420,7 +2285,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2445,7 +2309,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2470,7 +2333,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2495,7 +2357,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2521,7 +2382,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2547,7 +2407,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2573,7 +2432,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2598,7 +2456,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": [],
       "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
@@ -2623,7 +2480,6 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
       "docConflicts": []
     }
   ],

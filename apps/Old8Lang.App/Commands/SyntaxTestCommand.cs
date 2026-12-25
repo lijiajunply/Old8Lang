@@ -27,6 +27,11 @@ public class SyntaxTestCommand : ICommand
             return 1;
         }
 
+        if (SourceFileArgument.ReportIfMissing(args[0]))
+        {
+            return 1;
+        }
+
         try
         {
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();

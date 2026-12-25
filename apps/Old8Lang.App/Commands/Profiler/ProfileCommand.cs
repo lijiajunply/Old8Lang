@@ -80,7 +80,7 @@ public class ProfileCommand : ICommand
     {
         try
         {
-            var options = PerformanceCliOptions.Parse(args, 0);
+            var options = PerformanceCliOptions.Parse(args);
             string? report = null;
             if (options.Requested)
             {
