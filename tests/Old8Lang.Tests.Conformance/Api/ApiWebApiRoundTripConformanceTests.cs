@@ -299,7 +299,8 @@ public class ApiWebApiRoundTripConformanceTests
             "监听尚未就绪时驱动端已发出连接，会触发 HttpListener 启动竞态。");
 
         occupant.Stop();
-        ConformanceHarness.Verify(caseDef);
+        // 本用例只补充验证恢复能力；同 CaseId 的正式覆盖证据由 MemberData 用例唯一登记，这里不得再写一份。
+        ConformanceAssert.Pass(ConformanceHarness.RunCase(caseDef, verifyPostconditions: true));
     }
 
     [Fact]
