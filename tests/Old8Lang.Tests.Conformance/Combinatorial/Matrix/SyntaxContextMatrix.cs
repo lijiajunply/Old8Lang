@@ -40,7 +40,7 @@ internal static class SyntaxContextMatrix
 
     public static ConformanceCase? Build(SyntaxSnippet snippet, SyntaxContext context)
     {
-        var allowed = IsAllowed(snippet.Scope, context.Shape);
+        var allowed = IsAllowed(snippet, context);
         if (allowed is null || (allowed == false && snippet.ScopeAnchor is null))
         {
             return null;
@@ -48,8 +48,12 @@ internal static class SyntaxContextMatrix
 
         var body = SyntaxContexts.Indent(snippet.Body);
         var isResult = snippet.Scope == SnippetScope.ResultFunction;
-        var program = context.Wrap(body + (isResult && allowed == true ? ResultTail : ""), isResult && allowed == true ? ResultType : "");
-        if (allowed == true && context.Shape == ContextShape.Block)
+        // 清理块等受限 Block 仍是真实 Result 函数语境，包裹后由解析器报精确的位置错误。
+        var resultBlock = isResult && context.Shape == ContextShape.Block;
+        var useResultSignature = isResult && (allowed == true || resultBlock);
+        var useResultTail = useResultSignature && context.Shape != ContextShape.ResultHelper;
+        var program = context.Wrap(body + (useResultTail ? ResultTail : ""), useResultSignature ? ResultType : "");
+        if (context.Shape == ContextShape.Block && (allowed == true || useResultSignature))
         {
             program = Host(snippet.Scope, program);
         }
@@ -75,17 +79,25 @@ internal static class SyntaxContextMatrix
     }
 
     /// <summary>null 表示书面语义没有规定，不生成用例。</summary>
-    private static bool? IsAllowed(SnippetScope scope, ContextShape shape) => (scope, shape) switch
+    private static bool? IsAllowed(SyntaxSnippet snippet, SyntaxContext context)
     {
-        (SnippetScope.Anywhere, _) => true,
-        (SnippetScope.SyncOnly, ContextShape.AsyncFunction or ContextShape.Generator) => false,
-        (SnippetScope.SyncOnly, _) => true,
-        (_, ContextShape.Deferred) => null,
-        (SnippetScope.FunctionBody, _) => true,
-        (SnippetScope.AsyncFunction, ContextShape.Block or ContextShape.AsyncFunction) => true,
-        (SnippetScope.ResultFunction, ContextShape.Block or ContextShape.Function) => true,
-        _ => false
-    };
+        if (snippet.Scope == SnippetScope.ResultFunction && context.ForbidsResultPropagation)
+        {
+            return false;
+        }
+
+        return (snippet.Scope, context.Shape) switch
+        {
+            (SnippetScope.Anywhere, _) => true,
+            (SnippetScope.SyncOnly, ContextShape.AsyncFunction or ContextShape.Generator) => false,
+            (SnippetScope.SyncOnly, _) => true,
+            (_, ContextShape.Deferred) => null,
+            (SnippetScope.FunctionBody, _) => true,
+            (SnippetScope.AsyncFunction, ContextShape.Block or ContextShape.AsyncFunction) => true,
+            (SnippetScope.ResultFunction, ContextShape.Block or ContextShape.Function or ContextShape.ResultHelper) => true,
+            _ => false
+        };
+    }
 
     private static string Host(SnippetScope scope, string program) => scope switch
     {

@@ -25,6 +25,51 @@ public class MatrixDomainTests
     }
 
     [Fact]
+    public void ResultPropagation_ContextsKeepGrammarAndRealContext()
+    {
+        ConformanceCase Case(string context) => SyntaxContextMatrix.All.Single(c => c.CaseId == $"CTX-SYN-ERR-007-{context}");
+
+        var finallyCase = Case("finally");
+        Assert.Equal(ScenarioKind.Error, finallyCase.ScenarioKind);
+        var finallyError = Assert.IsType<ErrorExpectation>(finallyCase.CommonExpectation.Error);
+        Assert.Equal(ExecutionStage.Parse, finallyError.ExpectedStage);
+        Assert.Equal("SYNTAX_ERROR", finallyError.ErrorCode);
+        Assert.Equal(6, finallyError.ExpectedLine);
+        Assert.Equal("parsed <- parse()?", finallyCase.SourceCode.Split('\n')[5].Trim());
+        Assert.Contains("func ctxHostRun():Result<int, string>", finallyCase.SourceCode);
+        Assert.Contains("} finally {", finallyCase.SourceCode);
+
+        foreach (var contextName in new[] { "default_argument", "comprehension" })
+        {
+            var caseDef = Case(contextName);
+            Assert.Equal(ScenarioKind.Normal, caseDef.ScenarioKind);
+            Assert.Equal(ExpectedOutcomeKind.Success, caseDef.CommonExpectation.OutcomeKind);
+            Assert.Equal("1\n1\n", caseDef.CommonExpectation.ExpectedStdout);
+            Assert.Contains("func ctxRun():Result<int, string>", caseDef.SourceCode);
+            Assert.Contains(".GetOrNull()", caseDef.SourceCode);
+        }
+
+        Assert.Contains("func ctxUse(value <- ctxRun())", Case("default_argument").SourceCode);
+        Assert.Contains("[ctxRun().GetOrNull() for ctxItem in [1]]", Case("comprehension").SourceCode);
+        Assert.Equal("CMD-030", Case("default_argument").AwaitingByMode.GetValueOrDefault(ExecutionMode.Vm));
+        Assert.Equal("CMD-030", Case("default_argument").AwaitingByMode.GetValueOrDefault(ExecutionMode.VmRoundTrip));
+
+        foreach (var (contextName, expectedLine) in new[]
+                 {
+                     ("lambda", 3), ("nested_closure", 5), ("generator", 3), ("async_function", 3)
+                 })
+        {
+            var negative = Case(contextName);
+            Assert.Equal(ScenarioKind.Error, negative.ScenarioKind);
+            Assert.Equal(ExecutionStage.Parse, negative.CommonExpectation.Error?.ExpectedStage);
+            Assert.Equal("SYNTAX_ERROR", negative.CommonExpectation.Error?.ErrorCode);
+            Assert.Equal(expectedLine, negative.CommonExpectation.Error?.ExpectedLine);
+        }
+
+        Assert.Equal(16, SyntaxContextMatrix.All.Count(c => c.FeatureIds[0] == "SYN-ERR-007"));
+    }
+
+    [Fact]
     public void ContextSample_CoversEveryContextAndSnippet()
     {
         var sampled = SyntaxContextMatrix.All.Where(SyntaxContextMatrix.IsSampled).ToArray();

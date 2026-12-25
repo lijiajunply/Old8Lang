@@ -15,6 +15,9 @@ internal enum ContextShape
     /// <summary>lambda 与由包装代码声明的函数，不能改写返回类型。</summary>
     OtherFunction,
 
+    /// <summary>由包装代码声明的同步 helper，可以显式声明返回类型。</summary>
+    ResultHelper,
+
     /// <summary>生成器。</summary>
     Generator,
 
@@ -36,6 +39,9 @@ internal sealed record SyntaxContext(
 
     /// <summary>片段与声明放进被导入的模块，入口只导入并调用。</summary>
     public bool InModule { get; init; }
+
+    /// <summary>语法规定此语境禁止 Result 后缀传播（清理块），仍保留真实语境生成负例。</summary>
+    public bool ForbidsResultPropagation { get; init; }
 }
 
 internal static class SyntaxContexts
@@ -52,13 +58,18 @@ internal static class SyntaxContexts
         new("nested_closure", ContextShape.OtherFunction,
             (body, _) => $"func ctxOuter() {{\n    ctxInner <- () -> {{\n        ctxDeep <- () -> {{\n{Indent(Indent(body))}\n        }}\n        ctxDeep()\n    }}\n    ctxInner()\n}}\nctxOuter()"),
         new("loop", ContextShape.Block, (body, _) => $"for ctxItem in [1] {{\n{body}\n}}"),
-        new("comprehension", ContextShape.OtherFunction,
-            (body, _) => $"func ctxRun() {{\n{body}\n    return 1\n}}\nctxItems <- [ctxRun() for ctxItem in [1]]\nPrintLine(ctxItems.Count())", After: "1"),
+        new("comprehension", ContextShape.ResultHelper,
+            (body, type) => type.Length == 0
+                ? $"func ctxRun() {{\n{body}\n    return 1\n}}\nctxItems <- [ctxRun() for ctxItem in [1]]\nPrintLine(ctxItems.Count())"
+                : $"func ctxRun(){type} {{\n{body}\n    return Result<int, string>.Ok(1)\n}}\nctxItems <- [ctxRun().GetOrNull() for ctxItem in [1]]\nPrintLine(ctxItems.Count())", After: "1"),
         new("generator", ContextShape.Generator,
             (body, _) => $"func ctxRun() {{\n{body}\n    yield 1\n}}\nfor ctxItem in ctxRun() {{\n    PrintLine(\"item\")\n}}", After: "item"),
         new("async_function", ContextShape.AsyncFunction, (body, _) => $"async func ctxRun() {{\n{body}\n}}\nawait ctxRun()"),
         new("try", ContextShape.Block, (body, _) => $"try {{\n{body}\n}} catch ctxError {{\n    PrintLine(\"unexpected\")\n}}"),
-        new("finally", ContextShape.Block, (body, _) => $"try {{\n    PrintLine(\"try\")\n}} finally {{\n{body}\n}}", Before: "try"),
+        new("finally", ContextShape.Block, (body, _) => $"try {{\n    PrintLine(\"try\")\n}} finally {{\n{body}\n}}", Before: "try")
+        {
+            ForbidsResultPropagation = true
+        },
         new("defer", ContextShape.Deferred,
             (body, _) => $"func ctxRun() {{\n    defer {{\n{Indent(body)}\n    }}\n    PrintLine(\"body\")\n}}\nctxRun()", Before: "body"),
         new("using", ContextShape.Block, (body, _) => $"using ctxResource <- CtxResource() {{\n{body}\n}}")
@@ -66,8 +77,10 @@ internal static class SyntaxContexts
             Prelude = "class CtxResource {\n    func dispose() { }\n}"
         },
         new("switch_branch", ContextShape.Block, (body, _) => $"switch 1 {{\n    case 1 {{\n{Indent(body)}\n    }}\n}}"),
-        new("default_argument", ContextShape.OtherFunction,
-            (body, _) => $"func ctxRun() {{\n{body}\n    return 1\n}}\nfunc ctxUse(value <- ctxRun()) {{\n    return value\n}}\nPrintLine(ctxUse())", After: "1"),
+        new("default_argument", ContextShape.ResultHelper,
+            (body, type) => type.Length == 0
+                ? $"func ctxRun() {{\n{body}\n    return 1\n}}\nfunc ctxUse(value <- ctxRun()) {{\n    return value\n}}\nPrintLine(ctxUse())"
+                : $"func ctxRun(){type} {{\n{body}\n    return Result<int, string>.Ok(1)\n}}\nfunc ctxUse(value <- ctxRun()) {{\n    return value\n}}\nPrintLine(ctxUse().GetOrNull())", After: "1"),
         new("module", ContextShape.Function, (body, type) => $"func ctxRun(){type} {{\n{body}\n}}") { InModule = true }
     ];
 
