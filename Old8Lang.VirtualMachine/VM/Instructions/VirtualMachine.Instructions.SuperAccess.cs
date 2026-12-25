@@ -231,7 +231,6 @@ public partial class VirtualMachine
                         Array.Copy(positionalArgs, 0, argsWithThis, 1, positionalArgs.Length);
                         methodArgs = ArrangeArgumentsWithNamed(
                             methodMetadata.Function, argsWithThis, callNamedNames, callNamedValues);
-                        ValidateParameterTypes(methodMetadata.Function, methodArgs, instruction);
                     }
                     else
                     {
@@ -243,9 +242,16 @@ public partial class VirtualMachine
                         Array.Copy(positionalArgs, 0, methodArgs, 1, positionalArgs.Length);
                     }
 
+                    // 位置与命名调用都先补齐缺省实参，再做参数类型校验；
+                    // 定义模块常量池/全局存储供非常量默认值求值。
+                    var methodModuleGlobals = FindLoadedModuleForFile(methodFile)?.Globals;
+                    methodArgs = NormalizeArguments(methodMetadata.Function, methodArgs, GetPosition(instruction),
+                        null, methodFile?.ConstantPool, methodModuleGlobals);
+                    ValidateParameterTypes(methodMetadata.Function, methodArgs, instruction);
+
                     // 调用父类方法（常量与函数按目标方法所属文件解析），并关联定义模块全局存储
                     CallFunction(methodMetadata.Function, methodArgs, methodFile?.ConstantPool,
-                        FindLoadedModuleForFile(methodFile)?.Globals);
+                        methodModuleGlobals);
                 }
                 else
                 {

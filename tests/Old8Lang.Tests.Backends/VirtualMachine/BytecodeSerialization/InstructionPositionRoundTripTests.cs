@@ -176,8 +176,10 @@ public class InstructionPositionRoundTripTests
     public void WithoutPositions_KeepsExistingLayout()
     {
         var old = Convert.FromBase64String(PositionlessVersion23);
+        var migrated = Save(Load(old));
 
-        Assert.Equal(old, Save(Load(old)));
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x04, 0x00 }, migrated[..8]);
+        Assert.Equal(migrated, Save(Load(migrated)));
     }
 
     [Fact]

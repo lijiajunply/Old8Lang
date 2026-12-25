@@ -274,7 +274,9 @@ public partial class VirtualMachine
                             frame.ClosureEnvironment);
                     }
 
-                    Stack.PushRef(new ClosureValue(template.Function, cachedClosureEnv, pool));
+                    var cachedClosure = new ClosureValue(template.Function, cachedClosureEnv, pool);
+                    frame.RememberLocalClosure(template.Function, cachedClosure);
+                    Stack.PushRef(cachedClosure);
                     break;
                 }
 
@@ -347,6 +349,7 @@ public partial class VirtualMachine
                         sharedFrozen,
                         frame.ClosureEnvironment);
                 var closure = new ClosureValue(funcMeta, closureEnvironment, pool);
+                frame.RememberLocalClosure(funcMeta, closure);
                 Stack.PushRef(closure);
             }
                 break;

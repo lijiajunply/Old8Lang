@@ -113,21 +113,22 @@ public class MethodMetadata
     /// <summary>
     /// 写入二进制流
     /// </summary>
-    public void WriteTo(BinaryWriter writer, bool includeContractMetadata = true)
+    public void WriteTo(BinaryWriter writer, bool includeContractMetadata = true,
+        bool includeDefaultInitializerMetadata = true)
     {
         writer.Write(Name);
         writer.Write((byte)AccessModifier);
         writer.Write(IsStatic);
         writer.Write(IsAbstract);
         writer.Write(IsVirtual);
-        Function.WriteTo(writer, includeContractMetadata);
+        Function.WriteTo(writer, includeContractMetadata, includeDefaultInitializerMetadata);
     }
 
     /// <summary>
     /// 从二进制流读取
     /// </summary>
     public static MethodMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
-        bool hasContractMetadata = false)
+        bool hasContractMetadata = false, bool hasDefaultInitializerMetadata = false)
     {
         var method = new MethodMetadata
         {
@@ -136,7 +137,7 @@ public class MethodMetadata
             IsStatic = reader.ReadBoolean(),
             IsAbstract = reader.ReadBoolean(),
             IsVirtual = reader.ReadBoolean(),
-            Function = FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata)
+            Function = FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata)
         };
 
         return method;
@@ -323,7 +324,7 @@ public class ClassMetadata
     /// 写入二进制流
     /// </summary>
     public void WriteTo(BinaryWriter writer, bool includeUnionMetadata = true,
-        bool includeContractMetadata = true)
+        bool includeContractMetadata = true, bool includeDefaultInitializerMetadata = true)
     {
         // 基本信息
         writer.Write(Name);
@@ -352,7 +353,7 @@ public class ClassMetadata
         // 实例方法
         writer.Write(Methods.Count);
         foreach (var method in Methods)
-            method.WriteTo(writer, includeContractMetadata);
+            method.WriteTo(writer, includeContractMetadata, includeDefaultInitializerMetadata);
 
         // 静态字段
         writer.Write(StaticFields.Count);
@@ -362,7 +363,7 @@ public class ClassMetadata
         // 静态方法
         writer.Write(StaticMethods.Count);
         foreach (var method in StaticMethods)
-            method.WriteTo(writer, includeContractMetadata);
+            method.WriteTo(writer, includeContractMetadata, includeDefaultInitializerMetadata);
 
         // 类型标志
         writer.Write(IsInterface);
@@ -423,7 +424,8 @@ public class ClassMetadata
     /// 从二进制流读取
     /// </summary>
     public static ClassMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
-        bool hasRecordMetadata = false, bool hasUnionMetadata = false, bool hasContractMetadata = false)
+        bool hasRecordMetadata = false, bool hasUnionMetadata = false, bool hasContractMetadata = false,
+        bool hasDefaultInitializerMetadata = false)
     {
         var classMetadata = new ClassMetadata
         {
@@ -457,7 +459,7 @@ public class ClassMetadata
         // 实例方法
         int methodCount = reader.ReadInt32();
         for (int i = 0; i < methodCount; i++)
-            classMetadata.Methods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
+            classMetadata.Methods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
 
         // 静态字段
         int staticFieldCount = reader.ReadInt32();
@@ -467,7 +469,7 @@ public class ClassMetadata
         // 静态方法
         int staticMethodCount = reader.ReadInt32();
         for (int i = 0; i < staticMethodCount; i++)
-            classMetadata.StaticMethods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
+            classMetadata.StaticMethods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
 
         // 类型标志
         classMetadata.IsInterface = reader.ReadBoolean();

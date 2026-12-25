@@ -111,7 +111,7 @@ partial class VirtualMachine
         ConstantPool? constantPool = null,
         ModuleGlobals? moduleGlobals = null)
     {
-        var processedArguments = NormalizeArguments(function, arguments, new SourcePosition());
+        var processedArguments = NormalizeArguments(function, arguments, new SourcePosition(), null, constantPool, moduleGlobals);
         var locals = RentLocalsBuffer(function.LocalCount);
 
         var frame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
@@ -201,7 +201,7 @@ partial class VirtualMachine
     /// </summary>
     private void CallClosureFunction(FunctionMetadata function, object?[] arguments, ClosureEnvironment capturedVariables, ConstantPool? constantPool = null)
     {
-        var processedArguments = NormalizeArguments(function, arguments, new SourcePosition());
+        var processedArguments = NormalizeArguments(function, arguments, new SourcePosition(), capturedVariables, constantPool);
         var locals = RentLocalsBuffer(function.LocalCount);
 
         var frame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
@@ -220,7 +220,45 @@ partial class VirtualMachine
         ExecuteFrame(frame);
     }
 
-    private object?[] NormalizeArguments(FunctionMetadata function, object?[] arguments, SourcePosition position)
+    /// <summary>
+    /// 取当前帧自行声明的嵌套异步闭包（按函数索引提示），使同名嵌套异步函数重入时
+    /// 使用本帧的捕获环境而非被其他调用覆盖的全局槽位。
+    /// </summary>
+    private FunctionMetadata? ResolveLocalAsyncClosure(
+        CallFrame frame,
+        string funcName,
+        int functionIndexHint,
+        BytecodeFile? definingFile,
+        out ClosureEnvironment? closureEnvironment,
+        out ConstantPool? closureConstantPool)
+    {
+        closureEnvironment = null;
+        closureConstantPool = null;
+        if (functionIndexHint < 0 || frame.LocalClosures is not { } localClosures)
+            return null;
+
+        FunctionMetadata? candidate = null;
+        if (definingFile is not null && (uint)functionIndexHint < (uint)definingFile.Functions.Count)
+            candidate = definingFile.Functions[functionIndexHint];
+        if ((candidate is null || !localClosures.ContainsKey(candidate)) &&
+            (uint)functionIndexHint < (uint)_bytecodeFile.Functions.Count)
+            candidate = _bytecodeFile.Functions[functionIndexHint];
+        if (candidate is null || candidate.Name != funcName ||
+            !localClosures.TryGetValue(candidate, out var closure))
+            return null;
+
+        closureEnvironment = closure.CapturedVariables;
+        closureConstantPool = closure.ConstantPool;
+        return closure.Function;
+    }
+
+    private object?[] NormalizeArguments(
+        FunctionMetadata function,
+        object?[] arguments,
+        SourcePosition position,
+        ClosureEnvironment? closureEnvironment = null,
+        ConstantPool? constantPool = null,
+        ModuleGlobals? moduleGlobals = null)
     {
         int paramsIndex = function.ParamsParameterIndex;
         int totalParamCount = function.Parameters.Count;
@@ -229,8 +267,18 @@ partial class VirtualMachine
             return arguments;
         }
 
+        var hasPlaceholder = false;
+        for (int i = 0; i < arguments.Length; i++)
+        {
+            if (ReferenceEquals(arguments[i], OmittedDefaultArgument))
+            {
+                hasPlaceholder = true;
+                break;
+            }
+        }
+
         // 无 params 参数：多余实参一律拒绝（与解释器 / IL 的 ARGUMENT_ERROR 一致），
-        // 参数不足时补默认值。
+        // 参数不足时补默认值；非常量默认值在此调用初始化函数求值。
         if (paramsIndex < 0)
         {
             if (arguments.Length > totalParamCount)
@@ -239,18 +287,23 @@ partial class VirtualMachine
                     $"函数 '{function.Name}' 期望最多 {totalParamCount} 个参数，但实际提供了 {arguments.Length} 个参数");
             }
 
-            if (arguments.Length >= totalParamCount)
+            if (arguments.Length == totalParamCount && !hasPlaceholder)
             {
                 return arguments;
             }
 
             var normalized = new object?[totalParamCount];
             Array.Copy(arguments, normalized, arguments.Length);
-            for (int i = arguments.Length; i < totalParamCount; i++)
+            for (int i = 0; i < totalParamCount; i++)
             {
-                if (i < function.DefaultValues.Count && function.DefaultValues[i] != null)
+                var provided = i < arguments.Length && !ReferenceEquals(arguments[i], OmittedDefaultArgument);
+                if (provided)
+                    continue;
+
+                if (function.HasDefaultValueAt(i))
                 {
-                    normalized[i] = function.DefaultValues[i];
+                    normalized[i] = ResolveDefaultArgument(function, i, arguments, closureEnvironment,
+                        constantPool, moduleGlobals);
                 }
                 else
                 {
@@ -268,15 +321,52 @@ partial class VirtualMachine
         }
 
         // 参数数量与声明一致时，视为可能已归一化（兼容旧调用路径）
-        if (arguments.Length == totalParamCount)
+        if (arguments.Length == totalParamCount && !hasPlaceholder)
         {
             return arguments;
+        }
+
+        // 命名参数排列（ArrangeArgumentsWithNamed）已按声明补齐槽位：其中 params 槽位
+        // 已经是打包好的数组，只有缺省的非恒定默认值留下占位符。此时只需替换占位符，
+        // 不能再把既有 params 数组当作单个实参二次打包。
+        if (arguments.Length == totalParamCount && hasPlaceholder)
+        {
+            var arranged = new object?[totalParamCount];
+            Array.Copy(arguments, arranged, totalParamCount);
+            for (int i = 0; i < totalParamCount; i++)
+            {
+                if (!ReferenceEquals(arranged[i], OmittedDefaultArgument))
+                    continue;
+                if (function.HasDefaultValueAt(i))
+                {
+                    arranged[i] = ResolveDefaultArgument(function, i, arguments, closureEnvironment,
+                        constantPool, moduleGlobals);
+                    continue;
+                }
+                throw new ArgumentError(position, $"函数 {function.Name} 的参数 '{function.Parameters[i]}' 未提供值且没有默认值");
+            }
+            return arranged;
         }
 
         var normalizedArgs = new object?[totalParamCount];
         for (int i = 0; i < regularParamCount; i++)
         {
             normalizedArgs[i] = arguments[i];
+        }
+
+        for (int i = 0; i < regularParamCount; i++)
+        {
+            if (!ReferenceEquals(normalizedArgs[i], OmittedDefaultArgument))
+                continue;
+            if (function.HasDefaultValueAt(i))
+            {
+                normalizedArgs[i] = ResolveDefaultArgument(function, i, arguments, closureEnvironment,
+                    constantPool, moduleGlobals);
+            }
+            else
+            {
+                throw new ArgumentError(position, $"函数 {function.Name} 的参数 '{function.Parameters[i]}' 未提供值且没有默认值");
+            }
         }
 
         for (int i = regularParamCount; i < totalParamCount; i++)
@@ -294,13 +384,17 @@ partial class VirtualMachine
                 continue;
             }
 
-            if (i < function.DefaultValues.Count && function.DefaultValues[i] != null)
+            if (ReferenceEquals(normalizedArgs[i], OmittedDefaultArgument) || i >= arguments.Length)
             {
-                normalizedArgs[i] = function.DefaultValues[i];
-                continue;
-            }
+                if (function.HasDefaultValueAt(i))
+                {
+                    normalizedArgs[i] = ResolveDefaultArgument(function, i, arguments, closureEnvironment,
+                        constantPool, moduleGlobals);
+                    continue;
+                }
 
-            throw new ArgumentError(position, $"函数 {function.Name} 的参数 '{function.Parameters[i]}' 未提供值且没有默认值");
+                throw new ArgumentError(position, $"函数 {function.Name} 的参数 '{function.Parameters[i]}' 未提供值且没有默认值");
+            }
         }
 
         return normalizedArgs;

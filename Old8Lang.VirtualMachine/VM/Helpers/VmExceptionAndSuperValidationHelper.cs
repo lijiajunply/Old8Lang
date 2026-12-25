@@ -43,8 +43,7 @@ internal static class VmExceptionAndSuperValidationHelper
         for (var i = arguments.Length; i < userParameterCount; i++)
         {
             var parameterIndex = i + thisOffset;
-            var hasDefault = parameterIndex < function.DefaultValues.Count &&
-                             function.DefaultValues[parameterIndex] != null;
+            var hasDefault = function.HasDefaultValueAt(parameterIndex);
             if (hasDefault)
             {
                 continue;

@@ -533,17 +533,12 @@ public partial class BytecodeCompiler
             }
         }
 
-        // 提取默认参数值（函数类型注解不算默认值）
-        var defaultValues = new List<object?>();
-        if (funcValue.Ids != null)
-        {
-            foreach (var param in funcValue.Ids)
-            {
-                defaultValues.Add(param.DefaultValue != null && !IsFunctionTypeAnnotation(param.DefaultValue)
-                    ? EvaluateConstantExpression(param.DefaultValue)
-                    : null);
-            }
-        }
+        // 提取默认参数值（函数类型注解不算默认值；实例方法初始化函数共享 this 槽位）
+        var (defaultValues, defaultInitializerIndices) = PrepareParameterDefaults(
+            $"{className}.{methodName}",
+            funcValue.Ids,
+            includeReceiverParameter: !isStatic,
+            receiverType: className);
 
         // 实例方法需要在参数列表开头添加 this 参数
         // 因为 CallMethod 指令会将对象作为第一个参数传递
@@ -551,7 +546,6 @@ public partial class BytecodeCompiler
         {
             paramNames.Insert(0, "this");
             paramTypes.Insert(0, className); // this 的类型是类名
-            defaultValues.Insert(0, null);
         }
 
         // 编译方法体
@@ -572,7 +566,8 @@ public partial class BytecodeCompiler
             discardParameters: classMethodDiscards,
             declarationPosition: funcValue.Position,
             contract: funcValue.Contract,
-            ownerContract: funcValue.OwnerContract
+            ownerContract: funcValue.OwnerContract,
+            defaultInitializerIndices: defaultInitializerIndices
         );
     }
 

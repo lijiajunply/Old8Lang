@@ -46,7 +46,7 @@ public class ExtensionMetadata
     /// 从二进制流读取
     /// </summary>
     public static ExtensionMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
-        bool hasContractMetadata = false)
+        bool hasContractMetadata = false, bool hasDefaultInitializerMetadata = false)
     {
         var metadata = new ExtensionMetadata
         {
@@ -79,7 +79,7 @@ public class ExtensionMetadata
         int methodCount = reader.ReadInt32();
         for (int i = 0; i < methodCount; i++)
         {
-            metadata.Methods.Add(FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
+            metadata.Methods.Add(FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
         }
 
         return metadata;

@@ -354,10 +354,7 @@ public partial class VirtualMachine
                 return false;
             }
 
-            foreach (var defaultValue in function.DefaultValues)
-            {
-                if (defaultValue is not null) return false;
-            }
+            if (function.HasAnyDefaultValue()) return false;
 
             if (!function.TryGetPositionalFastCallTypeKinds(function.Parameters.Count, out var kinds))
             {

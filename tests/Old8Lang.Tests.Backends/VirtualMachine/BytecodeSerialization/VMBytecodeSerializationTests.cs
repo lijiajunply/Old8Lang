@@ -166,7 +166,7 @@ public class VMBytecodeSerializationTests
         }
 
         var bytes = stream.ToArray();
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x04, 0x00 }, bytes[..8]);
         Assert.False(LegacyVersion12ReaderAccepts(bytes));
 
         stream.Position = 0;
@@ -209,7 +209,7 @@ public class VMBytecodeSerializationTests
 
     [Theory]
     [InlineData(3, 0)]
-    [InlineData(2, 4)]
+    [InlineData(2, 5)]
     [InlineData(1, 3)]
     public void BytecodeReader_RejectsUnknownVersions(ushort major, ushort minor)
     {
@@ -521,7 +521,7 @@ public class VMBytecodeSerializationTests
         Assert.Equal("string", Assert.Single(specializedClass.UnionTags[2].Fields).TypeName);
 
         var bytes = Serialize(bytecode);
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x04, 0x00 }, bytes[..8]);
         var reloaded = RoundTrip(bytecode);
         var loadedUnion = Assert.Single(reloaded.Classes, c => c.Name == "LoadState");
         Assert.True(loadedUnion.IsUnion);
@@ -596,7 +596,7 @@ public class VMBytecodeSerializationTests
         bytecode.EntryPointIndex = 0;
         Assert.Empty(bytecode.Classes);
         var current = Serialize(bytecode);
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, current[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x04, 0x00 }, current[..8]);
         var bytes = DowngradePayloadToVersion21(current);
         Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x01, 0x00 }, bytes[..8]);
 
@@ -661,8 +661,10 @@ public class VMBytecodeSerializationTests
         for (var i = 0; i < functionCount; i++)
         {
             var function = Bytecode.Metadata.FunctionMetadata.ReadFrom(
-                reader, legacyFormat: false, hasContractMetadata: true);
-            function.WriteTo(writer, includeContractMetadata: false);
+                reader, legacyFormat: false, hasContractMetadata: true,
+                hasDefaultInitializerMetadata: true);
+            function.WriteTo(writer, includeContractMetadata: false,
+                includeDefaultInitializerMetadata: false);
         }
 
         var classCount = reader.ReadInt32();
@@ -671,9 +673,10 @@ public class VMBytecodeSerializationTests
         {
             var classMetadata = Bytecode.Metadata.ClassMetadata.ReadFrom(
                 reader, legacyFormat: false, hasRecordMetadata: true,
-                hasUnionMetadata: true, hasContractMetadata: true);
+                hasUnionMetadata: true, hasContractMetadata: true,
+                hasDefaultInitializerMetadata: true);
             classMetadata.WriteTo(writer, includeUnionMetadata: false,
-                includeContractMetadata: false);
+                includeContractMetadata: false, includeDefaultInitializerMetadata: false);
         }
 
         var restStart = (int)input.Position;
@@ -721,13 +724,14 @@ public class VMBytecodeSerializationTests
         var bytes = Serialize(bytecode);
         bytes[4] = 0x02;
         bytes[5] = 0x00;
-        bytes[6] = 0x04;
+        bytes[6] = 0x05;
         bytes[7] = 0x00;
 
         using var stream = new MemoryStream(bytes);
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         var error = Assert.Throws<InvalidDataException>(() => BytecodeFile.ReadFrom(reader));
         Assert.Contains("不兼容的字节码版本", error.Message);
+        Assert.Contains("2.5", error.Message);
         Assert.Contains("2.4", error.Message);
         Assert.Contains("2.3", error.Message);
     }
@@ -1496,7 +1500,7 @@ public class VMBytecodeSerializationTests
             bytecode.WriteTo(writer);
         }
 
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, stream.ToArray()[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x04, 0x00 }, stream.ToArray()[..8]);
     }
 
     #endregion

@@ -51,8 +51,8 @@ public class MatrixDomainTests
 
         Assert.Contains("func ctxUse(value <- ctxRun())", Case("default_argument").SourceCode);
         Assert.Contains("[ctxRun().GetOrNull() for ctxItem in [1]]", Case("comprehension").SourceCode);
-        Assert.Equal("CMD-030", Case("default_argument").AwaitingByMode.GetValueOrDefault(ExecutionMode.Vm));
-        Assert.Equal("CMD-030", Case("default_argument").AwaitingByMode.GetValueOrDefault(ExecutionMode.VmRoundTrip));
+        Assert.False(Case("default_argument").IsAwaitingIn(ExecutionMode.Vm));
+        Assert.False(Case("default_argument").IsAwaitingIn(ExecutionMode.VmRoundTrip));
 
         foreach (var (contextName, expectedLine) in new[]
                  {

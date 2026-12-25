@@ -290,7 +290,7 @@ public sealed class GetFunctionInfoFunction : BaseGlobalFunction
             ["type"] = "user_function",
             ["parameters"] = parameters.Cast<object?>().ToList(),
             ["parameterCount"] = parameters.Count,
-            ["hasDefaultParams"] = function.DefaultValues.Any(value => value != null),
+            ["hasDefaultParams"] = function.HasAnyDefaultValue(),
             ["isGeneric"] = function.GenericTypeMapping is { Count: > 0 }
         };
     }

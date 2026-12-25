@@ -17,6 +17,7 @@ public partial class FunctionMetadata
             Parameters = [.. Parameters],
             ParameterTypes = [.. parameterTypes],
             DefaultValues = [.. DefaultValues],
+            DefaultInitializerIndices = [.. DefaultInitializerIndices],
             ReturnType = returnType,
             ParamsParameterIndex = ParamsParameterIndex,
             Instructions = Instructions,

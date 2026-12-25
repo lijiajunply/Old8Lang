@@ -1,6 +1,7 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Error;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -45,27 +46,23 @@ public partial class BytecodeVisitor
             ? _compiler.IsNestedFunctionDeclaredHere(funcName)
             : _compiler.GetFunctionIndex(funcName) >= 0;
 
+        var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
+        var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
+        var defaultExpressions = funcValue.Ids?.Select(id => id.DefaultValue).ToList();
+        var capturedVars = AnalyzeClosureCaptures(funcValue.BlockStatement, paramNames, defaultExpressions);
+
         if (!alreadyCompiled)
         {
-            var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
-            var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
-
-            // 提取默认参数值和params参数索引
-            var defaultValues = new List<object?>();
+            // 提取 params 参数索引（默认值在捕获分析后编译）
             int paramsIndex = -1;
             if (funcValue.Ids != null)
             {
                 for (int i = 0; i < funcValue.Ids.Count; i++)
                 {
-                    var param = funcValue.Ids[i];
-
-                    // 检查是否是params参数
-                    if (param.IsParams)
+                    if (funcValue.Ids[i].IsParams)
                     {
                         paramsIndex = i;
                     }
-
-                    defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
                 }
             }
 
@@ -74,6 +71,8 @@ public partial class BytecodeVisitor
 
             // 获取返回类型
             var returnType = funcValue.Id?.AssumptionType ?? "";
+            var (defaultValues, defaultInitializerIndices) =
+                _compiler.PrepareParameterDefaults(funcName, funcValue.Ids, capturedVars);
 
             // 根据是否包含 yield 调用不同的编译方法
             FunctionMetadata compiledFunction;
@@ -82,13 +81,15 @@ public partial class BytecodeVisitor
                 // 异步生成器函数
                 compiledFunction = _compiler.CompileAsyncGeneratorFunction(funcName, paramNames, paramTypes,
                     defaultValues, funcValue.BlockStatement, paramsIndex, returnType,
-                    ComputeDiscardParameters(funcValue.Ids), funcValue.Position);
+                    ComputeDiscardParameters(funcValue.Ids), funcValue.Position, defaultInitializerIndices,
+                    capturedVars);
             }
             else
             {
                 // 普通异步函数
                 compiledFunction = _compiler.CompileAsyncFunction(funcName, paramNames, paramTypes, defaultValues,
-                    funcValue.BlockStatement, paramsIndex, returnType, null, ComputeDiscardParameters(funcValue.Ids), funcValue.Position);
+                    funcValue.BlockStatement, paramsIndex, returnType, capturedVars,
+                    ComputeDiscardParameters(funcValue.Ids), funcValue.Position, defaultInitializerIndices);
             }
 
             if (isNestedFunction)
@@ -96,10 +97,23 @@ public partial class BytecodeVisitor
                 // 登记到本外层函数的作用域，调用点据此解析到本层的同名声明
                 _compiler.RegisterNestedFunction(funcName, _compiler.GetFunctionIndex(compiledFunction));
             }
+
+            if (capturedVars.Count > 0)
+            {
+                // 调用点必须走绑定查找才能取到闭包环境，不能按函数索引直达函数体
+                _compiler.MarkFunctionNeedsClosureEnvironment(funcName);
+            }
         }
 
         if (funcValue.Decorators is { Count: > 0 })
         {
+            if (capturedVars.Count > 0)
+            {
+                throw new VmUnsupportedError(node,
+                    $"嵌套函数 '{funcName}' 同时使用装饰器与对外层局部变量 " +
+                    $"'{string.Join("', '", capturedVars)}' 的捕获");
+            }
+
             _compiler.MarkFunctionDecorated(funcName);
             ApplyDecorators(funcName, funcValue.Decorators);
         }
@@ -108,13 +122,11 @@ public partial class BytecodeVisitor
             int funcIndex = _compiler.GetFunctionIndex(funcName);
             if (funcIndex >= 0)
             {
-                Emit(OpCode.MakeFunction, funcIndex);
+                EmitClosureOrFunction(funcIndex, _compiler.GetFunctionCapturedVariables(funcName));
                 Emit(OpCode.StoreGlobal, funcName);
             }
         }
 
         return null;
     }
-
-
 }

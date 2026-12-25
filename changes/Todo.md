@@ -55,7 +55,7 @@
 
 - [ ] **私有方法访问判定过宽**（CMD-022）：`ExecuteBytecodeInstanceMethodCall` 把“任一活跃帧的首个实参是同类实例”当作类内调用，因此首参恰为该类实例的普通函数会被放行。
 - [ ] **函数值的形参注解未校验**（CMD-001、CMD-002）：`CallDynamic` 只校验附着了声明签名的函数值，lambda 自身的注解没有检查。
-- [ ] **非常量默认参数**（CMD-030）：`BytecodeVisitor.EvaluateConstantExpression` 只接受字面量，静态字段和 mixin 字段的默认值同样受限。
+- [ ] **静态字段与 mixin 字段的默认值为非常量表达式**（CMD-030、CMD-044）：VM 的 `EvaluateConstantExpression` 仍只接受常量，字段初始化尚未改用运行期初始化函数。
 - [ ] **`defer` 早于 `finally` 执行**（CMD-006）。
 - [ ] **列表推导式的循环变量覆盖外层同名变量**（CMD-097）：函数内的局部变量同样受影响。
 - [ ] **lambda 直接返回含外层变量的数组时报 `NAME_ERROR`**：函数内 `p <- 1`，`q <- () -> [p, 2]`，调用 `q()` 时找不到 `p`；解释器和 IL 正常。

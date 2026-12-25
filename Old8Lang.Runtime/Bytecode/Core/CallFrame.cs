@@ -116,6 +116,16 @@ public class CallFrame
     public ClosureEnvironment? ClosureEnvironment { get; set; }
 
     /// <summary>
+    /// 本帧内通过 MakeClosure 声明的嵌套闭包（按函数元数据索引）。同名嵌套异步函数重入时，
+    /// 调用点据此取回本帧声明的闭包环境，不被其他调用写入的全局同名槽位覆盖。
+    /// </summary>
+    public Dictionary<FunctionMetadata, ClosureValue>? LocalClosures { get; set; }
+
+    /// <summary>登记本帧内刚刚创建的嵌套闭包（调用点按函数元数据取回本帧环境）。</summary>
+    public void RememberLocalClosure(FunctionMetadata function, ClosureValue closure) =>
+        (LocalClosures ??= new Dictionary<FunctionMetadata, ClosureValue>())[function] = closure;
+
+    /// <summary>
     /// 注解已在运行期被 `del` 清除的局部槽位索引集合（按需分配）。
     /// 无注解写入不再受声明注解的类型检查约束；带注解的显式声明重新启用。
     /// </summary>
@@ -193,6 +203,7 @@ public class CallFrame
         GeneratorId = null;
         AsyncGeneratorId = null;
         ClosureEnvironment = null;
+        LocalClosures?.Clear();
         ConstantPool = null;
         DefiningFile = null;
         InlineExecutedFinallyStarts = null;
@@ -217,6 +228,7 @@ public class CallFrame
         UsesPooledLocals = false;
         Arguments = null;
         ClosureEnvironment = null;
+        LocalClosures = null;
         ConstantPool = null;
         DefiningFile = null;
         Caller = null;

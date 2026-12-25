@@ -16,11 +16,52 @@ namespace Old8Lang.Bytecode.VM;
 public partial class VirtualMachine
 {
     /// <summary>
+    /// 按运行期绑定解析需要闭包环境的异步函数（捕获外层局部变量的嵌套 async func）。
+    /// </summary>
+    private bool TryResolveAsyncClosureBinding(
+        CallFrame frame,
+        string funcName,
+        out ClosureEnvironment? closureEnvironment,
+        out ConstantPool? closureConstantPool)
+    {
+        closureEnvironment = null;
+        closureConstantPool = null;
+
+        if (frame.ClosureEnvironment is not null &&
+            frame.ClosureEnvironment.TryGetValue(funcName, out var closureFunc))
+        {
+            if (closureFunc is ClosureValue closureValue)
+            {
+                closureEnvironment = closureValue.CapturedVariables;
+                closureConstantPool = closureValue.ConstantPool;
+                return true;
+            }
+        }
+
+        if (TryGetGlobalValue(funcName, out var globalFunc) && globalFunc is ClosureValue globalClosure)
+        {
+            closureEnvironment = globalClosure.CapturedVariables;
+            closureConstantPool = globalClosure.ConstantPool;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// 解析异步调用目标：优先按当前帧所属字节码文件（模块函数）的函数索引/名称查找，
     /// 再回退主文件与已加载模块，避免模块内 async 调用误落到主文件函数表。
     /// </summary>
-    private FunctionMetadata? ResolveAsyncCallFunction(CallFrame frame, string funcName, int functionIndexHint)
+    private FunctionMetadata? ResolveAsyncCallFunction(
+        CallFrame frame,
+        string funcName,
+        int functionIndexHint,
+        out ClosureEnvironment? closureEnvironment,
+        out ConstantPool? closureConstantPool)
     {
+        closureEnvironment = null;
+        closureConstantPool = null;
+
         var definingFile = frame.DefiningFile ??
                            (frame.Function is not null
                                ? ResolveFunctionBytecodeFile(frame.Function, frame.ConstantPool)
@@ -30,15 +71,45 @@ public partial class VirtualMachine
             if (definingFile is not null && functionIndexHint < definingFile.Functions.Count)
             {
                 var indexed = definingFile.Functions[functionIndexHint];
-                if (indexed.Name == funcName)
+                if (indexed.Name == funcName && !indexed.NeedsClosureEnvironment)
                     return indexed;
             }
 
             if (functionIndexHint < _bytecodeFile.Functions.Count)
             {
                 var indexed = _bytecodeFile.Functions[functionIndexHint];
-                if (indexed.Name == funcName)
+                if (indexed.Name == funcName && !indexed.NeedsClosureEnvironment)
                     return indexed;
+            }
+        }
+
+        if (ResolveLocalAsyncClosure(frame, funcName, functionIndexHint, definingFile,
+                out closureEnvironment, out closureConstantPool) is { } localClosure)
+            return localClosure;
+
+        // 捕获外层局部变量的异步函数按闭包绑定解析，调用与默认参数求值都要带上捕获环境。
+        if (frame.ClosureEnvironment is not null &&
+            frame.ClosureEnvironment.TryGetValue(funcName, out var closureFunc))
+        {
+            if (closureFunc is FunctionMetadata closureMetadata)
+                return closureMetadata;
+            if (closureFunc is ClosureValue closureValue)
+            {
+                closureEnvironment = closureValue.CapturedVariables;
+                closureConstantPool = closureValue.ConstantPool;
+                return closureValue.Function;
+            }
+        }
+
+        if (TryGetGlobalValue(funcName, out var globalFunc))
+        {
+            if (globalFunc is FunctionMetadata globalMetadata)
+                return globalMetadata;
+            if (globalFunc is ClosureValue globalClosure)
+            {
+                closureEnvironment = globalClosure.CapturedVariables;
+                closureConstantPool = globalClosure.ConstantPool;
+                return globalClosure.Function;
             }
         }
 
@@ -46,12 +117,13 @@ public partial class VirtualMachine
         {
             foreach (var candidate in definingFile.Functions)
             {
-                if (candidate.Name == funcName)
+                if (candidate.Name == funcName && !candidate.NeedsClosureEnvironment)
                     return candidate;
             }
         }
 
-        if (_functionByName.TryGetValue(funcName, out var cachedFunction))
+        if (_functionByName.TryGetValue(funcName, out var cachedFunction) &&
+            !cachedFunction.NeedsClosureEnvironment)
             return cachedFunction;
 
         foreach (var loadedModuleName in _moduleRegistry.GetLoadedModuleNames())
@@ -61,7 +133,7 @@ public partial class VirtualMachine
                 continue;
             foreach (var candidate in module.BytecodeFile.Functions)
             {
-                if (candidate.Name == funcName)
+                if (candidate.Name == funcName && !candidate.NeedsClosureEnvironment)
                     return candidate;
             }
         }
@@ -133,6 +205,8 @@ public partial class VirtualMachine
                 int functionIndexHint;
                 object?[] args;
                 FunctionMetadata? function = null;
+                ClosureEnvironment? closureEnvironment = null;
+                ConstantPool? closureConstantPool = null;
                 bool argsAlreadyNormalizedAndValidated = false;
 
                 if (operands.Length >= 4)
@@ -156,25 +230,41 @@ public partial class VirtualMachine
                     }
 
                     FunctionMetadata? namedFunction = null;
+                    ClosureEnvironment? namedClosureEnvironment = null;
+                    ConstantPool? namedClosureConstantPool = null;
                     if (functionIndexHint >= 0 && functionIndexHint < _bytecodeFile.Functions.Count)
                     {
                         var indexedFunction = _bytecodeFile.Functions[functionIndexHint];
-                        if (indexedFunction.Name == funcName)
+                        if (indexedFunction.Name == funcName && !indexedFunction.NeedsClosureEnvironment)
                         {
                             namedFunction = indexedFunction;
                         }
                     }
 
-                    namedFunction ??= ResolveAsyncCallFunction(frame, funcName, functionIndexHint);
+                    if (namedFunction == null)
+                    {
+                        namedFunction = ResolveAsyncCallFunction(frame, funcName, functionIndexHint,
+                            out namedClosureEnvironment, out namedClosureConstantPool);
+                    }
                     if (namedFunction == null)
                     {
                         throw new MethodNotFoundError(GetPosition(instruction), funcName);
                     }
 
+                    if (namedClosureEnvironment is null && namedFunction.NeedsClosureEnvironment &&
+                        !TryResolveAsyncClosureBinding(frame, funcName, out namedClosureEnvironment,
+                            out namedClosureConstantPool))
+                    {
+                        throw new NameError(GetPosition(instruction), funcName);
+                    }
+
                     args = ArrangeArgumentsWithNamed(namedFunction, positionalArgs, namedArgNames, namedArgValues);
-                    args = NormalizeArguments(namedFunction, args, GetPosition(instruction));
+                    args = NormalizeArguments(namedFunction, args, GetPosition(instruction),
+                        namedClosureEnvironment, namedClosureConstantPool);
                     ValidateParameterTypes(namedFunction, args, instruction);
                     function = namedFunction;
+                    closureEnvironment = namedClosureEnvironment;
+                    closureConstantPool = namedClosureConstantPool;
                     argsAlreadyNormalizedAndValidated = true;
                 }
                 else
@@ -194,16 +284,28 @@ public partial class VirtualMachine
                 if (function == null && functionIndexHint >= 0 && functionIndexHint < _bytecodeFile.Functions.Count)
                 {
                     var indexedFunction = _bytecodeFile.Functions[functionIndexHint];
-                    if (indexedFunction.Name == funcName)
+                    if (indexedFunction.Name == funcName && !indexedFunction.NeedsClosureEnvironment)
                     {
                         function = indexedFunction;
                     }
                 }
 
-                function ??= ResolveAsyncCallFunction(frame, funcName, functionIndexHint);
+                if (function == null)
+                {
+                    function = ResolveAsyncCallFunction(frame, funcName, functionIndexHint,
+                        out closureEnvironment, out closureConstantPool);
+                }
+
                 if (function == null)
                 {
                     throw new MethodNotFoundError(GetPosition(instruction), funcName);
+                }
+
+                if (closureEnvironment is null && function.NeedsClosureEnvironment &&
+                    !TryResolveAsyncClosureBinding(frame, funcName, out closureEnvironment,
+                        out closureConstantPool))
+                {
+                    throw new NameError(GetPosition(instruction), funcName);
                 }
 
                 // 带装饰器的异步函数：调用点必须走运行期全局绑定（包装器可能是异步闭包或同步包装器）
@@ -214,7 +316,8 @@ public partial class VirtualMachine
                     var decoratedObj = decoratedSlot.Value;
                     if (decoratedObj is ClosureValue decoratedClosure)
                     {
-                        var decoratedArgs = NormalizeArguments(decoratedClosure.Function, args, GetPosition(instruction));
+                        var decoratedArgs = NormalizeArguments(decoratedClosure.Function, args, GetPosition(instruction),
+                            decoratedClosure.CapturedVariables, decoratedClosure.ConstantPool);
                         ValidateParameterTypes(decoratedClosure.Function, decoratedArgs, instruction);
                         InvokeResolvedFunction(decoratedClosure.Function, decoratedArgs,
                             decoratedClosure.CapturedVariables, decoratedClosure.ConstantPool);
@@ -232,12 +335,13 @@ public partial class VirtualMachine
 
                 if (!argsAlreadyNormalizedAndValidated)
                 {
-                    args = NormalizeArguments(function, args, GetPosition(instruction));
+                    args = NormalizeArguments(function, args, GetPosition(instruction),
+                        closureEnvironment, closureConstantPool);
                     ValidateParameterTypes(function, args, instruction);
                 }
 
                 // 创建并启动任务前开启全局槽位并发模式，保证无撕裂
-                StartAsyncFunctionTask(function, args, null, null);
+                StartAsyncFunctionTask(function, args, closureEnvironment, closureConstantPool);
             }
                 break;
 

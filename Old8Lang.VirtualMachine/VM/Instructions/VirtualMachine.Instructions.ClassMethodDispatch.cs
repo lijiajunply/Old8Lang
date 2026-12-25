@@ -182,11 +182,14 @@ public partial class VirtualMachine
             args = ArrangeArgumentsWithNamed(staticMethod.Function, args, callNamedNames, callNamedValues);
         }
 
-        // 检查参数类型
+        // 补齐缺省实参后再检查参数类型；定义模块常量池/全局存储供非常量默认值求值。
+        var staticModule = FindClassModule(staticMethodOwner);
+        args = NormalizeArguments(staticMethod.Function, args, GetPosition(instruction), null,
+            staticModule?.BytecodeFile.ConstantPool, staticModule?.Globals);
         ValidateParameterTypes(staticMethod.Function, args, instruction);
 
         // 静态方法不需要 this 参数，直接传递参数；关联声明类的定义模块全局存储
-        CallFunction(staticMethod.Function, args, null, FindClassModule(staticMethodOwner)?.Globals);
+        CallFunction(staticMethod.Function, args, null, staticModule?.Globals);
     }
 
     private void ExecuteBytecodeInstanceMethodCall(
@@ -483,11 +486,15 @@ public partial class VirtualMachine
             Array.Copy(args, 0, methodArgs, 1, args.Length);
         }
 
-        // 检查参数类型
+        // 位置与命名调用都先补齐缺省实参，再做参数类型校验；
+        // 定义模块常量池/全局存储供非常量默认值求值。
+        var methodModuleGlobals = FindLoadedModuleForFile(methodFile)?.Globals;
+        methodArgs = NormalizeArguments(methodMetadata.Function, methodArgs, GetPosition(instruction), null,
+            methodFile.ConstantPool, methodModuleGlobals);
         ValidateParameterTypes(methodMetadata.Function, methodArgs, instruction);
 
         // 调用方法（返回值会自动压入栈），关联定义模块全局存储
         CallFunction(methodMetadata.Function, methodArgs, methodFile.ConstantPool,
-            FindLoadedModuleForFile(methodFile)?.Globals);
+            methodModuleGlobals);
     }
 }

@@ -942,7 +942,9 @@ partial class VirtualMachine
                                     frame.ClosureEnvironment);
                             }
 
-                            stack.PushRef(new ClosureValue(template.Function, cachedClosureEnv, constantPool));
+                            var closure = new ClosureValue(template.Function, cachedClosureEnv, constantPool);
+                            frame.RememberLocalClosure(template.Function, closure);
+                            stack.PushRef(closure);
                             continue;
                         }
 

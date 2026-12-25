@@ -63,7 +63,7 @@ public partial class FunctionMetadata
     /// <summary>参数类型列表（索引对应Parameters，空字符串表示无类型注解）</summary>
     public List<string> ParameterTypes { get; set; } = [];
 
-    /// <summary>参数默认值列表（索引对应Parameters，null表示无默认值）</summary>
+    /// <summary>参数默认值列表（索引对应Parameters，null表示无默认值或非常量默认值）</summary>
     public List<object?> DefaultValues { get; set; } = [];
 
     /// <summary>返回类型（空字符串表示无类型注解）</summary>
@@ -127,7 +127,8 @@ public partial class FunctionMetadata
     /// <summary>
     /// 写入二进制流
     /// </summary>
-    public void WriteTo(BinaryWriter writer, bool includeContractMetadata = true)
+    public void WriteTo(BinaryWriter writer, bool includeContractMetadata = true,
+        bool includeDefaultInitializerMetadata = true)
     {
         writer.Write(Name);
 
@@ -155,6 +156,14 @@ public partial class FunctionMetadata
                 // 序列化默认值（支持基本类型）
                 WriteDefaultValue(writer, defaultValue);
             }
+        }
+
+        // 2.4：非常量默认值的初始化函数索引
+        if (includeDefaultInitializerMetadata)
+        {
+            writer.Write(DefaultInitializerIndices.Count);
+            foreach (var initializerIndex in DefaultInitializerIndices)
+                writer.Write(initializerIndex);
         }
 
         // 返回类型
@@ -208,7 +217,7 @@ public partial class FunctionMetadata
     /// 从二进制流读取
     /// </summary>
     public static FunctionMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
-        bool hasContractMetadata = false)
+        bool hasContractMetadata = false, bool hasDefaultInitializerMetadata = false)
     {
         var func = new FunctionMetadata
         {
@@ -231,6 +240,16 @@ public partial class FunctionMetadata
         {
             byte nullMarker = reader.ReadByte();
             func.DefaultValues.Add(nullMarker == 0 ? null : ReadDefaultValue(reader));
+        }
+
+        // 2.4：非常量默认值的初始化函数索引
+        if (hasDefaultInitializerMetadata)
+        {
+            int initializerCount = reader.ReadInt32();
+            if (initializerCount is < 0 or > 100_000)
+                throw new InvalidDataException($"无效的默认值初始化函数数量: {initializerCount}");
+            for (int i = 0; i < initializerCount; i++)
+                func.DefaultInitializerIndices.Add(reader.ReadInt32());
         }
 
         // 返回类型
@@ -532,52 +551,5 @@ public partial class FunctionMetadata
         _exceptionDispatchCacheTableCount = ExceptionTable.Count;
     }
 
-    /// <summary>
-    /// 序列化默认参数值
-    /// </summary>
-    private static void WriteDefaultValue(BinaryWriter writer, object value)
-    {
-        switch (value)
-        {
-            case int intValue:
-                writer.Write((byte)1); // int类型标记
-                writer.Write(intValue);
-                break;
-            case double doubleValue:
-                writer.Write((byte)2); // double类型标记
-                writer.Write(doubleValue);
-                break;
-            case string stringValue:
-                writer.Write((byte)3); // string类型标记
-                writer.Write(stringValue);
-                break;
-            case bool boolValue:
-                writer.Write((byte)4); // bool类型标记
-                writer.Write(boolValue);
-                break;
-            case char charValue:
-                writer.Write((byte)5); // char类型标记
-                writer.Write(charValue);
-                break;
-            default:
-                throw new NotSupportedException($"不支持的默认参数类型: {value.GetType().Name}");
-        }
-    }
 
-    /// <summary>
-    /// 反序列化默认参数值
-    /// </summary>
-    private static object ReadDefaultValue(BinaryReader reader)
-    {
-        byte typeMarker = reader.ReadByte();
-        return typeMarker switch
-        {
-            1 => reader.ReadInt32(),
-            2 => reader.ReadDouble(),
-            3 => reader.ReadString(),
-            4 => reader.ReadBoolean(),
-            5 => reader.ReadChar(),
-            _ => throw new NotSupportedException($"不支持的默认参数类型标记: {typeMarker}")
-        };
-    }
 }
