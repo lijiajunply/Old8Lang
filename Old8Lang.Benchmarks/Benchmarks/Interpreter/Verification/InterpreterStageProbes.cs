@@ -82,7 +82,8 @@ internal static class InterpreterProbeSupport
         int sampleIndex,
         double elapsedMs,
         string actual,
-        object error)
+        object error,
+        int batch = 1)
     {
         var message = error is Exception exception
             ? $"{exception.GetType().Name}: {exception.Message}"
@@ -99,7 +100,8 @@ internal static class InterpreterProbeSupport
             scenario.Operations,
             scenario.ExpectedResult,
             actual,
-            message);
+            message,
+            batch);
     }
 
     public static bool IsFatal(Exception exception) =>
@@ -179,7 +181,7 @@ public static class InterpreterStageProbes
                 scenario.Name,
                 scenario.SourceId,
                 elapsedMs,
-                null,
+                slice.AllocatedBytes,
                 scenario.Operations,
                 scenario.ExpectedResult,
                 actual,
@@ -237,7 +239,7 @@ public static class InterpreterStageProbes
                 scenario.Name,
                 scenario.SourceId,
                 elapsedMs,
-                null,
+                slice.AllocatedBytes,
                 scenario.Operations,
                 scenario.ExpectedResult,
                 actual,
@@ -290,7 +292,7 @@ public static class InterpreterStageProbes
                 scenario.Name,
                 scenario.SourceId,
                 elapsedMs,
-                null,
+                slice.AllocatedBytes,
                 scenario.Operations,
                 scenario.ExpectedResult,
                 actual,
@@ -381,7 +383,7 @@ public sealed class ReusedAstProbe
                 Scenario.Name,
                 Scenario.SourceId,
                 elapsedMs,
-                null,
+                slice.AllocatedBytes,
                 Scenario.Operations,
                 Scenario.ExpectedResult,
                 actual,

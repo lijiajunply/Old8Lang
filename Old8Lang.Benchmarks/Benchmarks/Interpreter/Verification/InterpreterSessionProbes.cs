@@ -79,7 +79,8 @@ public static class InterpreterSessionProbes
         Old8Host host,
         IStageTimer timer,
         int? processId = null,
-        int sampleIndex = 0)
+        int sampleIndex = 0,
+        Action<string>? trace = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(timer);
@@ -87,6 +88,7 @@ public static class InterpreterSessionProbes
         var scenario = InterpreterSessionScenarios.Accumulator;
         var pid = processId ?? Environment.ProcessId;
         double elapsedMs = 0;
+        long? allocatedBytes = 0;
         var actual = string.Empty;
         try
         {
@@ -95,23 +97,32 @@ public static class InterpreterSessionProbes
             ExecuteSource(session, scenario.SetupSource!);
             var stepAst = session.Build(scenario.SourceCode);
 
+            trace?.Invoke("prepare");
             var buffer = new long[100];
             for (var index = 0; index < buffer.Length; index++)
             {
-                var slice = timer.Measure(() => ExecutionModeDispatcher.Execute(stepAst, session.Manager));
+                var slice = timer.Measure(() =>
+                {
+                    trace?.Invoke("timed-start");
+                    ExecutionModeDispatcher.Execute(stepAst, session.Manager);
+                    trace?.Invoke("timed-end");
+                });
                 elapsedMs += slice.ElapsedMs;
+                allocatedBytes = AccumulateAllocated(allocatedBytes, slice.AllocatedBytes);
                 buffer[index] = ReadInt64(session.Manager, "step");
             }
 
             var counter = ReadInt64(session.Manager, "counter");
             actual = $"{string.Join(",", buffer.Select(static value => value.ToString(CultureInfo.InvariantCulture)))};counter={counter.ToString(CultureInfo.InvariantCulture)}";
+            trace?.Invoke("read");
             if (!string.Equals(actual, scenario.ExpectedResult, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
                     $"会话累加结果不符：期望 {scenario.ExpectedResult}，实际 {actual}");
             }
 
-            return CreateSample(InterpreterStage.Session, scenario, pid, sampleIndex, elapsedMs, actual);
+            trace?.Invoke("verify");
+            return CreateSample(InterpreterStage.Session, scenario, pid, sampleIndex, elapsedMs, actual, allocatedBytes);
         }
         catch (Exception exception) when (!InterpreterProbeSupport.IsFatal(exception))
         {
@@ -130,7 +141,8 @@ public static class InterpreterSessionProbes
         Old8Host host,
         IStageTimer timer,
         int? processId = null,
-        int sampleIndex = 0)
+        int sampleIndex = 0,
+        Action<string>? trace = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(timer);
@@ -138,6 +150,7 @@ public static class InterpreterSessionProbes
         var scenario = InterpreterSessionScenarios.Shadowing;
         var pid = processId ?? Environment.ProcessId;
         double elapsedMs = 0;
+        long? allocatedBytes = 0;
         var actual = string.Empty;
         try
         {
@@ -146,19 +159,28 @@ public static class InterpreterSessionProbes
             ExecuteSource(session, scenario.SetupSource!);
             var stepAst = session.Build(scenario.SourceCode);
 
-            var slice = timer.Measure(() => ExecutionModeDispatcher.Execute(stepAst, session.Manager));
+            trace?.Invoke("prepare");
+            var slice = timer.Measure(() =>
+            {
+                trace?.Invoke("timed-start");
+                ExecutionModeDispatcher.Execute(stepAst, session.Manager);
+                trace?.Invoke("timed-end");
+            });
             elapsedMs = slice.ElapsedMs;
+            allocatedBytes = slice.AllocatedBytes;
 
             var result = ReadInt64(session.Manager, "shadow_result");
             var globalValue = ReadInt64(session.Manager, "value");
             actual = $"{result.ToString(CultureInfo.InvariantCulture)};value={globalValue.ToString(CultureInfo.InvariantCulture)}";
+            trace?.Invoke("read");
             if (!string.Equals(actual, scenario.ExpectedResult, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
                     $"会话同名遮蔽结果不符：期望 {scenario.ExpectedResult}，实际 {actual}");
             }
 
-            return CreateSample(InterpreterStage.Session, scenario, pid, sampleIndex, elapsedMs, actual);
+            trace?.Invoke("verify");
+            return CreateSample(InterpreterStage.Session, scenario, pid, sampleIndex, elapsedMs, actual, allocatedBytes);
         }
         catch (Exception exception) when (!InterpreterProbeSupport.IsFatal(exception))
         {
@@ -177,7 +199,8 @@ public static class InterpreterSessionProbes
         Old8Host host,
         IStageTimer timer,
         int? processId = null,
-        int sampleIndex = 0)
+        int sampleIndex = 0,
+        Action<string>? trace = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(timer);
@@ -185,6 +208,7 @@ public static class InterpreterSessionProbes
         var scenario = InterpreterSessionScenarios.ExceptionRecovery;
         var pid = processId ?? Environment.ProcessId;
         double elapsedMs = 0;
+        long? allocatedBytes = 0;
         var actual = string.Empty;
         try
         {
@@ -195,14 +219,21 @@ public static class InterpreterSessionProbes
             var failingAst = session.Build(scenario.AdditionalSources![0]);
             var afterErrorAst = session.Build(scenario.AdditionalSources[1]);
 
-            var firstSlice = timer.Measure(
-                () => ExecutionModeDispatcher.Execute(firstAst, session.Manager));
+            trace?.Invoke("prepare");
+            var firstSlice = timer.Measure(() =>
+            {
+                trace?.Invoke("timed-start");
+                ExecutionModeDispatcher.Execute(firstAst, session.Manager);
+                trace?.Invoke("timed-end");
+            });
             elapsedMs += firstSlice.ElapsedMs;
+            allocatedBytes = AccumulateAllocated(allocatedBytes, firstSlice.AllocatedBytes);
             var first = ReadInt64(session.Manager, "result");
 
             var threw = false;
             var failingSlice = timer.Measure(() =>
             {
+                trace?.Invoke("timed-start");
                 try
                 {
                     ExecutionModeDispatcher.Execute(failingAst, session.Manager);
@@ -213,26 +244,36 @@ public static class InterpreterSessionProbes
                 {
                     threw = true;
                 }
+
+                trace?.Invoke("timed-end");
             });
             elapsedMs += failingSlice.ElapsedMs;
+            allocatedBytes = AccumulateAllocated(allocatedBytes, failingSlice.AllocatedBytes);
             if (!threw)
             {
                 throw new InvalidOperationException("异常恢复场景未抛出预期语言异常");
             }
 
-            var afterErrorSlice = timer.Measure(
-                () => ExecutionModeDispatcher.Execute(afterErrorAst, session.Manager));
+            var afterErrorSlice = timer.Measure(() =>
+            {
+                trace?.Invoke("timed-start");
+                ExecutionModeDispatcher.Execute(afterErrorAst, session.Manager);
+                trace?.Invoke("timed-end");
+            });
             elapsedMs += afterErrorSlice.ElapsedMs;
+            allocatedBytes = AccumulateAllocated(allocatedBytes, afterErrorSlice.AllocatedBytes);
             var afterError = ReadInt64(session.Manager, "result");
             var state = ReadInt64(session.Manager, "state");
             actual = $"{first.ToString(CultureInfo.InvariantCulture)};{(threw ? "threw" : "no-throw")};{afterError.ToString(CultureInfo.InvariantCulture)};state={state.ToString(CultureInfo.InvariantCulture)}";
+            trace?.Invoke("read");
             if (!string.Equals(actual, scenario.ExpectedResult, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
                     $"会话异常恢复结果不符：期望 {scenario.ExpectedResult}，实际 {actual}");
             }
 
-            return CreateSample(InterpreterStage.Session, scenario, pid, sampleIndex, elapsedMs, actual);
+            trace?.Invoke("verify");
+            return CreateSample(InterpreterStage.Session, scenario, pid, sampleIndex, elapsedMs, actual, allocatedBytes);
         }
         catch (Exception exception) when (!InterpreterProbeSupport.IsFatal(exception))
         {
@@ -270,7 +311,8 @@ public static class InterpreterSessionProbes
         int processId,
         int sampleIndex,
         double elapsedMs,
-        string actual) =>
+        string actual,
+        long? allocatedBytes = null) =>
         new(
             InterpreterSample.CurrentSchemaVersion,
             processId,
@@ -279,9 +321,12 @@ public static class InterpreterSessionProbes
             scenario.Name,
             scenario.SourceId,
             elapsedMs,
-            null,
+            allocatedBytes,
             scenario.Operations,
             scenario.ExpectedResult,
             actual,
             null);
+
+    private static long? AccumulateAllocated(long? total, long? slice) =>
+        total.HasValue && slice.HasValue ? total.Value + slice.Value : null;
 }

@@ -9,6 +9,7 @@ namespace Old8Lang.Benchmarks.Benchmarks.Interpreter.Verification;
 /// </summary>
 public enum InterpreterStage
 {
+    ProcessStart,
     CreateInterpreter,
     Build,
     FirstExecution,
@@ -23,6 +24,7 @@ public static class InterpreterStageIds
 {
     public static string ToId(this InterpreterStage stage) => stage switch
     {
+        InterpreterStage.ProcessStart => "S0",
         InterpreterStage.CreateInterpreter => "S1",
         InterpreterStage.Build => "S2",
         InterpreterStage.FirstExecution => "S3",
@@ -35,6 +37,9 @@ public static class InterpreterStageIds
     {
         switch (id)
         {
+            case "S0":
+                stage = InterpreterStage.ProcessStart;
+                return true;
             case "S1":
                 stage = InterpreterStage.CreateInterpreter;
                 return true;
@@ -65,7 +70,7 @@ public static class InterpreterStageIds
 /// <summary>
 /// 一次被测动作的计时切片；实际计时器由后续采样阶段注入，正确性阶段只依赖该契约。
 /// </summary>
-public readonly record struct StageSlice(double ElapsedMs);
+public readonly record struct StageSlice(double ElapsedMs, long? AllocatedBytes = null);
 
 /// <summary>
 /// 仅包围被测动作的计时器契约。委托创建、准备、结果读取和断言必须留在 Measure 之外。
@@ -143,7 +148,8 @@ public sealed record InterpreterSample(
     long Operations,
     string Expected,
     string Actual,
-    string? Error)
+    string? Error,
+    int Batch = 1)
 {
     public const string CurrentSchemaVersion = "1";
 }

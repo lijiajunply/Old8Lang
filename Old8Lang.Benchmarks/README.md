@@ -74,3 +74,19 @@ NoiseFloor(%) = min(15, 2 × sqrt(cv_baseline² + cv_current²) × 100)
 
 > 静态基线（`Reports/Baselines/vm_quick_baseline.json`）只记录均值，没有 `StdDevMs`，
 > 此时 `NoiseFloor` 为 `N/A`，退化为固定阈值。CI 缓存的基线是完整报告，会启用噪声容忍度。
+
+## 解释器分阶段基线（S0–S5）
+
+`--interpreter-report` 采集解释器分阶段样本，沿用 `--filter`、`--warmup`、`--rounds`、`--out`、`--label`：
+
+```bash
+dotnet run --project Old8Lang.Benchmarks -c Release -- --interpreter-report --warmup 5 --rounds 15 --label baseline-a --out changes/2026-12-24-解释器性能基线/artifacts/baseline-a
+```
+
+- S0 启动真实 `Old8Lang.App.dll -f` 子进程校验标准输出（默认需先构建 `apps/Old8Lang.App`，或设置 `OLD8_INTERPRETER_APP_DLL`）；
+  S1–S5 每场景默认独立启动 5 个采样子进程，S0 按正式轮数启动（默认 15 次）。
+- 父进程在预热后为每个 S1–S5 场景统一标定一次批量（校准样本不进入正式报告），再把批量与校准元数据下发给全部 5 个子进程；
+  可用 `--batch <正整数>` 锁定批量，跳过自适应选择以便跨轮固定复用，汇总参数与报告会记录 `LockedBatch` 与各场景批量。
+- 每个采样进程把明细写到 `<out>/raw/`（独立 JSON，完整保留样本），汇总 JSON/Markdown 与失败详情写到 `<out>/`。
+- 失败、超时、非零退出、缺进程/缺轮次、输出或期望不符、零发现、批量不一致时返回非零并拒绝有效结论；
+  分配不可用（如 S0 子进程）写 `null`，不写 `0`。该入口只提供原始样本与重算汇总，不设置性能阈值门禁。

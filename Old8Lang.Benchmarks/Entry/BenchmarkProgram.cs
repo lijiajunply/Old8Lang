@@ -1,5 +1,6 @@
 using BenchmarkDotNet.Running;
 using Old8Lang.Benchmarks.Benchmarks.CrossMode;
+using Old8Lang.Benchmarks.Benchmarks.Interpreter.Sampling;
 using Old8Lang.Benchmarks.Benchmarks.Parser;
 using Old8Lang.Benchmarks.Benchmarks.Reflection;
 using Old8Lang.Benchmarks.Benchmarks.VM.Reports;
@@ -43,6 +44,7 @@ internal static class BenchmarkProgram
             BenchmarkCommand.CompileChurn => CompileChurnRunner.Run(remainingArgs),
             BenchmarkCommand.ClosureApp => ClosureAppBenchmarkRunner.Run(remainingArgs),
             BenchmarkCommand.VmTiering => VmTieringBenchmarkRunner.Run(remainingArgs),
+            BenchmarkCommand.InterpreterReport => InterpreterReportRunner.Run(remainingArgs),
             _ => RunDefaultParserBenchmarks(remainingArgs)
         };
     }
