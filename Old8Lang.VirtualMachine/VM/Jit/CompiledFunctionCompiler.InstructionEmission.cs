@@ -107,13 +107,13 @@ public partial class VirtualMachine
                     break;
 
                 case OpCode.Add:
-                    Emit(BuildInlineIntArithmetic(VmAdd, depth - 2, depth - 2, depth - 1));
+                    Emit(BuildInlineIntArithmetic(VmAdd, depth - 2, depth - 2, depth - 1, BuildLoadInstruction(index)));
                     break;
                 case OpCode.Sub:
-                    Emit(BuildInlineIntArithmetic(VmSub, depth - 2, depth - 2, depth - 1));
+                    Emit(BuildInlineIntArithmetic(VmSub, depth - 2, depth - 2, depth - 1, BuildLoadInstruction(index)));
                     break;
                 case OpCode.Mul:
-                    Emit(BuildInlineIntArithmetic(VmMul, depth - 2, depth - 2, depth - 1));
+                    Emit(BuildInlineIntArithmetic(VmMul, depth - 2, depth - 2, depth - 1, BuildLoadInstruction(index)));
                     break;
                 case OpCode.Mod:
                     Emit(Expression.Assign(

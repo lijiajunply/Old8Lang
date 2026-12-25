@@ -3,7 +3,7 @@ namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// P1 阶段代表试点用例：覆盖正常算术、集合边界、短路副作用、参数命名、模块导入、
-/// 明确语言错误、既定溢出差异、错误时点差异、环境依赖、分级门禁与子进程超时隔离。
+/// 明确语言错误、整数溢出错误、错误时点差异、环境依赖、分级门禁与子进程超时隔离。
 /// 对照 CrossModeGrammarMatrixTests 与 StandardLibraryCrossModeImportTests 保留全部有效断言，不删除旧用例。
 /// </summary>
 [Trait("Category", "Conformance")]
@@ -231,39 +231,21 @@ public class P1PilotConformanceTests
             errorCode: "KEY_ERROR")
     };
 
-    private static readonly ConformanceCase Pilot08DocumentedIntOverflowDifference = new()
+    private static readonly ConformanceCase Pilot08IntOverflowCommonError = new()
     {
-        CaseId = "P1-DIFF-INTOVERFLOW-001",
+        CaseId = "P1-ERR-INTOVERFLOW-001",
         FeatureIds = ["SYN-OP-001"],
-        ScenarioKind = ScenarioKind.Difference,
+        ScenarioKind = ScenarioKind.Error,
         SourceCode = """
             a <- 2147483647
             b <- 2147483646
             r <- a + b
             PrintLine(r)
             """,
-        ObservedGlobals = ["r"],
-        CommonExpectation = ModeExpectation.Success(
-            stdout: "4294967293\n",
-            globals: new Dictionary<string, ObservedValue>
-            {
-                ["r"] = ObservedValue.Double(4294967293.0)
-            }),
-        ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-        {
-            [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                ExecutionStage.Execute,
-                errorCode: "OVERFLOW_ERROR",
-                expectedLine: 3,
-                differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
-            [ExecutionMode.Vm] = ModeExpectation.Success(
-                stdout: "4294967293\n",
-                globals: new Dictionary<string, ObservedValue>
-                {
-                    ["r"] = ObservedValue.Int(4294967293)
-                },
-                differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-        }
+        CommonExpectation = ModeExpectation.ExpectError(
+            stage: ExecutionStage.Execute,
+            errorCode: "OVERFLOW_ERROR",
+            expectedLine: 3)
     };
 
     private static readonly ConformanceCase Pilot09DocumentedErrorTimingDifference = new()
@@ -349,7 +331,7 @@ public class P1PilotConformanceTests
         Pilot05StandardLibraryImports,
         Pilot06ZeroDivisionError,
         Pilot07DictionaryMissingKeyError,
-        Pilot08DocumentedIntOverflowDifference,
+        Pilot08IntOverflowCommonError,
         Pilot09DocumentedErrorTimingDifference,
         Pilot10TempFilesystemSideEffect,
         Pilot11StagedGateValidProgram

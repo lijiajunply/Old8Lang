@@ -63,7 +63,7 @@
     "Compiler/E2ExecutionIntegrityRegressionsTests.cs": {"features": ["SYN-OOP-002", "SYN-MOD-005"]},
     "Compiler/EnumArgumentConversionCrossModeTests.cs": {"features": ["SYN-OOP-007", "SYN-MOD-006"]},
     "Compiler/ErrorSurfaceCrossModeBatchTests.cs": {"features": ["SYN-ERR-001"]},
-    "Compiler/Expressions/IntegerMultiplicationOverflowCrossModeTests.cs": {"features": ["SYN-OP-001"], "conflicts": ["CMD-025"]},
+    "Compiler/Expressions/IntegerMultiplicationOverflowCrossModeTests.cs": {"features": ["SYN-OP-001"], "conflicts": []},
     "Compiler/Extern/ExternBindingContractTests.cs": {"features": ["SYN-MOD-003"]},
     "Compiler/FinallyCompletionSemanticsTests.cs": {"features": ["SYN-ERR-001"]},
     "Compiler/FixedDestructuringAtomicityTests.cs": {"features": ["SYN-COL-005", "SYN-COL-007"]},
@@ -177,7 +177,7 @@
     "VirtualMachine/Classes/InheritedStaticMethodAndGenericStaticFieldCrossModeTests.cs": {"features": ["SYN-OOP-002", "SYN-OOP-005"]},
     "VirtualMachine/Execution/VMUnassignedGlobalReadCrossModeTests.cs": {"features": ["SYN-CTL-001"]},
     "VirtualMachine/Integration/VmModuleIntegrationRegressionTests.cs": {"features": ["SYN-MOD-001", "SYN-MOD-004"]},
-    "VirtualMachine/Integration/VmNumericBoundaryTests.cs": {"features": ["SYN-OP-001"], "conflicts": ["CMD-025", "CMD-027"]},
+    "VirtualMachine/Integration/VmNumericBoundaryTests.cs": {"features": ["SYN-OP-001"], "conflicts": ["CMD-027"]},
     "VirtualMachine/Integration/VmOverloadDispatchTests.cs": {"features": ["SYN-FN-005"]},
     "VirtualMachine/Modules/ImportedClassDefaultsCrossModeTests.cs": {"features": ["SYN-MOD-001", "SYN-OOP-002"]},
     "VirtualMachine/Modules/ImportedSuperCrossModeTests.cs": {"features": ["SYN-MOD-001", "SYN-OOP-002"]}

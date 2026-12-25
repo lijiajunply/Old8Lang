@@ -92,7 +92,8 @@ public partial class VirtualMachine
                     arithmetic.OpCode == OpCode.Add ? VmAdd : VmSub,
                     depth,
                     depth,
-                    depth + 1),
+                    depth + 1,
+                    BuildLoadInstruction(index + 2)),
                 BuildGuardStore(guard, depth + 1, self),
                 Expression.Label(done)));
 
