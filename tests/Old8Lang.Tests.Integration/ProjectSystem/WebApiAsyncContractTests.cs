@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using Old8Lang.NetLib;
 
 namespace Old8Lang.Tests.Integration.ProjectSystem;
@@ -91,6 +92,64 @@ public sealed class WebApiAsyncContractTests : IDisposable
         Assert.True(stopwatch.Elapsed >= WebApiHttpServer.StopGracePeriod - TimeSpan.FromSeconds(1), "时限过早结束");
         Assert.Contains("/endless", exit.StandardError);
     }
+
+    /// <summary>
+    /// 端口被真实占用时夹具必须报告冲突，且监听完成前不得连接；释放后同一端口可正常启动。
+    /// </summary>
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public async Task Harness_OccupiedPort_ReportsConflictWithoutConnectingThenRecovers(string mode)
+    {
+        using var occupant = new TcpListener(IPAddress.Loopback, 0);
+        occupant.Start();
+        var port = ((IPEndPoint)occupant.LocalEndpoint).Port;
+        var args = WriteServer(mode, port);
+
+        var conflict = await Assert.ThrowsAsync<PortConflictException>(() =>
+            _harness.StartListeningAtAsync(_tempDir, args, port, readyTimeout: TimeSpan.FromSeconds(25)));
+        Assert.Contains("Address already in use", conflict.Message, StringComparison.OrdinalIgnoreCase);
+        AssertNeverConnected(occupant);
+
+        occupant.Stop();
+        await using var process = await _harness.StartListeningAtAsync(
+            _tempDir, args, port, readyTimeout: TimeSpan.FromSeconds(25));
+        using var http = CreateClient(port);
+        await AssertResponse(http, "/text", 200, "async");
+        await process.SendInterruptAsync();
+        var exit = await process.WaitForExitAsync(TimeSpan.FromSeconds(12));
+        Assert.True(exit.ExitCode == 0, exit.StandardOutput + exit.StandardError);
+    }
+
+    /// <summary>
+    /// 其他端口的启动消息不算就绪；非端口冲突的启动失败不得归为冲突，否则会被换端口重试掩盖。
+    /// </summary>
+    [Fact]
+    public async Task Harness_OtherPortMessageAndOtherStartFailure_AreNotReadyOrConflict()
+    {
+        using var occupant = new TcpListener(IPAddress.Loopback, 0);
+        occupant.Start();
+        var port = ((IPEndPoint)occupant.LocalEndpoint).Port;
+        var otherPortMessage = $"WebApiServer listening on http://127.0.0.1:{port}0";
+        File.WriteAllText(Path.Combine(_tempDir, "never-ready.old8"), $$"""
+            PrintLine("{{otherPortMessage}}")
+            Thread.Sleep(1000)
+            throw "启动 HTTP 服务失败（端口可能已被占用或无监听权限）: Value cannot be null."
+            """);
+
+        var failure = await Assert.ThrowsAsync<ServerStartException>(() =>
+            _harness.StartListeningAtAsync(
+                _tempDir, ["-f", "never-ready.old8"], port, readyTimeout: TimeSpan.FromSeconds(25)));
+        Assert.Contains(otherPortMessage, failure.Message);
+        Assert.Contains("Value cannot be null", failure.Message);
+        AssertNeverConnected(occupant);
+    }
+
+    private static void AssertNeverConnected(TcpListener occupant) =>
+        Assert.False(
+            occupant.Server.Poll(TimeSpan.FromMilliseconds(200), SelectMode.SelectRead),
+            "服务尚未监听时夹具已发出连接，会触发 HttpListener 启动竞态。");
 
     private async Task<ServerExit> RunUntilStopped(
         string mode, string path, Func<RunningWebApiProcess, Task<HttpResponseMessage>, Task> stop)

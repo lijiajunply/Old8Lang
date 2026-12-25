@@ -140,7 +140,7 @@ public class WebApiCrossModeContractTests : IDisposable
             var switchResponse = await http.GetAsync($"http://127.0.0.1:{portA}/switch");
             Assert.Equal(HttpStatusCode.OK, switchResponse.StatusCode);
 
-            await WaitUntilHealthyAsync(portB, TimeSpan.FromSeconds(15));
+            await process.WaitUntilHealthyAsync(portB, TimeSpan.FromSeconds(15));
             await AssertNotListeningAsync(portA);
 
             using (var onB = JsonDocument.Parse(await http.GetStringAsync($"http://127.0.0.1:{portB}/count")))
@@ -707,30 +707,6 @@ public class WebApiCrossModeContractTests : IDisposable
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
-
-    private static async Task WaitUntilHealthyAsync(int port, TimeSpan timeout)
-    {
-        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
-        http.Timeout = TimeSpan.FromMilliseconds(500);
-        var deadline = DateTime.UtcNow + timeout;
-        while (DateTime.UtcNow < deadline)
-        {
-            try
-            {
-                using var response = await http.GetAsync($"http://127.0.0.1:{port}/health");
-                if (response.StatusCode == HttpStatusCode.OK)
-                {
-                    return;
-                }
-            }
-            catch (OperationCanceledException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
-            catch (HttpRequestException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
-
-            await Task.Delay(50);
-        }
-
-        throw new TimeoutException($"服务未在 {timeout.TotalSeconds:0.#} 秒内在端口 {port} 就绪。");
-    }
 
     private static async Task AssertNotListeningAsync(int port)
     {
