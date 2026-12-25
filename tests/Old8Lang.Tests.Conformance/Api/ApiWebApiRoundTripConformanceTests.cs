@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using Old8Lang.NetLib;
 
 namespace Old8Lang.Tests.Conformance.Api;
@@ -19,6 +21,9 @@ public class ApiWebApiRoundTripConformanceTests
 
     private static readonly string[] MiddlewareIds = ["API-MOD-324", "API-MOD-325", "API-MOD-326", "API-MOD-327"];
 
+    // Started：监听完成前不能发出任何连接。HttpListener 在 Listen 之后、首次 Accept 之前收到连接时会以
+    // ArgumentNullException 启动失败，并把已绑定的端口泄漏在本进程内。Run 检查“已在运行”与启动监听共用一把锁：
+    // 主机名 ":" 必然非法，未启动时在创建套接字之前就被拒绝，报“服务已在运行中”则说明监听已经就绪。
     // Send：宿主异步方法在解释器与 IL 中直接得到响应，在 VM 中得到任务，两种形式都要接受。
     private const string Helpers = $$"""
         log <- {}
@@ -39,7 +44,19 @@ public class ApiWebApiRoundTripConformanceTests
             }
             return response
         }
+        func Started(app):bool {
+            for i in [1~1000] {
+                try {
+                    app.Run(":", 1)
+                } catch e {
+                    if e.ToStr().Contains("服务已在运行中") { return true }
+                }
+                Thread.Sleep(5)
+            }
+            return false
+        }
         func Drive(app, client, requests):int {
+            if not Started(app) { return 1 }
             for i in [1~100] {
                 try {
                     probe <- Send(() -> client.GetAsync("ready"))
@@ -255,6 +272,34 @@ public class ApiWebApiRoundTripConformanceTests
         Assert.Equal(caseId, caseDef.CaseId);
         var port = WebApiHttpServer.FindAvailableLoopbackPort().ToString(CultureInfo.InvariantCulture);
         ConformanceHarness.Verify(caseDef with { SourceCode = caseDef.SourceCode.Replace(PortPlaceholder, port) });
+    }
+
+    /// <summary>
+    /// 端口被真实占用时三模式都必须报告启动失败，且驱动端不得在监听就绪前发出连接；释放后同一端口可正常往返。
+    /// </summary>
+    [Fact]
+    public void WebApiRoundTrip_OccupiedPort_FailsWithoutConnectingThenRecovers()
+    {
+        var template = Cases.Single(item => item.CaseId == "API-MOD-WEB015-N1");
+        using var occupant = new TcpListener(IPAddress.Loopback, 0);
+        occupant.Start();
+        var port = ((IPEndPoint)occupant.LocalEndpoint).Port.ToString(CultureInfo.InvariantCulture);
+        var caseDef = template with { SourceCode = template.SourceCode.Replace(PortPlaceholder, port) };
+
+        var report = ConformanceRunner.Default.Run(caseDef);
+
+        Assert.Equal(3, report.ModeResults.Count);
+        Assert.All(report.ModeResults, result =>
+        {
+            Assert.Equal(ExecutionStatus.LanguageError, result.Execution.Status);
+            Assert.Contains($"无法在 http://127.0.0.1:{port}/ 启动 HTTP 服务", string.Join('\n', result.FailureReasons));
+        });
+        Assert.False(
+            occupant.Server.Poll(TimeSpan.FromMilliseconds(500), SelectMode.SelectRead),
+            "监听尚未就绪时驱动端已发出连接，会触发 HttpListener 启动竞态。");
+
+        occupant.Stop();
+        ConformanceHarness.Verify(caseDef);
     }
 
     [Fact]
