@@ -90,5 +90,10 @@ class PendingOutcomeTests(unittest.TestCase):
             self.assertEqual(2, len(check({"Errors/ATests.cs": {"features": ["SYN-OP-404"]}, "Gone.cs": {"features": ["SYN-OP-001"]}})))
 
 
+class TrxCaseIdRecoveryTests(unittest.TestCase):
+    def test_real_structure_and_fail_closed_probe(self):
+        self.assertEqual([], conformance_report.run_trx_probe())
+
+
 if __name__ == "__main__":
     unittest.main()

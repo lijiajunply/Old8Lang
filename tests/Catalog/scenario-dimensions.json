@@ -39,7 +39,7 @@
     "API-GLB-002": ["instance_chain", "instance_chain_negative"],
     "API-GLB-003": ["instance_chain"],
     "API-GLB-004": ["instance_chain"],
-    "API-GLB-005": ["instance_chain"],
+    "API-GLB-005": ["error_behavior", "instance_chain"],
     "API-GLB-009": ["lifecycle_sequence"],
     "API-GLB-010": ["lifecycle_sequence"],
     "API-GLB-017": ["lifecycle_sequence"],
