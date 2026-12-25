@@ -52,7 +52,20 @@ public static class TestRunner
 
         /// <summary>用例在所属套件中的注册顺序（0 起始）</summary>
         public int Order { get; set; } = -1;
+
+        /// <summary>由 <see cref="Each"/> 注册时所属的声明；普通用例为空</summary>
+        public ParameterizedTest? Parameterized { get; set; }
+
+        /// <summary>在参数化声明中的数据序号（1 起始）；普通用例为 0</summary>
+        public int DataIndex { get; set; }
     }
+
+    /// <summary>
+    /// 一次 <see cref="Each"/> 声明，由它的各组用例共享
+    /// </summary>
+    /// <param name="Name">声明时的用例名。</param>
+    /// <param name="Order">首组数据在所属套件中的注册顺序。</param>
+    public sealed record ParameterizedTest(string Name, int Order);
 
     internal static readonly List<TestSuite> _testSuites = [];
     internal static TestSuite? _currentSuite;
@@ -120,6 +133,34 @@ public static class TestRunner
         };
         _currentSuite.Tests.Add(testCase);
         TestRegistered?.Invoke(_currentSuite, testCase);
+    }
+
+    /// <summary>
+    /// 定义参数化用例：每组数据注册为一个独立用例
+    /// </summary>
+    /// <param name="testName">测试名称</param>
+    /// <param name="cases">每组数据的显示文字与测试函数</param>
+    public static void Each(string testName, IReadOnlyList<(string Data, Action Action)> cases)
+    {
+        if (_currentSuite == null)
+        {
+            throw new InvalidOperationException("必须在 Describe 块内部调用 Each");
+        }
+
+        var declaration = new ParameterizedTest(testName, _currentSuite.Tests.Count);
+        for (var i = 0; i < cases.Count; i++)
+        {
+            var testCase = new TestCase
+            {
+                Name = $"{testName} #{i + 1} {cases[i].Data}",
+                TestAction = cases[i].Action,
+                Order = _currentSuite.Tests.Count,
+                Parameterized = declaration,
+                DataIndex = i + 1
+            };
+            _currentSuite.Tests.Add(testCase);
+            TestRegistered?.Invoke(_currentSuite, testCase);
+        }
     }
 
     /// <summary>

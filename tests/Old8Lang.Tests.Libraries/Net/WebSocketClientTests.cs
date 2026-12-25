@@ -111,4 +111,53 @@ public class WebSocketClientTests
         Assert.Single(binaries);
         Assert.Empty(binaries[0]);
     }
+
+    [Fact]
+    public async Task HandlerFailure_StopsConnectionAndIsNotSwallowed()
+    {
+        using var listener = new HttpListener();
+        var port = WebApiHttpServer.FindAvailableLoopbackPort();
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        listener.Start();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = Task.Run(async () =>
+        {
+            for (var index = 0; index < 2; index++)
+            {
+                // ReSharper disable once AccessToDisposedClosure // 方法结束前会等待该任务
+                var context = await listener.GetContextAsync();
+                var socket = (await context.AcceptWebSocketAsync(null)).WebSocket;
+                if (index == 1)
+                    await socket.SendAsync(Encoding.UTF8.GetBytes("x"), WebSocketMessageType.Text, true, CancellationToken.None);
+            }
+
+            await release.Task;
+        });
+        try
+        {
+            var rejected = new WebSocketClient($"ws://127.0.0.1:{port}/");
+            rejected.SetConnectedHandler(_ => throw new TimeZoneNotFoundException("connected"));
+            var connect = await Assert.ThrowsAsync<TimeZoneNotFoundException>(() => rejected.ConnectAsync());
+            Assert.Equal("connected", connect.Message);
+            Assert.False(rejected.IsConnected);
+            await rejected.DisposeAsync();
+
+            var client = new WebSocketClient($"ws://127.0.0.1:{port}/");
+            var disconnected = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            client.SetDisconnectedHandler(message => disconnected.TrySetResult(message));
+            client.SetTextMessageReceivedHandler(_ => throw new TimeZoneNotFoundException("secret"));
+            await client.ConnectAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal("WebSocket error: message handler failed", await disconnected.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.False(client.IsConnected);
+            // 没有错误处理函数时，释放会报告处理函数的原始错误。
+            var failure = await Assert.ThrowsAsync<TimeZoneNotFoundException>(async () => await client.DisposeAsync());
+            Assert.Equal("secret", failure.Message);
+        }
+        finally
+        {
+            release.TrySetResult();
+            listener.Close();
+            await server.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
 }

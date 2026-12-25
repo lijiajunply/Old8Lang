@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RunSettings>
   <RunConfiguration>
-    <!-- 默认确定性档：排除 Performance 与显式环境依赖，保留 PerformanceSmoke。 -->
-    <TestCaseFilter>((Category!=Performance)&amp;(Category!=EnvironmentRequired))|(Category=PerformanceSmoke)</TestCaseFilter>
+    <!-- 默认确定性档：排除 Performance 与显式环境依赖，保留 PerformanceSmoke。
+         Nightly 是矩阵与随机对比的全量组合，默认档只跑固定抽样，全量由 extended 档运行。 -->
+    <TestCaseFilter>((Category!=Performance)&amp;(Category!=EnvironmentRequired)&amp;(Category!=Nightly))|(Category=PerformanceSmoke)</TestCaseFilter>
     <CollectSourceInformation>false</CollectSourceInformation>
   </RunConfiguration>
 </RunSettings>

@@ -33,7 +33,7 @@ public static class IlStructuredConcurrency
             case Task task:
                 StructuredConcurrencyRuntime.RegisterTask(task);
                 break;
-            case TaskLangValue taskValue:
+            case TaskLangValue { IsHostTask: false } taskValue:
                 StructuredConcurrencyRuntime.RegisterTask(taskValue);
                 break;
         }

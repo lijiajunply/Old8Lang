@@ -22,6 +22,8 @@ public class HttpWebClientTests
         private readonly List<RecordedRequest> _requests = [];
         private readonly Task _loop;
         private readonly Lock _gate = new();
+        private readonly TaskCompletionSource _requestReceived =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public LoopbackHttpServer(Func<RecordedRequest, ResponseSpec> handler)
         {
@@ -45,6 +47,9 @@ public class HttpWebClientTests
                 }
             }
         }
+
+        /// <summary>首个请求完整读入并记录后完成。</summary>
+        public Task RequestReceived => _requestReceived.Task;
 
         private async Task AcceptLoopAsync()
         {
@@ -89,6 +94,8 @@ public class HttpWebClientTests
                     {
                         _requests.Add(request);
                     }
+
+                    _requestReceived.TrySetResult();
 
                     var response = _handler(request);
                     if (response.DelayMs > 0)
@@ -288,16 +295,32 @@ public class HttpWebClientTests
     [Fact]
     public async Task HttpClient_ShouldHandleTimeout()
     {
-        await using var server = new LoopbackHttpServer(_ => new ResponseSpec(200, "{\"late\":true}", DelayMs: 2000));
-        using var client = new NetLib.HttpWebClient();
-        client.SetTimeout(500);
-
-        await Assert.ThrowsAsync<TaskCanceledException>(async () =>
+        // 机器繁忙时，客户端可能在发出请求前就已超时，服务端永远收不到请求。
+        // 这样的一轮没有测到“服务端迟迟不响应”，因此放宽时限再测；每一轮都必须以客户端超时结束。
+        // 服务端最终会正常应答：SetTimeout 失效时请求会成功，断言随之失败，不会等到 HttpClient 默认的 100 秒超时。
+        foreach (var timeoutMs in (int[])[500, 2000, 8000])
         {
-            await client.GetAsync(server.Url("/delay/1"));
-        });
-        var request = Assert.Single(server.Requests);
-        Assert.Equal("GET", request.Method);
-        Assert.Equal("/delay/1", request.Target);
+            await using var server = new LoopbackHttpServer(_ =>
+                new ResponseSpec(200, "{\"late\":true}", DelayMs: timeoutMs * 4));
+            using var client = new NetLib.HttpWebClient();
+            client.SetTimeout(timeoutMs);
+
+            var pending = client.GetAsync(server.Url("/delay/1"));
+            var receivedWhilePending = await Task.WhenAny(server.RequestReceived, pending) != pending;
+
+            var exception = await Assert.ThrowsAsync<TaskCanceledException>(() => pending);
+            Assert.IsType<TimeoutException>(exception.InnerException);
+            if (!receivedWhilePending)
+            {
+                continue;
+            }
+
+            var request = Assert.Single(server.Requests);
+            Assert.Equal("GET", request.Method);
+            Assert.Equal("/delay/1", request.Target);
+            return;
+        }
+
+        Assert.Fail("三轮时限内服务端都没有在客户端超时前收到请求。");
     }
 }

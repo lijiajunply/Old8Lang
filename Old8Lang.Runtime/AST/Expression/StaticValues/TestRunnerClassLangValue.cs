@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
@@ -42,6 +43,7 @@ public partial class TestRunnerClassLangValue : LangValueType
                 "Describe" => Describe,
                 "It" => It,
                 "Test" => Test,
+                "Each" => Each,
                 "RunAll" => RunAll,
                 "RunSuite" => RunSuite,
                 "RunTest" => RunTest,
@@ -78,6 +80,7 @@ public partial class TestRunnerClassLangValue : LangValueType
                 "Describe" => new TestRunnerStaticMethodWrapper("Describe", Describe),
                 "It" => new TestRunnerStaticMethodWrapper("It", It),
                 "Test" => new TestRunnerStaticMethodWrapper("Test", Test),
+                "Each" => new TestRunnerStaticMethodWrapper("Each", Each),
                 "RunAll" => new TestRunnerStaticMethodWrapper("RunAll", RunAll),
                 "RunSuite" => new TestRunnerStaticMethodWrapper("RunSuite", RunSuite),
                 "RunTest" => new TestRunnerStaticMethodWrapper("RunTest", RunTest),
@@ -110,6 +113,7 @@ public partial class TestRunnerClassLangValue : LangValueType
             "Describe" => Describe,
             "It" => It,
             "Test" => Test,
+            "Each" => Each,
             "RunAll" => RunAll,
             "RunSuite" => RunSuite,
             "RunTest" => RunTest,
@@ -214,6 +218,35 @@ public partial class TestRunnerClassLangValue : LangValueType
     internal static LangValueType Test(List<LangValueType> args, SourcePosition position)
     {
         return It(args, position);
+    }
+
+    /// <summary>
+    /// Each 静态方法实现：每组数据注册为一个独立用例
+    /// </summary>
+    internal static LangValueType Each(List<LangValueType> args, SourcePosition position)
+    {
+        if (args.Count != 3)
+        {
+            throw new ArgumentError(position,
+                $"Each 期望 3 个参数(testName, cases, testAction)，但提供了 {args.Count} 个");
+        }
+
+        if (args[0] is not StringLangValue testName)
+        {
+            throw new TypeError(new NullLangValue(position), "string", args[0].TypeToString());
+        }
+
+        var testAction = args[2];
+        if (!CallbackCompletion.IsLanguageFunction(testAction))
+        {
+            throw new TypeError(new NullLangValue(position), "function", testAction.TypeToString());
+        }
+
+        ParameterizedCases.Register(testName.Value, args[1],
+            data => data is AnyLangValue instance ? instance.ClassId.IdName : data?.ToString() ?? "null",
+            values => CallbackCompletion.InvokeAndWait(testAction, [.. values.Cast<LangValueType>()]),
+            position);
+        return new VoidLangValue();
     }
 
     /// <summary>
@@ -541,7 +574,7 @@ public partial class TestRunnerClassLangValue : LangValueType
     /// 虚拟机可直接复用的方法（不需要回调虚拟机里的函数值）。
     /// </summary>
     /// <remarks>
-    /// <c>Describe</c> / <c>It</c> / <c>Test</c> / <c>RunTest</c> 需要执行 VM 的
+    /// <c>Describe</c> / <c>It</c> / <c>Test</c> / <c>Each</c> / <c>RunTest</c> 需要执行 VM 的
     /// <c>ClosureValue</c> / <c>FunctionMetadata</c>，由虚拟机自己实现；
     /// 其余方法只做统计与输出，直接复用这里的实现。
     /// </remarks>
@@ -558,26 +591,4 @@ public partial class TestRunnerClassLangValue : LangValueType
             ["RunAllWithReport"] = RunAllWithReport,
             ["GetStatistics"] = GetStatistics,
         };
-}
-
-/// <summary>
-/// TestRunner 静态方法的包装器
-/// </summary>
-public partial class TestRunnerStaticMethodWrapper(
-    string methodName,
-    Func<List<LangValueType>, SourcePosition, LangValueType> method)
-    : LangValueType
-{
-    public override string TypeToString() => "TestRunnerStaticMethod";
-
-    public override string ToDisplayString() => $"TestRunner.{methodName}";
-
-    /// <summary>
-    /// 执行静态方法
-    /// </summary>
-    public LangValueType Invoke(List<LangValueType> args, SourcePosition position)
-    {
-        return method(args, position);
-    }
-
 }

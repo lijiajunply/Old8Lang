@@ -215,7 +215,7 @@ public partial class VirtualMachine
         // 静态类方法被当作函数值保存后调用（f <- Task.Delay; await f(10)）
         if (funcObj is VmStaticMethodValue staticMethod)
         {
-            Stack.PushObject(CallNativeFunction(staticMethod.QualifiedName, args));
+            Stack.PushObject(CallNativeFunction(staticMethod.QualifiedName, args, instruction));
             return;
         }
 
@@ -334,7 +334,7 @@ public partial class VirtualMachine
         if (ex is not VmException vmException)
             return ex;
 
-        // 语言错误对象与业务异常按共享记录跨任务传播；原始载荷保持既有包装以兼容旧行为。
+        // 语言错误对象与业务异常按共享记录跨任务传播；原始载荷连同抛出记录原样传播。
         switch (vmException.Value)
         {
             case ErrorLangValue error:
@@ -349,21 +349,20 @@ public partial class VirtualMachine
                     return new LangThrownException(business,
                         new ErrorLangValue(capture.Body, capture.Record), capture);
                 return ex;
-            case null:
-            {
-                // throw null 必须跨任务保留为可捕获的 null 载荷，不能退化成 CustomError("null")。
-                var nullPayload = new NullLangValue();
-                var nullCapture = ex.Data[TaskWhenAllCollector.TaskPayloadDataKey] is TaskPayloadInfo nullInfo &&
-                                  nullInfo.Capture is not null
-                    ? nullInfo.Capture
-                    : LangErrorRuntime.CreateRawThrowDiagnostic(nullPayload, new SourcePosition());
-                var nullThrown = new LangThrownException(nullPayload, nullCapture);
-                foreach (System.Collections.DictionaryEntry entry in ex.Data)
-                    nullThrown.Data[entry.Key] = entry.Value;
-                return nullThrown;
-            }
             default:
-                return ex;
+            {
+                // 原始载荷（字符串、集合、null 等）跨任务后仍按原值绑定，不能退化成 CustomError。
+                var info = ex.Data[TaskWhenAllCollector.TaskPayloadDataKey] as TaskPayloadInfo;
+                var payload = info?.Payload ?? ToStaticClassArgument(vmException.Value);
+                var rawCapture = info?.Capture ??
+                                 LangErrorRuntime.CreateRawThrowDiagnostic(payload, new SourcePosition());
+                var thrown = vmException.Value is null
+                    ? new LangThrownException(payload, rawCapture)
+                    : new LangThrownException(vmException.Value, payload, rawCapture);
+                foreach (System.Collections.DictionaryEntry entry in ex.Data)
+                    thrown.Data[entry.Key] = entry.Value;
+                return thrown;
+            }
         }
     }
 

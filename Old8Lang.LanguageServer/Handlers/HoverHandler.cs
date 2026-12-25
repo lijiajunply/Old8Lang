@@ -1,14 +1,19 @@
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
+using Old8Lang.LanguageServer.Dsl;
 using Old8Lang.LanguageServer.Services;
+using Old8Lang.Tooling.Protocol;
 
 namespace Old8Lang.LanguageServer.Handlers;
 
 /// <summary>
 /// 悬停提示处理器
 /// </summary>
-public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null) : IHoverHandler
+public class HoverHandler(
+    DocumentManager documentManager,
+    WorkspaceIndex? workspaceIndex = null,
+    DslEditorService? dsl = null) : IHoverHandler
 {
     public HoverRegistrationOptions GetRegistrationOptions(
         HoverCapability capability,
@@ -24,6 +29,10 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
     {
         var uri = request.TextDocument.Uri.ToString();
         var document = documentManager.GetDocument(uri);
+        if (dsl is not null && CompletionHandler.FindDslPosition(document, request.Position) is { } inside)
+        {
+            return HoverDslAsync(dsl, uri, inside.Region, inside.Point, cancellationToken);
+        }
 
         if (document?.SymbolTable == null)
         {
@@ -71,6 +80,18 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         };
 
         return Task.FromResult<Hover?>(hover);
+    }
+
+    private static async Task<Hover?> HoverDslAsync(
+        DslEditorService dsl, string uri, DslRegion region, DslHostPointDto point, CancellationToken cancellationToken)
+    {
+        var markdown = await dsl.HoverAsync(uri, region, point, cancellationToken).ConfigureAwait(false);
+        return string.IsNullOrEmpty(markdown)
+            ? null
+            : new Hover
+            {
+                Contents = new MarkedStringsOrMarkupContent(new MarkupContent { Kind = MarkupKind.Markdown, Value = markdown })
+            };
     }
 
     private static Models.SymbolInfo? TryResolveSequenceMember(

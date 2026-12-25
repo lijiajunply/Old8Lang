@@ -1,8 +1,8 @@
-#not encoding utf-8
-#not author Old8Lang
-#not version 1.0.0
-#not date 2026-12-18
-#not description Old8Lang 进阶语法示例：资源管理、select、defer、del、生成器、异步、多线程、导入与外部互操作
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 进阶语法示例：资源管理、select、defer、del、生成器、异步、多线程、导入与外部互操作
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -87,7 +87,7 @@ func DemoDeferExample() {
 }
 DemoDeferExample()
 
-func DemoDeferWithReturn() -> int {
+func DemoDeferWithReturn():int {
     defer PrintLine("defer before return")
     return 42
 }
@@ -103,7 +103,7 @@ func DemoDelExample() {
     del demoDelData
     try {
         PrintLine(demoDelData)   // 读取已删除变量报错
-    } catch (e) {
+    } catch e {
         PrintLine("del-read=" + Type(e).ToStr())
     }
     PrintLine("del-alias=" + demoDelAlias)
@@ -148,12 +148,12 @@ PrintLine("generator-break=" + demoGenFirst)
 // 7. 异步编程：async / await / 异步流
 // ============================================================
 
-async func DemoFetchData() -> string {
+async func DemoFetchData():string {
     await Task.Delay(1)
     return "Data from server"
 }
 
-async func DemoAsyncAdd(x:int, y:int) -> int {
+async func DemoAsyncAdd(x:int, y:int):int {
     await Task.Delay(1)
     return x + y
 }
@@ -201,14 +201,14 @@ await DemoProcessAsyncStream()
 
 // Task.Retry 与 WithTimeout
 demoRetryCount <- 0
-async func DemoFlaky() -> int {
+async func DemoFlaky():int {
     demoRetryCount <- demoRetryCount + 1
     if demoRetryCount < 3 {
         throw ValueError("boom")
     }
     return demoRetryCount
 }
-func DemoAlwaysRetry(e) -> bool {
+func DemoAlwaysRetry(e):bool {
     return true
 }
 demoRetried <- await Task.Retry(DemoFlaky, attempts: 4, delay: 1, shouldRetry: DemoAlwaysRetry).WithTimeout(2000)
@@ -218,7 +218,7 @@ PrintLine("retry=" + demoRetried.ToStr())
 // 8. 多线程编程（spawn 创建线程，必须 Start 才会执行）
 // ============================================================
 
-func DemoSpawnWorker(id:int) -> string {
+func DemoSpawnWorker(id:int):string {
     return "worker-" + id.ToStr()
 }
 
@@ -234,7 +234,7 @@ demoClosureThread.Start()
 PrintLine("spawn-closure=" + demoClosureThread.Join().ToStr())
 
 // 线程管理的其他方法
-func DemoThreadWork() -> int {
+func DemoThreadWork():int {
     return 7
 }
 demoThread2 <- spawn(DemoThreadWork)
@@ -273,32 +273,32 @@ Sleep(1)
 // 这些语法只在特定环境可用，未直接执行，以免依赖外部 DLL / Python / DSL 插件。
 
 // 9.1 原生库导入（P/Invoke）
-// extern "msvcrt.dll" func abs(x:int) -> int
-// extern "msvcrt.dll" cdecl func printf(format:string) -> int
-// extern "kernel32.dll" stdcall func GetCurrentThreadId() -> int
-// extern "user32.dll" winapi func MessageBoxA(hWnd:int, text:string, caption:string, type:int) -> int
-// extern "kernel32.dll" func GetCurrentProcessId() -> int as GetProcId
+// extern "msvcrt.dll" func abs(x:int):int
+// extern "msvcrt.dll" cdecl func printf(format:string):int
+// extern "kernel32.dll" stdcall func GetCurrentThreadId():int
+// extern "user32.dll" winapi func MessageBoxA(hWnd:int, text:string, caption:string, type:int):int
+// extern "kernel32.dll" func GetCurrentProcessId():int as GetProcId
 // extern "user32.dll" {
-//     func MessageBoxA(hWnd:int, text:string, caption:string, type:int) -> int,
-//     func MessageBoxW(hWnd:int, text:string, caption:string, type:int) -> int
+//     func MessageBoxA(hWnd:int, text:string, caption:string, type:int):int,
+//     func MessageBoxW(hWnd:int, text:string, caption:string, type:int):int
 // }
 // extern "kernel32.dll" stdcall {
-//     func Sleep(milliseconds:int) -> void as SleepMs,
-//     cdecl func GetCurrentThreadId() -> int as GetTid
+//     func Sleep(milliseconds:int):void as SleepMs,
+//     cdecl func GetCurrentThreadId():int as GetTid
 // }
 
 // 9.2 托管 .NET DLL 导入
 // extern "C#:System" Math {
-//     func Pow(x:double, y:double) -> double,
-//     func Sqrt(x:double) -> double,
-//     func Abs(value:double) -> double
+//     func Pow(x:double, y:double):double,
+//     func Sqrt(x:double):double,
+//     func Abs(value:double):double
 // }
 // extern "C#:System" Math {
-//     func Pow(x:double, y:double) -> double as Power
+//     func Pow(x:double, y:double):double as Power
 // }
 // extern "dotnetdll:MyLibrary.dll" MyMathClass {
-//     func Add(a:int, b:int) -> int,
-//     func Multiply(a:int, b:int) -> int
+//     func Add(a:int, b:int):int,
+//     func Multiply(a:int, b:int):int
 // }
 // result <- Pow(y: 3.0, x: 2.0)   // 命名参数支持
 
@@ -310,13 +310,13 @@ Sleep(1)
 
 // 9.4 Python 函数导入（解释模式支持）
 // extern "math_utils.py" {
-//     func add(a:int, b:int) -> int,
-//     func subtract(a:int, b:int) -> int as sub,
-//     func greet(name:string) -> string
+//     func add(a:int, b:int):int,
+//     func subtract(a:int, b:int):int as sub,
+//     func greet(name:string):string
 // }
 // extern "pymodule:math" {
-//     func sqrt(x:double) -> double,
-//     func pow(base:double, exp:double) -> double
+//     func sqrt(x:double):double,
+//     func pow(base:double, exp:double):double
 // }
 
 // 9.5 原文嵌入 DSL 块（需要项目启用对应 DSL 插件，如 Sonqelra 的 dsl se）

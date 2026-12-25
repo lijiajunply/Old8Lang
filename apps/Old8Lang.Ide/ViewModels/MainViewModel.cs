@@ -164,6 +164,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable, ITestRunHo
         _workspaceIndexStatusService = new WorkspaceIndexStatusService(_lspClient, this);
         _documentFormatService = new DocumentFormatService(formattingService, this);
         _projectInspectionService = new ProjectInspectionService(_lspClient, _lspDocumentSession, _workspaceService, this);
+        _projectTrustService = new ProjectTrustService(
+            _lspClient, new ProjectTrustStore(resolvedSettingsStore.SettingsFilePath), this);
         _navigationHistoryService = new NavigationHistoryService(this);
         _sourceNavigationService = new SourceNavigationService(_navigationHistoryService, this);
         _documentFormsService = new DocumentFormsService(_workspaceService, _debugSessionSync, this);

@@ -201,6 +201,11 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
             var directives = langParser.GetHeaderDirectives();
             ApplyHeaderDirectives(directives);
 
+            if (fileName is not null)
+            {
+                DebugHook?.OnSourceLoaded(fileName, result);
+            }
+
             return result;
         }
         finally

@@ -55,12 +55,20 @@ public sealed class TestExplorerViewModel : ViewModelBase
             detail));
     }
 
-    public IReadOnlyList<string> FailedTestCaseIds() =>
-        [.. TestCases.Where(t => string.Equals(t.Status, "failed", StringComparison.Ordinal) ||
-                                 string.Equals(t.Status, "未完成", StringComparison.Ordinal) ||
-                                 string.Equals(t.Status, "脚本失败", StringComparison.Ordinal))
-            .Select(t => t.CaseId)
-            .Distinct(StringComparer.Ordinal)];
+    /// <summary>需要重跑的用例；参数化声明已有失败的单组数据时只重跑这些数据</summary>
+    public IReadOnlyList<string> FailedTestCaseIds()
+    {
+        var failed = TestCases.Where(t => string.Equals(t.Status, "failed", StringComparison.Ordinal) ||
+                                          string.Equals(t.Status, "未完成", StringComparison.Ordinal) ||
+                                          string.Equals(t.Status, "脚本失败", StringComparison.Ordinal)).ToList();
+        var parentsWithFailedData = failed.Select(t => t.ParentCaseId).ToHashSet(StringComparer.Ordinal);
+        return
+        [
+            .. failed.Select(t => t.CaseId)
+                .Where(id => !parentsWithFailedData.Contains(id))
+                .Distinct(StringComparer.Ordinal)
+        ];
+    }
 
     public (string StatusText, string OutputLine) ProcessPendingDebug(
         string runId,
@@ -70,9 +78,7 @@ public sealed class TestExplorerViewModel : ViewModelBase
         var events = TestRunEventReader.Read(eventsPath);
         TestRunEventReader.TryDelete(eventsPath);
         var summary = TestProtocol.Summarize(events);
-        var caseEvent = events.FirstOrDefault(e =>
-            string.Equals(e.Kind, "case", StringComparison.Ordinal) &&
-            string.Equals(e.CaseId, row.CaseId, StringComparison.Ordinal));
+        var caseEvent = TestProtocol.FindCaseResult(events, row.CaseId);
         if (caseEvent is not null)
         {
             row.Status = caseEvent.Status ?? "unknown";
@@ -100,6 +106,7 @@ public sealed class TestExplorerViewModel : ViewModelBase
             row.Error = "调试会话未返回该用例结果";
         }
 
+        SyncDataRows(events, summary, [row.CaseId]);
         RecordRun(runId, $"调试:{summary.Status}", summary.Passed, summary.Total,
             $"DAP 单例调试：{row.Suite} > {row.Name}");
         return (
@@ -124,7 +131,10 @@ public sealed class TestExplorerViewModel : ViewModelBase
 
         foreach (var row in TestCases)
         {
-            if (caseEvents.TryGetValue(row.CaseId, out var ev))
+            // 只运行其中一组数据时，不能用它的结果代表整个声明。
+            var inScope = filters is null || filters.Contains(row.CaseId, StringComparer.Ordinal);
+            if ((caseEvents.ContainsKey(row.CaseId) || inScope) &&
+                TestProtocol.FindCaseResult(events, row.CaseId) is { } ev)
             {
                 row.Status = ev.Status ?? "unknown";
                 row.DurationMs = ev.DurationMs;
@@ -159,6 +169,7 @@ public sealed class TestExplorerViewModel : ViewModelBase
             }
         }
 
+        SyncDataRows(events, summary, filters);
         var knownCaseIds = TestCases.Select(t => t.CaseId).ToHashSet(StringComparer.Ordinal);
         foreach (var ev in caseEvents.Values)
         {
@@ -192,5 +203,63 @@ public sealed class TestExplorerViewModel : ViewModelBase
             filters is null ? "全部用例" : $"筛选 {filters.Count} 项");
         statusText = $"测试: {summary.Status}（{summary.Passed}/{summary.Total} 通过）";
         return summary;
+    }
+
+    /// <summary>
+    /// 把参数化用例的各组数据挂到声明行下面；完整运行过的声明会移除已不存在的数据
+    /// </summary>
+    private void SyncDataRows(
+        IReadOnlyList<TestRunEventDto> events,
+        TestRunSummary summary,
+        IReadOnlyList<string>? filters)
+    {
+        foreach (var parent in TestCases.Where(row => row.ParentCaseId is null).ToList())
+        {
+            var data = events
+                .Where(e => string.Equals(e.Kind, "case", StringComparison.Ordinal) && !string.IsNullOrEmpty(e.CaseId) &&
+                            string.Equals(e.ParentCaseId, parent.CaseId, StringComparison.Ordinal))
+                .ToList();
+            var existing = TestCases
+                .Where(row => string.Equals(row.ParentCaseId, parent.CaseId, StringComparison.Ordinal))
+                .ToDictionary(row => row.CaseId, StringComparer.Ordinal);
+            var ranCompletely = summary.Complete && data.Count > 0 &&
+                                (filters is null || filters.Contains(parent.CaseId, StringComparer.Ordinal));
+            if (ranCompletely)
+            {
+                var current = data.Select(e => e.CaseId!).ToHashSet(StringComparer.Ordinal);
+                foreach (var stale in existing.Values.Where(row => !current.Contains(row.CaseId)))
+                {
+                    TestCases.Remove(stale);
+                }
+            }
+
+            var insertAt = TestCases.IndexOf(parent) + 1;
+            foreach (var ev in data)
+            {
+                if (existing.TryGetValue(ev.CaseId!, out var row))
+                {
+                    row.Status = ev.Status ?? "unknown";
+                    row.DurationMs = ev.DurationMs;
+                    row.Error = TestProtocol.StripAnsi(ev.Error);
+                    insertAt = TestCases.IndexOf(row) + 1;
+                    continue;
+                }
+
+                TestCases.Insert(insertAt++, new TestCaseRowViewModel
+                {
+                    CaseId = ev.CaseId!,
+                    ParentCaseId = parent.CaseId,
+                    Suite = parent.Suite,
+                    Name = ev.Case ?? "(未命名)",
+                    FilePath = parent.FilePath,
+                    Line = parent.Line,
+                    Column = parent.Column,
+                    IsRuntimeDiscovered = true,
+                    Status = ev.Status ?? "unknown",
+                    DurationMs = ev.DurationMs,
+                    Error = TestProtocol.StripAnsi(ev.Error)
+                });
+            }
+        }
     }
 }

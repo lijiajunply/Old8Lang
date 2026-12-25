@@ -50,6 +50,27 @@ public class TestDiscoveryTests
     }
 
     [Fact]
+    public void Discover_RecognizesEachAsSingleParameterizedDeclaration()
+    {
+        var cases = TestDiscovery.Discover("""
+                                           TestRunner.Describe("math", () -> {
+                                               TestRunner.Each("adds", [[1, 2, 3], [2, 2, 4]], (a, b, sum) -> {
+                                                   Assert.Equal(sum, a + b)
+                                               })
+                                               TestRunner.It("adds", () -> { })
+                                               TestRunner.Each("adds" + "!", [1], (a) -> { })
+                                               TestRunner.Each(name, [1], (a) -> { })
+                                           })
+                                           """);
+
+        Assert.Equal(["adds", "adds", "adds"], cases.Select(item => item.CaseName));
+        Assert.Equal([true, false, true], cases.Select(item => item.IsParameterized));
+        var id = TestDiscovery.BuildCaseId("tests/a.old8", cases[0]);
+        Assert.Equal("tests/a.old8:2:20:math/adds", id);
+        Assert.Equal("tests/a.old8:2:20:math/adds#2", TestDiscovery.BuildDataCaseId(id, 2));
+    }
+
+    [Fact]
     public void Discover_IgnoresDynamicRegistrationsAndTopLevelIt()
     {
         var code = """

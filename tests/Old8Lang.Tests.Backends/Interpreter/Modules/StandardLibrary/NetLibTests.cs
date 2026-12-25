@@ -36,7 +36,7 @@ import Net
 
 client <- Net.HttpWebClient()
 client.SetTimeout(5000)
-response <- client.GetAsync(""{server.BaseUrl}posts/1"")
+response <- await client.GetAsync(""{server.BaseUrl}posts/1"")
 
 if not response.IsSuccessStatusCode {{
     throw ""GET failed: "" + response.StatusCode.ToStr()
@@ -67,7 +67,7 @@ postData <- {{
     ""userId"": 1
 }}
 jsonContent <- JsonSerialize(postData)
-response <- client.PostAsync(""{server.BaseUrl}posts"", jsonContent, ""application/json"")
+response <- await client.PostAsync(""{server.BaseUrl}posts"", jsonContent, ""application/json"")
 
 if not response.IsSuccessStatusCode {{
     throw ""POST failed: "" + response.StatusCode.ToStr()
@@ -91,7 +91,7 @@ import Net
 
 client <- Net.WebApiClient(""{server.BaseUrl}"")
 client.SetTimeout(5000)
-response <- client.GetAsync(""posts/1"")
+response <- await client.GetAsync(""posts/1"")
 
 if not response.IsSuccessStatusCode {{
     throw ""WebApi GET failed: "" + response.StatusCode.ToStr()
@@ -121,7 +121,7 @@ postData <- {{
     ""body"": ""This is a test from Old8Lang WebApiClient"",
     ""userId"": 1
 }}
-response <- client.PostAsync(""posts"", postData)
+response <- await client.PostAsync(""posts"", postData)
 
 if not response.IsSuccessStatusCode {{
     throw ""WebApi POST failed: "" + response.StatusCode.ToStr()
@@ -148,14 +148,14 @@ client.AddDefaultHeader(""User-Agent"", ""Old8Lang/1.0"")
 client.AddDefaultHeader(""Accept"", ""application/json"")
 client.SetTimeout(5000)
 
-response <- client.GetAsync(""{server.BaseUrl}posts/1"")
+response <- await client.GetAsync(""{server.BaseUrl}posts/1"")
 if not response.IsSuccessStatusCode {{
     throw ""First GET failed""
 }}
 PrintLine($""First request - Status: {{response.StatusCode}}"")
 
 client.RemoveDefaultHeader(""User-Agent"")
-response <- client.GetAsync(""{server.BaseUrl}posts/2"")
+response <- await client.GetAsync(""{server.BaseUrl}posts/2"")
 if not response.IsSuccessStatusCode {{
     throw ""Second GET failed""
 }}
@@ -185,7 +185,7 @@ updateData <- {{
     ""userId"": 1
 }}
 jsonContent <- JsonSerialize(updateData)
-response <- client.PutAsync(""{server.BaseUrl}posts/1"", jsonContent, ""application/json"")
+response <- await client.PutAsync(""{server.BaseUrl}posts/1"", jsonContent, ""application/json"")
 
 if not response.IsSuccessStatusCode {{
     throw ""PUT failed: "" + response.StatusCode.ToStr()
@@ -208,7 +208,7 @@ import Net
 
 client <- Net.HttpWebClient()
 client.SetTimeout(5000)
-response <- client.DeleteAsync(""{server.BaseUrl}posts/1"")
+response <- await client.DeleteAsync(""{server.BaseUrl}posts/1"")
 
 if not response.IsSuccessStatusCode {{
     throw ""DELETE failed: "" + response.StatusCode.ToStr()

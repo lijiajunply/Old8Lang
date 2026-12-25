@@ -332,7 +332,9 @@ public partial class VirtualMachine
 
         private bool CanInlineFunction(FunctionMetadata function, bool skipReceiver, ClassMetadata? declaringClass = null)
         {
+            // 规约只在建帧时求值，内联会静默跳过 requires / ensures / invariant。
             if (function.IsAsync || function.IsGenerator || function.IsDecorated ||
+                function.Contract is not null || function.OwnerContract is not null ||
                 _vm.FunctionMayHaveClosureEnvironment(function))
             {
                 return false;

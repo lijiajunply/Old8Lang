@@ -160,22 +160,6 @@ public class ApiCsvModuleConformanceTests
         ConformanceHarness.Verify(caseDef);
     }
 
-    /// <summary>
-    /// WriteCsv 的 string[][] 与 WriteCsvFromDictionary 的 List&lt;Dictionary&lt;string,string&gt;&gt;
-    /// 均无法由 Old8Lang 列表绑定，抛宿主 InvalidCastException，单列未执行项。
-    /// </summary>
-    [Fact]
-    public void WriteCsvFamilies_AreDeclaredUnexecutableHostCasts()
-    {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-MOD-138"] = "Csv.WriteCsv：嵌套列表无法转换 string[][]，宿主 InvalidCastException。",
-            ["API-MOD-139"] = "Csv.WriteCsvFromDictionary：LangList 无法转换 List<Dictionary<string,string>>，宿主 InvalidCastException。"
-        };
-        Assert.Equal(2, declared.Count);
-        Assert.DoesNotContain(Cases, c => c.ApiIds.Contains("API-MOD-138") || c.ApiIds.Contains("API-MOD-139"));
-    }
-
     [Fact]
     public void CsvSuite_ValidatesAgainstCatalog()
     {

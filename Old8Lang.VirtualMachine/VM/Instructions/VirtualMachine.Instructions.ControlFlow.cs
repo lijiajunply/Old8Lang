@@ -104,7 +104,7 @@ public partial class VirtualMachine
                     if (instruction.InlineCache is NativeCallInlineCache nativeCache &&
                         nativeCache.ArgCount == argCount)
                     {
-                        Stack.PushObject(nativeCache.GlobalFunction.ExecuteInVM(args));
+                        Stack.PushObject(InvokeGlobalFunction(nativeCache.GlobalFunction, funcName, args, instruction));
                     }
                     else
                     {
@@ -135,7 +135,7 @@ public partial class VirtualMachine
                     // 调用原生函数
                     // 必须无条件压入：原生函数常常没有返回值（如 PrintLine、Sleep），
                     // 但调用方按"一次调用在栈上留下一个值"的约定消费，漏压会导致栈失衡
-                    Stack.PushObject(CallNamedNativeFunction(funcName, positionalArgs, namedArgNames, namedArgValues));
+                    Stack.PushObject(CallNamedNativeFunction(funcName, positionalArgs, namedArgNames, namedArgValues, instruction));
                 }
             }
                 break;

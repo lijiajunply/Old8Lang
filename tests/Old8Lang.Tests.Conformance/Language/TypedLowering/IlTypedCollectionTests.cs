@@ -1,8 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.Roslyn;
-using Old8Lang.Interpreter;
 using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Tests.Conformance.Language.TypedLowering;
@@ -494,20 +492,13 @@ public class IlTypedCollectionTests
             replaced <- (x:int) -> { return x }
             replaced <- 5
             """;
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code, "export.old8");
+        var (generated, globals) = TypedLoweringDifferential.WithTypedLowering(typedLowering,
+            () => TypedLoweringDifferential.GenerateAndRun(code, "export.old8"));
 
-        var generated = TypedLoweringDifferential.WithTypedLowering(typedLowering, () =>
-        {
-            var source = RoslynIlCompiler.GenerateSource(ast, "export.old8");
-            Old8Lang.Compiler.Compiler.Compile(ast, "export.old8", interpreter)();
-            return source;
-        });
-
-        var exported = Assert.IsType<NativeAnyLangValue>(interpreter.Manager.GetValue(new LangId("add")));
+        var exported = Assert.IsType<NativeAnyLangValue>(globals.GetValue(new LangId("add")));
         var callable = Assert.IsType<IlCallable>(exported.GetValue());
         Assert.Equal(3, callable.Invoke([2], [], default));
-        Assert.Equal(5, Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("replaced"))).Value);
+        Assert.Equal(5, Assert.IsType<IntLangValue>(globals.GetValue(new LangId("replaced"))).Value);
         Assert.Equal(typedLowering, generated.Contains(".NativeAnyLangValue(__exported_", StringComparison.Ordinal));
     }
 
@@ -551,5 +542,5 @@ public class IlTypedCollectionTests
     }
 
     private static string Generate(string source) =>
-        RoslynIlCompiler.GenerateSource(new LangInterpreter().Build(source, "shape.old8"), "shape.old8");
+        TypedLoweringDifferential.GenerateSource(source);
 }

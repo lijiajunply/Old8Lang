@@ -1,8 +1,8 @@
-#not encoding utf-8
-#not author Old8Lang
-#not version 1.0.0
-#not date 2026-12-18
-#not description Old8Lang 语言基础示例：词法、数据类型、表达式、语句、类型系统
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 语言基础示例：词法、数据类型、表达式、语句、类型系统
 
 // ============================================================
 // 使用说明：本文件是「语言基础」示例，可用解释模式运行：
@@ -17,7 +17,7 @@
 // 单行注释使用 //
 /// 文档注释使用三条斜线，可写在函数、类、接口声明之前
 /// 演示加法
-func DemoDocAdd(a:int, b:int) -> int {
+func DemoDocAdd(a:int, b:int):int {
     return a + b  // 行尾注释
 }
 
@@ -70,7 +70,7 @@ demoNull <- null
 PrintLine("arith=" + (5 + 3).ToStr() + "," + (5 - 3).ToStr() + "," + (5 * 3).ToStr() + "," + (6 / 2).ToStr() + "," + (7 % 3).ToStr() + "," + (2 ^ 3).ToStr())
 // 比较运算符
 PrintLine("cmp=" + (5 == 5).ToStr() + "," + (5 != 3).ToStr() + "," + (3 < 5).ToStr() + "," + (5 > 3).ToStr() + "," + (3 <= 5).ToStr() + "," + (5 >= 5).ToStr())
-// 逻辑运算符：and/&&、or/||、xor、not/!
+// 逻辑运算符：and、or、xor、not
 PrintLine("logic=" + (true and false).ToStr() + "," + (true and true).ToStr() + "," + (true or false).ToStr() + "," + (false or true).ToStr() + "," + (true xor false).ToStr() + "," + (not false).ToStr() + "," + (not false).ToStr())
 
 // ============================================================
@@ -108,7 +108,7 @@ demoTuple <- (1, "hello")
 demoNestedTuple <- (1, ("a", true))
 
 // 命名元组：名称随赋值、返回值和闭包传递
-func DemoMakeNamed(prefix:string) -> tuple {
+func DemoMakeNamed(prefix:string):tuple {
     return (prefix: prefix + "!", age: 18)
 }
 demoNamedTuple <- DemoMakeNamed("hi")
@@ -177,17 +177,17 @@ PrintLine("nameof=" + nameof(demoNameOfLocal) + "," + nameof(DemoDocAdd))
 
 // 三段式赋值与复合赋值（语句级）
 demoCount <- 1
-demoCount +< 2
-demoCount -< 1
-demoCount *< 3
-demoCount /< 2
-demoCount %< 3
+demoCount +<- 2
+demoCount -<- 1
+demoCount *<- 3
+demoCount /<- 2
+demoCount %<- 3
 demoNullableValue <- null
-demoNullableValue ??< 99
+demoNullableValue ??<- 99
 PrintLine("compound=" + demoCount.ToStr() + "," + demoNullableValue.ToStr())
 
 // ============================================================
-// 4. Switch / Match 表达式（9 类模式）
+// 4. Switch 表达式（模式匹配）
 // ============================================================
 
 // 值匹配 + 默认分支
@@ -198,31 +198,32 @@ demoMatchVal <- switch 2 {
     default -> "other"
 }
 
-// match 是等价别名
-demoMatchAlias <- match 9 {
+// 通配符 `_` 须带守卫；无条件兜底只能写 default
+demoMatchWildcard <- switch 9 {
     case 1 -> "one"
-    case _ -> "other"
+    case _ if demoId < 0 -> "negative-id"
+    default -> "other"
 }
 
-// 变量绑定与通配符
-demoMatchBind <- match 42 {
+// 变量绑定
+demoMatchBind <- switch 42 {
     case 0 -> "zero"
     case x -> "value=" + x.ToStr()
 }
 
 // 范围匹配
-func DemoGrade(score:int) -> string {
-    return match score {
+func DemoGrade(score:int):string {
+    return switch score {
         case [90~100] -> "A"
         case [60~<90] -> "Pass"
         case [0~<60] -> "Fail"
-        case _ -> "OutOfRange"
+        default -> "OutOfRange"
     }
 }
 
 // 元组解构
-func DemoPairMatch(pair:tuple) -> string {
-    return match pair {
+func DemoPairMatch(pair:tuple):string {
+    return switch pair {
         case (x, 0) -> "second-zero:" + x.ToStr()
         case (0, y) -> "first-zero:" + y.ToStr()
         case (_, _) -> "both-nonzero"
@@ -230,18 +231,18 @@ func DemoPairMatch(pair:tuple) -> string {
 }
 
 // 类型匹配 + 守卫
-func DemoTypeGuard(value) -> string {
-    return match value {
+func DemoTypeGuard(value):string {
+    return switch value {
         case n:int if n > 0 -> "positive-int"
         case n:int -> "non-positive-int"
         case s:string -> "string"
-        case _ -> "other"
+        default -> "other"
     }
 }
 
 // 列表模式：完全匹配与 ..tail 剩余捕获
-func DemoListMatch(values) -> string {
-    return match values {
+func DemoListMatch(values):string {
+    return switch values {
         case [] -> "empty"
         case [only] -> "one:" + only.ToStr()
         case [head, ..tail] -> "head=" + head.ToStr() + ",rest=" + tail.Count().ToStr()
@@ -257,14 +258,14 @@ class DemoPoint {
         this.age <- a
     }
 }
-func DemoObjectMatch(person) -> string {
-    return match person {
+func DemoObjectMatch(person):string {
+    return switch person {
         case {name: n, age: a} if a >= 18 -> "adult:" + n
         case {name: n} -> "underage:" + n
     }
 }
 demoPointObj <- DemoPoint("Ada", 21)
-PrintLine("match=" + demoMatchVal + "," + demoMatchAlias + "," + demoMatchBind + "," + DemoGrade(95) + "," + DemoPairMatch((3, 0)) + "," + DemoTypeGuard(5) + "," + DemoListMatch([1, 2, 3]) + "," + DemoObjectMatch(demoPointObj))
+PrintLine("match=" + demoMatchVal + "," + demoMatchWildcard + "," + demoMatchBind + "," + DemoGrade(95) + "," + DemoPairMatch((3, 0)) + "," + DemoTypeGuard(5) + "," + DemoListMatch([1, 2, 3]) + "," + DemoObjectMatch(demoPointObj))
 
 // 语句位置使用带括号的 switch 表达式
 (switch 1 {
@@ -324,7 +325,7 @@ class DemoUserInfo {
         this.age <- age
     }
 }
-func DemoIsAdult(user) -> bool {
+func DemoIsAdult(user):bool {
     if user is {name: n, age: a} and a >= 18 {
         return n.Length() > 0
     }
@@ -375,7 +376,7 @@ for item in demoForItems {
 }
 demoForDict <- {"a": 1, "b": 2}
 demoDictText <- ""
-for key, value in demoForDict {
+for (key, value) in demoForDict {
     demoDictText <- demoDictText + key + "=" + value.ToStr() + ";"
 }
 demoDictSingle <- ""
@@ -423,38 +424,38 @@ PrintLine("break-continue=" + demoLoopText)
 // 基础 try-catch-finally
 try {
     demoDivZero <- 10 / 0
-} catch (e) {
+} catch e {
     PrintLine("catch-all=" + Type(e).ToStr())
 } finally {
     PrintLine("finally")
 }
 
-// 类型化 catch：按类型名与继承链匹配，catch (Exception e) 兜底非语言异常
+// 类型化 catch：按类型名与继承链匹配，catch e:Exception 兜底非语言异常
 try {
     throw ValueError("bad value")
-} catch (ZeroDivisionError e) {
+} catch e:ZeroDivisionError {
     PrintLine("unreachable")
-} catch (ValueError e) {
+} catch e:ValueError {
     PrintLine("typed-catch=" + e.ErrorCode)
-} catch (Exception e) {
+} catch e:Exception {
     PrintLine("host-error")
 }
 
 // 联合捕获、省略变量、弃元、where 过滤
 try {
     throw ValueError("bad")
-} catch (ValueError | TypeError e) where e.Message != "" {
+} catch e:ValueError | TypeError where e.Message != "" {
     PrintLine("union-catch=" + e.ErrorCode)
-} catch (KeyError) {
+} catch :KeyError {
     PrintLine("key")
-} catch (RuntimeError _) {
+} catch :RuntimeError {
     PrintLine("runtime")
 }
 
 // try ... else ... finally：else 仅 try 正常完成时执行
 try {
     PrintLine("try-ok")
-} catch (ValueError e) {
+} catch e:ValueError {
     PrintLine("caught")
 } else {
     PrintLine("else-branch")
@@ -463,7 +464,7 @@ try {
 }
 
 // finally 内的 return 覆盖正常完成的待返回值
-func DemoFinallyReturn() -> int {
+func DemoFinallyReturn():int {
     try {
         return 1
     } finally {
@@ -476,40 +477,40 @@ PrintLine("finally-return=" + DemoFinallyReturn().ToStr())
 try {
     try {
         throw ValueError("origin")
-    } catch (ValueError e) {
+    } catch e:ValueError {
         throw
     }
-} catch (ValueError e) {
+} catch e:ValueError {
     PrintLine("rethrow=" + e.Message)
 }
 
 // 显式原因 from，from null 表示显式不关联原因
 try {
     throw TypeError("outer") from ValueError("why")
-} catch (TypeError e) {
+} catch e:TypeError {
     PrintLine("cause=" + e.Cause.Message)
 }
 try {
     throw AttributeError("suppressed") from null
-} catch (AttributeError e) {
+} catch e:AttributeError {
     PrintLine("cause-null=" + (e.Cause == null).ToStr())
 }
 
-// throw 表达式：可用于 ?? 末项、三元结果位、match 结果位（仅在分支执行时求值）
+// throw 表达式：可用于 ?? 末项、三元结果位、switch 结果位（仅在分支执行时求值）
 func DemoThrowExpressions() {
     demoMissing <- null
     try {
         demoThrowExpr1 <- demoMissing ?? throw ValueError("missing")
-    } catch (ValueError e) {
+    } catch e:ValueError {
         PrintLine("throw-expr-coalesce=" + e.Message)
     }
     demoOk <- true
     demoStatus <- demoOk ? "ready" : throw StateError("denied")
     PrintLine("throw-expr-ternary=" + demoStatus)
     demoCode <- 0
-    demoMessage <- match demoCode {
+    demoMessage <- switch demoCode {
         case 0 -> "ok"
-        case _ -> throw HttpError("failed", statusCode: 500)
+        default -> throw HttpError("failed", statusCode: 500)
     }
     PrintLine("throw-expr-match=" + demoMessage)
 }
@@ -518,7 +519,7 @@ DemoThrowExpressions()
 // throw 任意值（非错误对象也可抛出）
 try {
     throw "Something went wrong"
-} catch (e) {
+} catch e {
     PrintLine("throw-string=" + e.ToStr())
 }
 
@@ -548,17 +549,17 @@ demoUnionFn <- "hello"
 
 // 交叉类型：类型必须同时满足多个接口
 interface DemoIReadable {
-    func read() -> string
+    func read():string
 }
 interface DemoIWritable {
-    func write(text:string) -> void
+    func write(text:string):void
 }
-class DemoReadWriteHandler implements DemoIReadable, DemoIWritable {
+class DemoReadWriteHandler : DemoIReadable, DemoIWritable {
     public last:string <- ""
-    func read() -> string {
+    func read():string {
         return this.last
     }
-    func write(text:string) -> void {
+    func write(text:string):void {
         this.last <- text
     }
 }
@@ -567,12 +568,12 @@ demoHandler.write("hello")
 PrintLine("intersection=" + demoHandler.read())
 
 // 函数参数与返回值支持联合类型
-func DemoUnionProcess(x: int | string) -> void {
+func DemoUnionProcess(x: int | string):void {
     PrintLine("union-param=" + x.ToStr())
 }
 DemoUnionProcess(123)
 DemoUnionProcess("hello")
-func DemoUnionGetValue(flag: bool) -> int | string {
+func DemoUnionGetValue(flag: bool):int | string {
     if flag {
         return 123
     } else {

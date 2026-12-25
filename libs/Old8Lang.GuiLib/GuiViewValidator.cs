@@ -33,28 +33,26 @@ public static class GuiViewValidator
                 }
                 break;
 
-            case StackGuiView stack:
-                ValidateSiblings(stack.Children);
-                foreach (var child in stack.Children)
-                {
-                    ValidateNode(child);
-                }
-                break;
-
             case PaddingGuiView padding:
                 if (double.IsNaN(padding.PaddingValue) || double.IsInfinity(padding.PaddingValue) ||
                     padding.PaddingValue < 0)
                 {
                     throw new GuiException($"Gui.Padding: 边距必须是非负有限数值，实际为 {padding.PaddingValue}");
                 }
-                ValidateNode(padding.Child);
                 break;
 
-            case TextFieldGuiView:
+            case StackGuiView or TextFieldGuiView or CheckboxGuiView or SelectGuiView or SliderGuiView
+                or ScrollGuiView or TableGuiView:
                 break;
 
             default:
                 throw new GuiException($"Gui.Run: 不支持的视图类型 {view.GetType().Name}");
+        }
+
+        ValidateSiblings(view.ChildViews);
+        foreach (var child in view.ChildViews)
+        {
+            ValidateNode(child);
         }
     }
 

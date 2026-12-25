@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Execution;
 using Old8Lang.Error;
+using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
@@ -60,6 +61,9 @@ public abstract class BaseInstanceMethod : IInstanceMethod
     /// 默认返回 null
     /// </summary>
     public virtual string? Documentation => null;
+
+    /// <inheritdoc cref="IInstanceMethod.PropagatesCallbackThrow"/>
+    public virtual bool PropagatesCallbackThrow => false;
 
     /// <summary>
     /// 检查此方法是否可以接受给定的参数列表（数量与类型）。
@@ -136,6 +140,10 @@ public abstract class BaseInstanceMethod : IInstanceMethod
             result = ExecuteInVMInternal(instance, arguments);
         }
         catch (Old8Exception)
+        {
+            throw;
+        }
+        catch (Exception ex) when (PropagatesCallbackThrow && ex is ILanguageThrow)
         {
             throw;
         }

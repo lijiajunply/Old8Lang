@@ -11,6 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Old8Lang.Tests.Libraries" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Old8Lang.GuiLib\Old8Lang.GuiLib.csproj" />
   </ItemGroup>
 

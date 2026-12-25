@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Old8Lang 测试布局与工程门禁 v2（R-LAYOUT-01 ~ R-LAYOUT-09 + 文档断链）。
+"""Old8Lang 测试布局与工程门禁 v2（R-LAYOUT-01 ~ R-LAYOUT-11 + 文档断链）。
 
 返回码：0 通过；2 存在违规 / 债务基线漂移 / 基础设施缺失。
 存量违规登记在 tests/Catalog/legacy-layout-debt.json（只减不增）；
 大文件基线登记在 tests/Catalog/legacy-large-files.json（新增代码 ≤ 600 行）。
+R-LAYOUT-10、11（契约入口）由 contract_rules.py 实现，存量另受 Git 历史约束。
 """
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from urllib.parse import unquote
+
+import contract_rules
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -967,6 +970,7 @@ def main() -> int:
     sizes, large_problems = scan_large_files(REPO)
     problems.extend(f"[{v.rule}] {v.path}: {v.detail}" for v in large_problems)
     problems.extend(check_docs(REPO))
+    problems.extend(contract_rules.check(REPO))
 
     if args.json:
         print(json.dumps(

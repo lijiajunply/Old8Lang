@@ -63,7 +63,7 @@ internal static class NativeStaticAnyDotAccess
             try
             {
                 var invoke = MethodInvokerCache.Invoke(method, null, a);
-                return LangValueType.ObjToValue(invoke!);
+                return HostTaskBridge.ConvertResult(invoke, instance.Position);
             }
             catch (Exception ex) when (ex is not Old8Exception and not LangThrownException)
             {

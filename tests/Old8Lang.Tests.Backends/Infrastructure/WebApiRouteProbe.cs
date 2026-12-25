@@ -34,19 +34,9 @@ internal static class WebApiRouteProbe
         var httpServer = serverField.GetValue(server)!;
         var routesField = httpServer.GetType().GetField("_routes", BindingFlags.Instance | BindingFlags.NonPublic)
                           ?? throw new InvalidOperationException("未找到 WebApiHttpServer._routes 字段。");
-        var routes = (System.Collections.IDictionary)routesField.GetValue(httpServer)!;
-        if (!routes.Contains(path))
-        {
-            throw new InvalidOperationException($"未找到已注册路径 {path}。");
-        }
-
-        var methods = (System.Collections.IDictionary)routes[path]!;
-        if (!methods.Contains(method))
-        {
-            throw new InvalidOperationException($"未找到已注册路由 {method} {path}。");
-        }
-
-        return (Delegate)methods[method]!;
+        var routes = (WebApiRouteTable)routesField.GetValue(httpServer)!;
+        return routes.Match(method, path).Handler
+               ?? throw new InvalidOperationException($"未找到已注册路由 {method} {path}。");
     }
 
     public static WebApiResponseSnapshot InvokeRoute(

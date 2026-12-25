@@ -1,6 +1,3 @@
-using Old8Lang.Compiler.Roslyn;
-using Old8Lang.Interpreter;
-
 namespace Old8Lang.Tests.Conformance.Language.TypedLowering;
 
 /// <summary>IL 强类型函数入口：调用形态、返回类型判定与校验顺序，特化开关两侧结果必须相同。</summary>
@@ -177,9 +174,8 @@ public class IlTypedFunctionTests
             func add(a:int, b:int):int { return a + b }
             func run(n:int):int { return add(n, 1) }
             """;
-        var interpreter = new LangInterpreter();
 
-        var generated = RoslynIlCompiler.GenerateSource(interpreter.Build(source, "shape.old8"), "shape.old8");
+        var generated = TypedLoweringDifferential.GenerateSource(source);
 
         Assert.Contains("private int __fnT_add(int ", generated);
         Assert.Contains("return __fnT_add(__l_", generated);
@@ -190,9 +186,8 @@ public class IlTypedFunctionTests
     public void 返回类型证明不了时只特化形参()
     {
         const string source = "func f(x:int):int { return null }";
-        var interpreter = new LangInterpreter();
 
-        var generated = RoslynIlCompiler.GenerateSource(interpreter.Build(source, "shape.old8"), "shape.old8");
+        var generated = TypedLoweringDifferential.GenerateSource(source);
 
         Assert.Contains("private object? __fnT_f(int ", generated);
     }

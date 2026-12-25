@@ -3,8 +3,10 @@ using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Collections;
 
-// Baselines: change test.md §10/§13, Release, Apple M4, .NET 10.
-// Five to ten times the stable allocation baseline; time limits are deliberately coarse.
+// VM baselines: change test.md §10/§13, Release, Apple M4, .NET 10; budgets are five to ten times the baseline.
+// IL baselines: commit aeaf559de, Release, macOS Arm64, .NET 10. IL budgets are about three to five times the baseline,
+// kept below the allocation of the untyped form so that losing typed lowering fails the test.
+// Time limits are deliberately coarse.
 [Trait("Category", "PerformanceSmoke")]
 public class CollectionPerformanceSmokeTests(ITestOutputHelper output)
 {
@@ -45,19 +47,19 @@ public class CollectionPerformanceSmokeTests(ITestOutputHelper output)
         """;
 
     [Theory]
-    [InlineData(false, 3_750_000)] // IL: 745,032 B
+    [InlineData(false, 1_500_000)] // IL: 504,024 B
     [InlineData(true, 2_050_000)] // VM: 404,616 B
     public void ListBuildAndIndex_StaysWithinAllocationBudget(bool vm, long budget) =>
         Measure(ListCode, vm, 49_995_000, budget);
 
     [Theory]
-    [InlineData(false, 16_000_000)] // IL creation retains dynamic escape/boxing costs.
+    [InlineData(false, 5_000_000)] // IL: 1,761,568 B
     [InlineData(true, 7_250_000)] // VM: 1,440,736 B; no pooling of escaping closures.
     public void EscapingClosureCreateAndCall_StaysWithinAllocationBudget(bool vm, long budget) =>
         Measure(ClosureCode, vm, 50_005_000, budget);
 
     [Theory]
-    [InlineData(false, 20_000_000)] // IL: 3,973,936 B
+    [InlineData(false, 1_700_000)] // IL: 332,992 B
     [InlineData(true, 4_350_000)] // VM: 860,864 B
     public void ObjectAggregate_StaysWithinAllocationBudget(bool vm, long budget) =>
         Measure("""

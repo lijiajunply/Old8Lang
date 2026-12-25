@@ -19,6 +19,15 @@ public sealed record OrmInsertStatement(string InsertSql, string? FetchKeySql, b
 /// <summary>按数据库方言生成插入语句，不访问数据库。</summary>
 public static class OrmInsertSql
 {
+    /// <summary>取连接包装对象对应的 SQL 方言。</summary>
+    public static OrmSqlDialect GetDialect(object? connection) => connection switch
+    {
+        SqliteConnectionWrapper or InMemoryConnectionWrapper => OrmSqlDialect.Sqlite,
+        MySqlConnectionWrapper => OrmSqlDialect.MySql,
+        PostgresConnectionWrapper => OrmSqlDialect.PostgreSql,
+        _ => throw new InvalidOperationException("不支持的数据库连接类型")
+    };
+
     /// <summary>
     /// 生成插入语句。
     /// </summary>
@@ -26,14 +35,16 @@ public static class OrmInsertSql
     /// <param name="table">表名（原样写入）。</param>
     /// <param name="columns">要写入的列，同时作为参数名。</param>
     /// <param name="generatedKey">由数据库生成、需要取回的主键列；为空时不取回。</param>
+    /// <param name="values">各列的值表达式；为空时使用与列同名的参数。</param>
     public static OrmInsertStatement Build(
         OrmSqlDialect dialect,
         string table,
         IReadOnlyList<string> columns,
-        string? generatedKey)
+        string? generatedKey,
+        IReadOnlyList<string>? values = null)
     {
         var insert = $"INSERT INTO {table} ({string.Join(", ", columns)}) " +
-                     $"VALUES ({string.Join(", ", columns.Select(column => $"@{column}"))})";
+                     $"VALUES ({string.Join(", ", values ?? [.. columns.Select(column => $"@{column}")])})";
         if (generatedKey is null)
         {
             return new OrmInsertStatement(insert, null, false);

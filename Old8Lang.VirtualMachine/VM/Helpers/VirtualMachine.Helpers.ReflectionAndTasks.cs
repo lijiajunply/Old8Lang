@@ -518,6 +518,17 @@ public partial class VirtualMachine
                     invokeArgs[i] = ConvertToLangValueType(arg);
                 }
             }
+            // 与解释器、IL 共用同一套严格转换；params 数组保持原有绑定方式。
+            else if (arg is not null && !paramType.IsInstanceOfType(arg) && HostArgumentConverter.Handles(paramType) &&
+                     parameters[i].GetCustomAttribute<ParamArrayAttribute>() is null)
+            {
+                if (!HostArgumentConverter.TryConvert(arg, paramType, NativeCalls, out var converted, out var reason))
+                {
+                    throw new ArgumentError(callPosition, $"方法 '{methodName}' 参数 '{parameters[i].Name}' {reason}");
+                }
+
+                invokeArgs[i] = converted;
+            }
         }
 
         // 补充缺失的可选参数
@@ -543,28 +554,13 @@ public partial class VirtualMachine
             // 反射调用会把被调用方法抛出的异常包装成 TargetInvocationException，
             // 其 Message 只有 "Exception has been thrown by the target of an invocation."，
             // 真实原因在 InnerException 中。宿主绑定校验异常需要转成带调用位置的语言错误，
-            // 其余异常直接抛出内部异常（保留原始调用栈与既有语义）。
-            var inner = ex.InnerException;
-            if (inner is HostArgumentException hostArgumentException)
-            {
-                throw new ArgumentError(callPosition, hostArgumentException.Message);
-            }
-
-            if (inner is HostInvalidOperationException hostInvalidOperationException)
-            {
-                throw new InvalidOperationError(callPosition, hostInvalidOperationException.Message,
-                    hostInvalidOperationException);
-            }
-
-            if (inner is not Old8Exception and not VmException and not DivideByZeroException
-                and not FormatException and not IndexOutOfRangeException and not NullReferenceException
-                and not ArgumentException)
-            {
-                throw new InvalidOperationError(callPosition, inner.Message, innerException: inner);
-            }
-
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();
-            throw;
+            // 语言异常直接抛出内部异常（保留原始调用栈与既有语义）。
+            throw TranslateHostMethodFailure(ex.InnerException, callPosition);
+        }
+        catch (ArgumentException ex)
+        {
+            // 实参不能绑定到宿主形参类型。宿主方法自身抛出的异常已由上一分支处理。
+            throw HostExceptionBridge.Translate(ex, callPosition);
         }
         catch (TargetParameterCountException)
         {

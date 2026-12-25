@@ -38,6 +38,37 @@ public class ScenarioInventoryTests
         WriteInventory(inventory);
     }
 
+    /// <summary>
+    /// 静态规则只能看到源码中的实参；这里检查运行时的预期，防止经变量传入空错误码或空行号。
+    /// 存量文件登记在 legacy-contract-debt.json，由 contract_rules.py 与 Git 历史核对。
+    /// </summary>
+    [Fact]
+    public void LooseNegatives_AppearOnlyInRegisteredFiles()
+    {
+        var path = Path.Combine(LocateRepoRoot(), "tests", "Catalog", "legacy-contract-debt.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        string[] registered = [.. document.RootElement.GetProperty("looseErrors").EnumerateObject().Select(p => p.Name)];
+
+        var unregistered =
+            from type in typeof(ConformanceHarness).Assembly.GetTypes()
+            where type.Namespace?.StartsWith("Old8Lang.Tests.Conformance", StringComparison.Ordinal) == true &&
+                  type.Namespace != typeof(ConformanceCase).Namespace
+            from sequence in ReadCaseCollections(type)
+            from caseDef in sequence.Cases
+            where caseDef.ModeOverrides.Values.Prepend(caseDef.CommonExpectation).Any(e =>
+                e.Error is { } error && (string.IsNullOrWhiteSpace(error.ErrorCode) || error.ExpectedLine is null or < 1))
+            let file = "tests/" + typeof(ConformanceHarness).Namespace +
+                       type.FullName![typeof(ConformanceHarness).Namespace!.Length..].Split('+')[0].Replace('.', '/')
+            where !registered.Any(key => key.StartsWith(file + ".", StringComparison.Ordinal) ||
+                                         key.EndsWith("#" + caseDef.CaseId, StringComparison.Ordinal))
+            select $"{file}: {caseDef.CaseId}";
+
+        if (string.Join("\n", unregistered) is { Length: > 0 } problems)
+        {
+            Assert.Fail($"负例缺少错误码或行号，请改用 Contract.Error：\n{problems}");
+        }
+    }
+
     private static ScenarioInventory CollectInventory()
     {
         var registry = CatalogRegistry.Default;
@@ -71,6 +102,8 @@ public class ScenarioInventoryTests
                             m => m.ToString(),
                             m => AssertionPlan.ForExpectation(caseDef.GetExpectationFor(m)).ToArray()),
                         KnownDefectLink = caseDef.KnownDefectLink,
+                        DefectIds = [.. caseDef.DefectsByMode.Values.Concat(caseDef.AwaitingByMode.Values).Distinct().Order(StringComparer.Ordinal)],
+                        OpenQuestion = caseDef.OpenQuestion,
                         Policy = caseDef.Policy.ToString(),
                         EnvironmentDependencies = caseDef.EnvironmentDependencies
                     };
@@ -96,6 +129,28 @@ public class ScenarioInventoryTests
             }
         }
 
+        foreach (var (type, name, contracts) in ReadCliContracts())
+        {
+            suiteFiles.Add($"{type.FullName}.{name}");
+            foreach (var contract in contracts)
+            {
+                Assert.True(byCaseId.TryAdd(contract.CaseId, new InventoryCase
+                {
+                    CaseId = contract.CaseId,
+                    Suite = type.FullName ?? type.Name,
+                    FeatureIds = [.. contract.EntryIds.Where(id => !id.StartsWith("API-", StringComparison.Ordinal))],
+                    ApiIds = [.. contract.EntryIds.Where(id => id.StartsWith("API-", StringComparison.Ordinal))],
+                    ScenarioIds = contract.ScenarioIds,
+                    HasExplicitScenarioIds = true,
+                    Modes = [CliContract.Mode],
+                    AssertionIdsByMode = new Dictionary<string, string[]> { [CliContract.Mode] = contract.AssertionIds },
+                    DefectIds = [],
+                    Policy = nameof(ExecutionPolicy.FullRegression),
+                    EnvironmentDependencies = []
+                }), $"CaseId 重复: {contract.CaseId}");
+            }
+        }
+
         return new ScenarioInventory
         {
             RunId = EvidenceRecorder.RunId,
@@ -104,6 +159,12 @@ public class ScenarioInventoryTests
             Cases = [.. byCaseId.Values.OrderBy(c => c.CaseId, StringComparer.Ordinal)]
         };
     }
+
+    private static IEnumerable<(Type Type, string Name, IReadOnlyList<CliContract> Contracts)> ReadCliContracts() =>
+        from type in typeof(ConformanceHarness).Assembly.GetTypes().OrderBy(t => t.FullName, StringComparer.Ordinal)
+        from property in type.GetProperties(BindingFlags.Public | BindingFlags.Static)
+        where typeof(IReadOnlyList<CliContract>).IsAssignableFrom(property.PropertyType)
+        select (type, property.Name, (IReadOnlyList<CliContract>)property.GetValue(null)!);
 
     private static bool IsCatalogBound(ConformanceCase caseDef, CatalogRegistry registry)
     {
@@ -195,6 +256,9 @@ public class ScenarioInventoryTests
         public required string[] Modes { get; init; }
         public required IReadOnlyDictionary<string, string[]> AssertionIdsByMode { get; init; }
         public string? KnownDefectLink { get; init; }
+        /// <summary>已登记与等待登记的缺陷编号；MODE_SUPPORT 的缺陷表必须与之一致。</summary>
+        public required IReadOnlyList<string> DefectIds { get; init; }
+        public string? OpenQuestion { get; init; }
         public required string Policy { get; init; }
         public required IReadOnlyList<string> EnvironmentDependencies { get; init; }
     }

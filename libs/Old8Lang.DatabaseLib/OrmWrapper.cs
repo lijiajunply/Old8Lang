@@ -289,13 +289,7 @@ public class OrmWrapper : IDisposable
         };
     }
 
-    private OrmSqlDialect GetDialect() => _connection switch
-    {
-        SqliteConnectionWrapper or InMemoryConnectionWrapper => OrmSqlDialect.Sqlite,
-        MySqlConnectionWrapper => OrmSqlDialect.MySql,
-        PostgresConnectionWrapper => OrmSqlDialect.PostgreSql,
-        _ => throw new InvalidOperationException("不支持的数据库连接类型")
-    };
+    private OrmSqlDialect GetDialect() => OrmInsertSql.GetDialect(_connection);
 
     private static void SetGeneratedKey<T>(T entity, PropertyInfo key, long value)
     {

@@ -1,3 +1,5 @@
+using Old8Lang.Compiler.Roslyn;
+using Old8Lang.Interpreter;
 using Old8Lang.Runtime.Options;
 using Xunit.Sdk;
 
@@ -34,6 +36,20 @@ public static class TypedLoweringDifferential
         {
             IlCompilerOptions.TypedLoweringEnabled = previous;
         }
+    }
+
+    /// <summary>返回 IL 后端为源码生成的 C# 文本，供形态断言使用。</summary>
+    public static string GenerateSource(string source, string fileName = "shape.old8") =>
+        RoslynIlCompiler.GenerateSource(new LangInterpreter().Build(source, fileName), fileName);
+
+    /// <summary>对同一棵语法树先生成 C# 文本再编译执行，返回文本与执行后的宿主变量。</summary>
+    public static (string Generated, VariateManager Globals) GenerateAndRun(string source, string fileName)
+    {
+        var interpreter = new LangInterpreter();
+        var ast = interpreter.Build(source, fileName);
+        var generated = RoslynIlCompiler.GenerateSource(ast, fileName);
+        Old8Lang.Compiler.Compiler.Compile(ast, fileName, interpreter)();
+        return (generated, interpreter.Manager);
     }
 
     public static void Verify(ConformanceCase caseDef, ModeExecutionResult typed,

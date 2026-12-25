@@ -43,88 +43,66 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitListComprehension(ListComprehension node)
     {
+        var results = new List<LangValueType>();
+        CollectListComprehension(node, node.Expression, results);
+        return new ListLangValue(results, position: node.Position);
+    }
 
-        var resultList = new List<LangValueType>();
-
-        // 执行最外层的可迭代对象
-        var iterableValue = node.Iterable.Accept(this);
-
-        // 获取可迭代对象的元素
-        IEnumerable<LangValueType> items;
-
-        if (iterableValue is ILangList list)
+    /// <summary>
+    /// 执行一层 for：每个元素使用独立的子作用域，投影与内层循环都在其中求值。
+    /// </summary>
+    private void CollectListComprehension(ListComprehension loop, LangExpression projection, List<LangValueType> results)
+    {
+        foreach (var item in EnumerateListComprehensionSource(loop.Iterable))
         {
-            items = list.GetItems();
-        }
-        else if (iterableValue is ArrayLangValue array)
-        {
-            items = array.GetItems();
-        }
-        else if (iterableValue is ListLangValue listValue)
-        {
-            items = listValue.GetItems();
-        }
-        else if (iterableValue is RangeLangValue range)
-        {
-            // 处理范围类型，执行range表达式获取实际的数组
-            var rangeResult = range.Accept(this);
-            if (rangeResult is ArrayLangValue rangeArray)
+            manager.AddChildren();
+            try
             {
-                items = rangeArray.GetItems();
-            }
-            else
-            {
-                throw new TypeError(
-                    node.Iterable,
-                    "范围表达式必须返回数组类型");
-            }
-        }
-        else if (iterableValue is StringLangValue str)
-        {
-            // 处理字符串，生成字符列表
-            items = str.Value
-                .Select(c => new CharLangValue(c) as LangValueType);
-        }
-        else
-        {
-            throw new TypeError(
-                node.Iterable,
-                $"类型不匹配: 列表推导式的可迭代对象必须是数组、列表、范围或字符串，但得到 {iterableValue.GetType().Name}");
-        }
-
-        // 遍历可迭代对象的每个元素
-        foreach (var item in items)
-        {
-            // 创建一个全新的变量管理器，复制当前的变量状态
-            var newManager = manager.NewManger();
-
-            // 设置当前变量的值
-            newManager.Set(node.Variable, item);
-
-            // 如果有嵌套的for循环，递归处理
-            if (node.NestedLoops is { Count: > 0 })
-            {
-                // 处理嵌套的for循环，收集结果
-                var nestedResults = node.ProcessNestedLoops(newManager, node.NestedLoops);
-                resultList.AddRange(nestedResults);
-            }
-            else
-            {
-                // 没有嵌套循环，直接处理当前元素
-                if (node.CheckCondition(newManager))
+                manager.SetLocal(loop.Variable, item);
+                if (loop.Condition is not null && !EvaluateListComprehensionCondition(loop.Condition))
                 {
-                    // 条件满足，计算表达式值并添加到结果列表
-                    var exprValue = node.Expression.Accept(this);
-                    resultList.Add(exprValue);
+                    continue;
+                }
+
+                if (loop.NestedLoops is { Count: > 0 } nested)
+                {
+                    CollectListComprehension(nested[0], projection, results);
+                }
+                else
+                {
+                    var value = projection.Accept(this);
+                    results.Add(value is VoidLangValue ? NullLangValue.Instance : value);
                 }
             }
+            finally
+            {
+                manager.RemoveChildren();
+            }
+        }
+    }
+
+    private LangValueType[] EnumerateListComprehensionSource(LangExpression iterable)
+    {
+        var source = iterable.Accept(this);
+        if (source is RangeLangValue range)
+        {
+            source = range.Accept(this);
         }
 
-        // 返回生成的列表
-        // 创建一个新的ListLangValue，使用对象列表构造函数
-        return new ListLangValue(resultList.Select(v => v.GetValue()).ToList(), position: node.Position);
-    
-    
+        return source switch
+        {
+            ILangList list => [.. list.GetItems()],
+            _ => throw new TypeError(iterable,
+                $"类型不匹配: 列表推导式的可迭代对象必须是数组、列表、范围或字符串，但得到 {source.GetType().Name}")
+        };
+    }
+
+    private bool EvaluateListComprehensionCondition(LangExpression condition)
+    {
+        var value = condition.Accept(this);
+        return value is BoolLangValue boolean
+            ? boolean.Value
+            : throw new TypeError(condition, $"类型不匹配: 期望布尔表达式，但得到 {value.GetType().Name}");
     }
 
     /// <summary>

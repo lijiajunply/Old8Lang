@@ -192,7 +192,7 @@ public class GuiVmBackendTests
             try { Gui.Text("a").Spacing(1) } catch e { n <- n + 1 }
             try { Gui.VStack([]).FontSize(1) } catch e { n <- n + 1 }
             try { Gui.VStack([1]) } catch e { n <- n + 1 }
-            try { Gui.State(1).Bind() } catch e { n <- n + 1 }
+            try { Gui.State([1]).Bind() } catch e { n <- n + 1 }
             """;
 
         var vmInvalid = RunVm(invalidArgs, null);
@@ -232,7 +232,7 @@ public class GuiVmBackendTests
     }
 
     [Fact]
-    public void AsyncAndParameterizedCallbacks_AreRejectedWithoutExecutingBody()
+    public void AsyncBodyAndParameterizedCallbacks_AreRejectedWithoutExecutingBody()
     {
         const string asyncScript = """
             import "Gui"
@@ -242,15 +242,11 @@ public class GuiVmBackendTests
                 ran <- 1
             }
 
-            func Body() {
-                return Gui.Button("异步", Later)
-            }
-
-            Gui.Run("Async", Body)
+            Gui.Run("Async", Later)
             """;
 
         var asyncEx = Assert.Throws<Old8Exception>(() => RunVm(asyncScript, new RecordingDesktop(_ => { })));
-        Assert.Contains("Gui.Button", asyncEx.Message);
+        Assert.Contains("Gui.Run", asyncEx.Message);
         Assert.Contains("异步", asyncEx.Message);
         Assert.Null(NativeCallContext.Current);
 
@@ -387,6 +383,10 @@ public class GuiVmBackendTests
 
             session.Close();
         }
+
+        public void OpenWindow(string title, GuiSession session) => throw new NotSupportedException();
+
+        public void Post(Action action) => throw new NotSupportedException();
 
         public void Mount(GuiView view)
         {

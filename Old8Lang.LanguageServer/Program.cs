@@ -2,18 +2,27 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Server;
+using Old8Lang.LanguageServer.Dsl;
 using Old8Lang.LanguageServer.Services;
 using Old8Lang.LanguageServer.Handlers;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Hosting;
 using Old8Lang.Modules.Official;
+using Old8Lang.Tooling.Protocol;
 
 namespace Old8Lang.LanguageServer;
 
 class Program
 {
-    static async Task Main()
+    static async Task Main(string[] args)
     {
+        // 同一可执行文件兼作 DSL 插件进程：此时不启动语言服务器。
+        if (args.Contains(DslHostProtocol.HostArgument))
+        {
+            DslHostProcess.Run();
+            return;
+        }
+
         // LSP 需要与 CLI 暴露相同的官方模块目录，用于补全和导入诊断。
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
@@ -74,6 +83,7 @@ class Program
                 .WithHandler<TestDiscoveryHandler>()
                 // 项目配置与按需项目检查
                 .WithHandler<DidChangeConfigurationHandler>()
+                .WithHandler<WorkspaceTrustHandler>()
                 .WithHandler<ProjectInspectionHandler>()
                 // 更改签名：只读影响清单与受限参数改名预览
                 .WithHandler<ChangeSignatureImpactHandler>()
@@ -93,6 +103,7 @@ class Program
             new WorkspaceFolderObserver(workspaceIndex));
 
         await server.WaitForExit;
+        server.Services.GetRequiredService<DslEditorService>().Dispose();
     }
 
     private static IEnumerable<string> ResolveWorkspaceRoots(
@@ -141,6 +152,8 @@ class Program
         services.AddSingleton<FormattingService>();
         services.AddSingleton<ClientCapabilityStore>();
         services.AddSingleton<WorkspaceConfigurationStore>();
+        services.AddSingleton(provider => new DslEditorService(provider.GetRequiredService<WorkspaceIndex>()));
+        services.AddSingleton<DiagnosticsPublisher>();
     }
 
     /// <summary>把工作区文件夹变化同步到索引根目录</summary>

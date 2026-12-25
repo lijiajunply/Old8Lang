@@ -159,8 +159,8 @@ public class ExternFunctionWrapper(
             // 转换参数
             var pyArgs = args.Select(a => a.ToPython()).ToArray();
             
-            dynamic result = func.Invoke(pyArgs);
-            return result.ToString(); // 简单转换返回值为字符串? 或者需要更复杂的转换
+            PyObject result = func.Invoke(pyArgs);
+            return ConvertPythonResult(result);
         }
     }
     
@@ -185,9 +185,22 @@ public class ExternFunctionWrapper(
             
             var pyArgs = args.Select(a => a.ToPython()).ToArray();
             
-            dynamic result = func.Invoke(pyArgs);
-            return result.ToString();
+            PyObject result = func.Invoke(pyArgs);
+            return ConvertPythonResult(result);
         }
+    }
+
+    /// <summary>
+    /// 转换 Python 返回值：内建 float 保留为 double，其余类型沿用字符串表示。调用方须持有 GIL。
+    /// </summary>
+    private static object? ConvertPythonResult(PyObject result)
+    {
+        using var pythonType = result.GetPythonType();
+
+        // IsFloatType 也接受子类，故同时核对类型名（与解释器的判断一致）
+        return pythonType.Name == "float" && PyFloat.IsFloatType(result)
+            ? result.As<double>()
+            : result.ToString();
     }
 
     /// <summary>

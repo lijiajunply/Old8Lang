@@ -12,6 +12,15 @@ namespace Old8Lang.Bytecode.VM;
 
 public partial class VirtualMachine
 {
+    private static bool IsExactPrimitive(string typeName, VmValueKind kind) => kind switch
+    {
+        VmValueKind.Int => typeName == "int",
+        VmValueKind.Double => typeName == "double",
+        VmValueKind.Bool => typeName == "bool",
+        VmValueKind.Char => typeName == "char",
+        _ => false
+    };
+
     /// <summary>
     /// 执行类型操作指令
     /// </summary>
@@ -107,6 +116,13 @@ public partial class VirtualMachine
                 var targetTypeName = (string)operands[0];
                 var variableName = (string)operands[1];
                 var value = Stack.Peek();
+                // 基础类型精确匹配是带注解局部变量写入的热路径：别名校验与函数签名都不适用，
+                // 不必为诊断文本装箱和取位置。
+                if (IsExactPrimitive(targetTypeName, value.Kind))
+                {
+                    break;
+                }
+
                 if (CheckTypeMatchInContext(targetTypeName, value, instruction.SourceFile, definingFile))
                 {
                     try

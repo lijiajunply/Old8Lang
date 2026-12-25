@@ -14,6 +14,9 @@ public partial class VirtualMachine
     {
         private readonly VirtualMachine _vm;
         private readonly FunctionMetadata _rootFunction;
+
+        // 非空表示自适应构建：不读写共享缓存，直接调用目标按各自的分层状态分派。
+        private readonly CompilationSession? _session;
         private readonly Dictionary<FunctionMetadata, CompiledFunction> _compiled = new();
 
         private static readonly ConstantExpression TrueConst = Expression.Constant(true);
@@ -287,10 +290,12 @@ public partial class VirtualMachine
         private LabelTarget[] _labels = [];
         private string?[] _approxCallMethodReceiverClass = [];
 
-        public CompiledFunctionCompiler(VirtualMachine vm, FunctionMetadata function)
+        public CompiledFunctionCompiler(
+            VirtualMachine vm, FunctionMetadata function, CompilationSession? session = null)
         {
             _vm = vm;
             _rootFunction = function;
+            _session = session;
         }
 
         private ParameterExpression DeclareLocal(Type type, string? name = null)
@@ -355,7 +360,8 @@ public partial class VirtualMachine
                 return existing;
             }
 
-            if (function.VmCompiledCache is CompiledFunctionCacheEntry cached &&
+            if (_session is null &&
+                function.VmCompiledCache is CompiledFunctionCacheEntry cached &&
                 ReferenceEquals(cached.SourceList, function.Instructions) &&
                 cached.InstructionCount == function.Instructions.Count)
             {
@@ -365,6 +371,11 @@ public partial class VirtualMachine
             if (!_vm.CanCompileFunction(function))
             {
                 return null;
+            }
+
+            if (_session is not null && !_session.TryInclude(function))
+            {
+                throw new CompilationBudgetException();
             }
 
             var instructions = instructionArray ?? function.GetInstructionArray();
@@ -390,7 +401,9 @@ public partial class VirtualMachine
                         TryGetDirectCallTargetForEmit(ins, out var directTarget, out var directArgCount,
                             out _, out _))
                     {
-                        var targetCompiled = CompileFunction(directTarget!);
+                        var targetCompiled = _session is null
+                            ? CompileFunction(directTarget!)
+                            : GetTieredDirectTarget(_session, directTarget!);
                         if (targetCompiled is null || targetCompiled.FastParameterKinds is null ||
                             directArgCount != directTarget!.Parameters.Count || directArgCount > 8)
                         {
@@ -408,12 +421,40 @@ public partial class VirtualMachine
                 _compiled.Remove(function);
                 throw;
             }
-            catch (Exception ex) when (ex is not UnsupportedCompiledFunctionException)
+            catch (Exception ex) when (_session is null && ex is not UnsupportedCompiledFunctionException)
             {
                 _compiled.Remove(function);
                 throw new UnsupportedCompiledFunctionException();
             }
         }
+
+        /// <summary>
+        /// 为直接调用目标建立占位对象：<see cref="CompiledFunction.Body"/> 保持为空，
+        /// 运行时由 <see cref="ResolveDirectTarget"/> 查询目标当前委托，冷目标改走普通调用。
+        /// </summary>
+        private CompiledFunction GetTieredDirectTarget(CompilationSession session, FunctionMetadata target)
+        {
+            if (!_compiled.TryGetValue(target, out var placeholder) ||
+                (placeholder.Body is null && placeholder.Tier is null))
+            {
+                placeholder = new CompiledFunction
+                {
+                    Function = target,
+                    Instructions = target.GetInstructionArray(),
+                    FastParameterKinds = target.TryGetPositionalFastCallTypeKinds(
+                        target.Parameters.Count, out var fastKinds)
+                        ? fastKinds
+                        : null,
+                    Tier = session.GetTier(target)
+                };
+                _compiled[target] = placeholder;
+            }
+
+            return placeholder;
+        }
+
+        /// <summary>自适应构建把内联体计入预算；超出时放弃内联并保留调用。</summary>
+        private bool TryChargeInline(FunctionMetadata target) => _session is null || _session.TryInclude(target);
 
         private bool TryGetDirectCallTargetForEmit(
             Instruction instruction,

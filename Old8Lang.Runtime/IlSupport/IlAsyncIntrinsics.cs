@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
@@ -20,15 +21,15 @@ public static class IlAsyncIntrinsics
                 return IlDynamicIntrinsics.UnwrapResult(await langTask.ConfigureAwait(false));
             case Task task:
                 await task.ConfigureAwait(false);
-                return null;
+                return HostTaskBridge.ReadResult(task) is var result and not VoidLangValue ? result : null;
             case TaskLangValue taskValue:
             {
-                var result = await taskValue.AwaitAsync().ConfigureAwait(false);
-                if (taskValue.WhenAllResultAsArray && result is ListLangValue listValue)
+                var languageResult = await taskValue.AwaitAsync().ConfigureAwait(false);
+                if (taskValue.WhenAllResultAsArray && languageResult is ListLangValue listValue)
                 {
                     return listValue.Values.Select(IlValueBridge.Unwrap).ToArray();
                 }
-                return IlDynamicIntrinsics.UnwrapResult(result);
+                return IlDynamicIntrinsics.UnwrapResult(languageResult);
             }
             default:
                 throw new TypeError(new SourcePosition(), "Task", value?.GetType().Name ?? "null",

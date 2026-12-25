@@ -295,6 +295,11 @@ public partial class VirtualMachine
             int argCount,
             int funcSlot)
         {
+            if (!TryChargeInline(target))
+            {
+                return false;
+            }
+
             // 守卫：被调值必须是该目标函数元数据（无捕获环境的裸函数）。
             Expression guardCond = Expression.AndAlso(
                 Expression.Equal(Expression.Field(_stackLocals[funcSlot], KindField), ObjectKindConst),

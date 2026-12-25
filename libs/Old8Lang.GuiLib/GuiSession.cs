@@ -17,6 +17,7 @@ public sealed class GuiSession
 {
     private readonly Func<GuiView> _body;
     private readonly Action<Action> _scheduler;
+    private readonly Action<Action>? _post;
     private readonly HashSet<GuiState> _observedStates = [];
     private readonly Lock _gate = new();
 
@@ -31,11 +32,21 @@ public sealed class GuiSession
     private bool _mounted;
     private int _uiThreadId = -1;
 
-    public GuiSession(Func<GuiView> body, Action<Action>? scheduler = null)
+    /// <param name="body">生成视图的回调。</param>
+    /// <param name="scheduler">界面线程上安排刷新的方式；默认立即执行。</param>
+    /// <param name="post">把操作转交给界面线程的方式；为空时不允许在后台线程写状态。</param>
+    public GuiSession(Func<GuiView> body, Action<Action>? scheduler = null, Action<Action>? post = null)
     {
         _body = body ?? throw new ArgumentNullException(nameof(body));
         _scheduler = scheduler ?? (static action => action());
+        _post = post;
     }
+
+    /// <summary>会话关闭后触发一次；出错关闭时 <see cref="Error"/> 已经设置</summary>
+    public event Action<GuiSession>? Closed;
+
+    /// <summary>当前线程是否为会话所在的界面线程</summary>
+    public bool IsOnUiThread => _uiThreadId == Environment.CurrentManagedThreadId;
 
     public bool IsClosed
     {
@@ -79,16 +90,30 @@ public sealed class GuiSession
 
     internal void Observe(GuiState state)
     {
-        if (_observedThisRender is not null)
+        if (_observedThisRender?.Add(state) != true)
         {
-            _observedThisRender.Add(state);
+            return;
         }
+
+        // 在读取值之前就订阅：渲染期间后台线程写入的新值才不会漏掉刷新。
+        lock (_gate)
+        {
+            if (_closed)
+            {
+                return;
+            }
+
+            _observedStates.Add(state);
+        }
+
+        state.AddObserver(this);
     }
 
     internal void NotifyStateChanged(GuiState state)
     {
-        bool scheduleNow = false;
-        bool offThread = false;
+        var scheduleNow = false;
+        var postRefresh = false;
+        var offThread = false;
         lock (_gate)
         {
             if (_closed)
@@ -98,7 +123,13 @@ public sealed class GuiSession
 
             if (_uiThreadId != -1 && Environment.CurrentManagedThreadId != _uiThreadId)
             {
-                offThread = true;
+                offThread = _post is null;
+                if (!offThread)
+                {
+                    _dirty = true;
+                    postRefresh = !_refreshScheduled;
+                    _refreshScheduled = true;
+                }
             }
             else
             {
@@ -114,10 +145,66 @@ public sealed class GuiSession
             throw error;
         }
 
-        if (scheduleNow)
+        if (postRefresh)
+        {
+            _post!(RunScheduledRefresh);
+        }
+        else if (scheduleNow)
         {
             ScheduleRefresh();
         }
+    }
+
+    /// <summary>
+    /// 执行可能异步的语言回调。同步部分占用界面线程；之后界面可以继续响应，返回的任务在回调结束后完成且不会失败
+    /// </summary>
+    public Task DispatchAction(Func<Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        var running = Task.CompletedTask;
+        DispatchAction(() =>
+        {
+            var task = action();
+            if (task.IsCompleted)
+            {
+                task.GetAwaiter().GetResult();
+            }
+            else
+            {
+                running = task;
+            }
+        });
+        return running.IsCompleted ? Task.CompletedTask : ObserveAsync(running);
+    }
+
+    private async Task ObserveAsync(Task task)
+    {
+        try
+        {
+            await task.ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            if (_post is null)
+            {
+                FailOrWarn(ex);
+            }
+            else
+            {
+                _post(() => FailOrWarn(ex));
+            }
+        }
+    }
+
+    private void FailOrWarn(Exception exception)
+    {
+        if (IsClosed)
+        {
+            Console.Error.WriteLine($"警告: 窗口关闭后异步回调出错: {exception.Message}");
+            return;
+        }
+
+        Fail(exception);
     }
 
     /// <summary>
@@ -150,9 +237,6 @@ public sealed class GuiSession
         try
         {
             action();
-            if (Error is not null)
-            {
-            }
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
@@ -190,6 +274,7 @@ public sealed class GuiSession
 
         UnsubscribeAll();
         host?.Close();
+        Closed?.Invoke(this);
     }
 
     /// <summary>
@@ -213,6 +298,7 @@ public sealed class GuiSession
 
         UnsubscribeAll();
         host?.Close();
+        Closed?.Invoke(this);
     }
 
     private void ScheduleRefresh()
@@ -227,19 +313,21 @@ public sealed class GuiSession
             _refreshScheduled = true;
         }
 
-        _scheduler(() =>
-        {
-            lock (_gate)
-            {
-                _refreshScheduled = false;
-                if (_closed)
-                {
-                    return;
-                }
-            }
+        _scheduler(RunScheduledRefresh);
+    }
 
-            RenderOnce(rethrow: false);
-        });
+    private void RunScheduledRefresh()
+    {
+        lock (_gate)
+        {
+            _refreshScheduled = false;
+            if (_closed)
+            {
+                return;
+            }
+        }
+
+        RenderOnce(rethrow: false);
     }
 
     private void RenderOnce(bool rethrow)
@@ -272,7 +360,7 @@ public sealed class GuiSession
             }
 
             GuiViewValidator.Validate(view);
-            CollectTextFieldStates(view, observedThisRender);
+            CollectBoundStates(view, observedThisRender);
             SyncObservedStates(observedThisRender);
             RenderCount++;
 
@@ -354,23 +442,19 @@ public sealed class GuiSession
         }
     }
 
-    private static void CollectTextFieldStates(GuiView view, HashSet<GuiState> states)
+    /// <summary>
+    /// 控件绑定的状态即使没有在 Body 中读取，也要订阅，否则程序写入后控件不会更新
+    /// </summary>
+    private static void CollectBoundStates(GuiView view, HashSet<GuiState> states)
     {
-        switch (view)
+        if (view.ValueBinding is { } binding)
         {
-            case TextFieldGuiView textField:
-                states.Add(textField.Binding.State);
-                break;
-            case StackGuiView stack:
-                foreach (var child in stack.Children)
-                {
-                    CollectTextFieldStates(child, states);
-                }
+            states.Add(binding.State);
+        }
 
-                break;
-            case PaddingGuiView padding:
-                CollectTextFieldStates(padding.Child, states);
-                break;
+        foreach (var child in view.ChildViews)
+        {
+            CollectBoundStates(child, states);
         }
     }
 

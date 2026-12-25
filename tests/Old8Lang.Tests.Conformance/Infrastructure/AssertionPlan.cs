@@ -72,6 +72,11 @@ public static class AssertionPlan
             ids.Add(ErrorLine);
         }
 
+        if (expectation.CustomVerifier is not null)
+        {
+            ids.Add(Custom);
+        }
+
         return ids;
     }
 

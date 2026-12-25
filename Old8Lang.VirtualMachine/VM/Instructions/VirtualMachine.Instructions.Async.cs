@@ -5,6 +5,8 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Runtime;
+using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 
@@ -281,15 +283,28 @@ public partial class VirtualMachine
                         AsyncStartupContext.Signal();
                     }
 
-                    if (!ignoreCancellation && StructuredCancellationToken.CanBeCanceled)
+                    try
                     {
-                        task.WaitAsync(StructuredCancellationToken).GetAwaiter().GetResult();
+                        if (!ignoreCancellation && StructuredCancellationToken.CanBeCanceled)
+                        {
+                            task.WaitAsync(StructuredCancellationToken).GetAwaiter().GetResult();
+                        }
+                        else
+                        {
+                            task.GetAwaiter().GetResult();
+                        }
                     }
-                    else
+                    // 宿主任务自身取消或超时是可捕获的失败；脚本作用域触发的取消仍原样传播。
+                    catch (Exception ex) when (ex is not (Old8Exception or ILanguageThrow) &&
+                                               (ex is not OperationCanceledException || task.IsCanceled &&
+                                                   (ignoreCancellation || !StructuredCancellationToken.IsCancellationRequested)))
                     {
-                        task.GetAwaiter().GetResult();
+                        throw ex is OperationCanceledException && NativeAsyncSequenceRuntime.IsSequenceTask(task)
+                            ? new OperationCancelledError(GetPosition(instruction), "await", ex)
+                            : HostTaskBridge.TranslateFault(ex, GetPosition(instruction));
                     }
-                    Stack.PushObject(UnwrapToVmValue(task is Task<object?> objectTask ? objectTask.Result : null));
+
+                    Stack.PushObject(UnwrapToVmValue(HostTaskBridge.ReadResult(task)));
                 }
                 else
                 {

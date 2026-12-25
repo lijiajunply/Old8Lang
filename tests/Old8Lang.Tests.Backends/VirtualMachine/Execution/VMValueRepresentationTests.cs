@@ -280,11 +280,23 @@ public class VMValueRepresentationTests(ITestOutputHelper output)
         Assert.True(allocatedBytes < 64 * 1024, $"50k 闭包 UpValue 写回分配超预期: {allocatedBytes} B (期望 < 64 KB)");
     }
 
-    private static (double ElapsedMs, long AllocatedBytes, object? Result) MeasureExecution(string code, string resultName)
+    /// <summary>
+    /// 固定测量三次并取分配最少的一次。脚本自身的分配每次相同，逐轮装箱会出现在全部样本中；
+    /// 运行时也会把共用开销偶然记到当前线程，例如类型转换缓存扩容（4096 项时为 98352 B），不能算作脚本的分配。
+    /// </summary>
+    private (double ElapsedMs, long AllocatedBytes, object? Result) MeasureExecution(string code, string resultName)
     {
         var warmupBytecode = CompileHelper.CompileToBytecode(code);
         new VM(warmupBytecode).Execute();
 
+        (double ElapsedMs, long AllocatedBytes, object? Result)[] samples =
+            [MeasureOnce(code, resultName), MeasureOnce(code, resultName), MeasureOnce(code, resultName)];
+        output.WriteLine($"samples: {string.Join(", ", samples.Select(static sample => $"{sample.AllocatedBytes} B"))}");
+        return samples.MinBy(static sample => sample.AllocatedBytes);
+    }
+
+    private static (double ElapsedMs, long AllocatedBytes, object? Result) MeasureOnce(string code, string resultName)
+    {
         var bytecode = CompileHelper.CompileToBytecode(code);
         var vm = new VM(bytecode);
 

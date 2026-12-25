@@ -34,7 +34,9 @@ def entry(entry_id: str, dimensions: list[str], **extra) -> dict:
     return {"id": entry_id, "applicableDimensions": dimensions, "excludedDimensions": {}, **extra}
 
 
-class HistoryTests(unittest.TestCase):
+class HistoryRepository(unittest.TestCase):
+    """临时仓库与登记数据的共用准备，不含测试。"""
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -129,6 +131,8 @@ class HistoryTests(unittest.TestCase):
             history.load_history(root or self.root, anchor or self.anchor, 3)
         self.assertIn(needle, str(caught.exception))
 
+
+class HistoryTests(HistoryRepository):
     # ---- 历史不可用：一律失败
 
     def test_not_a_repository(self):
@@ -408,14 +412,326 @@ class HistoryTests(unittest.TestCase):
         self.assert_blocked("缺口基线只减不增，SYN-A:scope")
 
 
+VECTOR = """namespace Lib;
+
+/// <summary>Other.ToArray 不属于 Vec。</summary>
+public class Vec
+{
+    // ToArray 只在 Other 上
+    public double Dot(Vec other) => 0;
+    public override string ToString() => $"({Dot(this):F2}, {(true ? "a" : "b")})";
+}
+
+public class Other
+{
+    public double[] ToArray() => [];
+}
+"""
+REGISTRY = """registry.Register(new StandardLibraryModuleDescriptor("Vector", "Lib",
+[
+    StandardLibraryTypeExport.NormalClass(typeof(Vec)),
+    StandardLibraryTypeExport.NormalClass(typeof(Other))
+]));
+"""
+
+
+class NeverExistedTests(HistoryRepository):
+    """never_existed：只有锚点即标记、且每个历史版本都确证不存在的成员才能撤销。"""
+
+    def setUp(self):
+        super().setUp()
+        self.put("lib/Vec.cs", VECTOR)
+        self.put("app/Modules.cs", REGISTRY)
+        self.add_member("API-FAKE", "Vec", "ToArray", phantom=True)
+        self.add_member("API-REAL", "Other", "ToArray")
+        self.add_member("API-LIAR", "Other", "ToArray", phantom=True)
+        self.add_member("API-OBJECT", "Vec", "GetHashCode", phantom=True)
+        self.add_member("API-CROSSED", "Vec", "ToArray", phantom=True, receiverOrModule="Vector.Other")
+        self.anchor = self.commit("anchor")
+
+    def put(self, relative: str, text: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def add_member(self, entry_id: str, owner: str, name: str, **extra) -> None:
+        self.add_api(entry_id, **{
+            "callForm": "ModuleClassMethod", "receiverOrModule": f"Vector.{owner}", "name": name, "aliases": [],
+            "implClass": owner, "implFile": "lib/Vec.cs", **extra})
+
+    def retire(self, entry_id: str = "API-FAKE", member: str = "Vector.Vec.ToArray") -> None:
+        self.retire_entry(entry_id)
+        for record in (r for s, r in self.data["ledger"]["retired"].items() if s.startswith(f"{entry_id}:")):
+            record.update(kind="never_existed", member=member, reason="清单按成员名并集生成而误收，该类从未声明此成员")
+
+    def refused(self, needle: str, entry_id: str = "API-FAKE") -> None:
+        errors = self.check()
+        self.assertTrue(any(f"撤销记录无效: {entry_id}:normal" in e and needle in e for e in errors), f"缺少 {needle!r}，实际 {errors}")
+
+    # ---- 放行
+
+    def test_absent_member_is_accepted(self):
+        self.commit("unrelated")
+        self.retire()
+        self.assertEqual([], self.check())
+        self.commit("retire")
+        self.assertEqual([], self.check())
+
+    def test_resolvable_base_without_member_is_accepted(self):
+        self.put("lib/Vec.cs", VECTOR.replace("class Vec\n", "class Vec : VecBase\n"))
+        self.put("lib/VecBase.cs", "namespace Lib { public abstract class VecBase { public int Size; } }")
+        self.commit("base")
+        self.retire()
+        self.assertEqual([], self.check())
+
+    # ---- 资格：只看锚点
+
+    def test_flag_added_after_anchor(self):
+        self.entry("API-REAL")["phantom"] = True
+        self.commit("forge flag")
+        self.retire("API-REAL", "Vector.Other.ToArray")
+        self.refused("没有 phantom 标记", "API-REAL")
+
+    def test_entry_added_after_anchor(self):
+        self.add_member("API-LATE", "Vec", "Missing", phantom=True)
+        self.commit("late entry")
+        self.retire("API-LATE", "Vector.Vec.Missing")
+        self.refused("没有 phantom 标记", "API-LATE")
+
+    def test_existing_member_despite_anchor_flag(self):
+        self.retire("API-LIAR", "Vector.Other.ToArray")
+        self.refused("清单仍以 API-REAL 登记该成员", "API-LIAR")
+        self.retire_entry("API-REAL", "API-CROSSED")
+        self.refused("Other 中出现 ToArray", "API-LIAR")
+
+    def test_object_member(self):
+        self.retire("API-OBJECT", "Vector.Vec.GetHashCode")
+        self.refused("继承自 object", "API-OBJECT")
+
+    def test_receiver_mismatch(self):
+        self.retire(member="Vector.Other.ToArray")
+        self.refused("member 须为锚点登记的 Vector.Vec.ToArray")
+        self.retire("API-CROSSED", "Vector.Other.ToArray")
+        self.refused("与实现类 Vec 不符", "API-CROSSED")
+
+    def test_registration_rewritten(self):
+        self.entry("API-FAKE")["implClass"] = "Ghost"
+        self.commit("rewrite")
+        self.retire()
+        self.refused("被改写")
+
+    def test_still_in_catalog(self):
+        self.retire()
+        self.add_member("API-COPY", "Vec", "ToArray")
+        self.refused("清单仍以 API-COPY 登记该成员")
+        self.data["api"]["entries"][-1]["id"] = "API-FAKE"
+        self.refused("仍在清单中")
+
+    # ---- 历史与工作树
+
+    def test_member_present_only_in_between(self):
+        self.put("lib/Vec.cs", VECTOR.replace("double Dot(", "double ToArray() => 0; public double Dot("))
+        middle = self.commit("add member")
+        self.put("lib/Vec.cs", VECTOR)
+        self.commit("remove member")
+        self.retire()
+        self.refused(f"历史提交 {middle[:9]}：lib/Vec.cs 的 Vec 中出现 ToArray")
+
+    def test_member_on_branch_forked_before_anchor(self):
+        git(self.root, "checkout", "-q", "-b", "old", f"{self.anchor}~1")
+        self.put("lib/Vec.cs", VECTOR.replace("double Dot(", "double ToArray() => 0; public double Dot("))
+        self.put("app/Modules.cs", REGISTRY)
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "old branch")
+        git(self.root, "checkout", "-q", "master")
+        git(self.root, "merge", "-q", "-s", "ours", "-m", "merge", "old")
+        self.retire()
+        self.refused("Vec 中出现 ToArray")
+
+    def test_member_in_worktree_only(self):
+        self.retire()
+        self.put("lib/Vec.cs", VECTOR.replace("double Dot(", "double @toarray() => 0; public double Dot("))
+        self.refused("当前工作树：lib/Vec.cs 的 Vec 中出现 ToArray")
+
+    def test_class_renamed_or_missing(self):
+        self.put("lib/Vec.cs", VECTOR.replace("class Vec\n", "class Vector\n"))
+        self.retire()
+        self.refused("当前工作树：类型 Vec 没有声明")
+        self.commit("rename")
+        self.put("lib/Vec.cs", VECTOR)
+        self.commit("rename back")
+        self.refused("类型 Vec 没有声明")
+
+    def test_class_moved(self):
+        self.retire()
+        (self.root / "lib" / "Vec.cs").rename(self.root / "lib" / "Moved.cs")
+        self.refused("不在登记的 lib/Vec.cs")
+
+    def test_shallow_clone_is_refused_directly(self):
+        self.commit("later")
+        shallow = self.base / "shallow-direct"
+        git(self.base, "clone", "-q", "--depth", "1", self.root.as_uri(), str(shallow))
+        with self.assertRaisesRegex(history.HistoryError, "浅克隆"):
+            history._source_history(shallow, self.anchor, git(shallow, "rev-parse", "HEAD"))
+
+    def test_missing_history_object(self):
+        blob = git(self.root, "rev-parse", f"{self.anchor}:lib/Vec.cs")
+        self.put("lib/Vec.cs", VECTOR + "// later\n")
+        self.commit("later")
+        self.retire()
+        (self.root / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+        self.refused("无法核对源码历史")
+
+    # ---- 源码无法确定
+
+    def test_uncertain_sources(self):
+        base = VECTOR.replace("class Vec\n", "class Vec : VecBase\n")
+        cases = {
+            "基类提供成员": ({"lib/Vec.cs": base, "lib/VecBase.cs": "public class VecBase { public int[] ToArray() => []; }"}, "VecBase 中出现 ToArray"),
+            "隔层基类提供成员": ({"lib/Vec.cs": base, "lib/VecBase.cs": "public class VecBase : Root { }",
+                         "lib/Root.cs": "public class Root { public int[] ToArray() => []; }"}, "Root 中出现 ToArray"),
+            "基类在仓库外": ({"lib/Vec.cs": base}, "类型 VecBase 没有声明"),
+            "泛型基类": ({"lib/Vec.cs": VECTOR.replace("class Vec\n", "class Vec : List<int>\n")}, "不是简单形式"),
+            "partial": ({"lib/Vec.cs": VECTOR.replace("class Vec\n", "partial class Vec\n")}, "无法核对的修饰"),
+            "特性标注": ({"lib/Vec.cs": VECTOR.replace("public class Vec\n", "[Export] public class Vec\n")}, "无法核对的修饰"),
+            "重复声明": ({"lib/Copy.cs": "namespace Two; public class Vec { }"}, "有 2 处声明"),
+            "嵌套类型": ({"lib/Vec.cs": VECTOR.replace("public class Vec\n", "public class Outer { public class Vec\n") + "}"}, "不是顶层类型"),
+            "条件编译": ({"lib/Vec.cs": "#if EXTRA\n#endif\n" + VECTOR}, "条件编译指令"),
+            "花括号不配对": ({"lib/Vec.cs": VECTOR + "}"}, "花括号不配对"),
+            "字符串未结束": ({"lib/Vec.cs": VECTOR + 'class T { string S = "x; }'}, "字符串没有结束"),
+            "转义标识符": ({"lib/Vec.cs": VECTOR.replace("double Dot(", "int \\u0054oArray; public double Dot(")}, "转义字符"),
+            "按名称提供": ({"lib/Vec.cs": VECTOR.replace("double Dot(", 'object Get(string n) => n == "ToArray" ? 1 : 0; double Dot(')}, "Vec 中出现 ToArray"),
+            "插值中的代码": ({"lib/Vec.cs": VECTOR.replace("{Dot(this):F2}", "{ToArray()}")}, "Vec 中出现 ToArray"),
+            "动态成员": ({"lib/Vec.cs": VECTOR.replace("double Dot(", "object this[string name] => name; public double Dot(")}, "可能动态提供成员"),
+            "C# 扩展": ({"lib/Ext.cs": "static class Ext { public static int[] ToArray(this Vec v) => []; }"}, "另有对 Vec 的引用"),
+            "同文件扩展": ({"lib/Vec.cs": VECTOR + "static class Ext { public static int[] ToArray(this Vec v) => []; }"}, "另有对 Vec 的引用"),
+            "同文件额外绑定": ({"lib/Vec.cs": VECTOR + 'static class E { static void R() => Bind(typeof(Vec), "ToArray", 1); }'}, "另有对 Vec 的引用"),
+            "同文件别名扩展": ({"lib/Vec.cs": VECTOR.replace("namespace Lib;", "using V2 = Lib.Vec;\nnamespace Lib;")
+                         + "static class Ext { public static int[] ToArray(this V2 v) => []; }"}, "另有对 Vec 的引用"),
+            "同文件以文字注册": ({"lib/Vec.cs": VECTOR + 'static class E { static void R() => Bind("Lib.Vec", "ToArray"); }'}, "另有对 Vec 的引用"),
+            "基类额外绑定": ({"lib/Vec.cs": base, "lib/VecBase.cs": "public class VecBase { }",
+                       "app/Extra.cs": 'class E { void R() => Bind(typeof(VecBase), "ToArray"); }'}, "另有对 VecBase 的引用"),
+            "语言侧扩展": ({"lib/ext.old8": "extension Vec {\n}\n"}, "声明了扩展"),
+            "语言侧换行扩展": ({"lib/ext.old8": "extension\n    Vec\n{\n}\n"}, "声明了扩展"),
+            "语言侧注释隔开的扩展": ({"lib/ext.old8": "extension // {\n Vec {\n}\n"}, "声明了扩展"),
+            "以文字注册": ({"app/Extra.cs": 'class E { void R() => Add("Vec", "ToArray"); }'}, "另有对 Vec 的引用"),
+            "额外绑定": ({"app/Extra.cs": "class E { void R() => Bind(typeof(Vec)); }"}, "另有对 Vec 的引用"),
+            "重复注册": ({"app/Modules.cs": REGISTRY + REGISTRY}, "唯一注册"),
+            "未注册": ({"app/Modules.cs": REGISTRY.replace("typeof(Vec)", "typeof(None)")}, "唯一注册"),
+            "模块附带源码": ({"app/Modules.cs": REGISTRY.replace("]));", "], SourceCode: Extra));")}, "引用"),
+        }
+        self.retire()
+        for title, (files, needle) in cases.items():
+            with self.subTest(title):
+                for relative, text in files.items():
+                    self.put(relative, text)
+                self.refused(needle)
+                git(self.root, "checkout", "-q", "--", "lib", "app")
+                git(self.root, "clean", "-q", "-fd", "lib", "app")
+        self.assertEqual([], self.check())
+
+    def test_record_structure(self):
+        self.retire()
+        record = self.data["ledger"]["retired"]["API-FAKE:normal"]
+        for broken in ({k: v for k, v in record.items() if k != "member"}, {**record, "by": ["API-FAKE:boundary"]},
+                       {**record, "member": 1}, {**record, "reason": "误收"}):
+            self.data["ledger"]["retired"]["API-FAKE:normal"] = broken
+            self.assert_blocked("撤销记录无效: API-FAKE:normal")
+
+    def test_feature_removed_stays_strict(self):
+        # 新类别不放宽旧规则：误收条目仍不能按特性移除撤销。
+        self.retire_entry("API-FAKE")
+        self.assert_blocked("API-FAKE:normal（实现仍在 lib/Vec.cs）")
+
+
+class RealNeverExistedTests(unittest.TestCase):
+    """用真实仓库核对已登记的 8 个误收成员，以及不得撤销的真实成员。"""
+
+    RETIRED = {
+        "API-MOD-162": "Vector.Vector2.ToArray", "API-MOD-164": "Vector.Vector2.Unit",
+        "API-MOD-178": "Vector.Vector3.ToArray", "API-MOD-180": "Vector.Vector3.Unit",
+        "API-MOD-183": "Vector.Vector4.Cross", "API-MOD-194": "Vector.Vector4.ToArray",
+        "API-MOD-196": "Vector.Vector4.Unit", "API-MOD-199": "Vector.VectorN.Cross"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.states = history.load_history(REPO)
+        cls.sources = history._worktree_sources(REPO)
+
+    def problem(self, entry_id: str, member: str, states=None) -> str | None:
+        return history._once_existed(states or self.states, entry_id, member, {}, REPO, lambda: self.sources)
+
+    def test_registered_members_are_absent(self):
+        self.assertEqual(set(self.RETIRED), {i for i, e in self.states[0].entries.items() if e.get("phantom")})
+        for entry_id, member in self.RETIRED.items():
+            self.assertIsNone(self.problem(entry_id, member), entry_id)
+
+    def test_extra_sources_on_real_repository_are_refused(self):
+        impl = "libs/Old8LangLib/VectorLib.cs"
+        text = self.sources[impl]
+        cases = {
+            "同文件绑定": {impl: text + '\nstatic class E { static void R() => Bind(typeof(Vector2), "ToArray", 1); }\n'},
+            "同文件别名扩展": {impl: "using V2 = Old8LangLib.Vector2;\n" + text
+                        + "\nstatic class E { public static double[] ToArray(this V2 v) => []; }\n"},
+            "语言侧换行扩展": {"libs/extra.old8": "extension\nVector2 {\n    ToArray() { return [] }\n}\n"},
+        }
+        target = (impl, "Vector2", "Vector", "ToArray")
+        self.assertIsNone(history.member_history.member_problem(self.sources, *target))
+        for title, files in cases.items():
+            with self.subTest(title):
+                self.assertRegex(history.member_history.member_problem({**self.sources, **files}, *target) or "", "引用|扩展")
+
+    def test_real_members_are_refused_even_with_forged_anchor(self):
+        for entry_id, member, needle in (
+                ("API-MOD-210", "Vector.VectorN.ToArray", "VectorN 中出现 ToArray"),
+                ("API-MOD-229", "Net.HttpWebClient.ToString", "继承自 object")):
+            self.assertIn("没有 phantom 标记", self.problem(entry_id, member))
+            forged = {**self.states[0].entries, entry_id: {**self.states[0].entries[entry_id], "phantom": True}}
+            states = [dataclasses.replace(self.states[0], entries=forged), *self.states[1:]]
+            self.assertIn(needle, self.problem(entry_id, member, states))
+
+
 class WiringTests(unittest.TestCase):
     """门禁必须真正被测试脚本与 CI 调用。"""
 
     def test_runner_invokes_history_and_self_test(self):
         text = (REPO / "tests" / "Tools" / "run_tests.py").read_text(encoding="utf-8")
-        self.assertIn('for script in ("coverage_history.py", "test_coverage_history.py"):', text)
+        # 构建前运行的脚本：历史校验在前，且 tests/Tools 下的每个单元测试都接入门禁。
+        block = re.search(r"for script in \((.*?)\):\n\s+if subprocess\.run\(", text, re.S)
+        self.assertIsNotNone(block)
+        scripts = re.findall(r'"([\w.]+)"', block[1])
+        self.assertEqual("coverage_history.py", scripts[0])
+        gate_tests = {path.name for path in (REPO / "tests" / "Tools").glob("test_*.py")}
+        # 这两项检验独立工具，由各自的使用者运行。
+        gate_tests -= {"test_contract_consumer.py", "test_refresh_resource_index.py"}
+        self.assertEqual(set(), gate_tests - set(scripts))
         command = text[text.index("report_cmd = ["):text.index("report = subprocess.run(report_cmd")]
         self.assertIn('"--self-test"', command)
+
+    @staticmethod
+    def cloud_self_test_blocks_strict(text: str) -> bool:
+        """云端验收在运行候选代码之前，必须先通过核验脚本的自测；自测不得带条件或忽略失败。"""
+        jobs = {re.match(r"[\w-]+", job)[0]: job for job in re.split(r"^  (?=[\w-]+:\s*$)", text[text.index("\njobs:") + 6:], flags=re.M)[1:]}
+        validate, strict = jobs.get("validate", ""), jobs.get("strict", "")
+        steps = re.split(r"^      - ", validate, flags=re.M)
+        wired = [s for s in steps if re.search(r"^        run: python -I trusted/tests/Tools/test_cloud_acceptance\.py$", s, re.M)]
+        return (len(wired) == 1 and not re.search(r"^\s*(if|continue-on-error):", wired[0], re.M)
+                and not re.search(r"^    (if|continue-on-error):", validate, re.M)
+                and re.search(r"^    needs: validate$", strict, re.M) is not None
+                and not re.search(r"^    if:", strict, re.M))
+
+    def test_cloud_acceptance_runs_its_self_test_first(self):
+        text = (REPO / ".github" / "workflows" / "cloud-acceptance.yml").read_text(encoding="utf-8")
+        self.assertTrue(self.cloud_self_test_blocks_strict(text))
+        command = "        run: python -I trusted/tests/Tools/test_cloud_acceptance.py\n"
+        for broken in (text.replace(command, "        run: python -I trusted/tests/Tools/cloud_acceptance.py\n"),
+                       text.replace(command, command.replace("run:", "# run:")),
+                       text.replace(command, command[:-1] + " || true\n"),
+                       text.replace(command, "        if: false\n" + command),
+                       text.replace(command, "        continue-on-error: true\n" + command),
+                       text.replace("    needs: validate\n", "", 1)):
+            self.assertNotEqual(text, broken)
+            self.assertFalse(self.cloud_self_test_blocks_strict(broken))
 
     def test_workflows_use_full_history(self):
         gated = 0

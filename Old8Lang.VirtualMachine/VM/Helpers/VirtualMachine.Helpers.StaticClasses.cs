@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
@@ -84,6 +85,10 @@ public partial class VirtualMachine
             case "TestRunner.RunTest":
                 // 这几个方法要执行 VM 的函数值，不能复用解释器实现
                 result = InvokeTestRunnerCallback(qualifiedName, args, position);
+                return true;
+
+            case "TestRunner.Each":
+                result = InvokeTestRunnerEach(args, position);
                 return true;
 
             case "Assert.AssertThrows":
@@ -197,6 +202,12 @@ public partial class VirtualMachine
     /// </summary>
     private LangValueType ToStaticClassArgument(object? value)
     {
+        // 逐层复制集合：循环引用会一直递归，必须在耗尽栈之前变成可捕获的错误，否则整个进程会退出。
+        if (value is IDictionary or IList && !System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new InvalidOperationError(default(SourcePosition), "集合嵌套过深或包含循环引用，无法转换");
+        }
+
         switch (value)
         {
             case null:
@@ -282,7 +293,15 @@ public partial class VirtualMachine
         {
             using var taskScope = Error.Enhanced.LangErrorRuntime.BeginTaskScope();
             var workerVm = CreateWorkerVirtualMachine();
-            return workerVm.ConvertResultToLangValue(workerVm.CallCallableAndGetResult(callable, []));
+            try
+            {
+                return workerVm.ConvertResultToLangValue(workerVm.CallCallableAndGetResult(callable, []));
+            }
+            catch (VmException thrown) when (IsLanguageErrorValue(thrown.Value))
+            {
+                // 语言错误与 async 函数一样按原类型跨任务；字符串等原始值的结果尚未裁定，保持现状。
+                throw workerVm.NormalizeAsyncTaskException(thrown);
+            }
         });
 
         return new TaskLangValue(task, CancellationToken.None, position);
@@ -429,6 +448,34 @@ public partial class VirtualMachine
     }
 
 
+
+    /// <summary>
+    /// <c>TestRunner.Each</c>：每组数据注册为一个独立用例。
+    /// </summary>
+    private object InvokeTestRunnerEach(object?[] args, SourcePosition position)
+    {
+        if (args.Length != 3)
+        {
+            throw new ArgumentError(position,
+                $"Each 期望 3 个参数(testName, cases, testAction)，但提供了 {args.Length} 个");
+        }
+
+        if (args[0] is not string testName)
+        {
+            throw new TypeError(position, "string", GetValueTypeName(args[0]));
+        }
+
+        if (args[2] is not (ClosureValue or FunctionMetadata))
+        {
+            throw new TypeError(position, "function", GetValueTypeName(args[2]));
+        }
+
+        var callable = args[2]!;
+        ParameterizedCases.Register(testName, args[1],
+            data => data is BytecodeObjectInstance instance ? instance.ClassName : Runtime.VMValueFormatter.FormatValueForDisplay(data),
+            values => CallbackCompletion.Wait(CallCallableSafely(callable, values, position)), position);
+        return new VoidLangValue();
+    }
 
     /// <summary>
     /// <c>Assert.Throws</c> / <c>Assert.NotThrows</c>：执行函数值并检查是否抛异常。

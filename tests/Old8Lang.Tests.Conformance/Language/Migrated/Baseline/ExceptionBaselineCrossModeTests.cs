@@ -892,7 +892,7 @@ public partial class ExceptionBaselineCrossModeTests
     }
 
     [Fact]
-    public void ErrorMembers_AcrossAwait_RawPayloadVmWrapsCustomError()
+    public void ErrorMembers_AcrossAwait_RawPayloadKeepsValue_AllModes()
     {
         const string code = """
             async func badRawA():int {
@@ -956,9 +956,7 @@ public partial class ExceptionBaselineCrossModeTests
         Assert.Null(il.Error);
         Assert.Equal(rawError + zeroTail + "\n" + "azero-stack-type:String", il.Output);
         Assert.Null(vm.Error);
-        Assert.Equal(
-            "araw-type:CustomError\naraw-str:await-raw\naraw-msg:await-raw\naraw-code:RUNTIME_ERROR\n" +
-            zeroTail + "\n" + "azero-stack-type:String", vm.Output);
+        Assert.Equal(rawError + zeroTail + "\n" + "azero-stack-type:String", vm.Output);
     }
 
     [Fact]

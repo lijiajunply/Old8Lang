@@ -1,3 +1,4 @@
+using Old8Lang.Testing.Coverage;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
@@ -35,8 +36,14 @@ public partial class BytecodeVisitor
         }
 
         // 再处理其他语句
+        var coverage = CoverageCollector.Current;
         foreach (var statement in node.OtherStatements)
         {
+            if (coverage?.FindLine(statement) is { } line)
+            {
+                Emit(OpCode.CoverageHit, line);
+            }
+
             statement.Accept(this);
             DiscardStatementValue(statement);
         }

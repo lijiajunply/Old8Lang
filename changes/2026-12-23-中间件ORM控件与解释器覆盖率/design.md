@@ -49,6 +49,8 @@ app.After((request, response) -> {
 
 `After` 需要两个参数，而 `IBoundNativeCallback.Invoke()` 没有参数。给它增加 `Invoke(object?[] arguments)`，原方法等同于传空数组，并在解释器和 VM 实现中补上。
 
+实际增加的是 `InvokeRaw(params object?[] arguments)`，返回后端原始值：Web 响应需要识别循环引用，不能先转换。另加必填参数个数和“是否泛型或生成器”两项信息，供绑定时检查。
+
 随后把 Web 的绑定改为使用 `NativeCallContext`，去掉重复的后端判断。原始委托仍单独处理，因为现有上下文不识别它。
 
 ## 2. 类实例取值
@@ -70,6 +72,13 @@ public static class LanguageValueProjection
 `SerializationLib` 和 `DatabaseLib` 不引用 Runtime，这一点保持不变。转换放在 `Old8Lang.Modules.Official` 的绑定层，再把普通值传给两个库。
 
 现状问题：`MsgPackToJson` 接收类实例时，解释器返回 `{}`，IL 和 VM 报错。统一后三者都输出字段。
+
+抽取时对比发现，JSON 在三种模式下本来就不一致，已一并修正，解释器的输出逐字节不变：
+
+- IL 缺少继承来的公开字段；VM 会输出基类的私有和受保护字段，元组输出为 `{}`。
+- 解释器的 `JsonSerializeToFile` 没有使用这套规则，类实例写成 `{}`，嵌套时报错。
+
+成员顺序在重写属性或使用混入时仍可能不同，只影响文本顺序。
 
 ## 3. 单表 ORM
 
@@ -101,18 +110,19 @@ users.Delete(id)
 
 ### SQL 生成
 
-- 表名和列名按数据库引用：SQLite 和 PostgreSQL 用双引号，MySQL 用反引号，名称中的引号加倍。空名称和含空字符的名称报错。
+- 表名和列名按数据库引用：PostgreSQL 用双引号，SQLite 和 MySQL 用反引号，名称中的引号加倍。空名称和含空字符的名称报错。
 - 引用后 PostgreSQL 会区分大小写，需写入文档。
-- 值全部使用参数，参数名自动生成，不使用列名，因此列名可以含空格或中文。
+- SQLite 不用双引号：它会把双引号中不存在的列名当成字符串，写错列名时条件仍可能成立，不会报错。
+- `null` 直接写成 `NULL`，部分驱动无法为空参数推断类型。其他值全部使用参数，参数名自动生成，不使用列名，因此列名可以含空格或中文。
 - 取回主键复用第 1 批的 `OrmInsertSql`。调用方已给出主键时直接返回该值。
 
 ### 位置
 
-表对象和 `Table` 入口放在 `Old8Lang.Modules.Official/Database/`，SQL 生成放在 `libs/Old8Lang.DatabaseLib/`。`Database` 模块增加第二个静态类导出。加载器会遍历所有导出类型，IL 和 VM 对多个静态类的支持需先验证。
+表对象和 `Table` 入口放在 `Old8Lang.Modules.Official/Database/`，SQL 生成放在 `libs/Old8Lang.DatabaseLib/`。`Database` 模块增加第二个静态类导出。已验证三种模式都支持一个模块导出多个静态类。
 
 ### 事务
 
-沿用 `BeginTransaction`。SQLite 会自动关联当前事务。MySQL 和 PostgreSQL 的驱动是否要求每条命令显式指定事务，需要用真实数据库确认；若要求，由连接包装类记录当前事务并传给 Dapper。
+沿用 `BeginTransaction`。SQLite 会自动关联当前事务。MySQL 和 PostgreSQL 的驱动是否要求每条命令显式指定事务，已用真实 MySQL 8.4 和 PostgreSQL 16 确认不需要，事务内的读写、提交和回滚均正确。
 
 ## 4. GUI
 
@@ -121,9 +131,10 @@ users.Delete(id)
 - `Gui.State` 接受列表和字典，元素可以是标量、`null` 或嵌套集合，最多 32 层。
 - `Set` 保存深拷贝，`Get` 返回深拷贝。必须调用 `Set` 才会刷新。
 - 按内容比较，写入相同内容不刷新。
+- 数组和列表统一保存为列表。语言中的 `{}` 是空列表，因此空列表与字典可以互相写入。
 
 ```old8
-items.Set(items.Get() + ["新任务"])
+items.Set([...items.Get(), "新任务"])
 ```
 
 没有采用“修改列表自动刷新”，因为三种模式的列表实现不同，都要加变更通知。
@@ -148,6 +159,10 @@ Gui.Scroll(Gui.VStack([Gui.Text(x) for x in items.Get()]))
 
 表格使用 Avalonia 自带的可虚拟化列表实现，不引入新的依赖包。
 
+纵向堆叠给子项的高度是无限的，滚动区域和表格在其中既不会滚动，也无法只绘制可见行。遇到无限高度时把它们限制在 320 以内，其他情况填满可用空间。
+
+实现时发现上面这种写法在解释器中无法运行：函数体内的列表推导式找不到循环变量。另外，数组中靠后的元素含推导式时会被误判为语法错误。两处都在本批修复。
+
 ### 每个控件要改的位置
 
 | 文件 | 内容 |
@@ -160,7 +175,7 @@ Gui.Scroll(Gui.VStack([Gui.Text(x) for x in items.Get()]))
 | Avalonia 渲染 | 创建、更新、释放 |
 | `HeadlessGuiDesktop` | 测试替身的事件触发 |
 
-遗漏 `GuiSession` 一处时，控件能显示，但状态变化不会刷新，必须有专门用例。
+实现时改为由视图自己报告子视图和绑定（`ChildViews`、`ValueBinding`），校验、状态收集与测试替身统一遍历，不再逐个识别控件类型。
 
 `AvaloniaRenderHost.cs` 已有 412 行，新增控件放进 `Controls/` 下的独立文件，避免超过 600 行。
 
@@ -178,9 +193,9 @@ Gui.Scroll(Gui.VStack([Gui.Text(x) for x in items.Get()]))
 
 ### 分母
 
-哪些行“可以执行”由语法树决定，不由执行情况决定，否则从未调用的函数不会出现在报告中。第一次遇到某个文件时解析它，收集所有语句和表达式函数体的起始行。
+哪些行“可以执行”由语法树决定，不由执行情况决定，否则从未调用的函数不会出现在报告中。解释器每解析完一个文件就通知钩子，由它从同一棵语法树收集语句的起始行，不重新解析。计数按语句节点本身对应，不靠运行时的当前路径判断归属。表达式函数体在语法树中就是 `return` 语句。
 
-- 空行、注释、单独的括号不计入。
+- 空行、注释、单独的括号不计入。导入、函数与类的声明、字段默认值，以及解析器合成的函数体（自动属性、记录构造函数）也不计入。
 - 没有被导入的文件不出现在报告中。
 - `packages/` 下的依赖默认排除。
 
@@ -191,7 +206,7 @@ Gui.Scroll(Gui.VStack([Gui.Text(x) for x in items.Get()]))
 `--coverage <文件>` 写出 Cobertura XML，并在终端显示总行覆盖率。选 Cobertura 是因为主流 CI 平台能直接读取，只提供这一种格式。
 
 - 脚本失败时仍写出报告，退出码不变。
-- 与 `-il`、`-vm` 同时使用时报错退出，不生成误导性的空报告。
+- 与 `-il`、`-vm`、`--perf-detailed` 同时使用时报错退出，不生成误导性的空报告。脚本有语法错误时也不写报告，否则会显示为 100%。
 - 不能与调试同时使用，两者占用同一个钩子。
 
 ## 6. 受影响的程序集

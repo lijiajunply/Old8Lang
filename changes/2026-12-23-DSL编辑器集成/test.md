@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [任务](task.md)
 
-尚未执行任何用例。§1 是阅读代码得到的现状。
+§1 是实现前阅读代码得到的现状，实测结果见 [§4](#4-实测记录)。
 
 ## 1. 现状核对
 
@@ -50,4 +50,28 @@ VS Code 测试使用 `vscode-old8lang/package.json` 中已有的测试脚本。
 
 ## 4. 实测记录
 
-尚未执行。
+### 用例落点
+
+2026-12-24，macOS arm64，Release。
+
+| 用例 | 位置 | 结果 |
+|---|---|---|
+| T01、T04、T05、T07 | LanguageServer `DslEditorServiceTests`（真实插件进程） | 通过 |
+| T03 | LanguageServer `DslRegionTests` | 通过 |
+| T06、T08、T09、T10、T11 | LanguageServer `DslLanguageServerProcessTests`（真实语言服务器进程） | 通过 |
+| T12 | VS Code 测试只覆盖发送内容；授予后的行为由上一行覆盖 | 通过 |
+| T13 | Integration `IdeProjectTrustTests` | 通过 |
+| Sonqelra | Integration `SonqelraDslIntegrationTests`（环境档，真实 Sonqelra 构建） | 7 项通过 |
+
+- **T02**：使用 master 上已有的旧构建 `Old8Lang.Tests.Shared.dll`，不重新编译。解释、IL、VM 均能运行，插件进程也能加载。
+- **T09**：撤销信任、正常退出、强制结束语言服务器三种情况，插件进程都会结束。**仅在 macOS 上验证。**
+- **Sonqelra 没有副作用**：检查了 `Sonqelra.Lang` 源码，编译只读取文件；测试同时断言目录内容不变。
+
+### 测试发现并修复的问题
+
+插件返回非法内容时，等待方可能先释放进程对象，之后无法结束进程，插件进程残留。现在先结束进程再通知等待方。
+
+### 没有执行
+
+- Windows、Linux。
+- 在桌面 IDE 和 VS Code 窗口中人工查看效果，包括信任对话框的外观。

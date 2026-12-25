@@ -57,12 +57,12 @@ public class ApiRegexTemplateModuleConformanceTests
             SourceCode = """
                 import Regex
                 PrintLine("isnm=" + Regex.RegexIsMatch("abc", "z").ToStr())
-                PrintLine("onenm=[" + Regex.RegexMatch("abc", "z") + "]")
+                PrintLine("onenm=" + (Regex.RegexMatch("abc", "z") == null).ToStr() + "," + (Regex.RegexMatch("abc", "z") ?? "none"))
                 PrintLine("allnm=" + Regex.RegexMatches("abc", "z").Length.ToStr())
                 PrintLine("repnm=[" + Regex.RegexReplace("abc", "z", "-") + "]")
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "isnm=false\nonenm=[]\nallnm=0\nrepnm=[abc]\n")
+                stdout: "isnm=false\nonenm=true,none\nallnm=0\nrepnm=[abc]\n")
         },
         new ConformanceCase
         {

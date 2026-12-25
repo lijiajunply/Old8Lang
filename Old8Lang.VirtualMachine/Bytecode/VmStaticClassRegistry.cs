@@ -128,6 +128,7 @@ public static class VmStaticClassRegistry
             ["Describe"] = "Describe",
             ["It"] = "It",
             ["Test"] = "Test",
+            ["Each"] = "Each",
             ["RunTest"] = "RunTest",
             ["RunAll"] = "RunAll",
             ["RunSuite"] = "RunSuite",

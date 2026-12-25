@@ -10,9 +10,12 @@
 public interface IBoundNativeCallback
 {
     int DeclaredParameterCount { get; }
+    int RequiredParameterCount { get; }
     bool IsAsync { get; }
-    object? Invoke(object?[] arguments);
-    Task<object?> InvokeAsync(object?[] arguments);
+    bool IsGenericOrGenerator { get; }
+    object? Invoke();
+    object? InvokeRaw(params object?[] arguments);
+    Task<object?> InvokeAsync(params object?[] arguments);
 }
 ```
 
@@ -25,6 +28,8 @@ public interface IBoundNativeCallback
 | 解释 | `AsyncFuncLangValue.RunAsync` |
 | IL | 调用编译后的函数，取得任务 |
 | VM | 沿用现有做法，在派生的工作虚拟机中执行 |
+
+VM 的异步函数在工作线程执行，那里没有显式压入的原生调用上下文。`NativeCallContext.Current` 改为在缺省时向当前线程的虚拟机取得，执行热路径不受影响。
 
 异常必须还原为原始语言错误，不能变成 `AggregateException`。
 

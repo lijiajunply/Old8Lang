@@ -244,6 +244,12 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
             return NullLangValue.Instance;
         }
 
+        // 宿主方法原样交还的类实例、函数等本身就是语言值，不能再包成宿主对象。
+        if (value is LangValueType langValue)
+        {
+            return langValue;
+        }
+
         var valueType = value.GetType();
 
         // 处理可空类型

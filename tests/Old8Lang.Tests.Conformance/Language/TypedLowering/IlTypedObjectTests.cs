@@ -1,6 +1,3 @@
-using Old8Lang.Compiler.Roslyn;
-using Old8Lang.Interpreter;
-
 namespace Old8Lang.Tests.Conformance.Language.TypedLowering;
 
 /// <summary>IL 强类型对象：字段原生存储、方法分派、构造与动态边界，特化开关两侧结果必须相同。</summary>
@@ -344,9 +341,8 @@ public class IlTypedObjectTests
                 return p.twice()
             }
             """;
-        var interpreter = new LangInterpreter();
 
-        var generated = RoslynIlCompiler.GenerateSource(interpreter.Build(source, "shape.old8"), "shape.old8");
+        var generated = TypedLoweringDifferential.GenerateSource(source);
 
         Assert.Contains("internal int __f_x;", generated);
         Assert.Contains("__cls_Point? __l_", generated);

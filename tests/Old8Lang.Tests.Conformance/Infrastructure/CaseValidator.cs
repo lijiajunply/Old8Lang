@@ -57,6 +57,9 @@ public static class CaseValidator
             ValidateExpectation(caseDef.CaseId, mode.ToString(), overrideExp, isOverride: true, errors);
         }
 
+        ContractRules.Validate(caseDef, errors);
+        GuiScenario.Validate(caseDef, errors);
+
         if (catalog is not null)
         {
             errors.AddRange(catalog.ValidateCaseReferences(caseDef));

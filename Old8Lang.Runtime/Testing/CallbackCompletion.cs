@@ -27,13 +27,32 @@ internal static class CallbackCompletion
     public static bool IsAsyncFunction(LangValueType value) =>
         value is AsyncFuncLangValue or IlCallableFuncLangValue { Callable.IsAsync: true };
 
-    /// <summary>解释器与 IL 共用：以零参数调用语言函数，返回原始结果（可能是任务）。</summary>
-    public static object Invoke(LangValueType function) => function is AsyncFuncLangValue asyncFunction
-        ? asyncFunction.RunAsync(new VariateManager(), [])
-        : ((FuncLangValue)function).Run(new VariateManager(), []);
+    /// <summary>解释器与 IL 共用：调用语言函数，返回原始结果（可能是任务）。</summary>
+    public static object Invoke(LangValueType function, params IReadOnlyList<LangValueType> arguments) =>
+        function is AsyncFuncLangValue asyncFunction
+            ? asyncFunction.RunAsync(new VariateManager(), [.. arguments])
+            : ((FuncLangValue)function).Run(new VariateManager(), [.. arguments]);
 
-    /// <summary>以零参数调用语言函数，返回任务时等待其结束。</summary>
-    public static void InvokeAndWait(LangValueType function) => Wait(Invoke(function));
+    /// <summary>调用语言函数，返回任务时等待其结束。</summary>
+    public static void InvokeAndWait(LangValueType function, params IReadOnlyList<LangValueType> arguments) =>
+        Wait(Invoke(function, arguments));
+
+    /// <summary>结果为任务时异步等待其结束，返回任务的结果或抛出原始语言错误；其他值直接返回。</summary>
+    public static async Task<object?> CompleteAsync(object? result)
+    {
+        if (AsTask(result) is not { } task)
+        {
+            return result;
+        }
+
+        await ((Task)task.Task).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        // 任务已经结束，这里不会阻塞；复用同步等待的错误还原规则。
+        return task.Await();
+    }
+
+    /// <summary>用同步方式调用异步回调时的错误</summary>
+    public static InvalidOperationException AsyncNotAwaited() => new("异步回调必须等待其完成，不能同步调用");
 
     /// <summary>结果为任务时等待其结束，并抛出任务内的原始语言错误；其他值直接返回。</summary>
     public static void Wait(object? result) => AsTask(result)?.Await();

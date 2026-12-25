@@ -3,14 +3,18 @@ using Old8Lang.LangParser;
 namespace Old8Lang.Testing;
 
 /// <summary>
-/// 静态测试用例候选：仅识别 <c>TestRunner.Describe/It/Test</c> 的字符串字面量注册。
+/// 静态测试用例候选：仅识别 <c>TestRunner.Describe/It/Test/Each</c> 的字符串字面量注册。
 /// 动态注册不会出现在候选中，由运行时发现补充。
 /// </summary>
+/// <remarks>
+/// <c>Each</c> 只给出声明本身（<paramref name="IsParameterized"/> 为真），各组数据在运行时才能确定。
+/// </remarks>
 public sealed record TestCaseCandidate(
     string SuiteName,
     string CaseName,
     SourcePosition SuitePosition,
-    SourcePosition CasePosition);
+    SourcePosition CasePosition,
+    bool IsParameterized = false);
 
 /// <summary>
 /// 从源码 token 流静态识别测试注册，不执行任何用户代码。
@@ -59,7 +63,7 @@ public static class TestDiscovery
                 continue;
             }
 
-            if (methodName is not ("It" or "Test"))
+            if (methodName is not ("It" or "Test" or "Each"))
             {
                 continue;
             }
@@ -76,7 +80,8 @@ public static class TestDiscovery
                 suite.SuiteName,
                 caseName,
                 suite.SuitePosition,
-                casePosition));
+                casePosition,
+                IsParameterized: methodName == "Each"));
         }
 
         return cases;
@@ -206,6 +211,9 @@ public static class TestDiscovery
         var normalized = relativePath.Replace('\\', '/');
         return $"{normalized}:{candidate.CasePosition.Line}:{candidate.CasePosition.Column}:{candidate.SuiteName}/{candidate.CaseName}";
     }
+
+    /// <summary>参数化声明中单组数据的 ID：声明 ID 加从 1 开始的序号。</summary>
+    public static string BuildDataCaseId(string declarationId, int dataIndex) => $"{declarationId}#{dataIndex}";
 
     private sealed record SuiteSpan(
         string SuiteName,

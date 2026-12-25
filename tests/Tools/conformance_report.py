@@ -7,15 +7,17 @@ Gates (non-zero exit on failure):
   3. Evidence (逐 CaseId×Mode 记录): every planned item executed exactly once, same runId and
      catalogVersion, no unknown/duplicate/stale records; Failed/Blocked/SkippedEnvironment fail;
      KnownDefectRecovered and defect-linked Passed fail; KnownFailure fails in strict mode only.
+     AwaitingBaseline (等待清洁基线) and Undecided (待裁定) are listed, never count as coverage, and
+     fail in strict mode.
   4. TRX <-> plan: every planned CaseId appears as a passed Theory row; TRX case rows not in
      the plan are rejected (declaration-only Facts cannot satisfy coverage).
   5. Scenario coverage (scenario_coverage.py): computed from the catalogs, the plan and this run's
      evidence. Hand-written status is rejected; gaps outside coverage-gaps.json fail the gate, and
      --write-gaps only ever removes entries. scenario-dimensions.json catches deleted or unknown
      dimensions. coverage_history.py compares baseline, ledger and exemptions with Git history,
-     so editing several of these files together cannot hide a gap.json catches deleted or unknown
-     dimensions.
-  6. Shared stage contract: stage-vectors.json structural coverage of Parse/Compile/Execute;
+     so editing several of these files together cannot hide a gap.
+  6. MODE_SUPPORT.md 每一行都绑定用例（mode_support.py），历史用例都登记了对应特性。
+  7. Shared stage contract: stage-vectors.json structural coverage of Parse/Compile/Execute;
      manifest error stages stay inside the contract.
 Artifacts (written to --output):
   coverage.json, scenarios.json, conformance-report.md, unrun.md, discrepancy.md
@@ -49,10 +51,12 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
-TRX_CASE_RE = re.compile(r'caseId: "([^"]+)"')
-MODES = ("Interpreter", "Il", "Vm", "VmRoundTrip")
+TRX_CASE_PARAM_RE = re.compile(r'caseId: "([^"]+)"(···)?')
+TRX_CASE_DEF_RE = re.compile(r'caseDef:\s*ConformanceCase\s*\{\s*CaseId\s*=\s*([^,}]+?)\s*(?:,|\})')
+MODES = ("Interpreter", "Il", "Vm", "VmRoundTrip", scenario_coverage.CLI_MODE)
 CONTRACT_STAGES = ("Parse", "Compile", "Execute")
-OUTCOMES = {"Passed", "Failed", "KnownFailure", "KnownDefectRecovered", "SkippedEnvironment", "Blocked"}
+OUTCOMES = {"Passed", "Failed", "KnownFailure", "KnownDefectRecovered", "SkippedEnvironment", "Blocked",
+            "AwaitingBaseline", "Undecided"}
 ASSERTION_STATUSES = {"Passed", "Failed", "Blocked"}
 
 
@@ -354,7 +358,7 @@ def validate_assertions(row: dict, planned_ids: list[str] | None, stats: dict, e
 
     failed = [assertion_id for assertion_id, status in statuses.items() if status == "Failed"]
     blocked = [assertion_id for assertion_id, status in statuses.items() if status == "Blocked"]
-    if outcome in {"Passed", "KnownDefectRecovered"}:
+    if outcome in {"Passed", "KnownDefectRecovered", "Undecided"}:
         if failed or blocked:
             errors.append(f"断言终态与模式结果不一致（{outcome} 要求全部通过）: {case_id} [{mode}] ({source})")
     elif outcome in {"Failed", "KnownFailure"}:
@@ -392,6 +396,9 @@ def reconcile_evidence(
         "supplemental": 0,
         "knownFailures": [],
         "knownDefectRecovered": [],
+        "awaiting": [],
+        "awaitingPassed": [],
+        "undecided": [],
         "stale": 0,
         "duplicates": 0,
         "unknown": 0,
@@ -482,6 +489,16 @@ def reconcile_evidence(
                 seen_defect_rows[matched["defectId"]] = outcome
             if strict:
                 errors.append(f"严格档不允许 KnownFailure: {case_id} [{mode}] ({source})")
+        elif outcome == "AwaitingBaseline":
+            if mode not in {"Vm", "VmRoundTrip"} or not row.get("awaitingDefect"):
+                errors.append(f"只有 VM 与字节码往返可以等待清洁基线，且须写明缺陷编号: {case_id} [{mode}] ({source})")
+            stats["awaitingPassed" if row.get("modePassed") else "awaiting"].append(f"{case_id} [{mode}]")
+            if strict:
+                errors.append(f"严格档不接受等待清洁基线的模式: {case_id} [{mode}] ({source})")
+        elif outcome == "Undecided":
+            stats["undecided"].append(f"{case_id} [{mode}]")
+            if strict:
+                errors.append(f"严格档不接受待裁定用例: {case_id} [{mode}] ({source})")
         elif outcome == "Failed":
             detail = "; ".join(row.get("failureReasons") or [])
             errors.append(f"执行失败: {case_id} [{mode}] {detail}".strip())
@@ -513,6 +530,136 @@ def reconcile_evidence(
     return errors, stats
 
 
+def validated_evidence_case_ids(
+    rows: list[dict], expected_run_id: str, catalog_version: str
+) -> set[str]:
+    """本轮证据中可用于截断 CaseId 交叉核验的 CaseId 集合（fail closed）。
+
+    证据必须全部同 runId、同 catalogVersion、后置检查通过、模式合法且没有重复模式记录，
+    并至少有一条真正 Passed 且未挂已知缺陷的证据；陈旧/跨 run/未执行/失败/重复的记录
+    不能为截断 TRX 行提供覆盖依据。
+    """
+    by_case: dict[str, list[dict]] = {}
+    for row in rows:
+        case_id = row.get("caseId")
+        if isinstance(case_id, str) and case_id:
+            by_case.setdefault(case_id, []).append(row)
+    valid: set[str] = set()
+    for case_id, items in by_case.items():
+        modes: set[str] = set()
+        has_passed = False
+        ok = True
+        for row in items:
+            mode = row.get("mode")
+            if not isinstance(mode, str) or not mode or mode in modes:
+                ok = False
+                break
+            modes.add(mode)
+            if row.get("runId") != expected_run_id or row.get("catalogVersion") != catalog_version:
+                ok = False
+                break
+            if row.get("postconditionsPassed") is not True:
+                ok = False
+                break
+            outcome = row.get("modeOutcome")
+            if outcome not in OUTCOMES or outcome in {"Failed", "Blocked", "SkippedEnvironment"}:
+                ok = False
+                break
+            if outcome == "Passed":
+                if row.get("knownDefectLink"):
+                    ok = False
+                    break
+                has_passed = True
+        if ok and has_passed:
+            valid.add(case_id)
+    return valid
+
+
+def extract_trx_case_ids(
+    trx: dict,
+    required_case_ids: set[str],
+    evidence_case_ids: set[str] | None,
+) -> tuple[set[str], list[str]]:
+    """从已通过 TRX 行提取完整 CaseId；xUnit 截断项只在可唯一还原时恢复。
+
+    恢复条件（全部满足，否则 fail closed，不把任何截断前缀或猜测 ID 计作覆盖）：
+    - 同一真实 Passed 行里 caseId 参数紧跟显式截断标记 ``···``；
+    - 该行只有一个 caseId 参数，且恰有一个结构化的 ``caseDef...CaseId = 完整ID``；
+    - 完整 ID 以前缀开头且严格更长；
+    - 完整 ID 属于本轮必需计划（非延迟）且存在于本轮已验证证据中；
+    - 同一完整 ID 没有重复通过行/与其他完整行冲突。
+    """
+    errors: list[str] = []
+    extracted: set[str] = set()
+    normal_ids: set[str] = set()
+    recovered: list[tuple[str, str]] = []
+    passed_names = trx.get("passed_names", [])
+    if not isinstance(passed_names, list):
+        return extracted, ["TRX passed_names 格式非法"]
+    for raw_name in passed_names:
+        if not isinstance(raw_name, str):
+            errors.append("TRX 通过行 testName 格式非法")
+            continue
+        params = list(TRX_CASE_PARAM_RE.finditer(raw_name))
+        if not params:
+            continue
+        if len(params) != 1:
+            errors.append(
+                f"TRX 通过行包含多个 caseId 参数（{len(params)} 个），存在歧义，拒绝提取: {raw_name[:160]}"
+            )
+            continue
+        match = params[0]
+        case_id, marker = match.group(1), match.group(2)
+        structured = [value.strip() for value in TRX_CASE_DEF_RE.findall(raw_name) if value.strip()]
+        if marker is None:
+            if len(structured) > 1 or (len(structured) == 1 and structured[0] != case_id):
+                errors.append(
+                    f"TRX caseId 与结构化 CaseId 不一致或存在多个结构化值（无截断标记）: {case_id}"
+                )
+                continue
+            normal_ids.add(case_id)
+            continue
+        if not case_id:
+            errors.append("TRX 截断 CaseId 前缀为空，拒绝恢复")
+            continue
+        if len(structured) != 1:
+            errors.append(
+                f"TRX 截断 CaseId {case_id!r} 缺少唯一完整结构化 CaseId（发现 {len(structured)} 个），不能计作覆盖"
+            )
+            continue
+        full_id = structured[0]
+        if not full_id.startswith(case_id) or len(full_id) <= len(case_id):
+            errors.append(
+                f"TRX 截断 CaseId 前缀冲突或伪造: {case_id!r} -> {full_id!r}，不能计作覆盖"
+            )
+            continue
+        if full_id not in required_case_ids:
+            errors.append(
+                f"TRX 截断 CaseId 完整 ID 不属于本轮必需计划: {full_id}（前缀 {case_id}）"
+            )
+            continue
+        if not evidence_case_ids or full_id not in evidence_case_ids:
+            errors.append(
+                f"TRX 截断 CaseId 完整 ID 缺少本轮已验证证据: {full_id}（前缀 {case_id}）"
+            )
+            continue
+        recovered.append((case_id, full_id))
+
+    recovered_counts: dict[str, int] = {}
+    for _, full_id in recovered:
+        recovered_counts[full_id] = recovered_counts.get(full_id, 0) + 1
+    for prefix, full_id in recovered:
+        if recovered_counts[full_id] > 1:
+            errors.append(f"TRX 截断 CaseId 存在重复通过行，不能计作覆盖: {full_id}（前缀 {prefix}）")
+            continue
+        if full_id in normal_ids:
+            errors.append(f"TRX 截断 CaseId 与其他完整通过行重复，不能计作覆盖: {full_id}（前缀 {prefix}）")
+            continue
+        extracted.add(full_id)
+    extracted.update(normal_ids)
+    return extracted, errors
+
+
 def reconcile_trx(
     trx: dict,
     case_ids: set[str],
@@ -522,12 +669,10 @@ def reconcile_trx(
 ) -> list[str]:
     """计划 → TRX 通过行必须齐全；TRX → 计划/证据 之外的行视为旧产物。"""
     errors: list[str] = []
-    passed_names = trx.get("passed_names", [])
-    trx_case_ids = set()
-    for name in passed_names:
-        trx_case_ids.update(TRX_CASE_RE.findall(name))
-
     required = case_ids - (deferred_case_ids or set())
+    trx_case_ids, extract_errors = extract_trx_case_ids(trx, required, evidence_case_ids)
+    errors.extend(extract_errors)
+
     missing_in_trx = sorted(required - trx_case_ids)
     if missing_in_trx:
         errors.append(
@@ -609,6 +754,9 @@ def build_report_lines(
                 f"knownDefectRecovered={len(evidence_stats['knownDefectRecovered'])} "
                 f"missing={evidence_stats['missing']} duplicate={evidence_stats['duplicates']} "
                 f"unknown={evidence_stats['unknown']} stale={evidence_stats['stale']}",
+                f"- 不算覆盖: 等待 VM 清洁基线 {len(evidence_stats['awaiting'])} 个模式"
+                f"（另有 {len(evidence_stats['awaitingPassed'])} 个已通过，可在基线就绪后转正），"
+                f"待裁定 {len(evidence_stats['undecided'])} 个模式",
                 f"- 逐断言证据: planned={evidence_stats['assertions']['planned']} "
                 f"observed={evidence_stats['assertions']['observed']} "
                 f"failed={evidence_stats['assertions']['failed']} "
@@ -773,6 +921,7 @@ def build_synthetic_defect_snapshot(snapshot: dict) -> tuple[dict, str]:
 def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     """四项强制反例：覆盖缺失、缺陷计为通过、证据缺失/重复/陈旧/声明 Fact、阶段错位。"""
     failures: list[str] = []
+    failures.extend(run_trx_probe())
     if base_snapshot.get("_load_errors"):
         return 1
     if not (base_snapshot.get("inventory") or {}).get("cases"):
@@ -1031,6 +1180,146 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     return 1 if failures else 0
 
 
+def run_trx_probe() -> list[str]:
+    """真实 xUnit 截断结构的正例与 fail-closed 反例（独立于真实产物，可在 --self-test 中运行）。"""
+    failures: list[str] = []
+    real_cases = (
+        ("ARG-API-GLB-017-CreateCancellationTokenSource-Extr", "ARG-API-GLB-017-CreateCancellationTokenSource-Extra"),
+        ("ARG-API-GLB-020-DisposeCancellationTokenSource-Nul", "ARG-API-GLB-020-DisposeCancellationTokenSource-Null"),
+        ("ARG-API-GLB-020-DisposeCancellationTokenSource-Mis", "ARG-API-GLB-020-DisposeCancellationTokenSource-Missing"),
+        ("ARG-API-GLB-035-CountDownLatchWaitTimeout-WrongTyp", "ARG-API-GLB-035-CountDownLatchWaitTimeout-WrongType"),
+        ("ARG-API-GLB-041-CyclicBarrierGetParticipantCount-E", "ARG-API-GLB-041-CyclicBarrierGetParticipantCount-Extra"),
+    )
+    suite = "Old8Lang.Tests.Conformance.Combinatorial.Matrix.ApiArgumentMatrixTests.InvalidArguments_RaiseCatchableLanguageError"
+
+    def theory_name(prefix: str, *, marker: bool = True, case_defs: tuple[str, ...] = (),
+                    extra_case_id: str | None = None) -> str:
+        case_id_part = f'caseId: "{prefix}"' + ("···" if marker else "")
+        if extra_case_id is not None:
+            case_id_part += f', caseId: "{extra_case_id}"'
+        blocks = "".join(
+            f", caseDef: ConformanceCase {{ CaseId = {full}, FeatureIds = System.String[], "
+            f"ApiIds = <>z__ReadOnlySingleElementList`1[System.String], ScenarioIds = System.String[], "
+            f"FileName = case.old8 }}"
+            for full in case_defs
+        )
+        return f"{suite}({case_id_part}{blocks})"
+
+    def write_trx(root: Path, label: str, rows: list[tuple[str, str]]) -> Path:
+        test_run = ET.Element("TestRun")
+        results = ET.SubElement(test_run, "Results")
+        total = executed = passed = failed = skipped = 0
+        for name, outcome in rows:
+            total += 1
+            if outcome == "Passed":
+                executed += 1
+                passed += 1
+            elif outcome == "Failed":
+                executed += 1
+                failed += 1
+            else:
+                skipped += 1
+            ET.SubElement(results, "UnitTestResult", {"testName": name, "outcome": outcome})
+        summary = ET.SubElement(test_run, "ResultSummary")
+        ET.SubElement(summary, "Counters", {
+            "total": str(total), "executed": str(executed), "passed": str(passed),
+            "failed": str(failed), "notExecuted": str(skipped),
+        })
+        path = root / f"{label}.trx"
+        path.write_bytes(ET.tostring(test_run, encoding="utf-8", xml_declaration=True))
+        return path
+
+    def run_case(root: Path, label: str, rows: list[tuple[str, str]], required: set[str],
+                 evidence: set[str] | None) -> tuple[dict, list[str]]:
+        path = write_trx(root, label, rows)
+        trx, load_errors = parse_trx([path])
+        if load_errors:
+            failures.append(f"R-TRX({label}): 合成 TRX 解析失败 {load_errors}")
+        return trx, reconcile_trx(trx, required, None, set(), evidence)
+
+    with tempfile.TemporaryDirectory(prefix="o8_trx_probe_") as temp:
+        root = Path(temp)
+        for prefix, full in real_cases:
+            name = theory_name(prefix, marker=True, case_defs=(full,))
+            trx, errors = run_case(root, f"ok-{prefix[-8:]}", [(name, "Passed")], {full}, {full})
+            if errors:
+                failures.append(f"R-TRX(real-format): {full} 未被真实结构恢复: {errors}")
+            if trx.get("total") != 1 or trx.get("passed") != 1:
+                failures.append(f"R-TRX(real-format): {full} 计数不符 {trx.get('total')}/{trx.get('passed')}")
+
+        # 前缀冲突：结构化 ID 虽是计划内且已举证，仍不得替代前缀不符的行。
+        other = "ARG-API-GLB-041-CyclicBarrierGetParticipantCount-Other"
+        name = theory_name("ARG-API-GLB-041-CyclicBarrierGetParticipantCount-E", marker=True, case_defs=(other,))
+        _, errors = run_case(root, "conflict", [(name, "Passed")], {other}, {other})
+        _expect(errors, "前缀冲突", "R-TRX(conflict)", failures)
+
+        # 无显式截断标记：不能靠 CaseId 前缀/结构化值猜测。
+        prefix, full = real_cases[-1]
+        name = theory_name(prefix, marker=False, case_defs=(full,))
+        _, errors = run_case(root, "no-marker", [(name, "Passed")], {full}, {full})
+        _expect(errors, "无截断标记", "R-TRX(no-marker)", failures)
+        _expect(errors, "TRX 缺少", "R-TRX(no-marker-missing)", failures)
+
+        # 未知完整 ID。
+        unknown = "ARG-API-GLB-041-CyclicBarrierGetParticipantCount-Extraunknown"
+        name = theory_name(prefix, marker=True, case_defs=(unknown,))
+        _, errors = run_case(root, "unknown", [(name, "Passed")], {full}, {full})
+        _expect(errors, "不属于本轮必需计划", "R-TRX(unknown)", failures)
+
+        # 歧义：同一行出现两个结构化 CaseId（含两个不同完整 ID，均匹配前缀）。
+        ambiguous = "ARG-API-GLB-041-CyclicBarrierGetParticipantCount-Extra2"
+        name = theory_name(prefix, marker=True, case_defs=(full, ambiguous))
+        _, errors = run_case(root, "ambiguous", [(name, "Passed")], {full, ambiguous}, {full, ambiguous})
+        _expect(errors, "缺少唯一完整结构化 CaseId", "R-TRX(ambiguous)", failures)
+
+        # 缺结构化 CaseId（或位于另一行）。
+        name = theory_name(prefix, marker=True, case_defs=())
+        _, errors = run_case(root, "missing-case-def", [(name, "Passed")], {full}, {full})
+        _expect(errors, "缺少唯一完整结构化 CaseId", "R-TRX(missing-case-def)", failures)
+        other_row = f"SomeSuite.Other(caseDef: ConformanceCase {{ CaseId = {full} }})"
+        _, errors = run_case(root, "other-row-case-def", [(name, "Passed"), (other_row, "Passed")], {full}, {full})
+        _expect(errors, "缺少唯一完整结构化 CaseId", "R-TRX(other-row-case-def)", failures)
+
+        # 缺证据 / 跨 run 证据 / 重复证据均不得作为截断恢复依据。
+        name = theory_name(prefix, marker=True, case_defs=(full,))
+        _, errors = run_case(root, "missing-evidence", [(name, "Passed")], {full}, set())
+        _expect(errors, "缺少本轮已验证证据", "R-TRX(missing-evidence)", failures)
+        base_row = {
+            "caseId": full, "mode": "Interpreter", "modeOutcome": "Passed", "runId": "r1",
+            "catalogVersion": "v1", "postconditionsPassed": True,
+        }
+        stale_row = base_row | {"runId": "r0"}
+        duplicate_row = base_row | {"mode": "Interpreter"}
+        if validated_evidence_case_ids([stale_row], "r1", "v1") != set():
+            failures.append("R-TRX(cross-run): 跨 run 证据被验证集合接受")
+        if validated_evidence_case_ids([base_row, duplicate_row], "r1", "v1") != set():
+            failures.append("R-TRX(duplicate-evidence): 重复证据被验证集合接受")
+        _, errors = run_case(root, "cross-run", [(name, "Passed")], {full},
+                             validated_evidence_case_ids([stale_row], "r1", "v1"))
+        _expect(errors, "缺少本轮已验证证据", "R-TRX(cross-run)", failures)
+
+        # 非 Passed / 未执行行不进入 passed_names，必须报缺少。
+        name = theory_name(prefix, marker=False, case_defs=(full,))
+        trx, errors = run_case(root, "failed-row", [(name, "Failed")], {full}, {full})
+        if trx.get("failed") != 1 or trx.get("passed") != 0:
+            failures.append(f"R-TRX(not-passed): 失败行计数不符 {trx.get('failed')}/{trx.get('passed')}")
+        _expect(errors, "TRX 缺少", "R-TRX(not-passed)", failures)
+
+        # 旧产物：通过行不属于本轮计划/证据/已有用例。
+        old_name = theory_name("OLD-ARG-001", marker=False)
+        _, errors = run_case(root, "old-trx", [(old_name, "Passed")], {full}, {full})
+        _expect(errors, "TRX 出现套件中不存在的用例", "R-TRX(old-trx)", failures)
+
+        # 多 caseId 参数 / 重复通过行。
+        name = theory_name(prefix, marker=True, case_defs=(full,), extra_case_id="ARG-API-GLB-041-Extra")
+        _, errors = run_case(root, "multi-param", [(name, "Passed")], {full}, {full})
+        _expect(errors, "多个 caseId 参数", "R-TRX(multi-param)", failures)
+        name = theory_name(prefix, marker=True, case_defs=(full,))
+        _, errors = run_case(root, "duplicate-row", [(name, "Passed"), (name, "Passed")], {full}, {full})
+        _expect(errors, "重复通过行", "R-TRX(duplicate-row)", failures)
+    return failures
+
+
 def run_baseline_probe(base_snapshot: dict) -> list[str]:
     """R-BASELINE：真实运行 --write-gaps，任何失败路径都不得改动基线，成功时只能移除条目。"""
     failures: list[str] = []
@@ -1119,16 +1408,20 @@ def run_history_probe(base_snapshot: dict) -> list[str]:
     git_dir = subprocess.run(
         ["git", "-C", str(repo), "rev-parse", "--absolute-git-dir"], capture_output=True, text=True, check=True).stdout.strip()
     coverage = compute_snapshot_coverage(base_snapshot)
-    syntax_ids = {entry["id"] for entry in base_snapshot["syntax_catalog"]["entries"]}
-    # 不选 normal：删除它会先触发“缺少必需维度”，掩盖要验证的规则。
-    targets = [g for g in sorted(base_snapshot["gap_baseline"]) if g.split(":")[0] in syntax_ids and ":normal" not in g]
-    targets = list({g.split(":")[0]: g for g in targets}.values())[:3]
+    # 语法入口优先，不足时取 API 入口。只取没有任何用例的缺口，且所属入口的 normal 已覆盖：
+    # 删除 normal 会先触发“缺少必需维度”，删除有用例的维度会先触发引用检查，都会掩盖要验证的规则。
+    targets = []
+    for entry in coverage["entries"]:
+        unbound = [s["id"] for s in entry["scenarios"] if s["status"] == scenario_coverage.GAP and not s["caseIds"]]
+        if unbound and any(s["id"].endswith(":normal") and s["status"] == scenario_coverage.COVERED for s in entry["scenarios"]):
+            targets.append(unbound[-1])
+    targets = targets[:3]
     passing = next(
         s for entry in coverage["entries"] if entry["kind"] == "syntax" for s in entry["scenarios"]
         if s["status"] == scenario_coverage.COVERED)
 
     def entry_of(files: dict, scenario_id: str) -> dict:
-        return next(e for e in files["syntax"]["entries"] if e["id"] == scenario_id.split(":")[0])
+        return next(e for name in ("syntax", "api") for e in files[name]["entries"] if e["id"] == scenario_id.split(":")[0])
 
     def drop(files: dict, scenario_id: str) -> None:
         entry_of(files, scenario_id)["applicableDimensions"].remove(scenario_id.split(":", 1)[1])
@@ -1205,15 +1498,17 @@ def run_history_probe(base_snapshot: dict) -> list[str]:
             ("combined", combined, [grown, f"豁免只减不增，{targets[0]}", f"撤销记录无效: {targets[1]}", f"维度台账只增不减，{targets[2]}"]),
         ]
     else:
-        print("R-HISTORY: 语法缺口不足 3 个入口，缺口类变体改由 test_coverage_history.py 单独验证")
+        print("R-HISTORY: 有缺口的入口不足 3 个，缺口类变体改由 test_coverage_history.py 单独验证")
 
     with tempfile.TemporaryDirectory(prefix="o8_history_probe_") as temp:
         root = Path(temp).resolve() / "repo"
         ignore = shutil.ignore_patterns("bin", "obj", "TestResults")
-        for relative in ("tests/Catalog", "tests/Old8Lang.Tests.Conformance", "tests/TestFiles/Conformance"):
+        for relative in ("tests/Catalog", "tests/Old8Lang.Tests.Conformance", "tests/TestFiles/Conformance", "libs",
+                         "Old8Lang.Modules.Official"):
             shutil.copytree(repo / relative, root / relative, ignore=ignore)
         (root / "Docs").mkdir()
-        shutil.copyfile(repo / "Docs" / "Old8Lang.ebnf", root / "Docs" / "Old8Lang.ebnf")
+        for document in ("Old8Lang.ebnf", "MODE_SUPPORT.md"):
+            shutil.copyfile(repo / "Docs" / document, root / "Docs" / document)
         catalog_dir = root / "tests" / "Catalog"
         original = {key: (catalog_dir / name).read_text(encoding="utf-8") for key, name in names.items()}
         for label, mutate, expected in variants:
@@ -1321,6 +1616,7 @@ def coverage_errors(snapshot: dict, coverage: dict) -> list[str]:
     errors += scenario_coverage.validate_ebnf(syntax, snapshot["ebnf_rules"])
     errors += scenario_coverage.validate_dimensions(syntax, api, snapshot["inventory"], ledger)
     errors += scenario_coverage.check_gaps(coverage, snapshot["gap_baseline"], snapshot["strict"])
+    errors += scenario_coverage.disproved_exemptions(coverage, syntax, api)
     if snapshot["history"] is None:
         errors.append(f"历史校验无法完成: {snapshot['_history_error']}")
     else:
@@ -1353,7 +1649,8 @@ def reconcile_snapshot(snapshot: dict) -> list[str]:
     errors.extend(evidence_errors)
     errors.extend(reconcile_trx(
         trx, plan_case_ids, snapshot.get("source_case_ids"), deferred,
-        {row.get("caseId") for row in snapshot["evidence_rows"] if row.get("caseId")},
+        validated_evidence_case_ids(
+            snapshot["evidence_rows"], snapshot["expected_run_id"], snapshot["catalog_version"]),
     ))
     errors.extend(coverage_errors(snapshot, compute_snapshot_coverage(snapshot)))
     validate_stage_contract(snapshot["stage_vectors"], snapshot["manifest"], errors)
@@ -1488,10 +1785,15 @@ def main() -> int:
     errors.extend(evidence_errors)
     errors.extend(reconcile_trx(
         trx, plan_case_ids, source_case_ids, deferred,
-        {row.get("caseId") for row in evidence_rows if row.get("caseId")},
+        validated_evidence_case_ids(evidence_rows, expected_run_id, catalog_version),
     ))
     errors.extend(coverage_errors(snapshot, coverage))
     stage_stats = validate_stage_contract(stage_vectors, manifest_data, errors)
+    migrated = load_json(catalog_dir / "migrated-feature-map.json", "历史用例特性登记", errors) or {}
+    errors.extend(scenario_coverage.validate_migrated(migrated, source_root, catalog_entry_ids))
+    import mode_support  # 延后导入：它复用本模块的证据读取
+
+    errors.extend(mode_support.run(repo, inventory, evidence_rows))
     if args.write_gaps:
         errors, gap_baseline = apply_gap_update(gaps_path, coverage, gap_baseline, errors)
         snapshot["gap_baseline"] = gap_baseline
@@ -1544,6 +1846,7 @@ def main() -> int:
     unrun_lines.extend(
         [f"- {case_id}: 缺少 {', '.join(tags)}" for case_id, tags in sorted(environment_report.items())] or ["- 无"])
     unrun_lines.extend(["", "## 覆盖缺口（按入口）", "", *scenario_coverage.gap_lines(coverage)])
+    unrun_lines.extend(["", "## 有缺口、另有历史用例的特性（仅供参考，不计入覆盖）", "", *scenario_coverage.migrated_lines(coverage, migrated)])
     (output / "unrun.md").write_text("\n".join(unrun_lines) + "\n", encoding="utf-8")
 
     discrepancy_lines = ["# 计划 / 证据 / TRX 对账差异", ""]

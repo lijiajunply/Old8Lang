@@ -17,7 +17,7 @@ internal sealed class ServerStartException(string message) : Exception(message);
 internal sealed record ServerExit(int ExitCode, string StandardOutput, string StandardError);
 
 /// <summary>
-/// WebAPI 进程验收助手：独立环境、异步读写 stdout/stderr、/health 探活、
+/// WebAPI 进程验收助手：独立环境、异步读写 stdout/stderr、等到监听完成的启动消息后再做 /health 探活、
 /// 仅对确认端口冲突做有限重试，清理时终止残留进程树。
 /// </summary>
 internal sealed class WebApiCliHarness(string templatesHome)
@@ -246,8 +246,17 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
         _process.BeginErrorReadLine();
     }
 
+    /// <summary>
+    /// 等待服务输出监听完成的启动消息，再确认 /health 可用；两步共用同一个总时限。
+    /// </summary>
+    /// <remarks>
+    /// 启动消息出现前不得发出任何连接：HttpListener 在 Listen 之后、初始化完成之前收到连接时，
+    /// 会以 ArgumentNullException 启动失败。
+    /// </remarks>
     public async Task WaitUntilHealthyAsync(int port, TimeSpan timeout)
     {
+        var listeningLine = $"WebApiServer listening on http://127.0.0.1:{port}";
+        var listening = false;
         using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
         http.Timeout = TimeSpan.FromMilliseconds(700);
         var healthUri = new Uri($"http://127.0.0.1:{port}/health");
@@ -268,6 +277,13 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
                     $"服务进程在就绪前退出，退出码 {_process.ExitCode}。\nSTDOUT:\n{Stdout}\nSTDERR:\n{Stderr}");
             }
 
+            listening = listening || HasOutputLine(listeningLine);
+            if (!listening)
+            {
+                await Task.Delay(20);
+                continue;
+            }
+
             try
             {
                 using var response = await http.GetAsync(healthUri);
@@ -282,7 +298,7 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
             }
             catch (HttpRequestException)
             {
-                // 尚未开始监听。
+                // 单次连接失败，继续轮询；进程退出由循环开头报告。
             }
 
             await Task.Delay(50);
@@ -295,7 +311,7 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
         }
 
         throw new TimeoutException(
-            $"WebAPI 进程未在 {timeout.TotalSeconds:0.#} 秒内就绪（GET /health）。\nSTDOUT:\n{Stdout}\nSTDERR:\n{Stderr}");
+            $"WebAPI 进程未在 {timeout.TotalSeconds:0.#} 秒内就绪（{(listening ? "已监听，GET /health 未成功" : "未输出监听完成消息")}）。\nSTDOUT:\n{Stdout}\nSTDERR:\n{Stderr}");
     }
 
     public async Task SendInterruptAsync()
@@ -380,7 +396,12 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
         }
     }
 
+    private bool HasOutputLine(string line) =>
+        Stdout.Split('\n').Any(output => string.Equals(output.TrimEnd('\r'), line, StringComparison.Ordinal));
+
+    // 产品对所有监听启动失败都提示“端口可能已被占用”，不能单凭它认定冲突，否则其他启动失败会被换端口重试掩盖。
+    // Windows 的系统错误文本随语言变化，只能沿用该提示。
     private static bool IsPortConflict(string output) =>
-        output.Contains("端口可能已被占用", StringComparison.Ordinal)
-        || output.Contains("Address already in use", StringComparison.OrdinalIgnoreCase);
+        output.Contains("Address already in use", StringComparison.OrdinalIgnoreCase)
+        || (OperatingSystem.IsWindows() && output.Contains("端口可能已被占用", StringComparison.Ordinal));
 }

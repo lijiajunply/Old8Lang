@@ -1,0 +1,551 @@
+#!/usr/bin/env python3
+"""GitHub 云端专项验收（Linux strict）的受信任编排脚本。
+
+始终从受信任工作流 SHA 的检出目录以 `python -I` 运行，不得从候选检出中运行。
+
+  gate-diff  列出基线到候选的门禁相关改动及审核摘要（本地审核者与云端使用同一算法）
+  preflight  校验触发来源、输入、分支头与历史关系；门禁有改动时要求审核摘要，不执行候选代码
+  run        在隔离环境变量后执行候选的 strict 门禁，记录真实退出码并收集证据
+  collect    兜底收集：run 被强制中断时保留现场，结果标为 salvaged，核验必然拒绝
+  verify     在全新 runner 上独立复核证据，写出 verdict.json
+
+退出码：0 通过；1 核验拒绝；2 输入、身份或基础设施错误；124 超时；130 中断；run 透传候选门禁退出码。
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import re
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import sysconfig
+import threading
+import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
+TOOLS = Path(__file__).resolve().parent
+TRUSTED = TOOLS.parents[1]
+WORKFLOW = ".github/workflows/cloud-acceptance.yml"
+TRUSTED_REF = "refs/heads/master"
+PROFILE = "strict"
+PLATFORM = "linux-x64"
+SHA_RE = re.compile(r"[0-9a-f]{40}")
+DIGEST_RE = re.compile(r"[0-9a-f]{64}")
+REPOSITORY_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9._-]*")
+# acceptance/<任务>/<短SHA>：短 SHA 须与候选一致，避免分支名与内容脱节。
+BRANCH_RE = re.compile(r"acceptance/[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9_-])){0,63}/([0-9a-f]{7,40})")
+# 默认都算门禁改动，只豁免下列目录之外的普通源码与文档。MSBuild 会自动加载 Directory.Build.rsp、
+# *.csproj.user 等多种文件，按名称列举门禁文件必有遗漏，且遗漏即放行。
+GATE_PREFIXES = (".github/", "tests/", "tools/", ".config/")
+EXEMPT_SUFFIXES = (".cs", ".axaml", ".md")
+REGULAR_MODES = {"000000", "100644", "100755"}  # 000000 表示新增或删除的一侧
+# 候选进程只继承运行所需变量；GITHUB_*/ACTIONS_*（令牌、输出与环境命令文件）一律不传。
+CHILD_ENV_NAMES = {
+    "PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LANGUAGE", "TZ", "TMPDIR", "CI", "LD_LIBRARY_PATH",
+    "PKG_CONFIG_PATH", "pythonLocation", "Python_ROOT_DIR", "Python3_ROOT_DIR", "RUNNER_OS", "RUNNER_ARCH",
+}
+CHILD_ENV_PREFIXES = ("LC_", "DOTNET_", "NUGET_", "XDG_")
+SENSITIVE_RE = re.compile(r"TOKEN|SECRET|PASSWORD|CREDENTIAL|API_?KEY", re.I)
+
+
+class AcceptanceError(Exception):
+    """输入、身份或基础设施不满足验收前提。"""
+
+
+@dataclass(frozen=True)
+class Request:
+    repository: str
+    run_id: str
+    attempt: str
+    workflow_sha: str
+    branch: str
+    candidate: str
+    baseline: str
+    profile: str
+    review_digest: str
+
+    @property
+    def test_run_id(self) -> str:
+        return f"cloud-{self.run_id}-{self.attempt}-{PROFILE}-{PLATFORM}"
+
+    def identity(self) -> dict:
+        return {
+            "repository": self.repository, "workflow": WORKFLOW, "workflowRef": TRUSTED_REF,
+            "workflowSha": self.workflow_sha, "runId": self.run_id, "runAttempt": self.attempt,
+            "candidateBranch": self.branch, "candidateSha": self.candidate, "baselineSha": self.baseline,
+            "profile": self.profile, "platform": PLATFORM, "testRunId": self.test_run_id,
+        }
+
+
+# ---------------------------------------------------------------- 公共工具
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def clean(value: object, limit: int = 400) -> str:
+    """去除控制字符，避免候选产生的文本形成工作流命令或破坏报告。"""
+    return re.sub(r"[\x00-\x1f\x7f\u0085\u2028\u2029]+", " ", str(value))[:limit]
+
+
+def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_NO_REPLACE_OBJECTS": "1"}
+    result = subprocess.run(["git", "--no-optional-locks", "-C", str(repo), *args], capture_output=True, env=env)
+    if check and result.returncode != 0:
+        raise AcceptanceError(f"git {args[0]} 失败: {clean(result.stderr.decode(errors='replace'))}")
+    return result
+
+
+def git_text(repo: Path, *args: str) -> str:
+    return git(repo, *args).stdout.decode("utf-8", "replace").strip()
+
+
+def is_ancestor(repo: Path, ancestor: str, descendant: str) -> bool:
+    result = git(repo, "merge-base", "--is-ancestor", ancestor, descendant, check=False)
+    if result.returncode not in (0, 1):
+        raise AcceptanceError(f"无法比较提交关系: {clean(result.stderr.decode(errors='replace'))}")
+    return result.returncode == 0
+
+
+def write_json(path: Path, payload: object) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def sha256_file(path: Path) -> str:
+    with open(path, "rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def append_github_file(variable: str, text: str) -> None:
+    path = os.environ.get(variable)
+    if path:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(text + "\n")
+
+
+# ---------------------------------------------------------------- 输入与身份
+
+
+def load_request(env: dict[str, str]) -> Request:
+    """只接受 master 上本工作流的手动触发，逐项校验原始输入。"""
+    repository = env.get("GITHUB_REPOSITORY", "")
+    run_id, attempt = env.get("GITHUB_RUN_ID", ""), env.get("GITHUB_RUN_ATTEMPT", "")
+    workflow_sha = env.get("O8_WORKFLOW_SHA", "")
+    branch, candidate = env.get("O8_CANDIDATE_BRANCH", ""), env.get("O8_CANDIDATE_SHA", "")
+    baseline, profile = env.get("O8_BASELINE_SHA", ""), env.get("O8_PROFILE", "")
+    review = env.get("O8_GATE_REVIEW_DIGEST", "")
+    branch_match = BRANCH_RE.fullmatch(branch)
+    checks = [
+        (env.get("GITHUB_SERVER_URL") == "https://github.com", "只支持 github.com"),
+        (bool(REPOSITORY_RE.fullmatch(repository)), "仓库标识无效"),
+        (env.get("GITHUB_EVENT_NAME") == "workflow_dispatch", "只允许 workflow_dispatch 触发"),
+        (env.get("GITHUB_REF") == TRUSTED_REF, "工作流必须从 master 触发"),
+        (env.get("GITHUB_WORKFLOW_REF") == f"{repository}/{WORKFLOW}@{TRUSTED_REF}", "工作流来源不是 master 上的专用工作流"),
+        (bool(SHA_RE.fullmatch(workflow_sha)) and workflow_sha == env.get("GITHUB_SHA"), "工作流 SHA 与触发提交不一致"),
+        (env.get("RUNNER_ENVIRONMENT") == "github-hosted", "只允许 GitHub 标准 hosted runner"),
+        (env.get("RUNNER_OS") == "Linux" and env.get("RUNNER_ARCH") == "X64", "首版只支持 Linux x64 runner"),
+        (bool(re.fullmatch(r"[1-9][0-9]{0,19}", run_id)), "run id 无效"),
+        (bool(re.fullmatch(r"[1-9][0-9]{0,5}", attempt)), "run attempt 无效"),
+        (profile == PROFILE, "首版只支持 strict 档"),
+        (branch_match is not None and not any(part.endswith(".lock") for part in branch.split("/")),
+         "候选分支必须形如 acceptance/<任务>/<短SHA>"),
+        (bool(SHA_RE.fullmatch(candidate)), "candidate_sha 必须是 40 位小写完整 SHA"),
+        (bool(SHA_RE.fullmatch(baseline)), "baseline_sha 必须是 40 位小写完整 SHA"),
+        (candidate != baseline, "候选与基线不能相同"),
+        (branch_match is None or candidate.startswith(branch_match.group(1)), "分支名中的短 SHA 与 candidate_sha 不一致"),
+        (review == "" or bool(DIGEST_RE.fullmatch(review)), "gate_review_digest 必须为空或 64 位小写 SHA-256"),
+    ]
+    problems = [message for passed, message in checks if not passed]
+    if problems:
+        raise AcceptanceError("；".join(problems))
+    return Request(repository, run_id, attempt, workflow_sha, branch, candidate, baseline, profile, review)
+
+
+def check_branch_head(request: Request) -> None:
+    """匿名读取公开仓库的精确分支头；分支移动、删除或同名歧义都使结果失效。"""
+    ref = f"refs/heads/{request.branch}"
+    url = f"https://github.com/{request.repository}.git"
+    lines = git_text(TRUSTED, "-c", "credential.helper=", "ls-remote", url, ref).splitlines()
+    if [line.split("\t") for line in lines] != [[request.candidate, ref]]:
+        raise AcceptanceError(f"候选分支头已漂移或不存在，期望 {request.candidate}，实际 {clean(lines) if lines else '无'}")
+
+
+def check_history(request: Request) -> None:
+    if git_text(TRUSTED, "rev-parse", "HEAD") != request.workflow_sha:
+        raise AcceptanceError("受信任检出的 HEAD 与工作流 SHA 不一致")
+    if git_text(TRUSTED, "rev-parse", "--is-shallow-repository") != "false":
+        raise AcceptanceError("受信任检出是浅克隆，无法核对历史")
+    for label, sha in (("候选", request.candidate), ("基线", request.baseline)):
+        kind = git(TRUSTED, "cat-file", "-t", sha, check=False).stdout.decode().strip()
+        if kind != "commit":
+            raise AcceptanceError(f"{label} {sha} 不是仓库中的提交")
+    master = "refs/remotes/origin/master"
+    if not is_ancestor(TRUSTED, request.workflow_sha, master):
+        raise AcceptanceError("工作流 SHA 不在 master 历史中")
+    if not is_ancestor(TRUSTED, request.baseline, master):
+        raise AcceptanceError("基线不在 master 历史中")
+    if not is_ancestor(TRUSTED, request.baseline, request.candidate):
+        raise AcceptanceError("基线不是候选的祖先，请先更新候选再验收")
+
+
+def is_gate_change(path: str, *modes: str) -> bool:
+    """除普通产品源码与文档外一律需要审核；符号链接和子模块不因后缀豁免。"""
+    return (path.lower().startswith(GATE_PREFIXES) or not path.endswith(EXEMPT_SUFFIXES)
+            or not REGULAR_MODES.issuperset(modes))
+
+
+def gate_changes(repo: Path, baseline: str, candidate: str) -> dict:
+    """由 git 对象计算门禁改动；摘要绑定基线、候选以及每个文件的前后内容。"""
+    raw = git(repo, "diff", "--raw", "-z", "--no-abbrev", "--no-renames", "--no-ext-diff",
+              "--ignore-submodules=none", baseline, candidate).stdout
+    fields = raw.decode("utf-8", "surrogateescape").split("\0")[:-1]
+    files = []
+    for header, path in zip(fields[::2], fields[1::2], strict=True):
+        old_mode, new_mode, old_blob, new_blob, status = header.lstrip(":").split(" ")
+        if is_gate_change(path, old_mode, new_mode):
+            files.append({"path": path.encode("utf-8", "surrogateescape").decode("utf-8", "backslashreplace"),
+                          "status": status, "old": f"{old_mode}:{old_blob}", "new": f"{new_mode}:{new_blob}"})
+    files.sort(key=lambda item: item["path"])
+    payload = json.dumps({"baseline": baseline, "candidate": candidate, "files": files},
+                         sort_keys=True, ensure_ascii=True).encode()
+    return {"required": bool(files), "digest": hashlib.sha256(payload).hexdigest() if files else "", "files": files}
+
+
+def baseline_lag(request: Request) -> dict:
+    """基线落后 master 时，候选可能沿用旧门禁；不阻断，但必须在结论中标出。"""
+    newer = gate_changes(TRUSTED, request.baseline, request.workflow_sha)
+    return {"commits": int(git_text(TRUSTED, "rev-list", "--count", f"{request.baseline}..{request.workflow_sha}")),
+            "gateFiles": [item["path"] for item in newer["files"]]}
+
+
+def describe_lag(lag: dict) -> str:
+    return f"基线落后 master {lag['commits']} 个提交，其中 {len(lag['gateFiles'])} 个门禁相关文件有差异"
+
+
+def check_gate_review(request: Request) -> dict:
+    changes = gate_changes(TRUSTED, request.baseline, request.candidate)
+    if request.review_digest != changes["digest"]:
+        for item in changes["files"]:
+            print(f"  - {item['status']} {clean(item['path'])}")
+        if changes["required"]:
+            raise AcceptanceError(
+                f"候选改动了 {len(changes['files'])} 个门禁相关文件，须独立审核后以 gate_review_digest={changes['digest']} 重新触发")
+        raise AcceptanceError("候选没有门禁改动，不应提供 gate_review_digest")
+    return changes
+
+
+def resolve(env: dict[str, str]) -> tuple[Request, dict]:
+    request = load_request(env)
+    check_branch_head(request)
+    check_history(request)
+    return request, check_gate_review(request)
+
+
+# ---------------------------------------------------------------- 执行
+
+
+def child_environment(env: dict[str, str]) -> dict[str, str]:
+    kept = {key: value for key, value in env.items()
+            if (key in CHILD_ENV_NAMES or key.startswith(CHILD_ENV_PREFIXES)) and not SENSITIVE_RE.search(key)}
+    kept.update(PYTHONDONTWRITEBYTECODE="1", PYTHONNET_PYDLL=python_library(), GIT_TERMINAL_PROMPT="0")
+    return kept
+
+
+def python_library() -> str:
+    """与发布 strict 门禁一致：提供 libpython，使 python_runtime 契约真实执行而非延期。"""
+    names = [sysconfig.get_config_var("INSTSONAME"), sysconfig.get_config_var("LDLIBRARY")]
+    for directory in (sysconfig.get_config_var("LIBDIR"), str(Path(sys.base_prefix) / "lib"),
+                      sysconfig.get_config_var("PYTHONFRAMEWORKPREFIX")):
+        for name in names:
+            if directory and name and (Path(directory) / name).is_file() and not name.endswith(".a"):
+                return str(Path(directory) / name)
+    raise AcceptanceError("未找到 libpython 动态库，无法执行 python_runtime 必跑契约")
+
+
+def plan_steps(candidate: Path, request: Request) -> list[tuple[str, list[str]]]:
+    tools = "tests/Tools"
+    steps = [("layout", [f"{tools}/check_layout.py"]), ("gate-self-test", [f"{tools}/run_tests.py", "--self-test"])]
+    if (candidate / tools / "coverage_history.py").is_file():
+        steps.append(("coverage-history", [f"{tools}/coverage_history.py"]))
+    steps.append(("strict-gate", [f"{tools}/run_tests.py", "--profile", "default", "--configuration", "Release",
+                                  "--gate", "strict", "--run-id", request.test_run_id]))
+    return steps
+
+
+def kill_group(process: subprocess.Popen) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def run_step(command: list[str], cwd: Path, env: dict[str, str], log_path: Path, deadline: float) -> int:
+    """执行一步，日志同时写入文件与控制台；返回真实退出码，超时返回 124。"""
+    process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+    # 候选输出中的 :: 命令一律不解释。
+    token = secrets.token_hex(16)
+    print(f"::stop-commands::{token}", flush=True)
+
+    def pump() -> None:
+        with open(log_path, "wb") as log:
+            while chunk := process.stdout.read1(65536):
+                log.write(chunk)
+                log.flush()
+                sys.stdout.buffer.write(chunk)
+                sys.stdout.buffer.flush()
+
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
+    try:
+        code = process.wait(timeout=max(0.0, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        code = 124
+    finally:
+        # 正常结束也清理残留子进程，避免收集证据后继续改写。
+        kill_group(process)
+        process.wait()
+        reader.join(timeout=15)
+        print(f"\n::{token}::", flush=True)
+    return code
+
+
+def tool_version(command: list[str]) -> str:
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        return clean(result.stdout.strip()) if result.returncode == 0 else "unavailable"
+    except (OSError, subprocess.TimeoutExpired):
+        return "unavailable"
+
+
+def describe_environment(env: dict[str, str]) -> dict:
+    return {
+        "runnerOs": env.get("RUNNER_OS"), "runnerArch": env.get("RUNNER_ARCH"),
+        "runnerEnvironment": env.get("RUNNER_ENVIRONMENT"), "imageOs": env.get("ImageOS"),
+        "imageVersion": env.get("ImageVersion"), "kernel": platform.platform(), "machine": platform.machine(),
+        "cpuCount": os.cpu_count(), "python": platform.python_version(),
+        "dotnet": tool_version(["dotnet", "--version"]), "git": tool_version(["git", "--version"]),
+    }
+
+
+def checkout_state(candidate: Path) -> dict:
+    return {
+        "head": git_text(candidate, "rev-parse", "HEAD"),
+        "shallow": git_text(candidate, "rev-parse", "--is-shallow-repository") != "false",
+        "trackedChanges": git_text(candidate, "status", "--porcelain", "--untracked-files=no").splitlines(),
+    }
+
+
+def copy_tree(source: Path, target: Path, problems: list[str]) -> None:
+    if source.is_symlink() or not source.is_dir():
+        problems.append(f"缺少产物目录: {target.name}")
+        return
+    for root, directories, names in os.walk(source):
+        base = Path(root)
+        for name in [*directories, *names]:
+            path = base / name
+            relative = path.relative_to(source)
+            if path.is_symlink() or not (path.is_dir() or path.is_file()):
+                problems.append(f"拒绝收集非常规文件: {target.name}/{clean(relative)}")
+            elif path.is_file():
+                (target / relative).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, target / relative)
+
+
+def collect(candidate: Path, evidence: Path, test_run_id: str, status: str) -> str:
+    """复制原始产物并写入逐文件哈希清单；返回清单自身的 SHA-256。"""
+    problems: list[str] = []
+    copy_tree(candidate / "tests" / "artifacts" / test_run_id, evidence / "run", problems)
+    copy_tree(candidate / "conformance-artifacts", evidence / "conformance", problems)
+    files = [{"path": path.relative_to(evidence).as_posix(), "size": path.stat().st_size, "sha256": sha256_file(path)}
+             for path in sorted(evidence.rglob("*")) if path.is_file() and not path.is_symlink()]
+    write_json(evidence / "manifest.json", {"schemaVersion": 1, "status": status, "problems": problems, "files": files})
+    digest = sha256_file(evidence / "manifest.json")
+    append_github_file("GITHUB_OUTPUT", f"manifest_sha256={digest}")
+    print(f"证据清单: {len(files)} 个文件，sha256={digest}")
+    return digest
+
+
+class Interrupted(Exception):
+    pass
+
+
+def command_run(args: argparse.Namespace) -> int:
+    candidate, evidence = Path(args.candidate).resolve(), Path(args.evidence).resolve()
+    request, review = resolve(dict(os.environ))
+    if evidence.exists():
+        raise AcceptanceError("证据目录已存在，拒绝混入旧产物")
+    for stale in (candidate / "tests" / "artifacts" / request.test_run_id, candidate / "conformance-artifacts"):
+        if stale.exists() or stale.is_symlink():
+            raise AcceptanceError(f"候选检出已包含运行产物: {stale.name}")
+    before = checkout_state(candidate)
+    if before != {"head": request.candidate, "shallow": False, "trackedChanges": []}:
+        raise AcceptanceError(f"候选检出与请求不符: {clean(before)}")
+    env = child_environment(dict(os.environ))
+    (evidence / "logs").mkdir(parents=True)
+    write_json(evidence / "context.json", {
+        "schemaVersion": 1, "identity": request.identity(), "gateReview": review,
+        "environment": describe_environment(dict(os.environ)), "childEnvironment": sorted(env), "createdAt": utc_now(),
+    })
+    execution = {"schemaVersion": 1, "status": "running", "checkoutBefore": before, "checkoutAfter": None,
+                 "planned": [name for name, _ in plan_steps(candidate, request)], "steps": []}
+    write_json(evidence / "execution.json", execution)
+
+    def interrupt(*_: object) -> None:
+        raise Interrupted
+
+    signal.signal(signal.SIGTERM, interrupt)
+    signal.signal(signal.SIGINT, interrupt)
+    deadline = time.monotonic() + args.timeout_minutes * 60
+    code = 0
+    try:
+        for name, arguments in plan_steps(candidate, request):
+            step = {"name": name, "command": ["python", *arguments], "log": f"logs/{name}.log",
+                    "startedAt": utc_now(), "finishedAt": None, "exitCode": None}
+            execution["steps"].append(step)
+            write_json(evidence / "execution.json", execution)
+            print(f"==> {name}: python {' '.join(arguments)}", flush=True)
+            code = run_step([sys.executable, *arguments], candidate, env, evidence / step["log"], deadline)
+            step.update(finishedAt=utc_now(), exitCode=code)
+            write_json(evidence / "execution.json", execution)
+            if code != 0:
+                print(f"{name} 失败（退出码 {code}），后续步骤不再执行。", file=sys.stderr)
+                break
+        execution["status"] = "timeout" if code == 124 else "finished"
+        execution["checkoutAfter"] = checkout_state(candidate)
+        if code == 0 and execution["checkoutAfter"] != before:
+            print("运行后候选检出发生变化，证据不可信。", file=sys.stderr)
+            code = 2
+    except Interrupted:
+        execution["status"], code = "interrupted", 130
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        execution["exitCode"] = code
+        write_json(evidence / "execution.json", execution)
+        collect(candidate, evidence, request.test_run_id, "complete")
+    return code if code >= 0 else 128 - code
+
+
+def command_collect(args: argparse.Namespace) -> int:
+    evidence = Path(args.evidence).resolve()
+    if (evidence / "manifest.json").is_file():
+        print("证据已由 run 收集。")
+        return 0
+    request = load_request(dict(os.environ))
+    evidence.mkdir(parents=True, exist_ok=True)
+    collect(Path(args.candidate).resolve(), evidence, request.test_run_id, "salvaged")
+    print("run 未完成收集，仅保留现场；此证据不能用于放行。", file=sys.stderr)
+    return 0
+
+
+# ---------------------------------------------------------------- 入口
+
+
+def command_gate_diff(args: argparse.Namespace) -> int:
+    for sha in (args.baseline, args.candidate):
+        if not SHA_RE.fullmatch(sha):
+            raise AcceptanceError("gate-diff 需要 40 位小写完整 SHA")
+    print(json.dumps(gate_changes(Path(args.repo).resolve(), args.baseline, args.candidate), ensure_ascii=False, indent=2))
+    return 0
+
+
+def command_preflight(_: argparse.Namespace) -> int:
+    request, review = resolve(dict(os.environ))
+    append_github_file("GITHUB_OUTPUT", "\n".join([
+        f"candidate_sha={request.candidate}", f"attempt={request.attempt}",
+        f"artifact_name=cloud-acceptance-{PROFILE}-{PLATFORM}-{request.candidate}-{request.run_id}-{request.attempt}"]))
+    lag = baseline_lag(request)
+    print(json.dumps({"identity": request.identity(), "gateReview": review, "baselineLag": lag}, ensure_ascii=True, indent=2))
+    if lag["commits"]:
+        print(f"注意: {describe_lag(lag)}")
+    return 0
+
+
+def command_verify(args: argparse.Namespace) -> int:
+    sys.path.append(str(TOOLS))  # -I 不含脚本目录；此处只可能是受信任检出。
+    import cloud_evidence
+
+    env = dict(os.environ)
+    verdict: dict = {"schemaVersion": 1, "decision": "rejected", "verifiedAt": utc_now(), "problems": []}
+    problems: list[str] = verdict["problems"]
+    problems.extend(cloud_evidence.check_upstream(env))
+    request = None
+    try:
+        request = load_request(env)
+        verdict["identity"] = request.identity()
+        # 核验时重新读取分支头：运行期间候选更新则旧结果失效。
+        check_branch_head(request)
+        check_history(request)
+        verdict["baselineLag"] = baseline_lag(request)
+        verdict["gateReview"] = check_gate_review(request)
+    except AcceptanceError as exc:
+        problems.append(str(exc))
+    if request is not None and "gateReview" in verdict:
+        found, facts = cloud_evidence.verify_evidence(
+            Path(args.evidence).resolve(), request, verdict["gateReview"], env.get("O8_MANIFEST_SHA256", ""), TRUSTED)
+        problems.extend(found)
+        verdict["facts"] = facts
+    verdict["artifact"] = {key: clean(env.get(name, "")) for key, name in (
+        ("id", "O8_ARTIFACT_ID"), ("name", "O8_ARTIFACT_NAME"), ("digest", "O8_ARTIFACT_DIGEST"))}
+    verdict["scope"] = {
+        "covers": "指定候选 SHA 的 Linux x64 strict 门禁",
+        "notCovered": ["Windows/macOS", "性能", "长稳", "合并后的提交"], "authorizesMerge": False,
+    }
+    verdict["problems"] = [clean(item) for item in problems]
+    verdict["decision"] = "rejected" if problems else "accepted"
+    write_json(Path(args.verdict), verdict)
+    lines = [f"Cloud acceptance {PROFILE}/{PLATFORM}: {verdict['decision']}"]
+    lines += [f"{key}: {value}" for key, value in verdict.get("identity", {}).items()]
+    if verdict.get("baselineLag", {}).get("commits"):
+        lines.append(f"注意: {describe_lag(verdict['baselineLag'])}")
+    lines += [f"- {item}" for item in verdict["problems"][:50]]
+    print("\n".join(lines))
+    append_github_file("GITHUB_STEP_SUMMARY", "\n".join(["````text", *(line.replace("`", "'") for line in lines), "````"]))
+    return 1 if problems else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest="command", required=True)
+    gate = commands.add_parser("gate-diff")
+    gate.add_argument("--repo", default=".")
+    gate.add_argument("--baseline", required=True)
+    gate.add_argument("--candidate", required=True)
+    commands.add_parser("preflight")
+    run = commands.add_parser("run")
+    run.add_argument("--timeout-minutes", type=float, default=90)
+    salvage = commands.add_parser("collect")
+    for item in (run, salvage):
+        item.add_argument("--candidate", required=True)
+        item.add_argument("--evidence", required=True)
+    verify = commands.add_parser("verify")
+    verify.add_argument("--evidence", required=True)
+    verify.add_argument("--verdict", required=True)
+    args = parser.parse_args(argv)
+    handler = {"gate-diff": command_gate_diff, "preflight": command_preflight, "run": command_run,
+               "collect": command_collect, "verify": command_verify}[args.command]
+    try:
+        return handler(args)
+    except AcceptanceError as exc:
+        print(f"云端验收拒绝: {clean(exc, 2000)}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

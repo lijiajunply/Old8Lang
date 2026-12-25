@@ -102,6 +102,7 @@ public sealed class IdeCommandRegistry
     public const string EditShrinkSelection = "edit.shrinkSelection";
     public const string ProjectInspect = "project.inspect";
     public const string ProjectCancelInspection = "project.cancelInspection";
+    public const string ProjectChangeTrust = "project.changeTrust";
 
     public const string SearchEverywhere = "search.everywhere";
     public const string SearchCommands = "search.commands";
@@ -446,6 +447,12 @@ public sealed class IdeCommandRegistry
             null, null,
             ["cancel", "inspection", "中断", "取消", "检查"],
             _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ProjectChangeTrust, "更改项目信任（DSL 插件）", "项目",
+            null, null,
+            ["trust", "dsl", "plugin", "信任", "插件"],
+            ctx => ctx.HasWorkspace ? CommandAvailability.Enabled : CommandAvailability.Disabled("未打开项目")));
 
         registry.Register(new IdeCommandDescriptor(
             EditToggleFormMode, "切换源码 / 表单视图", "编辑",

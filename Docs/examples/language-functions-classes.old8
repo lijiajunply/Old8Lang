@@ -1,8 +1,8 @@
-#not encoding utf-8
-#not author Old8Lang
-#not version 1.0.0
-#not date 2026-12-18
-#not description Old8Lang 函数、泛型、装饰器、类、接口、mixin、运算符重载、扩展方法、属性、record 与枚举
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 函数、泛型、装饰器、类、接口、mixin、运算符重载、扩展方法、属性、record 与枚举
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -18,18 +18,16 @@ func DemoAdd1(a, b) {
     return a + b
 }
 
-// 方式 2：省略 func 关键字
-DemoAdd2(a, b) {
-    return a + b
-}
+// 方式 2：表达式体（隐式返回）；具名函数必须写 func
+func DemoAdd2(a, b) -> a + b
 
-// 方式 3：箭头指定返回类型
-func DemoAdd3(a, b) -> int {
+// 方式 3：参数列表后用冒号指定返回类型
+func DemoAdd3(a, b):int {
     return a + b
 }
 
 // 方式 4：完整签名
-func DemoAdd4(a:int, b:int) -> int {
+func DemoAdd4(a:int, b:int):int {
     return a + b
 }
 
@@ -39,12 +37,12 @@ func DemoAddExpr(a:int, b:int):int -> a + b
 
 /// 文档注释示例
 /// 计算两个整数之和
-func DemoDocComment(a:int, b:int) -> int {
+func DemoDocComment(a:int, b:int):int {
     return a + b
 }
 
-// 默认参数：用 `参数: 默认值` 表示，可混合有注解与无注解
-func DemoWithDefaults(name:string, greeting: "Hello", times: 1) -> string {
+// 默认参数：用 `参数 <- 默认值` 表示，可混合有注解与无注解
+func DemoWithDefaults(name:string, greeting <- "Hello", times <- 1):string {
     result <- greeting + ", " + name
     i <- 1
     while i < times {
@@ -55,7 +53,7 @@ func DemoWithDefaults(name:string, greeting: "Hello", times: 1) -> string {
 }
 
 // 可变参数：params 必须是最后一个参数，类型为 array<T>
-func DemoSumParams(params args:array<int>) -> int {
+func DemoSumParams(params args:array<int>):int {
     total <- 0
     for arg in args {
         total <- total + arg
@@ -64,7 +62,7 @@ func DemoSumParams(params args:array<int>) -> int {
 }
 
 // 普通参数 + params
-func DemoJoinParams(prefix:string, params words:array<string>) -> string {
+func DemoJoinParams(prefix:string, params words:array<string>):string {
     result <- prefix
     for word in words {
         result <- result + "_" + word
@@ -73,7 +71,7 @@ func DemoJoinParams(prefix:string, params words:array<string>) -> string {
 }
 
 // 命名参数与尾部展开
-func DemoSpreadCall(a:int, b:int, c:int) -> int {
+func DemoSpreadCall(a:int, b:int, c:int):int {
     return a + b + c
 }
 
@@ -83,19 +81,19 @@ PrintLine("fn-params=" + DemoSumParams(1, 2, 3).ToStr() + "|" + DemoSumParams().
 PrintLine("fn-spread=" + DemoSpreadCall(1, ...[2, 3]).ToStr() + "|" + DemoSpreadCall(...[1, 2], c: 3).ToStr() + "|" + DemoSpreadCall(a: 1, b: 2, c: 3).ToStr())
 
 // 访问修饰符（顶层函数）
-public func DemoPublicFunc() -> string {
+public func DemoPublicFunc():string {
     return "public"
 }
-private func DemoPrivateFunc() -> string {
+private func DemoPrivateFunc():string {
     return "private"
 }
-static func DemoStaticFunc() -> string {
+static func DemoStaticFunc():string {
     return "static"
 }
 PrintLine("modifiers=" + DemoPublicFunc() + "," + DemoPrivateFunc() + "," + DemoStaticFunc())
 
 // 递归函数
-func DemoFact(n:int) -> int {
+func DemoFact(n:int):int {
     if n <= 1 {
         return n
     }
@@ -104,10 +102,10 @@ func DemoFact(n:int) -> int {
 PrintLine("fact=" + DemoFact(5).ToStr())
 
 // 高阶函数：函数可作为参数与返回值
-func DemoApplyTwice(f, x) -> int {
+func DemoApplyTwice(f, x):int {
     return f(f(x))
 }
-func DemoInc(x:int) -> int {
+func DemoInc(x:int):int {
     return x + 1
 }
 PrintLine("higher-order=" + DemoApplyTwice(DemoInc, 5).ToStr())
@@ -142,7 +140,7 @@ func DemoLogDecorator(targetFunc) {
 }
 
 @DemoLogDecorator
-func DemoDecoratedAdd(a:int, b:int) -> int {
+func DemoDecoratedAdd(a:int, b:int):int {
     return a + b
 }
 
@@ -164,7 +162,7 @@ func DemoCacheDecorator(timeout) {
 }
 
 @DemoCacheDecorator(timeout: 60)
-func DemoExpensive(n:int) -> int {
+func DemoExpensive(n:int):int {
     return n * n
 }
 
@@ -184,7 +182,7 @@ func DemoAddOneDecorator(targetFunc) {
 
 @DemoDoubleDecorator
 @DemoAddOneDecorator
-func DemoStacked(x:int) -> int {
+func DemoStacked(x:int):int {
     return x
 }
 
@@ -195,33 +193,33 @@ PrintLine("decorator=" + DemoDecoratedAdd(2, 3).ToStr() + "," + DemoExpensive(5)
 // ============================================================
 
 // 泛型函数
-func DemoIdentity<T>(value:T) -> T {
+func DemoIdentity<T>(value:T):T {
     return value
 }
-func DemoMakePair<K, V>(key:K, value:V) -> string {
+func DemoMakePair<K, V>(key:K, value:V):string {
     return key.ToStr() + ":" + value.ToStr()
 }
-func DemoWrap<T>(value:T) -> string {
+func DemoWrap<T>(value:T):string {
     return "[" + value.ToStr() + "]"
 }
-func DemoCombine<A, B, C>(a:A, b:B, c:C) -> string {
+func DemoCombine<A, B, C>(a:A, b:B, c:C):string {
     return a.ToStr() + "-" + b.ToStr() + "-" + c.ToStr()
 }
 PrintLine("generic-fn=" + DemoIdentity<int>(42).ToStr() + "," + DemoIdentity<string>("hi") + "," + DemoMakePair<string, int>("age", 25) + "," + DemoWrap<double>(3.14) + "," + DemoCombine<int, string, double>(1, "two", 3.0))
 
 // 泛型约束语法（接口）
 interface DemoComparable {
-    func compareTo(other: any) -> int
+    func compareTo(other: any):int
 }
 interface DemoCloneable {
-    func clone() -> any
+    func clone():any
 }
 class DemoIntBox<T: DemoComparable> {
     private value:T
     func init(v:T) {
         this.value <- v
     }
-    func get() -> T {
+    func get():T {
         return this.value
     }
 }
@@ -231,32 +229,32 @@ class DemoMultiBox<T: DemoComparable & DemoCloneable> {
         this.value <- v
     }
 }
-func DemoProcess<T>(value:T) -> T where T: DemoComparable {
+func DemoProcess<T>(value:T):T where T: DemoComparable {
     return value
 }
-func DemoProcessMulti<K, V>(key:K, value:V) -> any where K: DemoComparable, V: DemoCloneable {
+func DemoProcessMulti<K, V>(key:K, value:V):any where K: DemoComparable, V: DemoCloneable {
     return null
 }
-func DemoRefGeneric<T>(item:T) -> T where T: class {
+func DemoRefGeneric<T>(item:T):T where T: class {
     return item
 }
-func DemoValueGeneric<T>(item:T) -> T where T: struct {
+func DemoValueGeneric<T>(item:T):T where T: struct {
     return item
 }
-func DemoNewConstraint<T>(fallback:T) -> T where T: new() {
+func DemoNewConstraint<T>(fallback:T):T where T: new() {
     return fallback
 }
-func DemoOrConstraint<T>(fallback:T) -> T where T: class | new() {
+func DemoOrConstraint<T>(fallback:T):T where T: class | new() {
     return fallback
 }
-func DemoAndConstraint<T>(value:T) -> T where T: DemoComparable & DemoCloneable {
+func DemoAndConstraint<T>(value:T):T where T: DemoComparable & DemoCloneable {
     return value
 }
-func DemoConstraintCombine<T: DemoComparable>(value:T) -> T where T: DemoCloneable {
+func DemoConstraintCombine<T: DemoComparable>(value:T):T where T: DemoCloneable {
     return value
 }
 class DemoFactory<T> where T: class & new() {
-    func echo(v:T) -> T {
+    func echo(v:T):T {
         return v
     }
 }
@@ -264,10 +262,10 @@ class DemoFactory<T> where T: class & new() {
 // 泛型类：单个/多个类型参数、泛型构造函数
 class DemoBox<T> {
     private value:T
-    func set(v:T) -> void {
+    func set(v:T):void {
         this.value <- v
     }
-    func get() -> T {
+    func get():T {
         return this.value
     }
 }
@@ -278,10 +276,10 @@ class DemoPairBox<K, V> {
         this.key <- k
         this.value <- v
     }
-    func getKey() -> K {
+    func getKey():K {
         return this.key
     }
-    func getValue() -> V {
+    func getValue():V {
         return this.value
     }
 }
@@ -298,16 +296,16 @@ class DemoStack<T> {
     func init() {
         this.items <- {}
     }
-    func push(item:T) -> void {
+    func push(item:T):void {
         this.items.Add(item)
     }
-    func pop() -> T {
+    func pop():T {
         lastIndex <- this.items.Count() - 1
         item <- this.items[lastIndex]
         this.items.RemoveAt(lastIndex)
         return item
     }
-    func peek() -> T {
+    func peek():T {
         return this.items[-1]
     }
 }
@@ -322,11 +320,11 @@ class DemoMaybe<T?> {
     func init(v: T?) {
         this.value <- v
     }
-    func hasValue() -> bool {
+    func hasValue():bool {
         return this.value != null
     }
 }
-func DemoMaybeIdentity<T?>(value: T?) -> T? {
+func DemoMaybeIdentity<T?>(value: T?):T? {
     return value
 }
 demoMaybe1 <- DemoMaybe<int>(123)
@@ -345,13 +343,13 @@ class DemoPerson {
         this.name <- n
         this.age <- a
     }
-    public func sayHello() -> string {
+    public func sayHello():string {
         return "Hello, I'm " + this.name
     }
-    private func secret() -> int {
+    private func secret():int {
         return this.age
     }
-    func reveal() -> int {
+    func reveal():int {
         return this.secret()
     }
 }
@@ -361,7 +359,7 @@ PrintLine("class=" + demoPerson.sayHello() + "," + demoPerson.reveal().ToStr())
 // 静态字段与静态方法：用类名访问
 class DemoCounterClass {
     public static total:int <- 0
-    public static inc() -> int {
+    public static func inc():int {
         DemoCounterClass.total <- DemoCounterClass.total + 1
         return DemoCounterClass.total
     }
@@ -370,15 +368,15 @@ class DemoCounterClass {
 DemoCounterClass.inc()
 PrintLine("static=" + DemoCounterClass.total.ToStr())
 
-// 继承：extends 与 super
+// 继承：冒号基类列表与 super
 class DemoAnimal {
     public name <- ""
-    public func speak() -> string {
+    public func speak():string {
         return "Some sound"
     }
 }
-class DemoDog extends DemoAnimal {
-    public func speak() -> string {
+class DemoDog : DemoAnimal {
+    public func speak():string {
         return "Woof! " + super.speak()
     }
 }
@@ -388,17 +386,17 @@ PrintLine("inherit=" + demoDog.speak())
 
 // 接口
 interface DemoDrawable {
-    func draw() -> string
+    func draw():string
 }
 interface DemoResizable {
-    func resize(width:int, height:int) -> void
+    func resize(width:int, height:int):void
 }
-class DemoRectangle implements DemoDrawable, DemoResizable {
+class DemoRectangle : DemoDrawable, DemoResizable {
     public size:string <- ""
-    func draw() -> string {
+    func draw():string {
         return "Drawing rectangle"
     }
-    func resize(width:int, height:int) -> void {
+    func resize(width:int, height:int):void {
         this.size <- width.ToStr() + "x" + height.ToStr()
     }
 }
@@ -409,17 +407,17 @@ PrintLine("interface=" + demoRect.draw() + "," + demoRect.size)
 // Mixin
 mixin DemoLogger {
     public logCount:int <- 0
-    public func log(message:string) -> string {
+    public func log(message:string):string {
         this.logCount <- this.logCount + 1
         return "[LOG] " + message
     }
 }
 mixin DemoSerializable {
-    public func serialize() -> string {
+    public func serialize():string {
         return "Serialized"
     }
 }
-class DemoUserWithMixin extends DemoAnimal with DemoLogger, DemoSerializable {
+class DemoUserWithMixin : DemoAnimal, DemoLogger, DemoSerializable {
     public func init(n:string) {
         this.name <- n
         this.log("User created")
@@ -430,10 +428,10 @@ PrintLine("mixin=" + demoMixinUser.log("Doing something") + "," + demoMixinUser.
 
 // 冒号继承列表：统一书写基类、接口与 mixin（按声明种类自动分类）
 class DemoColonFull : DemoAnimal, DemoDrawable, DemoLogger, DemoSerializable {
-    public func draw() -> string {
+    public func draw():string {
         return "ColonFull"
     }
-    public func speak() -> string {
+    public func speak():string {
         return "Colon:" + super.speak()
     }
 }
@@ -446,12 +444,12 @@ class DemoGenericBase<T> {
     public func init(v:T) {
         this.val <- v
     }
-    public func getVal() -> T {
+    public func getVal():T {
         return this.val
     }
 }
-class DemoGenericChild<T> extends DemoGenericBase<T> {
-    public func describe() -> string {
+class DemoGenericChild<T> : DemoGenericBase<T> {
+    public func describe():string {
         return "child:" + this.getVal().ToStr()
     }
 }
@@ -465,50 +463,50 @@ PrintLine("generic-inherit=" + demoGenericChild.describe())
 class DemoVec2 {
     public x
     public y
-    init(x, y) {
+    func init(x, y) {
         this.x <- x
         this.y <- y
     }
-    _add(other) {
+    func _add(other) {
         return DemoVec2(this.x + other.x, this.y + other.y)
     }
-    _sub(other) {
+    func _sub(other) {
         return DemoVec2(this.x - other.x, this.y - other.y)
     }
-    _mul(scalar) {
+    func _mul(scalar) {
         return DemoVec2(this.x * scalar, this.y * scalar)
     }
-    _div(scalar) {
+    func _div(scalar) {
         return DemoVec2(this.x / scalar, this.y / scalar)
     }
-    _mod(other) {
+    func _mod(other) {
         return (this.x % other.x) + (this.y % other.y)
     }
-    _pow(exponent) {
+    func _pow(exponent) {
         return DemoVec2(this.x ^ exponent, this.y ^ exponent)
     }
-    _neg() {
+    func _neg() {
         return DemoVec2(-this.x, -this.y)
     }
-    _not() {
+    func _not() {
         return this.x == 0 and this.y == 0
     }
-    _eq(other) {
+    func _eq(other) {
         return this.x == other.x and this.y == other.y
     }
-    _lt(other) {
+    func _lt(other) {
         return this.x < other.x
     }
-    _gt(other) {
+    func _gt(other) {
         return this.x > other.x
     }
-    _le(other) {
+    func _le(other) {
         return this.x <= other.x
     }
-    _ge(other) {
+    func _ge(other) {
         return this.x >= other.x
     }
-    public func ToStr() -> string {
+    public func ToStr():string {
         return "(" + this.x.ToStr() + "," + this.y.ToStr() + ")"
     }
 }
@@ -527,14 +525,14 @@ PrintLine("operator-cmp=" + (not demoV1).ToStr() + "," + (demoV1 == DemoVec2(1, 
 // 索引运算符重载 _getitem / _setitem
 class DemoIndexable {
     private data
-    init() {
+    func init() {
         this.data <- {"dummy": 0}
     }
-    _getitem(index) {
+    func _getitem(index) {
         key <- index.ToStr()
         return this.data[key]
     }
-    _setitem(index, value) {
+    func _setitem(index, value) {
         key <- index.ToStr()
         this.data[key] <- value
     }
@@ -549,15 +547,15 @@ PrintLine("index-operator=" + demoIndexable[0].ToStr() + "," + demoIndexable["ke
 // ============================================================
 
 extension int {
-    func demoDoubleValue() -> int {
+    func demoDoubleValue():int {
         return this * 2
     }
-    func demoIsEven() -> bool {
+    func demoIsEven():bool {
         return this % 2 == 0
     }
 }
 extension string {
-    func demoRepeatText(n:int) -> string {
+    func demoRepeatText(n:int):string {
         result <- ""
         i <- 0
         while i < n {
@@ -568,7 +566,7 @@ extension string {
     }
 }
 extension list {
-    func demoSumAll() -> int {
+    func demoSumAll():int {
         total <- 0
         for item in this {
             total <- total + item
@@ -577,7 +575,7 @@ extension list {
     }
 }
 extension list<T> {
-    func demoFirstOr() -> T? {
+    func demoFirstOr():T? {
         if this.Count() > 0 {
             return this[0]
         }
@@ -598,7 +596,7 @@ class DemoAccount {
     public id:int { get; init; }
     public name:string { get; private set; } <- "none"
     public required token:string { get; init; }
-    public isEmpty:bool => this._balance == 0.0
+    public isEmpty:bool -> this._balance == 0.0
     public balance:double {
         get {
             this.log <- this.log + "g"
@@ -620,7 +618,7 @@ class DemoAccount {
 }
 demoAccount <- DemoAccount(1, "Ann") { id <- 9, token <- "t" }
 demoAccount.balance <- 20.0
-demoAccount.balance +< 5.0
+demoAccount.balance +<- 5.0
 PrintLine("property=" + demoAccount.id.ToStr() + "," + demoAccount.name + "," + demoAccount.token + "," + demoAccount.balance.ToStr() + "," + demoAccount.isEmpty.ToStr() + "," + demoAccount.Log())
 
 // 嵌套对象初始化器
@@ -639,7 +637,7 @@ PrintLine("nested-init=" + demoOuter.inner.x.ToStr() + "," + demoOuter.title)
 // ============================================================
 
 record DemoRecUser(id:int, name:string) {
-    public func Label() -> string {
+    public func Label():string {
         return this.name + "#" + this.id.ToStr()
     }
 }

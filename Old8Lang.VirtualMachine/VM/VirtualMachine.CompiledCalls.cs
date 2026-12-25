@@ -314,7 +314,7 @@ public partial class VirtualMachine
             return false;
         }
 
-        if (function.IsAsync || function.IsGenerator ||
+        if (function.IsAsync || function.IsGenerator || function.HasDeclaredFunctionSignature ||
             !CanSkipNormalizeForPositionalCall(function, argumentCount))
         {
             return false;
@@ -415,7 +415,9 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target) =>
-        InvokeCompiled0(target, instruction, definingFile, pool, null, true, false);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled0(current, instruction, definingFile, pool, null, true, false)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 0);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal VmValue CompiledInvokeDirect1(
@@ -424,7 +426,9 @@ public partial class VirtualMachine
         ConstantPool pool,
         CompiledFunction target,
         VmValue a0) =>
-        InvokeCompiled1(target, instruction, definingFile, pool, null, true, false, a0);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled1(current, instruction, definingFile, pool, null, true, false, a0)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 1, a0);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal VmValue CompiledInvokeDirect2(
@@ -434,7 +438,9 @@ public partial class VirtualMachine
         CompiledFunction target,
         VmValue a0,
         VmValue a1) =>
-        InvokeCompiled2(target, instruction, definingFile, pool, null, true, false, a0, a1);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled2(current, instruction, definingFile, pool, null, true, false, a0, a1)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 2, a0, a1);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal VmValue CompiledInvokeDirect3(
@@ -445,7 +451,9 @@ public partial class VirtualMachine
         VmValue a0,
         VmValue a1,
         VmValue a2) =>
-        InvokeCompiled3(target, instruction, definingFile, pool, null, true, false, a0, a1, a2);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled3(current, instruction, definingFile, pool, null, true, false, a0, a1, a2)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 3, a0, a1, a2);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal VmValue CompiledInvokeDirect4(
@@ -457,7 +465,9 @@ public partial class VirtualMachine
         VmValue a1,
         VmValue a2,
         VmValue a3) =>
-        InvokeCompiled4(target, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled4(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 4, a0, a1, a2, a3);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal VmValue CompiledInvokeDirect5(
@@ -470,7 +480,9 @@ public partial class VirtualMachine
         VmValue a2,
         VmValue a3,
         VmValue a4) =>
-        InvokeCompiled5(target, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled5(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 5, a0, a1, a2, a3, a4);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal VmValue CompiledInvokeDirect6(
@@ -484,7 +496,9 @@ public partial class VirtualMachine
         VmValue a3,
         VmValue a4,
         VmValue a5) =>
-        InvokeCompiled6(target, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled6(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 6, a0, a1, a2, a3, a4, a5);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal VmValue CompiledInvokeDirect7(
@@ -499,7 +513,9 @@ public partial class VirtualMachine
         VmValue a4,
         VmValue a5,
         VmValue a6) =>
-        InvokeCompiled7(target, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5, a6);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled7(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5, a6)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 7, a0, a1, a2, a3, a4, a5, a6);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal VmValue CompiledInvokeDirect8(
@@ -515,6 +531,8 @@ public partial class VirtualMachine
         VmValue a5,
         VmValue a6,
         VmValue a7) =>
-        InvokeCompiled8(target, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5, a6, a7);
+        ResolveDirectTarget(target) is { } current
+            ? InvokeCompiled8(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5, a6, a7)
+            : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 8, a0, a1, a2, a3, a4, a5, a6, a7);
 }
 

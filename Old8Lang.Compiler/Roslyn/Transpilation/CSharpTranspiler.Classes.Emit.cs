@@ -237,7 +237,8 @@ public sealed partial class CSharpTranspiler
                          "global::System.Collections.Generic.KeyValuePair<string, object?>> GetJsonMembers()");
         writer.WriteLine("{");
         writer.Indent();
-        var any = false;
+        // 继承的公开成员在前；根基类返回空序列，因此这里一定构成合法的迭代器。
+        writer.WriteLine("foreach (var inherited in base.GetJsonMembers()) yield return inherited;");
         foreach (var field in decl.Fields.Where(static field =>
                      !field.IsStatic && !field.IsPrivate && !field.IsProtected &&
                      !Old8Lang.AST.PropertyRuntime.IsHiddenName(field.Name)))
@@ -245,7 +246,6 @@ public sealed partial class CSharpTranspiler
             writer.WriteLine(
                 $"yield return new global::System.Collections.Generic.KeyValuePair<string, object?>(" +
                 $"{CSharpLiteralEncoder.String(field.Name)}, {field.CSharpName});");
-            any = true;
         }
 
         foreach (var method in decl.Methods.Where(static method =>
@@ -259,12 +259,6 @@ public sealed partial class CSharpTranspiler
                 $"{method.CSharpMethodName}(new global::Old8Lang.Runtime.IlSupport.IlCallArguments(" +
                 "global::System.Array.Empty<object?>(), " +
                 "global::System.Array.Empty<global::System.Collections.Generic.KeyValuePair<string, object?>>())));");
-            any = true;
-        }
-
-        if (!any)
-        {
-            writer.WriteLine("yield break;");
         }
 
         writer.Dedent();

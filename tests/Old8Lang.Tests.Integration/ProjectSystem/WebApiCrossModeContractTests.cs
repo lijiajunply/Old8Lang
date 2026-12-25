@@ -140,7 +140,7 @@ public class WebApiCrossModeContractTests : IDisposable
             var switchResponse = await http.GetAsync($"http://127.0.0.1:{portA}/switch");
             Assert.Equal(HttpStatusCode.OK, switchResponse.StatusCode);
 
-            await WaitUntilHealthyAsync(portB, TimeSpan.FromSeconds(15));
+            await process.WaitUntilHealthyAsync(portB, TimeSpan.FromSeconds(15));
             await AssertNotListeningAsync(portA);
 
             using (var onB = JsonDocument.Parse(await http.GetStringAsync($"http://127.0.0.1:{portB}/count")))
@@ -211,43 +211,6 @@ public class WebApiCrossModeContractTests : IDisposable
         Assert.NotEqual(0, badSignature.ExitCode);
         Assert.Contains("ARGUMENT_ERROR", Combined(badSignature));
         Assert.Contains("6", Combined(badSignature));
-    }
-
-    [Theory]
-    [InlineData("-f")]
-    [InlineData("-il")]
-    [InlineData("-vm")]
-    public async Task B02_AsyncHandler_IsRejectedAtRegistrationPoint(string mode)
-    {
-        var workDir = CreateSubDir($"b02-async-{mode.TrimStart('-')}");
-        File.WriteAllText(Path.Combine(workDir, "async-route.old8"), """
-            import "Net"
-            async func Named(req) {
-                return "ok"
-            }
-            app <- Net.WebApiServer()
-            try {
-                app.Get("/lambda", async (req) -> { return "ok" })
-                PrintLine("lambda accepted")
-            } catch e {
-                PrintLine("lambda=" + e.ErrorCode)
-            }
-            try {
-                app.Post("/named", Named)
-                PrintLine("named accepted")
-            } catch e {
-                PrintLine("named=" + e.ErrorCode)
-            }
-            app.Get("/sync", (req) -> { return "ok" })
-            PrintLine("sync accepted")
-            """);
-
-        var result = await _harness.RunAsync(workDir, [mode, "async-route.old8"]);
-        Assert.Equal(0, result.ExitCode);
-        var output = Combined(result);
-        Assert.Contains("lambda=ARGUMENT_ERROR", output);
-        Assert.Contains("named=ARGUMENT_ERROR", output);
-        Assert.Contains("sync accepted", output);
     }
 
     private static async Task VerifyContractAsync(int port)
@@ -744,30 +707,6 @@ public class WebApiCrossModeContractTests : IDisposable
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
-
-    private static async Task WaitUntilHealthyAsync(int port, TimeSpan timeout)
-    {
-        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
-        http.Timeout = TimeSpan.FromMilliseconds(500);
-        var deadline = DateTime.UtcNow + timeout;
-        while (DateTime.UtcNow < deadline)
-        {
-            try
-            {
-                using var response = await http.GetAsync($"http://127.0.0.1:{port}/health");
-                if (response.StatusCode == HttpStatusCode.OK)
-                {
-                    return;
-                }
-            }
-            catch (OperationCanceledException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
-            catch (HttpRequestException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
-
-            await Task.Delay(50);
-        }
-
-        throw new TimeoutException($"服务未在 {timeout.TotalSeconds:0.#} 秒内在端口 {port} 就绪。");
-    }
 
     private static async Task AssertNotListeningAsync(int port)
     {

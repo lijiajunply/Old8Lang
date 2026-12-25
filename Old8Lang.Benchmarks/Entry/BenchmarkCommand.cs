@@ -25,5 +25,6 @@ public enum BenchmarkCommand
     VmObjectDiagnose,
     Phase5Suite,
     CompileChurn,
-    ClosureApp
+    ClosureApp,
+    VmTiering
 }

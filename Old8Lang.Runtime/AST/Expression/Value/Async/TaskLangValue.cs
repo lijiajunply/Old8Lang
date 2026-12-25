@@ -46,6 +46,7 @@ public partial class TaskLangValue : LangValueType
 
     /// <summary>Roslyn 转译桥模拟 Legacy IL 的原生 Task 视图：.Status 返回底层 .NET TaskStatus 数值。</summary>
     public bool UseUnderlyingStatus { get; set; }
+    internal bool IsHostTask { get; init; } // 宿主方法返回的任务不登记到 async scope。
 
     /// <summary>Roslyn 转译桥的 Task.WhenAll 结果按 Legacy IL 契约呈现为数组。</summary>
     public bool WhenAllResultAsArray { get; set; }
@@ -326,6 +327,7 @@ public partial class TaskLangValue : LangValueType
             _result = null;
             if (IsWhenAllCancellation)
                 throw CreateWhenAllCancelledError();
+            Old8Lang.Runtime.HostTaskBridge.ThrowIfOwnCancellation(this, ex, externalCancellationToken);
             throw;
         }
         catch (Exception ex)

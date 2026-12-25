@@ -36,6 +36,16 @@ internal sealed class ClassInstanceLayout
     /// </summary>
     public int[] RequiredMarkerSlotIndices { get; set; } = [];
 
+    /// <summary>
+    /// 从子类到基类的类元数据；只供序列化等读取公开成员的功能使用。
+    /// </summary>
+    public IReadOnlyList<ClassMetadata> Hierarchy { get; init; } = [];
+
+    /// <summary>
+    /// 继承链上声明的公开实例成员，首次使用时计算，不影响实例创建。
+    /// </summary>
+    public PublicMembers Public => field ??= new PublicMembers(Hierarchy);
+
     public ClassInstanceLayout(
         ClassMetadata classMetadata,
         string[] fieldNames,
@@ -75,5 +85,48 @@ internal sealed class ClassInstanceLayout
         }
 
         return false;
+    }
+}
+
+/// <summary>
+/// 类的公开实例成员：从基类到子类排列，同名成员以最靠近子类的声明为准
+/// </summary>
+internal sealed class PublicMembers
+{
+    private readonly HashSet<string> _declaredFields;
+
+    public PublicMembers(IReadOnlyList<ClassMetadata> hierarchy)
+    {
+        _declaredFields = [.. hierarchy.SelectMany(type => type.Fields).Select(field => field.Name)];
+        FieldNames = Collect(hierarchy, static type => type.Fields
+            .Select(field => (field.Name, field.AccessModifier == AccessModifier.Public && !field.IsStatic)));
+        PropertyNames = Collect(hierarchy, static type => type.Methods
+            .Where(method => method.Name.StartsWith(AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal))
+            .Select(method => (method.Name[AST.PropertyRuntime.GetterPrefix.Length..],
+                method.AccessModifier == AccessModifier.Public && !method.IsStatic)));
+    }
+
+    public string[] FieldNames { get; }
+
+    public string[] PropertyNames { get; }
+
+    /// <summary>字段是否在继承链中声明（不论访问级别）；混入的字段返回 <c>false</c></summary>
+    public bool Declares(string fieldName) => _declaredFields.Contains(fieldName);
+
+    private static string[] Collect(
+        IReadOnlyList<ClassMetadata> hierarchy,
+        Func<ClassMetadata, IEnumerable<(string Name, bool IsPublic)>> select)
+    {
+        var visibility = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var (name, isPublic) in hierarchy.SelectMany(select))
+        {
+            visibility.TryAdd(name, isPublic);
+        }
+
+        return
+        [
+            .. hierarchy.Reverse().SelectMany(select).Select(member => member.Name)
+                .Distinct(StringComparer.Ordinal).Where(name => visibility[name])
+        ];
     }
 }

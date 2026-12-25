@@ -221,14 +221,7 @@ public partial class InterpreterVisitor
                 var statement = node[i];
                 if (statement is not null)
                 {
-                    // 调试探针：解释模式 DAP 在此暂停（无探针时零开销）。
-                    if ((manager.DebugHook ?? manager.Interpreter?.DebugHook) is { } debugHook)
-                    {
-                        var hookFile = !string.IsNullOrWhiteSpace(statement.Position.FileName)
-                            ? statement.Position.FileName
-                            : manager.Path;
-                        debugHook.ShouldPauseBeforeStatement(statement, manager, hookFile, null);
-                    }
+                    NotifyBeforeStatement(statement);
 
                     // 未迁移的节点仍使用其旧执行方法；逐节点切换到 Visitor。
                     statement.Accept(this);
@@ -249,6 +242,20 @@ public partial class InterpreterVisitor
         }
 
         return new VoidLangValue();
+    }
+
+    /// <summary>
+    /// 执行探针：解释模式 DAP 在此暂停，覆盖率在此计数（无探针时只有一次空判断）。
+    /// </summary>
+    private void NotifyBeforeStatement(OldStatement statement)
+    {
+        if ((manager.DebugHook ?? manager.Interpreter?.DebugHook) is { } hook)
+        {
+            var file = !string.IsNullOrWhiteSpace(statement.Position.FileName)
+                ? statement.Position.FileName
+                : manager.Path;
+            hook.ShouldPauseBeforeStatement(statement, manager, file, null);
+        }
     }
 
     private void ExecuteImports(BlockStatement node)
@@ -325,6 +332,12 @@ public partial class InterpreterVisitor
 
                 // 保存当前的 IsReturn 标志，以防止嵌套函数调用影响生成器的控制流
                 var savedIsReturn = manager.IsReturn;
+
+                // 恢复执行时会重新进入外层语句，只在首次执行时通知。
+                if (!isResuming)
+                {
+                    NotifyBeforeStatement(statement);
+                }
 
                 // 执行语句
                 statement.Accept(this);

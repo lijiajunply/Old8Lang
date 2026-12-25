@@ -13,6 +13,16 @@ public abstract class GuiView
 {
     public string? KeyId { get; private set; }
 
+    /// <summary>
+    /// 直接子视图。校验与状态收集都通过它遍历整棵树，容器类视图必须覆盖。
+    /// </summary>
+    public virtual IReadOnlyList<GuiView> ChildViews => [];
+
+    /// <summary>
+    /// 控件绑定的状态；有绑定的控件必须覆盖，否则状态变化不会触发刷新。
+    /// </summary>
+    public virtual GuiBinding? ValueBinding => null;
+
     public GuiView Padding(double value)
     {
         var padding = GuiErrors.RequireFiniteNumber("Padding", 1, value, "边距");
@@ -43,6 +53,14 @@ public abstract class GuiView
     protected void SetKeyId(string? key) => KeyId = key;
 
     protected abstract GuiView WithKey(string id);
+
+    /// <summary>复制自身并设置标识，适用于没有其他修饰符的视图。</summary>
+    protected GuiView CloneWithKey(string id)
+    {
+        var copy = (GuiView)MemberwiseClone();
+        copy.KeyId = id;
+        return copy;
+    }
 }
 
 public sealed class TextGuiView : GuiView
@@ -79,24 +97,45 @@ public sealed class TextGuiView : GuiView
 
 public sealed class ButtonGuiView : GuiView
 {
-    public ButtonGuiView(string label, Action action)
+    public ButtonGuiView(string label, Action action) : this(label, () =>
     {
-        Label = label;
-        Action = action;
+        action();
+        return Task.CompletedTask;
+    })
+    {
     }
 
-    private ButtonGuiView(string label, Action action, string? key)
+    /// <summary>动作可以异步；返回的任务结束前，同一个按钮不会再次触发</summary>
+    public ButtonGuiView(string label, Func<Task> action)
     {
         Label = label;
         Action = action;
-        SetKeyId(key);
     }
 
     public string Label { get; }
 
-    public Action Action { get; }
+    public Func<Task> Action { get; }
 
-    protected override GuiView WithKey(string id) => new ButtonGuiView(Label, Action, id);
+    protected override GuiView WithKey(string id) => CloneWithKey(id);
+}
+
+/// <summary>
+/// 一个按钮控件的执行状态：上一次点击的动作结束前忽略新的点击。随控件而不是视图描述保存，刷新后仍然有效
+/// </summary>
+public sealed class GuiButtonRunner
+{
+    private Task _running = Task.CompletedTask;
+
+    /// <returns>当前动作的任务；点击被忽略时返回仍在执行的那一个</returns>
+    public Task Click(GuiSession session, ButtonGuiView button)
+    {
+        if (_running.IsCompleted)
+        {
+            _running = session.DispatchAction(button.Action);
+        }
+
+        return _running;
+    }
 }
 
 public class StackGuiView : GuiView
@@ -118,6 +157,8 @@ public class StackGuiView : GuiView
     public GuiStackOrientation Orientation { get; }
 
     public IReadOnlyList<GuiView> Children { get; }
+
+    public override IReadOnlyList<GuiView> ChildViews => Children;
 
     public double? SpacingValue { get; }
 
@@ -152,6 +193,8 @@ public sealed class PaddingGuiView : GuiView
 
     public GuiView Child { get; }
 
+    public override IReadOnlyList<GuiView> ChildViews => [Child];
+
     public double PaddingValue { get; }
 
     protected override GuiView WithKey(string id) => new PaddingGuiView(Child, PaddingValue, id);
@@ -161,6 +204,7 @@ public sealed class TextFieldGuiView : GuiView
 {
     public TextFieldGuiView(string hint, GuiBinding binding)
     {
+        binding.RequireKind("Gui.TextField", 2, GuiValueKind.String);
         Hint = hint;
         Binding = binding;
     }
@@ -175,6 +219,8 @@ public sealed class TextFieldGuiView : GuiView
     public string Hint { get; }
 
     public GuiBinding Binding { get; }
+
+    public override GuiBinding ValueBinding => Binding;
 
     protected override GuiView WithKey(string id) => new TextFieldGuiView(Hint, Binding, id);
 }

@@ -167,46 +167,51 @@ public partial class TupleLangValue : LangValueType, ILangList
     /// </summary>
     public override object GetValue()
     {
-        var values = ItemValues.Select(v => ValueToObj(v) ?? new object()).ToArray();
+        var values = ItemValues.Select(ValueToObj).ToArray();
         return CreateValueTuple(values);
     }
 
     /// <summary>
     /// 静态辅助方法：动态创建 ValueTuple 实例
     /// </summary>
-    public static object CreateValueTupleStatic(object[] values)
+    public static object CreateValueTupleStatic(object?[] values)
     {
         if (values.Length == 0) return new ValueTuple();
         return CreateValueTupleRecursiveStatic(values);
     }
 
-    internal static object CreateValueTupleRecursiveStatic(object[] values)
+    internal static object CreateValueTupleRecursiveStatic(object?[] values)
     {
         var count = values.Length;
         if (count > 7)
         {
             // 前7个元素
-            var args = new object[8];
+            var args = new object?[8];
             Array.Copy(values, 0, args, 0, 7);
 
             // 第8个元素是剩余部分的元组
-            var restValues = new object[count - 7];
+            var restValues = new object?[count - 7];
             Array.Copy(values, 7, restValues, 0, count - 7);
             args[7] = CreateValueTupleRecursiveStatic(restValues);
 
             // 获取对应的泛型类型
-            var types = args.Select(v => v.GetType()).ToArray();
+            var types = args.Select(ItemType).ToArray();
             var tupleType = GetValueTupleTypeStatic(types);
 
             return Activator.CreateInstance(tupleType, args)!;
         }
         else
         {
-            var types = values.Select(v => v.GetType()).ToArray();
+            var types = values.Select(ItemType).ToArray();
             var tupleType = GetValueTupleTypeStatic(types);
             return Activator.CreateInstance(tupleType, values)!;
         }
     }
+
+    /// <summary>
+    /// null 元素没有运行时类型，按 object 建元组
+    /// </summary>
+    private static Type ItemType(object? value) => value?.GetType() ?? typeof(object);
 
     internal static Type GetValueTupleTypeStatic(Type[] types)
     {
@@ -239,12 +244,12 @@ public partial class TupleLangValue : LangValueType, ILangList
     /// <summary>
     /// 动态创建 ValueTuple 实例
     /// </summary>
-    internal object CreateValueTuple(object[] values)
+    internal object CreateValueTuple(object?[] values)
     {
         return CreateValueTupleStatic(values);
     }
 
-    internal object CreateValueTupleRecursive(object[] values)
+    internal object CreateValueTupleRecursive(object?[] values)
     {
         return CreateValueTupleRecursiveStatic(values);
     }

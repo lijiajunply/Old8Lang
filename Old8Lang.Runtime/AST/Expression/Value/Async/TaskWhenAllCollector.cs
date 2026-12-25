@@ -33,7 +33,7 @@ internal static class TaskWhenAllCollector
 {
     /// <summary>
     /// 虚拟机把裸载荷抛出包在 VmException 里，任务收尾时把原始语言值登记在异常的 Data 上，
-    /// 供 WhenAll 收集器按各槽位自身的记录还原载荷；直接 await 的旧包装保持不变。
+    /// 供 WhenAll 收集器按各槽位自身的记录还原载荷。
     /// </summary>
     internal const string TaskPayloadDataKey = "Old8Lang.Task.WhenAll.Payload";
 

@@ -84,7 +84,7 @@ public class PublishCommand : ICommand
 
             string packageRoot;
             ProjectConfig? projectConfig = null;
-            string packageId;
+            string? packageId;
             string packageVersion;
             string packageAuthor;
             string packageDescription;
@@ -122,7 +122,7 @@ public class PublishCommand : ICommand
                     return 1;
                 }
 
-                packageId = projectConfig.ProjectName;
+                packageId = null; // 与 pack 相同，由包元数据决定（见步骤 1）
                 packageVersion = projectConfig.Version;
                 packageAuthor = projectConfig.Author ?? string.Empty;
                 packageDescription = projectConfig.Description ?? string.Empty;
@@ -140,6 +140,7 @@ public class PublishCommand : ICommand
             // 1. 读取配置
             CommandHelper.PrintInfo($"\n[步骤 1/{totalSteps}] 读取包配置...");
             using var service = new PackageService(packageRoot, projectConfig, registryOverride, apiKeyOverride);
+            packageId ??= service.ReadPackageMetadataAsync(packageRoot).GetAwaiter().GetResult()?.Id ?? string.Empty;
 
             ExecutionOutput.WriteLine($"  包名称: {packageId}");
             ExecutionOutput.WriteLine($"  包版本: {packageVersion}");
@@ -151,8 +152,8 @@ public class PublishCommand : ICommand
             }
             CommandHelper.PrintSuccess("✓ 配置读取完成");
 
-            // 2. 验证包结构
-            if (!skipValidation)
+            // 2. 验证包结构；没有包名时无法生成产物，不允许跳过
+            if (!skipValidation || string.IsNullOrWhiteSpace(packageId))
             {
                 CommandHelper.PrintInfo($"\n[步骤 2/{totalSteps}] 验证包结构...");
                 var (isValid, message) = service.ValidatePackageStructureAsync(packageRoot).GetAwaiter().GetResult();
@@ -160,7 +161,11 @@ public class PublishCommand : ICommand
                 if (!isValid)
                 {
                     CommandHelper.PrintError($"✗ 包结构验证失败: {message}");
-                    CommandHelper.PrintInfo("使用 --skip-validation 跳过验证（不推荐）");
+                    if (!string.IsNullOrWhiteSpace(packageId))
+                    {
+                        CommandHelper.PrintInfo("使用 --skip-validation 跳过验证（不推荐）");
+                    }
+
                     return 1;
                 }
                 CommandHelper.PrintSuccess("✓ 包结构验证通过");
@@ -183,7 +188,15 @@ public class PublishCommand : ICommand
             // 4. 打包
             CommandHelper.PrintInfo($"\n[步骤 4/{totalSteps}] 打包{(isTemplatePackage ? "模板包" : "项目")}...");
             var packageFileName = $"{packageId}.{packageVersion}.o8pkg";
-            var packagePath = Path.Combine(fullOutputDir, packageFileName);
+            var packagePath = Path.GetFullPath(Path.Combine(fullOutputDir, packageFileName));
+            var outputPrefix = Path.EndsInDirectorySeparator(fullOutputDir)
+                ? fullOutputDir
+                : fullOutputDir + Path.DirectorySeparatorChar;
+            if (!packagePath.StartsWith(outputPrefix, StringComparison.Ordinal))
+            {
+                CommandHelper.PrintError($"✗ 包名无效: {packageId}（产物会写到输出目录之外）");
+                return 1;
+            }
 
             if (File.Exists(packagePath))
             {

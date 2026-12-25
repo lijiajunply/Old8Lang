@@ -436,7 +436,8 @@ public partial class VirtualMachine
         int index,
         VmValue value,
         Instruction instruction,
-        BytecodeFile definingFile)
+        BytecodeFile definingFile,
+        VmValue[] locals)
     {
         var kind = kinds[index];
         if (kind == FunctionMetadata.FastParameterTypeKind.None)
@@ -456,7 +457,7 @@ public partial class VirtualMachine
             FunctionMetadata.FastParameterTypeKind.Char => value.Kind == VmValueKind.Char,
             FunctionMetadata.FastParameterTypeKind.Any => true,
             FunctionMetadata.FastParameterTypeKind.Object => true,
-            _ => CheckTypeMatchInContext(function.ParameterTypes[index], value, instruction.SourceFile, definingFile)
+            _ => MatchDeclaredParameter(function, index, value, instruction, definingFile, locals)
         };
 
         if (matched)
@@ -474,6 +475,79 @@ public partial class VirtualMachine
             $"参数 '{paramName}' 类型不匹配");
     }
 
+    /// <summary>
+    /// 校验类与函数类型形参，并为函数值附着声明的签名。类名按调用方文件的可见声明解析，
+    /// 导入别名因此有效；从别的文件导入的函数，其形参类名在调用方不一定可见，再按类名匹配一次。
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool MatchDeclaredParameter(
+        FunctionMetadata function,
+        int index,
+        VmValue value,
+        Instruction instruction,
+        BytecodeFile definingFile,
+        VmValue[] locals)
+    {
+        var declaredType = function.ParameterTypes[index];
+        if (IsInstanceOfMainFileClass(declaredType, value, definingFile))
+        {
+            return true;
+        }
+
+        if (!CheckTypeMatchInContext(declaredType, value, instruction.SourceFile, definingFile) &&
+            (IsDeclaredIn(definingFile, function) || !CheckTypeMatch(declaredType, value)))
+        {
+            return false;
+        }
+
+        if (index < function.LocalCount && TryAttachFunctionSignature(value, declaredType, out var annotated))
+        {
+            locals[index] = annotated;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 主文件内声明的类及其子类按元数据身份匹配。命中时与完整的可见性解析结论相同，
+    /// 但不遍历模块、不分配；未命中不代表类型不符。
+    /// </summary>
+    private bool IsInstanceOfMainFileClass(string typeName, VmValue value, BytecodeFile definingFile)
+    {
+        const int maxDepth = 32;
+        if (!ReferenceEquals(definingFile, _bytecodeFile) || value.Kind != VmValueKind.Object ||
+            value.ObjectRef is not BytecodeObjectInstance { Metadata: { } current } ||
+            !_classByName.TryGetValue(typeName, out var declared))
+        {
+            return false;
+        }
+
+        for (var depth = 0; depth < maxDepth; depth++)
+        {
+            if (ReferenceEquals(current, declared))
+            {
+                return true;
+            }
+
+            // 祖先也必须是主文件自己的类，否则同名父类可能来自别的模块。
+            if (string.IsNullOrEmpty(current.BaseClassName) ||
+                !_classByName.TryGetValue(current.Name, out var own) || !ReferenceEquals(own, current) ||
+                !_classByName.TryGetValue(current.BaseClassName, out var parent))
+            {
+                return false;
+            }
+
+            current = parent;
+        }
+
+        return false;
+    }
+
+    private bool IsDeclaredIn(BytecodeFile file, FunctionMetadata function) =>
+        ReferenceEquals(file, _bytecodeFile)
+            ? IsFunctionInMainBytecodeFile(function)
+            : file.Functions.Contains(function);
+
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private VmValue InvokeCompiledPrepared(
         CompiledFunction target,
@@ -482,6 +556,8 @@ public partial class VirtualMachine
         ConstantPool pool,
         BytecodeFile definingFile)
     {
+        _delegateExecutions++;
+        target.Tier?.CountEntry();
         bool hasValue = target.Body(target, this, rented, closureEnv, pool, definingFile, out var result);
         return hasValue ? result : VmValue.FromReference(VoidLangValue.Instance);
     }

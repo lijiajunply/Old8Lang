@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 
@@ -493,6 +494,38 @@ public class ListComprehensionTests
         Assert.Equal(1, result.Count);
         var setStmt = Assert.IsType<SetStatement>(result[0]);
         Assert.IsType<ListComprehension>(setStmt.Value);
+    }
+
+    /// <summary>
+    /// 数组中后面的元素含推导式时，外层仍是普通数组；首个元素本身是推导式时同样如此
+    /// </summary>
+    [Theory]
+    [InlineData("result <- [1, [x for x in items]]", 2)]
+    [InlineData("result <- [f(1, 2), f([x for x in items]), 3]", 3)]
+    [InlineData("result <- [[x for x in items], 2]", 2)]
+    [InlineData("result <- [() -> { for x in items { y <- x } }, 2]", 2)]
+    public void ParseArray_WithComprehensionInsideElement_KeepsOuterArray(string code, int count)
+    {
+        var parser = new LangParser.LangParser(ParserTestHost.Tokenize(code), code);
+
+        var result = parser.ParseProgram();
+
+        ParserTestAssertions.AssertParsed(result, code);
+        var array = Assert.IsType<ArrayLiteralExpression>(Assert.IsType<SetStatement>(result[0]).Value);
+        Assert.Equal(count, array.Elements.Count);
+    }
+
+    /// <summary>
+    /// 首个表达式之后没有紧跟 for 时报语法错误
+    /// </summary>
+    [Theory]
+    [InlineData("result <- [a, b for x in items]")]
+    [InlineData("result <- [...a for x in items]")]
+    public void ParseListComprehension_Malformed_ReportsSyntaxError(string code)
+    {
+        var parser = new LangParser.LangParser(ParserTestHost.Tokenize(code), code);
+
+        Assert.Throws<SyntaxError>(() => parser.ParseProgram());
     }
 
     #endregion

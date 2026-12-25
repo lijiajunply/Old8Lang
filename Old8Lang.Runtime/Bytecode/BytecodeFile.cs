@@ -83,7 +83,7 @@ public class BytecodeFile
 
     /// <summary>
     /// 类型别名表快照：随字节码写出，恢复执行前重新登记，避免跨进程或清空登记表后别名校验失效。
-    /// 无别名时不写入尾部扩展，保持既有 2.3 字节布局。
+    /// 无别名且指令没有源位置时不写入尾部扩展，保持既有 2.3 字节布局。
     /// </summary>
     public List<TypeSystem.TypeAliasRuntime.AliasInfo> TypeAliases { get; set; } = [];
 
@@ -208,8 +208,12 @@ public class BytecodeFile
         if (hasDebugInfo)
             DebugInfo!.WriteTo(writer);
 
-        if (TypeAliases is { Count: > 0 })
+        // 尾部扩展依次为别名快照与指令源位置；有后者而无别名时写入数量 0
+        var hasPositions = InstructionPositionSection.IsNeeded(this);
+        if (hasPositions || TypeAliases is { Count: > 0 })
             WriteAliasSnapshots(writer, TypeAliases);
+        if (hasPositions)
+            InstructionPositionSection.Write(writer, this);
     }
 
     private static void WriteAliasSnapshots(BinaryWriter writer, IReadOnlyList<TypeSystem.TypeAliasRuntime.AliasInfo> aliases)
@@ -489,6 +493,8 @@ public class BytecodeFile
 
         if (reader.BaseStream.CanSeek && reader.BaseStream.Position < reader.BaseStream.Length)
             bytecodeFile.TypeAliases = ReadAliasSnapshots(reader);
+        if (reader.BaseStream.CanSeek && reader.BaseStream.Position < reader.BaseStream.Length)
+            InstructionPositionSection.Read(reader, bytecodeFile);
 
         bytecodeFile.ValidateStructure();
         return bytecodeFile;

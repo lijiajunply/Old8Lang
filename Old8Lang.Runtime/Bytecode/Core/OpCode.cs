@@ -495,6 +495,12 @@ public enum OpCode : byte
     /// <summary>带注解的显式声明重新启用注解守卫 (操作数: 局部槽位索引或变量名)</summary>
     MarkAnnotationActive = 0xF8,
 
+    /// <summary>
+    /// 记录一次行覆盖 (操作数: <c>CoverageLine</c>)。只在收集覆盖率时生成，不能序列化；
+    /// 函数编译器不支持它，因此含有它的函数总是逐条解释执行
+    /// </summary>
+    CoverageHit = 0xF9,
+
     /// <summary>打印调试信息 (操作数: messageIndex)</summary>
     DebugPrint = 0xF0,
 

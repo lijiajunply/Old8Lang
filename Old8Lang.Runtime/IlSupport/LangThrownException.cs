@@ -6,7 +6,7 @@ namespace Old8Lang.Runtime.IlSupport;
 /// <summary>
 /// 携带原始语言值的抛出载体。
 /// </summary>
-public sealed class LangThrownException : Exception
+public sealed class LangThrownException : Exception, ILanguageThrow
 {
     public LangThrownException(LangValueType value, CapturedLangError? diagnostic = null)
         : this(value, value, false, diagnostic)

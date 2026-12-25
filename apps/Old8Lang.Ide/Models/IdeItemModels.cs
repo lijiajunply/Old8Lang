@@ -32,6 +32,9 @@ public sealed partial class TestCaseRowViewModel : ObservableObject
     public int Column { get; init; }
     public bool IsRuntimeDiscovered { get; init; }
 
+    /// <summary>参数化声明的用例 ID；仅单组数据的行有值</summary>
+    public string? ParentCaseId { get; init; }
+
     [ObservableProperty]
     public partial string Status { get; set; } = "未运行";
 
@@ -42,7 +45,7 @@ public sealed partial class TestCaseRowViewModel : ObservableObject
     public partial string? Error { get; set; }
 
     public string LocationText => Line > 0 ? $"L{Line}:{Column + 1}" : "运行时";
-    public string DisplayName => IsRuntimeDiscovered ? $"{Name}（运行时发现）" : Name;
+    public string DisplayName => ParentCaseId is not null ? $"    ↳ {Name}" : IsRuntimeDiscovered ? $"{Name}（运行时发现）" : Name;
 }
 
 public sealed record TestRunRecordViewModel(

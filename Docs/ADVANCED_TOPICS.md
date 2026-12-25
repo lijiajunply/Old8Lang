@@ -1042,6 +1042,32 @@ public sealed class EchoPluginFactory : IDslPluginFactory
   解包，其他插件或宿主不能误用同一个包装。工厂同时实现 `IDslPluginModuleProvider` 并返回模块列表后，
   `RegisterDsl` 会把它们一并注册进宿主标准库目录，三种模式与 `build-dll` 产物都随插件自动装配。
 
+### 编辑器功能
+
+工厂同时实现 `IDslLanguageService` 后，桌面 IDE 和 VS Code 会检查、补全和高亮 DSL 正文。只有 `Analyze` 必须实现，契约主版本不变，现有插件不受影响。
+
+```csharp
+public sealed class EchoPluginFactory : IDslPluginFactory, IDslLanguageService
+{
+    // Descriptor 与 CreateExecution 同上
+
+    public IReadOnlyList<DslTextDiagnostic> Analyze(DslTextDocument document, CancellationToken token) =>
+        document.Text.StartsWith("bad")
+            ? [new DslTextDiagnostic("ECHO001", "不能以 bad 开头", new DslTextPosition(1, 0), new DslTextPosition(1, 3))]
+            : [];
+
+    public IReadOnlyList<DslCompletion> Complete(DslTextDocument document, DslTextPosition position, CancellationToken token) =>
+        [new DslCompletion("hello", Detail: "问候")];
+}
+```
+
+- **不得产生副作用**：输入时会反复调用，不能写文件、访问网络或执行 DSL。编辑器从不调用 `Execute`。
+- 位置相对正文：行从 1 开始，列从 0 开始，按 UTF-16 计数。超出正文的位置会移到最近的有效位置。
+- 时限：检查 2 秒，高亮 1 秒，补全和悬停 500 毫秒。超时会取消 `token`，1 秒内仍不返回就结束插件进程。
+- 同一插件不会被并发调用。正文超过 1 MiB 时不调用。
+- 高亮种类使用 LSP 语义标记类型，如 `keyword`、`string`、`number`、`comment`、`function`、`variable`；不能跨行。
+- 插件在独立进程中运行，可以向标准输出打印内容，打印的内容会被丢弃。
+
 ### 宿主装配与包配置
 
 - 代码内嵌宿主：`new Old8HostBuilder()` → 注册官方模块（如需要）→ `RegisterDsl(factory)` → `Build()`；

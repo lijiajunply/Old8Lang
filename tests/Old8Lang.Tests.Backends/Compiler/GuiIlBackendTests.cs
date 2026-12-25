@@ -155,7 +155,7 @@ public class GuiIlBackendTests
             try { Gui.Text("a").Spacing(1) } catch e { n <- n + 1 }
             try { Gui.VStack([]).FontSize(1) } catch e { n <- n + 1 }
             try { Gui.VStack([1]) } catch e { n <- n + 1 }
-            try { Gui.State(1).Bind() } catch e { n <- n + 1 }
+            try { Gui.State([1]).Bind() } catch e { n <- n + 1 }
             """;
 
         var invalidHost = CreatePermissiveIlHost(null);
@@ -242,7 +242,7 @@ public class GuiIlBackendTests
     }
 
     [Fact]
-    public void AsyncAndParameterizedCallbacks_AreRejectedWithoutExecutingBody()
+    public void AsyncBodyAndParameterizedCallbacks_AreRejectedWithoutExecutingBody()
     {
         const string asyncScript = """
             import "Gui"
@@ -252,11 +252,7 @@ public class GuiIlBackendTests
                 ran <- 1
             }
 
-            func Body() {
-                return Gui.Button("异步", Later)
-            }
-
-            Gui.Run("Async", Body)
+            Gui.Run("Async", Later)
             """;
 
         var asyncHost = CreatePermissiveIlHost(new RecordingDesktop(_ => { }));
@@ -264,7 +260,7 @@ public class GuiIlBackendTests
         var asyncAst = asyncInterp.Build(asyncScript, "async_il.old8");
         var asyncAction = Old8Lang.Compiler.Compiler.Compile(asyncAst, "async_il.old8", asyncInterp);
         var asyncError = Assert.Throws<Old8Exception>(() => asyncAction());
-        Assert.Contains("Gui.Button", asyncError.Message);
+        Assert.Contains("Gui.Run", asyncError.Message);
         Assert.Contains("异步", asyncError.Message);
         Assert.Null(NativeCallContext.Current);
 
@@ -436,6 +432,10 @@ public class GuiIlBackendTests
 
             session.Close();
         }
+
+        public void OpenWindow(string title, GuiSession session) => throw new NotSupportedException();
+
+        public void Post(Action action) => throw new NotSupportedException();
 
         public void Mount(GuiView view)
         {

@@ -431,13 +431,19 @@ public enum ConformanceOutcome
     KnownFailure,
     KnownDefectRecovered,
     SkippedEnvironment,
-    Blocked
+    Blocked,
+
+    /// <summary>部分模式等待清洁基线后再登记缺陷；其余模式已通过。不算覆盖。</summary>
+    AwaitingBaseline,
+
+    /// <summary>待裁定：各模式的输出与记录一致，但正确行为未定。不算覆盖。</summary>
+    Undecided
 }
 
 /// <summary>
 /// 一份逻辑契约测试用例定义。
 /// </summary>
-public sealed record ConformanceCase
+public sealed partial record ConformanceCase
 {
     public required string CaseId { get; init; }
     public IReadOnlyList<string> FeatureIds { get; init; } = [];
@@ -577,6 +583,9 @@ public sealed record ModeExecutionResult
 
     /// <summary>进程内适配器保留的原始异常（不序列化）；供兼容桥接精确保留异常类型。</summary>
     public Exception? RawException { get; init; }
+
+    /// <summary>本次执行使用的桌面替身（不序列化）；独立进程执行时为空。</summary>
+    public HeadlessGuiDesktop? GuiDesktop { get; init; }
     public bool CleanupSucceeded { get; init; } = true;
     public string? TempDirectoryPath { get; init; }
 }
@@ -631,31 +640,13 @@ public sealed record CrossModeDiscrepancy
 /// <summary>
 /// 一份逻辑用例的完整三模式评估报告。
 /// </summary>
-public sealed record ConformanceReport
+public sealed partial record ConformanceReport
 {
     public required ConformanceCase Case { get; init; }
     public required IReadOnlyList<ModeEvaluationResult> ModeResults { get; init; }
     public required IReadOnlyList<CrossModeDiscrepancy> Discrepancies { get; init; }
     public IReadOnlyList<string> MissingEnvironmentDependencies { get; init; } = [];
     public bool IsSkippedEnvironment => MissingEnvironmentDependencies.Count > 0;
-    public bool HasCleanupFailure => ModeResults.Any(r => !r.Execution.CleanupSucceeded);
-    // 清理失败属于测试基础设施缺陷，不能被 KnownDefectLink 掩盖为已知失败
-    public bool IsKnownFailure => !HasCleanupFailure && !string.IsNullOrWhiteSpace(Case.KnownDefectLink) && !RawPassed;
-    public bool IsKnownDefectRecovered => !string.IsNullOrWhiteSpace(Case.KnownDefectLink) && RawPassed;
-    public bool RawPassed =>
-        !IsSkippedEnvironment &&
-        ModeResults.All(r => r.Passed) &&
-        Discrepancies.Count == 0;
-
-    /// <summary>
-    /// 最终结果分类：产品缺陷按 KnownFailure/KnownDefectRecovered 单列，绝不折算为通过。
-    /// </summary>
-    public ConformanceOutcome Outcome =>
-        IsSkippedEnvironment ? ConformanceOutcome.SkippedEnvironment
-        : IsKnownDefectRecovered ? ConformanceOutcome.KnownDefectRecovered
-        : IsKnownFailure ? ConformanceOutcome.KnownFailure
-        : RawPassed ? ConformanceOutcome.Passed
-        : ConformanceOutcome.Failed;
 
     /// <summary>
     /// 生成面向诊断的完整跨模式报告，列出全部模式的状态、预期、实际与差异。
@@ -690,6 +681,16 @@ public sealed record ConformanceReport
         if (!string.IsNullOrWhiteSpace(Case.KnownDefectLink))
         {
             sb.AppendLine($"KnownDefect: {Case.KnownDefectLink} (Status: {(RawPassed ? "UNEXPECTED_PASS" : "KNOWN_FAILURE")})");
+        }
+
+        foreach (var (mode, defectId) in Case.AwaitingByMode)
+        {
+            sb.AppendLine($"Awaiting: {defectId} [{mode}]（等待清洁基线，不影响结论）");
+        }
+
+        if (Case.OpenQuestion is not null)
+        {
+            sb.AppendLine($"Undecided: {Case.OpenQuestion}");
         }
 
         foreach (var modeResult in ModeResults)

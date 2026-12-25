@@ -1,46 +1,10 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using System.Text.Json;
 
 namespace Old8Lang.NetLib;
-
-/// <summary>
-/// 传输无关的 HTTP 请求快照（仅包含当次请求数据，不暴露底层网络连接或宿主对象）
-/// </summary>
-public sealed record WebApiRequestSnapshot(
-    string Method,
-    string Path,
-    string ContentType,
-    string BodyText,
-    IReadOnlyDictionary<string, string> Headers);
-
-/// <summary>
-/// 传输无关的 HTTP 响应快照
-/// </summary>
-public sealed record WebApiResponseSnapshot(
-    int StatusCode,
-    string? ContentType,
-    byte[] BodyBytes,
-    string? AllowHeader = null)
-{
-    private static readonly UTF8Encoding Utf8NoBom = new(false);
-
-    public static WebApiResponseSnapshot PlainText(string text, int statusCode = 200) =>
-        new(statusCode, "text/plain; charset=utf-8", Utf8NoBom.GetBytes(text));
-
-    public static WebApiResponseSnapshot Json(string json, int statusCode = 200) =>
-        new(statusCode, "application/json; charset=utf-8", Utf8NoBom.GetBytes(json));
-
-    public static WebApiResponseSnapshot JsonError(int statusCode, string message, string? allowHeader = null) =>
-        new(statusCode, "application/json; charset=utf-8",
-            Utf8NoBom.GetBytes(JsonSerializer.Serialize(new { error = message })),
-            allowHeader);
-
-    public static WebApiResponseSnapshot NoContent() =>
-        new(204, null, []);
-}
 
 /// <summary>
 /// 轻量级 HTTP WebAPI 服务端（基于 .NET 内置 HttpListener，零 ASP.NET Core 依赖）。
@@ -51,14 +15,7 @@ public sealed class WebApiHttpServer : IDisposable
     public const int DefaultMaxQueueSize = 64;
     public const int DefaultMaxRequestBodyBytes = 1024 * 1024; // 1 MiB
 
-    private static readonly HashSet<string> SupportedMethods = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "GET",
-        "POST"
-    };
-
-    private readonly Dictionary<string, Dictionary<string, Func<WebApiRequestSnapshot, WebApiResponseSnapshot>>> _routes
-        = new(StringComparer.Ordinal);
+    private readonly WebApiRouteTable _routes = new();
     private static readonly TimeSpan ShutdownDrainIdle = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan ShutdownDrainTimeout = TimeSpan.FromSeconds(1);
     private readonly int _maxQueueSize;
@@ -66,6 +23,12 @@ public sealed class WebApiHttpServer : IDisposable
     private readonly object _stateLock = new();
     private readonly ConcurrentDictionary<int, Task> _inFlightHandlers = new();
     private int _nextRequestId;
+    private long _stopRequestedAt;
+
+    /// <summary>
+    /// 收到停止信号后，正在执行的异步处理器最多还能运行的时间
+    /// </summary>
+    public static readonly TimeSpan StopGracePeriod = TimeSpan.FromSeconds(5);
 
     private HttpListener? _listener;
     private BlockingCollection<PendingRequest>? _queue;
@@ -97,22 +60,13 @@ public sealed class WebApiHttpServer : IDisposable
     }
 
     /// <summary>
-    /// 注册精确路径路由（启动前调用；重复注册或启动后注册将抛出异常）
+    /// 注册路由，路径段可以写成 <c>{name}</c> 参数（启动前调用；重复注册或启动后注册将抛出异常）
     /// </summary>
     public void RegisterRoute(
         string method,
         string path,
         Func<WebApiRequestSnapshot, WebApiResponseSnapshot> handler)
     {
-        ArgumentNullException.ThrowIfNull(handler);
-        if (string.IsNullOrWhiteSpace(method) || !SupportedMethods.Contains(method))
-        {
-            throw new ArgumentException($"首版仅支持 GET 和 POST 方法，不支持 '{method}'。", nameof(method));
-        }
-
-        var normalizedMethod = method.ToUpperInvariant();
-        var normalizedPath = NormalizeRoutePath(path);
-
         lock (_stateLock)
         {
             if (_started)
@@ -120,18 +74,7 @@ public sealed class WebApiHttpServer : IDisposable
                 throw new InvalidOperationException("服务已启动，路由表已冻结，无法继续注册路由。");
             }
 
-            if (!_routes.TryGetValue(normalizedPath, out var methods))
-            {
-                methods = new Dictionary<string, Func<WebApiRequestSnapshot, WebApiResponseSnapshot>>(StringComparer.OrdinalIgnoreCase);
-                _routes[normalizedPath] = methods;
-            }
-
-            if (methods.ContainsKey(normalizedMethod))
-            {
-                throw new InvalidOperationException($"路由 '{normalizedMethod} {normalizedPath}' 已注册，禁止重复注册。");
-            }
-
-            methods[normalizedMethod] = handler;
+            _routes.Add(method, path, handler);
         }
     }
 
@@ -193,6 +136,7 @@ public sealed class WebApiHttpServer : IDisposable
             _stopCts = stopCts;
             _started = true;
             _stopping = false;
+            Interlocked.Exchange(ref _stopRequestedAt, 0);
         }
 
         using var reg = cancellationToken.Register(Stop);
@@ -291,6 +235,32 @@ public sealed class WebApiHttpServer : IDisposable
     }
 
     /// <summary>
+    /// 在拥有者线程等待处理器的异步任务；停止信号到达后最多再等 <see cref="StopGracePeriod"/>
+    /// </summary>
+    /// <returns>任务已结束时为 <c>true</c>；停止时限已到而任务仍未结束时为 <c>false</c>。</returns>
+    public bool WaitForHandlerTask(Task task)
+    {
+        CancellationToken stopping;
+        lock (_stateLock)
+        {
+            stopping = _stopCts?.Token ?? CancellationToken.None;
+        }
+
+        try
+        {
+            Task.WaitAny([task], stopping);
+            return true;
+        }
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+        {
+            var requestedAt = Interlocked.Read(ref _stopRequestedAt);
+            var elapsed = requestedAt == 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(requestedAt);
+            var remaining = StopGracePeriod - elapsed;
+            return Task.WaitAny([task], remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero) == 0;
+        }
+    }
+
+    /// <summary>
     /// 请求停止服务（线程安全、可重复调用；在回调内部调用时仅发信号不等待自身）
     /// </summary>
     public void Stop()
@@ -306,6 +276,7 @@ public sealed class WebApiHttpServer : IDisposable
             }
 
             _stopping = true;
+            Interlocked.Exchange(ref _stopRequestedAt, Stopwatch.GetTimestamp());
             queue = _queue;
             stopCts = _stopCts;
         }
@@ -426,22 +397,17 @@ public sealed class WebApiHttpServer : IDisposable
         try
         {
             var req = context.Request;
-            var path = NormalizeRoutePath(req.Url?.AbsolutePath ?? "/");
+            var path = req.Url?.AbsolutePath ?? "/";
             var method = req.HttpMethod.ToUpperInvariant();
 
             // 1. 路由查找（404 / 405）
-            if (!_routes.TryGetValue(path, out var methodMap))
+            var match = _routes.Match(method, path);
+            if (match.Handler is not { } handler)
             {
-                await WriteResponseAsync(context.Response, WebApiResponseSnapshot.JsonError(404, "Not Found"))
-                    .ConfigureAwait(false);
-                return;
-            }
-
-            if (!methodMap.TryGetValue(method, out var handler))
-            {
-                var allow = string.Join(", ", methodMap.Keys.OrderBy(k => k, StringComparer.Ordinal));
-                await WriteResponseAsync(context.Response, WebApiResponseSnapshot.JsonError(405, "Method Not Allowed", allow))
-                    .ConfigureAwait(false);
+                var error = match.AllowedMethods.Count == 0
+                    ? WebApiResponseSnapshot.JsonError(404, "Not Found")
+                    : WebApiResponseSnapshot.JsonError(405, "Method Not Allowed", string.Join(", ", match.AllowedMethods));
+                await WriteResponseAsync(context.Response, error).ConfigureAwait(false);
                 return;
             }
 
@@ -494,7 +460,11 @@ public sealed class WebApiHttpServer : IDisposable
                 Path: path,
                 ContentType: req.ContentType ?? string.Empty,
                 BodyText: bodyText,
-                Headers: headers);
+                Headers: headers)
+            {
+                RouteParameters = match.Parameters,
+                Query = WebApiQueryString.Parse(req.Url?.Query)
+            };
 
             // 3. 投递到有界队列（满或停止时直接返回 503）
             var pending = new PendingRequest(snapshot, handler);
@@ -609,33 +579,16 @@ public sealed class WebApiHttpServer : IDisposable
             httpResponse.ContentType = snapshot.ContentType;
         }
 
+        foreach (var (name, value) in snapshot.Headers)
+        {
+            httpResponse.Headers.Add(name, value);
+        }
+
         httpResponse.ContentLength64 = snapshot.BodyBytes.Length;
         if (snapshot.BodyBytes.Length > 0)
         {
             await httpResponse.OutputStream.WriteAsync(snapshot.BodyBytes).ConfigureAwait(false);
         }
-    }
-
-    private static string NormalizeRoutePath(string path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            throw new ArgumentException("路由路径不能为空。", nameof(path));
-        }
-
-        var trimmed = path.Trim();
-        var qIdx = trimmed.IndexOf('?');
-        if (qIdx >= 0)
-        {
-            trimmed = trimmed[..qIdx];
-        }
-
-        if (!trimmed.StartsWith('/'))
-        {
-            trimmed = "/" + trimmed;
-        }
-
-        return trimmed;
     }
 
     private sealed class PendingRequest(

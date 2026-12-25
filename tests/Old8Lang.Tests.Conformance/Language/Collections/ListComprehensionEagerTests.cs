@@ -33,6 +33,27 @@ public class ListComprehensionEagerTests
         Assert.Equal(2, r1[0])
         Assert.Equal(6, r1[2])
 
+        // 作为普通数组中靠后的元素
+        mixed <- [0, [x * 2 for x in [1, 2]], 3]
+        Assert.Equal(3, mixed.Length)
+        Assert.Equal(4, mixed[1][1])
+
+        // 函数体内：循环变量在投影、条件与内层循环中可见，元素保留类实例类型
+        class Item { public N:int <- 1 }
+        func scaled(k: int) {
+            return [w * k for w in [1, 2, 3] if w != 2]
+        }
+        func triple() {
+            return [p * 100 + q * 10 + s for p in [1, 2] for q in [3, 4] if q > 3 for s in [5, 6] if p + s != 7]
+        }
+        func instances() {
+            return [Item() for n in [1, 2]]
+        }
+        Assert.Equal(6, scaled(2)[1])
+        Assert.Equal(2, triple().Length)
+        Assert.Equal(246, triple()[1])
+        Assert.Equal(1, instances()[1].N)
+
         // 条件筛选
         r2 <- [x for x in [1~10] if x % 2 == 0]
         Assert.Equal(5, r2.Length)

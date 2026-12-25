@@ -1,0 +1,7 @@
+{
+  "AwaitUsingValidateExpression": "执行期由 AwaitUsingLowering 从 await using 展开得到，解析器不产生；行为由 SYN-ERR-009 约束",
+  "AwaitUsingCombineExpression": "执行期由 AwaitUsingLowering 从 await using 展开得到，解析器不产生；行为由 SYN-ERR-009 约束",
+  "AwaitUsingRethrowExpression": "执行期由 AwaitUsingLowering 从 await using 展开得到，解析器不产生；行为由 SYN-ERR-009 约束",
+  "ResultValidationExpression": "执行期由 ResultPropagationLowering 从后缀传播展开得到，解析器不产生；行为由 SYN-ERR-007 约束",
+  "FileHeaderDirective": "仓库内没有构造该节点的代码：解析器把文件头指令存为 FileHeaderDirectiveInfo，不进入语法树"
+}

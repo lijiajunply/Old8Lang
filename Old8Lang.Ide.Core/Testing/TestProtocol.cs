@@ -19,7 +19,8 @@ public sealed record TestRunEventDto(
     bool? RuntimeDiscovered = null,
     int? Total = null,
     int? Passed = null,
-    int? Failed = null);
+    int? Failed = null,
+    string? ParentCaseId = null);
 
 public sealed record TestRunSummary(
     string Status,
@@ -136,6 +137,34 @@ public static class TestProtocol
             finish.Passed ?? 0,
             finish.Failed ?? 0,
             finish.Error);
+    }
+
+    /// <summary>
+    /// 取指定用例的结果。参数化声明没有自己的事件，合并它的各组数据：任意一组失败即为失败。
+    /// </summary>
+    public static TestRunEventDto? FindCaseResult(IReadOnlyList<TestRunEventDto> events, string caseId)
+    {
+        var cases = events.Where(e => string.Equals(e.Kind, "case", StringComparison.Ordinal)).ToList();
+        if (cases.LastOrDefault(e => string.Equals(e.CaseId, caseId, StringComparison.Ordinal)) is { } own)
+        {
+            return own;
+        }
+
+        var data = cases.Where(e => string.Equals(e.ParentCaseId, caseId, StringComparison.Ordinal)).ToList();
+        if (data.Count == 0)
+        {
+            return null;
+        }
+
+        var failed = data.Where(e => !string.Equals(e.Status, "passed", StringComparison.Ordinal)).ToList();
+        return data[0] with
+        {
+            CaseId = caseId,
+            ParentCaseId = null,
+            Status = failed.Count == 0 ? "passed" : "failed",
+            DurationMs = data.Sum(e => e.DurationMs ?? 0),
+            Error = failed.Count == 0 ? null : string.Join("\n", failed.Select(e => $"{e.Case}: {e.Error}"))
+        };
     }
 
     public static string StripAnsi(string? text)

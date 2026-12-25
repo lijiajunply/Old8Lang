@@ -72,7 +72,7 @@ public class VMErrorPropagationRetainedTests
                 task <- asyncWork()
                 await task
             } catch e {
-                PrintLine(""Caught: "" + e.Message)
+                PrintLine(""Caught: "" + e)
             }
         ";
 

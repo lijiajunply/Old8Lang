@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [任务](task.md)
 
-只有 §1 已执行。
+实测结果见 [§4](#4-实测记录)。
 
 ## 1. 已完成的实测
 
@@ -59,4 +59,31 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 
 ## 4. 实测记录
 
-尚未执行。
+### 全量门禁
+
+2026-12-24，提交 `c6e69ec47`，macOS arm64，Release，`--gate pr`：8373 项全部通过。
+
+| Parser | Conformance | Runtime | Backends | Libraries | LanguageServer | Integration |
+|---|---|---|---|---|---|---|
+| 1451 | 2931 | 431 | 1749 | 274 | 932 | 605 |
+
+### 用例落点
+
+| 用例 | 位置 |
+|---|---|
+| T01 | Backends `CallbackConcurrencyStressTests`，三模式各重复 3 次 |
+| T03、T04、T05 | Integration `WebApiAsyncContractTests`，20 个并发请求没有重叠 |
+| T06、T08、T09、T10 | Conformance `GuiAsyncAndWindowCrossModeTests` 与 `API-MOD-GUI011` 至 `013` |
+| T07 | Libraries `GuiBackgroundUpdateTests`、`AvaloniaControlTests` |
+
+### 真实窗口
+
+三种模式都用脚本自动执行：后台写状态、后台打开子窗口、两个窗口同时刷新、关闭子窗口、子窗口出错。结果一致：主窗口渲染 4 次，子窗口 2 次，错误在 `Gui.Run` 处抛出，进程退出码为 0。
+没有测试“加载时用键盘输入”，它需要系统辅助功能权限。
+
+### 实现中发现并修复的问题
+
+- VM 的异步函数中没有原生调用上下文，`Gui.OpenWindow` 等需要回调的方法全部报错。
+- VM 的异步函数返回循环引用时栈溢出，进程崩溃。现在报可捕获的错误。
+
+没有在 Windows 和 Linux 上验证。VM 分层 JIT 与 IL 特化合入后，需要重跑 T01。

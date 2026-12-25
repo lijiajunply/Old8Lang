@@ -66,6 +66,7 @@ public sealed partial class CSharpTranspiler
         _moduleClassName = options?.ModuleClassName ?? DefaultModuleClassName;
         _persisted = options?.Persisted;
         _classFacts = options?.ClassFacts;
+        _coverage = BeginCoverage(_sourcePath, program);
     }
 
     // 开关按异步上下文可变；一次转译内必须取同一值。
@@ -355,6 +356,7 @@ public sealed partial class CSharpTranspiler
 
     private void EmitStatementCore(CSharpSourceWriter writer, OldStatement statement)
     {
+        EmitCoverageHit(writer, statement);
         switch (statement)
         {
             case SetStatement set when set.Value is ResultPropagationExpression propagation:

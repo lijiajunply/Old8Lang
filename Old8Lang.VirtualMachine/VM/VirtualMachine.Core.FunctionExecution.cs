@@ -38,38 +38,32 @@ partial class VirtualMachine
         {
             if (hasContracts)
                 RunFunctionEntryContracts(frame);
-            bool executedCompiled = false;
-            if (!_toolingEnabled && !_globalsState.IsConcurrent &&
-                Environment.CurrentManagedThreadId == _ownerThreadId)
+
+            if (EnterFunction(frame.Function, out var observedTier) is { } compiled)
             {
-                var instructionArray = frame.Function.GetInstructionArray();
-                if (TryGetCompiledFunction(frame.Function, instructionArray, out var compiled))
+                var compiledDefiningFile = frame.DefiningFile ??
+                                           ResolveFunctionBytecodeFile(frame.Function, frame.ConstantPool);
+                var compiledConstantPool = frame.ConstantPool ?? compiledDefiningFile.ConstantPool;
+                _delegateExecutions++;
+                bool hasValue = compiled.Body(
+                    compiled,
+                    this,
+                    frame.Locals,
+                    frame.ClosureEnvironment,
+                    compiledConstantPool,
+                    compiledDefiningFile,
+                    out var compiledReturnValue);
+                if (hasValue)
                 {
-                    var compiledDefiningFile = frame.DefiningFile ??
-                                               ResolveFunctionBytecodeFile(frame.Function, frame.ConstantPool);
-                    var compiledConstantPool = frame.ConstantPool ?? compiledDefiningFile.ConstantPool;
-                    bool hasValue = compiled!.Body(
-                        compiled,
-                        this,
-                        frame.Locals,
-                        frame.ClosureEnvironment,
-                        compiledConstantPool,
-                        compiledDefiningFile,
-                        out var compiledReturnValue);
-                    if (hasValue)
-                    {
-                        stack.Push(compiledReturnValue);
-                    }
-
-                    frame.LeftReturnValue = hasValue;
-                    frame.IP = frame.Function.Instructions.Count;
-                    executedCompiled = true;
+                    stack.Push(compiledReturnValue);
                 }
-            }
 
-            if (!executedCompiled)
+                frame.LeftReturnValue = hasValue;
+                frame.IP = frame.Function.Instructions.Count;
+            }
+            else
             {
-                ExecuteFrameLoop(frame, stack);
+                ExecuteFrameLoop(frame, stack, observedTier);
             }
 
             if (!frame.LeftReturnValue)

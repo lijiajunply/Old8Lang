@@ -10,11 +10,14 @@ namespace Old8Lang.App.Commands;
 /// </summary>
 internal sealed class PerformanceCliOptions
 {
+    /// <summary><c>--perf-output</c> 缺少取值时的说明，三个执行模式共用</summary>
+    public const string OutputFileHint = "一个报告文件路径";
+
     public bool Requested { get; private init; }
     public bool Detailed { get; private init; }
     public string? OutputFile { get; private init; }
 
-    public static PerformanceCliOptions Parse(string[] args, int startIndex = 1)
+    public static PerformanceCliOptions Parse(string[] args, int startIndex = 0)
     {
         var requested = false;
         var detailed = false;
@@ -32,13 +35,8 @@ internal sealed class PerformanceCliOptions
                     detailed = true;
                     break;
                 case "--perf-output":
-                    if (i + 1 >= args.Length)
-                    {
-                        throw new ArgumentException("--perf-output 需要一个报告文件路径");
-                    }
-
                     requested = true;
-                    outputFile = args[++i];
+                    outputFile = CliOptionValue.Require(args, ref i, OutputFileHint);
                     break;
             }
         }

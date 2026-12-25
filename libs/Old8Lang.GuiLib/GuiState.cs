@@ -4,11 +4,14 @@ public enum GuiValueKind
 {
     String,
     Bool,
-    Number
+    Number,
+    List,
+    Dictionary
 }
 
 /// <summary>
-/// 会话持有的状态引用。首版只支持字符串、布尔和数值。
+/// 会话持有的状态引用，支持字符串、布尔、数值，以及由它们组成的列表和字典。
+/// 集合按值保存：写入和读取都会复制，必须调用 <see cref="Set"/> 才会刷新
 /// </summary>
 public sealed class GuiState
 {
@@ -26,25 +29,28 @@ public sealed class GuiState
             throw new GuiException("Gui.State: 禁止在渲染期间创建状态");
         }
 
-        if (!TryClassify(value, out var kind))
+        if (!GuiStateValue.TryNormalize(value, out var normalized, out var kind))
         {
-            throw GuiErrors.Argument("Gui.State", 1,
-                "必须是字符串、布尔或有限数值");
+            throw GuiErrors.Argument("Gui.State", 1, GuiStateValue.Requirement);
         }
 
-        _value = value!;
+        _value = normalized;
         Kind = kind;
     }
 
-    public GuiValueKind Kind { get; }
+    public GuiValueKind Kind { get; private set; }
 
     public object Get()
     {
         _activeRenderSession?.Observe(this);
+        object value;
         lock (_gate)
         {
-            return _value;
+            value = _value;
         }
+
+        // 已保存的值不会再被修改，因此可以在锁外复制。
+        return GuiStateValue.Copy(value);
     }
 
     public void Set(object? value)
@@ -54,13 +60,20 @@ public sealed class GuiState
             throw new GuiException("Gui.Set: 禁止在渲染期间写入状态");
         }
 
-        if (!TryClassify(value, out var kind))
+        if (!GuiStateValue.TryNormalize(value, out var normalized, out var kind))
         {
-            throw GuiErrors.Argument("Gui.Set", 1,
-                "必须是字符串、布尔或有限数值");
+            throw GuiErrors.Argument("Gui.Set", 1, GuiStateValue.Requirement);
         }
 
-        if (kind != Kind)
+        // 语言中的 {} 是空列表：空列表与字典可以互相写入。
+        if (kind == GuiValueKind.List && Kind == GuiValueKind.Dictionary && normalized is List<object?> { Count: 0 })
+        {
+            normalized = new Dictionary<object, object?>();
+            kind = GuiValueKind.Dictionary;
+        }
+
+        var replacesEmptyList = kind == GuiValueKind.Dictionary && GetForBinding() is List<object?> { Count: 0 };
+        if (kind != Kind && !replacesEmptyList)
         {
             throw GuiErrors.Argument("Gui.Set", 1, $"状态类型不匹配，期望{GuiValueText.KindName(Kind)}，实际为{GuiValueText.KindName(kind)}");
         }
@@ -68,12 +81,13 @@ public sealed class GuiState
         GuiSession[] observers;
         lock (_gate)
         {
-            if (ValuesEqual(_value, value!))
+            if (GuiStateValue.AreEqual(_value, normalized))
             {
                 return;
             }
 
-            _value = value!;
+            _value = normalized;
+            Kind = kind;
             observers = [.. _observers];
         }
 
@@ -85,9 +99,9 @@ public sealed class GuiState
 
     public GuiBinding Bind()
     {
-        if (Kind != GuiValueKind.String)
+        if (Kind is GuiValueKind.List or GuiValueKind.Dictionary)
         {
-            throw new GuiException("Gui.Bind: 只能对字符串状态创建绑定");
+            throw new GuiException("Gui.Bind: 只能对字符串、布尔或数值状态创建绑定");
         }
 
         return new GuiBinding(this);
@@ -99,11 +113,6 @@ public sealed class GuiState
         {
             return _value;
         }
-    }
-
-    internal void SetFromBinding(string value)
-    {
-        Set(value);
     }
 
     internal void AddObserver(GuiSession session)
@@ -127,53 +136,10 @@ public sealed class GuiState
     internal static void PopRenderSession() => _activeRenderSession = null;
 
     internal static bool IsRendering => _activeRenderSession is not null;
-
-    private static bool TryClassify(object? value, out GuiValueKind kind)
-    {
-        switch (value)
-        {
-            case string:
-                kind = GuiValueKind.String;
-                return true;
-            case bool:
-                kind = GuiValueKind.Bool;
-                return true;
-            case sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal:
-                var d = Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
-                if (double.IsNaN(d) || double.IsInfinity(d))
-                {
-                    kind = default;
-                    return false;
-                }
-
-                kind = GuiValueKind.Number;
-                return true;
-            default:
-                kind = default;
-                return false;
-        }
-    }
-
-    private static bool ValuesEqual(object first, object second)
-    {
-        if (first.GetType() == second.GetType())
-        {
-            return Equals(first, second);
-        }
-
-        if (first is sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal &&
-            second is sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal)
-        {
-            return Convert.ToDouble(first, System.Globalization.CultureInfo.InvariantCulture)
-                .Equals(Convert.ToDouble(second, System.Globalization.CultureInfo.InvariantCulture));
-        }
-
-        return false;
-    }
 }
 
 /// <summary>
-/// 字符串状态的可读写引用，供 Gui.TextField 使用。
+/// 标量状态的可读写引用，供输入类控件使用
 /// </summary>
 public sealed class GuiBinding
 {
@@ -184,16 +150,25 @@ public sealed class GuiBinding
         State = state;
     }
 
-    public string Get() => (string)State.Get();
+    public object Get() => State.Get();
 
     public void Set(object? value)
     {
-        if (value is not string text)
+        if (!GuiStateValue.TryNormalize(value, out _, out var kind) || kind != State.Kind)
         {
-            throw GuiErrors.Argument("Gui.Binding.Set", 1, "必须是字符串");
+            throw GuiErrors.Argument("Gui.Binding.Set", 1, $"必须是{GuiValueText.KindName(State.Kind)}");
         }
 
-        State.SetFromBinding(text);
+        State.Set(value);
+    }
+
+    internal void RequireKind(string functionName, int argumentPosition, GuiValueKind kind)
+    {
+        if (State.Kind != kind)
+        {
+            throw GuiErrors.Argument(functionName, argumentPosition,
+                $"必须是{GuiValueText.KindName(kind)}状态的绑定，实际为{GuiValueText.KindName(State.Kind)}");
+        }
     }
 }
 
@@ -204,6 +179,8 @@ public static class GuiValueText
         GuiValueKind.String => "字符串",
         GuiValueKind.Bool => "布尔",
         GuiValueKind.Number => "数值",
+        GuiValueKind.List => "列表",
+        GuiValueKind.Dictionary => "字典",
         _ => "未知"
     };
 }

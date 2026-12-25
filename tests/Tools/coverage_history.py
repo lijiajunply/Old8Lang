@@ -28,9 +28,11 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import member_history
 import scenario_coverage
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -211,6 +213,8 @@ def _validate_retired(
     dimensions = scenario_coverage.catalog_dimensions(syntax_catalog, api_catalog)
     declared = scenario_coverage.scenario_ids(dimensions)
     used: dict[str, str] = {}
+    verdicts: dict[tuple[str, str], str | None] = {}
+    worktree = functools.cache(lambda: _worktree_sources(source_root))
     for scenario_id, record in sorted(retired.items()):
         if problem := scenario_coverage.retirement_problem(record):
             errors.append(f"撤销记录无效: {scenario_id}（{problem}）")
@@ -221,6 +225,16 @@ def _validate_retired(
                 errors.append(f"撤销记录无效: {scenario_id}（{entry_id} 仍在清单中，不能按特性移除撤销）")
             elif problem := _still_present(states, entry_id, ebnf_rules, source_root):
                 errors.append(f"撤销记录无效: {scenario_id}（{problem}）")
+            continue
+        if record["kind"] == "never_existed":
+            if entry_id in dimensions:
+                errors.append(f"撤销记录无效: {scenario_id}（{entry_id} 仍在清单中，不能按误收撤销）")
+                continue
+            key = (entry_id, record["member"])
+            if key not in verdicts:
+                verdicts[key] = _once_existed(states, *key, api_catalog, source_root, worktree)
+            if verdicts[key]:
+                errors.append(f"撤销记录无效: {scenario_id}（{verdicts[key]}）")
             continue
         for replacement in record["by"]:
             problem = None
@@ -298,6 +312,115 @@ def _implementation_present(source_root: Path, commit: str, implementation: str,
         if declaration.search(text) and (not named or usage.search(text)):
             return f"实现仍在 {path.relative_to(source_root).as_posix()}"
     return None
+
+
+# ---------------------------------------------------------------- 误收条目
+
+
+REGISTRATION = ("callForm", "receiverOrModule", "name", "aliases", "implClass", "implFile")
+
+
+def _once_existed(
+    states: list[State], entry_id: str, member: str, api_catalog: dict, source_root: Path,
+    worktree: Callable[[], dict[str, str]],
+) -> str | None:
+    """核对该成员从未存在；任何一处无法证明都返回问题。
+
+    与 feature_removed 相反：后者要求历史中有实现、现已删除，这里要求每个版本都有该类而没有该成员。
+    资格只看锚点提交中的 phantom 标记，其后补上的标记无效。
+    """
+    anchor = states[0].entries.get(entry_id)
+    if anchor is None or anchor.get("phantom") is not True:
+        return f"锚点 {states[0].commit[:9]} 中没有 phantom 标记，不能按误收撤销"
+    call_form, receiver, name, aliases, impl_class, impl_file = (anchor.get(key) for key in REGISTRATION)
+    simple = r"[^\W\d]\w*"
+    if call_form != "ModuleClassMethod" or aliases or not all(isinstance(x, str) for x in (receiver, name, impl_class, impl_file)):
+        return "只支持没有别名的模块类成员"
+    if not re.fullmatch(simple, name) or not re.fullmatch(rf"{simple}\.{simple}", receiver) or receiver.split(".")[1] != impl_class:
+        return f"锚点登记的接收者 {receiver} 与实现类 {impl_class} 不符"
+    if member != f"{receiver}.{name}":
+        return f"member 须为锚点登记的 {receiver}.{name}"
+    for state in states:
+        entry = state.entries.get(entry_id)
+        if entry is not None and any(entry.get(key) != anchor.get(key) for key in REGISTRATION):
+            return f"登记在历史提交 {state.commit[:9]} 中被改写"
+    for entry in api_catalog.get("entries", []):
+        if entry.get("receiverOrModule") == receiver and name in (entry.get("name"), *(entry.get("aliases") or [])):
+            return f"清单仍以 {entry['id']} 登记该成员"
+    module = receiver.split(".")[0]
+    try:
+        head = _text(source_root, "rev-parse", "HEAD")
+        return (_problem_in_history(source_root, states[0].commit, head, impl_file, impl_class, module, name)
+                or _problem_in("当前工作树", worktree(), impl_file, impl_class, module, name))
+    except (HistoryError, OSError) as exc:
+        return f"无法核对源码历史：{exc}"
+
+
+def _problem_in(label: str, sources: dict[str, str], *target: str) -> str | None:
+    problem = member_history.member_problem(sources, *target)
+    return f"{label}：{problem}" if problem else None
+
+
+@functools.lru_cache(maxsize=None)
+def _problem_in_history(repo: Path, anchor: str, head: str, *target: str) -> str | None:
+    return next(filter(None, (_problem_in(*snapshot, *target) for snapshot in _source_history(repo, anchor, head))), None)
+
+
+def _is_product_source(relative: str) -> bool:
+    return relative.endswith((".cs", ".old8")) and SOURCE_EXCLUDES.isdisjoint(relative.split("/")[:-1])
+
+
+@functools.lru_cache(maxsize=4)
+def _source_history(repo: Path, anchor: str, head: str) -> tuple[tuple[str, dict[str, str]], ...]:
+    """锚点与其后每个提交的产品源码，内容相同的快照只保留一份。
+
+    不限于锚点的后代：从更早位置分出、后来合入的分支同样属于历史。
+    """
+    if _text(repo, "rev-parse", "--is-shallow-repository") != "false":
+        raise HistoryError("当前是浅克隆，历史不完整")
+    _git(repo, "merge-base", "--is-ancestor", anchor, head)
+    trees: dict[tuple[tuple[str, str], ...], str] = {}
+    for commit in [anchor, *_text(repo, "rev-list", "--reverse", "--topo-order", f"{anchor}..{head}").split()]:
+        files = []
+        for row in _git(repo, "ls-tree", "-r", "-z", commit).decode("utf-8", "replace").split("\0"):
+            meta, _, relative = row.partition("\t")
+            if _is_product_source(relative):
+                mode, kind, oid = meta.split()
+                if kind != "blob" or mode == "120000":
+                    raise HistoryError(f"历史提交 {commit[:9]} 的 {relative} 不是普通文件")
+                files.append((relative, oid))
+        trees.setdefault(tuple(files), commit)
+    texts = _read_blobs(repo, sorted({oid for files in trees for _, oid in files}))
+    return tuple(
+        (f"历史提交 {commit[:9]}", {relative: texts[oid] for relative, oid in files}) for files, commit in trees.items())
+
+
+def _read_blobs(repo: Path, oids: list[str]) -> dict[str, str]:
+    data = _git(repo, "cat-file", "--batch", data="".join(f"{oid}\n" for oid in oids).encode())
+    texts: dict[str, str] = {}
+    position = 0
+    for oid in oids:
+        stop = data.find(b"\n", position)
+        header = data[position:stop].split()
+        if stop < 0 or len(header) != 3 or header[0].decode() != oid or header[1] != b"blob":
+            raise HistoryError(f"历史对象 {oid[:9]} 缺失")
+        end = stop + 1 + int(header[2])
+        texts[oid] = data[stop + 1:end].decode("utf-8", "replace")
+        position = end + 1
+    return texts
+
+
+def _worktree_sources(root: Path) -> dict[str, str]:
+    """包含未跟踪和被忽略的文件：它们同样会参与编译。"""
+    sources: dict[str, str] = {}
+    for directory, folders, names in os.walk(root):
+        folders[:] = [f for f in folders if f not in SOURCE_EXCLUDES and f != ".git"]
+        for name in names:
+            path = Path(directory, name)
+            relative = path.relative_to(root).as_posix()
+            if _is_product_source(relative):
+                sources[relative] = path.read_bytes().decode("utf-8", "replace")
+    return sources
 
 
 def main() -> int:

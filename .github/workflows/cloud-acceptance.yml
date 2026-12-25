@@ -1,0 +1,165 @@
+name: Cloud acceptance
+
+# 公开候选的手动专项验收，首版仅 Linux strict。方案见 changes/2026-12-24-GitHub云端专项验收/design.md。
+# 编排与核验脚本只取自 master 上的工作流提交；候选代码只在 strict job 中执行，核验在全新 runner 上进行。
+# run 命令不得内联 ${{ }}：输入一律经 env 传给脚本校验。
+run-name: Cloud acceptance strict ${{ inputs.candidate_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_branch:
+        description: '候选分支：acceptance/<任务>/<短SHA>'
+        type: string
+        required: true
+      candidate_sha:
+        description: '候选完整 SHA（必须等于分支头）'
+        type: string
+        required: true
+      baseline_sha:
+        description: '基线完整 SHA（在 master 历史中且为候选祖先）'
+        type: string
+        required: true
+      profile:
+        description: '验收档位'
+        type: choice
+        options:
+          - strict
+        default: strict
+      gate_review_digest:
+        description: '门禁改动经独立审核后填写的 gate-diff 摘要；无门禁改动时留空'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-acceptance-${{ inputs.candidate_sha }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  O8_WORKFLOW_SHA: ${{ github.workflow_sha }}
+  O8_CANDIDATE_BRANCH: ${{ inputs.candidate_branch }}
+  O8_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+  O8_BASELINE_SHA: ${{ inputs.baseline_sha }}
+  O8_PROFILE: ${{ inputs.profile }}
+  O8_GATE_REVIEW_DIGEST: ${{ inputs.gate_review_digest }}
+
+jobs:
+  # 只运行受信任代码：核验脚本自测、输入与身份、历史关系、门禁改动审核。失败时不启动 strict。
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      candidate_sha: ${{ steps.preflight.outputs.candidate_sha }}
+      artifact_name: ${{ steps.preflight.outputs.artifact_name }}
+      attempt: ${{ steps.preflight.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate request, identity, history and gate review
+        id: preflight
+        run: python -I trusted/tests/Tools/cloud_acceptance.py preflight
+      - name: Self-test trusted verifier
+        run: python -I trusted/tests/Tools/test_cloud_acceptance.py
+
+  strict:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    outputs:
+      attempt: ${{ github.run_attempt }}
+      manifest_sha256: ${{ steps.gate.outputs.manifest_sha256 }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.validate.outputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.100'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run candidate strict gate
+        id: gate
+        run: python -I trusted/tests/Tools/cloud_acceptance.py run --candidate candidate --evidence evidence --timeout-minutes 90
+      - name: Preserve evidence after interruption
+        if: always()
+        run: python -I trusted/tests/Tools/cloud_acceptance.py collect --candidate candidate --evidence evidence
+      - name: Upload strict evidence
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.validate.outputs.artifact_name }}
+          path: evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  # 始终运行：上游失败、取消或跳过时也给出明确的拒绝结论。总体放行只看本 job。
+  verify:
+    needs: [validate, strict]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download strict evidence
+        if: needs.strict.outputs.artifact_id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.validate.outputs.artifact_name }}
+          path: evidence
+      - name: Verify evidence independently
+        env:
+          O8_VALIDATE_RESULT: ${{ needs.validate.result }}
+          O8_VALIDATE_ATTEMPT: ${{ needs.validate.outputs.attempt }}
+          O8_STRICT_RESULT: ${{ needs.strict.result }}
+          O8_STRICT_ATTEMPT: ${{ needs.strict.outputs.attempt }}
+          O8_MANIFEST_SHA256: ${{ needs.strict.outputs.manifest_sha256 }}
+          O8_ARTIFACT_ID: ${{ needs.strict.outputs.artifact_id }}
+          O8_ARTIFACT_NAME: ${{ needs.validate.outputs.artifact_name }}
+          O8_ARTIFACT_DIGEST: ${{ needs.strict.outputs.artifact_digest }}
+        run: python -I trusted/tests/Tools/cloud_acceptance.py verify --evidence evidence --verdict verdict.json
+      - name: Upload verdict
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-acceptance-verdict-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verdict.json
+          if-no-files-found: error
+          retention-days: 30

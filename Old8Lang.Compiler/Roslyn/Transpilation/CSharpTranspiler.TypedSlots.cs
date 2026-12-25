@@ -9,6 +9,7 @@ using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
+using Old8Lang.Testing.Coverage;
 
 namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
@@ -137,6 +138,8 @@ public sealed partial class CSharpTranspiler
     {
         parameters = [];
         if (lambda.IsAsync) return false;
+        // 直接发射只保留表达式，会丢掉函数体语句的覆盖计数。
+        if (CoverageCollector.Current is not null) return false;
         if (lambda.Body.ImportStatements.Count != 0 || lambda.Body.OtherStatements.Count != 1) return false;
         if (lambda.Body.OtherStatements[0] is not ReturnStatement { Expression: not null }) return false;
         var names = new HashSet<string>(StringComparer.Ordinal);

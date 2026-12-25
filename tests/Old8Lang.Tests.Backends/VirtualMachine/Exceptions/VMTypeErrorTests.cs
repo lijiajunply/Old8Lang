@@ -579,7 +579,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             classInfo <- GetClassInfo(value)
         ";
 
-        AssertVMThrows<InvalidOperationException>(code, "对象不是类实例");
+        AssertVMThrows<InvalidOperationError>(code, "对象不是类实例");
     }
 
     #endregion
