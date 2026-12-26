@@ -1,0 +1,20 @@
+// 生成器与惰性序列：只计算用到的部分
+func fibonacci() {
+    a <- 0
+    b <- 1
+    while true {
+        yield a
+        next <- a + b
+        a <- b
+        b <- next
+    }
+}
+
+for n in Take(fibonacci(), 10) {
+    Print(n)
+    Print(" ")
+}
+PrintLine("")
+
+evens <- (n * n for n in fibonacci() if n % 2 == 0)
+PrintLine(ToList(Take(evens, 4)))

@@ -11,54 +11,48 @@ namespace Old8Lang.AST.Expression.Generators;
 /// </summary>
 public static class GeneratorExecutionExtensions
 {
-    extension(GeneratorLangValue generator)
-    {
-        public LangValueType Run(VariateManager manager, List<LangExpression> args, object? obj = null) =>
-            generator.Accept(RuntimeVisitors.CreateInterpreter(manager));
-    }
+    public static LangValueType Run(this GeneratorLangValue generator, VariateManager manager, List<LangExpression> args, object? obj = null) =>
+        generator.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-    extension(AsyncGeneratorLangValue generator)
-    {
-        public LangValueType Run(VariateManager manager, List<LangExpression> args, object? obj = null) =>
-            generator.Accept(RuntimeVisitors.CreateInterpreter(manager));
+    public static LangValueType Run(this AsyncGeneratorLangValue generator, VariateManager manager, List<LangExpression> args, object? obj = null) =>
+        generator.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-        public TaskLangValue RunAsync(VariateManager manager)
+    public static TaskLangValue RunAsync(this AsyncGeneratorLangValue generator, VariateManager manager)
+    {
+        if (generator.Closed)
         {
-            if (generator.Closed)
-            {
-                return new TaskLangValue(
-                    Task.FromResult<LangValueType>(new VoidLangValue()),
-                    generator.CancellationTokenSource?.Token ?? CancellationToken.None, generator.Position);
-            }
-
-            if (generator.StateMachine is null)
-            {
-                var baseManager = generator.AsyncFunc.CapturedScope ?? manager;
-                var generatorManager = baseManager.CloneForGenerator();
-                foreach (var (paramName, paramValue) in generator.ParameterValues)
-                {
-                    generatorManager.SetParameter(new LangId(paramName), paramValue);
-                }
-
-                generator.StateMachine = new AsyncGeneratorStateMachine(generator.AsyncFunc, generatorManager,
-                    generator.CancellationTokenSource?.Token ?? CancellationToken.None);
-            }
-
-            var task = Task.Run(async () =>
-            {
-                using var taskScope = LangErrorRuntime.BeginTaskScope();
-                if (await generator.StateMachine.MoveNextAsync())
-                {
-                    generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Suspended;
-                    generator.NextValue = generator.StateMachine.Current;
-                    return generator.NextValue ?? new VoidLangValue();
-                }
-
-                generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Completed;
-                return new VoidLangValue();
-            }, generator.CancellationTokenSource?.Token ?? CancellationToken.None);
-
-            return new TaskLangValue(task, generator.CancellationTokenSource?.Token ?? CancellationToken.None, generator.Position);
+            return new TaskLangValue(
+                Task.FromResult<LangValueType>(new VoidLangValue()),
+                generator.CancellationTokenSource?.Token ?? CancellationToken.None, generator.Position);
         }
+
+        if (generator.StateMachine is null)
+        {
+            var baseManager = generator.AsyncFunc.CapturedScope ?? manager;
+            var generatorManager = baseManager.CloneForGenerator();
+            foreach (var (paramName, paramValue) in generator.ParameterValues)
+            {
+                generatorManager.SetParameter(new LangId(paramName), paramValue);
+            }
+
+            generator.StateMachine = new AsyncGeneratorStateMachine(generator.AsyncFunc, generatorManager,
+                generator.CancellationTokenSource?.Token ?? CancellationToken.None);
+        }
+
+        var task = Task.Run(async () =>
+        {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            if (await generator.StateMachine.MoveNextAsync())
+            {
+                generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Suspended;
+                generator.NextValue = generator.StateMachine.Current;
+                return generator.NextValue ?? new VoidLangValue();
+            }
+
+            generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Completed;
+            return new VoidLangValue();
+        }, generator.CancellationTokenSource?.Token ?? CancellationToken.None);
+
+        return new TaskLangValue(task, generator.CancellationTokenSource?.Token ?? CancellationToken.None, generator.Position);
     }
 }

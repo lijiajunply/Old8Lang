@@ -1,0 +1,15 @@
+// 列表、字典、推导式与查询
+scores <- {"小明": 92, "小红": 87, "小刚": 58}
+for (name, score) in scores {
+    PrintLine($"{name}: {score}")
+}
+
+numbers <- [5, 3, 8, 1, 9, 2]
+doubled <- [n * 2 for n in numbers if n > 2]
+PrintLine(doubled)
+
+result <- from n in numbers where n > 2 orderby n descending select n * 10
+PrintLine(result.ToStr())
+
+first <- numbers[0:3]
+PrintLine(first)

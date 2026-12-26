@@ -10,6 +10,7 @@
 | `refresh_resource_index.py` | 生成或 `--check` 校验 `tests/TestFiles/resource-index.json` | 0 通过；2 不一致 |
 | `reconcile_results.py` | 对账 run-plan、TRX 与 summary 的计数和终态 | 0 一致；2 不一致 |
 | `conformance_report.py` | 覆盖、未执行、声明差异与共享契约阶段门禁 | 0 通过；非 0 失败 |
+| `playground_browser_test.py` | 用无头 Chrome 测试 `tools/publish_playground.py` 的发布产物：共享语料、停止、超限、崩溃恢复、加载失败重试 | 0 通过；1 有失败；2 缺少产物、Chrome 或无结果 |
 | `inventory_legacy.py` | P0 旧测试/资源盘点快照工具（旧路径已退役，仅留档） | 0 完成 |
 
 典型调用：

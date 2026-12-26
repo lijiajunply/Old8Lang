@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Old8Lang.Interpreter\Old8Lang.Interpreter.csproj" />
+    <ProjectReference Include="..\Old8Lang.VirtualMachine\Old8Lang.VirtualMachine.csproj" />
+    <ProjectReference Include="..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
+    <ProjectReference Include="..\libs\Old8LangLib\Old8LangLib.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,89 @@
+{
+  "description": "Playground 测试数据，C# 测试与 tests/Tools/playground_browser_test.py 共用。rejected 是 Conformance 共享语料中用到 async 或线程、必须在执行前拒绝的文件；modules 是每个开放模块的样例与期望输出；examples 是页面内置示例的期望输出，顺序与 wwwroot/examples/index.json 一致。",
+  "rejected": [
+    "async_chain_api.old8",
+    "baseline_2_0/async_seq_baseline.old8",
+    "compound_assignment.old8",
+    "expression_functions.old8",
+    "if_patterns.old8",
+    "safe_index.old8",
+    "stage_2/b7_task_async.old8",
+    "stage_2/e2e_service.old8",
+    "stage_4/e2_result_capture.old8",
+    "stage_4/e3_async_release_exit_paths.old8",
+    "stage_4/e3_async_release_failures.old8",
+    "stage_4/e3_async_release_nested.old8",
+    "stage_4/scenario_async_loading.old8"
+  ],
+  "modules": [
+    {
+      "name": "Crypto",
+      "source": "import \"Crypto\" as C\nPrintLine(C.Sha256Hash(\"abc\"))\nPrintLine(C.Sha512Hash(\"abc\").Length)\nPrintLine(C.HmacSha256Hash(\"message\", \"key\"))\nPrintLine(C.Base64Decode(C.Base64Encode(\"你好\")))\n",
+      "stdout": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n128\n6e9ef29b75fffc5b7abae527d58fdadb2fe42e7219011976917343065f58ed4a\n你好\n"
+    },
+    {
+      "name": "Csv",
+      "source": "import \"Csv\" as Csv\nrows <- Csv.ParseCsvContent(\"name,age\\n\\\"Li, Lei\\\",18\")\nPrintLine(rows)\nPrintLine(Csv.ConvertCsvToJson(\"name,age\\nAnn,18\"))\nPrintLine(Csv.ConvertJsonToCsv(\"[{\\\"a\\\":\\\"1\\\",\\\"b\\\":\\\"x,y\\\"}]\"))\n",
+      "stdout": "[[\"Li, Lei\", \"18\"]]\n[{\"name\":\"Ann\",\"age\":\"18\"}]\na,b\n1,\"x,y\"\n"
+    },
+    {
+      "name": "Math",
+      "source": "import \"Math\" as M\nPrintLine(M.Sqrt(16.0))\n",
+      "stdout": "4\n"
+    },
+    {
+      "name": "Regex",
+      "source": "import \"Regex\" as R\nPrintLine(R.RegexReplace(\"a1b2\", \"[0-9]\", \"-\"))\n",
+      "stdout": "a-b-\n"
+    },
+    {
+      "name": "Scope",
+      "source": "import \"Scope\" as S\nPrintLine(5.Let((x) -> x + 1))\nn <- 3.Also((x) -> PrintLine(\"seen \" + x.ToStr()))\nPrintLine(n)\n",
+      "stdout": "6\nseen 3\n3\n"
+    },
+    {
+      "name": "TemplateEngine",
+      "source": "import \"TemplateEngine\" as T\nPrintLine(T.RenderConfig(\"hello {{ name }}\", {\"name\": \"世界\"}))\nPrintLine(T.RenderHtml(\"<p>{{ name }}</p>\", {\"name\": \"<b>\"}))\n",
+      "stdout": "hello 世界\n<p><b></p>\n"
+    },
+    {
+      "name": "Time",
+      "source": "import \"Time\" as T\nPrintLine(T.GetTimeInTimeZone(\"Asia/Shanghai\", \"yyyy\").Length)\nPrintLine(T.GetUtcTime(\"yyyy-MM-dd\").Length)\n",
+      "stdout": "4\n10\n"
+    }
+  ],
+  "examples": [
+    {
+      "file": "hello.old8",
+      "stdout": "你好，Old8Lang！\n明年是 2027 年\n19.90\n"
+    },
+    {
+      "file": "functions.old8",
+      "stdout": "你好，小明！\n你好，小红～\n调用了 3 次\n[4, 16, 36]\n"
+    },
+    {
+      "file": "collections.old8",
+      "stdout": "小明: 92\n小红: 87\n小刚: 58\n[10, 6, 16, 18]\n[90, 80, 50, 30]\n[5, 3, 8]\n"
+    },
+    {
+      "file": "classes.old8",
+      "stdout": "我是咪咪：喵\n我是旺财：汪\n"
+    },
+    {
+      "file": "unions.old8",
+      "stdout": "圆心 (1, 2)，半径 5\n面积 12\n空\ntrue\n3\n"
+    },
+    {
+      "file": "errors.old8",
+      "stdout": "5\ndefer：离开函数时执行\n捕获到错误\nfinally 总会执行\n"
+    },
+    {
+      "file": "generators.old8",
+      "stdout": "0 1 1 2 3 5 8 13 21 34 \n[0, 4, 64, 1156]\n"
+    },
+    {
+      "file": "input.old8",
+      "stdout": "Alice，3 个数的和是 42\nAl*c*\n"
+    }
+  ]
+}

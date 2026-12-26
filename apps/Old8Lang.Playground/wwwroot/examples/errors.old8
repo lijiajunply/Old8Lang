@@ -1,0 +1,24 @@
+// 异常处理与 defer
+func divide(a:int, b:int):int {
+    if b == 0 {
+        throw "除数不能为零"
+    }
+    return a / b
+}
+
+func work() {
+    defer PrintLine("defer：离开函数时执行")
+    PrintLine(divide(10, 2))
+    PrintLine(divide(1, 0))
+}
+
+try {
+    work()
+} catch e {
+    PrintLine("捕获到错误")
+} finally {
+    PrintLine("finally 总会执行")
+}
+
+// 取消下一行的注释，看看未捕获的错误如何标注位置
+// PrintLine([1, 2, 3][10])

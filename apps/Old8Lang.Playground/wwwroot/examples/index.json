@@ -1,0 +1,10 @@
+[
+  { "file": "hello.old8", "title": "变量与字符串" },
+  { "file": "functions.old8", "title": "函数与闭包" },
+  { "file": "collections.old8", "title": "集合与查询" },
+  { "file": "classes.old8", "title": "类与 mixin" },
+  { "file": "unions.old8", "title": "record 与模式匹配" },
+  { "file": "errors.old8", "title": "异常处理" },
+  { "file": "generators.old8", "title": "生成器与惰性序列" },
+  { "file": "input.old8", "title": "读取输入", "input": "Alice\n3\n10\n20\n12" }
+]

@@ -131,6 +131,7 @@
         "Gui",
         "Dsl",
         "Benchmarks",
+        "Playground",
         "Infrastructure"
       ]
     },

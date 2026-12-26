@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 编辑器由 npm 单独打包，不参与 dotnet 构建。 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);editor/**</DefaultItemExcludes>
+    <!-- 日期与数字按不变区域格式化，省去 ICU 数据。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- 保留系统异常的可读文本，否则用户只能看到资源键名。 -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <!-- record、union 等语言功能的 JSON 支持依赖反射。 -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- 语言运行时大量使用反射，只裁剪框架和下面列出的包；裁剪是否正确由浏览器语料测试保证。 -->
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Old8Lang.Playground.Core\Old8Lang.Playground.Core.csproj" />
+  </ItemGroup>
+
+  <!-- 由 Runtime 与标准库带入，但 Playground 不会用到的大型依赖。 -->
+  <ItemGroup>
+    <TrimmableAssembly Include="Microsoft.CodeAnalysis" />
+    <TrimmableAssembly Include="Microsoft.CodeAnalysis.CSharp" />
+    <TrimmableAssembly Include="Jint" />
+    <TrimmableAssembly Include="Acornima" />
+    <TrimmableAssembly Include="dnlib" />
+    <TrimmableAssembly Include="Python.Runtime" />
+    <TrimmableAssembly Include="MQTTnet" />
+    <TrimmableAssembly Include="YamlDotNet" />
+  </ItemGroup>
+
+</Project>

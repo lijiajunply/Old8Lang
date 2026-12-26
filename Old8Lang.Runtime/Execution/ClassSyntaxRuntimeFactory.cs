@@ -108,44 +108,38 @@ public static class ClassInitRuntimeExtensions
     private static readonly ConditionalWeakTable<ClassSyntax, TypeTemplate> Cache = new();
     private static readonly ConditionalWeakTable<ClassInit, TypeTemplate> TemplateOverrides = new();
 
-    extension(ClassInit init)
-    {
-        /// <summary>获取该类声明的运行时 TypeTemplate（同一语法节点返回同一实例）。</summary>
-        public TypeTemplate GetTypeTemplate() =>
-            TemplateOverrides.TryGetValue(init, out var overridden)
-                ? overridden
-                : Cache.GetValue(init.Syntax, ClassSyntaxRuntimeFactory.Create);
+    /// <summary>获取该类声明的运行时 TypeTemplate（同一语法节点返回同一实例）。</summary>
+    public static TypeTemplate GetTypeTemplate(this ClassInit init) =>
+        TemplateOverrides.TryGetValue(init, out var overridden)
+            ? overridden
+            : Cache.GetValue(init.Syntax, ClassSyntaxRuntimeFactory.Create);
 
-        /// <summary>注册类类型到类型注解系统。</summary>
-        public void RegisterTypeToTypeSystem() =>
-            ClassInitRuntimeExtensions.RegisterTypeToTypeSystem(init.GetTypeTemplate());
-    }
+    /// <summary>注册类类型到类型注解系统。</summary>
+    public static void RegisterTypeToTypeSystem(this ClassInit init) =>
+        ClassInitRuntimeExtensions.RegisterTypeToTypeSystem(init.GetTypeTemplate());
 
-    extension(TypeTemplate template)
+    /// <summary>注册已绑定继承关系的 TypeTemplate 到类型注解系统。</summary>
+    public static void RegisterTypeToTypeSystem(this TypeTemplate template)
     {
-        /// <summary>注册已绑定继承关系的 TypeTemplate 到类型注解系统。</summary>
-        public void RegisterTypeToTypeSystem()
+        try
         {
-            try
+            if (template.IsInterface)
             {
-                if (template.IsInterface)
-                {
-                    // 接口的父接口存储在 ImplementsNames 中（见 ClassParser.ParseInterfaceDeclaration）
-                    List<string> parentInterfaceNames = template.ImplementsNames;
-                    TypeChecker.RegisterInterfaceType(template.ClassName, parentInterfaceNames);
-                }
-                else
-                {
-                    TypeChecker.RegisterClassType(
-                        template.ClassName,
-                        template.ParentClassName,
-                        template.ImplementsNames);
-                }
+                // 接口的父接口存储在 ImplementsNames 中（见 ClassParser.ParseInterfaceDeclaration）
+                List<string> parentInterfaceNames = template.ImplementsNames;
+                TypeChecker.RegisterInterfaceType(template.ClassName, parentInterfaceNames);
             }
-            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+            else
             {
-                // 如果类型注册失败，不影响类定义的正常执行（向后兼容）
+                TypeChecker.RegisterClassType(
+                    template.ClassName,
+                    template.ParentClassName,
+                    template.ImplementsNames);
             }
+        }
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            // 如果类型注册失败，不影响类定义的正常执行（向后兼容）
         }
     }
 
@@ -177,40 +171,38 @@ public static class ClassInitRuntimeExtensions
         return init;
     }
 
-    extension(ClassInit node)
+    /// <summary>
+    /// 递归注册嵌套类
+    /// </summary>
+    /// <param name="node">类声明节点</param>
+    /// <param name="manager">变量管理器</param>
+    internal static void RegisterNestedClasses(this ClassInit node, VariateManager manager)
     {
-        /// <summary>
-        /// 递归注册嵌套类
-        /// </summary>
-        /// <param name="manager">变量管理器</param>
-        internal void RegisterNestedClasses(VariateManager manager)
+        // 查找Variates中的嵌套类
+        foreach (var (_, memberExpr) in node.GetTypeTemplate().Variates)
         {
-            // 查找Variates中的嵌套类
-            foreach (var (_, memberExpr) in node.GetTypeTemplate().Variates)
+            if (memberExpr is TypeTemplate nestedTypeTemplate)
             {
-                if (memberExpr is TypeTemplate nestedTypeTemplate)
-                {
-                    // 递归注册嵌套类的嵌套类
-                    var nestedClassInit = CreateForTemplate(nestedTypeTemplate);
-                    nestedClassInit.RegisterNestedClasses(manager);
+                // 递归注册嵌套类的嵌套类
+                var nestedClassInit = CreateForTemplate(nestedTypeTemplate);
+                nestedClassInit.RegisterNestedClasses(manager);
 
-                    // 注册嵌套类到管理器
-                    manager.AddClassAndFunc(nestedTypeTemplate);
-                }
+                // 注册嵌套类到管理器
+                manager.AddClassAndFunc(nestedTypeTemplate);
             }
+        }
 
-            // 查找StaticVariates中的嵌套类
-            foreach (var (_, memberExpr) in node.GetTypeTemplate().StaticVariates)
+        // 查找StaticVariates中的嵌套类
+        foreach (var (_, memberExpr) in node.GetTypeTemplate().StaticVariates)
+        {
+            if (memberExpr is TypeTemplate nestedTypeTemplate)
             {
-                if (memberExpr is TypeTemplate nestedTypeTemplate)
-                {
-                    // 递归注册嵌套类的嵌套类
-                    var nestedClassInit = CreateForTemplate(nestedTypeTemplate);
-                    nestedClassInit.RegisterNestedClasses(manager);
+                // 递归注册嵌套类的嵌套类
+                var nestedClassInit = CreateForTemplate(nestedTypeTemplate);
+                nestedClassInit.RegisterNestedClasses(manager);
 
-                    // 注册嵌套类到管理器
-                    manager.AddClassAndFunc(nestedTypeTemplate);
-                }
+                // 注册嵌套类到管理器
+                manager.AddClassAndFunc(nestedTypeTemplate);
             }
         }
     }

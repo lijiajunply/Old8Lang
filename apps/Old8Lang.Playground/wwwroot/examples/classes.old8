@@ -1,0 +1,34 @@
+// 类、继承与 mixin
+mixin Named {
+    func describe():string {
+        return "我是" + this.name
+    }
+}
+
+class Animal {
+    name:string <- ""
+
+    func init(name:string) {
+        this.name <- name
+    }
+
+    func sound():string {
+        return "……"
+    }
+}
+
+class Cat : Animal, Named {
+    func sound():string {
+        return "喵"
+    }
+}
+
+class Dog : Animal, Named {
+    func sound():string {
+        return "汪"
+    }
+}
+
+for pet in [Cat("咪咪"), Dog("旺财")] {
+    PrintLine(pet.describe() + "：" + pet.sound())
+}

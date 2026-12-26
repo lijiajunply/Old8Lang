@@ -1,0 +1,93 @@
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #16181d);
+  --surface: light-dark(#f5f6f8, #1e2128);
+  --border: light-dark(#d8dce3, #343943);
+  --text: light-dark(#1d2129, #e3e6eb);
+  --muted: light-dark(#5b6472, #9aa3b2);
+  --accent: light-dark(#1a62c6, #3b7fdc);
+  --stop: light-dark(#b3261e, #c9423a);
+  --error: light-dark(#b3261e, #ff8a80);
+  --warning: light-dark(#8a5300, #f2b84b);
+  --code-keyword: light-dark(#8430b5, #cf8ef4);
+  --code-number: light-dark(#0b6e6e, #6fd0c8);
+  --code-string: light-dark(#22702f, #93d18b);
+  --code-comment: light-dark(#667080, #8892a2);
+  --code-type: light-dark(#8a4b00, #ebb866);
+  --code-function: light-dark(#1a56b0, #82b4ff);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--text);
+  font: 14px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+header, .bar { display: flex; align-items: center; gap: 8px; }
+header { padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+h1 { margin: 0 auto 0 0; font-size: 16px; }
+h1 span { font-weight: 400; color: var(--muted); }
+h2 { margin: 0; font-size: 13px; }
+
+button, select {
+  font: inherit;
+  min-height: 32px;
+  padding: 4px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:disabled { opacity: .55; cursor: default; }
+.primary { min-width: 76px; color: #fff; background: var(--accent); border-color: transparent; }
+.primary.stop { background: var(--stop); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+#notice, #startup-error { margin: 0; padding: 8px 12px; color: var(--error); background: var(--surface); border-bottom: 1px solid var(--border); }
+#startup-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+#editor { min-width: 0; min-height: 0; overflow: hidden; }
+#editor .cm-editor { height: 100%; background: var(--background); color: var(--text); }
+#editor .cm-editor.cm-focused { outline: none; }
+#editor .cm-scroller { font: 14px/1.6 var(--mono); }
+#editor .cm-gutters { background: var(--surface); color: var(--muted); border-color: var(--border); }
+#editor .cm-activeLine, #editor .cm-activeLineGutter { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+#editor .cm-cursor { border-color: var(--text); }
+#editor .cm-selectionBackground { background: color-mix(in srgb, var(--accent) 28%, transparent) !important; }
+#editor .cm-tooltip { background: var(--surface); color: var(--text); border-color: var(--border); }
+
+#result { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); }
+.bar { padding: 4px 12px; min-height: 40px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.bar span { color: var(--muted); font-size: 13px; margin-right: auto; }
+.bar button { min-height: 28px; padding: 2px 10px; }
+#output, #input { margin: 0; padding: 10px 12px; font: 13px/1.55 var(--mono); }
+#output { flex: 1; min-height: 80px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#input { resize: vertical; border: 0; color: inherit; background: transparent; }
+
+#diagnostics { margin: 0; padding: 0; list-style: none; max-height: 40%; overflow: auto; flex: none; }
+#diagnostics li { border-top: 1px solid var(--border); }
+#diagnostics button {
+  width: 100%; padding: 8px 12px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--error); background: transparent; border: 0; border-radius: 0;
+}
+#diagnostics .warning button { color: var(--warning); }
+#diagnostics small { display: block; color: var(--muted); }
+label.bar { border-top: 1px solid var(--border); }
+
+@media (max-width: 760px) {
+  body { height: auto; min-height: 100dvh; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  #editor { height: 50dvh; }
+  #result { border-left: 0; border-top: 1px solid var(--border); }
+  #output { max-height: 50dvh; }
+}
