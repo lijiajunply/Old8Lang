@@ -126,11 +126,11 @@ public class LangListMinWithSelectorMethod : BaseLangListMethod
         var selector = arguments[0];
         var vm = VMContext.CurrentVM!;
 
-        var minValue = vm.CallFunctionObject(selector, [items[0]]);
+        var minValue = vm.CallFunctionObject(selector, [IlValueBridge.UnwrapDynamic(items[0])]);
 
         for (int i = 1; i < items.Count; i++)
         {
-            var currentValue = vm.CallFunctionObject(selector, [items[i]]);
+            var currentValue = vm.CallFunctionObject(selector, [IlValueBridge.UnwrapDynamic(items[i])]);
 
             if (CompareValuesVM(IlValueBridge.UnwrapDynamic(currentValue), IlValueBridge.UnwrapDynamic(minValue)) < 0)
             {

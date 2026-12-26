@@ -219,8 +219,9 @@ public static class Csv
         bool inQuotes = false;
         bool escapeNext = false;
 
-        foreach (var c in line)
+        for (var i = 0; i < line.Length; i++)
         {
+            var c = line[i];
             if (escapeNext)
             {
                 currentValue.Append(c);
@@ -232,7 +233,15 @@ public static class Csv
             }
             else if (c == quoteChar)
             {
-                inQuotes = !inQuotes;
+                if (inQuotes && i + 1 < line.Length && line[i + 1] == quoteChar)
+                {
+                    currentValue.Append(quoteChar);
+                    i++;
+                }
+                else
+                {
+                    inQuotes = !inQuotes;
+                }
             }
             else if (c == delimiter && !inQuotes)
             {

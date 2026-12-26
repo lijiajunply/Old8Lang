@@ -131,7 +131,7 @@ public class LangListAverageWithSelectorMethod : BaseLangListMethod
 
         foreach (var item in items)
         {
-            var value = vm.CallFunctionObject(selector, [item]);
+            var value = vm.CallFunctionObject(selector, [IlValueBridge.UnwrapDynamic(item)]);
 
             if (value == null)
                 continue;

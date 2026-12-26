@@ -126,11 +126,11 @@ public class LangListMaxWithSelectorMethod : BaseLangListMethod
         var selector = arguments[0];
         var vm = VMContext.CurrentVM!;
 
-        var maxValue = vm.CallFunctionObject(selector, [items[0]]);
+        var maxValue = vm.CallFunctionObject(selector, [IlValueBridge.UnwrapDynamic(items[0])]);
 
         for (int i = 1; i < items.Count; i++)
         {
-            var currentValue = vm.CallFunctionObject(selector, [items[i]]);
+            var currentValue = vm.CallFunctionObject(selector, [IlValueBridge.UnwrapDynamic(items[i])]);
 
             if (CompareValuesVM(IlValueBridge.UnwrapDynamic(currentValue), IlValueBridge.UnwrapDynamic(maxValue)) > 0)
             {

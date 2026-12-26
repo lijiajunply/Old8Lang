@@ -59,6 +59,10 @@ public static class CaseValidator
 
         ContractRules.Validate(caseDef, errors);
         GuiScenario.Validate(caseDef, errors);
+        if (caseDef.HostModules.Count > 0 && caseDef.IsolationLevel == IsolationLevel.OutOfProcess)
+        {
+            errors.Add($"用例 '{caseDef.CaseId}' 的隔离宿主模块不能在独立进程中使用。");
+        }
 
         if (catalog is not null)
         {

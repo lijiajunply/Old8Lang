@@ -9,7 +9,7 @@ using Old8Lang.Error;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
-using Old8Lang.Modules.Official;
+using Old8Lang.Modules.Abstractions;
 using Old8Lang.Runtime.Contracts;
 using Old8Lang.Tests.Shared.Processes;
 
@@ -64,23 +64,6 @@ public sealed class DefaultEnvironmentProbe : IEnvironmentProbe
 }
 
 /// <summary>
-/// 创建带官方模块组合根的隔离宿主，不调用 InstallAsDefault() 污染进程默认目录。
-/// </summary>
-public static class IsolatedHostFactory
-{
-    public static Old8Host CreateHost(HeadlessGuiDesktop? desktop = null)
-    {
-        var builder = new Old8HostBuilder();
-        OfficialModules.RegisterAll(builder);
-        builder.UseGuiDesktop(desktop ?? new HeadlessGuiDesktop());
-        builder.RegisterDsl(Shared.Dsl.EchoDslPluginFactory.Instance);
-        builder.RegisterDsl(Shared.Dsl.StatsDslPluginFactory.Instance);
-        builder.RegisterDsl(Shared.Dsl.DiagnosticsDslPluginFactory.Instance);
-        return builder.Build();
-    }
-}
-
-/// <summary>
 /// 默认语法门禁检查器：使用独立宿主与解析器检查源码词法/语法合法性。
 /// </summary>
 public sealed class DefaultSyntaxGateChecker : ISyntaxGateChecker
@@ -89,7 +72,7 @@ public sealed class DefaultSyntaxGateChecker : ISyntaxGateChecker
 
     public ObservedDiagnostic? CheckSyntax(ConformanceCase caseDef)
     {
-        var host = IsolatedHostFactory.CreateHost();
+        var host = IsolatedHostFactory.CreateHost(modules: caseDef.HostModules);
         var interpreter = host.CreateInterpreter();
         try
         {
@@ -452,7 +435,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
         var desktop = GuiScenario.CreateDesktop(caseDef);
         try
         {
-            var host = IsolatedHostFactory.CreateHost(desktop);
+            var host = IsolatedHostFactory.CreateHost(desktop, caseDef.HostModules);
             var baseDirectory = string.IsNullOrWhiteSpace(caseDef.SourceBaseDirectory)
                 ? workspace.DirectoryPath
                 : caseDef.SourceBaseDirectory;
@@ -470,6 +453,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
                 virtualFilePath,
                 baseDirectory,
                 caseDef.ObservedGlobals,
+                caseDef.HostModules,
                 stage => currentStage = stage);
 
             currentStage = ExecutionStage.Observe;
@@ -522,6 +506,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
         string virtualFilePath,
         string workspaceDirectory,
         IReadOnlyList<string> observedGlobals,
+        IReadOnlyList<StandardLibraryModuleDescriptor> hostModules,
         Action<ExecutionStage> setStage);
 
     protected static Dictionary<string, ObservedValue> ReadInterpreterGlobals(
@@ -556,6 +541,7 @@ public sealed class InterpreterAdapter : InProcessBackendAdapter
         string virtualFilePath,
         string workspaceDirectory,
         IReadOnlyList<string> observedGlobals,
+        IReadOnlyList<StandardLibraryModuleDescriptor> hostModules,
         Action<ExecutionStage> setStage)
     {
         setStage(ExecutionStage.Execute);
@@ -599,6 +585,7 @@ public sealed class IlAdapter : InProcessBackendAdapter
         string virtualFilePath,
         string workspaceDirectory,
         IReadOnlyList<string> observedGlobals,
+        IReadOnlyList<StandardLibraryModuleDescriptor> hostModules,
         Action<ExecutionStage> setStage)
     {
         setStage(ExecutionStage.Compile);
@@ -616,7 +603,7 @@ public sealed class IlAdapter : InProcessBackendAdapter
         // 类方法、闭包与状态机）；Migrated 桥接在非 IL 模式或嵌套调用时按上下文跳过。
         if (!SkipVerificationForCurrentCase.Value)
         {
-            var verifyHost = IsolatedHostFactory.CreateHost();
+            var verifyHost = IsolatedHostFactory.CreateHost(modules: hostModules);
             var verification = Compiler.Verification.EcmaIlVerificationService.Verify(
                 verifyHost.CreateInterpreter(), sourceCode, virtualFilePath, _engine);
             if (!verification.IsValid)
@@ -652,6 +639,7 @@ public sealed class VmAdapter : InProcessBackendAdapter
         string virtualFilePath,
         string workspaceDirectory,
         IReadOnlyList<string> observedGlobals,
+        IReadOnlyList<StandardLibraryModuleDescriptor> hostModules,
         Action<ExecutionStage> setStage)
     {
         setStage(ExecutionStage.Compile);
