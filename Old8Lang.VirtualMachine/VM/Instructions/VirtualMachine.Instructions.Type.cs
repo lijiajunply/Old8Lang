@@ -130,6 +130,8 @@ public partial class VirtualMachine
                         TypeAliasRuntime.ValidateValueAt(targetTypeName,
                             StructuralPatternRuntime.ToLangValue(value.ToObject()),
                             GetPosition(instruction), $"变量 '{variableName}'");
+                        if (value.Kind == VmValueKind.Object)
+                            NativeNullableListTypeStore.RegisterValidated(value.ObjectRef, targetTypeName);
                         if (TryAttachFunctionSignature(value, targetTypeName, out var annotatedValue))
                         {
                             Stack.PopDiscard();

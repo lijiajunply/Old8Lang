@@ -297,6 +297,8 @@ public partial class VirtualMachine
         var variableName = (string)operands[1];
         if (CheckTypeMatchInContext(typeName, value, instruction.SourceFile, definingFile))
         {
+            if (value.Kind == VmValueKind.Object)
+                NativeNullableListTypeStore.RegisterValidated(value.ObjectRef, typeName);
             return TryAttachFunctionSignature(value, typeName, out var annotatedValue) ? annotatedValue : value;
         }
 

@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Visitor;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -44,7 +45,7 @@ public sealed class ListToImmutableMethod : BaseInstanceMethod
         if (instance is IList list)
         {
             var items = list.Cast<object?>().Select(IlValueBridge.Wrap).ToList();
-            return new ListLangValue(items).ToImmutable();
+            return new ListLangValue(items, NativeNullableListTypeStore.GetElementType(list)).ToImmutable();
         }
 
         throw new ArgumentException("实例必须是 List 类型");
