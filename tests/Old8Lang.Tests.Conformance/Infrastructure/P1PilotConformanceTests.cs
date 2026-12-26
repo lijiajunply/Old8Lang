@@ -251,12 +251,10 @@ public class P1PilotConformanceTests
             }),
         ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
         {
-            [ExecutionMode.Il] = ModeExpectation.Success(
-                stdout: "-3\n",
-                globals: new Dictionary<string, ObservedValue>
-                {
-                    ["r"] = ObservedValue.Int(-3)
-                },
+            [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                ExecutionStage.Execute,
+                errorCode: "OVERFLOW_ERROR",
+                expectedLine: 3,
                 differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
             [ExecutionMode.Vm] = ModeExpectation.Success(
                 stdout: "4294967293\n",

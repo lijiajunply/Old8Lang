@@ -435,6 +435,8 @@ public partial class VirtualMachine
         // 需按现有解析顺序证明目标唯一：允许同签名覆盖折叠，但真实重载、
         // 同名跨模块、非公开/默认参数/泛型/异步或参数形态不确定时退回常规分派。
         if (operands.Length == 2 && bytecodeObj.Metadata != null &&
+            (instruction.InlineCache is not MethodCallInlineCache existingCache ||
+             existingCache.CanRecord(bytecodeObj.Metadata, _globalsOwnerId)) &&
             TryGetUniqueMethodCacheTarget(
                 bytecodeObj.Metadata,
                 classFile,

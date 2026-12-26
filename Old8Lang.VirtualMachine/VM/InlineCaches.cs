@@ -175,6 +175,15 @@ internal sealed class MethodCallInlineCache
         return null;
     }
 
+    /// <summary>
+    /// 该类型能否写入缓存。槽位全被本虚拟机的其他类型占满时返回 false，
+    /// 高多态调用点据此跳过注定作废的唯一性证明与条目分配。
+    /// </summary>
+    public bool CanRecord(ClassMetadata classMetadata, long ownerId) =>
+        _primary is not { } primary || primary.OwnerId != ownerId ||
+        _extraCount < MaxPolymorphicEntries - 1 ||
+        Lookup(classMetadata, ownerId) is not null;
+
     public void Record(
         ClassMetadata classMetadata,
         MethodMetadata method,
@@ -274,16 +283,35 @@ internal sealed class NewObjectInlineCache(
 }
 
 /// <summary>
-/// OpCode.Call 全局槽位直达内联缓存（统一加速具名函数、顶层闭包及装饰器包装后的函数调用）
+/// OpCode.Call 直达内联缓存（具名函数、顶层闭包及装饰器包装后的函数调用）
 /// </summary>
-internal sealed class GlobalCallInlineCache(
-    GlobalSlot slot,
-    int argCount,
-    long ownerId)
+/// <remarks>
+/// 按函数索引解析的具名函数不受同名全局重新赋值影响（与解释器、编译委托一致），缓存函数本身；
+/// 其余调用缓存全局槽，每次读取当前绑定。
+/// </remarks>
+internal sealed class GlobalCallInlineCache
 {
-    public readonly GlobalSlot Slot = slot;
-    public readonly int ArgCount = argCount;
-    public readonly long OwnerId = ownerId;
+    private readonly GlobalSlot? _slot;
+    private readonly VmValue _boundFunction;
+
+    public readonly int ArgCount;
+    public readonly long OwnerId;
+
+    public GlobalCallInlineCache(GlobalSlot slot, int argCount, long ownerId)
+    {
+        _slot = slot;
+        ArgCount = argCount;
+        OwnerId = ownerId;
+    }
+
+    public GlobalCallInlineCache(VmValue boundFunction, int argCount, long ownerId)
+    {
+        _boundFunction = boundFunction;
+        ArgCount = argCount;
+        OwnerId = ownerId;
+    }
+
+    public VmValue GetTarget() => _slot is null ? _boundFunction : _slot.GetValue();
 }
 
 /// <summary>

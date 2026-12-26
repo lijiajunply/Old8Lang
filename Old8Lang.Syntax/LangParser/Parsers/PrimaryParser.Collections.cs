@@ -251,33 +251,9 @@ public partial class PrimaryParser
             return new RangeLiteralExpression(elements[0], end, rangePosition, includeStart, includeEnd, step);
         }
 
-        // 检查是否是列表推导式
-        // 列表推导式的特征是: 包含 for 关键字
-        // 例如: [expr for var in iterable]
-        // 或: [expr if condition else expr for var in iterable]
-        var isListComprehension = false;
-
-        // 限制扫描范围到 30 个 token（列表推导式的 for 关键字通常在前30个token内）
-        const int maxScanDepth = 30;
-        var scanLimit = Math.Min(CurrentIndex + maxScanDepth, Tokens.Count);
-
-        // 扫描剩余的令牌，查找 for 关键字
-        for (int i = CurrentIndex; i < scanLimit; i++)
-        {
-            var tokenType = Tokens[i].Type;
-
-            // 遇到右括号，不是列表推导式
-            if (tokenType == LangTokenType.RightBracket)
-                break;
-
-            if (tokenType == LangTokenType.For)
-            {
-                isListComprehension = true;
-                break;
-            }
-        }
-
-        if (isListComprehension)
+        // 列表推导式：首个表达式（含 if-else）之后紧跟 for。
+        // 只看当前标记，后面元素内部的 for 不属于这个数组。
+        if (CurrentToken.Type == LangTokenType.For)
         {
             if (firstIsSpread)
                 throw CreateSyntaxError("列表推导式不支持展开语法 '...'");

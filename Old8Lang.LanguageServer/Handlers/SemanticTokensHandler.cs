@@ -1,6 +1,7 @@
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
+using Old8Lang.LanguageServer.Dsl;
 using Old8Lang.LanguageServer.Services;
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
@@ -10,7 +11,7 @@ namespace Old8Lang.LanguageServer.Handlers;
 /// <summary>
 /// 语义标记处理器 - 提供基于语义的精确语法高亮
 /// </summary>
-public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTokensHandlerBase
+public class SemanticTokensHandler(DocumentManager documentManager, DslEditorService? dsl = null) : SemanticTokensHandlerBase
 {
     // 语义标记类型（按LSP协议标准定义）
     // 注意：元素类型必须是 SemanticTokenType 而不是 string。
@@ -106,6 +107,12 @@ public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTo
         for (var tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++)
         {
             var token = tokens[tokenIndex];
+            if (token.Type == LangTokenType.RawDslBlock && dsl is not null)
+            {
+                await PushDslTokensAsync(builder, dsl, document, tokenIndex, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
             var (tokenTypeIndex, modifiers) = ClassifyToken(token, tokenIndex, document, contextualKeywordIndices);
 
             if (tokenTypeIndex.HasValue && tokenTypeIndex.Value >= 0 && tokenTypeIndex.Value < TokenTypes.Length)
@@ -132,6 +139,27 @@ public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTo
 
                 builder.Push(line, column, length, tokenTypeIndex.Value, modifiersBitfield);
             }
+        }
+    }
+
+    /// <summary>加入插件给出的高亮；种类未声明、位置无效或互相重叠的片段忽略</summary>
+    private static async Task PushDslTokensAsync(
+        SemanticTokensBuilder builder, DslEditorService dsl, DocumentParseResult document, int tokenIndex, CancellationToken cancellationToken)
+    {
+        var region = DslRegion.Find(document).First(item => item.TokenIndex == tokenIndex);
+        var tokens = await dsl.TokenizeAsync(document.Uri, region, cancellationToken).ConfigureAwait(false);
+        var previousEnd = (Line: 0, Column: 0);
+        foreach (var token in tokens.OrderBy(token => (token.Line, token.Column)))
+        {
+            var kind = Array.FindIndex(TokenTypes, type => type.ToString() == token.Kind);
+            if (kind < 0 || region.ToSourceSpan(token.Line, token.Column, token.Length) is not { } span ||
+                (span.Line, span.Column).CompareTo(previousEnd) < 0)
+            {
+                continue;
+            }
+
+            builder.Push(span.Line - 1, span.Column, span.Length, kind, 0);
+            previousEnd = (span.Line, span.Column + span.Length);
         }
     }
 

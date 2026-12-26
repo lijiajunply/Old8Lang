@@ -4,6 +4,7 @@ using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
+using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
@@ -105,6 +106,8 @@ public partial class VirtualMachine : IVirtualMachine
     /// </summary>
     public StandardLibraryCatalog StandardLibraries => _standardLibraries;
 
+    public Runtime.NativeCallContext NativeCalls => field ??= new VmNativeCallContext(this);
+
     /// <summary>
     /// 此虚拟机执行 DSL 原文块时使用的插件目录。
     /// </summary>
@@ -126,7 +129,8 @@ public partial class VirtualMachine : IVirtualMachine
         : this(bytecodeFile, baseDirectory, null, null, 0, null, null, null, null,
             standardLibraries ?? StandardLibraryRegistry.DefaultCatalog,
             dslPlugins ?? DslPluginDirectory.Empty,
-            initializeRuntimeMetadata: true)
+            initializeRuntimeMetadata: true,
+            VmJitPolicy.Default)
     {
     }
 
@@ -142,8 +146,18 @@ public partial class VirtualMachine : IVirtualMachine
         ModuleRegistry? sharedModuleRegistry,
         StandardLibraryCatalog standardLibraries,
         DslPluginDirectory dslPlugins,
-        bool initializeRuntimeMetadata)
+        bool initializeRuntimeMetadata,
+        VmJitPolicy jitPolicy)
     {
+        _jitPolicy = jitPolicy;
+        _jitAllowed = jitPolicy.AllowsCompiledCode;
+        _tiers = _jitAllowed && jitPolicy.Mode == VmJitMode.Adaptive
+            ? new FunctionTierTable(jitPolicy.MaxTrackedFunctions)
+            : null;
+        // 即时编译的委托由多个虚拟机共享，不能带上只属于本虚拟机的画像代码。
+        _callSites = _tiers is not null && jitPolicy.ProfileCallSites
+            ? new CallSiteProfileTable(jitPolicy.MaxTrackedCallSites)
+            : null;
         _bytecodeFile = bytecodeFile ?? throw new ArgumentNullException(nameof(bytecodeFile));
         _baseDirectory = baseDirectory ?? Directory.GetCurrentDirectory();
         _standardLibraries = standardLibraries;
@@ -220,7 +234,8 @@ public partial class VirtualMachine : IVirtualMachine
             _moduleRegistry,
             _standardLibraries,
             _dslPlugins,
-            initializeRuntimeMetadata: false);
+            initializeRuntimeMetadata: false,
+            _jitPolicy);
     }
 
     private readonly Dictionary<(Type TargetType, string MethodName), BytecodeExtensionMethod> _vmExtensionMethods = new();
@@ -385,7 +400,7 @@ public partial class VirtualMachine : IVirtualMachine
         var previousVM = VMContext.CurrentVM;
         VMContext.CurrentVM = this;
         using var errorScope = LangErrorRuntime.BeginHostScope();
-        using var nativeCallContextScope = Runtime.NativeCallContext.Push(new VmNativeCallContext(this));
+        using var nativeCallContextScope = Runtime.NativeCallContext.Push(NativeCalls);
 
         try
         {
@@ -401,11 +416,20 @@ public partial class VirtualMachine : IVirtualMachine
             var entryFunction = _bytecodeFile.Functions[_bytecodeFile.EntryPointIndex];
             CallFunction(entryFunction, []);
         }
+        catch (LangThrownException thrown) when (previousVM is null && IsRawPayload(thrown))
+        {
+            // 异步函数抛出的原始值到达程序入口仍未捕获：宿主按语言错误接收，与 IL 入口一致。
+            throw new Old8Exception(RuntimeError.ErrorCode, thrown.Message,
+                thrown.Diagnostic?.Record?.Position ?? new SourcePosition(), innerException: thrown);
+        }
         finally
         {
             VMContext.CurrentVM = previousVM;
         }
     }
+
+    private static bool IsRawPayload(LangThrownException thrown) =>
+        thrown.HasNativePayload && BusinessErrorRuntime.GetState(thrown.NativePayload) is null;
 
     /// <summary>
     /// 展开当前 VM 调用帧（外层到内层）供错误记录采集；

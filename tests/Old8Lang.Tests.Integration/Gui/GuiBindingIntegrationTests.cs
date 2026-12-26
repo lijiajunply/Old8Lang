@@ -259,7 +259,7 @@ public class GuiBindingIntegrationTests
     }
 
     [Fact]
-    public void AsyncActionAndNonZeroParameterCallbacks_AreRejected()
+    public void AsyncBodyAndNonZeroParameterCallbacks_AreRejected()
     {
         const string script = """
             import "Gui"
@@ -267,14 +267,10 @@ public class GuiBindingIntegrationTests
             async func Later() {
             }
 
-            func Body() {
-                return Gui.Button("异步", Later)
-            }
-
-            Gui.Run("Async", Body)
+            Gui.Run("Async", Later)
             """;
         var asyncError = Assert.Throws<Old8Exception>(() => RunScript(script, new FakeDesktop()));
-        Assert.Contains("Gui.Button", asyncError.Message);
+        Assert.Contains("Gui.Run", asyncError.Message);
         Assert.Contains("第 2 个参数", asyncError.Message);
         Assert.Contains("异步", asyncError.Message);
 
@@ -324,7 +320,7 @@ public class GuiBindingIntegrationTests
             var ast = interpreter2.Build(bindingScript, "bad_binding.old8");
             ast.Run(interpreter2.Manager);
         });
-        Assert.Contains("Gui.Bind", error2.Message);
+        Assert.Contains("Gui.TextField", error2.Message);
         Assert.Contains("字符串", error2.Message);
     }
 
@@ -542,6 +538,10 @@ public class GuiBindingIntegrationTests
             OnStarted?.Invoke(this);
             session.Close();
         }
+
+        public void OpenWindow(string title, GuiSession session) => throw new NotSupportedException();
+
+        public void Post(Action action) => throw new NotSupportedException();
 
         public void ClickButton(string label)
         {

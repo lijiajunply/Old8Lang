@@ -9,12 +9,151 @@
 
 ---
 
+## 2026-12-25（字节码保留错误行列）
+
+**API**
+
+- `-compile` 生成的 `.o8c` 保留源码行列：`-execute` 时错误的位置和 `e.Line`、`e.Column` 与 `-vm` 直接执行一致，不再为 0。旧 `.o8c` 仍可执行，重新编译后才有行列。
+
+---
+
+## 2026-12-25（Net 模块接受语言函数与集合）
+
+**API**
+
+- `WebSocketClient` 的六个 `Set...Handler` 方法在三种模式中都可传入 Old8Lang 函数（含 `async`）；错误处理函数收到错误值，二进制处理函数收到整数数组。
+- `WebSocketClient.SendBinaryAsync` 接受 `0..255` 的整数列表或数组，`HttpWebClient.UploadFilesAsync` 接受字符串列表或数组，`additionalFields` 等字符串字典参数可直接传入字典；元素类型不符时报 `ARGUMENT_ERROR`。
+- `WebSocketClient` 的消息处理函数出错后，`IsConnected` 变为 `false`，错误交给错误处理函数，未设置时由 `DisposeAsync` 报告。
+
+---
+
+## 2026-12-25（虚拟机原生调用的错误）
+
+**API**
+
+- 虚拟机模式中，内置函数、`Task` 等静态类和宿主对象的方法因实参或状态无效而失败时，抛出可捕获的语言错误，带错误码和调用位置，不再是 .NET 异常。例如 `GetField(5, "x")` 报 `INVALID_OPERATION_ERROR`。
+- 虚拟机模式中，内置函数的参数个数不符时报 `ARGUMENT_ERROR`，与解释器一致；IL 模式仍为 `INVALID_OPERATION_ERROR`。
+- 虚拟机模式中，`Task.Run`、`Task.StartNew` 的函数抛出 `ValueError` 等错误时，`await` 后得到原类型，不再是 `CustomError`；等待已取消的 `ToListAsync`、`ForEachAsync` 时报 `OPERATION_CANCELLED_ERROR`。
+
+---
+
+## 2026-12-25（命令行参数检查）
+
+**API**
+
+- `-f`、`-il`、`-vm`、`-s` 的文件不存在时报告“文件不存在”，不再把路径当作源码解析。`-f` 仍可直接执行源码文本。
+- **不兼容**：`--log-level`、`--perf-output`、`--disasm-filter`、`--break` 和 `run --mode` 的取值缺失或无效时返回 1，不再忽略后继续执行。
+- `publish` 与 `pack` 使用相同的包名规则，识别 `o8package.json` 的 `name`；没有包名，或包名会使产物写到输出目录之外时报错。
+
+---
+
+## 2026-12-25（异步抛出、`Map` 回调与宿主异步方法）
+
+**语法**
+
+- 虚拟机模式的异步函数 `throw` 任意值，`await` 后 `catch` 得到原值，不再变为 `CustomError`，与另外两种模式一致。原来读取 `e.Message` 的脚本须改用 `e`，或抛出 `ValueError("...")` 等错误对象。
+
+**API**
+
+- **不兼容**：解释器和 IL 模式调用返回 `Task` 的宿主方法（如 `client.GetAsync(x)`）时不再自动等待，与虚拟机模式一致。原来的 `response <- client.GetAsync(x)` 改为 `response <- await client.GetAsync(x)`，或先 `r <- client.GetAsync(x)`，再 `response <- await r`。
+- 虚拟机模式 `await` 宿主方法返回的 `Task<T>` 时得到其结果，不再得到 `null`。
+- `Map` 的回调抛出的值在三种模式下都原样传给调用方，不再包装为 `InvalidOperationError`。
+
+---
+
+## 2026-12-24（IL 整数溢出与后缀更新）
+
+**语法**
+
+- IL 模式两个 `int` 运算（`+`、`-`、`*`、一元负号、`++`、`--`、复合赋值、最小值除以 `-1`）溢出时抛可捕获的 `OVERFLOW_ERROR`，不再回绕或提升为 `double`；需要更大范围时使用 `double`。解释器与 VM 行为不变。
+- IL 模式的 `b <- a++` / `b <- a--` 支持带 `int`、`double` 注解或推断为这两种类型的变量。
+- IL 模式经 `object` 接收者、反射或 `字典 as 类` 向 `int`、`bool`、`char`、`string` 及类类型字段写入不匹配的值时报 `TYPE_ERROR`，不再静默接受。前两种写法与另外两种模式一致；`字典 as 类` 三种模式都拒绝，但解释器报 `NullReferenceError`，虚拟机报 `CastError`。仅对原生存储的字段生效，无初值或初值不是字面量的 `int` 字段、泛型类的字段等仍会接受，见 [IL 字段写入校验](./MODE_SUPPORT.md#il-字段写入校验)。
+- IL 模式把枚举值写入 `int` 字段时报 `TYPE_ERROR`，与另外两种模式一致；写入 `int` 变量或形参时得到其整数值，不再崩溃。
+- IL 模式中，直接调用顶层 lambda 时实参类型错误的位置指向调用处，遍历中修改列表的错误指向 `for` 语句。
+- IL 模式中字符串大小比较可赋给 `bool` 变量；`string` 变量接收与 `null` 的拼接结果时得到 `"null"` 文本，与另外两种模式一致。
+
+---
+
 ## 2026-12-24（整数与浮点数混合运算）
 
 **语法**
 
 - 修正 `int` 除以 `double`、`int` 对 `double` 取模的结果：`7 / 2.0` 在解释模式得 `3.5`，`7 % 2.5` 三种模式都得 `2`。
 - 虚拟机模式支持 `int` 与 `double` 混合取模，除数为零时报除零错误；解释模式的 `7 / 0.0` 同样改为报错。
+
+---
+
+## 2026-12-24（IL 与 VM 覆盖率）
+
+**API**
+
+- `--coverage <文件>` 可与 `-il`、`-c`、`-vm` 一起使用，结果与解释模式一致。
+- `extension`、`enum`、`type` 声明不再计入可执行行。
+
+---
+
+## 2026-12-24（DSL 编辑器集成）
+
+**API**
+
+- DSL 插件可以实现 `IDslLanguageService`，为桌面 IDE 和 VS Code 提供错误检查、补全、悬停和高亮。插件只在使用者信任的项目中加载。现有插件无需修改。
+
+---
+
+## 2026-12-24（异步回调与 GUI 多窗口）
+
+**API**
+
+- `Net.WebApiServer` 的处理器、`Before`、`After` 可以是异步函数或返回任务，请求仍逐个处理。停止时最多等待异步处理器 5 秒。
+- `Gui.Button` 的动作可以是异步函数，等待期间界面可以继续操作，同一按钮不会重复执行。
+- 后台线程可以写 `Gui.State`，不再报错并关闭窗口。
+- 新增 `Gui.OpenWindow(title, body)`，返回带 `Close()`、`IsOpen` 的窗口对象。
+- VM 模式的异步函数中可以调用需要回调的模块方法，如 `Gui.Button`、`Gui.OpenWindow`；异步函数返回循环引用时报错，不再使进程崩溃。
+
+---
+
+## 2026-12-24（中间件、单表操作、GUI 控件与覆盖率）
+
+**语法**
+
+- 数组中靠后的元素包含列表推导式时不再报语法错误，如 `[a, f([x for x in items])]`。
+- 解释模式下函数体内可以使用列表推导式，结果中的类实例保留原类型，循环变量不再覆盖外层同名变量。
+
+**API**
+
+- `Net.WebApiServer` 新增 `Before`、`After`；请求对象新增 `Set`、`Get`；`Net.WebApiResponse` 新增 `Status`、`Header`、`SetHeader`。
+- 新增 `Database.Table(conn, name, key?)`，提供 `Insert`、`Update`、`Delete`、`Find`、`All`、`Where`，行可以是字典或类实例。
+- `Serialization.MsgPackSerialize` 等入口接受类和记录的实例，写入公开字段与属性。`DeepClone` 传入类实例报 `ARGUMENT_ERROR`。
+- `Gui.State` 支持列表和字典；`Bind()` 支持布尔和数值；新增 `Gui.Checkbox`、`Gui.Select`、`Gui.Slider`、`Gui.Scroll`、`Gui.Table`。
+- 解释模式新增 `--coverage <文件>`，输出 Cobertura 行覆盖率报告。
+- 类实例转 JSON 的结果三种模式一致：IL 输出继承的公开字段；VM 不再输出基类的私有和受保护字段，元组输出为数组；解释模式的 `JsonSerializeToFile` 正确输出类实例和元组。
+- 解释模式下，标准库方法原样返回的类实例和函数可以继续使用。
+
+---
+
+## 2026-12-24（官方模块基础能力）
+
+**API**
+
+- `Net.WebApiServer` 新增 `Put`、`Delete`、`Patch` 和路径参数。**此前按字面匹配的 `/users/{id}` 现在表示参数。** 含空格或中文的路径可以直接匹配。
+- 路由请求对象新增 `Param`、`Query`、`Header`；新增 `Net.WebApiResponse(status, body?, headers?)`，用于自定义状态码和响应头。
+- `Serialization.MsgPackDeserialize` / `MsgPackDeserializeFromFile` 的 `targetType` 改为可选，省略时还原为列表、字典和标量，语言侧可直接使用。
+- 新增参数化测试 `TestRunner.Each(testName, cases, testAction)`，每组数据可用 `用例ID#序号` 单独运行。
+- 命令行新增 `--test-junit <文件>`，输出 JUnit XML 报告。
+- 标准库模块方法返回 `null` 时（如没有匹配的 `Regex.RegexMatch`），语言侧得到 `null`，可以用 `== null` 和 `??` 判断，打印时显示 `null` 而不是空字符串；传给模块方法的字典和元组中的 `null` 不再变成空对象。
+- 解释模式下测试脚本因未捕获的 `throw` 退出时，测试完成事件的状态为 `failed`，与 IL、VM 一致。
+
+---
+
+## 2026-12-23（官方模块缺陷修复）
+
+**API**
+
+- `TestRunner.It` / `Test` / `RunTest` 与 `Assert.Throws` / `NotThrows` 接受异步函数，并等待函数返回的任务结束后再判定，三模式一致。**此前未等待任务而误报通过的测试现在会失败。**
+- `TestRunner.Describe` 只接受同步函数，传入异步函数或返回任务的函数报 `ARGUMENT_ERROR`。
+- IL 模式下 `Net.WebApiServer` 注册异步处理器时报 `ARGUMENT_ERROR`，与解释器、虚拟机一致，不再等到请求时返回 500。
+- IL 模式下把类实例传给 `Database.Insert` / `Update` / `Delete` 报 `ARGUMENT_ERROR`，与另外两种模式一致。
+- 宿主 ORM 的 `Insert` 支持回填 MySQL 与 PostgreSQL 的自增主键。
 
 ---
 

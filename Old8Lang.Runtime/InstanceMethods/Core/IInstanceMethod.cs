@@ -95,4 +95,9 @@ public interface IInstanceMethod
     /// <param name="arguments">已求值的参数数组</param>
     /// <returns>执行结果</returns>
     object? ExecuteInVM(object? instance, object?[] arguments);
+
+    /// <summary>
+    /// 回调用 <c>throw</c> 抛出的原始值是否原样传给调用方；默认沿用实例方法边界的错误包装。
+    /// </summary>
+    bool PropagatesCallbackThrow => false;
 }

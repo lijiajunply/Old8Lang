@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 
@@ -218,19 +219,35 @@ public sealed partial class CSharpTranspiler
 
     private string EmitPostfixUpdate(PostfixUpdateExpression postfix)
     {
-        if (FindLocal(postfix.Target.IdName) is { } local)
+        var name = postfix.Target.IdName;
+        string target;
+        StaticType type;
+        if (FindLocal(name) is { } local)
         {
-            return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.PostIncrement(ref {local.CSharpName}, " +
-                   $"{(postfix.IsIncrement ? "true" : "false")}, {PositionExpression(postfix.Position)})";
+            target = local.CSharpName;
+            type = SlotType(local);
+        }
+        else if (_plan.TopLevel.TryGetValue(name, out var global))
+        {
+            target = GlobalFieldName(name);
+            type = StaticType.FromClr(global.CSharpType);
+        }
+        else
+        {
+            throw Unsupported($"R1 转译器暂不支持对 {name} 使用后缀更新", postfix.Position);
         }
 
-        if (_plan.TopLevel.TryGetValue(postfix.Target.IdName, out var global) && global.CSharpType == "object?")
+        var direction = postfix.IsIncrement ? "true" : "false";
+        return type.Kind switch
         {
-            var field = FieldName(postfix.Target.IdName);
-            return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.PostIncrement(ref {field}, " +
-                   $"{(postfix.IsIncrement ? "true" : "false")}, {PositionExpression(postfix.Position)})";
-        }
-
-        throw Unsupported($"R1 转译器暂不支持对 {postfix.Target.IdName} 使用后缀更新", postfix.Position);
+            StaticKind.Object =>
+                $"{DynamicOps}.PostIncrement(ref {target}, {direction}, {PositionExpression(postfix.Position)})",
+            StaticKind.Int =>
+                $"{FastOps}.PostIncrementInt(ref {target}, {direction}, {SourceArguments(postfix.Position)})",
+            StaticKind.Class =>
+                $"{FastOps}.PostIncrementClass(ref {target}, {direction}, {PositionExpression(postfix.Position)})",
+            StaticKind.Double => $"{FastOps}.PostIncrementDouble(ref {target}, {direction})",
+            _ => throw Unsupported($"R1 转译器暂不支持对 {name} 使用后缀更新", postfix.Position)
+        };
     }
 }

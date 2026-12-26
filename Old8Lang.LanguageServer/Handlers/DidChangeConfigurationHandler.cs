@@ -2,10 +2,7 @@ using MediatR;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using OmniSharp.Extensions.JsonRpc;
-using OmniSharp.Extensions.LanguageServer.Protocol.Document;
-using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol.Server;
-using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
 
 namespace Old8Lang.LanguageServer.Handlers;
@@ -44,9 +41,12 @@ public interface IDidChangeConfigurationHandler
 public sealed class DidChangeConfigurationHandler(
     DocumentManager documentManager,
     WorkspaceConfigurationStore configurationStore,
-    ILanguageServerFacade? languageServer = null)
+    ILanguageServerFacade? languageServer = null,
+    DiagnosticsPublisher? publisher = null)
     : IDidChangeConfigurationHandler
 {
+    private readonly DiagnosticsPublisher _publisher = publisher ?? new DiagnosticsPublisher(documentManager, languageServer);
+
     public Task<Unit> Handle(
         WorkspaceConfigurationNotification request,
         CancellationToken cancellationToken)
@@ -54,39 +54,11 @@ public sealed class DidChangeConfigurationHandler(
         cancellationToken.ThrowIfCancellationRequested();
         configurationStore.Apply(request.Settings, request.ConfigRevision);
 
-        var results = documentManager.ReanalyzeOpenDocuments(cancellationToken);
-        if (languageServer != null)
+        foreach (var result in documentManager.ReanalyzeOpenDocuments(cancellationToken))
         {
-            foreach (var result in results)
-            {
-                Publish(languageServer, result);
-            }
+            _publisher.Publish(result.Uri, result);
         }
 
         return Unit.Task;
-    }
-
-    private static void Publish(ILanguageServerFacade facade, DocumentParseResult result)
-    {
-        var lines = result.Diagnostics.Count == 0 ? [] : result.Text.Split('\n');
-        var diagnostics = result.Diagnostics.Select(diagnostic =>
-        {
-            var range = DiagnosticRangeMapper.GetRange(lines, diagnostic);
-            return new Diagnostic
-            {
-                Severity = (OmniSharp.Extensions.LanguageServer.Protocol.Models.DiagnosticSeverity)(int)diagnostic.Severity,
-                Range = range,
-                Message = diagnostic.Message,
-                Source = diagnostic.Source,
-                Code = string.IsNullOrEmpty(diagnostic.Code) ? (DiagnosticCode?)null : new DiagnosticCode(diagnostic.Code)
-            };
-        }).ToArray();
-
-        facade.TextDocument.PublishDiagnostics(new PublishDiagnosticsParams
-        {
-            Uri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(result.Uri),
-            Version = result.DocumentVersion,
-            Diagnostics = new Container<Diagnostic>(diagnostics)
-        });
     }
 }

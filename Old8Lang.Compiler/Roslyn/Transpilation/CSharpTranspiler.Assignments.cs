@@ -2,6 +2,7 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 
@@ -81,36 +82,17 @@ public sealed partial class CSharpTranspiler
     private bool IsConstAssignment(string name, SetStatement set) =>
         _constNames.Contains(name) && !_constDeclarations.Contains(set);
 
-    private static bool IsIntAnnotation(string? annotation)
-    {
-        if (string.IsNullOrWhiteSpace(annotation)) return false;
-        var trimmed = annotation.Trim();
-        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
-            trimmed = trimmed["const ".Length..].Trim();
-        return trimmed.Equals("int", StringComparison.Ordinal);
-    }
-
-    private string EmitSetValueExpression(LangExpression value, string? annotation)
-    {
-        if (IsIntAnnotation(annotation) &&
-            value is Operation { Opera: LangTokenType.Plus, Left: not null, Right: not null } plus)
-        {
-            return "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.AddCheckedInt(" +
-                   $"{EmitExpression(plus.Left)}, {EmitExpression(plus.Right)})";
-        }
-
-        return EmitExpression(value);
-    }
-
     private void EmitTopLevelSet(CSharpSourceWriter writer, string name, SetStatement set)
     {
+        if (_typedLowering && TryEmitLoweredTopLevelSet(writer, name, set)) return;
+        _needsMark = true;
         var annotation = NormalizeAnnotation(set.Id?.AssumptionType);
         var effectiveAnnotation = annotation ??
                                   (_topLevelAnnotations.TryGetValue(name, out var known) ? known : null);
         var field = GlobalFieldName(name);
         var annotationField = GlobalAnnotationFieldName(name);
         var valueTemp = "__val_" + _localCounter++;
-        writer.WriteLine($"object? {valueTemp} = {EmitSetValueExpression(set.Value, effectiveAnnotation)};");
+        writer.WriteLine($"object? {valueTemp} = {EmitExpression(set.Value)};");
         if (annotation is not null)
         {
             writer.WriteLine(
@@ -129,17 +111,18 @@ public sealed partial class CSharpTranspiler
 
         writer.WriteLine(EmitTopLevelAssignValue(name, valueTemp) + ";");
         writer.WriteLine($"{GlobalInitName(name)} = true;");
-        _topLevelAssignedInEmit.Add(name);
+        MarkTopLevelAssigned(name);
     }
 
     private void EmitLocalSet(CSharpSourceWriter writer, LocalSlot slot, string name, SetStatement set)
     {
+        if (_typedLowering && TryEmitLoweredLocalSet(writer, slot, name, set)) return;
         var annotation = NormalizeAnnotation(set.Id?.AssumptionType);
+        if (annotation is not null || slot.AnnotationText is not null) _needsMark = true;
         if (slot.ClrType is not null)
         {
             var effectiveAnnotation = annotation ?? slot.AnnotationText;
-            if (TryEmitTypedExpression(set.Value, slot.ClrType, out var typedValue,
-                    checkedIntAddition: IsIntAnnotation(effectiveAnnotation)))
+            if (TryEmitTypedExpression(set.Value, slot.ClrType, out var typedValue))
             {
                 writer.WriteLine($"{slot.CSharpName} = {typedValue};");
                 return;
@@ -147,7 +130,7 @@ public sealed partial class CSharpTranspiler
 
             var valueTemp = "__val_" + _localCounter++;
             writer.WriteLine(
-                $"object? {valueTemp} = {EmitSetValueExpression(set.Value, effectiveAnnotation)};");
+                $"object? {valueTemp} = {EmitExpression(set.Value)};");
             if (!string.IsNullOrWhiteSpace(effectiveAnnotation))
             {
                 writer.WriteLine(
@@ -162,7 +145,7 @@ public sealed partial class CSharpTranspiler
 
         var valueTemp2 = "__val_" + _localCounter++;
         writer.WriteLine(
-            $"object? {valueTemp2} = {EmitSetValueExpression(set.Value, annotation ?? slot.AnnotationText)};");
+            $"object? {valueTemp2} = {EmitExpression(set.Value)};");
         if (annotation is not null)
         {
             writer.WriteLine(
@@ -188,6 +171,8 @@ public sealed partial class CSharpTranspiler
     }
     private void EmitLeftSet(CSharpSourceWriter writer, SetStatement set)
     {
+        if (_typedLowering && (TryEmitFieldWrite(writer, set) || TryEmitItemWrite(writer, set))) return;
+        _needsMark = true;
         if (set.LeftExpression is Operation { Opera: LangTokenType.Dot, Left: { } staticReceiver, Right: LangId staticMember } &&
             TryResolveStaticClassReceiver(staticReceiver, out var staticClass, out _))
         {
@@ -314,7 +299,7 @@ public sealed partial class CSharpTranspiler
             var validated = NewTemp();
             writer.WriteLine($"object? {validated} = {value};");
             writer.WriteLine(
-                $"{validated} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
+                $"{validated} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateFieldType(" +
                 $"{validated}, {CSharpLiteralEncoder.String(fieldAnnotation!.Trim())}, " +
                 $"{CSharpLiteralEncoder.String(annotatedMember.IdName)}, {PositionExpression(set.Position)});");
             value = validated;

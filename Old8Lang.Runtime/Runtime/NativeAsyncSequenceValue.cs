@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Concurrency;
@@ -106,20 +107,48 @@ public static class NativeAsyncSequenceRuntime
             externalToken)(token));
     }
 
-    public static async Task<object?> ToListAsync(
+    // 语言自身的序列任务。其取消来自脚本令牌，await 时应得到语言的取消错误，不能与宿主任务的取消混同。
+    private static readonly ConditionalWeakTable<Task, object> SequenceTasks = new();
+
+    /// <summary>任务是否由 <c>ToListAsync</c>、<c>ForEachAsync</c> 产生。</summary>
+    internal static bool IsSequenceTask(Task task) => SequenceTasks.TryGetValue(task, out _);
+
+    public static Task<object?> ToListAsync(
         object? source,
-        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null) =>
+        MarkSequenceTask(ToListCoreAsync(source, sourceEnumerator));
+
+    public static Task<object?> ForEachAsync(
+        object? source,
+        object? callback,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        Func<object?, CancellationToken, Task<object?>>? asyncInvoker = null)
+    {
+        // 虚拟机回调在调用时检查，空序列也不能接受不可调用的值。
+        if (asyncInvoker is not null) LazySequenceCallbacks.EnsureCallable(callback, "ForEachAsync");
+        return MarkSequenceTask(ForEachCoreAsync(source, callback, sourceEnumerator, asyncInvoker));
+    }
+
+    private static Task<object?> MarkSequenceTask(Task<object?> task)
+    {
+        SequenceTasks.AddOrUpdate(task, task);
+        return task;
+    }
+
+    private static async Task<object?> ToListCoreAsync(
+        object? source,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator)
     {
         return await AsyncSequenceRuntime.ToListAsync(
             token => AsyncSequenceRuntime.EnumerateSourceAsync(source, sourceEnumerator, token))
             .ConfigureAwait(false);
     }
 
-    public static async Task<object?> ForEachAsync(
+    private static async Task<object?> ForEachCoreAsync(
         object? source,
         object? callback,
-        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
-        Func<object?, CancellationToken, Task<object?>>? asyncInvoker = null)
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator,
+        Func<object?, CancellationToken, Task<object?>>? asyncInvoker)
     {
         var invoke = asyncInvoker ??
                      ((item, callbackToken) => AsyncSequenceRuntime.InvokeCallbackAsync(

@@ -32,20 +32,37 @@ TRX_NS = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
 
 def workflow_command(subcommand: str) -> str:
     """取出工作流中的 run 命令原文，避免测试与实际入口脱节。"""
-    found = [line.split("run: ", 1)[1] for line in WORKFLOW.read_text(encoding="utf-8").splitlines()
-             if re.match(rf"\s+run: .*cloud_acceptance\.py {subcommand}\b", line)]
+    found = {line.split("run: ", 1)[1] for line in WORKFLOW.read_text(encoding="utf-8").splitlines()
+             if re.match(rf"\s+run: .*cloud_acceptance\.py {subcommand}\b", line)}
     if len(found) != 1:
-        raise AssertionError(f"工作流中应恰有一个 {subcommand} 命令: {found}")
-    return found[0]
+        raise AssertionError(f"工作流中应恰有一种 {subcommand} 命令: {sorted(found)}")
+    return found.pop()
+
+
+def baseline_document(gaps) -> str:
+    return json.dumps({"description": "合成夹具覆盖缺口基线，只减不增。", "gaps": sorted(gaps)})
+
+
+def ledger_document(registered: dict[str, list[str]], *, supplementary: dict | None = None,
+                    retired: dict | None = None) -> str:
+    return json.dumps({
+        "description": "合成夹具维度台账。", "retired": retired or {},
+        "supplementary": supplementary or {}, "registered": registered,
+    })
+
+
+DEFAULT_GAPS = ["API-A:normal", "SYN-B:normal"]
+DEFAULT_REGISTERED = {"API-A": ["normal"], "SYN-A": ["normal"], "SYN-B": ["normal"]}
 
 
 class Sandbox:
     """临时远端、受信任检出与 runner 环境。"""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, initial_gaps: list[str] | None = None):
         self.root = root
         self.remote, self.source = root / "remote.git", root / "source"
         self.serial = 0
+        self.initial_gaps = list(DEFAULT_GAPS if initial_gaps is None else initial_gaps)
         (root / "bin").mkdir()
         (root / "bin" / "python").symlink_to(sys.executable)
         (root / "bin" / "dotnet").write_text("#!/bin/sh\necho 10.0.100\n", encoding="utf-8")
@@ -64,23 +81,60 @@ class Sandbox:
         self.git(self.source, "remote", "add", "origin", f"https://github.com/{SLUG}.git")
         tools = self.source / "tests" / "Tools"
         tools.mkdir(parents=True)
-        for name in ("cloud_acceptance.py", "cloud_evidence.py", "reconcile_results.py"):
+        for name in ("cloud_acceptance.py", "cloud_acceptance_platform.py", "cloud_acceptance_process.py",
+                     "cloud_acceptance_windows.py", "cloud_evidence.py", "cloud_evidence_platform.py",
+                     "reconcile_results.py"):
             shutil.copyfile(TOOLS / name, tools / name)
         for name in ("run_tests.py", "check_layout.py"):
             shutil.copyfile(FAKE_GATE, tools / name)
-        self.write("tests/Catalog/known-defects.json", '{"entries": [], "skippedEntries": []}')
-        self.write("tests/Catalog/syntax-catalog.json", '{"entries": ["syntax"]}')
-        self.write("tests/Catalog/api-catalog.json", '{"entries": ["api"]}')
+        self.write("tests/Catalog/known-defects.json",
+                   '{"entries": [], "skippedEntries": [], "conformanceEntries": []}')
+        self.write("tests/Catalog/syntax-catalog.json", json.dumps({"entries": [
+            {"id": "SYN-A", "name": "fixture A", "applicableDimensions": ["normal"],
+             "excludedDimensions": {}, "ebnfRules": ["fixture_a"]},
+            {"id": "SYN-B", "name": "fixture B", "applicableDimensions": ["normal"],
+             "excludedDimensions": {}, "ebnfRules": ["fixture_b"]},
+        ]}))
+        self.write("tests/Catalog/api-catalog.json", json.dumps({"entries": [
+            {"id": "API-A", "name": "fixture API", "applicableDimensions": ["normal"], "excludedDimensions": {}},
+        ]}))
+        self.write("Docs/Old8Lang.ebnf", 'fixture_a = "a" ;\nfixture_b = "b" ;\n')
+        self.write("tests/Catalog/coverage-gaps.json", baseline_document(self.initial_gaps))
+        self.write("tests/Catalog/scenario-dimensions.json", ledger_document(DEFAULT_REGISTERED))
         self.write("tests/Old8Lang.Tests.Integration/Architecture/BoundaryTests.cs", "[Fact] public void First() {}")
         self.write(".gitignore", "/tests/artifacts/\nconformance-artifacts/\n__pycache__/\n")
         self.write("product/Scenario.cs", "good\n")
         self.stale_baseline = self.commit("root")
+        self.anchor = self.stale_baseline
+        self.anchor_gaps = len(self.initial_gaps)
         self.write("product/Code.cs", "master\n")
         self.write("global.json", "{}")
         self.master = self.commit("master")
         self.git(self.source, "push", "-q", "origin", "master")
         self.trusted = self.root / "workspace-trusted"
         self.git(root, "clone", "-q", f"https://github.com/{SLUG}.git", str(self.trusted))
+        self.install_trusted_tools(self.trusted / "tests" / "Tools")
+
+    def install_trusted_tools(self, tools: Path) -> None:
+        """受信任检出在真实仓库本就含这些工具；合成仓库只补到 trusted，避免候选误执行历史校验。"""
+        tools.mkdir(parents=True, exist_ok=True)
+        for name in ("conformance_report.py", "scenario_coverage.py", "coverage_history.py", "member_history.py"):
+            shutil.copyfile(TOOLS / name, tools / name)
+        history_path = tools / "coverage_history.py"
+        text = history_path.read_text(encoding="utf-8")
+        text, anchor_count = re.subn(
+            r'^ANCHOR = "[0-9a-f]{40}"$',
+            f'ANCHOR = "{self.anchor}"',
+            text, count=1, flags=re.M,
+        )
+        text, gaps_count = re.subn(
+            r"^ANCHOR_GAPS = \d+$",
+            f"ANCHOR_GAPS = {self.anchor_gaps}",
+            text, count=1, flags=re.M,
+        )
+        if anchor_count != 1 or gaps_count != 1:
+            raise AssertionError("无法为合成仓库写入受信任 coverage_history 锚点")
+        history_path.write_text(text, encoding="utf-8")
 
     def git(self, cwd: Path, *args: str) -> str:
         return subprocess.run(["git", *args], cwd=cwd, env=self.env, check=True,
@@ -96,13 +150,16 @@ class Sandbox:
         self.git(self.source, "commit", "-q", "--allow-empty", "-m", message)
         return self.git(self.source, "rev-parse", "HEAD")
 
-    def candidate(self, scenario: str = "good", files: dict[str, str] | None = None) -> dict[str, str]:
+    def candidate(self, scenario: str = "good", files: dict[str, str | None] | None = None) -> dict[str, str]:
         """推送一个候选分支并返回对应的工作流输入。"""
         self.serial += 1
         self.git(self.source, "checkout", "-q", "--detach", self.master)
         self.write("product/Scenario.cs", scenario + "\n")
         for relative, text in (files or {}).items():
-            self.write(relative, text)
+            if text is None:
+                (self.source / relative).unlink(missing_ok=True)
+            else:
+                self.write(relative, text)
         sha = self.commit(f"candidate {self.serial}")
         branch = f"acceptance/case-{self.serial}/{sha[:9]}"
         self.git(self.source, "push", "-q", "origin", f"HEAD:refs/heads/{branch}")
@@ -135,6 +192,7 @@ class Runner:
         # 每个 job 使用全新检出，并取得触发后的最新远端引用。
         self.sandbox.git(path, "clone", "-q", f"https://github.com/{SLUG}.git", "trusted")
         self.sandbox.git(path / "trusted", "checkout", "-q", "--detach", self.env["O8_WORKFLOW_SHA"])
+        self.sandbox.install_trusted_tools(path / "trusted" / "tests" / "Tools")
         return path
 
     def command(self, cwd: Path, subcommand: str, **extra: str) -> subprocess.CompletedProcess:
@@ -205,6 +263,22 @@ class WorkflowRunTests(SandboxCase):
         self.assertEqual(14, verdict["facts"]["total"])
         self.assertIs(False, verdict["scope"]["authorizesMerge"])
         self.assertIn(f"{inputs['O8_CANDIDATE_SHA']}-4242-1", run.outputs["artifact_name"])
+
+    def test_legacy_strict_wire_identity(self):
+        inputs = self.sandbox.candidate()
+        run = Runner(self.sandbox, inputs).execute()
+        self.assertEqual((0, 0, 0, 0), (run.validate.returncode, run.strict.returncode, run.salvage.returncode,
+                                        run.verify.returncode), run.strict.stderr + run.verify.stdout + run.verify.stderr)
+        verdict = run.verdict
+        self.assertEqual("accepted", verdict["decision"], verdict.get("problems"))
+        self.assertEqual("linux-x64", verdict["identity"]["platform"])
+        self.assertEqual("cloud-4242-1-strict-linux-x64", verdict["identity"]["testRunId"])
+        expected_artifact = f"cloud-acceptance-strict-linux-x64-{inputs['O8_CANDIDATE_SHA']}-4242-1"
+        self.assertEqual(expected_artifact, run.outputs["artifact_name"])
+        self.assertEqual(expected_artifact, verdict["artifact"]["name"])
+        self.assertIn("Cloud acceptance strict/linux-x64: accepted", run.verify.stdout)
+        plan = json.loads((run.evidence / "run" / "run-plan.json").read_text(encoding="utf-8"))
+        self.assertEqual("linux-x86_64", plan["platform"])
 
     def test_candidate_process_cannot_see_runner_channels(self):
         run = Runner(self.sandbox, self.sandbox.candidate()).execute()
@@ -603,37 +677,75 @@ class WorkflowPolicyTests(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text(encoding="utf-8")
         self.code = "\n".join(line for line in self.text.splitlines() if not line.lstrip().startswith("#"))
+        self.jobs = {match.group(1): match.group(2) for match in re.finditer(
+            r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\Z)", self.code, re.M | re.S)}
 
     def test_trigger_permissions_and_runner(self):
         triggers = re.search(r"^on:\n(.*?)^\S", self.code, re.M | re.S).group(1)
         self.assertEqual(["workflow_dispatch"], re.findall(r"^  (\S+):", triggers, re.M))
+        self.assertIn("          - strict\n          - platform\n", self.code)
         self.assertEqual(["permissions:\n  contents: read"], re.findall(r"permissions:(?:\n +\S.*)+", self.code))
-        self.assertEqual({"ubuntu-latest"}, set(re.findall(r"runs-on: (.+)", self.code)))
+        runners = set(re.findall(r"runs-on: (.+)", self.code))
+        self.assertEqual({"ubuntu-latest", "windows-latest", "macos-latest"}, runners)
+        self.assertNotRegex(self.code, r"runs-on: \$\{\{")
         self.assertNotRegex(self.code, r"secrets\.|github\.token|GITHUB_TOKEN|id-token|environment:")
 
     def test_checkouts_and_actions(self):
-        checkouts = re.findall(r"uses: actions/checkout@v4\n\s+with:\n((?:          .+\n)+)", self.text)
-        self.assertEqual(4, len(checkouts))
-        self.assertEqual(4, self.text.count("actions/checkout@"))
+        checkouts = re.findall(
+            r"uses: actions/checkout@v4\n(?:\s+if: .+\n)?\s+with:\n((?:          .+\n)+)", self.text)
+        self.assertEqual(10, len(checkouts))
+        self.assertEqual(10, self.text.count("actions/checkout@"))
         for block in checkouts:
             self.assertRegex(block, r"^\s+fetch-depth: 0\n")
             self.assertIn("persist-credentials: false", block)
         self.assertEqual({"actions/checkout@v4", "actions/setup-python@v5", "actions/setup-dotnet@v4",
                           "actions/upload-artifact@v4", "actions/download-artifact@v4"},
                          set(re.findall(r"uses: (\S+)", self.code)))
+        for name, job in self.jobs.items():
+            if name in {"validate", "verify"}:
+                self.assertNotIn("path: candidate", job)
+        for name in ("strict", "platform-linux", "platform-windows", "platform-macos"):
+            self.assertIn("ref: ${{ needs.validate.outputs.candidate_sha }}", self.jobs[name])
+        verify = self.jobs["verify"]
+        self.assertEqual(1, verify.count("path: evidence/linux"))
+        self.assertEqual(1, verify.count("path: evidence/windows"))
+        self.assertEqual(1, verify.count("path: evidence/macos"))
 
     def test_commands_use_trusted_scripts_without_expressions(self):
         commands = re.findall(r"^\s+run: (.+)$", self.code, re.M)
-        self.assertEqual(5, len(commands))
+        self.assertEqual(15, len(commands))
         for command in commands:
-            self.assertRegex(command, r"^python -I trusted/tests/Tools/(?:test_)?cloud_acceptance\.py\b")
+            if command == "|":
+                continue
+            self.assertRegex(command, r"^python -I trusted/tests/Tools/(?:test_)?cloud_acceptance")
             self.assertNotIn("${{", command)
+        platform = re.search(r"name: Self-test trusted platform verifier\n\s+run: (.+)", self.code)
+        self.assertIsNotNone(platform)
+        self.assertEqual("python -I trusted/tests/Tools/cloud_acceptance_platform_test.py", platform.group(1))
+
+    def test_trusted_selftest_paths_exist(self):
+        paths = re.findall(r"python -I (trusted/tests/Tools/[\w.-]+\.py)", self.code)
+        self.assertTrue(paths)
+        self.assertIn("trusted/tests/Tools/cloud_acceptance_platform_test.py", paths)
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertTrue((REPO / path.removeprefix("trusted/")).is_file(),
+                                f"工作流引用的受信任脚本不存在: {path}")
 
     def test_verification_always_runs_after_required_jobs(self):
-        verify = self.code[self.code.index("\n  verify:"):]
-        self.assertIn("needs: [validate, strict]\n    if: always()", verify)
+        verify = self.jobs["verify"]
+        self.assertIn("needs: [validate, strict, platform-linux, platform-windows, platform-macos]\n    if: always()", verify)
         self.assertNotIn("path: candidate", verify)
-        self.assertEqual(1, self.code.count("continue-on-error: true"))
+        self.assertEqual(4, self.code.count("continue-on-error: true"))
+        strict = self.jobs["strict"]
+        self.assertTrue(strict.startswith("    needs: validate\n"))
+        self.assertNotRegex(strict, r"\n    if:")
+        for name in ("platform-linux", "platform-windows", "platform-macos"):
+            job = self.jobs[name]
+            self.assertIn("if: inputs.profile == 'platform' && needs.validate.result == 'success'", job)
+            self.assertNotIn("matrix", job)
+            self.assertIn("include-hidden-files: true", job)
+            self.assertIn("if: always()", job)
 
 
 if __name__ == "__main__":

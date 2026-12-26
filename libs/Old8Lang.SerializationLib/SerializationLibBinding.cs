@@ -16,10 +16,16 @@ public static class SerializationLibBinding
     }
 
     /// <summary>
-    /// MessagePack 从字节数组反序列化。targetType 必须是宿主 System.Type（仅供宿主 C# 调用）。
+    /// MessagePack 从字节数组反序列化。省略 targetType 时按数据自身结构还原为列表、字典和标量；
+    /// 指定时必须是宿主 System.Type（仅供宿主 C# 调用）。
     /// </summary>
-    public static object? MsgPackDeserialize(byte[] data, object targetType)
+    public static object? MsgPackDeserialize(byte[] data, object? targetType = null)
     {
+        if (targetType is null)
+        {
+            return MessagePackValueReader.Read(data);
+        }
+
         var serializer = new MessagePackSerializer();
         var type = RequireTargetType(targetType, nameof(MsgPackDeserialize));
         var method = typeof(MessagePackSerializer)
@@ -38,10 +44,15 @@ public static class SerializationLibBinding
     }
 
     /// <summary>
-    /// MessagePack 从文件反序列化。targetType 必须是宿主 System.Type（仅供宿主 C# 调用）。
+    /// MessagePack 从文件反序列化。targetType 的规则与 <see cref="MsgPackDeserialize"/> 相同。
     /// </summary>
-    public static object? MsgPackDeserializeFromFile(string filePath, object targetType)
+    public static object? MsgPackDeserializeFromFile(string filePath, object? targetType = null)
     {
+        if (targetType is null)
+        {
+            return MessagePackValueReader.Read(File.ReadAllBytes(filePath));
+        }
+
         var serializer = new MessagePackSerializer();
         var type = RequireTargetType(targetType, nameof(MsgPackDeserializeFromFile));
         var method = typeof(MessagePackSerializer)

@@ -1,8 +1,8 @@
-#not encoding utf-8
-#not author Old8Lang
-#not version 1.0.0
-#not date 2026-12-18
-#not description Old8Lang 实例方法 API 示例：通用值方法、字符串、列表、字典、数组、元组、字符、类型值
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 实例方法 API 示例：通用值方法、字符串、列表、字典、数组、元组、字符、类型值
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -130,7 +130,7 @@ PrintLine("dict-tryadd=" + demoDictA.TryAdd("e", 5).ToStr() + "," + demoDictA.Tr
 PrintLine("dict-tryremove=" + demoDictA.TryRemove("e").ToStr() + "," + demoDictA.TryRemove("e").ToStr())
 PrintLine("dict-tryget=" + demoDictA.TryGet("a", 7).ToStr() + "," + demoDictA.TryGet("missing", 7).ToStr())
 demoFactoryCalls <- 0
-func DemoDictFactory() -> int {
+func DemoDictFactory():int {
     demoFactoryCalls <- demoFactoryCalls + 1
     return 77
 }
@@ -226,7 +226,7 @@ interface DemoApiMovable {
 class DemoApiAnimal {
     public species <- "unknown"
 }
-class DemoApiDog extends DemoApiAnimal implements DemoApiDrawable, DemoApiMovable {
+class DemoApiDog : DemoApiAnimal, DemoApiDrawable, DemoApiMovable {
     public breed <- "unknown"
     private secret <- 7
     public func bark() {}

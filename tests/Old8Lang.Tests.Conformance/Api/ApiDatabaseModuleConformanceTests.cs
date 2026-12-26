@@ -236,6 +236,178 @@ public class ApiDatabaseModuleConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "ins=1\nrow-name=alice\nscalar=1\nhostonly=5\ndb-host-done\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-DB006-N1",
+            ApiIds = ["API-MOD-293", "API-MOD-298", "API-MOD-304"],
+            ScenarioIds = [
+                "API-MOD-293:invalid_args_negative", "API-MOD-298:invalid_args_negative",
+                "API-MOD-304:invalid_args_negative"
+            ],
+            ScenarioKind = ScenarioKind.Error,
+            EnvironmentDependencies = ["sqlite_memory"],
+            SourceCode = """
+                import Database
+                class User {
+                    public Id:int <- 1
+                    public Name:string <- "bob"
+                }
+                class Admin : User { }
+                c <- Database.CreateInMemoryConnection()
+                Database.OpenConnection(c)
+                o <- Database.CreateOrm(c)
+                func check(name, action) {
+                    try {
+                        action()
+                        PrintLine(name + "=accepted")
+                    } catch e {
+                        PrintLine(name + "=" + e.ErrorCode + "|" + e.Message.Contains("宿主 CLR 实体").ToStr())
+                    }
+                }
+                check("insert", () -> { Database.Insert(o, User()) })
+                check("update", () -> { Database.Update(o, User()) })
+                check("delete", () -> { Database.Delete(o, User()) })
+                check("derived", () -> { Database.Insert(o, Admin()) })
+                check("list", () -> { Database.Insert(o, [1, 2]) })
+                Database.CloseConnection(c)
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "insert=ARGUMENT_ERROR|true\nupdate=ARGUMENT_ERROR|true\n" +
+                        "delete=ARGUMENT_ERROR|true\nderived=ARGUMENT_ERROR|true\nlist=ARGUMENT_ERROR|true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-DB007-N1",
+            ApiIds = [.. Enumerable.Range(331, 7).Select(n => $"API-MOD-{n:000}")],
+            ScenarioIds = Dims([.. Enumerable.Range(331, 7)], "normal"),
+            ScenarioKind = ScenarioKind.SideEffect,
+            EnvironmentDependencies = ["sqlite_memory"],
+            SourceCode = """
+                import Database
+                class Base { public Id <- null }
+                class User : Base {
+                    public Name:string <- "bob"
+                    public Age:int <- 30
+                    private secret <- "s"
+                }
+                c <- Database.CreateSqliteConnection("Data Source=:memory:")
+                Database.OpenConnection(c)
+                Database.ExecuteNonQuery(c, "CREATE TABLE users (Id INTEGER PRIMARY KEY, Name TEXT, Age INTEGER)")
+                users <- Database.Table(c, "users")
+                PrintLine(users.Insert({"Name": "alice", "Age": 20}))
+                PrintLine(users.Insert(User()))
+                PrintLine(users.Find(1))
+                PrintLine(users.Update({"Id": 1, "Age": 21}))
+                PrintLine(users.Find(1)["Age"] + users.Find(1)["Name"].Length)
+                PrintLine(users.Where("Age >= @min ORDER BY Age DESC", {"min": 18}).Map((r) -> r["Name"]))
+                PrintLine(users.Where({"Name": "bob", "Age": {30, 40}}).Length)
+                PrintLine(users.Delete(1))
+                PrintLine(users.All().Map((r) -> r["Id"]))
+                tx <- Database.BeginTransaction(c)
+                users.Insert({"Name": "tx"})
+                PrintLine(users.All().Length)
+                Database.RollbackTransaction(tx)
+                PrintLine(users.All().Length)
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1\n2\n{\"Id\": 1, \"Name\": \"alice\", \"Age\": 20}\n1\n26\n[\"bob\", \"alice\"]\n1\n1\n[2]\n2\n1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-DB008-N1",
+            ApiIds = [.. Enumerable.Range(331, 7).Select(n => $"API-MOD-{n:000}")],
+            ScenarioIds = Dims([.. Enumerable.Range(331, 7)], "import_alias_and_selective"),
+            ScenarioKind = ScenarioKind.Normal,
+            EnvironmentDependencies = ["sqlite_memory"],
+            SourceCode = """
+                import Database as D
+                import { Table } from Database
+                c <- D.CreateSqliteConnection("Data Source=:memory:")
+                D.OpenConnection(c)
+                D.ExecuteNonQuery(c, "CREATE TABLE users (Id INTEGER PRIMARY KEY, Name TEXT, Age INTEGER)")
+                users <- Table(c, "users", "Name")
+                users.Insert({"Name": "alice", "Age": 1})
+                PrintLine(users.Find("alice")["Age"])
+                PrintLine(users.Update({"Name": "alice", "Age": 2}))
+                PrintLine(users.Where({"Age": 2}).Length)
+                PrintLine(D.Table(c, "users", key: "Name").All().Length)
+                PrintLine(users.Delete("alice"))
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1\n1\n1\n1\n1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-DB009-N1",
+            ApiIds = [.. Enumerable.Range(331, 7).Select(n => $"API-MOD-{n:000}")],
+            ScenarioIds = Dims([.. Enumerable.Range(331, 7)], "boundary"),
+            ScenarioKind = ScenarioKind.Boundary,
+            EnvironmentDependencies = ["sqlite_memory"],
+            SourceCode = """
+                import Database
+                c <- Database.CreateSqliteConnection("Data Source=:memory:")
+                Database.OpenConnection(c)
+                Database.ExecuteNonQuery(c, "CREATE TABLE users (Id INTEGER PRIMARY KEY, Name TEXT, Age INTEGER)")
+                users <- Database.Table(c, "users")
+                text <- "中'\"`; DROP TABLE users; --"
+                PrintLine(users.Insert({"Id": null, "Name": text}))
+                PrintLine(users.Insert({"Id": 10, "Name": "x", "Age": null}))
+                PrintLine(users.Find(1)["Name"] == text)
+                PrintLine(users.Find(99) == null)
+                PrintLine(users.Update({"Id": 99, "Age": 1}).ToStr() + users.Delete(99).ToStr())
+                PrintLine(users.Where({"Age": null}).Length)
+                PrintLine(users.Where({"Age": {null, 5}, "Name": text}).Length)
+                PrintLine(users.Where({"Id": []}).Length)
+                PrintLine(users.Where("Name IN @names", {"names": ["x", "y"]}).Length)
+                Database.ExecuteNonQuery(c, "CREATE TABLE \"odd ; name\" (Id INTEGER PRIMARY KEY, \"a b\" TEXT, \"列\" TEXT)")
+                odd <- Database.Table(c, "odd ; name")
+                odd.Insert({"a b": "1", "列": "2"})
+                PrintLine(odd.All()[0]["a b"] + odd.Where({"列": "2"})[0]["列"])
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1\n10\ntrue\ntrue\n00\n2\n1\n0\n1\n12\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-DB010-N1",
+            ApiIds = [.. Enumerable.Range(331, 7).Select(n => $"API-MOD-{n:000}")],
+            ScenarioIds = Dims([.. Enumerable.Range(331, 7)], "invalid_args_negative"),
+            ScenarioKind = ScenarioKind.Error,
+            EnvironmentDependencies = ["sqlite_memory"],
+            SourceCode = """
+                import Database
+                c <- Database.CreateSqliteConnection("Data Source=:memory:")
+                Database.OpenConnection(c)
+                Database.ExecuteNonQuery(c, "CREATE TABLE users (Id INTEGER PRIMARY KEY, Name TEXT, Age INTEGER)")
+                func CodeOf(action) {
+                    try {
+                        action()
+                        return "accepted"
+                    } catch e {
+                        return e.ErrorCode
+                    }
+                }
+                users <- Database.Table(c, "users")
+                PrintLine(CodeOf(() -> { Database.Table(1, "users") }))
+                PrintLine(CodeOf(() -> { Database.Table(c, "") }))
+                PrintLine(CodeOf(() -> { users.Insert({}) }))
+                PrintLine(CodeOf(() -> { users.Insert({"Id": null}) }))
+                PrintLine(CodeOf(() -> { users.Insert([1]) }))
+                PrintLine(CodeOf(() -> { users.Insert({"Name": {1, 2}}) }))
+                PrintLine(CodeOf(() -> { users.Insert({1: 2}) }))
+                PrintLine(CodeOf(() -> { users.Update({"Name": "x"}) }))
+                PrintLine(CodeOf(() -> { users.Update({"Id": 1}) }))
+                PrintLine(CodeOf(() -> { users.Delete(null) }))
+                PrintLine(CodeOf(() -> { users.Find([1]) }))
+                PrintLine(CodeOf(() -> { users.Where({}) }))
+                PrintLine(CodeOf(() -> { users.Where(" ") }))
+                PrintLine(CodeOf(() -> { users.Where({"Id": 1}, {"a": 1}) }))
+                PrintLine(CodeOf(() -> { users.All(1) }))
+                PrintLine(CodeOf(() -> { users.Where({"Nmae": "Nmae"}) }))
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: string.Concat(Enumerable.Repeat("ARGUMENT_ERROR\n", 15)) + "INVALID_OPERATION_ERROR\n")
         }
     ];
 

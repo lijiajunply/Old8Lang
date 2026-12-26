@@ -715,9 +715,10 @@ public class PatternQueryConformanceTests
         new ConformanceCase
         {
             CaseId = "SYN-PAT-006-N5",
-            FeatureIds = ["SYN-PAT-006"],
-            ScenarioIds = ["SYN-PAT-006:cleanup_all_exit_paths", "SYN-PAT-006:nested_reverse_cleanup", "SYN-PAT-006:cleanup_exception"],
+            FeatureIds = ["SYN-PAT-006", "SYN-CTL-005"],
+            ScenarioIds = ["SYN-CTL-005:enumerator_dispose_on_break_return_throw", "SYN-PAT-006:cleanup_all_exit_paths", "SYN-PAT-006:nested_reverse_cleanup", "SYN-PAT-006:cleanup_exception"],
             ScenarioKind = ScenarioKind.SideEffect,
+            IncludeVmRoundTrip = true,
             SourceCode = """
                 cleanups <- {}
                 func gen() {

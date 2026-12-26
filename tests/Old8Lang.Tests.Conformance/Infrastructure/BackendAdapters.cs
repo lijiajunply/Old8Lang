@@ -68,11 +68,11 @@ public sealed class DefaultEnvironmentProbe : IEnvironmentProbe
 /// </summary>
 public static class IsolatedHostFactory
 {
-    public static Old8Host CreateHost()
+    public static Old8Host CreateHost(HeadlessGuiDesktop? desktop = null)
     {
         var builder = new Old8HostBuilder();
         OfficialModules.RegisterAll(builder);
-        builder.UseGuiDesktop(new HeadlessGuiDesktop());
+        builder.UseGuiDesktop(desktop ?? new HeadlessGuiDesktop());
         builder.RegisterDsl(Shared.Dsl.EchoDslPluginFactory.Instance);
         builder.RegisterDsl(Shared.Dsl.StatsDslPluginFactory.Instance);
         builder.RegisterDsl(Shared.Dsl.DiagnosticsDslPluginFactory.Instance);
@@ -338,7 +338,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
 
     protected virtual string? EngineEnvironmentValue => null;
 
-    public ModeExecutionResult Execute(ConformanceCase caseDef)
+    public virtual ModeExecutionResult Execute(ConformanceCase caseDef)
     {
         if (caseDef.IsolationLevel == IsolationLevel.OutOfProcess)
         {
@@ -449,9 +449,10 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
         Stopwatch stopwatch)
     {
         var currentStage = ExecutionStage.Prepare;
+        var desktop = GuiScenario.CreateDesktop(caseDef);
         try
         {
-            var host = IsolatedHostFactory.CreateHost();
+            var host = IsolatedHostFactory.CreateHost(desktop);
             var baseDirectory = string.IsNullOrWhiteSpace(caseDef.SourceBaseDirectory)
                 ? workspace.DirectoryPath
                 : caseDef.SourceBaseDirectory;
@@ -485,6 +486,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
                 Stderr = capture.GetStderr(),
                 ObservedGlobals = globals,
                 ObservedFiles = fileSnapshots,
+                GuiDesktop = desktop,
                 Duration = stopwatch.Elapsed
             };
         }
@@ -505,6 +507,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
                 ObservedFiles = fileSnapshots,
                 Diagnostic = diagnostic,
                 RawException = ex,
+                GuiDesktop = desktop,
                 Duration = stopwatch.Elapsed
             };
         }
@@ -574,6 +577,15 @@ public sealed class IlAdapter : InProcessBackendAdapter
     }
 
     public override ExecutionMode Mode => ExecutionMode.Il;
+
+    public override ModeExecutionResult Execute(ConformanceCase caseDef)
+    {
+        var result = base.Execute(caseDef);
+        if (TypedLoweringDifferential.IsEnabled && !TypedLoweringDifferential.SuppressForCurrentCase.Value &&
+            caseDef.IsolationLevel != IsolationLevel.OutOfProcess)
+            TypedLoweringDifferential.Verify(caseDef, result, base.Execute);
+        return result;
+    }
 
     protected override string? EngineEnvironmentValue =>
         _engine == IlEngineKind.RoslynCSharp ? "roslyn" : null;
@@ -711,7 +723,7 @@ public static class OutOfProcessCliAdapter
         var startInfo = new ProcessStartInfo
         {
             FileName = "dotnet",
-            Arguments = $"\"{appDll}\" {modeFlag} \"{entryPath}\"",
+            Arguments = $"\"{appDll}\" {modeFlag} \"{entryPath}\"{string.Concat(caseDef.CliArguments.Select(a => " " + a))}",
             WorkingDirectory = workspace.DirectoryPath,
             RedirectStandardOutput = true,
             RedirectStandardError = true,

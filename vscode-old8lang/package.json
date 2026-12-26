@@ -10,7 +10,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "未信任工作区仅允许受信工具的静态编辑；运行、调试、性能分析、项目脚本、任务、新建项目与本地模板安装均被禁用，且忽略工作区提供的工具路径配置。",
+      "description": "未信任工作区仅允许受信工具的静态编辑；运行、调试、性能分析、项目脚本、任务、新建项目、本地模板安装与 DSL 插件均被禁用，且忽略工作区提供的工具路径配置。",
       "restrictedConfigurations": [
         "old8lang.compiler.path",
         "old8lang.compiler.project",

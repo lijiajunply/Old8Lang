@@ -25,6 +25,12 @@ public class BlockStatement : OldStatement, ISyntaxFeatureHints
     /// <summary>块结束位置（通常为右花括号或最后一条语句的位置）。</summary>
     public SourcePosition EndPosition { get; }
 
+    /// <summary>
+    /// 是否由解析器合成（自动属性访问器、记录构造函数等），源码中没有对应的函数体。
+    /// </summary>
+    /// <remarks>不公开：解析器差分金标准会转储节点的全部公共成员。</remarks>
+    internal bool IsSynthesized { get; init; }
+
     public int Total => ImportStatements.Count + OtherStatements.Count;
 
     /// <summary>

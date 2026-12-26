@@ -272,7 +272,10 @@ internal sealed class FileManifestDocument
         return new ConformanceCase
         {
             CaseId = entry.Id,
-            FeatureIds = [entry.Id],
+            // 关联了场景的入口计入特性覆盖；其余入口只以自身 ID 执行，不进入覆盖统计。
+            FeatureIds = entry.ScenarioIds.Count == 0 ? [entry.Id] : EntryIdsWithPrefix(entry.ScenarioIds, "SYN-"),
+            ApiIds = EntryIdsWithPrefix(entry.ScenarioIds, "API-"),
+            ScenarioIds = entry.ScenarioIds,
             ScenarioKind = Enum.Parse<ScenarioKind>(entry.Scenario, ignoreCase: true),
             SourceCode = preparedSource,
             FileName = entry.File,
@@ -284,6 +287,12 @@ internal sealed class FileManifestDocument
             Timeout = TimeSpan.FromMilliseconds(entry.TimeoutMs ?? 60_000)
         };
     }
+
+    private static string[] EntryIdsWithPrefix(IEnumerable<string> scenarioIds, string prefix) =>
+        [.. scenarioIds
+            .Select(id => id.Split(':', 2)[0])
+            .Where(id => id.StartsWith(prefix, StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)];
 
     /// <summary>
     /// 末行 error 标记是测试元数据：替换为空行并保留原始行号，避免标记本身被解析执行。
@@ -381,6 +390,7 @@ internal sealed class FileManifestEntry
 {
     public string Id { get; set; } = "";
     public string File { get; set; } = "";
+    public List<string> ScenarioIds { get; set; } = [];
     public List<string> Modes { get; set; } = [];
     public string Scenario { get; set; } = "Normal";
     public List<string> EnvironmentDependencies { get; set; } = [];

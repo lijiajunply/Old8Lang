@@ -251,6 +251,30 @@ public class SonqelraDslIntegrationTests
     }
 
     [Fact]
+    public void Analyze_ReportsErrorsWithoutWritingFiles()
+    {
+        using var temp = CreateProject(ErrorProgram);
+        temp.WriteFile("parts/broken.sonqelra", BrokenPart);
+        var service = Assert.IsType<IDslLanguageService>(DslPluginLoader.Load(
+            [temp.Combine("packages")], PackageId, PackageVersion, "Old8Lang.SonqelraDsl.dll", EntryType), exactMatch: false);
+        var before = Directory.GetFileSystemEntries(temp.Path, "*", SearchOption.AllDirectories).Order();
+
+        IReadOnlyList<DslTextDiagnostic> Analyze(string program)
+        {
+            var body = program.Split("\"\"\"\n")[1];
+            return service.Analyze(
+                new DslTextDocument("se", body, temp.Combine("main.old8"), temp.Path), CancellationToken.None);
+        }
+
+        Assert.Empty(Analyze(Program));
+        var problem = Assert.Single(Analyze(ErrorProgram));
+        Assert.Equal(("SONQELRA_DSL_ERROR", new DslTextPosition(3, 4)), (problem.Code, problem.Start));
+        Assert.Contains("Unexpected statement 'boom'", problem.Message);
+        Assert.StartsWith("broken.sonqelra(2,5): ", Assert.Single(Analyze(ImportErrorProgram)).Message);
+        Assert.Equal(before, Directory.GetFileSystemEntries(temp.Path, "*", SearchOption.AllDirectories).Order());
+    }
+
+    [Fact]
     public void Interpreter_MapsImportedFileDiagnosticsToRelatedPosition()
     {
         using var temp = CreateProject(ImportErrorProgram);

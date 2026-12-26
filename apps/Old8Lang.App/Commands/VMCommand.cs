@@ -19,7 +19,7 @@ public class VMCommand : ICommand
 {
     public string Name => "-vm";
     public string Description => "使用虚拟机模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -vm <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--debug] [--disasm] [--profile] [--perf] [--perf-detailed] [--perf-output 文件] [--debug-session] [--break 行号] [--type-check <dynamic|checked|strict>] [--no-type-check] [--no-type-inference] [--type-inference-debug]\n" +
+    public string Help => "使用: Old8Lang.App -vm <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--debug] [--disasm] [--profile] [--perf] [--perf-detailed] [--perf-output 文件] [--coverage 文件] [--debug-session] [--break 行号] [--type-check <dynamic|checked|strict>] [--no-type-check] [--no-type-inference] [--type-inference-debug]\n" +
                           "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；";
 
     public int Execute(string[] args)
@@ -70,7 +70,7 @@ public class VMCommand : ICommand
         var perfOptions = PerformanceCliOptions.Parse(args);
 
         // 解析参数
-        for (int i = 1; i < args.Length; i++)
+        for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "-D" && i + 1 < args.Length)
             {
@@ -98,10 +98,15 @@ public class VMCommand : ICommand
             {
                 debugSession = true;
             }
-            else if (args[i] == "--break" && i + 1 < args.Length && int.TryParse(args[i + 1], out var breakLine))
+            else if (args[i] == "--break")
             {
+                var value = CliOptionValue.Require(args, ref i, "一个行号");
+                if (!int.TryParse(value, out var breakLine) || breakLine < 1)
+                {
+                    throw CliOptionValue.Invalid("--break", value, "从 1 开始的行号");
+                }
+
                 breakLines.Add(breakLine);
-                i++;
             }
             else if (args[i] == "--no-type-check")
             {
@@ -134,9 +139,15 @@ public class VMCommand : ICommand
             return 1;
         }
 
+        if (SourceFileArgument.ReportIfMissing(fileName))
+        {
+            return 1;
+        }
+
         var interpreter = new LangInterpreter();
         var stopwatch = new Stopwatch();
         TestRunSession? testSession = null;
+        CoverageSession? coverage = null;
 
         try
         {
@@ -157,6 +168,7 @@ public class VMCommand : ICommand
                 return 1;
             }
             testSession = TestModeSession.BeginForFile(fileName, sourceCode);
+            coverage = CoverageSession.BeginCompiled("vm", fileName);
             var ast = interpreter.Build(sourceCode, fileName, preprocessorSymbols);
             stopwatch.Stop();
             var parseTime = stopwatch.Elapsed.TotalMilliseconds;
@@ -337,6 +349,7 @@ public class VMCommand : ICommand
         finally
         {
             testSession?.Dispose();
+            coverage?.Dispose();
         }
     }
 

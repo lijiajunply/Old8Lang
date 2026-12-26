@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""GitHub 云端专项验收（Linux strict）的受信任编排脚本。
+"""GitHub 云端专项验收（Linux strict / 三平台 default+PR）的受信任编排脚本。
 
 始终从受信任工作流 SHA 的检出目录以 `python -I` 运行，不得从候选检出中运行。
 
-  gate-diff  列出基线到候选的门禁相关改动及审核摘要（本地审核者与云端使用同一算法）
-  preflight  校验触发来源、输入、分支头与历史关系；门禁有改动时要求审核摘要，不执行候选代码
-  run        在隔离环境变量后执行候选的 strict 门禁，记录真实退出码并收集证据
-  collect    兜底收集：run 被强制中断时保留现场，结果标为 salvaged，核验必然拒绝
-  verify     在全新 runner 上独立复核证据，写出 verdict.json
+  gate-diff       列出基线到候选的门禁相关改动及审核摘要（本地审核者与云端使用同一算法）
+  preflight       校验触发来源、输入、分支头与历史关系；门禁有改动时要求审核摘要，不执行候选代码
+  worker-context  校验固定 worker 角色与真实 runner，输出平台、架构与环境探测（platform 档）
+  run             在隔离环境变量后执行候选门禁，记录真实退出码并收集证据
+  collect         兜底收集：run 被强制中断时保留现场，结果标为 salvaged，核验必然拒绝
+  verify          在全新 runner 上独立复核证据，写出 verdict.json
 
 退出码：0 通过；1 核验拒绝；2 输入、身份或基础设施错误；124 超时；130 中断；run 透传候选门禁退出码。
 """
@@ -19,23 +20,28 @@ import json
 import os
 import platform
 import re
-import secrets
 import shutil
-import signal
-import subprocess
 import sys
-import sysconfig
-import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+if str(TOOLS) not in sys.path:  # python -I 去掉脚本目录；只加入受信任脚本所在目录。
+    sys.path.append(str(TOOLS))
+
+import cloud_acceptance_platform as platform_rules  # noqa: E402
+from cloud_acceptance_process import (  # noqa: E402
+    CHILD_ENV_NAMES, CHILD_ENV_PREFIXES, SENSITIVE_RE, child_environment, environment_probe,
+    find_python_library, run_step,
+)
+from cloud_acceptance_windows import WindowsProcessTree  # noqa: E402,F401  兼容既有受信任导入面
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
-TOOLS = Path(__file__).resolve().parent
 TRUSTED = TOOLS.parents[1]
 WORKFLOW = ".github/workflows/cloud-acceptance.yml"
 TRUSTED_REF = "refs/heads/master"
@@ -51,13 +57,6 @@ BRANCH_RE = re.compile(r"acceptance/[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9_
 GATE_PREFIXES = (".github/", "tests/", "tools/", ".config/")
 EXEMPT_SUFFIXES = (".cs", ".axaml", ".md")
 REGULAR_MODES = {"000000", "100644", "100755"}  # 000000 表示新增或删除的一侧
-# 候选进程只继承运行所需变量；GITHUB_*/ACTIONS_*（令牌、输出与环境命令文件）一律不传。
-CHILD_ENV_NAMES = {
-    "PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LANGUAGE", "TZ", "TMPDIR", "CI", "LD_LIBRARY_PATH",
-    "PKG_CONFIG_PATH", "pythonLocation", "Python_ROOT_DIR", "Python3_ROOT_DIR", "RUNNER_OS", "RUNNER_ARCH",
-}
-CHILD_ENV_PREFIXES = ("LC_", "DOTNET_", "NUGET_", "XDG_")
-SENSITIVE_RE = re.compile(r"TOKEN|SECRET|PASSWORD|CREDENTIAL|API_?KEY", re.I)
 
 
 class AcceptanceError(Exception):
@@ -75,18 +74,29 @@ class Request:
     baseline: str
     profile: str
     review_digest: str
+    role: str = ""
+    platform: str = PLATFORM
+    runner_os: str = "Linux"
+    runner_arch: str = "X64"
 
     @property
     def test_run_id(self) -> str:
-        return f"cloud-{self.run_id}-{self.attempt}-{PROFILE}-{PLATFORM}"
+        return platform_rules.test_run_id(self.profile, self.run_id, self.attempt, self.platform)
 
     def identity(self) -> dict:
-        return {
+        data = {
             "repository": self.repository, "workflow": WORKFLOW, "workflowRef": TRUSTED_REF,
             "workflowSha": self.workflow_sha, "runId": self.run_id, "runAttempt": self.attempt,
             "candidateBranch": self.branch, "candidateSha": self.candidate, "baselineSha": self.baseline,
-            "profile": self.profile, "platform": PLATFORM, "testRunId": self.test_run_id,
+            "profile": self.profile, "platform": self.platform, "testRunId": self.test_run_id,
         }
+        if self.profile == "platform":
+            data.update(platformRole=self.role, runnerOs=self.runner_os, runnerArch=self.runner_arch)
+        return data
+
+    def for_worker(self, role: str, runner_os: str, runner_arch: str) -> "Request":
+        platform_id = platform_rules.resolve_worker_platform(role, runner_os, runner_arch)
+        return replace(self, role=role, platform=platform_id, runner_os=runner_os, runner_arch=runner_arch)
 
 
 # ---------------------------------------------------------------- 公共工具
@@ -101,7 +111,9 @@ def clean(value: object, limit: int = 400) -> str:
     return re.sub(r"[\x00-\x1f\x7f\u0085\u2028\u2029]+", " ", str(value))[:limit]
 
 
-def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+def git(repo: Path, *args: str, check: bool = True):
+    import subprocess
+
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_NO_REPLACE_OBJECTS": "1"}
     result = subprocess.run(["git", "--no-optional-locks", "-C", str(repo), *args], capture_output=True, env=env)
     if check and result.returncode != 0:
@@ -141,7 +153,7 @@ def append_github_file(variable: str, text: str) -> None:
 # ---------------------------------------------------------------- 输入与身份
 
 
-def load_request(env: dict[str, str]) -> Request:
+def load_request(env: dict[str, str], *, context: str = "worker") -> Request:
     """只接受 master 上本工作流的手动触发，逐项校验原始输入。"""
     repository = env.get("GITHUB_REPOSITORY", "")
     run_id, attempt = env.get("GITHUB_RUN_ID", ""), env.get("GITHUB_RUN_ATTEMPT", "")
@@ -158,10 +170,9 @@ def load_request(env: dict[str, str]) -> Request:
         (env.get("GITHUB_WORKFLOW_REF") == f"{repository}/{WORKFLOW}@{TRUSTED_REF}", "工作流来源不是 master 上的专用工作流"),
         (bool(SHA_RE.fullmatch(workflow_sha)) and workflow_sha == env.get("GITHUB_SHA"), "工作流 SHA 与触发提交不一致"),
         (env.get("RUNNER_ENVIRONMENT") == "github-hosted", "只允许 GitHub 标准 hosted runner"),
-        (env.get("RUNNER_OS") == "Linux" and env.get("RUNNER_ARCH") == "X64", "首版只支持 Linux x64 runner"),
         (bool(re.fullmatch(r"[1-9][0-9]{0,19}", run_id)), "run id 无效"),
         (bool(re.fullmatch(r"[1-9][0-9]{0,5}", attempt)), "run attempt 无效"),
-        (profile == PROFILE, "首版只支持 strict 档"),
+        (profile in {"strict", "platform"}, "只支持 strict/platform 档位"),
         (branch_match is not None and not any(part.endswith(".lock") for part in branch.split("/")),
          "候选分支必须形如 acceptance/<任务>/<短SHA>"),
         (bool(SHA_RE.fullmatch(candidate)), "candidate_sha 必须是 40 位小写完整 SHA"),
@@ -170,10 +181,35 @@ def load_request(env: dict[str, str]) -> Request:
         (branch_match is None or candidate.startswith(branch_match.group(1)), "分支名中的短 SHA 与 candidate_sha 不一致"),
         (review == "" or bool(DIGEST_RE.fullmatch(review)), "gate_review_digest 必须为空或 64 位小写 SHA-256"),
     ]
+    role = env.get("O8_WORKER_ROLE", "")
+    platform_id, runner_os, runner_arch = PLATFORM, "Linux", "X64"
+    if profile == "strict":
+        checks.append((role == "", "strict 档不接受 worker 角色"))
+        checks.append((env.get("RUNNER_OS") == "Linux" and env.get("RUNNER_ARCH") == "X64",
+                       "首版只支持 Linux x64 runner"))
+    elif profile == "platform":
+        if context == "worker":
+            if role not in platform_rules.ROLE_ORDER:
+                checks.append((False, "platform 档必须由固定 worker 角色触发"))
+            else:
+                try:
+                    platform_id = platform_rules.resolve_worker_platform(
+                        role, env.get("RUNNER_OS", ""), env.get("RUNNER_ARCH", ""))
+                    runner_os, runner_arch = env.get("RUNNER_OS", ""), env.get("RUNNER_ARCH", "")
+                except platform_rules.PlatformError as exc:
+                    checks.append((False, str(exc)))
+                else:
+                    checks.append((True, ""))
+        else:
+            checks.append((role == "", "校验 job 不使用 worker 角色"))
+            checks.append((env.get("RUNNER_OS") == "Linux" and env.get("RUNNER_ARCH") == "X64",
+                           "校验 job 只支持 Linux x64 runner"))
+            platform_id = ""
     problems = [message for passed, message in checks if not passed]
     if problems:
         raise AcceptanceError("；".join(problems))
-    return Request(repository, run_id, attempt, workflow_sha, branch, candidate, baseline, profile, review)
+    return Request(repository, run_id, attempt, workflow_sha, branch, candidate, baseline, profile,
+                   review, role if profile == "platform" else "", platform_id, runner_os, runner_arch)
 
 
 def check_branch_head(request: Request) -> None:
@@ -249,8 +285,8 @@ def check_gate_review(request: Request) -> dict:
     return changes
 
 
-def resolve(env: dict[str, str]) -> tuple[Request, dict]:
-    request = load_request(env)
+def resolve(env: dict[str, str], *, context: str = "worker") -> tuple[Request, dict]:
+    request = load_request(env, context=context)
     check_branch_head(request)
     check_history(request)
     return request, check_gate_review(request)
@@ -259,25 +295,17 @@ def resolve(env: dict[str, str]) -> tuple[Request, dict]:
 # ---------------------------------------------------------------- 执行
 
 
-def child_environment(env: dict[str, str]) -> dict[str, str]:
-    kept = {key: value for key, value in env.items()
-            if (key in CHILD_ENV_NAMES or key.startswith(CHILD_ENV_PREFIXES)) and not SENSITIVE_RE.search(key)}
-    kept.update(PYTHONDONTWRITEBYTECODE="1", PYTHONNET_PYDLL=python_library(), GIT_TERMINAL_PROMPT="0")
-    return kept
-
-
 def python_library() -> str:
     """与发布 strict 门禁一致：提供 libpython，使 python_runtime 契约真实执行而非延期。"""
-    names = [sysconfig.get_config_var("INSTSONAME"), sysconfig.get_config_var("LDLIBRARY")]
-    for directory in (sysconfig.get_config_var("LIBDIR"), str(Path(sys.base_prefix) / "lib"),
-                      sysconfig.get_config_var("PYTHONFRAMEWORKPREFIX")):
-        for name in names:
-            if directory and name and (Path(directory) / name).is_file() and not name.endswith(".a"):
-                return str(Path(directory) / name)
-    raise AcceptanceError("未找到 libpython 动态库，无法执行 python_runtime 必跑契约")
+    found = find_python_library()
+    if not found:
+        raise AcceptanceError("未找到 libpython 动态库，无法执行 python_runtime 必跑契约")
+    return found
 
 
 def plan_steps(candidate: Path, request: Request) -> list[tuple[str, list[str]]]:
+    if request.profile == "platform":
+        return platform_rules.platform_plan_steps(candidate, request.test_run_id)
     tools = "tests/Tools"
     steps = [("layout", [f"{tools}/check_layout.py"]), ("gate-self-test", [f"{tools}/run_tests.py", "--self-test"])]
     if (candidate / tools / "coverage_history.py").is_file():
@@ -287,59 +315,28 @@ def plan_steps(candidate: Path, request: Request) -> list[tuple[str, list[str]]]
     return steps
 
 
-def kill_group(process: subprocess.Popen) -> None:
-    try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
-
-
-def run_step(command: list[str], cwd: Path, env: dict[str, str], log_path: Path, deadline: float) -> int:
-    """执行一步，日志同时写入文件与控制台；返回真实退出码，超时返回 124。"""
-    process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
-    # 候选输出中的 :: 命令一律不解释。
-    token = secrets.token_hex(16)
-    print(f"::stop-commands::{token}", flush=True)
-
-    def pump() -> None:
-        with open(log_path, "wb") as log:
-            while chunk := process.stdout.read1(65536):
-                log.write(chunk)
-                log.flush()
-                sys.stdout.buffer.write(chunk)
-                sys.stdout.buffer.flush()
-
-    reader = threading.Thread(target=pump, daemon=True)
-    reader.start()
-    try:
-        code = process.wait(timeout=max(0.0, deadline - time.monotonic()))
-    except subprocess.TimeoutExpired:
-        code = 124
-    finally:
-        # 正常结束也清理残留子进程，避免收集证据后继续改写。
-        kill_group(process)
-        process.wait()
-        reader.join(timeout=15)
-        print(f"\n::{token}::", flush=True)
-    return code
-
-
 def tool_version(command: list[str]) -> str:
+    import subprocess
+
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=60)
-        return clean(result.stdout.strip()) if result.returncode == 0 else "unavailable"
+        result = subprocess.run(
+            command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60
+        )
+        if result.returncode != 0 or result.stdout is None:
+            return "unavailable"
+        return clean(result.stdout.strip())
     except (OSError, subprocess.TimeoutExpired):
         return "unavailable"
 
 
-def describe_environment(env: dict[str, str]) -> dict:
+def describe_environment(env: dict[str, str], request: Request | None = None) -> dict:
     return {
         "runnerOs": env.get("RUNNER_OS"), "runnerArch": env.get("RUNNER_ARCH"),
         "runnerEnvironment": env.get("RUNNER_ENVIRONMENT"), "imageOs": env.get("ImageOS"),
         "imageVersion": env.get("ImageVersion"), "kernel": platform.platform(), "machine": platform.machine(),
-        "cpuCount": os.cpu_count(), "python": platform.python_version(),
-        "dotnet": tool_version(["dotnet", "--version"]), "git": tool_version(["git", "--version"]),
+        "platformId": request.platform if request else "", "cpuCount": os.cpu_count(),
+        "python": platform.python_version(), "dotnet": tool_version(["dotnet", "--version"]),
+        "git": tool_version(["git", "--version"]),
     }
 
 
@@ -396,11 +393,20 @@ def command_run(args: argparse.Namespace) -> int:
     before = checkout_state(candidate)
     if before != {"head": request.candidate, "shallow": False, "trackedChanges": []}:
         raise AcceptanceError(f"候选检出与请求不符: {clean(before)}")
-    env = child_environment(dict(os.environ))
+    source_env = dict(os.environ)
+    try:
+        if request.profile == "strict":
+            env = child_environment(source_env, role="linux", profile="strict", python_library_path=python_library())
+        else:
+            env = child_environment(source_env, role=request.role, profile="platform")
+    except ValueError as exc:
+        raise AcceptanceError(str(exc)) from exc
+    probe = environment_probe(env)
     (evidence / "logs").mkdir(parents=True)
     write_json(evidence / "context.json", {
         "schemaVersion": 1, "identity": request.identity(), "gateReview": review,
-        "environment": describe_environment(dict(os.environ)), "childEnvironment": sorted(env), "createdAt": utc_now(),
+        "environment": describe_environment(source_env, request), "environmentProbe": probe,
+        "childEnvironment": sorted(env), "createdAt": utc_now(),
     })
     execution = {"schemaVersion": 1, "status": "running", "checkoutBefore": before, "checkoutAfter": None,
                  "planned": [name for name, _ in plan_steps(candidate, request)], "steps": []}
@@ -408,6 +414,8 @@ def command_run(args: argparse.Namespace) -> int:
 
     def interrupt(*_: object) -> None:
         raise Interrupted
+
+    import signal
 
     signal.signal(signal.SIGTERM, interrupt)
     signal.signal(signal.SIGINT, interrupt)
@@ -454,6 +462,27 @@ def command_collect(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_worker_context(_: argparse.Namespace) -> int:
+    request = load_request(dict(os.environ))
+    if request.profile != "platform":
+        raise AcceptanceError("worker-context 仅用于 platform 档")
+    source_env = dict(os.environ)
+    try:
+        env = child_environment(source_env, role=request.role, profile="platform")
+    except ValueError as exc:
+        raise AcceptanceError(str(exc)) from exc
+    probe = environment_probe(env)
+    append_github_file("GITHUB_OUTPUT", "\n".join([
+        f"runner_os={request.runner_os}", f"runner_arch={request.runner_arch}",
+        f"platform={request.platform}", f"attempt={request.attempt}",
+        f"python_runtime={1 if probe['python_runtime'] else 0}",
+        f"artifact_name={platform_rules.artifact_name('platform', request.candidate, request.run_id, request.attempt, request.role)}",
+    ]))
+    print(json.dumps({"role": request.role, "runnerOs": request.runner_os, "runnerArch": request.runner_arch,
+                      "platform": request.platform, "environmentProbe": probe}, ensure_ascii=True, indent=2))
+    return 0
+
+
 # ---------------------------------------------------------------- 入口
 
 
@@ -466,12 +495,31 @@ def command_gate_diff(args: argparse.Namespace) -> int:
 
 
 def command_preflight(_: argparse.Namespace) -> int:
-    request, review = resolve(dict(os.environ))
-    append_github_file("GITHUB_OUTPUT", "\n".join([
-        f"candidate_sha={request.candidate}", f"attempt={request.attempt}",
-        f"artifact_name=cloud-acceptance-{PROFILE}-{PLATFORM}-{request.candidate}-{request.run_id}-{request.attempt}"]))
+    request, review = resolve(dict(os.environ), context="preflight")
     lag = baseline_lag(request)
-    print(json.dumps({"identity": request.identity(), "gateReview": review, "baselineLag": lag}, ensure_ascii=True, indent=2))
+    if request.profile == "platform":
+        names = {role: platform_rules.artifact_name(
+            "platform", request.candidate, request.run_id, request.attempt, role)
+            for role in platform_rules.ROLE_ORDER}
+        append_github_file("GITHUB_OUTPUT", "\n".join([
+            f"candidate_sha={request.candidate}", f"attempt={request.attempt}",
+            *(f"artifact_name_platform_{role}={names[role]}" for role in platform_rules.ROLE_ORDER),
+        ]))
+        summary = {
+            "identity": {"repository": request.repository, "workflow": WORKFLOW, "workflowRef": TRUSTED_REF,
+                         "workflowSha": request.workflow_sha, "runId": request.run_id, "runAttempt": request.attempt,
+                         "candidateBranch": request.branch, "candidateSha": request.candidate,
+                         "baselineSha": request.baseline, "profile": "platform"},
+            "platformRoles": list(platform_rules.ROLE_ORDER), "artifactNames": names,
+            "gateReview": review, "baselineLag": lag,
+        }
+        print(json.dumps(summary, ensure_ascii=True, indent=2))
+    else:
+        append_github_file("GITHUB_OUTPUT", "\n".join([
+            f"candidate_sha={request.candidate}", f"attempt={request.attempt}",
+            f"artifact_name={platform_rules.artifact_name('strict', request.candidate, request.run_id, request.attempt)}"]))
+        print(json.dumps({"identity": request.identity(), "gateReview": review, "baselineLag": lag},
+                         ensure_ascii=True, indent=2))
     if lag["commits"]:
         print(f"注意: {describe_lag(lag)}")
     return 0
@@ -484,33 +532,66 @@ def command_verify(args: argparse.Namespace) -> int:
     env = dict(os.environ)
     verdict: dict = {"schemaVersion": 1, "decision": "rejected", "verifiedAt": utc_now(), "problems": []}
     problems: list[str] = verdict["problems"]
-    problems.extend(cloud_evidence.check_upstream(env))
+    profile_hint = env.get("O8_PROFILE", "strict")
+    if profile_hint == "platform":
+        import cloud_evidence_platform
+        problems.extend(cloud_evidence_platform.check_upstream_platform(env))
+    else:
+        cloud_evidence_platform = None
+        problems.extend(cloud_evidence.check_upstream(env))
     request = None
     try:
-        request = load_request(env)
-        verdict["identity"] = request.identity()
+        request = load_request(env, context="verify")
+        if request.profile == "platform":
+            verdict["identity"] = {
+                "repository": request.repository, "workflow": WORKFLOW, "workflowRef": TRUSTED_REF,
+                "workflowSha": request.workflow_sha, "runId": request.run_id, "runAttempt": request.attempt,
+                "candidateBranch": request.branch, "candidateSha": request.candidate,
+                "baselineSha": request.baseline, "profile": "platform",
+                "platforms": list(platform_rules.ROLE_ORDER)}
+        else:
+            verdict["identity"] = request.identity()
         # 核验时重新读取分支头：运行期间候选更新则旧结果失效。
         check_branch_head(request)
         check_history(request)
         verdict["baselineLag"] = baseline_lag(request)
         verdict["gateReview"] = check_gate_review(request)
-    except AcceptanceError as exc:
+    except (AcceptanceError, platform_rules.PlatformError) as exc:
         problems.append(str(exc))
     if request is not None and "gateReview" in verdict:
-        found, facts = cloud_evidence.verify_evidence(
-            Path(args.evidence).resolve(), request, verdict["gateReview"], env.get("O8_MANIFEST_SHA256", ""), TRUSTED)
+        if request.profile == "platform":
+            if cloud_evidence_platform is None:
+                import cloud_evidence_platform
+            found, facts = cloud_evidence_platform.verify_platform_evidence(
+                Path(args.evidence).resolve(), request, verdict["gateReview"], env, TRUSTED)
+            verdict["facts"] = facts
+            verdict["platforms"] = facts.get("platforms", {})
+            verdict["artifacts"] = facts.get("artifacts", {})
+        else:
+            found, facts = cloud_evidence.verify_evidence(
+                Path(args.evidence).resolve(), request, verdict["gateReview"],
+                env.get("O8_MANIFEST_SHA256", ""), TRUSTED)
+            verdict["facts"] = facts
         problems.extend(found)
-        verdict["facts"] = facts
     verdict["artifact"] = {key: clean(env.get(name, "")) for key, name in (
         ("id", "O8_ARTIFACT_ID"), ("name", "O8_ARTIFACT_NAME"), ("digest", "O8_ARTIFACT_DIGEST"))}
-    verdict["scope"] = {
-        "covers": "指定候选 SHA 的 Linux x64 strict 门禁",
-        "notCovered": ["Windows/macOS", "性能", "长稳", "合并后的提交"], "authorizesMerge": False,
-    }
+    if profile_hint == "platform" or (request is not None and request.profile == "platform"):
+        verdict["scope"] = {
+            "covers": "指定候选 SHA 在 Linux x64、Windows x64、macOS（实际架构记录于平台证据）的 default/PR 七项目门禁",
+            "notCovered": ["strict 门禁", "性能", "长稳", "合并后的提交"], "authorizesMerge": False,
+        }
+    else:
+        verdict["scope"] = {
+            "covers": "指定候选 SHA 的 Linux x64 strict 门禁",
+            "notCovered": ["Windows/macOS", "性能", "长稳", "合并后的提交"], "authorizesMerge": False,
+        }
     verdict["problems"] = [clean(item) for item in problems]
     verdict["decision"] = "rejected" if problems else "accepted"
     write_json(Path(args.verdict), verdict)
-    lines = [f"Cloud acceptance {PROFILE}/{PLATFORM}: {verdict['decision']}"]
+    label = request.profile if request is not None else profile_hint
+    platform_label = request.platform if request is not None else (PLATFORM if label == PROFILE else "")
+    target_label = f"{label}/{platform_label}" if platform_label else label
+    lines = [f"Cloud acceptance {target_label}: {verdict['decision']}"]
     lines += [f"{key}: {value}" for key, value in verdict.get("identity", {}).items()]
     if verdict.get("baselineLag", {}).get("commits"):
         lines.append(f"注意: {describe_lag(verdict['baselineLag'])}")
@@ -528,6 +609,7 @@ def main(argv: list[str] | None = None) -> int:
     gate.add_argument("--baseline", required=True)
     gate.add_argument("--candidate", required=True)
     commands.add_parser("preflight")
+    commands.add_parser("worker-context")
     run = commands.add_parser("run")
     run.add_argument("--timeout-minutes", type=float, default=90)
     salvage = commands.add_parser("collect")
@@ -538,11 +620,12 @@ def main(argv: list[str] | None = None) -> int:
     verify.add_argument("--evidence", required=True)
     verify.add_argument("--verdict", required=True)
     args = parser.parse_args(argv)
-    handler = {"gate-diff": command_gate_diff, "preflight": command_preflight, "run": command_run,
+    handler = {"gate-diff": command_gate_diff, "preflight": command_preflight,
+               "worker-context": command_worker_context, "run": command_run,
                "collect": command_collect, "verify": command_verify}[args.command]
     try:
         return handler(args)
-    except AcceptanceError as exc:
+    except (AcceptanceError, platform_rules.PlatformError) as exc:
         print(f"云端验收拒绝: {clean(exc, 2000)}", file=sys.stderr)
         return 2
 

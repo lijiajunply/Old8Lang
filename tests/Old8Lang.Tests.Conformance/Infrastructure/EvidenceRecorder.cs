@@ -76,7 +76,9 @@ public static class EvidenceRecorder
                     .Select(discrepancy =>
                         $"[{discrepancy.LeftMode} vs {discrepancy.RightMode}] ({discrepancy.Dimension}): {discrepancy.Detail}")
                     .ToArray(),
-                knownDefectLink = report.Case.KnownDefectLink,
+                knownDefectLink = report.Case.DefectLinkFor(modeResult.Mode),
+                awaitingDefect = report.Case.AwaitingByMode.GetValueOrDefault(modeResult.Mode),
+                openQuestion = report.Case.OpenQuestion,
                 policy = report.Case.Policy.ToString(),
                 catalogVersion = CatalogVersion,
                 durationMs = (long)modeResult.Execution.Duration.TotalMilliseconds
@@ -85,6 +87,48 @@ public static class EvidenceRecorder
             lines.Add(JsonSerializer.Serialize(record, JsonOptions));
         }
 
+        Append(lines);
+    }
+
+    /// <summary>命令行契约的证据：字段与执行模式证据相同，模式记为 <see cref="CliContract.Mode"/>。</summary>
+    public static void RecordCli(CliContract contract, IReadOnlyList<AssertionResult> assertions, TimeSpan duration)
+    {
+        var passed = assertions.All(assertion => assertion.Status == AssertionStatus.Passed);
+        var outcome = (passed ? ConformanceOutcome.Passed : ConformanceOutcome.Failed).ToString();
+        Append([JsonSerializer.Serialize(new
+        {
+            runId = RunId,
+            timestampUtc = DateTimeOffset.UtcNow,
+            caseId = contract.CaseId,
+            scenarioIds = contract.ScenarioIds,
+            featureIds = contract.EntryIds.Where(id => !id.StartsWith("API-", StringComparison.Ordinal)),
+            apiIds = contract.EntryIds.Where(id => id.StartsWith("API-", StringComparison.Ordinal)),
+            mode = CliContract.Mode,
+            modeOutcome = outcome,
+            postconditionsPassed = true,
+            modePassed = passed,
+            caseOutcome = outcome,
+            executionStatus = ExecutionStatus.Succeeded.ToString(),
+            actualStage = ExecutionStage.Observe.ToString(),
+            failureReasons = assertions.Where(assertion => assertion.Detail is not null).Select(assertion => assertion.Detail),
+            assertions = assertions.Select(assertion => new
+            {
+                assertionId = assertion.AssertionId,
+                status = assertion.Status.ToString(),
+                stage = assertion.Stage.ToString(),
+                expected = assertion.Expected,
+                actual = assertion.Actual,
+                detail = assertion.Detail
+            }),
+            crossModeDiscrepancies = Array.Empty<string>(),
+            policy = ExecutionPolicy.FullRegression.ToString(),
+            catalogVersion = CatalogVersion,
+            durationMs = (long)duration.TotalMilliseconds
+        }, JsonOptions)]);
+    }
+
+    private static void Append(IReadOnlyList<string> lines)
+    {
         lock (WriteGate)
         {
             var directory = Path.GetDirectoryName(OutputPath);
@@ -111,14 +155,21 @@ public static class EvidenceRecorder
             return ConformanceOutcome.Blocked;
         }
 
-        if (!string.IsNullOrWhiteSpace(report.Case.KnownDefectLink))
+        if (report.Case.IsAwaitingIn(modeResult.Mode))
+        {
+            return ConformanceOutcome.AwaitingBaseline;
+        }
+
+        if (report.Case.DefectLinkFor(modeResult.Mode) is not null)
         {
             return modeResult.Passed
                 ? ConformanceOutcome.KnownDefectRecovered
                 : ConformanceOutcome.KnownFailure;
         }
 
-        return modeResult.Passed ? ConformanceOutcome.Passed : ConformanceOutcome.Failed;
+        return !modeResult.Passed ? ConformanceOutcome.Failed
+            : report.Case.OpenQuestion is not null ? ConformanceOutcome.Undecided
+            : ConformanceOutcome.Passed;
     }
 
     private static string ResolveOutputPath()
@@ -162,7 +213,7 @@ public static class EvidenceRecorder
         }
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (var fileName in new[] { "syntax-catalog.json", "api-catalog.json", "scenario-catalog.json" })
+        foreach (var fileName in new[] { "syntax-catalog.json", "api-catalog.json" })
         {
             var path = Path.Combine(catalogDirectory, fileName);
             if (!File.Exists(path))

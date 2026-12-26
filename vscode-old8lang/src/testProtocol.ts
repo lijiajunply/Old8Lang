@@ -36,6 +36,8 @@ export interface TestRunEvent {
     total?: number;
     passed?: number;
     failed?: number;
+    /** 参数化声明（TestRunner.Each）的用例 ID；仅单组数据的事件有值 */
+    parentCaseId?: string;
 }
 
 export interface TestRunSummary {
@@ -184,7 +186,52 @@ export function resolveCaseFailureLocation(
     };
 }
 
-/** 同名用例按 CaseId 精确匹配，避免重复名称命中错误事件。 */
+/**
+ * 同名用例按 CaseId 精确匹配，避免重复名称命中错误事件。
+ * 参数化声明没有自己的事件，合并它的各组数据：任意一组失败即为失败。
+ */
 export function findCaseResultEvent(events: readonly TestRunEvent[], caseId: string): TestRunEvent | undefined {
-    return events.find(event => isCaseResultEvent(event) && event.caseId === caseId);
+    const own = events.find(event => isCaseResultEvent(event) && event.caseId === caseId);
+    if (own) {
+        return own;
+    }
+
+    const data = findDataResultEvents(events, caseId);
+    if (data.length === 0) {
+        return undefined;
+    }
+    const failed = data.filter(event => event.status !== 'passed');
+    return {
+        ...data[0],
+        caseId,
+        parentCaseId: undefined,
+        status: failed.length === 0 ? 'passed' : 'failed',
+        durationMs: data.reduce((total, event) => total + (event.durationMs ?? 0), 0),
+        error: failed.length === 0 ? undefined : failed.map(event => `${event.case}: ${event.error ?? ''}`).join('\n')
+    };
+}
+
+/** 参数化声明下各组数据的结果。 */
+export function findDataResultEvents(events: readonly TestRunEvent[], declarationId: string): TestRunEvent[] {
+    return events.filter(event => isCaseResultEvent(event) && !!event.caseId && event.parentCaseId === declarationId);
+}
+
+export interface TestSelection {
+    caseId: string;
+    parentCaseId?: string;
+}
+
+/** 选中文件内全部声明时不加筛选，动态注册的用例才会一起运行；单组数据必须始终筛选。 */
+export function selectTestFilters(
+    selected: readonly TestSelection[],
+    allInFile: readonly TestSelection[],
+    explicitSelection: boolean): string[] {
+    if (!explicitSelection) {
+        return [];
+    }
+
+    const ids = new Set(selected.map(item => item.caseId));
+    const declarations = allInFile.filter(item => !item.parentCaseId);
+    const selectsEverything = declarations.every(item => ids.has(item.caseId));
+    return selectsEverything ? [] : [...ids];
 }

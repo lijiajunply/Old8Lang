@@ -1,4 +1,5 @@
 using Old8Lang.AST;
+using Old8Lang.AST.Statement;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Debugging;
@@ -10,6 +11,13 @@ namespace Old8Lang.Debugging;
 /// </summary>
 public interface IDebugExecutionHook
 {
+    /// <summary>
+    /// 一个源文件（入口脚本或导入的模块）解析完成、执行之前调用。随后执行的就是这棵语法树中的节点。
+    /// </summary>
+    void OnSourceLoaded(string filePath, BlockStatement program)
+    {
+    }
+
     /// <summary>
     /// 在执行一条语句之前调用。返回 true 表示可以继续执行（暂停流程已结束）。
     /// </summary>

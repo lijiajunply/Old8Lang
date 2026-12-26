@@ -1138,7 +1138,9 @@ async function testExtensionContracts() {
     console.log('  - extension settings scope, trust policy and untitled save-as contracts');
     const { ScopedOld8LangSettings } = require(path.join(extRoot, 'out', 'settings.js'));
     const { resolveDocumentSaveResult } = require(path.join(extRoot, 'out', 'launchSave.js'));
-    const { isWorkspaceActionAllowed, UNTRUSTED_WORKSPACE_MESSAGE } = require(path.join(extRoot, 'out', 'workspacePolicy.js'));
+    const { isWorkspaceActionAllowed, UNTRUSTED_WORKSPACE_MESSAGE, workspaceTrustPayload } = require(path.join(extRoot, 'out', 'workspacePolicy.js'));
+    assert.deepStrictEqual(workspaceTrustPayload(false, ['/a']), { trustedRoots: [] });
+    assert.deepStrictEqual(workspaceTrustPayload(true, ['/a', '/b']), { trustedRoots: ['/a', '/b'] });
     const { formatProjectContextSummary, buildSessionInvocationPlan } = require(path.join(extRoot, 'out', 'resolution.js'));
     const {
         extractStatementAtOffset, extractSelectionStatement, buildSessionExecuteRequest, parseSessionEventLine
@@ -1184,7 +1186,7 @@ async function testExtensionContracts() {
     const { summarizeIndexStatus, isWorkspaceIndexStatus } = require(path.join(extRoot, 'out', 'indexStatus.js'));
     const {
         extractTestScriptPath, buildTestRunArgs, parseTestEvents, summarizeTestRun, stripAnsi,
-        resolveCaseFailureLocation, findCaseResultEvent
+        resolveCaseFailureLocation, findCaseResultEvent, findDataResultEvents, selectTestFilters
     } = require(path.join(extRoot, 'out', 'testProtocol.js'));
     const {
         dedupeLocations, shouldRefetchReferences, presentReferences, describeReferenceStatus, buildReferencesRequest,
@@ -1238,6 +1240,25 @@ async function testExtensionContracts() {
     ];
     assert.strictEqual(findCaseResultEvent(duplicateEvents, 'b').status, 'failed');
     assert.strictEqual(findCaseResultEvent(duplicateEvents, 'missing'), undefined);
+
+    // 参数化用例：声明合并各组数据的结果，单组数据可以单独筛选
+    const dataEvent = (index, status, extra = {}) => ({
+        protocolVersion: 1, runId: 'r', kind: 'case', caseId: `decl#${index}`, parentCaseId: 'decl',
+        case: `加法 #${index}`, status, durationMs: 2, runtimeDiscovered: true, ...extra
+    });
+    const dataEvents = [dataEvent(1, 'passed'), dataEvent(2, 'failed', { error: 'bad' }), ...duplicateEvents];
+    assert.deepStrictEqual(findDataResultEvents(dataEvents, 'decl').map(event => event.caseId), ['decl#1', 'decl#2']);
+    const mergedResult = findCaseResultEvent(dataEvents, 'decl');
+    assert.strictEqual(mergedResult.status, 'failed');
+    assert.strictEqual(mergedResult.durationMs, 4);
+    assert.strictEqual(mergedResult.error, '加法 #2: bad');
+    assert.strictEqual(findCaseResultEvent(dataEvents, 'decl#1').status, 'passed');
+    assert.strictEqual(findCaseResultEvent([dataEvent(1, 'passed')], 'decl').status, 'passed');
+    const allSelections = [{ caseId: 'decl' }, { caseId: 'decl#1', parentCaseId: 'decl' }, { caseId: 'b' }];
+    assert.deepStrictEqual(selectTestFilters([{ caseId: 'decl' }, { caseId: 'b' }], allSelections, true), []);
+    assert.deepStrictEqual(selectTestFilters([{ caseId: 'decl' }], allSelections, true), ['decl']);
+    assert.deepStrictEqual(selectTestFilters([allSelections[1]], allSelections.slice(0, 2), true), ['decl#1']);
+    assert.deepStrictEqual(selectTestFilters([{ caseId: 'decl' }], allSelections, false), []);
 
     // E1 引用重取与去重：旧版缺元数据、截断或索引未完成都会重新请求
     const sampleLocations = [

@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [任务](task.md)
 
-只有 §1 已执行。§2 以后都是待执行的计划。
+§1 是修改前的实测，§4 是修改后的结果。
 
 ## 1. 已完成的实测
 
@@ -37,7 +37,7 @@
 
 F4 只读过代码，没有连接 MySQL 或 PostgreSQL 验证。
 
-## 2. 待执行的用例
+## 2. 用例
 
 | 编号 | 内容 | 位置 | 对应 |
 |---|---|---|---|
@@ -46,7 +46,7 @@ F4 只读过代码，没有连接 MySQL 或 PostgreSQL 验证。
 | T03 | `Assert.Throws` / `NotThrows` 的异步函数和返回任务的函数 | Conformance | A1 |
 | T04 | `Describe` 传入异步函数、返回任务的函数。断言错误码，且套件数为 0 | Conformance | A1 |
 | T05 | `--test-events` 下异步用例失败：事件状态、耗时、退出码 | Integration `TestRunProtocolCliTests` | A2 |
-| T06 | 三模式注册异步路由：错误码相同，端口未监听 | Conformance | A3 |
+| T06 | 三模式注册异步路由：错误码相同，同步路由仍可注册 | Integration `WebApiCrossModeContractTests` | A3 |
 | T07 | 类实例、字典、列表传给三个写入方法 | Conformance | A4 |
 | T08 | `OrmInsertSql.Build` 对四种连接生成的完整 SQL | Libraries `Database/` | A5 |
 | T09 | SQLite 主键回填不变。MySQL、PostgreSQL 真实插入标 `EnvironmentRequired` | Libraries `Database/` | A5 |
@@ -64,4 +64,19 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 
 ## 4. 实测记录
 
-尚未执行。完成后填写日期、提交、命令、通过/失败数和结论。
+2026-12-23，macOS，分支 `fix/official-module-defects`，基于 `f23e5b5a`。
+
+| 项目 | 结果 |
+|---|---|
+| 新增用例，修改前 | T01–T07 按预期失败 |
+| 新增用例，修改后 | 全部通过 |
+| `python3 tools/dev_check.py` | 通过，0 警告，77 个架构边界测试通过 |
+| 默认档全量，Release，`--gate pr` | 8192 项，8191 通过，1 失败，退出码 1 |
+| 契约报告 | 通过 |
+| `--profile environment --environment mysql,postgres` | 通过，含 MySQL 与 PostgreSQL 真实插入 |
+
+**唯一失败项**：`VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation`，实测分配 166456 B，阈值 64 KB。随后单独运行 5 次、整个 Backends 项目运行 3 次（每次 1749 项）均通过。该用例的偶发超限此前已记入 [Todo](../Todo.md)，本批没有改动闭包写回代码。没有再跑一次全量门禁来得到零失败的结果。
+
+**没有发现仓库内原本假通过的测试**：除上述一项外，现有测试没有因为开始等待任务而失败。
+
+契约用例涉及 Ctrl+C 停止服务。在 shell 中用 `&` 后台运行测试会忽略中断信号，使 `H03_To_H09` 超时，需在前台运行。

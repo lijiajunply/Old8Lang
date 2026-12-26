@@ -153,12 +153,14 @@ public class OperationCancelledError : RuntimeError
     /// </summary>
     /// <param name="position">位置信息</param>
     /// <param name="operationName">操作名称</param>
-    public OperationCancelledError(SourcePosition position, string operationName)
+    /// <param name="innerException">引起取消的宿主异常</param>
+    public OperationCancelledError(SourcePosition position, string operationName, Exception? innerException = null)
         : base(
             position,
             ErrorCode,
             $"操作 '{operationName}' 已被取消",
-            "操作被用户或系统取消")
+            "操作被用户或系统取消",
+            innerException)
     {
     }
 }

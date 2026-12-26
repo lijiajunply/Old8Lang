@@ -96,54 +96,17 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
     private static object? ToVmJsonValue(object? value, int depth, VariateManager? manager = null)
     {
         // 与 System.Text.Json 的默认深度限制一致，也能在投影阶段截断循环引用。
-        if (depth > 64)
+        if (depth > LanguageValueProjection.MaxDepth)
             throw new JsonException("JSON 对象嵌套过深或包含循环引用");
 
-        if (UnionRuntime.TryGetUnionParts(value, out var unionClass, out var unionTag,
-                out var unionTags, out var unionPayload, out var unionIdentity, out var unionTypeArguments))
-        {
-            var tagDef = unionTags.FirstOrDefault(t => string.Equals(t.Name, unionTag, StringComparison.Ordinal));
-            if (tagDef is null)
-                throw new InvalidOperationError(default(SourcePosition), $"union '{unionClass}' 含未知标签 '{unionTag}'");
-            var payloadObject = new Dictionary<string, object?>(StringComparer.Ordinal);
-            for (var i = 0; i < tagDef.Fields.Count; i++)
-            {
-                var fieldValue = i < unionPayload.Count ? unionPayload[i] : null;
-                if (fieldValue is NullLangValue) fieldValue = null;
-                payloadObject[tagDef.Fields[i].Name] = ToVmJsonValue(fieldValue, depth + 1, manager);
-            }
-            return new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                ["$union"] = unionClass,
-                ["$unionId"] = UnionRuntime.GetExternalDeclarationIdentity(unionIdentity),
-                ["$typeArgs"] = UnionRuntime.NormalizeExternalTypeArguments(unionTypeArguments).ToList(),
-                ["$tag"] = unionTag,
-                ["$payload"] = payloadObject
-            };
-        }
-
-        if (RecordRuntime.TryGetRecordPositionalItems(value, out _, out _) &&
-            RecordRuntime.GetRecordFieldDefinitions(value) is { } recordDefs)
-        {
-            var recordObject = new Dictionary<string, object?>(recordDefs.Count, StringComparer.Ordinal);
-            foreach (var (name, _) in recordDefs)
-            {
-                if (RecordRuntime.TryGetRecordField(value, name, out var fieldValue))
-                    recordObject[name] = ToVmJsonValue(fieldValue, depth + 1, manager);
-            }
-            return recordObject;
-        }
+        if (LanguageValueProjection.TryGetObjectFields(value, manager, out var fields))
+            return ToVmJsonObject(fields.Select(field => ((object?)field.Key, field.Value)), depth, manager);
 
         return value switch
         {
             StringLangValue text => text.Value,
             CharLangValue character => character.Value.ToString(),
             NullLangValue or VoidLangValue => null,
-            BytecodeObjectInstance instance => ToVmJsonValue(GetBytecodeObjectJsonFields(instance), depth, manager),
-            Old8Lang.Runtime.IlSupport.IlClassInstance ilInstance => ToVmJsonObject(
-                ilInstance.GetJsonMembers().Select(member => ((object?)member.Key, (object?)member.Value)),
-                depth, manager),
-            AnyLangValue instance => ToVmJsonValue(GetAnyValueJsonFields(instance, manager), depth, manager),
             IDictionary dictionary => ToVmJsonObject(
                 dictionary.Keys.Cast<object>().Select(key => ((object?)key, dictionary[key])), depth, manager),
             DictionaryLangValue dictionary => ToVmJsonObject(
@@ -153,73 +116,10 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
             EnumLangValue enumValue => enumValue.Value,
             LangValueType langValue => ToVmJsonValue(langValue.GetValue(), depth + 1, manager),
             null or string or bool or byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal => value,
+            _ when VmTupleShape.TryGetElements(value, out var elements) =>
+                elements.Select(item => ToVmJsonValue(item, depth + 1, manager)).ToArray(),
             _ => ToClrObjectJsonValue(value, depth, manager)
         };
-    }
-
-    private static Dictionary<string, object?> GetAnyValueJsonFields(AnyLangValue instance, VariateManager? manager)
-    {
-        var result = new Dictionary<string, object?>();
-        foreach (var (name, value) in instance.InstanceData)
-        {
-            if (PropertyRuntime.IsHiddenName(name))
-                continue;
-            var fieldDef = instance.Metadata.FieldTable.LookupField(name);
-            if (fieldDef is not null && !fieldDef.IsAccessibleFrom(false))
-                continue;
-            result[name] = value;
-        }
-        foreach (var method in instance.Metadata.MethodTable.GetAllMethods())
-        {
-            if (method.IsStatic || !method.MethodName.StartsWith(PropertyRuntime.GetterPrefix, StringComparison.Ordinal))
-                continue;
-            if (method.HasModifier(AccessModifierType.Private) || method.HasModifier(AccessModifierType.Protected))
-                continue;
-            var propertyName = method.MethodName[PropertyRuntime.GetterPrefix.Length..];
-            if (manager is not null)
-            {
-                result[propertyName] = instance.ReflectionInvokeMethod(method.MethodName, [], manager);
-                continue;
-            }
-            var backing = PropertyRuntime.BackingFieldName(propertyName);
-            if (instance.InstanceData.TryGetValue(backing, out var value))
-                result[propertyName] = value;
-        }
-        return result;
-    }
-
-    private static Dictionary<string, object?> GetBytecodeObjectJsonFields(BytecodeObjectInstance instance)
-    {
-        var result = new Dictionary<string, object?>();
-        foreach (var (name, value) in instance.Fields)
-        {
-            if (PropertyRuntime.IsHiddenName(name))
-                continue;
-            var fieldDef = instance.Metadata?.Fields.FirstOrDefault(field => field.Name == name && !field.IsStatic);
-            if (fieldDef is not null && fieldDef.AccessModifier != AccessModifier.Public)
-                continue;
-            result[name] = value;
-        }
-        if (instance.Metadata is { } metadata)
-        {
-            foreach (var method in metadata.Methods)
-            {
-                if (!method.Name.StartsWith(PropertyRuntime.GetterPrefix, StringComparison.Ordinal) ||
-                    method.AccessModifier != AccessModifier.Public)
-                    continue;
-                var propertyName = method.Name[PropertyRuntime.GetterPrefix.Length..];
-                var vm = Bytecode.Core.VMContext.CurrentVM;
-                if (vm is not null)
-                {
-                    result[propertyName] = vm.InvokeInstanceMethod(instance, method.Name, []);
-                    continue;
-                }
-                var backing = PropertyRuntime.BackingFieldName(propertyName);
-                if (instance.Fields.TryGetValue(backing, out var value))
-                    result[propertyName] = value;
-            }
-        }
-        return result;
     }
 
     private static object ToClrObjectJsonValue(object value, int depth, VariateManager? manager)
@@ -715,12 +615,6 @@ public sealed class JsonDeserializeFromFileFunction : BaseGlobalFunction
 /// </summary>
 public sealed class JsonSerializeToFileFunction : BaseGlobalFunction
 {
-    private static readonly JsonSerializerOptions DefaultOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        WriteIndented = true
-    };
-
     public override string[] Names => ["JsonSerializeToFile", "jsonSerializeToFile"];
     public override string[] ParameterNames => ["obj", "filePath"];
     public override int MinParameterCount => 2;
@@ -730,8 +624,7 @@ public sealed class JsonSerializeToFileFunction : BaseGlobalFunction
     {
         var results = EvaluateParameters(parameters, manager);
 
-        var obj = results[0].GetValue();
-        if (obj == null)
+        if (results[0] is NullLangValue or VoidLangValue)
         {
             throw new InvalidOperationError(position, "序列化对象不能为空");
         }
@@ -745,7 +638,8 @@ public sealed class JsonSerializeToFileFunction : BaseGlobalFunction
 
         try
         {
-            string json = JsonSerializer.Serialize(obj, DefaultOptions);
+            // 与 JsonSerialize 共用取值规则，类实例只输出公开成员。
+            string json = JsonSerializeFunction.SerializeValueForIl(results[0], manager);
             File.WriteAllText(filePath, json, Encoding.UTF8);
             return new VoidLangValue();
         }

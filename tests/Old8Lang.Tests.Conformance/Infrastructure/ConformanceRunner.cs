@@ -409,6 +409,15 @@ public sealed class ConformanceRunner
             }
         }
 
+        EvaluateCustom(execution, expectation, assertions, failures);
+    }
+
+    private static void EvaluateCustom(
+        ModeExecutionResult execution,
+        ModeExpectation expectation,
+        List<AssertionResult> assertions,
+        List<string> failures)
+    {
         if (expectation.CustomVerifier is not null)
         {
             var customError = expectation.CustomVerifier(execution);
@@ -553,6 +562,8 @@ public sealed class ConformanceRunner
                     expected: expectedLine.ToString(), actual: actualDiag.Line?.ToString());
             }
         }
+
+        EvaluateCustom(execution, expectation, assertions, failures);
     }
 
     private static IReadOnlyList<CrossModeDiscrepancy> CompareCommonContractModes(
@@ -664,7 +675,7 @@ public static class ConformanceAssert
     public static bool StrictMode =>
         System.Environment.GetEnvironmentVariable("O8_CONFORMANCE_STRICT") == "1";
 
-    public static void Pass(ConformanceReport report)
+    public static void Pass(ConformanceReport report, KnownDefectRegistry? defects = null)
     {
         if (report.IsSkippedEnvironment)
         {
@@ -678,6 +689,12 @@ public static class ConformanceAssert
             Assert.Fail(report.FormatDiagnosticReport());
         }
 
+        var defectProblems = (defects ?? KnownDefectRegistry.Default).Validate(report);
+        if (defectProblems.Count > 0)
+        {
+            Assert.Fail($"{string.Join("\n", defectProblems)}\n{report.FormatDiagnosticReport()}");
+        }
+
         if (!StrictMode)
         {
             return;
@@ -688,6 +705,11 @@ public static class ConformanceAssert
             Assert.Fail(
                 "严格档不允许已知缺陷计为通过；请在修复后移除 KnownDefectLink，" +
                 $"或从本轮计划中排除。\n{report.FormatDiagnosticReport()}");
+        }
+
+        if (report.Outcome is ConformanceOutcome.AwaitingBaseline or ConformanceOutcome.Undecided)
+        {
+            Assert.Fail($"严格档不接受等待基线或待裁定的用例。\n{report.FormatDiagnosticReport()}");
         }
 
         if (report.Outcome == ConformanceOutcome.KnownDefectRecovered)

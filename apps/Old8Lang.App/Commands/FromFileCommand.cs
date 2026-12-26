@@ -15,7 +15,7 @@ public class FromFileCommand : ICommand
 {
     public string Name => "-f";
     public string Description => "解释执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -f <文件名> [-D SYMBOL1] ... [--env <environment>] [--type-check <dynamic|checked|strict>] [--perf] [--perf-detailed] [--perf-output <file>]";
+    public string Help => "使用: Old8Lang.App -f <文件名> [-D SYMBOL1] ... [--env <environment>] [--type-check <dynamic|checked|strict>] [--perf] [--perf-detailed] [--perf-output <file>] [--coverage <file>]";
 
     public int Execute(string[] args)
     {
@@ -59,7 +59,7 @@ public class FromFileCommand : ICommand
         string? perfOutputFile = null;
 
         // 解析 -D、--env、--perf、--perf-detailed、--perf-output 参数
-        for (int i = 1; i < args.Length; i++)
+        for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "-D" && i + 1 < args.Length)
             {
@@ -80,11 +80,21 @@ public class FromFileCommand : ICommand
                 enablePerf = true;
                 enablePerfDetailed = true;
             }
-            else if (args[i] == "--perf-output" && i + 1 < args.Length)
+            else if (args[i] == "--perf-output")
             {
-                perfOutputFile = args[i + 1];
-                i++;
+                perfOutputFile = CliOptionValue.Require(args, ref i, PerformanceCliOptions.OutputFileHint);
             }
+        }
+
+        if (SourceFileArgument.ReportIfMissing(fileName))
+        {
+            return 1;
+        }
+
+        if (enablePerfDetailed && CoverageSession.IsPending)
+        {
+            ExecutionOutput.WriteLine("错误: --coverage 不能与 --perf-detailed 同时使用");
+            return 1;
         }
 
         using var projectEnvironment = ProjectEnvironmentScope.Apply(fileName, environment, printProjectInfo: true);
@@ -107,6 +117,7 @@ public class FromFileCommand : ICommand
 
         var langInterpreter = new LangInterpreter(monitor);
         TestRunSession? testSession = null;
+        CoverageSession? coverage = null;
 
         try
         {
@@ -123,6 +134,7 @@ public class FromFileCommand : ICommand
                 return 1;
             }
             testSession = TestModeSession.BeginForFile(fileName, code);
+            coverage = CoverageSession.Begin(langInterpreter, fileName);
             var ast = langInterpreter.Build(code, fileName, preprocessorSymbols);
             ExecutionModeDispatcher.Execute(ast, langInterpreter.Manager);
 
@@ -172,9 +184,17 @@ public class FromFileCommand : ICommand
             return 1;
 #endif
         }
+        catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            // 脚本 throw 的值等其他异常由上层统一打印；这里只保证测试会话记录到脚本失败。
+            monitor?.StopMonitoring();
+            testSession?.MarkFailure(e.Message);
+            throw;
+        }
         finally
         {
             testSession?.Dispose();
+            coverage?.Dispose();
         }
     }
 }

@@ -48,6 +48,9 @@ public partial class VirtualMachine
 
         switch (instruction.OpCode)
         {
+            case OpCode.CoverageHit:
+                ((Testing.Coverage.CoverageLine)instruction.Operand!).Hit();
+                return;
 
             // === 栈操作 ===
             case OpCode.Nop:

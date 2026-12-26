@@ -1,3 +1,4 @@
+using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
@@ -5,11 +6,12 @@ using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.IlSupport;
 using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.Testing;
 
 namespace Old8Lang.Runtime;
 
 /// <summary>
-/// 已绑定的原生同步回调：由各执行后端根据当前函数值生成，供原生模块绑定重复同步调用。
+/// 已绑定的脚本回调：由各执行后端根据当前函数值生成，供原生模块重复调用。
 /// </summary>
 public interface IBoundNativeCallback
 {
@@ -19,14 +21,61 @@ public interface IBoundNativeCallback
     int DeclaredParameterCount { get; }
 
     /// <summary>
+    /// 调用时必须提供的参数数量（不含有默认值的参数）。
+    /// </summary>
+    int RequiredParameterCount { get; }
+
+    /// <summary>
     /// 是否为异步函数。
     /// </summary>
     bool IsAsync { get; }
 
     /// <summary>
-    /// 同步执行回调并返回统一 CLR 值（无返回值时返回 <c>null</c>）。
+    /// 是否为泛型函数或生成器函数：两者都不能作为普通回调直接得到结果。
+    /// </summary>
+    bool IsGenericOrGenerator { get; }
+
+    /// <summary>
+    /// 同步执行无参回调并返回统一 CLR 值（无返回值时返回 <c>null</c>）；异步函数会抛出异常，避免任务被忽略。
     /// </summary>
     object? Invoke();
+
+    /// <summary>
+    /// 以指定参数同步执行回调，返回后端原始值，不做转换。
+    /// </summary>
+    /// <remarks>
+    /// 返回值可能是语言值包装，也可能含循环引用，由调用方决定怎样读取。
+    /// 异步函数返回尚未完成的任务；需要结果时使用 <see cref="InvokeAsync"/>。
+    /// </remarks>
+    object? InvokeRaw(params object?[] arguments);
+
+    /// <summary>
+    /// 在独立的执行状态上执行回调，返回后端原始值；宿主从其他线程触发时使用，
+    /// 避免与仍在运行的脚本共用求值栈或返回值槽。闭包和全局变量仍然共享，与 <c>Task.Run</c> 一致。
+    /// </summary>
+    object? InvokeDetached(params object?[] arguments);
+
+    /// <summary>
+    /// 执行回调并等待其完成，返回后端原始值。
+    /// </summary>
+    /// <remarks>
+    /// 同步函数在当前线程执行完毕；返回值是任务时同样等待。异步函数在第一个等待点之前也会占用当前线程，
+    /// 之后在线程池上与其他代码并行。错误还原为原始语言错误，不会是 <see cref="AggregateException"/>。
+    /// </remarks>
+    Task<object?> InvokeAsync(params object?[] arguments) =>
+        NativeCallbackResult.CompleteAsync(() => InvokeRaw(arguments));
+}
+
+/// <summary>
+/// 原生模块等待脚本回调结果的统一入口
+/// </summary>
+public static class NativeCallbackResult
+{
+    /// <summary>
+    /// 执行调用；结果是任务时等待其结束。同步抛出的错误同样保存在返回的任务中
+    /// </summary>
+    public static async Task<object?> CompleteAsync(Func<object?> invoke) =>
+        await CallbackCompletion.CompleteAsync(invoke()).ConfigureAwait(false);
 }
 
 /// <summary>
@@ -40,7 +89,7 @@ public abstract class NativeCallContext
     /// <summary>
     /// 当前线程活跃的原生调用上下文。
     /// </summary>
-    public static NativeCallContext? Current => _current;
+    public static NativeCallContext? Current => _current ?? Bytecode.Core.VMContext.CurrentVM?.NativeCalls;
 
     /// <summary>
     /// 当前执行宿主的原始标准库目录（保留对象身份用于按宿主隔离查找扩展注册表）。
@@ -83,20 +132,8 @@ public sealed class InterpreterNativeCallContext(VariateManager manager) : Nativ
 
     public override bool TryBindCallback(object? rawCallback, out IBoundNativeCallback? callback)
     {
-        if (rawCallback is AsyncFuncLangValue asyncFunc)
-        {
-            callback = new RejectedAsyncNativeCallback(asyncFunc.Ids?.Count ?? 0);
-            return true;
-        }
-
-        if (rawCallback is IlCallableFuncLangValue { Callable.IsAsync: true } asyncCallable)
-        {
-            callback = new RejectedAsyncNativeCallback(asyncCallable.Callable.ParameterNames.Length);
-            return true;
-        }
-
-        // 解释器上下文只绑定解释器自身的 FuncLangValue，绝不通过 FuncLangValue.Run 执行 IL 委托。
-        if (rawCallback is FuncLangValue function and not IlDelegateFuncLangValue)
+        // 解释器上下文只绑定解释器自身和 IL 可调用值的包装，绝不通过 FuncLangValue.Run 执行 IL 委托。
+        if (rawCallback is LangValueType function and (AsyncFuncLangValue or FuncLangValue) and not IlDelegateFuncLangValue)
         {
             callback = new InterpreterBoundCallback(this, function);
             return true;
@@ -108,13 +145,42 @@ public sealed class InterpreterNativeCallContext(VariateManager manager) : Nativ
 
     private sealed class InterpreterBoundCallback(
         InterpreterNativeCallContext context,
-        FuncLangValue function) : IBoundNativeCallback
+        LangValueType function) : IBoundNativeCallback
     {
-        public int DeclaredParameterCount => function.Ids?.Count ?? 0;
+        private readonly List<LangId> _parameters =
+            (function is AsyncFuncLangValue asyncFunction ? asyncFunction.Ids : ((FuncLangValue)function).Ids) ?? [];
 
-        public bool IsAsync => false;
+        public int DeclaredParameterCount => _parameters.Count;
 
-        public object? Invoke()
+        public int RequiredParameterCount => _parameters.Count(id => id.DefaultValue is null);
+
+        public bool IsAsync { get; } = CallbackCompletion.IsAsyncFunction(function);
+
+        public bool IsGenericOrGenerator => function switch
+        {
+            AsyncFuncLangValue asyncFunction => asyncFunction.IsAsyncGenerator,
+            IlCallableFuncLangValue { Callable.IsGeneric: true } => true,
+            FuncLangValue syncFunction => syncFunction.IsGeneric || syncFunction.IsGenerator,
+            _ => false
+        };
+
+        public object? Invoke() => IsAsync ? throw CallbackCompletion.AsyncNotAwaited() : UnwrapResult(Run([]));
+
+        public object InvokeRaw(params object?[] arguments) => Run(Wrap(arguments));
+
+        public object InvokeDetached(params object?[] arguments)
+        {
+            var detached = new InterpreterNativeCallContext(new VariateManager
+            {
+                StandardLibraries = context.StandardLibraries
+            });
+            return new InterpreterBoundCallback(detached, function).Run(Wrap(arguments));
+        }
+
+        private static List<LangExpression> Wrap(object?[] arguments) =>
+            [.. arguments.Select(static argument => argument as LangValueType ?? LangValueType.ObjToValue(argument))];
+
+        private LangValueType Run(List<LangExpression> arguments)
         {
             var manager = context.Manager;
             using var contextScope = NativeCallContext.Push(context);
@@ -125,8 +191,9 @@ public sealed class InterpreterNativeCallContext(VariateManager manager) : Nativ
             {
                 manager.IsReturn = false;
                 manager.Result = VoidLangValue.Instance;
-                var result = function.Run(manager, []);
-                return UnwrapResult(result);
+                return function is AsyncFuncLangValue asyncFunction
+                    ? asyncFunction.RunAsync(manager, arguments)
+                    : ((FuncLangValue)function).Run(manager, arguments);
             }
             finally
             {
@@ -142,17 +209,4 @@ public sealed class InterpreterNativeCallContext(VariateManager manager) : Nativ
             _ => LangValueType.ValueToObj(result)
         };
     }
-}
-
-/// <summary>
-/// 用于向调用方报告异步函数元数据而不执行其函数体的占位回调。
-/// </summary>
-public sealed class RejectedAsyncNativeCallback(int declaredParameterCount) : IBoundNativeCallback
-{
-    public int DeclaredParameterCount { get; } = declaredParameterCount;
-
-    public bool IsAsync => true;
-
-    public object Invoke() =>
-        throw new InvalidOperationException("同步原生调用上下文不支持执行异步回调");
 }

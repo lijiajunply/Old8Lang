@@ -323,6 +323,10 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             configRevision = configRevision > 0 ? (int?)configRevision : null
         }, ct);
 
+    /// <summary>告知使用者信任的全部项目；语言服务器只在其中运行 DSL 插件。</summary>
+    public Task NotifyWorkspaceTrustAsync(IReadOnlyList<string> trustedRoots, CancellationToken ct = default)
+        => SendNotificationAsync(ToolingProtocolConstants.LspWorkspaceTrustMethod, new { trustedRoots }, ct);
+
     /// <summary>显式检查一个项目根下的 .old8 文件（打开缓冲优先），可取消并报告跳过原因。</summary>
     public async Task<LspProjectInspectionResult?> RequestProjectInspectionAsync(
         LspProjectInspectionRequest request,

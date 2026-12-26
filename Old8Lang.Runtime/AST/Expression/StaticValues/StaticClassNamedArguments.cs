@@ -135,6 +135,7 @@ public static class StaticClassNamedArguments
         ["TestRunner.Describe"] = ["suiteName", "suiteSetup"],
         ["TestRunner.It"] = ["testName", "testAction"],
         ["TestRunner.Test"] = ["testName", "testAction"],
+        ["TestRunner.Each"] = ["testName", "cases", "testAction"],
         ["TestRunner.RunTest"] = ["testName", "testAction"],
         ["TestRunner.RunAll"] = [],
         ["TestRunner.RunSuite"] = ["suite"],

@@ -299,6 +299,8 @@ public partial class BytecodeCompiler : IBytecodeCompiler
 
         _bytecodeFile.ConstantPool = ConstantPool;
 
+        Testing.Coverage.CoverageCollector.Current?.AddSource(ImportResolutionFileName, ast);
+
         Runtime.Contracts.ContractProgramValidator.ValidateProgram(ast, ImportResolutionFileName);
 
         // `del` 的保守分析：收集删除目标名与 const 声明名，供读写点决定是否附加删除检查。

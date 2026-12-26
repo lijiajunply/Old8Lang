@@ -1,6 +1,5 @@
 # 多 MB 生成清单 / 历史账本，避免污染全文检索与 AI 上下文
 tests/TestFiles/resource-index.json
-tests/Catalog/scenario-catalog.json
 tests/Catalog/api-catalog.json
 tests/Catalog/migration-map.json
 tests/Catalog/dedup-map.json

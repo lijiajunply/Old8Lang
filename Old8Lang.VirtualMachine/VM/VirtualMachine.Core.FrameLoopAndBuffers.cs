@@ -3,7 +3,6 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
-using System.Buffers;
 using System.Runtime.CompilerServices;
 
 namespace Old8Lang.Bytecode.VM;
@@ -11,93 +10,31 @@ namespace Old8Lang.Bytecode.VM;
 partial class VirtualMachine
 {
     /// <summary>
-    /// 从常量池获取常量
+    /// 已取分支的目标；目标不晚于源指令时消耗一次回跳额度，恰好用尽时标记函数达标。
+    /// 额度停在 0，超长循环不会让它回绕成正数。
     /// </summary>
-    public object? GetConstant(int index)
-    {
-        if (index < 0 || index >= _bytecodeFile.ConstantPool.Count)
-        {
-            return null;
-        }
-        return _bytecodeFile.ConstantPool.GetConstant(index);
-    }
-
-    /// <summary>
-    /// 从线程本地池租借 CallFrame（如池为空则新建），并用指定参数初始化
-    /// </summary>
-    private static CallFrame RentCallFrame(FunctionMetadata function, VmValue[] locals, int localCount, bool usesPooledLocals)
-    {
-        var pool = s_threadFramePool;
-        if (pool is { Count: > 0 })
-        {
-            var frame = pool.Pop();
-            frame.ReinitializeFromPool(function, locals, localCount, usesPooledLocals);
-            return frame;
-        }
-
-        return new CallFrame(function, locals, localCount, usesPooledLocals);
-    }
-
-    /// <summary>
-    /// 将 CallFrame 归还到线程本地池（上限 32 个，超出则丢弃）
-    /// </summary>
-    private static void ReturnCallFrame(CallFrame frame)
-    {
-        frame.ClearForPool();
-        var pool = s_threadFramePool ??= new Stack<CallFrame>(32);
-        if (pool.Count < 32)
-        {
-            pool.Push(frame);
-        }
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static VmValue[] RentLocalsBuffer(int localCount)
+    internal static int TakeBranch(int target, int nextIp, ref int backEdgeQuota, FunctionTierState? observedTier)
     {
-        if (localCount <= 0)
+        if (target < nextIp && backEdgeQuota > 0 && --backEdgeQuota == 0)
         {
-            return [];
+            observedTier?.MarkBackEdgesReady();
         }
 
-        if (localCount <= ThreadLocalLocalsBucketSize)
-        {
-            var pool = s_threadLocalsPool;
-            if (pool is { Count: > 0 })
-            {
-                return pool.Pop();
-            }
-
-            return new VmValue[ThreadLocalLocalsBucketSize];
-        }
-
-        var buffer = ArrayPool<VmValue>.Shared.Rent(localCount);
-        Array.Clear(buffer, 0, localCount);
-        return buffer;
+        return target;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void ReturnLocalsBuffer(CallFrame frame)
+    /// <summary>离开帧或进入异常处理时，把尚未合并的回跳并入函数总数。</summary>
+    private void MergeBackEdges(FunctionTierState? observedTier, ref int granted, int remaining)
     {
-        if (!frame.UsesPooledLocals || frame.LocalCount <= 0)
+        if (observedTier is not null && granted > 0)
         {
-            return;
+            observedTier.AddBackEdges(granted - remaining, _jitPolicy.BackEdgeThreshold);
+            granted = remaining;
         }
-
-        Array.Clear(frame.Locals, 0, frame.LocalCount);
-        if (frame.Locals.Length == ThreadLocalLocalsBucketSize)
-        {
-            var pool = s_threadLocalsPool ??= new Stack<VmValue[]>(32);
-            if (pool.Count < 32)
-            {
-                pool.Push(frame.Locals);
-            }
-            return;
-        }
-
-        ArrayPool<VmValue>.Shared.Return(frame.Locals, clearArray: false);
     }
 
-    private void ExecuteFrameLoop(CallFrame frame, VmStack? cachedStack = null)
+    private void ExecuteFrameLoop(CallFrame frame, VmStack stack, FunctionTierState? observedTier)
     {
         var function = frame.Function;
         var instructionArray = function.GetInstructionArray();
@@ -106,7 +43,9 @@ partial class VirtualMachine
         // 同一次 ExecuteFrameLoop 内当前线程与常量池不会变化，把它们提到循环外，
         // 同时将 try/catch 外提到热 while 循环之外、使用 Instruction[] 与局部寄存器 ip，
         // 让 RyuJIT 在热循环内保持寄存器分配并消除逐指令的堆字段写入与 List 索引器开销。
-        var stack = cachedStack ?? Stack;
+        // 未被观察的帧额度为 0，不计数。
+        var grantedBackEdges = observedTier?.RemainingBackEdges(_jitPolicy.BackEdgeThreshold) ?? 0;
+        var backEdgeQuota = grantedBackEdges;
         var locals = frame.Locals;
         var definingFile = frame.DefiningFile ?? ResolveFunctionBytecodeFile(function, frame.ConstantPool);
         var constantPool = frame.ConstantPool ?? definingFile.ConstantPool;
@@ -530,11 +469,11 @@ partial class VirtualMachine
                         var a = stack.Pop();
                         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            if (a.AsInt != b.AsInt) ip = instruction.IntOperand;
+                            if (a.AsInt != b.AsInt) ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         else if (!Equals(a, b))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         continue;
                     }
@@ -545,11 +484,11 @@ partial class VirtualMachine
                         var a = stack.Pop();
                         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            if (a.AsInt == b.AsInt) ip = instruction.IntOperand;
+                            if (a.AsInt == b.AsInt) ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         else if (Equals(a, b))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         continue;
                     }
@@ -560,11 +499,11 @@ partial class VirtualMachine
                         var a = stack.Pop();
                         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            if (a.AsInt >= b.AsInt) ip = instruction.IntOperand;
+                            if (a.AsInt >= b.AsInt) ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         else if (!Less(a, b))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         continue;
                     }
@@ -575,11 +514,11 @@ partial class VirtualMachine
                         var a = stack.Pop();
                         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            if (a.AsInt > b.AsInt) ip = instruction.IntOperand;
+                            if (a.AsInt > b.AsInt) ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         else if (!LessEqual(a, b))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         continue;
                     }
@@ -590,11 +529,11 @@ partial class VirtualMachine
                         var a = stack.Pop();
                         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            if (a.AsInt <= b.AsInt) ip = instruction.IntOperand;
+                            if (a.AsInt <= b.AsInt) ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         else if (!Greater(a, b))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         continue;
                     }
@@ -605,11 +544,11 @@ partial class VirtualMachine
                         var a = stack.Pop();
                         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            if (a.AsInt < b.AsInt) ip = instruction.IntOperand;
+                            if (a.AsInt < b.AsInt) ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         else if (!GreaterEqual(a, b))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
                         continue;
                     }
@@ -696,7 +635,7 @@ partial class VirtualMachine
                             }
                         }
 
-                        ip = jumpTarget;
+                        ip = TakeBranch(jumpTarget, ip, ref backEdgeQuota, observedTier);
                         continue;
                     }
 
@@ -704,7 +643,7 @@ partial class VirtualMachine
                     {
                         if (!ToBool(stack.Pop()))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
 
                         continue;
@@ -715,7 +654,7 @@ partial class VirtualMachine
                         // if / elif 等语言级条件：非布尔值抛 TYPE_ERROR
                         if (!ToStrictConditionBool(stack.Pop(), GetPosition(instruction)))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
 
                         continue;
@@ -725,7 +664,7 @@ partial class VirtualMachine
                     {
                         if (ToBool(stack.Pop()))
                         {
-                            ip = instruction.IntOperand;
+                            ip = TakeBranch(instruction.IntOperand, ip, ref backEdgeQuota, observedTier);
                         }
 
                         continue;
@@ -795,6 +734,7 @@ partial class VirtualMachine
 
                         frame.LeftReturnValue = pending.HasValue;
                         frame.IP = instructionCount;
+                        MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
                         return;
                     }
 
@@ -816,6 +756,7 @@ partial class VirtualMachine
 
                         frame.LeftReturnValue = pending.HasValue;
                         frame.IP = instructionCount;
+                        MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
                         return;
                     }
 
@@ -1012,7 +953,7 @@ partial class VirtualMachine
                             instruction.InlineCache is GlobalCallInlineCache callCache &&
                             callCache.OwnerId == _globalsOwnerId)
                         {
-                            var targetVal = callCache.Slot.GetValue();
+                            var targetVal = callCache.GetTarget();
                             if (targetVal.Kind == VmValueKind.Object)
                             {
                                 if (targetVal.ObjectRef is FunctionMetadata cachedFn &&
@@ -1063,7 +1004,9 @@ partial class VirtualMachine
                             var peekFunc = stack.PeekAt(dynArgCount);
                             if (peekFunc.Kind == VmValueKind.Object)
                             {
+                                // 附着了声明签名的函数值要按签名校验实参，留给慢路径处理。
                                 if (peekFunc.ObjectRef is ClosureValue fastClosure &&
+                                    !fastClosure.Function.HasDeclaredFunctionSignature &&
                                     !fastClosure.Function.IsGenerator &&
                                     !fastClosure.Function.IsAsync &&
                                     CanSkipNormalizeForPositionalCall(fastClosure.Function, dynArgCount))
@@ -1091,6 +1034,7 @@ partial class VirtualMachine
                                 }
 
                                 if (peekFunc.ObjectRef is FunctionMetadata fastFunc &&
+                                    !fastFunc.HasDeclaredFunctionSignature &&
                                     !fastFunc.IsGenerator &&
                                     !fastFunc.IsAsync &&
                                     CanSkipNormalizeForPositionalCall(fastFunc, dynArgCount))
@@ -1228,6 +1172,7 @@ partial class VirtualMachine
                         }
 
                         frame.IP = ip;
+                        MarkConcurrentForTaskCallback(instruction, stack);
                         ExecuteInstruction(instruction, frame);
                         ip = frame.IP;
                         break;
@@ -1393,6 +1338,7 @@ partial class VirtualMachine
             }
             catch (Exception ex)
             {
+                MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
                 if (frame.InlineFinallyExceptionIP is { } inlineExceptionIP)
                 {
                     frame.InlineFinallyExceptionIP = null;
@@ -1443,6 +1389,8 @@ partial class VirtualMachine
                 }
             }
         }
+
+        MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
     }
 
 } 

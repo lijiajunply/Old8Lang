@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Old8Lang 开发者秒级自检入口（< 15 秒目标）。
+"""Old8Lang 开发者自检入口。
 
 步骤：
   1. python3 tests/Tools/check_layout.py（布局、命名空间、行数、弱断言、文档断链）
   2. dotnet build Old8Lang.slnx -warnaserror -v q（增量编译 + C# 14 / xUnit1004 零新增告警）
   3. Architecture 程序集边界测试
+  4. 受影响特性的契约用例（tests/Tools/affected_contracts.py）；没有相关改动时不运行
+前三步为秒级；第 4 步的耗时取决于改动范围，修改语言实现时会运行全部契约用例，
+开发中可用 --features SYN-OP-013 只运行指定特性。
 可选 --rider 对 changed .cs 运行 jb inspectcode。
 --fast 仅执行布局门禁，适合 pre-commit 钩子。
 """
@@ -20,10 +23,11 @@ import tempfile
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "tests" / "Tools"))
 
 
 def dotnet_env() -> dict[str, str]:
@@ -63,6 +67,8 @@ def main() -> int:
     parser.add_argument("--fast", action="store_true", help="仅运行布局门禁（pre-commit 用）")
     parser.add_argument("--rider", action="store_true", help="对变更 .cs 运行 jb inspectcode")
     parser.add_argument("--configuration", default="Debug")
+    parser.add_argument("--features", default="", help="逗号分隔的特性 ID；无法对应到特性的改动不再触发全部契约用例")
+    parser.add_argument("--base", help="受影响范围的比较基准，默认为与 master 的合并基点")
     args = parser.parse_args()
 
     layout = run_step(
@@ -95,6 +101,15 @@ def main() -> int:
     if completed.returncode != 0 or not passed_marker:
         print("Architecture 测试未通过或零发现。", file=sys.stderr)
         return completed.returncode or 1
+
+    import affected_contracts  # 延后导入：--fast 不需要
+
+    print("\n==> 受影响特性的契约用例")
+    contracts = affected_contracts.run(
+        REPO, args.configuration, dotnet_env(), args.base,
+        {feature.strip() for feature in args.features.split(",") if feature.strip()})
+    if contracts != 0:
+        return contracts
 
     if args.rider:
         jb = shutil.which("jb")

@@ -39,7 +39,7 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 
 ## 必须遵守的硬规则
 
-1. **新增语法必须按顺序测试**：语法测试 → 解释模式 → IL 模式 → 虚拟机模式，逐级推进，前一级不过不进下一级。完整流程见 [Docs/DEVELOPMENT_WORKFLOW.md](Docs/DEVELOPMENT_WORKFLOW.md#1-新功能新语法添加流程)。
+1. **新增语法必须先写契约用例，再按顺序测试**：语法测试 → 解释模式 → IL 模式 → 虚拟机模式，逐级推进，前一级不过不进下一级。完整流程见 [Docs/DEVELOPMENT_WORKFLOW.md](Docs/DEVELOPMENT_WORKFLOW.md#1-新功能新语法添加流程)。
 2. **测试落点与 `.old8` 语料**：新增语法/API 的单行单模块用例直接写 C# 原始字符串字面量（Conformance / Parser）；
    开发期临时复现写 `tests/artifacts/scratch/`；需要多文件/资源读取的正式跨模式文件契约放
    `tests/TestFiles/Conformance/` 并登记 `manifest.json`；`tests/TestFiles/Parser/Syntax/` 仅作历史差分金标准语料。
@@ -69,7 +69,7 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
    新增代码必须零新增构建警告；新增 `.cs` 文件不得超过 **600 行**（推荐 ≤ 600 / 存量 ≥ 800 行文件只减不增）；
    测试文件禁止 `Skip`（`.editorconfig` 中 `xUnit1004 = error` 编译期拦截），禁止私自 `Console.SetOut/SetError`
    与弱断言（仅 `NotNull`/`True`/`False` 或无断言）。
-13. **每次改动后必跑秒级自检**：`python3 tools/dev_check.py`（布局门禁 + 增量编译零新增警告 + Architecture 边界测试）。
+13. **每次改动后必跑自检**：`python3 tools/dev_check.py`（布局门禁 + 增量编译零新增警告 + Architecture 边界测试 + 受影响特性的契约用例）。
 14. **语法关键字必须正式登记**：新增或修改合法语法词必须纳入统一的词法关键字定义与 Token 分类。禁止在 Parser 中以普通 Identifier 加字符串比较、字符串 switch 或局部单词表替代关键字登记。上下文关键字也必须有统一登记和明确的关键字身份，按语境识别并保留既有同名标识符兼容，不得以“上下文关键字”为由跳过登记。仅用于拒绝非法拼写并提示正确写法的诊断检查不属于合法语法词，无需登记为关键字，但不得借此扩展有效语法分派。完整要求见 [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范)。
 
 关键字类别以已确认的语言设计为准。`record`、`required` 是正式保留关键字，必须使用保留词登记和专用 Token，不保留普通同名标识符用法；`init` 的旧类初始化方法及属性访问器按既定语境分别处理。不得将所有新增语法词一律实现为上下文关键字，详细规则见 DEVELOPMENT_WORKFLOW §4.2。
@@ -206,6 +206,8 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 新增或修改关键字、上下文关键字 | [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范) | 统一词法登记、Token 身份、禁止 Parser 手工字符串识别、同名兼容与测试 |
 | 判断代码该放哪个程序集 | [DEVELOPMENT_WORKFLOW §4.1](Docs/DEVELOPMENT_WORKFLOW.md#41-程序集边界与宿主模块迁移后) | 程序集对照表与跨层约束 |
 | 跑测试、用例分档、`.old8` 放哪 | [TESTING_GUIDE §1–§4](Docs/TESTING_GUIDE.md#1-七个测试项目) | 性能分档、目录归属、测试顺序 |
+| 写契约用例（`Contract` 写法、已知缺陷登记） | [TESTING_GUIDE §4](Docs/TESTING_GUIDE.md#4-新语法的测试顺序) | 先写用例再实现；负例须有错误码和行号；不得自行创建后端 |
+| 三种模式结果不一致，判断哪个正确 | [TESTING_GUIDE §4.3](Docs/TESTING_GUIDE.md#43-三种模式结果不一致时的裁定规则) | 书面语义 → C# 与 Python 一致 → 分领域参考 → 维护者决定 |
 | 某语法在三种模式支不支持 | [MODE_SUPPORT 支持矩阵](Docs/MODE_SUPPORT.md#支持矩阵)、[已知限制](Docs/MODE_SUPPORT.md#已知限制) | **唯一权威**，逐行实测 |
 | 函数/方法签名 | [API_REFERENCE](Docs/API_REFERENCE.md) | **API 唯一出处**，三种调用形式 |
 | CLI 参数、包管理 | [CLI_GUIDE](Docs/CLI_GUIDE.md) | 运行命令、`pack`/`publish`/`sign`/`cert` |

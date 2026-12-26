@@ -270,6 +270,7 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
                 "Old8Lang.Syntax/Old8Lang.Syntax.csproj",
                 "libs/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj",
+                "libs/Old8Lang.GuiLib.Avalonia/Old8Lang.GuiLib.Avalonia.csproj",
                 "libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj",
                 "libs/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj",
                 "libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj",

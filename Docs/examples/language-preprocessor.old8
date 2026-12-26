@@ -1,8 +1,8 @@
-#not encoding utf-8
-#not author Old8Lang
-#not version 1.0.0
-#not date 2026-12-18
-#not description Old8Lang 预编译指令示例：#define / #undef / #if / #elif / #else / #endif
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 预编译指令示例：#define / #undef / #if / #elif / #else / #endif
 
 // ============================================================
 // 使用说明：解释模式运行：
@@ -10,9 +10,8 @@
 // 也可以用命令行符号运行（-D 预定义符号）：
 //   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/language-preprocessor.old8 -D DEBUG
 //
-// 注意：当前 CLI 的静态语义分析阶段尚未跳过行首的 '#' 预处理指令，
-// 运行本文件时会额外打印一条 O8-SYN-001「无法识别的字符 '#'」诊断；
-// 预处理本身与程序执行结果正常，本文件仍会完整输出并返回 0。
+// 注意：语法检查命令 -s 目前不执行预处理，对本文件会在首个 #define 处报
+// O8-SYN-001「无法识别的字符 '#'」并返回 1；用 -f 运行会先预处理，输出完整并返回 0。
 // ============================================================
 
 // 定义预编译符号
@@ -35,20 +34,20 @@ PrintLine("preprocessor-begin")
 #endif
 
 // 逻辑非
-#if not FEATURE_B
+#if !FEATURE_B
     PrintLine("FEATURE_B not defined")
 #else
     PrintLine("FEATURE_B defined")
 #endif
 
 // 逻辑与、逻辑或、括号分组
-#if DEBUG and FEATURE_A
+#if DEBUG && FEATURE_A
     PrintLine("DEBUG && FEATURE_A")
 #endif
-#if DEBUG or FEATURE_B
+#if DEBUG || FEATURE_B
     PrintLine("DEBUG || FEATURE_B")
 #endif
-#if DEBUG and (FEATURE_A or FEATURE_B)
+#if DEBUG && (FEATURE_A || FEATURE_B)
     PrintLine("DEBUG && (FEATURE_A || FEATURE_B)")
 #endif
 

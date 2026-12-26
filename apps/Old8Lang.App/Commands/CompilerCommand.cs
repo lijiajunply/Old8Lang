@@ -19,7 +19,7 @@ public class CompilerCommand : ICommand
 {
     public string Name => "-il";
     public string Description => "以 IL 模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine roslyn] [--no-cache] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
+    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine roslyn] [--no-cache] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--coverage 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
                           "别名: -c（等价，向后兼容）\n" +
                           "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；\n" +
                           "--il-engine     选择 IL 后端引擎（唯一取值 roslyn，保留参数以兼容旧脚本）；\n" +
@@ -72,9 +72,10 @@ public class CompilerCommand : ICommand
         var dumpCSharp = false;
         string? emitCSharpPath = null;
         var noCache = false;
+        string? disasmFilter = null;
 
-        // 解析 -D、--env、--il-engine、--dump-csharp、--emit-csharp 参数
-        for (int i = 1; i < args.Length; i++)
+        // 解析 -D、--env、--il-engine、--dump-csharp、--emit-csharp、--disasm-filter 参数
+        for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "-D" && i + 1 < args.Length)
             {
@@ -114,7 +115,14 @@ public class CompilerCommand : ICommand
                 emitCSharpPath = args[i + 1];
                 i++;
             }
+            else if (args[i] == "--disasm-filter")
+            {
+                var filter = CliOptionValue.Require(args, ref i, "一个方法名");
+                disasmFilter ??= filter;
+            }
         }
+
+        var perfOptions = PerformanceCliOptions.Parse(args);
 
         // 总是创建预编译符号管理器（即使没有符号也可以处理#define等指令）
         PreprocessorSymbols preprocessorSymbols = new PreprocessorSymbols(symbols);
@@ -127,7 +135,11 @@ public class CompilerCommand : ICommand
             return 1;
         }
 
-        var perfOptions = PerformanceCliOptions.Parse(args);
+        if (SourceFileArgument.ReportIfMissing(fileName))
+        {
+            return 1;
+        }
+
         IlCompilerOptions.FunctionProfilingEnabled = perfOptions.Requested;
         IPerformanceMonitor? monitor = perfOptions.Requested ? new PerformanceMonitor() : null;
         var reporter = new PerformanceReporter();
@@ -135,6 +147,7 @@ public class CompilerCommand : ICommand
         var stopwatch = new Stopwatch();
         monitor?.StartMonitoring(perfOptions.CreateConfig());
         TestRunSession? testSession = null;
+        CoverageSession? coverage = null;
 
         try
         {
@@ -155,6 +168,7 @@ public class CompilerCommand : ICommand
                 return 1;
             }
             testSession = TestModeSession.BeginForFile(fileName, sourceCode);
+            coverage = CoverageSession.BeginCompiled("il", fileName);
             var ast = interpreter.Build(sourceCode, fileName, preprocessorSymbols);
             if (dumpCSharp || !string.IsNullOrWhiteSpace(emitCSharpPath))
             {
@@ -183,16 +197,6 @@ public class CompilerCommand : ICommand
 
             // 编译代码；--disasm / --disasm-all / --disasm-filter 时记录语句位置映射与全部已编译方法
             var disasmAll = args.Contains("--disasm-all");
-            string? disasmFilter = null;
-            for (int i = 1; i < args.Length; i++)
-            {
-                if (args[i] == "--disasm-filter" && i + 1 < args.Length)
-                {
-                    disasmFilter = args[i + 1];
-                    break;
-                }
-            }
-
             var disassemble = args.Contains("--disasm") || disasmAll || !string.IsNullOrEmpty(disasmFilter);
             var debugMap = disassemble ? new IlDebugMap() : null;
 
@@ -282,6 +286,7 @@ public class CompilerCommand : ICommand
         finally
         {
             testSession?.Dispose();
+            coverage?.Dispose();
             if (monitor is not null)
             {
                 monitor.StopMonitoring();

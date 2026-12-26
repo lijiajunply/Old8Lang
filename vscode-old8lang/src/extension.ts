@@ -56,15 +56,17 @@ import {
     buildTestRunArgs,
     extractTestScriptPath,
     findCaseResultEvent,
+    findDataResultEvents,
     isCaseResultEvent,
     parseTestEvents,
     resolveCaseFailureLocation,
+    selectTestFilters,
     stripAnsi,
     summarizeTestRun,
     TestDiscoveryResponse,
     TestRunEvent
 } from './testProtocol';
-import { isWorkspaceActionAllowed, UNTRUSTED_WORKSPACE_MESSAGE } from './workspacePolicy';
+import { isWorkspaceActionAllowed, UNTRUSTED_WORKSPACE_MESSAGE, workspaceTrustPayload } from './workspacePolicy';
 import { extractSelectionStatement, extractStatementAtOffset, SessionEvent } from './sessionProtocol';
 import { InterpreterSessionClient, SessionInvocation } from './interpreterSession';
 
@@ -143,6 +145,8 @@ let signatureImpactState: SignatureImpactState | undefined;
 
 interface Old8LangTestCaseMeta {
     caseId: string;
+    /** 参数化声明的用例 ID；仅单组数据有值 */
+    parentCaseId?: string;
     suite: string;
     name: string;
     filePath: string;
@@ -192,9 +196,13 @@ export function activate(context: vscode.ExtensionContext): void {
             refreshContextStatus();
             void refreshIndexStatus();
         }),
+        vscode.workspace.onDidGrantWorkspaceTrust(() => {
+            void pushWorkspaceTrust();
+        }),
         vscode.workspace.onDidChangeWorkspaceFolders(() => {
             refreshContextStatus();
             void refreshIndexStatus();
+            void pushWorkspaceTrust();
             void pushProjectConfiguration();
             disposeInterpreterSessions('工作区已变更，解释会话已回收。', false);
         }),
@@ -340,6 +348,7 @@ function startClient(): void {
     const starting = client.start();
     clientReadyPromise = starting.then(() => undefined);
     starting.then(() => {
+        void pushWorkspaceTrust();
         void pushProjectConfiguration();
         void refreshIndexStatus();
         void refreshDiscoveredTests(false);
@@ -856,6 +865,15 @@ async function showSignatureImpact(): Promise<void> {
         void handleSignatureImpactMessage(state, message as SignatureImpactMessage);
     });
     renderSignatureImpactPanel(state, response);
+}
+
+async function pushWorkspaceTrust(): Promise<void> {
+    try {
+        await client?.sendNotification(
+            'old8lang/workspaceTrust', workspaceTrustPayload(vscode.workspace.isTrusted, workspaceRoots()));
+    } catch (error) {
+        console.log('Old8Lang trust push failed:', (error as Error)?.message ?? error);
+    }
 }
 
 async function pushProjectConfiguration(): Promise<void> {
@@ -2276,7 +2294,7 @@ async function refreshDiscoveredTests(
 function showTestSetupGuidance(): void {
     void vscode.window.showInformationMessage(
         '没有找到可发现的 Old8Lang 测试入口。请在 o8package.json 的 scripts 中配置 "test"（例如 "test": "run tests/test_main.old8"），' +
-        '测试文件里使用 TestRunner.Describe / It 注册用例；也可运行 "old8lang new console --tests" 生成带测试的模板。'
+        '测试文件里使用 TestRunner.Describe / It / Each 注册用例；也可运行 "old8lang new console --tests" 生成带测试的模板。'
     );
 }
 
@@ -2342,6 +2360,57 @@ function applyCaseFailure(
             new vscode.Position(location.endLine, location.endCharacter)));
     }
     run.failed(item, message, caseEvent.durationMs);
+}
+
+/** 把参数化用例的各组数据挂到声明下面，之后可以单独运行其中一组。 */
+function applyDataResults(
+    controller: vscode.TestController,
+    run: vscode.TestRun,
+    declaration: SelectedTestCase,
+    dataEvents: readonly TestRunEvent[],
+    complete: boolean): void {
+    if (dataEvents.length === 0) {
+        return;
+    }
+
+    const { item: parent, meta } = declaration;
+    const items: vscode.TestItem[] = [];
+    for (const event of dataEvents) {
+        const id = `old8lang:case:${meta.rootDirectory}:${event.caseId}`;
+        const item = parent.children.get(id)
+            ?? controller.createTestItem(id, event.case ?? '(未命名)', parent.uri);
+        item.label = event.case ?? '(未命名)';
+        item.range = parent.range;
+        items.push(item);
+        testCaseMeta.set(id, {
+            ...meta,
+            caseId: event.caseId!,
+            parentCaseId: meta.caseId,
+            name: item.label
+        });
+    }
+
+    if (complete) {
+        // 完整运行后以本次数据为准，删除的数据不再保留
+        const current = new Set(items.map(item => item.id));
+        parent.children.forEach(child => {
+            if (!current.has(child.id)) {
+                testCaseMeta.delete(child.id);
+            }
+        });
+        parent.children.replace(items);
+    } else {
+        items.forEach(item => parent.children.add(item));
+    }
+
+    dataEvents.forEach((event, index) => {
+        run.started(items[index]);
+        if (event.status === 'passed') {
+            run.passed(items[index], event.durationMs);
+        } else {
+            applyCaseFailure(run, items[index], event, meta.filePath);
+        }
+    });
 }
 
 function findTopLevelItem(item: vscode.TestItem): vscode.TestItem {
@@ -2465,10 +2534,8 @@ async function runTestCaseGroup(
     }
 
     const allForFile = [...testCaseMeta.values()].filter(item => item.filePath === filePath);
-    const selectedIds = new Set(entries.map(entry => entry.meta.caseId));
-    const filters = (request.include && request.include.length > 0) && selectedIds.size < allForFile.length
-        ? [...selectedIds]
-        : [];
+    const filters = selectTestFilters(
+        entries.map(entry => entry.meta), allForFile, !!request.include && request.include.length > 0);
 
     const runId = `test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     const eventsPath = path.join(os.tmpdir(), `old8lang-${runId}.jsonl`);
@@ -2542,10 +2609,15 @@ async function runTestCaseGroup(
         }
     }
 
+    for (const entry of entries) {
+        applyDataResults(controller, run, entry, findDataResultEvents(events, entry.meta.caseId), summary.complete);
+    }
+
     // 运行期发现的动态用例显示在本次运行输出与临时测试项中（稳定 ID 防止多轮运行累积）
     const topLevel = findTopLevelItem(entries[0].item);
     for (const caseEvent of caseEvents) {
-        if (entries.some(entry => entry.meta.caseId === caseEvent.caseId)) {
+        if (entries.some(entry => entry.meta.caseId === caseEvent.caseId ||
+            entry.meta.caseId === caseEvent.parentCaseId)) {
             continue;
         }
 

@@ -13,6 +13,9 @@ public enum IlMemberAccess
 
 public abstract class IlClassInstance
 {
+    /// <summary>构造或对象初始化器的嵌套深度，供 init 属性写入约束使用。</summary>
+    internal int InitializationDepth;
+
     public abstract string ClassName { get; }
     public override string ToString() => ClassName;
     public virtual bool IsRecordInstance => RecordFields is not null;
@@ -46,6 +49,14 @@ public abstract class IlClassInstance
     }
     public virtual IlClassInstance CloneRecord() =>
         throw new InvalidOperationException($"类型 '{ClassName}' 不是 record，不能执行 with 复制");
+    /// <summary>浅复制实例；副本不继承初始化状态。</summary>
+    protected IlClassInstance CloneInstance()
+    {
+        var clone = (IlClassInstance)MemberwiseClone();
+        clone.InitializationDepth = 0;
+        return clone;
+    }
+
     public abstract bool TryGetField(string name, out object? value);
     public abstract bool TrySetField(string name, object? value);
     protected abstract bool TryInvokeMethod(string name, IlCallArguments call, out object? result);

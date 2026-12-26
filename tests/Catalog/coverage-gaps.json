@@ -1,0 +1,33 @@
+{
+  "description": "已知覆盖缺口，只减不增。补上用例后用 conformance_report.py --write-gaps 移除条目，不得为通过门禁而新增。",
+  "gaps": [
+    "API-GLB-008:return_value_and_type",
+    "API-GLB-063:invalid_args_negative",
+    "API-GLB-063:return_value_and_type",
+    "API-GLB-115:boundary",
+    "API-GLB-115:normal",
+    "API-GLB-115:return_value_and_type",
+    "API-INS-254:boundary",
+    "API-INS-254:empty_or_null_negative",
+    "API-INS-255:boundary",
+    "API-INS-255:empty_or_null_negative",
+    "API-INS-256:boundary",
+    "API-INS-256:empty_or_null_negative",
+    "API-INS-257:boundary",
+    "API-INS-257:empty_or_null_negative",
+    "API-MOD-035:boundary",
+    "API-MOD-035:import_alias_and_selective",
+    "API-MOD-035:normal",
+    "API-MOD-037:boundary",
+    "API-MOD-037:import_alias_and_selective",
+    "API-MOD-037:normal",
+    "API-MOD-229:boundary",
+    "API-MOD-229:import_alias_and_selective",
+    "API-MOD-229:invalid_args_negative",
+    "API-MOD-229:normal",
+    "API-MOD-289:boundary",
+    "API-MOD-291:boundary",
+    "API-STC-014:invalid_args_negative",
+    "SYN-MOD-004:env_dependency_python_js"
+  ]
+}

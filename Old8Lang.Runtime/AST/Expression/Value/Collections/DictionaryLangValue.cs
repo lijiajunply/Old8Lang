@@ -392,16 +392,6 @@ public partial class DictionaryLangValue : LangValueType, ILangList
     /// <returns>Dictionary&lt;object, object&gt; 对象</returns>
     public override object GetValue()
     {
-        var result = new Dictionary<object, object>();
-
-        // 使用 Value 字段（已运行的键值对）
-        foreach (var (key, value) in Value)
-        {
-            var objKey = ValueToObj(key) ?? new object();
-            var objValue = ValueToObj(value) ?? new object();
-            result[objKey] = objValue;
-        }
-
-        return result;
+        return ValueToObjDictionary(this);
     }
 }

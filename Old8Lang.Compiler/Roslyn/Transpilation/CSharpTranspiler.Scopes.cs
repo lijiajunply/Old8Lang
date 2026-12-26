@@ -45,14 +45,18 @@ public sealed partial class CSharpTranspiler
                       NormalizeAnnotation(annotation)?.Equals("const", StringComparison.OrdinalIgnoreCase) == true;
         var hasDeletion = _deletedNames.Contains(name);
         var clrType = hasDeletion || isConst ? null : TryScalarClrType(normalizedAnnotation);
-        var annotationName = clrType is null && normalizedAnnotation is not null ? $"__ann_l_{id}" : null;
+        var classType = hasDeletion || isConst || clrType is not null || _lockedNames.Contains(name)
+            ? null
+            : NativeAnnotationType(normalizedAnnotation).ClassName;
+        var isPrivateList = _privateLists.Contains(name);
+        var annotationName = clrType is null && classType is null && !isPrivateList && normalizedAnnotation is not null ? $"__ann_l_{id}" : null;
         var slot = new LocalSlot(CSharpIdentifierEscaper.Escape($"__l_{id}_{name}"), hasDeletion,
-            $"__alive_l_{id}", annotationName, isConst, normalizedAnnotation, clrType);
+            $"__alive_l_{id}", annotationName, isConst, normalizedAnnotation, clrType, classType, isPrivateList);
         _scopes.Peek()[name] = slot;
         if (writer is not null)
         {
             writer.WriteLine(clrType is null
-                ? $"object? {slot.CSharpName} = null;"
+                ? $"{(isPrivateList ? ListType + "?" : SlotType(slot).ClrText)} {slot.CSharpName} = null;"
                 : $"{ClrTypeKeyword(clrType)} {slot.CSharpName} = {DefaultLiteral(clrType)};");
             if (slot.HasDeletion)
             {

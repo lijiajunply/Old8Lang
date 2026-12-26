@@ -1,5 +1,6 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Profiler;
+using Old8Lang.Bytecode.VM;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
@@ -481,7 +482,7 @@ public class VMCompiledHotPathTests
             result <- sumLoop(100)
             """;
         var file = CompileCode(code);
-        var vm = new VM(file);
+        var vm = VM.Create(file, VmJitPolicy.Eager);
         vm.Execute();
         Assert.Equal(5050, Convert.ToInt32(vm.GetGlobalVariable("result")));
 

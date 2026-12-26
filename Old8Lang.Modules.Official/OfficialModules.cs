@@ -92,14 +92,18 @@ public static class OfficialModules
                 StandardLibraryTypeExport.NormalClass(typeof(MqttClientWrapper)),
                 StandardLibraryTypeExport.NormalClass(typeof(WebSocketClient)),
                 StandardLibraryTypeExport.NormalClass(typeof(WebApiClient)),
-                StandardLibraryTypeExport.NormalClass(typeof(WebApiServer))
+                StandardLibraryTypeExport.NormalClass(typeof(WebApiServer)),
+                StandardLibraryTypeExport.NormalClass(typeof(WebApiResponse))
             ]));
             registry.Register(new StandardLibraryModuleDescriptor("MachineLearning", "Old8Lang.MachineLearningLib",
                 [StandardLibraryTypeExport.StaticClass(typeof(MachineLearningLibBinding))]));
             registry.Register(new StandardLibraryModuleDescriptor("Serialization", "Old8Lang.SerializationLib",
-                [StandardLibraryTypeExport.StaticClass(typeof(SerializationLibBinding))]));
+                [StandardLibraryTypeExport.StaticClass(typeof(SerializationModule))]));
             registry.Register(new StandardLibraryModuleDescriptor("Database", "Old8Lang.DatabaseLib",
-                [StandardLibraryTypeExport.StaticClass(typeof(DatabaseLibBinding))]));
+            [
+                StandardLibraryTypeExport.StaticClass(typeof(DatabaseLibBinding)),
+                StandardLibraryTypeExport.StaticClass(typeof(DatabaseTableModule))
+            ]));
             registry.Register(new StandardLibraryModuleDescriptor("Gui", "Old8Lang.Modules.Official",
                 [StandardLibraryTypeExport.StaticClass(typeof(Gui))]));
             registry.Register(new StandardLibraryModuleDescriptor("Scope", "Old8LangLib",

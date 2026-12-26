@@ -288,6 +288,8 @@ public sealed partial class CSharpTranspiler
                            $"{PositionExpression(operation.Position)}, {_managerExpression})";
                 }
 
+                if (TryEmitListCount(leftExpr, member.IdName, "ReadCount", operation.Position, out var count))
+                    return count;
                 return $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.GetMember({leftExpr}, {CSharpLiteralEncoder.String(member.IdName)}, {PositionExpression(operation.Position)}, {_managerExpression})";
             default:
             {
@@ -356,6 +358,11 @@ public sealed partial class CSharpTranspiler
                     }
                 }
 
+                if (TryEmitListAdd(operation.Left, leftExpr, methodName, arguments, namedArguments, position, out var listAdd))
+                    return listAdd;
+                if (arguments.Count == 0 && namedArguments.Count == 0 &&
+                    TryEmitListCount(leftExpr, methodName, "InvokeCount", position, out var listCount))
+                    return listCount;
                 return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
                        $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance({leftExpr}, " +
                        $"{CSharpLiteralEncoder.String(methodName)}, {EmitArguments(arguments)}, " +

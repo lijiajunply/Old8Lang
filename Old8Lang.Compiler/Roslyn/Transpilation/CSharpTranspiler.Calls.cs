@@ -30,7 +30,7 @@ public sealed partial class CSharpTranspiler
 
         if (FindLocal(name) is not null || _plan.TopLevel.ContainsKey(name))
         {
-            var callable = EmitIdentifier(new LangId(name, position: position));
+            var callable = EmitExpression(new LangId(name, position: position));
             if (FindLocal(name) is null && _plan.TopLevel.ContainsKey(name))
             {
                 var fallbackFunctions = FindFunctions(name);
@@ -61,7 +61,9 @@ public sealed partial class CSharpTranspiler
                 }
             }
 
-            return EmitCallableInvocation(callable, arguments, namedArguments, position);
+            return TryEmitFixedInvocation(callable, arguments, namedArguments, position, out var invocation)
+                ? invocation
+                : EmitCallableInvocation(callable, arguments, namedArguments, position);
         }
 
         if (name is "Spawn" or "spawn" && arguments.Count > 0 &&

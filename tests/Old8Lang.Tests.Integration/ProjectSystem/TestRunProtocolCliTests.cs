@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Xml.Linq;
 using Old8Lang.Tests.Shared.Processes;
 
 namespace Old8Lang.Tests.Integration.ProjectSystem;
@@ -155,6 +156,139 @@ public class TestRunProtocolCliTests : IDisposable
         Assert.Equal("failed", finish.GetProperty("status").GetString());
         Assert.Equal(1, finish.GetProperty("failed").GetInt32());
     }
+
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public void RunTest_AsyncCaseFailsAfterAwait_ReportsFailureDurationAndExitCode(string mode)
+    {
+        var project = CreateProject();
+        File.WriteAllText(Path.Combine(project, "tests", "async_test.old8"), """
+            TestRunner.Clear()
+            TestRunner.Describe("suite", () -> {
+                TestRunner.It("fails later", async () -> {
+                    await Task.Delay(60)
+                    Assert.Equal(1, 2)
+                })
+            })
+            TestRunner.RunAllWithReport()
+            """);
+        var eventsPath = Path.Combine(_tempDir, $"async{mode}.jsonl");
+
+        var result = RunApp(project, mode, "tests/async_test.old8", "--test-events", eventsPath);
+
+        Assert.NotEqual(0, result.ExitCode);
+        var events = ReadEvents(eventsPath);
+        var caseEvent = Assert.Single(events, e => e.GetProperty("kind").GetString() == "case");
+        Assert.Equal("failed", caseEvent.GetProperty("status").GetString());
+        Assert.Contains("断言失败", caseEvent.GetProperty("error").GetString());
+        Assert.True(caseEvent.GetProperty("durationMs").GetInt64() >= 50, "耗时应包含等待时间");
+        Assert.Equal(1, events.Last().GetProperty("failed").GetInt32());
+    }
+
+    private const string EachScript = """
+        TestRunner.Describe("math", () -> {
+            TestRunner.Each("adds", [[1, 2, 3], (2, 2, 5), {4, 4, 8}], (a, b, sum) -> {
+                Assert.Equal(sum, a + b)
+            })
+            TestRunner.It("plain", () -> { })
+        })
+        TestRunner.RunAll()
+        """;
+
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public void Each_EmitsStableDataIds_AndFiltersDeclarationOrSingleData(string mode)
+    {
+        const string declaration = "tests/each_test.old8:2:20:math/adds";
+        var project = CreateProject();
+        File.WriteAllText(Path.Combine(project, "tests", "each_test.old8"), EachScript);
+
+        var all = RunEach(project, mode);
+        Assert.NotEqual(0, all.ExitCode);
+        Assert.Equal(
+            [$"{declaration}#1 passed", $"{declaration}#2 failed", $"{declaration}#3 passed", "tests/each_test.old8:5:18:math/plain passed"],
+            all.Cases.Select(e => $"{e.GetProperty("caseId").GetString()} {e.GetProperty("status").GetString()}"));
+        Assert.Equal(["adds #1 [1, 2, 3]", "adds #2 (2, 2, 5)", "adds #3 [4, 4, 8]", "plain"],
+            all.Cases.Select(e => e.GetProperty("case").GetString()));
+        Assert.All(all.Cases.Take(3), e =>
+        {
+            Assert.Equal(declaration, e.GetProperty("parentCaseId").GetString());
+            Assert.True(e.GetProperty("runtimeDiscovered").GetBoolean());
+            Assert.Equal(2, e.GetProperty("line").GetInt32());
+        });
+        Assert.False(all.Cases[3].TryGetProperty("parentCaseId", out _), "普通用例的事件字段应与之前相同");
+
+        Assert.Equal(3, RunEach(project, mode, declaration).Cases.Count);
+        Assert.Equal(3, RunEach(project, mode, "math/adds").Cases.Count);
+        foreach (var filter in new[] { $"{declaration}#3", "math/adds#3" })
+        {
+            var single = RunEach(project, mode, filter);
+            Assert.Equal(0, single.ExitCode);
+            Assert.Equal($"{declaration}#3", Assert.Single(single.Cases).GetProperty("caseId").GetString());
+        }
+
+        var missing = RunEach(project, mode, "math/adds#4");
+        Assert.NotEqual(0, missing.ExitCode);
+        Assert.Empty(missing.Cases);
+    }
+
+    private (int ExitCode, List<JsonElement> Cases) RunEach(string project, string mode, string? filter = null)
+    {
+        var eventsPath = Path.Combine(_tempDir, "each.jsonl");
+        string[] filterArgs = filter is null ? [] : ["--test-filter", filter];
+        var result = RunApp(project, [mode, "tests/each_test.old8", "--test-events", eventsPath, .. filterArgs]);
+        return (result.ExitCode,
+            [.. ReadEvents(eventsPath).Where(e => e.GetProperty("kind").GetString() == "case")]);
+    }
+
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public void JUnitReport_CoversFailureCrashAndNoMatch(string mode)
+    {
+        var project = CreateProject();
+        File.WriteAllText(Path.Combine(project, "tests", "each_test.old8"), EachScript);
+        File.WriteAllText(Path.Combine(project, "tests", "crash_test.old8"), EachScript + "\nthrow \"after tests\"");
+        File.WriteAllText(Path.Combine(project, "tests", "broken_test.old8"), "x <- (");
+        var reportPath = Path.Combine(_tempDir, "报告", "result.xml");
+
+        var failed = RunApp(project, mode, "tests/each_test.old8", "--test-junit", reportPath);
+        Assert.NotEqual(0, failed.ExitCode);
+        var report = XDocument.Load(reportPath).Root!;
+        Assert.Equal("4 1 0", Counters(report));
+        var failure = Assert.Single(report.Descendants("failure"));
+        Assert.Equal("ASSERTION_ERROR", failure.Attribute("type")?.Value);
+        Assert.False(failure.Value.Contains((char)27), "报告不应包含终端颜色代码");
+        Assert.Equal("adds #2 (2, 2, 5)", failure.Parent!.Attribute("name")?.Value);
+        Assert.Equal("tests/each_test.old8:math", failure.Parent.Attribute("classname")?.Value);
+
+        var passed = RunApp(project, mode, "tests/each_test.old8", "--test-junit", reportPath, "--test-filter", "math/plain");
+        Assert.Equal(0, passed.ExitCode);
+        Assert.Equal("1 0 0", Counters(XDocument.Load(reportPath).Root!));
+
+        var crashed = RunApp(project, mode, "tests/crash_test.old8", "--test-junit", reportPath);
+        Assert.NotEqual(0, crashed.ExitCode);
+        report = XDocument.Load(reportPath).Root!;
+        Assert.Equal("5 1 1", Counters(report));
+        Assert.Contains("after tests", Assert.Single(report.Descendants("error")).Value);
+
+        var noMatch = RunApp(project, mode, "tests/each_test.old8", "--test-junit", reportPath, "--test-filter", "none");
+        Assert.NotEqual(0, noMatch.ExitCode);
+        Assert.Equal("1 0 1", Counters(XDocument.Load(reportPath).Root!));
+
+        var broken = RunApp(project, mode, "tests/broken_test.old8", "--test-junit", reportPath);
+        Assert.NotEqual(0, broken.ExitCode);
+        Assert.False(File.Exists(reportPath) && !XDocument.Load(reportPath).Descendants("error").Any(),
+            "脚本无法解析时不应留下上次的报告");
+    }
+
+    private static string Counters(XElement root) => string.Join(' ',
+        new[] { "tests", "failures", "errors" }.Select(name => root.Attribute(name)?.Value));
 
     private static List<JsonElement> ReadEvents(string path)
     {

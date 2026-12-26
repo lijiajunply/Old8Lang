@@ -13,15 +13,11 @@
 
 ### 改法
 
-在 `Old8Lang.Runtime/Testing/` 新增一个内部辅助类，只做一件事：回调返回任务时等它结束，并抛出任务里的原始异常。
+在 `Old8Lang.Runtime/Testing/` 新增内部辅助类 `CallbackCompletion`，三种模式共用：
 
-```csharp
-internal static class CallbackCompletion
-{
-    // TaskLangValue → Await()；原生 Task → GetAwaiter().GetResult()；其他值直接返回
-    public static void Wait(object? result);
-}
-```
+- `Wait(result)`：结果是任务就等它结束，并抛出任务里的原始语言错误；其他值直接返回。
+- `InvokeAndWait(function)`：供解释器和 IL 调用同步或异步函数。
+- `DescribeSuite(...)`：注册套件，函数返回任务时撤销注册并报错。
 
 | 位置 | 改动 |
 |---|---|
@@ -61,7 +57,7 @@ if (NativeCallContext.Current?.TryBindCallback(handler, out var probe) == true &
 
 放在 `BindHandler` 的最前面，只用于判断，不改变现有绑定方式。整体迁移到 `NativeCallContext` 留到第 3 批。
 
-需先确认：IL 调用实例方法 `app.Get(...)` 时 `NativeCallContext.Current` 不为空。`Gui.Button` 是静态方法，已实测可用；实例方法的调用路径不同，尚未单独验证。
+已确认：IL 调用实例方法 `app.Get(...)` 时 `NativeCallContext.Current` 可用，三种模式都能识别 lambda 和具名异步函数。
 
 ## 3. F3：ORM 实体校验
 

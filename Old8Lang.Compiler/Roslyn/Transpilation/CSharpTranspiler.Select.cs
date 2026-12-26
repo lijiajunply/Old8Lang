@@ -82,7 +82,7 @@ public sealed partial class CSharpTranspiler
                     var variableName = selectCase.VariableName;
                     if (FindLocal(variableName) is { } existingSlot)
                     {
-                        writer.WriteLine($"{existingSlot.CSharpName} = {resultName}.Value;");
+                        writer.WriteLine($"{existingSlot.CSharpName} = {SlotStore(existingSlot, resultName + ".Value")};");
                     }
                     else if (_plan.TopLevel.TryGetValue(variableName, out var globalSlot))
                     {

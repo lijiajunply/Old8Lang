@@ -242,6 +242,95 @@ public class ApiTestRunnerStaticClassConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "total=2|passed=1|failed=1\nsuites=1|tests=2\nsuite=0\nruntest=false\ncleared=0\n"),
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR010-N1",
+            ApiIds = ["API-STC-079"],
+            ScenarioIds = ["API-STC-079:normal", "API-STC-079:named_args"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                class Point { public X:int <- 3 }
+                TestRunner.Clear()
+                TestRunner.Describe("s", () -> {
+                    TestRunner.Each("展开", [[1, 2], {3, 4}, (5, 6)], (a, b) -> { PrintLine(a + b) })
+                    TestRunner.Each("单值", ["x", null, 1.5], (v) -> { PrintLine(v ?? "空") })
+                    TestRunner.Each("对象", [Point()], (p) -> { PrintLine(p.X) })
+                    TestRunner.Each("整体", [[[7, 8]]], (list) -> { PrintLine(list.Length) })
+                    TestRunner.Each("默认", [[1]], (a, b <- 9) -> { PrintLine(a + b) })
+                    TestRunner.Each(testAction: (v) -> { PrintLine(v) }, cases: (10, 11), testName: "命名")
+                })
+                for r in TestRunner.RunAll() {
+                    PrintLine(r["testName"].ToStr() + "|" + r["passed"].ToStr())
+                }
+                TestRunner.Clear()
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "3\n7\n11\nx\n空\n1.5\n3\n2\n10\n10\n11\n" +
+                        "s > 展开 #1 [1, 2]|true\ns > 展开 #2 [3, 4]|true\ns > 展开 #3 (5, 6)|true\n" +
+                        "s > 单值 #1 \"x\"|true\ns > 单值 #2 null|true\ns > 单值 #3 1.5|true\n" +
+                        "s > 对象 #1 Point|true\ns > 整体 #1 [[7, 8]]|true\ns > 默认 #1 [1]|true\n" +
+                        "s > 命名 #1 10|true\ns > 命名 #2 11|true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR011-N1",
+            ApiIds = ["API-STC-079"],
+            ScenarioIds = ["API-STC-079:error_behavior"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                async func Later(a, b) {
+                    await Task.Delay(1)
+                    Assert.Equal(a, b)
+                }
+                TestRunner.Clear()
+                TestRunner.Describe("s", () -> {
+                    TestRunner.Each("失败", [1, 2, 3], (v) -> { Assert.NotEqual(2, v) })
+                    TestRunner.Each("个数", [[1], [1, 2], [1, 2, 3]], (a, b) -> { })
+                    TestRunner.Each("异步", [[1, 1], [1, 2]], Later)
+                })
+                summary <- ""
+                for r in TestRunner.RunAll() {
+                    summary <- summary + r["passed"].ToStr() + ","
+                }
+                PrintLine(summary)
+                PrintLine(TestRunner.GetTestCount())
+                TestRunner.Clear()
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "true,false,true,false,true,false,true,false,\n8\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR012-N1",
+            ApiIds = ["API-STC-079"],
+            ScenarioIds = ["API-STC-079:invalid_args_negative"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                func CodeOf(action) {
+                    try {
+                        action()
+                        return "accepted"
+                    } catch e {
+                        return e.ErrorCode
+                    }
+                }
+                TestRunner.Clear()
+                PrintLine(CodeOf(() -> { TestRunner.Each("外", [1], (a) -> { }) }))
+                TestRunner.Describe("s", () -> {
+                    PrintLine(CodeOf(() -> { TestRunner.Each("空", [], (a) -> { }) }))
+                    PrintLine(CodeOf(() -> { TestRunner.Each("数字", 5, (a) -> { }) }))
+                    PrintLine(CodeOf(() -> { TestRunner.Each("文字", "ab", (a) -> { }) }))
+                    PrintLine(CodeOf(() -> { TestRunner.Each("少", [1]) }))
+                    PrintLine(CodeOf(() -> { TestRunner.Each(1, [1], (a) -> { }) }))
+                    PrintLine(CodeOf(() -> { TestRunner.Each("非函数", [1], 5) }))
+                })
+                PrintLine(TestRunner.GetTestCount())
+                TestRunner.Clear()
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "INVALID_OPERATION_ERROR\nARGUMENT_ERROR\nARGUMENT_ERROR\nARGUMENT_ERROR\nARGUMENT_ERROR\n" +
+                        "TYPE_ERROR\nTYPE_ERROR\n0\n")
         }
     ];
 

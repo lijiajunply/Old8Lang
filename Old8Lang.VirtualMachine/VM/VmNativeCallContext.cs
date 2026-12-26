@@ -4,8 +4,11 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Error.Enhanced;
+using Old8Lang.Execution;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Runtime;
+using Old8Lang.Testing;
 
 namespace Old8Lang.Bytecode.VM;
 
@@ -24,25 +27,11 @@ internal sealed class VmNativeCallContext(VirtualMachine vm) : NativeCallContext
         switch (rawCallback)
         {
             case ClosureValue closure:
-            {
-                var paramCount = closure.Function.Parameters.Count;
-                callback = closure.Function.IsAsync
-                    ? new RejectedAsyncNativeCallback(paramCount)
-                    : new VmBoundCallback(this, closure, paramCount);
+                callback = new VmBoundCallback(this, closure, closure.Function);
                 return true;
-            }
 
             case FunctionMetadata function:
-            {
-                var paramCount = function.Parameters.Count;
-                callback = function.IsAsync
-                    ? new RejectedAsyncNativeCallback(paramCount)
-                    : new VmBoundCallback(this, function, paramCount);
-                return true;
-            }
-
-            case AsyncFuncLangValue asyncFunc:
-                callback = new RejectedAsyncNativeCallback(asyncFunc.Ids?.Count ?? 0);
+                callback = new VmBoundCallback(this, function, function);
                 return true;
 
             default:
@@ -54,27 +43,48 @@ internal sealed class VmNativeCallContext(VirtualMachine vm) : NativeCallContext
     private sealed class VmBoundCallback(
         VmNativeCallContext context,
         object callable,
-        int declaredParameterCount) : IBoundNativeCallback
+        FunctionMetadata function) : IBoundNativeCallback
     {
-        public int DeclaredParameterCount { get; } = declaredParameterCount;
+        public int DeclaredParameterCount => function.Parameters.Count;
 
-        public bool IsAsync => false;
+        public int RequiredParameterCount => function.Parameters
+            .Where((_, index) => index >= function.DefaultValues.Count || function.DefaultValues[index] is null)
+            .Count();
 
-        public object? Invoke()
+        public bool IsAsync => function.IsAsync;
+
+        public bool IsGenericOrGenerator => function.IsGenerator;
+
+        public object? Invoke() => IsAsync ? throw CallbackCompletion.AsyncNotAwaited() : InvokeRaw() switch
+        {
+            NativeAnyLangValue nativeValue => nativeValue.GetNativeObject(),
+            NullLangValue or VoidLangValue => null,
+            LangValueType langValue => LangValueType.ValueToObj(langValue),
+            var result => result
+        };
+
+        public object? InvokeDetached(params object?[] arguments)
+        {
+            try
+            {
+                return context.VirtualMachine.ExecuteFunctionObjectInWorker(callable, arguments);
+            }
+            catch (VmException ex)
+            {
+                // 宿主不认识虚拟机的抛出载体，换成三个后端共用的形式，保留原始错误或抛出值。
+                if (ex.Value is ErrorLangValue error) LangErrorBridge.FoldPendingVmThrowPosition(error);
+                throw ThrownExceptionRuntime.ToException(ex.Value ?? NullLangValue.Instance, default);
+            }
+        }
+
+        public object? InvokeRaw(params object?[] arguments)
         {
             var previousVm = VMContext.CurrentVM;
             VMContext.CurrentVM = context.VirtualMachine;
             using var scope = NativeCallContext.Push(context);
             try
             {
-                var result = context.VirtualMachine.CallCallableReentrant(callable, [], default);
-                return result switch
-                {
-                    NativeAnyLangValue nativeValue => nativeValue.GetNativeObject(),
-                    NullLangValue or VoidLangValue => null,
-                    LangValueType langValue => LangValueType.ValueToObj(langValue),
-                    _ => result
-                };
+                return context.VirtualMachine.CallCallableReentrant(callable, arguments, default);
             }
             finally
             {

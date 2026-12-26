@@ -146,15 +146,16 @@ public sealed class IdeModalService
         return await tcs.Task;
     }
 
-    public async Task<bool> ShowConfirmAsync(string title, string message, string confirmLabel = "确认", string cancelLabel = "取消")
+    public async Task<bool> ShowConfirmAsync(string title, string message, string confirmLabel = "确认", string cancelLabel = "取消",
+        bool confirmIsDefault = true)
     {
         var result = await ShowModalAsync<bool>(title, close =>
         {
-            var cancelBtn = new Button { Content = cancelLabel, MinWidth = 76 };
+            var cancelBtn = new Button { Content = cancelLabel, MinWidth = 76, IsDefault = !confirmIsDefault };
             cancelBtn.Classes.Add("xcode-subtle-btn");
             cancelBtn.Click += (_, _) => close(false);
 
-            var confirmBtn = new Button { Content = confirmLabel, MinWidth = 88, IsDefault = true };
+            var confirmBtn = new Button { Content = confirmLabel, MinWidth = 88, IsDefault = confirmIsDefault };
             confirmBtn.Classes.Add("xcode-accent-btn");
             confirmBtn.Click += (_, _) => close(true);
 

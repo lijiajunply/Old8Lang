@@ -21,4 +21,5 @@ public sealed record CompilationOptions(
     TextWriter? DiagnosticWriter = null,
     IlEngineKind? Engine = null,
     bool UseCache = true,
-    bool UseDiskCache = true);
+    bool UseDiskCache = true,
+    bool EnableTypedLowering = true);

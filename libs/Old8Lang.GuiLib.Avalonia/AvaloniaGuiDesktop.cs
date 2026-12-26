@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 
 namespace Old8Lang.GuiLib.Avalonia;
 
@@ -53,23 +54,9 @@ public sealed class AvaloniaGuiDesktop : IGuiDesktop
                 .WithInterFont();
             builder.SetupWithLifetime(lifetime);
 
-            window = new Window
-            {
-                Title = title,
-                Width = 560,
-                Height = 420,
-                MinWidth = 240,
-                MinHeight = 160
-            };
-
-            var host = new AvaloniaRenderHost(window, lifetime, session);
-            session.AttachHost(host);
-
-            window.Closing += (_, _) =>
-            {
-                session.Close();
-            };
-
+            // 主窗口的会话关闭后结束事件循环；其他窗口只关闭自己。
+            session.Closed += _ => Dispatcher.UIThread.Post(() => lifetime.Shutdown());
+            window = CreateWindow(title, session);
             session.Start();
             if (session.Error is not null)
             {
@@ -95,5 +82,32 @@ public sealed class AvaloniaGuiDesktop : IGuiDesktop
         {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(session.Error).Throw();
         }
+    }
+
+    public void OpenWindow(string title, GuiSession session)
+    {
+        var window = CreateWindow(title, session);
+        session.Start();
+        if (!session.IsClosed)
+        {
+            window.Show();
+        }
+    }
+
+    public void Post(Action action) => Dispatcher.UIThread.Post(action);
+
+    private static Window CreateWindow(string title, GuiSession session)
+    {
+        var window = new Window
+        {
+            Title = title,
+            Width = 560,
+            Height = 420,
+            MinWidth = 240,
+            MinHeight = 160
+        };
+        session.AttachHost(new AvaloniaRenderHost(window, session));
+        window.Closing += (_, _) => session.Close();
+        return window;
     }
 }

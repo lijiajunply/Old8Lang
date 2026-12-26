@@ -1,7 +1,7 @@
 // 简单的 Python extern 测试
 
 extern "test_math.py" {
-    func add(a:int, b:int) -> int
+    func add(a:int, b:int):int
 }
 
 result <- add(10, 20)

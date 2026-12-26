@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using OpCode = Old8Lang.Bytecode.Core.OpCode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
@@ -51,6 +52,8 @@ public partial class VirtualMachine
 
             var compiler = new CompiledFunctionCompiler(this, function);
             CompiledFunction? result;
+            _compileAttempts++;
+            var started = Stopwatch.GetTimestamp();
             try
             {
                 result = compiler.CompileRoot(instructionArray);
@@ -59,6 +62,10 @@ public partial class VirtualMachine
             catch (UnsupportedCompiledFunctionException)
             {
                 result = null;
+            }
+            finally
+            {
+                _compileTicks += Stopwatch.GetTimestamp() - started;
             }
 
             if (result is null)
@@ -77,6 +84,7 @@ public partial class VirtualMachine
                 function.Instructions.Count,
                 instructionArray,
                 result);
+            _compileSuccesses++;
             compiled = result;
             return true;
         }
