@@ -713,6 +713,9 @@ class WorkflowPolicyTests(unittest.TestCase):
 
     def test_commands_use_trusted_scripts_without_expressions(self):
         commands = re.findall(r"^\s+run: (.+)$", self.code, re.M)
+        diagnostic = "python -I trusted/tests/Tools/macos_sdca_diagnostic.py --candidate candidate --platform-evidence evidence --evidence sdca-diagnostic"
+        self.assertEqual(1, commands.count(diagnostic))
+        commands.remove(diagnostic)
         self.assertEqual(15, len(commands))
         for command in commands:
             if command == "|":
@@ -722,6 +725,26 @@ class WorkflowPolicyTests(unittest.TestCase):
         platform = re.search(r"name: Self-test trusted platform verifier\n\s+run: (.+)", self.code)
         self.assertIsNotNone(platform)
         self.assertEqual("python -I trusted/tests/Tools/cloud_acceptance_platform_test.py", platform.group(1))
+
+    def test_optional_sdca_is_diagnostic_only(self):
+        self.assertRegex(self.code, r"(?m)^      macos_sdca_diagnostic:\n(?:        .+\n)*?        type: boolean\n        required: false\n        default: false$")
+        macos = self.jobs["platform-macos"]
+        diagnostic = "      - name: Optional isolated macOS SDCA diagnostic"
+        upload = "      - name: Upload optional SDCA diagnostic evidence"
+        self.assertGreater(macos.index(diagnostic), macos.index("      - name: Upload platform evidence"))
+        self.assertGreater(macos.index(upload), macos.index(diagnostic))
+        optional = macos[macos.index(diagnostic):]
+        self.assertEqual(2, optional.count("if: ${{ always() && !cancelled() && inputs.macos_sdca_diagnostic }}"))
+        self.assertEqual(2, optional.count("continue-on-error: ${{ inputs.macos_sdca_diagnostic }}"))
+        self.assertIn("timeout-minutes: 8", optional)
+        self.assertIn("path: sdca-diagnostic", optional)
+        self.assertNotIn("path: evidence", optional)
+        self.assertNotIn("id: gate", optional)
+        for key in ("strict", "platform-linux", "platform-windows", "verify", "validate"):
+            self.assertNotIn("macos_sdca_diagnostic.py", self.jobs[key])
+            self.assertNotIn("sdca-diagnostic", self.jobs[key])
+        self.assertNotIn("continue-on-error:", macos[macos.index("      - name: Run candidate platform PR gate"):
+                                                       macos.index("      - name: Preserve evidence after interruption")])
 
     def test_trusted_selftest_paths_exist(self):
         paths = re.findall(r"python -I (trusted/tests/Tools/[\w.-]+\.py)", self.code)

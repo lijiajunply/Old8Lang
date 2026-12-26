@@ -28,6 +28,11 @@ on:
           - strict
           - platform
         default: strict
+      macos_sdca_diagnostic:
+        description: '附加 macOS SDCA 原始 60s 独立诊断（不替代平台门禁）'
+        type: boolean
+        required: false
+        default: false
       gate_review_digest:
         description: '门禁改动经独立审核后填写的 gate-diff 摘要；无门禁改动时留空'
         type: string
@@ -303,6 +308,22 @@ jobs:
           path: evidence
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 30
+
+      # 可选诊断：同一 macOS worker、原门禁结束且证据上传后，仅执行一次；不参与原门禁 verdict。
+      - name: Optional isolated macOS SDCA diagnostic
+        if: ${{ always() && !cancelled() && inputs.macos_sdca_diagnostic }}
+        continue-on-error: ${{ inputs.macos_sdca_diagnostic }}
+        timeout-minutes: 8
+        run: python -I trusted/tests/Tools/macos_sdca_diagnostic.py --candidate candidate --platform-evidence evidence --evidence sdca-diagnostic
+      - name: Upload optional SDCA diagnostic evidence
+        if: ${{ always() && !cancelled() && inputs.macos_sdca_diagnostic }}
+        continue-on-error: ${{ inputs.macos_sdca_diagnostic }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-sdca-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: sdca-diagnostic
+          if-no-files-found: warn
           retention-days: 30
 
   # 始终运行：上游失败、取消或跳过时也给出明确的拒绝结论。总体放行只看本 job。
