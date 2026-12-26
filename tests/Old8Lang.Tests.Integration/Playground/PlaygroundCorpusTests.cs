@@ -67,13 +67,25 @@ public class PlaygroundCorpusTests
         var (result, output) = PlaygroundHarness.Run(sample.GetProperty("source").GetString()!);
 
         Assert.Empty(result.Diagnostics);
-        Assert.Equal(sample.GetProperty("stdout").GetString(), output);
+        Assert.Equal(ExpectedModuleOutput(module, sample.GetProperty("stdout").GetString()!), output);
     }
 
     [Fact]
     public void RejectedFiles_AreAllSelectedCorpusEntries()
     {
         Assert.Empty(RejectedFiles.Except(Entries().Select(entry => entry.File), StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// ConvertJsonToCsv 以平台换行分隔各行，PrintLine 的行尾固定为 LF；只换算 Csv 样例末段的这一处行分隔。
+    /// </summary>
+    private static string ExpectedModuleOutput(string module, string golden)
+    {
+        if (module != "Csv") return golden;
+
+        const string csvText = "a,b\n1,\"x,y\"\n";
+        Assert.EndsWith(csvText, golden, StringComparison.Ordinal);
+        return golden[..^csvText.Length] + "a,b" + Environment.NewLine + "1,\"x,y\"\n";
     }
 
     /// <summary>支持 VM、期望成功、不依赖文件或环境、与 GUI/WebAPI 无关的语料。</summary>
