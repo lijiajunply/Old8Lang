@@ -1,3 +1,6 @@
+# TestFiles 资源索引登记原始文件字节与 SHA-256；避免平台 autocrlf 改写，以下特殊规则继续生效。
+tests/TestFiles/** -text
+
 # Parser 差分语料与金标准记录参与哈希和逐字节比较，固定 LF，避免 autocrlf 改写。
 tests/TestFiles/Parser/Syntax/** text eol=lf
 tests/TestFiles/Parser/Differential/** text eol=lf
