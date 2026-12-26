@@ -661,6 +661,21 @@ class RoleRuleTests(unittest.TestCase):
             "native_c_abi", "linux-x86_64", False) and "linux-x86_64")
         self.assertIsNone(cloud_acceptance_platform.platform_environment_available("mystery", "linux-x86_64", False))
 
+    def test_windows_runner_image_metadata_uses_actual_uppercase_values(self):
+        with mock.patch.object(cloud_acceptance, "tool_version", return_value="fixture-version"):
+            windows = {"RUNNER_OS": "Windows", "IMAGEOS": "windows-fixture",
+                       "IMAGEVERSION": "image-version-fixture"}
+            result = cloud_acceptance.describe_environment(windows)
+            self.assertEqual("windows-fixture", result["imageOs"])
+            self.assertEqual("image-version-fixture", result["imageVersion"])
+            missing = cloud_acceptance.describe_environment({"RUNNER_OS": "Windows"})
+            self.assertIsNone(missing["imageOs"])
+            self.assertIsNone(missing["imageVersion"])
+            mixed = cloud_acceptance.describe_environment(
+                {"RUNNER_OS": "Linux", "ImageOS": "linux-fixture", "ImageVersion": "version-fixture"})
+            self.assertEqual("linux-fixture", mixed["imageOs"])
+            self.assertEqual("version-fixture", mixed["imageVersion"])
+
     def test_windows_child_env_forces_utf8_and_filters_channels(self):
         env = {
             "PATH": r"C:\Python", "SystemRoot": r"C:\Windows", "ComSpec": r"C:\Windows\System32\cmd.exe",

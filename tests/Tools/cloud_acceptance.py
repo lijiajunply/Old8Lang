@@ -330,10 +330,17 @@ def tool_version(command: list[str]) -> str:
 
 
 def describe_environment(env: dict[str, str], request: Request | None = None) -> dict:
+    def image_value(name: str) -> str | None:
+        # Windows Python 的 os.environ 键会规范化为大写；仅读取实际 runner 值，缺失仍由核验器拒绝。
+        value = env.get(name)
+        if value is None and env.get("RUNNER_OS") == "Windows":
+            return env.get(name.upper())
+        return value
+
     return {
         "runnerOs": env.get("RUNNER_OS"), "runnerArch": env.get("RUNNER_ARCH"),
-        "runnerEnvironment": env.get("RUNNER_ENVIRONMENT"), "imageOs": env.get("ImageOS"),
-        "imageVersion": env.get("ImageVersion"), "kernel": platform.platform(), "machine": platform.machine(),
+        "runnerEnvironment": env.get("RUNNER_ENVIRONMENT"), "imageOs": image_value("ImageOS"),
+        "imageVersion": image_value("ImageVersion"), "kernel": platform.platform(), "machine": platform.machine(),
         "platformId": request.platform if request else "", "cpuCount": os.cpu_count(),
         "python": platform.python_version(), "dotnet": tool_version(["dotnet", "--version"]),
         "git": tool_version(["git", "--version"]),
