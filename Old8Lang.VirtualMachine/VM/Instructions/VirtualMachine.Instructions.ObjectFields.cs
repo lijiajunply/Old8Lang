@@ -135,7 +135,7 @@ public partial class VirtualMachine
 
                     if (VmStaticClassRegistry.IsPropertyLikeMember(staticClassVal.ClassName, fieldName))
                     {
-                        if (TryInvokeStaticClassMethod(qualifiedName, [], out var propVal))
+                        if (TryInvokeStaticClassMethod(qualifiedName, [], instruction, out var propVal))
                         {
                             Stack.PushObject(propVal);
                         }

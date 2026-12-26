@@ -113,7 +113,7 @@ class Program
 
         foreach (var folder in server.WorkspaceFolderManager.CurrentWorkspaceFolders)
         {
-            var path = folder.Uri.GetFileSystemPath();
+            var path = DocumentUriPaths.ToFilePath(folder.Uri);
             if (!string.IsNullOrEmpty(path))
             {
                 roots.Add(path);
@@ -122,7 +122,7 @@ class Program
 
         if (roots.Count == 0 && server.ClientSettings.RootUri is { } rootUri)
         {
-            var path = rootUri.GetFileSystemPath();
+            var path = DocumentUriPaths.ToFilePath(rootUri);
             if (!string.IsNullOrEmpty(path))
             {
                 roots.Add(path);
@@ -171,7 +171,7 @@ class Program
         public void OnNext(IEnumerable<WorkspaceFolder> value)
         {
             var roots = value
-                .Select(folder => folder.Uri.GetFileSystemPath())
+                .Select(folder => DocumentUriPaths.ToFilePath(folder.Uri))
                 .Where(path => !string.IsNullOrEmpty(path))
                 .ToList();
 

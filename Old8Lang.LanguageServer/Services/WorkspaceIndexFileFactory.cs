@@ -173,7 +173,7 @@ internal static class WorkspaceIndexFileFactory
         {
             if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && parsed.IsFile)
             {
-                return DocumentUri.From(uri).GetFileSystemPath();
+                return DocumentUriPaths.ToFilePath(uri);
             }
         }
         catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {

@@ -29,7 +29,7 @@ public class WorkspaceIndexTests : IDisposable
 
     private string WriteFile(string relativePath, string content)
     {
-        var path = Path.Combine(_root, relativePath);
+        var path = Path.GetFullPath(Path.Combine(_root, relativePath));
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
         {

@@ -296,7 +296,7 @@ internal sealed class ConsoleCaptureScope : IDisposable
     {
         lock (_errWriter)
         {
-            return _errWriter.ToString();
+            return IsolatedTempWorkspace.NormalizeLineEndings(_errWriter.ToString());
         }
     }
 
@@ -767,7 +767,7 @@ public static class OutOfProcessCliAdapter
                 Status = ExecutionStatus.Timeout,
                 ActualStage = ExecutionStage.Execute,
                 Stdout = NormalizeCliStdout(stdoutBuilder.ToString()),
-                Stderr = stderrBuilder.ToString(),
+                Stderr = IsolatedTempWorkspace.NormalizeLineEndings(stderrBuilder.ToString()),
                 ObservedFiles = filesOnTimeout,
                 Duration = stopwatch.Elapsed,
                 Diagnostic = new ObservedDiagnostic
@@ -787,7 +787,7 @@ public static class OutOfProcessCliAdapter
         stopwatch.Stop();
 
         var stdout = NormalizeCliStdout(stdoutBuilder.ToString());
-        var stderr = stderrBuilder.ToString();
+        var stderr = IsolatedTempWorkspace.NormalizeLineEndings(stderrBuilder.ToString());
         var fileSnapshots = workspace.SnapshotFiles(caseDef.ObservedFiles);
         // ReSharper disable once DisposeOnUsingVariable // 由 using 统一释放，闭包仅在释放前使用该对象
         workspace.Dispose();

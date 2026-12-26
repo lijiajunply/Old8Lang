@@ -20,12 +20,12 @@ public class DocumentManager
         public int? DocumentVersion { get; init; }
     }
 
-    private readonly ConcurrentDictionary<string, DocumentParseResult> Documents = new();
-    private readonly ConcurrentDictionary<string, DocumentParseResult> _lastValidDocuments = new();
-    private readonly ConcurrentDictionary<string, StagedDocument> _stagedTexts = new();
-    private readonly ConcurrentDictionary<string, long> _latestInternalVersions = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, int> _latestDocumentVersions = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, object> _parseLocks = new();
+    private readonly ConcurrentDictionary<string, DocumentParseResult> Documents = new(DocumentUriPaths.UriComparer);
+    private readonly ConcurrentDictionary<string, DocumentParseResult> _lastValidDocuments = new(DocumentUriPaths.UriComparer);
+    private readonly ConcurrentDictionary<string, StagedDocument> _stagedTexts = new(DocumentUriPaths.UriComparer);
+    private readonly ConcurrentDictionary<string, long> _latestInternalVersions = new(DocumentUriPaths.UriComparer);
+    private readonly ConcurrentDictionary<string, int> _latestDocumentVersions = new(DocumentUriPaths.UriComparer);
+    private readonly ConcurrentDictionary<string, object> _parseLocks = new(DocumentUriPaths.UriComparer);
     private readonly Lock _versionGate = new();
     [ThreadStatic]
     private static HashSet<string>? _parsingUrisOnThread;
@@ -66,6 +66,7 @@ public class DocumentManager
     /// </summary>
     public long StageDocumentText(string uri, string text, int? documentVersion = null, bool resetDocumentVersion = false)
     {
+        uri = DocumentUriPaths.Canonicalize(uri);
         lock (_versionGate)
         {
             if (documentVersion.HasValue)
@@ -166,6 +167,7 @@ public class DocumentManager
         int? documentVersion = null,
         bool resetDocumentVersion = false)
     {
+        uri = DocumentUriPaths.Canonicalize(uri);
         var version = StageDocumentText(uri, text, documentVersion, resetDocumentVersion);
         if (version < 0)
         {
@@ -186,6 +188,7 @@ public class DocumentManager
     /// </summary>
     public DocumentParseResult? EnsureUpToDate(string uri, CancellationToken cancellationToken = default)
     {
+        uri = DocumentUriPaths.Canonicalize(uri);
         // 避免语义分析阶段通过 WorkspaceIndex.GetFiles() 回查当前正在解析的同一文档引发重入递归
         if (_parsingUrisOnThread != null && _parsingUrisOnThread.Contains(uri))
         {
@@ -472,7 +475,7 @@ public class DocumentManager
     /// </summary>
     public DocumentParseResult ParseForInspection(string uri, string text, CancellationToken cancellationToken = default)
     {
-        return ParseDocument(uri, text, 0, null, cancellationToken);
+        return ParseDocument(DocumentUriPaths.Canonicalize(uri), text, 0, null, cancellationToken);
     }
 
     /// <summary>重新解析当前所有打开文档（用于配置/模式变化后的诊断刷新）。</summary>

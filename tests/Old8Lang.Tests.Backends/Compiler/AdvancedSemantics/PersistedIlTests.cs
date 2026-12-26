@@ -123,7 +123,7 @@ public class PersistedIlTests
                 Assert.Fail("阶段 4 持久化 DLL 子进程超时");
             }
             Assert.True(process.ExitCode == 0, await stderr);
-            Assert.Equal(Expected, (await stdout).Trim());
+            Assert.Equal(Expected, (await stdout).Replace("\r\n", "\n").Trim());
         }
         finally
         {

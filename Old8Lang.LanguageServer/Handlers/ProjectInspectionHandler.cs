@@ -396,7 +396,7 @@ public sealed class ProjectInspectionHandler(
         {
             try
             {
-                return DocumentUri.From(raw).GetFileSystemPath();
+                return DocumentUriPaths.ToFilePath(raw);
             }
             catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
                 return raw;
@@ -551,7 +551,7 @@ public sealed class ProjectInspectionHandler(
                 return false;
             }
 
-            var resolved = DocumentUri.From(uri).GetFileSystemPath();
+            var resolved = DocumentUriPaths.ToFilePath(uri);
             if (string.IsNullOrWhiteSpace(resolved))
             {
                 return false;

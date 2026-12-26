@@ -1169,14 +1169,14 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             return path;
         }
 
-        return new Uri(Path.GetFullPath(path)).AbsoluteUri;
+        return new Uri(DocumentPathConverter.NormalizeLocalPath(Path.GetFullPath(path))).AbsoluteUri;
     }
 
     public static string FromDocumentUri(string uri)
     {
         if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && parsed.IsFile)
         {
-            return parsed.LocalPath;
+            return DocumentPathConverter.NormalizeLocalPath(parsed.LocalPath);
         }
 
         return uri;
@@ -1355,7 +1355,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 var diagParams = p.Deserialize<LspPublishDiagnosticsParams>(JsonOptions);
                 if (diagParams is not null)
                 {
-                    DiagnosticsReceived?.Invoke(diagParams);
+                    DiagnosticsReceived?.Invoke(diagParams with { Uri = DocumentPathConverter.NormalizeServerUri(diagParams.Uri) });
                 }
             }
             else if (method == "old8lang/inspectProject/progress" && root.TryGetProperty("params", out var progressParams))

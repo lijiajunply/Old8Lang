@@ -87,7 +87,7 @@ public class SuperMissingTargetCrossModeTests
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             // IL 编译会向标准输出写编译提示，只校验程序自身的输出段。
-            Assert.EndsWith($"a:x:b{System.Environment.NewLine}", CaptureOutput(code, mode));
+            Assert.EndsWith("a:x:b\n", CaptureOutput(code, mode));
         }
     }
 
@@ -234,7 +234,7 @@ public class SuperMissingTargetCrossModeTests
 
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
-            Assert.EndsWith($"caught:METHOD_NOT_FOUND_ERROR{System.Environment.NewLine}", CaptureOutput(code, mode));
+            Assert.EndsWith("caught:METHOD_NOT_FOUND_ERROR\n", CaptureOutput(code, mode));
         }
     }
 
@@ -266,8 +266,8 @@ public class SuperMissingTargetCrossModeTests
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             Assert.EndsWith(
-                $"caught:ARGUMENT_ERROR{System.Environment.NewLine}" +
-                $"msg:参数错误：函数 'init' 的参数 'v' 缺少实参且没有默认值{System.Environment.NewLine}",
+                "caught:ARGUMENT_ERROR\n" +
+                "msg:参数错误：函数 'init' 的参数 'v' 缺少实参且没有默认值\n",
                 CaptureOutput(code, mode));
         }
     }
@@ -299,8 +299,8 @@ public class SuperMissingTargetCrossModeTests
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             Assert.EndsWith(
-                $"caught:ARGUMENT_ERROR{System.Environment.NewLine}" +
-                $"msg:参数错误：函数 'init' 期望最多 1 个参数，但实际提供了 2 个参数{System.Environment.NewLine}",
+                "caught:ARGUMENT_ERROR\n" +
+                "msg:参数错误：函数 'init' 期望最多 1 个参数，但实际提供了 2 个参数\n",
                 CaptureOutput(code, mode));
         }
     }
@@ -328,8 +328,8 @@ public class SuperMissingTargetCrossModeTests
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             Assert.EndsWith(
-                $"caught:INVALID_OPERATION_ERROR{System.Environment.NewLine}" +
-                $"msg:类 'Standalone' 没有父类{System.Environment.NewLine}",
+                "caught:INVALID_OPERATION_ERROR\n" +
+                "msg:类 'Standalone' 没有父类\n",
                 CaptureOutput(code, mode));
         }
     }
@@ -386,8 +386,8 @@ public class SuperMissingTargetCrossModeTests
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             Assert.EndsWith(
-                $"read:INVALID_OPERATION_ERROR:类 'Standalone' 没有父类{System.Environment.NewLine}" +
-                $"write:INVALID_OPERATION_ERROR:类 'Standalone' 没有父类{System.Environment.NewLine}",
+                "read:INVALID_OPERATION_ERROR:类 'Standalone' 没有父类\n" +
+                "write:INVALID_OPERATION_ERROR:类 'Standalone' 没有父类\n",
                 CaptureOutput(code, mode));
         }
     }
@@ -423,7 +423,7 @@ public class SuperMissingTargetCrossModeTests
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             Assert.EndsWith(
-                $"v/w{System.Environment.NewLine}bad:ARGUMENT_ERROR{System.Environment.NewLine}",
+                "v/w\nbad:ARGUMENT_ERROR\n",
                 CaptureOutput(code, mode));
         }
     }
@@ -454,7 +454,7 @@ public class SuperMissingTargetCrossModeTests
 
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
-            Assert.EndsWith($"s:amy{System.Environment.NewLine}", CaptureOutput(code, mode));
+            Assert.EndsWith("s:amy\n", CaptureOutput(code, mode));
         }
     }
 }

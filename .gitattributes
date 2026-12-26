@@ -1,3 +1,13 @@
+# Catalog 版本与基准语料字节数由 Git 原始内容决定，保持原始字节。
+tests/Catalog/*.json -text
+Old8Lang.Benchmarks/TestData/*.old8 -text
+
+# 测试 C# 原始字符串的换行是契约断言的一部分；固定源码 LF，不改运行时输出。
+tests/**/*.cs text eol=lf
+
+# TestFiles 资源索引登记原始文件字节与 SHA-256；避免平台 autocrlf 改写，以下特殊规则继续生效。
+tests/TestFiles/** -text
+
 # Parser 差分语料与金标准记录参与哈希和逐字节比较，固定 LF，避免 autocrlf 改写。
 tests/TestFiles/Parser/Syntax/** text eol=lf
 tests/TestFiles/Parser/Differential/** text eol=lf

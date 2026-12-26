@@ -207,7 +207,7 @@ public class ErrorSurfaceCrossModeBatchTests
             }
 
             // IL 编译会向标准输出写编译提示，只校验程序自身的输出段。
-            Assert.EndsWith($"3{System.Environment.NewLine}4{System.Environment.NewLine}3{System.Environment.NewLine}",
+            Assert.EndsWith("3\n4\n3\n",
                 writer.ToString());
         }
     }

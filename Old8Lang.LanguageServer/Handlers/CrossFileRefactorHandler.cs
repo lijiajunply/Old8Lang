@@ -1,6 +1,5 @@
 using MediatR;
 using OmniSharp.Extensions.JsonRpc;
-using OmniSharp.Extensions.LanguageServer.Protocol;
 using Old8Lang.LanguageServer.Services;
 
 namespace Old8Lang.LanguageServer.Handlers;
@@ -37,7 +36,7 @@ public sealed class CrossFileRefactorHandler(DocumentManager documentManager)
 
     public Task<RefactorPlan> Handle(RefactorPlanRequest request, CancellationToken cancellationToken)
     {
-        var filePath = DocumentUri.Parse(request.Uri).GetFileSystemPath();
+        var filePath = DocumentUriPaths.ToFilePath(request.Uri);
         var root = Path.GetDirectoryName(filePath) ?? Directory.GetCurrentDirectory();
         var files = CollectWorkspaceFiles(root);
         var symbol = request.NewName ?? "";
@@ -78,7 +77,7 @@ public sealed class CrossFileRefactorHandler(DocumentManager documentManager)
 
         foreach (var (uri, doc) in documentManager.GetAllDocuments())
         {
-            var path = DocumentUri.Parse(uri).GetFileSystemPath();
+            var path = DocumentUriPaths.ToFilePath(uri);
             if (!string.IsNullOrEmpty(path))
             {
                 result[Path.GetFullPath(path)] = doc.Text;

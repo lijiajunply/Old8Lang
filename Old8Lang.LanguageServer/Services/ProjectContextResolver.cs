@@ -90,7 +90,7 @@ public static class ProjectContextResolver
         {
             if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && parsed.IsFile)
             {
-                var path = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(uri).GetFileSystemPath();
+                var path = DocumentUriPaths.ToFilePath(uri);
                 return Resolve(path, workspaceRoots);
             }
         }

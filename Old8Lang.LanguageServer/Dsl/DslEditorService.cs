@@ -182,7 +182,7 @@ public sealed class DslEditorService(
         string uri, DslProjectConfig config, DslRegion region, string method, DslHostPointDto? position,
         TimeSpan limit, bool waitForStart, CancellationToken token)
     {
-        var file = DocumentUri.From(uri).GetFileSystemPath();
+        var file = DocumentUriPaths.ToFilePath(uri);
         var document = new DslHostDocumentDto(region.DslId, region.Body, file, Path.GetDirectoryName(file) ?? config.Root);
         var host = _hosts.GetOrAdd(config.Root, root => new DslProjectHost(
             launcher ?? DslHostLauncher.Default,
