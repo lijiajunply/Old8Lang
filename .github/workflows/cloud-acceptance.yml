@@ -1,9 +1,10 @@
 name: Cloud acceptance
 
-# 公开候选的手动专项验收，首版仅 Linux strict。方案见 changes/2026-12-24-GitHub云端专项验收/design.md。
-# 编排与核验脚本只取自 master 上的工作流提交；候选代码只在 strict job 中执行，核验在全新 runner 上进行。
+# 公开候选的手动专项验收：strict 仅 Linux x64；platform 固定 Linux/Windows/macOS 三方 default/PR 七项目门禁。
+# 方案见 changes/2026-12-24-GitHub云端专项验收/design.md。
+# 编排与核验脚本只取自 master 上的工作流提交；候选代码只在 strict/平台 worker 中执行，核验在全新 runner 上进行。
 # run 命令不得内联 ${{ }}：输入一律经 env 传给脚本校验。
-run-name: Cloud acceptance strict ${{ inputs.candidate_sha }}
+run-name: Cloud acceptance ${{ inputs.profile }} ${{ inputs.candidate_sha }}
 
 on:
   workflow_dispatch:
@@ -25,6 +26,7 @@ on:
         type: choice
         options:
           - strict
+          - platform
         default: strict
       gate_review_digest:
         description: '门禁改动经独立审核后填写的 gate-diff 摘要；无门禁改动时留空'
@@ -52,13 +54,16 @@ env:
   O8_GATE_REVIEW_DIGEST: ${{ inputs.gate_review_digest }}
 
 jobs:
-  # 只运行受信任代码：核验脚本自测、输入与身份、历史关系、门禁改动审核。失败时不启动 strict。
+  # 只运行受信任代码：核验脚本自测、输入与身份、历史关系、门禁改动审核。失败时不启动候选 worker。
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       candidate_sha: ${{ steps.preflight.outputs.candidate_sha }}
       artifact_name: ${{ steps.preflight.outputs.artifact_name }}
+      artifact_name_platform_linux: ${{ steps.preflight.outputs.artifact_name_platform_linux }}
+      artifact_name_platform_windows: ${{ steps.preflight.outputs.artifact_name_platform_windows }}
+      artifact_name_platform_macos: ${{ steps.preflight.outputs.artifact_name_platform_macos }}
       attempt: ${{ steps.preflight.outputs.attempt }}
     steps:
       - uses: actions/checkout@v4
@@ -75,13 +80,75 @@ jobs:
         run: python -I trusted/tests/Tools/cloud_acceptance.py preflight
       - name: Self-test trusted verifier
         run: python -I trusted/tests/Tools/test_cloud_acceptance.py
+      - name: Self-test trusted platform verifier
+        run: python -I trusted/tests/Tools/cloud_acceptance_platform_test.py
 
+  # 原 Linux strict 档：保持原接口与严格行为；platform 档下各步骤跳过，避免额外执行候选代码。
   strict:
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 110
     outputs:
       attempt: ${{ github.run_attempt }}
+      manifest_sha256: ${{ steps.gate.outputs.manifest_sha256 }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@v4
+        if: inputs.profile == 'strict'
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: inputs.profile == 'strict'
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.validate.outputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        if: inputs.profile == 'strict'
+        with:
+          dotnet-version: '10.0.100'
+      - uses: actions/setup-python@v5
+        if: inputs.profile == 'strict'
+        with:
+          python-version: '3.12'
+      - name: Run candidate strict gate
+        id: gate
+        if: inputs.profile == 'strict'
+        run: python -I trusted/tests/Tools/cloud_acceptance.py run --candidate candidate --evidence evidence --timeout-minutes 90
+      - name: Preserve evidence after interruption
+        if: inputs.profile == 'strict' && always()
+        run: python -I trusted/tests/Tools/cloud_acceptance.py collect --candidate candidate --evidence evidence
+      - name: Upload strict evidence
+        id: upload
+        if: inputs.profile == 'strict' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.validate.outputs.artifact_name }}
+          path: evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  # platform 档固定 Linux x64 worker。
+  platform-linux:
+    needs: validate
+    if: inputs.profile == 'platform' && needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      O8_WORKER_ROLE: linux
+    outputs:
+      runner_os: ${{ steps.context.outputs.runner_os }}
+      runner_arch: ${{ steps.context.outputs.runner_arch }}
+      platform: ${{ steps.context.outputs.platform }}
+      python_runtime: ${{ steps.context.outputs.python_runtime }}
+      artifact_name: ${{ steps.context.outputs.artifact_name }}
+      attempt: ${{ steps.context.outputs.attempt }}
       manifest_sha256: ${{ steps.gate.outputs.manifest_sha256 }}
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
       artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -104,18 +171,135 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Run candidate strict gate
+      - name: Record fixed worker context
+        id: context
+        run: python -I trusted/tests/Tools/cloud_acceptance.py worker-context
+      - name: Run candidate platform PR gate
         id: gate
         run: python -I trusted/tests/Tools/cloud_acceptance.py run --candidate candidate --evidence evidence --timeout-minutes 90
       - name: Preserve evidence after interruption
         if: always()
         run: python -I trusted/tests/Tools/cloud_acceptance.py collect --candidate candidate --evidence evidence
-      - name: Upload strict evidence
+      - name: Upload platform evidence
         id: upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ needs.validate.outputs.artifact_name }}
+          name: ${{ needs.validate.outputs.artifact_name_platform_linux }}
+          path: evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  # platform 档固定 Windows x64 worker。
+  platform-windows:
+    needs: validate
+    if: inputs.profile == 'platform' && needs.validate.result == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 110
+    env:
+      O8_WORKER_ROLE: windows
+    outputs:
+      runner_os: ${{ steps.context.outputs.runner_os }}
+      runner_arch: ${{ steps.context.outputs.runner_arch }}
+      platform: ${{ steps.context.outputs.platform }}
+      python_runtime: ${{ steps.context.outputs.python_runtime }}
+      artifact_name: ${{ steps.context.outputs.artifact_name }}
+      attempt: ${{ steps.context.outputs.attempt }}
+      manifest_sha256: ${{ steps.gate.outputs.manifest_sha256 }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.validate.outputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.100'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Record fixed worker context
+        id: context
+        run: python -I trusted/tests/Tools/cloud_acceptance.py worker-context
+      - name: Run candidate platform PR gate
+        id: gate
+        run: python -I trusted/tests/Tools/cloud_acceptance.py run --candidate candidate --evidence evidence --timeout-minutes 90
+      - name: Preserve evidence after interruption
+        if: always()
+        run: python -I trusted/tests/Tools/cloud_acceptance.py collect --candidate candidate --evidence evidence
+      - name: Upload platform evidence
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.validate.outputs.artifact_name_platform_windows }}
+          path: evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  # platform 档固定 macOS worker（实际架构记录到 runner_arch 与平台证据）。
+  platform-macos:
+    needs: validate
+    if: inputs.profile == 'platform' && needs.validate.result == 'success'
+    runs-on: macos-latest
+    timeout-minutes: 110
+    env:
+      O8_WORKER_ROLE: macos
+    outputs:
+      runner_os: ${{ steps.context.outputs.runner_os }}
+      runner_arch: ${{ steps.context.outputs.runner_arch }}
+      platform: ${{ steps.context.outputs.platform }}
+      python_runtime: ${{ steps.context.outputs.python_runtime }}
+      artifact_name: ${{ steps.context.outputs.artifact_name }}
+      attempt: ${{ steps.context.outputs.attempt }}
+      manifest_sha256: ${{ steps.gate.outputs.manifest_sha256 }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.validate.outputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.100'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Record fixed worker context
+        id: context
+        run: python -I trusted/tests/Tools/cloud_acceptance.py worker-context
+      - name: Run candidate platform PR gate
+        id: gate
+        run: python -I trusted/tests/Tools/cloud_acceptance.py run --candidate candidate --evidence evidence --timeout-minutes 90
+      - name: Preserve evidence after interruption
+        if: always()
+        run: python -I trusted/tests/Tools/cloud_acceptance.py collect --candidate candidate --evidence evidence
+      - name: Upload platform evidence
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.validate.outputs.artifact_name_platform_macos }}
           path: evidence
           include-hidden-files: true
           if-no-files-found: error
@@ -123,10 +307,10 @@ jobs:
 
   # 始终运行：上游失败、取消或跳过时也给出明确的拒绝结论。总体放行只看本 job。
   verify:
-    needs: [validate, strict]
+    needs: [validate, strict, platform-linux, platform-windows, platform-macos]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -144,6 +328,27 @@ jobs:
         with:
           name: ${{ needs.validate.outputs.artifact_name }}
           path: evidence
+      - name: Download platform Linux evidence
+        if: needs.platform-linux.outputs.artifact_id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.validate.outputs.artifact_name_platform_linux }}
+          path: evidence/linux
+      - name: Download platform Windows evidence
+        if: needs.platform-windows.outputs.artifact_id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.validate.outputs.artifact_name_platform_windows }}
+          path: evidence/windows
+      - name: Download platform macOS evidence
+        if: needs.platform-macos.outputs.artifact_id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.validate.outputs.artifact_name_platform_macos }}
+          path: evidence/macos
       - name: Verify evidence independently
         env:
           O8_VALIDATE_RESULT: ${{ needs.validate.result }}
@@ -154,6 +359,36 @@ jobs:
           O8_ARTIFACT_ID: ${{ needs.strict.outputs.artifact_id }}
           O8_ARTIFACT_NAME: ${{ needs.validate.outputs.artifact_name }}
           O8_ARTIFACT_DIGEST: ${{ needs.strict.outputs.artifact_digest }}
+          O8_PLATFORM_LINUX_RESULT: ${{ needs.platform-linux.result }}
+          O8_PLATFORM_LINUX_ATTEMPT: ${{ needs.platform-linux.outputs.attempt }}
+          O8_PLATFORM_LINUX_RUNNER_OS: ${{ needs.platform-linux.outputs.runner_os }}
+          O8_PLATFORM_LINUX_RUNNER_ARCH: ${{ needs.platform-linux.outputs.runner_arch }}
+          O8_PLATFORM_LINUX_PLATFORM: ${{ needs.platform-linux.outputs.platform }}
+          O8_PLATFORM_LINUX_PYTHON_RUNTIME: ${{ needs.platform-linux.outputs.python_runtime }}
+          O8_PLATFORM_LINUX_MANIFEST_SHA256: ${{ needs.platform-linux.outputs.manifest_sha256 }}
+          O8_PLATFORM_LINUX_ARTIFACT_ID: ${{ needs.platform-linux.outputs.artifact_id }}
+          O8_PLATFORM_LINUX_ARTIFACT_NAME: ${{ needs.platform-linux.outputs.artifact_name }}
+          O8_PLATFORM_LINUX_ARTIFACT_DIGEST: ${{ needs.platform-linux.outputs.artifact_digest }}
+          O8_PLATFORM_WINDOWS_RESULT: ${{ needs.platform-windows.result }}
+          O8_PLATFORM_WINDOWS_ATTEMPT: ${{ needs.platform-windows.outputs.attempt }}
+          O8_PLATFORM_WINDOWS_RUNNER_OS: ${{ needs.platform-windows.outputs.runner_os }}
+          O8_PLATFORM_WINDOWS_RUNNER_ARCH: ${{ needs.platform-windows.outputs.runner_arch }}
+          O8_PLATFORM_WINDOWS_PLATFORM: ${{ needs.platform-windows.outputs.platform }}
+          O8_PLATFORM_WINDOWS_PYTHON_RUNTIME: ${{ needs.platform-windows.outputs.python_runtime }}
+          O8_PLATFORM_WINDOWS_MANIFEST_SHA256: ${{ needs.platform-windows.outputs.manifest_sha256 }}
+          O8_PLATFORM_WINDOWS_ARTIFACT_ID: ${{ needs.platform-windows.outputs.artifact_id }}
+          O8_PLATFORM_WINDOWS_ARTIFACT_NAME: ${{ needs.platform-windows.outputs.artifact_name }}
+          O8_PLATFORM_WINDOWS_ARTIFACT_DIGEST: ${{ needs.platform-windows.outputs.artifact_digest }}
+          O8_PLATFORM_MACOS_RESULT: ${{ needs.platform-macos.result }}
+          O8_PLATFORM_MACOS_ATTEMPT: ${{ needs.platform-macos.outputs.attempt }}
+          O8_PLATFORM_MACOS_RUNNER_OS: ${{ needs.platform-macos.outputs.runner_os }}
+          O8_PLATFORM_MACOS_RUNNER_ARCH: ${{ needs.platform-macos.outputs.runner_arch }}
+          O8_PLATFORM_MACOS_PLATFORM: ${{ needs.platform-macos.outputs.platform }}
+          O8_PLATFORM_MACOS_PYTHON_RUNTIME: ${{ needs.platform-macos.outputs.python_runtime }}
+          O8_PLATFORM_MACOS_MANIFEST_SHA256: ${{ needs.platform-macos.outputs.manifest_sha256 }}
+          O8_PLATFORM_MACOS_ARTIFACT_ID: ${{ needs.platform-macos.outputs.artifact_id }}
+          O8_PLATFORM_MACOS_ARTIFACT_NAME: ${{ needs.platform-macos.outputs.artifact_name }}
+          O8_PLATFORM_MACOS_ARTIFACT_DIGEST: ${{ needs.platform-macos.outputs.artifact_digest }}
         run: python -I trusted/tests/Tools/cloud_acceptance.py verify --evidence evidence --verdict verdict.json
       - name: Upload verdict
         if: always()

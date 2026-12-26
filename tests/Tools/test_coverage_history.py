@@ -184,6 +184,208 @@ class HistoryTests(HistoryRepository):
         self.assertEqual(history.ANCHOR, states[0].commit)
         self.assertEqual(history.ANCHOR_GAPS, len(states[0].gaps))
 
+    def test_fixed_commit_history_does_not_follow_head(self):
+        # 固定提交模式只读 Git 对象：HEAD 指向无锚点分支且工作树脏时，结果只由显式 head 决定。
+        self.data["gaps"]["gaps"].remove("SYN-A:scope")
+        target = self.commit("shrink at target")
+        target_data = copy.deepcopy(self.data)
+        self.retire_entry("API-A")
+        (self.root / "src" / "Alpha.cs").unlink()
+        removed_commit = self.commit("remove api at commit")
+        removed_data = copy.deepcopy(self.data)
+
+        # 切到不包含锚点的分支并破坏工作树文件。
+        git(self.root, "checkout", "-q", "-b", "unrelated", f"{self.anchor}~1")
+        (self.root / "UNRELATED").write_text("x", encoding="utf-8")
+        git(self.root, "add", "UNRELATED")
+        git(self.root, "commit", "-q", "-m", "unrelated head")
+        (self.root / history.FILES["gaps"]).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / history.FILES["gaps"]).write_text("{corrupt", encoding="utf-8")
+        (self.root / "src" / "Alpha.cs").unlink(missing_ok=True)
+
+        states = history.load_history(self.root, self.anchor, 3, head=target)
+        self.assertEqual(target, states[-1].commit)
+        self.assertEqual(frozenset({"API-A:boundary", "SYN-A:negative"}), states[-1].gaps)
+
+        # 工作树已删 src/Alpha.cs，但固定提交 target 中实现仍在，必须拒绝按 feature_removed 撤销。
+        forged = copy.deepcopy(target_data)
+        forged["api"]["entries"] = []
+        forged["gaps"]["gaps"] = [g for g in forged["gaps"]["gaps"] if not g.startswith("API-A:")]
+        forged["ledger"]["retired"]["API-A:normal"] = {
+            "kind": "feature_removed", "reason": "该写法已从语言中删除，解析器不再接受"}
+        forged["ledger"]["retired"]["API-A:boundary"] = {
+            "kind": "feature_removed", "reason": "该写法已从语言中删除，解析器不再接受"}
+        errors = history.validate(
+            states, set(forged["gaps"]["gaps"]), forged["syntax"], forged["api"], forged["ledger"],
+            self.rules, self.root, self.statuses, head=target)
+        self.assertTrue(any("实现仍在 src/Alpha.cs" in item for item in errors), errors)
+
+        # 反向验证：工作树重新放回 src/Alpha.cs，固定提交 removed_commit 已删除实现，仍应通过。
+        self.write_source("Alpha")
+        removed_states = history.load_history(self.root, self.anchor, 3, head=removed_commit)
+        self.assertEqual(
+            [],
+            history.validate(
+                removed_states, set(removed_data["gaps"]["gaps"]), removed_data["syntax"],
+                removed_data["api"], removed_data["ledger"], self.rules, self.root, self.statuses,
+                head=removed_commit),
+        )
+
+        # 缺失提交或不包含锚点的提交必须拒绝。
+        with self.assertRaisesRegex(history.HistoryError, "找不到目标提交"):
+            history.load_history(self.root, self.anchor, 3, head="1" * 40)
+        with self.assertRaisesRegex(history.HistoryError, "不包含锚点提交"):
+            history.load_history(self.root, self.anchor, 3, head=f"{self.anchor}~1")
+
+    def test_fixed_commit_rewritten_exemption_reason(self):
+        # 已提交候选（或基线后的中间提交）改写豁免理由为禁止措辞时，固定 head 校验不能自我放行。
+        self.entry("SYN-B")["excludedDimensions"]["odd"] = "该场景由共享入口的其他用例覆盖"
+        bad_commit = self.commit("rewrite exemption reason")
+        states = history.load_history(self.root, self.anchor, 3, head=bad_commit)
+        errors = history.validate(
+            states, set(self.data["gaps"]["gaps"]), self.data["syntax"], self.data["api"],
+            self.data["ledger"], self.rules, self.root, self.statuses, head=bad_commit)
+        self.assertTrue(any("豁免理由无效: SYN-B:odd" in e for e in errors), errors)
+
+        # 中间提交改写后，后续提交保持该改写，同样必须拒绝。
+        (self.root / "README").write_text("after bad rewrite", encoding="utf-8")
+        later_commit = self.commit("touch readme after bad rewrite")
+        later_states = history.load_history(self.root, self.anchor, 3, head=later_commit)
+        later_errors = history.validate(
+            later_states, set(self.data["gaps"]["gaps"]), self.data["syntax"], self.data["api"],
+            self.data["ledger"], self.rules, self.root, self.statuses, head=later_commit)
+        self.assertTrue(any("豁免理由无效: SYN-B:odd" in e for e in later_errors), later_errors)
+
+        # 改写为合法理由并提交时应放行。
+        self.entry("SYN-B")["excludedDimensions"]["odd"] = "语言没有这种写法，解析阶段即报错"
+        good_commit = self.commit("valid rewritten exemption reason")
+        good_states = history.load_history(self.root, self.anchor, 3, head=good_commit)
+        self.assertEqual(
+            [],
+            history.validate(
+                good_states, set(self.data["gaps"]["gaps"]), self.data["syntax"], self.data["api"],
+                self.data["ledger"], self.rules, self.root, self.statuses, head=good_commit),
+        )
+
+        # 锚点即存在且全历史未改动的存量豁免理由（即便命中 ELSEWHERE_PATTERN）继续沿用，不得误杀。
+        git(self.root, "checkout", "-q", "-b", "legacy-unchanged", f"{self.anchor}~1")
+        self.write_source("Alpha")
+        self.entry("SYN-B")["excludedDimensions"]["odd"] = "该场景由共享入口的其他用例覆盖"
+        legacy_anchor = self.commit("legacy anchor")
+        (self.root / "README").write_text("legacy follow-up", encoding="utf-8")
+        legacy_head = self.commit("legacy unchanged commit")
+        legacy_states = history.load_history(self.root, legacy_anchor, 3, head=legacy_head)
+        self.assertEqual(
+            [],
+            history.validate(
+                legacy_states, set(self.data["gaps"]["gaps"]), self.data["syntax"], self.data["api"],
+                self.data["ledger"], self.rules, self.root, self.statuses, head=legacy_head),
+        )
+
+    def test_intermediate_history_rejects_nonregular_catalog(self):
+        # 锚点与最终候选提交之间的中间提交将 coverage-gaps.json 替换为 120000 符号链接（内容恰为合法 JSON），
+        # 最终候选提交恢复为普通文件；加载历史必须 fail-closed。
+        payload = json.dumps(self.data["gaps"], ensure_ascii=False)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        oid = subprocess.run(
+            ["git", "-C", str(self.root), "hash-object", "-w", "--stdin"],
+            input=payload, text=True, capture_output=True, check=True, env=env,
+        ).stdout.strip()
+        git(self.root, "update-index", "--cacheinfo", f"120000,{oid},{history.FILES['gaps']}")
+        git(self.root, "commit", "-q", "-m", "symlink catalog in intermediate commit")
+        git(self.root, "checkout", "-q", self.anchor, "--", history.FILES["gaps"])
+        final_commit = self.commit("restore regular catalog")
+
+        with self.assertRaises(history.HistoryError) as caught:
+            history.load_history(self.root, self.anchor, 3, head=final_commit)
+        self.assertIn("不是普通文件", str(caught.exception))
+
+    def test_intermediate_history_rejects_malformed_catalog(self):
+        # 中间提交写入畸形容器/元素类型或重复 JSON 键，最终候选提交恢复合法文件，仍须 fail-closed。
+        bad_ledger_retired = copy.deepcopy(self.data["ledger"])
+        bad_ledger_retired["retired"] = []
+        bad_syntax_excluded = copy.deepcopy(self.data["syntax"])
+        bad_syntax_excluded["entries"][1]["excludedDimensions"] = {"odd": 123}
+        cases = [
+            ("gaps-dict", "gaps", json.dumps({"gaps": {"API-A:boundary": 1, "SYN-A:negative": 1, "SYN-A:scope": 1}})),
+            ("gaps-duplicate-item", "gaps", json.dumps({"gaps": ["API-A:boundary", "API-A:boundary", "SYN-A:negative", "SYN-A:scope"]})),
+            ("gaps-duplicate-key", "gaps", '{"gaps": ["API-A:boundary"], "gaps": ["API-A:boundary", "SYN-A:negative", "SYN-A:scope"]}'),
+            ("retired-list", "ledger", json.dumps(bad_ledger_retired, ensure_ascii=False)),
+            ("entries-dict", "api", json.dumps({"entries": {}})),
+            ("excluded-nonstring", "syntax", json.dumps(bad_syntax_excluded, ensure_ascii=False)),
+        ]
+        for label, key, raw_text in cases:
+            with self.subTest(case=label):
+                git(self.root, "checkout", "-q", "--detach", self.anchor)
+                (self.root / history.FILES[key]).write_text(raw_text, encoding="utf-8")
+                git(self.root, "add", history.FILES[key])
+                git(self.root, "commit", "-q", "-m", f"malformed {label}")
+                final_commit = self.commit(f"restore after {label}")
+                with self.assertRaises(history.HistoryError) as caught:
+                    history.load_history(self.root, self.anchor, 3, head=final_commit)
+                self.assertIn("无法解析", str(caught.exception))
+
+    def test_fixed_commit_checks_explicit_implementation_file(self):
+        # 固定 head 检查显式 implFile 时，即使文件位于 SOURCE_EXCLUDES 或后缀非 .cs/.old8，也须与工作树直接检查等价。
+        excluded_path = self.root / "tests" / "HelperImpl.cs"
+        excluded_path.parent.mkdir(parents=True, exist_ok=True)
+        excluded_path.write_text("class HelperImpl { void Run() { } }\n", encoding="utf-8")
+        non_cs_path = self.root / "src" / "HelperImpl.inc"
+        non_cs_path.write_text("class IncHelperImpl { void Exec() { } }\n", encoding="utf-8")
+        self.add_api("API-EXCLUDED", implClass="HelperImpl", implFile="tests/HelperImpl.cs", name="Run")
+        self.add_api("API-INC", implClass="IncHelperImpl", implFile="src/HelperImpl.inc", name="Exec")
+        self.commit("register outside-snapshot implementations")
+
+        # 只删除清单并登记 feature_removed，但两个实现文件仍在固定提交中。
+        self.retire_entry("API-EXCLUDED", "API-INC")
+        still_present = self.commit("retire without removing files")
+        states = history.load_history(self.root, self.anchor, 3, head=still_present)
+        errors = history.validate(
+            states, set(self.data["gaps"]["gaps"]), self.data["syntax"], self.data["api"],
+            self.data["ledger"], self.rules, self.root, self.statuses, head=still_present)
+        self.assertTrue(any("API-EXCLUDED:normal" in e and "实现仍在 tests/HelperImpl.cs" in e for e in errors), errors)
+        self.assertTrue(any("API-INC:normal" in e and "实现仍在 src/HelperImpl.inc" in e for e in errors), errors)
+
+        # 删除两个原文件但把 HelperImpl 移到其他 .cs 源文件：已删除的 API-INC 放行，搬迁的 API-EXCLUDED 仍须拦截。
+        excluded_path.unlink()
+        non_cs_path.unlink()
+        moved_path = self.root / "src" / "MovedHelper.cs"
+        moved_path.write_text("class HelperImpl { void Run() { } }\n", encoding="utf-8")
+        moved_commit = self.commit("remove inc and move excluded impl")
+        moved_states = history.load_history(self.root, self.anchor, 3, head=moved_commit)
+        moved_errors = history.validate(
+            moved_states, set(self.data["gaps"]["gaps"]), self.data["syntax"], self.data["api"],
+            self.data["ledger"], self.rules, self.root, self.statuses, head=moved_commit)
+        self.assertTrue(any("API-EXCLUDED:normal" in e and "实现仍在 src/MovedHelper.cs" in e for e in moved_errors), moved_errors)
+        self.assertFalse(any("API-INC:normal" in e for e in moved_errors), moved_errors)
+
+        # 目标提交中 implFile 为非常规文件（120000 符号链接）时必须 fail-closed。
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        oid = subprocess.run(
+            ["git", "-C", str(self.root), "hash-object", "-w", "--stdin"],
+            input="src/Alpha.cs", text=True, capture_output=True, check=True, env=env,
+        ).stdout.strip()
+        git(self.root, "rm", "-q", "src/MovedHelper.cs")
+        git(self.root, "update-index", "--add", "--cacheinfo", f"120000,{oid},tests/HelperImpl.cs")
+        git(self.root, "commit", "-q", "-m", "replace implFile with symlink")
+        symlink_commit = git(self.root, "rev-parse", "HEAD")
+        symlink_states = history.load_history(self.root, self.anchor, 3, head=symlink_commit)
+        symlink_errors = history.validate(
+            symlink_states, set(self.data["gaps"]["gaps"]), self.data["syntax"], self.data["api"],
+            self.data["ledger"], self.rules, self.root, self.statuses, head=symlink_commit)
+        self.assertTrue(any("API-EXCLUDED:normal" in e and "不是普通文件" in e for e in symlink_errors), symlink_errors)
+
+        # 真正彻底删除后应放行。
+        git(self.root, "rm", "-q", "--cached", "tests/HelperImpl.cs")
+        clean_commit = self.commit("remove symlink and finish cleanup")
+        clean_states = history.load_history(self.root, self.anchor, 3, head=clean_commit)
+        self.assertEqual(
+            [],
+            history.validate(
+                clean_states, set(self.data["gaps"]["gaps"]), self.data["syntax"], self.data["api"],
+                self.data["ledger"], self.rules, self.root, self.statuses, head=clean_commit),
+        )
+
     # ---- 绕过方式：必须拦截
 
     def test_baseline_growth(self):
