@@ -7,6 +7,7 @@ import dataclasses
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -781,7 +782,24 @@ class NeverExistedTests(HistoryRepository):
         self.put("lib/Vec.cs", VECTOR + "// later\n")
         self.commit("later")
         self.retire()
-        (self.root / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+        # Only the exact loose object of this test's temporary repository.
+        self.assertRegex(blob, r"^[0-9a-f]{40}$")
+        objects = self.root / ".git" / "objects"
+        target = objects / blob[:2] / blob[2:]
+        self.assertEqual(target.resolve(strict=True), target)
+        self.assertTrue(target.is_relative_to(self.base.resolve(strict=True)))
+        mode = target.lstat().st_mode
+        self.assertTrue(stat.S_ISREG(mode))
+        # Explicitly exercise a read-only loose object on every platform.
+        # Windows rejects unlink of such files; POSIX permits it via the directory.
+        target.chmod(mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
+        mode = target.lstat().st_mode
+        self.assertFalse(mode & stat.S_IWUSR)
+        if not mode & stat.S_IWUSR:
+            target.chmod(mode | stat.S_IWUSR)
+        self.assertTrue(target.lstat().st_mode & stat.S_IWUSR)
+        target.unlink()
+        self.assertFalse(target.exists())
         self.refused("无法核对源码历史")
 
     # ---- 源码无法确定
