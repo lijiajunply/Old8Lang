@@ -14,12 +14,24 @@ public class ProfilerManager : IDisposable
     /// <summary>
     /// 是否正在分析
     /// </summary>
-    public bool IsProfiling => _currentSession is { IsActive: true };
+    public bool IsProfiling
+    {
+        get
+        {
+            lock (_lockObject) return _currentSession is { IsActive: true };
+        }
+    }
 
     /// <summary>
-    /// 当前会话
+    /// 当前会话为实时引用。锁仅保护管理器和采集器的操作，不保护外部直接读写会话集合。
     /// </summary>
-    public ProfilingSession? CurrentSession => _currentSession;
+    public ProfilingSession? CurrentSession
+    {
+        get
+        {
+            lock (_lockObject) return _currentSession;
+        }
+    }
 
     /// <summary>
     /// 开始性能分析
@@ -46,7 +58,8 @@ public class ProfilerManager : IDisposable
                 ExecutionMode = executionMode
             };
 
-            _collector = new PerformanceCollector(_currentSession);
+            // 定时采样、记录、快照和会话切换共用同一把可重入锁。
+            _collector = new PerformanceCollector(_currentSession, _lockObject);
             _collector.StartProfiling();
 
             return _currentSession.SessionId;
@@ -85,9 +98,9 @@ public class ProfilerManager : IDisposable
     /// <param name="lineNumber">行号</param>
     public void RecordFunctionStart(string functionName, string? sourceFile = null, int? lineNumber = null)
     {
-        if (_collector is not null)
+        lock (_lockObject)
         {
-            _collector.RecordFunctionStart(functionName, sourceFile, lineNumber);
+            _collector?.RecordFunctionStart(functionName, sourceFile, lineNumber);
         }
     }
 
@@ -99,9 +112,9 @@ public class ProfilerManager : IDisposable
     /// <param name="lineNumber">行号</param>
     public void RecordFunctionEnd(string functionName, string? sourceFile = null, int? lineNumber = null)
     {
-        if (_collector is not null)
+        lock (_lockObject)
         {
-            _collector.RecordFunctionEnd(functionName, sourceFile, lineNumber);
+            _collector?.RecordFunctionEnd(functionName, sourceFile, lineNumber);
         }
     }
 
@@ -115,9 +128,9 @@ public class ProfilerManager : IDisposable
     public void RecordStatementExecution(string statementType, double executionTimeMs, string? sourceFile = null,
         int? lineNumber = null)
     {
-        if (_collector is not null)
+        lock (_lockObject)
         {
-            _collector.RecordStatementExecution(statementType, executionTimeMs, sourceFile, lineNumber);
+            _collector?.RecordStatementExecution(statementType, executionTimeMs, sourceFile, lineNumber);
         }
     }
 
@@ -127,9 +140,9 @@ public class ProfilerManager : IDisposable
     /// <param name="parseTimeMs">解析时间（毫秒）</param>
     public void RecordParsingTime(double parseTimeMs)
     {
-        if (_collector is not null)
+        lock (_lockObject)
         {
-            _collector.RecordParsingTime(parseTimeMs);
+            _collector?.RecordParsingTime(parseTimeMs);
         }
     }
 
@@ -139,9 +152,9 @@ public class ProfilerManager : IDisposable
     /// <param name="compilationTimeMs">编译时间（毫秒）</param>
     public void RecordCompilationTime(double compilationTimeMs)
     {
-        if (_collector is not null)
+        lock (_lockObject)
         {
-            _collector.RecordCompilationTime(compilationTimeMs);
+            _collector?.RecordCompilationTime(compilationTimeMs);
         }
     }
 
@@ -154,9 +167,9 @@ public class ProfilerManager : IDisposable
     /// <param name="tags">标签</param>
     public void RecordCustomData(string name, double value, string unit = "", Dictionary<string, string>? tags = null)
     {
-        if (_collector is not null)
+        lock (_lockObject)
         {
-            _collector.RecordCustomData(name, value, unit, tags);
+            _collector?.RecordCustomData(name, value, unit, tags);
         }
     }
 
@@ -167,12 +180,7 @@ public class ProfilerManager : IDisposable
     /// <returns>报告文本</returns>
     public string GenerateReport(ReportFormat format = ReportFormat.Text)
     {
-        if (_currentSession is null)
-        {
-            throw new InvalidOperationException("当前没有性能分析会话");
-        }
-
-        var summary = _analyzer.GenerateSummary(_currentSession);
+        var summary = _analyzer.GenerateSummary(CaptureSession());
         return _reportGenerator.GenerateReport(summary, format);
     }
 
@@ -183,13 +191,16 @@ public class ProfilerManager : IDisposable
     /// <param name="format">报告格式</param>
     public async Task SaveReportAsync(string filePath, ReportFormat format = ReportFormat.Text)
     {
-        if (_currentSession is null)
-        {
-            throw new InvalidOperationException("当前没有性能分析会话");
-        }
-
-        var summary = _analyzer.GenerateSummary(_currentSession);
+        var summary = _analyzer.GenerateSummary(CaptureSession());
         await _reportGenerator.SaveReportAsync(summary, filePath, format);
+    }
+
+    private ProfilingSession CaptureSession()
+    {
+        lock (_lockObject)
+        {
+            return _currentSession?.CreateSnapshot() ?? throw new InvalidOperationException("当前没有性能分析会话");
+        }
     }
 
     /// <summary>

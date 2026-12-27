@@ -10,7 +10,7 @@ public class PerformanceCollector : IDisposable
     private readonly ProfilingSession _session;
     private readonly Stopwatch _stopwatch = new();
     private readonly Timer _memoryMonitorTimer;
-    private readonly Lock _lockObject = new();
+    private readonly Lock _lockObject;
     private bool _disposed;
 
     // 当前执行的函数栈
@@ -33,8 +33,13 @@ public class PerformanceCollector : IDisposable
     /// 构造函数
     /// </summary>
     /// <param name="session">性能分析会话</param>
-    public PerformanceCollector(ProfilingSession session)
+    public PerformanceCollector(ProfilingSession session) : this(session, new Lock())
     {
+    }
+
+    internal PerformanceCollector(ProfilingSession session, Lock syncRoot)
+    {
+        _lockObject = syncRoot;
         _session = session ?? throw new ArgumentNullException(nameof(session));
 
         // 初始化内存监控定时器
@@ -306,7 +311,7 @@ public class PerformanceCollector : IDisposable
                 Type = PerformanceCounterType.ExecutionTime, // 默认类型，可以扩展
                 Value = value,
                 Unit = unit,
-                Tags = tags ?? new Dictionary<string, string>()
+                Tags = tags is null ? [] : new(tags, tags.Comparer)
             });
         }
     }
