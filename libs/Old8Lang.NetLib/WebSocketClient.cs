@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using System.Runtime.ExceptionServices;
 
 namespace Old8Lang.NetLib;
 
@@ -18,6 +19,9 @@ public class WebSocketClient : IAsyncDisposable
     private Task? _receiveTask;
     private readonly object _disposeLock = new();
     private Task? _disposeTask;
+    private bool _dispatchingMessage;
+    private bool _localDisconnectPending;
+    private const string LocalDisconnect = "Disconnected from WebSocket server";
     private static readonly AsyncLocal<ReceiveCallbackContext?> CurrentReceiveCallback = new();
 
     private sealed class ReceiveCallbackContext(WebSocketClient client)
@@ -124,67 +128,138 @@ public class WebSocketClient : IAsyncDisposable
         var segment = new ArraySegment<byte>(buffer);
         var messageBytes = new List<byte>();
 
-        try
+        var token = _cts!.Token;
+        while (!token.IsCancellationRequested && _client.State == WebSocketState.Open)
         {
-            while (_client.State == WebSocketState.Open && !_cts!.IsCancellationRequested)
+            WebSocketReceiveResult result;
+            try
             {
-                var result = await _client.ReceiveAsync(segment, _cts.Token);
-
+                result = await _client.ReceiveAsync(segment, token);
+                if (token.IsCancellationRequested) return;
                 if (result.MessageType == WebSocketMessageType.Close)
-                {
                     await _client.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None);
-                    IsConnected = false;
-                    InvokeReceiveCallback(() => _disconnectedHandler?.Invoke("WebSocket connection closed"));
-                    break;
-                }
+            }
+            catch (Exception ex) when (token.IsCancellationRequested &&
+                ex is OperationCanceledException or WebSocketException or ObjectDisposedException or IOException)
+            {
+                // 只有套接字操作会因停止接收而取消。回调也可能在取消期间抛出同类异常。
+                return;
+            }
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+            {
+                if (TryBeginDisconnectNotification())
+                    ReportReceiveFailure(ex, messageFailure: false);
+                return;
+            }
 
-                if (result.Count > 0)
+            if (result.MessageType == WebSocketMessageType.Close)
+            {
+                if (TryBeginDisconnectNotification())
+                    NotifyDisconnected("WebSocket connection closed");
+                return;
+            }
+
+            if (result.Count > 0)
+                messageBytes.AddRange(segment.Take(result.Count));
+
+            // 空消息和空的最后分片也必须完成消息派发。
+            if (!result.EndOfMessage) continue;
+            lock (_disposeLock)
+            {
+                if (token.IsCancellationRequested) return;
+                _dispatchingMessage = true;
+            }
+
+            try
+            {
+                if (result.MessageType == WebSocketMessageType.Text)
                 {
-                    // 收集消息数据
-                    messageBytes.AddRange(segment.Take(result.Count));
-
+                    var message = System.Text.Encoding.UTF8.GetString([.. messageBytes]);
+                    InvokeReceiveCallback(() => _textMessageReceivedHandler?.Invoke(message));
                 }
-
-                // 空消息和空的最后分片也必须完成消息派发。
-                if (result.EndOfMessage)
+                else if (result.MessageType == WebSocketMessageType.Binary)
                 {
-                    if (result.MessageType == WebSocketMessageType.Text)
-                    {
-                        var message = System.Text.Encoding.UTF8.GetString([.. messageBytes]);
-                        InvokeReceiveCallback(() => _textMessageReceivedHandler?.Invoke(message));
-                    }
-                    else if (result.MessageType == WebSocketMessageType.Binary)
-                    {
-                        var binary = messageBytes.ToArray();
-                        InvokeReceiveCallback(() => _binaryMessageReceivedHandler?.Invoke(binary));
-                    }
-
-                    messageBytes.Clear();
+                    var binary = messageBytes.ToArray();
+                    InvokeReceiveCallback(() => _binaryMessageReceivedHandler?.Invoke(binary));
                 }
             }
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+            {
+                // 即使释放已经把状态改为断开，仍须报告本次回调的错误。
+                lock (_disposeLock)
+                {
+                    _dispatchingMessage = false;
+                    IsConnected = false;
+                }
+                ReportReceiveFailure(ex, messageFailure: true);
+                return;
+            }
+
+            bool notifyLocalDisconnect;
+            lock (_disposeLock)
+            {
+                _dispatchingMessage = false;
+                notifyLocalDisconnect = _localDisconnectPending;
+            }
+            if (notifyLocalDisconnect)
+            {
+                NotifyDisconnected(LocalDisconnect);
+                return;
+            }
+            messageBytes.Clear();
         }
-        catch (OperationCanceledException)
+    }
+
+    private bool TryBeginDisconnectNotification()
+    {
+        lock (_disposeLock)
         {
-            // 正常取消，不处理
-        }
-        catch (WebSocketException) when (_cts?.IsCancellationRequested == true)
-        {
-            // 释放时中止底层套接字也可能以 WebSocketException 结束读取。
-        }
-        catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Sockets.SocketException or WebSocketException or System.Net.HttpListenerException or InvalidOperationException) {
-            InvokeReceiveCallback(() => _errorHandler?.Invoke(ex));
+            if (!IsConnected) return false;
             IsConnected = false;
-            InvokeReceiveCallback(() => _disconnectedHandler?.Invoke($"WebSocket error: {ex.Message}"));
+            if (!_dispatchingMessage) return true;
+
+            // 本地主动断开时，若消息回调尚未返回，由接收循环在处理完错误后发出唯一一次通知。
+            _localDisconnectPending = true;
+            return false;
         }
-        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+    }
+
+    private void NotifyDisconnected(string reason) =>
+        InvokeReceiveCallback(() => _disconnectedHandler?.Invoke(reason));
+
+    private void ReportReceiveFailure(Exception error, bool messageFailure)
+    {
+        var handler = _errorHandler;
+        Exception? unhandled = null;
+        if (handler is null)
         {
-            // 消息处理函数自身的错误：接收已经停止，状态必须随之更新。没有错误处理函数时保留在接收任务中，释放时抛出。
-            IsConnected = false;
-            var errorHandler = _errorHandler;
-            if (errorHandler is not null) InvokeReceiveCallback(() => errorHandler(ex));
-            InvokeReceiveCallback(() => _disconnectedHandler?.Invoke("WebSocket error: message handler failed"));
-            if (errorHandler is null) throw;
+            if (messageFailure) unhandled = error;
         }
+        else
+        {
+            try
+            {
+                InvokeReceiveCallback(() => handler(error));
+            }
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+            {
+                unhandled = ex;
+            }
+        }
+
+        try
+        {
+            NotifyDisconnected(messageFailure
+                ? "WebSocket error: message handler failed"
+                : $"WebSocket error: {error.Message}");
+        }
+        catch (Exception ex) when (unhandled is not null &&
+            ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            throw new AggregateException(unhandled, ex);
+        }
+
+        if (unhandled is not null) ExceptionDispatchInfo.Throw(unhandled);
     }
 
     /// <summary>
@@ -235,8 +310,8 @@ public class WebSocketClient : IAsyncDisposable
                 await _client.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None);
             }
 
-            IsConnected = false;
-            _disconnectedHandler?.Invoke("Disconnected from WebSocket server");
+            if (TryBeginDisconnectNotification())
+                _disconnectedHandler?.Invoke(LocalDisconnect);
         }
     }
 
@@ -326,10 +401,6 @@ public class WebSocketClient : IAsyncDisposable
         {
             if (receiveTask is not null)
                 await receiveTask;
-        }
-        catch (OperationCanceledException) when (cancellation?.IsCancellationRequested == true)
-        {
-            // 取消接收是释放的一部分。
         }
         finally
         {

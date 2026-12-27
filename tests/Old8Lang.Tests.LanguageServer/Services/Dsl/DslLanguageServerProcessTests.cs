@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Newtonsoft.Json.Linq;
 using Old8Lang.Tests.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol;
+using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.LanguageServer.Services.Dsl;
 
@@ -9,12 +10,14 @@ namespace Old8Lang.Tests.LanguageServer.Services.Dsl;
 [Collection("Sequential")]
 public sealed class DslLanguageServerProcessTests : IDisposable
 {
+    private readonly ITestOutputHelper _output;
     private readonly DslTestProject _project = new();
     private readonly Process _server;
     private readonly StdioLspClient _client;
 
-    public DslLanguageServerProcessTests()
+    public DslLanguageServerProcessTests(ITestOutputHelper output)
     {
+        _output = output;
         _server = Process.Start(new ProcessStartInfo("dotnet", [StdioLspClient.LocateLanguageServerDll()])
         {
             WorkingDirectory = _project.Root,
@@ -116,6 +119,79 @@ public sealed class DslLanguageServerProcessTests : IDisposable
     }
 
     [Fact]
+    public async Task ShutdownAndExit_EndServerWithCodeZero_AndPlugin()
+    {
+        using var plugin = await StartPluginAsync();
+        await _client.SendRequestAsync("shutdown", null);
+        await _client.SendNotificationAsync("exit", null);
+        AssertBothExit(plugin);
+        Assert.Equal(0, _server.ExitCode);
+    }
+
+    [Fact]
+    public async Task InputClosedWithoutExit_EndsServerAndPlugin()
+    {
+        using var plugin = await StartPluginAsync();
+        _server.StandardInput.Close();
+        AssertBothExit(plugin);
+    }
+
+    [Fact]
+    public void InputClosedBeforeInitialize_EndsServer()
+    {
+        _server.StandardInput.Close();
+        Assert.True(_server.WaitForExit(15_000));
+        _output.WriteLine($"server pid={_server.Id} exitCode={_server.ExitCode}");
+    }
+
+    [Fact]
+    public async Task InitializeRequest_HalfClosedBeforeReadingReply_PreservesResponseAndExits()
+    {
+        using var halfClose = new HalfCloseOnFlushStream(_server.StandardInput.BaseStream);
+        var client = new StdioLspClient(halfClose, _server.StandardOutput.BaseStream);
+        var response = await client.SendRequestAsync("initialize", new JObject
+        {
+            ["processId"] = Environment.ProcessId,
+            ["rootUri"] = DocumentUri.FromFileSystemPath(_project.Root).ToString(),
+            ["capabilities"] = new JObject()
+        });
+
+        Assert.IsType<JObject>(response!["capabilities"]);
+        Assert.True(_server.WaitForExit(15_000));
+        Assert.Equal(0, _server.ExitCode);
+        Assert.Empty(_project.LoadedBy);
+    }
+
+    [Fact]
+    public async Task ShutdownRequest_HalfClosedBeforeReadingReply_PreservesResponseAndCleansPlugin()
+    {
+        using var plugin = await StartPluginAsync();
+        using var halfClose = new HalfCloseOnFlushStream(_server.StandardInput.BaseStream);
+        var client = new StdioLspClient(halfClose, _server.StandardOutput.BaseStream);
+        var response = await client.SendRequestAsync("shutdown", null);
+
+        Assert.Equal(JTokenType.Null, response!.Type);
+        AssertBothExit(plugin);
+        Assert.Equal(0, _server.ExitCode);
+        Assert.Equal([plugin.Id], _project.LoadedBy);
+    }
+
+    [Fact]
+    public async Task KillingServer_DuringPluginLoop_EndsPlugin()
+    {
+        var uri = _project.Uri();
+        await StartAsync();
+        await TrustAsync(_project.Root);
+        await OpenAsync(uri, DslTestProject.Source("loop"));
+        using var plugin = await _project.WaitForEnteredAsync();
+        Assert.False(plugin.HasExited);
+
+        _server.Kill();
+        AssertBothExit(plugin);
+        Assert.Equal([plugin.Id], _project.LoadedBy);
+    }
+
+    [Fact]
     public async Task ConfigurationProblem_IsShownInManifest_AndClearedAfterInstall()
     {
         using var project = new DslTestProject(install: false);
@@ -129,6 +205,31 @@ public sealed class DslLanguageServerProcessTests : IDisposable
         project.Install();
         Assert.Empty((await _client.WaitForDiagnosticsAsync(project.ManifestUri))["diagnostics"]!);
         Assert.Empty(project.LoadedBy);
+    }
+
+    /// <summary>启动语言服务器，并让插件完成一次检查后保持空闲</summary>
+    private async Task<ObservedProcess> StartPluginAsync()
+    {
+        var uri = _project.Uri();
+        await StartAsync();
+        await TrustAsync(_project.Root);
+        await OpenAsync(uri, DslTestProject.Source("bad"));
+        await WaitForAsync(uri, codes => codes.Contains("BAD"));
+        var plugin = ObservedProcess.Attach(Assert.Single(_project.LoadedBy));
+        Assert.False(plugin.HasExited);
+        return plugin;
+    }
+
+    /// <summary>两个进程都必须自行结束；失败时也记录它们的状态</summary>
+    private void AssertBothExit(ObservedProcess plugin)
+    {
+        var created = _server.StartTime.ToUniversalTime();
+        var serverExited = _server.WaitForExit(15_000);
+        var pluginExited = plugin.WaitForExit();
+        _output.WriteLine($"server pid={_server.Id} created={created:O} exited={serverExited}" +
+                          (serverExited ? $" exitCode={_server.ExitCode}" : ""));
+        _output.WriteLine($"plugin {plugin}");
+        Assert.Equal((true, true), (serverExited, pluginExited));
     }
 
     private async Task StartAsync()
@@ -195,4 +296,37 @@ public sealed class DslLanguageServerProcessTests : IDisposable
         ["textDocument"] = new JObject { ["uri"] = uri },
         ["position"] = new JObject { ["line"] = line, ["character"] = character }
     };
+
+    /// <summary>完整帧 flush 后立刻半关闭；客户端尚未开始读取任何回复。</summary>
+    private sealed class HalfCloseOnFlushStream(Stream inner) : Stream
+    {
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+            inner.Flush();
+            inner.Close();
+        }
+
+        public override async Task FlushAsync(CancellationToken cancellationToken)
+        {
+            await inner.FlushAsync(cancellationToken);
+            inner.Close();
+        }
+
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            inner.WriteAsync(buffer, cancellationToken);
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
 }

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Reflection;
 
 namespace Old8Lang.DatabaseLib;
@@ -28,15 +30,14 @@ public class OrmWrapper : IDisposable
     public int Insert<T>(T entity)
     {
         var tableName = GetTableName<T>();
-        var properties = GetProperties<T>().Where(p => !IsPrimaryKey(p)).ToList();
+        var (suppliedKey, generatedKey) = GetInsertKey<T>();
+        var properties = GetProperties<T>().Where(p => p == suppliedKey || !IsPrimaryKey(p)).ToList();
 
         if (properties.Count == 0)
         {
             throw new InvalidOperationException($"实体 {typeof(T).Name} 没有非主键属性可插入");
         }
 
-        var primaryKey = GetPrimaryKey<T>();
-        var generatedKey = primaryKey is not null && IsAutoIncrementKey(primaryKey) ? primaryKey : null;
         var statement = OrmInsertSql.Build(
             GetDialect(), tableName, [.. properties.Select(p => p.Name)], generatedKey?.Name);
 
@@ -337,15 +338,26 @@ public class OrmWrapper : IDisposable
                       System.ComponentModel.DataAnnotations.Schema.DatabaseGeneratedAttribute);
     }
 
-    /// <summary>
-    /// 检查主键是否为自增
-    /// </summary>
-    private static bool IsAutoIncrementKey(PropertyInfo property)
+    // 同一次判定决定插入列与取键 SQL，调用方提供的主键不能再被回填。
+    private static (PropertyInfo? Supplied, PropertyInfo? Generated) GetInsertKey<T>()
     {
-        var dbGeneratedAttr = property.GetCustomAttribute<System.ComponentModel.DataAnnotations.Schema.DatabaseGeneratedAttribute>();
-        return dbGeneratedAttr?.DatabaseGeneratedOption ==
-               System.ComponentModel.DataAnnotations.Schema.DatabaseGeneratedOption.Identity ||
-               property.GetCustomAttribute<System.ComponentModel.DataAnnotations.KeyAttribute>() != null;
+        var key = GetPrimaryKey<T>();
+        if (key is null) return default;
+
+        var generation = key.GetCustomAttribute<DatabaseGeneratedAttribute>()?.DatabaseGeneratedOption;
+        // 保持仅标 DatabaseGenerated 的旧行为：排除该列，仅 Identity 回填。
+        if (!key.IsDefined(typeof(KeyAttribute)))
+            return generation == DatabaseGeneratedOption.Identity ? (null, key) : default;
+
+        var type = Nullable.GetUnderlyingType(key.PropertyType) ?? key.PropertyType;
+        var supplied = generation == DatabaseGeneratedOption.None ||
+                       (generation is null && (type == typeof(string) || type == typeof(Guid)));
+        // 复合键仍沿用原有的首键处理，不在这里推断各列的生成策略。
+        if (supplied && !key.IsDefined(typeof(NotMappedAttribute)) &&
+            !typeof(T).GetProperties().Any(p => p != key && p.IsDefined(typeof(KeyAttribute))))
+            return (key, null);
+
+        return (null, key);
     }
 
     /// <summary>

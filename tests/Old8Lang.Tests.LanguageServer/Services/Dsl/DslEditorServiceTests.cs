@@ -1,12 +1,14 @@
+using System.Diagnostics;
 using Old8Lang.LanguageServer.Dsl;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.Tests.LanguageServer.Protocol;
+using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.LanguageServer.Services.Dsl;
 
 /// <summary>使用真实插件进程验证信任、故障隔离与恢复</summary>
 [Collection("Sequential")]
-public sealed class DslEditorServiceTests : IDisposable
+public sealed class DslEditorServiceTests(ITestOutputHelper output) : IDisposable
 {
     private readonly DslTestProject _project = new();
     private readonly DslEditorService _service = CreateService();
@@ -105,6 +107,88 @@ public sealed class DslEditorServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task RevokingTrust_DuringRequest_StopsProcess_WithoutRestart()
+    {
+        _service.SetTrustedRoots([_project.Root]);
+        var request = AnalyzeAsync("loop");
+        using var plugin = await _project.WaitForEnteredAsync();
+        Assert.False(plugin.HasExited);
+        Assert.False(request.IsCompleted);
+
+        _service.SetTrustedRoots([]);
+        Assert.True(plugin.WaitForExit());
+        output.WriteLine($"plugin {plugin}");
+        Assert.Empty(await request);
+        Assert.Empty(await AnalyzeAsync("bad"));
+        Assert.Equal([plugin.Id], _project.LoadedBy);
+        Assert.Null(_service.GetHostProcessId(_project.Root));
+    }
+
+    [Fact]
+    public async Task CallerCancellation_KeepsCooperativePluginRunning()
+    {
+        _service.SetTrustedRoots([_project.Root]);
+        using var cancellation = new CancellationTokenSource();
+        var request = AnalyzeAsync("wait", token: cancellation.Token);
+        using var plugin = await _project.WaitForEnteredAsync();
+
+        await cancellation.CancelAsync();
+        await Task.WhenAny(request);
+        Assert.True(request.IsCanceled);
+        Assert.Single(await AnalyzeAsync("bad"));
+        Assert.False(plugin.HasExited);
+        Assert.Equal([plugin.Id], _project.LoadedBy);
+        Assert.Equal(plugin.Id, _service.GetHostProcessId(_project.Root));
+
+        _service.SetTrustedRoots([]);
+        Assert.True(plugin.WaitForExit());
+        output.WriteLine($"plugin {plugin}");
+    }
+
+    [Fact]
+    public async Task CallerCancellation_StopsUnresponsivePluginAfterGrace_AndNextRequestRecovers()
+    {
+        await CancelUnresponsivePluginAndRecoverAsync(measureGrace: false);
+    }
+
+    [Fact]
+    [Trait("Category", "Performance")]
+    public async Task CallerCancellation_UnresponsivePlugin_GraceIsWithinOriginalWindow()
+    {
+        await CancelUnresponsivePluginAndRecoverAsync(measureGrace: true);
+    }
+
+    private async Task CancelUnresponsivePluginAndRecoverAsync(bool measureGrace)
+    {
+        _service.SetTrustedRoots([_project.Root]);
+        using var cancellation = new CancellationTokenSource();
+        var request = AnalyzeAsync("loop", token: cancellation.Token);
+        using var plugin = await _project.WaitForEnteredAsync();
+
+        var elapsed = Stopwatch.StartNew();
+        await cancellation.CancelAsync();
+        await Task.WhenAny(request);
+        Assert.True(request.IsCanceled);
+        Assert.False(plugin.HasExited);
+        Assert.True(plugin.WaitForExit());
+
+        // 宽限为一秒。如果取消没有生效，要等两秒时限再加一秒宽限才会结束。
+        if (measureGrace)
+        {
+            Assert.InRange(elapsed.Elapsed, TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(2.5));
+        }
+        output.WriteLine($"plugin {plugin} elapsed={elapsed.Elapsed}");
+
+        Assert.Single(await AnalyzeAsync("bad"));
+        Assert.Equal(2, _project.LoadedBy.Length);
+        using var restarted = ObservedProcess.Attach(_project.LoadedBy[1]);
+        Assert.NotEqual(plugin.Id, restarted.Id);
+        _service.SetTrustedRoots([]);
+        Assert.True(restarted.WaitForExit());
+        output.WriteLine($"restarted {restarted}");
+    }
+
+    [Fact]
     public async Task RepeatedFailures_DisablePlugin_UntilPackageChanges()
     {
         var warnings = new List<string>();
@@ -151,10 +235,11 @@ public sealed class DslEditorServiceTests : IDisposable
         Assert.Contains("没有插件提供 DSL 'other'", notice.Message);
     }
 
-    private Task<List<DiagnosticInfo>> AnalyzeAsync(string body, DslTestProject? project = null)
+    private Task<List<DiagnosticInfo>> AnalyzeAsync(
+        string body, DslTestProject? project = null, CancellationToken token = default)
     {
         var (region, uri) = Region(body, project);
-        return _service.AnalyzeAsync(uri, [region], CancellationToken.None);
+        return _service.AnalyzeAsync(uri, [region], token);
     }
 
     private (DslRegion Region, string Uri) Region(string body, DslTestProject? project = null)

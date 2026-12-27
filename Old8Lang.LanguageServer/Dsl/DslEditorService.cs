@@ -89,7 +89,14 @@ public sealed class DslEditorService(
     }
 
     /// <summary>项目插件进程的编号；没有运行时为空</summary>
-    public int? GetHostProcessId(string root) => _hosts.GetValueOrDefault(root)?.ProcessId;
+    /// <remarks>由文档 URI 得到的项目根在 Windows 上盘符为小写，因此与信任判断一样按平台规则比较路径</remarks>
+    public int? GetHostProcessId(string root)
+    {
+        var normalized = WorkspaceConfigurationStore.NormalizeRoot(root);
+        return _hosts.Where(host => host.Key.Equals(normalized, PathComparison))
+            .Select(host => host.Value.ProcessId)
+            .FirstOrDefault(id => id is not null);
+    }
 
     /// <summary>丢弃文档已有的检查结果，下次重新检查</summary>
     public void Forget(string uri) => _documents.TryRemove(uri, out _);

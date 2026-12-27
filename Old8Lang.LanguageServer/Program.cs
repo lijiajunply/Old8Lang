@@ -23,6 +23,11 @@ class Program
             return;
         }
 
+        await RunServerAsync(Console.OpenStandardInput(), Console.OpenStandardOutput());
+    }
+
+    internal static async Task RunServerAsync(Stream standardInput, Stream standardOutput, TimeProvider? timeProvider = null)
+    {
         // LSP 需要与 CLI 暴露相同的官方模块目录，用于补全和导入诊断。
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
@@ -31,10 +36,12 @@ class Program
         // 在启动时立即初始化全局函数，避免在请求处理时阻塞
         GlobalFunctionInitializer.EnsureInitialized();
 
-        var server = await OmniSharp.Extensions.LanguageServer.Server.LanguageServer.From(options =>
+        // OmniSharp 不会因输入关闭而结束等待；编辑器异常消失时不会发送 exit，需要自行退出。
+        using var input = new ClientInputStream(standardInput);
+        var server = OmniSharp.Extensions.LanguageServer.Server.LanguageServer.Create(options =>
             options
-                .WithInput(Console.OpenStandardInput())
-                .WithOutput(Console.OpenStandardOutput())
+                .WithInput(input)
+                .WithOutput(standardOutput)
                 .ConfigureLogging(x => x
                     .AddLanguageProtocolLogging()
                     .SetMinimumLevel(LogLevel.Warning)) // 降低日志级别，减少干扰
@@ -91,19 +98,31 @@ class Program
                 .WithHandler<CrossFileRefactorHandler>()
         );
 
-        // 初始化完成后设置工作区索引根目录，绑定到 DocumentManager，并在工作区文件夹变化时刷新
-        await server.WasStarted;
-        var workspaceIndex = server.Services.GetRequiredService<WorkspaceIndex>();
-        var documentManager = server.Services.GetRequiredService<DocumentManager>();
-        documentManager.AttachWorkspaceIndex(workspaceIndex);
-        documentManager.AttachConfigurationStore(server.Services.GetRequiredService<WorkspaceConfigurationStore>());
-        workspaceIndex.SetRoots(ResolveWorkspaceRoots(server));
-        server.Services.GetRequiredService<WorkspaceInitializationGate>().MarkReady();
-        server.WorkspaceFolderManager.WorkspaceFolders.Subscribe(
-            new WorkspaceFolderObserver(workspaceIndex));
-
-        await server.WaitForExit;
-        server.Services.GetRequiredService<DslEditorService>().Dispose();
+        await LanguageServerLifetime.RunAsync(async token =>
+        {
+            await server.Initialize(token);
+            // EOF 的宽限同时覆盖 initialize 回复和 initialized 后的工作区装配。
+            await server.WasStarted.WaitAsync(token);
+            token.ThrowIfCancellationRequested();
+            var workspaceIndex = server.Services.GetRequiredService<WorkspaceIndex>();
+            var documentManager = server.Services.GetRequiredService<DocumentManager>();
+            documentManager.AttachWorkspaceIndex(workspaceIndex);
+            documentManager.AttachConfigurationStore(server.Services.GetRequiredService<WorkspaceConfigurationStore>());
+            workspaceIndex.SetRoots(ResolveWorkspaceRoots(server));
+            server.Services.GetRequiredService<WorkspaceInitializationGate>().MarkReady();
+            server.WorkspaceFolderManager.WorkspaceFolders.Subscribe(
+                new WorkspaceFolderObserver(workspaceIndex));
+        }, server.WaitForExit, input.Closed, () =>
+        {
+            try
+            {
+                server.Services.GetRequiredService<DslEditorService>().Dispose();
+            }
+            finally
+            {
+                server.Dispose();
+            }
+        }, timeProvider: timeProvider);
     }
 
     private static IEnumerable<string> ResolveWorkspaceRoots(
@@ -154,6 +173,75 @@ class Program
         services.AddSingleton<WorkspaceConfigurationStore>();
         services.AddSingleton(provider => new DslEditorService(provider.GetRequiredService<WorkspaceIndex>()));
         services.AddSingleton<DiagnosticsPublisher>();
+    }
+
+    /// <summary>
+    /// 编辑器的输入；读到末尾时 <see cref="Closed"/> 完成。
+    /// OmniSharp 一读到末尾就关闭输出，尚未写出的回复会丢失。因此末尾只通知 <see cref="Closed"/>，
+    /// 传输层的异步读取保持等待，直到服务器停止读取或本流释放。
+    /// </summary>
+    private sealed class ClientInputStream(Stream inner) : Stream
+    {
+        private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Closed => _closed.Task;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => Observe(inner.Read(buffer, offset, count), count);
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var read = Observe(await inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false), buffer.Length);
+            if (read == 0 && !buffer.IsEmpty)
+            {
+                await _released.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return read;
+        }
+
+        private int Observe(int read, int requested)
+        {
+            if (read == 0 && requested > 0)
+            {
+                _closed.TrySetResult();
+            }
+
+            return read;
+        }
+
+        public override void Flush()
+        {
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                inner.Dispose();
+                _released.TrySetResult();
+            }
+
+            base.Dispose(disposing);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     /// <summary>把工作区文件夹变化同步到索引根目录</summary>
