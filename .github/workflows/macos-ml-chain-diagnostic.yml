@@ -1,0 +1,94 @@
+name: macOS ML chain diagnostic
+
+# 手动独立诊断：在标准 macOS runner 上，对唯一固定候选运行原 ML001–005 × 三模式用例一次。
+# 不是平台验收，不授权合并，不替代 cloud-acceptance.yml 的任何结论。
+# 候选、基线与门禁摘要均为固定值并由脚本再次核对；更换候选必须经评审修改本文件，不提供触发参数。
+# 编排脚本只取自 master 上的工作流提交；run 命令不得内联 ${{ }}。
+run-name: macOS ML chain diagnostic (not acceptance)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-ml-chain-diagnostic
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  O8_WORKFLOW_SHA: ${{ github.workflow_sha }}
+  O8_CANDIDATE_BRANCH: acceptance/windows-compat-retry/a41bf50cfcf9
+  O8_CANDIDATE_SHA: a41bf50cfcf977679dbfa26bb69e8753e852f6ad
+  O8_BASELINE_SHA: 88c6280fab6d753a764b7badbd9f769cbc7a4b83
+  O8_GATE_REVIEW_DIGEST: 7874c47a54c39c7414afce18ce3fe1ceb797a3f8b6db02ab9f9c8837d2e42aac
+  # 仅指沿用的 worker 身份规则，不代表平台档结论。
+  O8_PROFILE: platform
+
+jobs:
+  # 只运行受信任代码；失败时不启动 macOS worker。
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate pinned identity, history and gate review
+        run: python -I trusted/tests/Tools/macos_ml_chain_diagnostic.py preflight
+      - name: Self-test trusted verifier
+        run: python -I trusted/tests/Tools/test_cloud_acceptance.py
+      - name: Self-test diagnostic
+        run: python -I trusted/tests/Tools/macos_ml_chain_diagnostic_test.py
+
+  # runner 标签与 cloud-acceptance.yml 的 platform-macos 相同；真实退出码即 job 结论。
+  diagnose:
+    needs: validate
+    runs-on: macos-latest
+    timeout-minutes: 65
+    env:
+      O8_WORKER_ROLE: macos
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: a41bf50cfcf977679dbfa26bb69e8753e852f6ad
+          path: candidate
+          persist-credentials: false
+      # 原运行只安装 10.0.100，实际使用镜像自带的 11.0.101；此处显式保证后者可用，脚本再核对实际选中的版本。
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.100
+            11.0.101
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run pinned ML chain diagnostic once
+        timeout-minutes: 52
+        run: python -I trusted/tests/Tools/macos_ml_chain_diagnostic.py run --candidate candidate --evidence evidence
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-ml-chain-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
