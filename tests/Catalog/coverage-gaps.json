@@ -7,7 +7,6 @@
     "API-GLB-115:boundary",
     "API-GLB-115:normal",
     "API-GLB-115:return_value_and_type",
-    "API-INS-254:boundary",
     "API-INS-254:empty_or_null_negative",
     "API-INS-255:empty_or_null_negative",
     "API-INS-256:empty_or_null_negative",
