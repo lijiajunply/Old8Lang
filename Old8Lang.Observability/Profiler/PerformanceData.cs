@@ -71,6 +71,13 @@ public class PerformanceDataPoint
     /// </summary>
     public Dictionary<string, string> Tags { get; set; } = new();
 
+    internal PerformanceDataPoint CreateSnapshot()
+    {
+        var copy = (PerformanceDataPoint)MemberwiseClone();
+        copy.Tags = new(Tags, Tags.Comparer);
+        return copy;
+    }
+
     public override string ToString()
     {
         return $"{Name}: {Value:F2} {Unit} ({Type})";
@@ -184,6 +191,13 @@ public class FunctionPerformanceStats
         }
     }
 
+    internal FunctionPerformanceStats CreateSnapshot()
+    {
+        var copy = (FunctionPerformanceStats)MemberwiseClone();
+        copy.ExecutionTimes = [.. ExecutionTimes];
+        return copy;
+    }
+
     public override string ToString()
     {
         return
@@ -276,6 +290,8 @@ public class MemoryUsageStats
     /// </summary>
     public double PrivateMemoryMb => PrivateMemoryBytes / (1024.0 * 1024.0);
 
+    internal MemoryUsageStats CreateSnapshot() => (MemoryUsageStats)MemberwiseClone();
+
     public override string ToString()
     {
         return
@@ -311,8 +327,22 @@ public class ProfilingSession
     /// <summary>
     /// 会话持续时间（毫秒）
     /// </summary>
-    public double DurationMs => EndTime?.Subtract(StartTime).TotalMilliseconds ??
-                                DateTime.Now.Subtract(StartTime).TotalMilliseconds;
+    public double DurationMs => (EndTime ?? _snapshotTime ?? DateTime.Now).Subtract(StartTime).TotalMilliseconds;
+
+    // 固定报告的时间基准，同时保留活动会话的空 EndTime。
+    private DateTime? _snapshotTime;
+
+    internal ProfilingSession CreateSnapshot()
+    {
+        var copy = (ProfilingSession)MemberwiseClone();
+        copy._snapshotTime = DateTime.Now;
+        copy.FunctionStats = FunctionStats.ToDictionary(pair => pair.Key, pair => pair.Value.CreateSnapshot(),
+            FunctionStats.Comparer);
+        copy.MemoryHistory = [.. MemoryHistory.Select(sample => sample.CreateSnapshot())];
+        copy.DataPoints = [.. DataPoints.Select(point => point.CreateSnapshot())];
+        copy.Tags = new(Tags, Tags.Comparer);
+        return copy;
+    }
 
     /// <summary>
     /// 函数性能统计
