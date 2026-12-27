@@ -517,12 +517,21 @@ def repo_structure_problems(repo: Path, layout: dict, *, check_resources: bool =
             [sys.executable, str(repo / "tests" / "Tools" / "refresh_resource_index.py"), "--check"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         if resource_check.returncode != 0:
             problems.append("资源索引未覆盖全部 TestFiles 或哈希不一致（运行 tests/Tools/refresh_resource_index.py）")
-            problems.extend(
-                f"  {line}" for line in resource_check.stdout.splitlines() if line.startswith("- ")
-            )
+            if resource_check.stdout is None:
+                detail = (resource_check.stderr or "").strip()
+                problems.append(
+                    f"  资源索引子进程未返回标准输出（exit={resource_check.returncode}）"
+                    + (f": {detail}" if detail else "")
+                )
+            else:
+                problems.extend(
+                    f"  {line}" for line in resource_check.stdout.splitlines() if line.startswith("- ")
+                )
     solution_path = repo / "Old8Lang.slnx"
     if solution_path.exists():
         solution = solution_path.read_text(encoding="utf-8")
