@@ -564,14 +564,8 @@ public sealed class IlAdapter : InProcessBackendAdapter
 
     public override ExecutionMode Mode => ExecutionMode.Il;
 
-    public override ModeExecutionResult Execute(ConformanceCase caseDef)
-    {
-        var result = base.Execute(caseDef);
-        if (TypedLoweringDifferential.IsEnabled && !TypedLoweringDifferential.SuppressForCurrentCase.Value &&
-            caseDef.IsolationLevel != IsolationLevel.OutOfProcess)
-            TypedLoweringDifferential.Verify(caseDef, result, base.Execute);
-        return result;
-    }
+    public override ModeExecutionResult Execute(ConformanceCase caseDef) =>
+        TypedLoweringDifferential.Execute(caseDef, base.Execute);
 
     protected override string? EngineEnvironmentValue =>
         _engine == IlEngineKind.RoslynCSharp ? "roslyn" : null;
@@ -687,6 +681,7 @@ public static class OutOfProcessCliAdapter
     public static ModeExecutionResult Execute(ConformanceCase caseDef, ExecutionMode mode,
         string? engineEnvironmentValue = null)
     {
+        if (mode == ExecutionMode.Il) TypedLoweringDifferential.AuditOutOfProcess(caseDef);
         var stopwatch = Stopwatch.StartNew();
         using var workspace = new IsolatedTempWorkspace(caseDef.CaseId, mode, caseDef.SupportFiles);
         var preparedSource = workspace.PrepareSource(caseDef.SourceCode);
