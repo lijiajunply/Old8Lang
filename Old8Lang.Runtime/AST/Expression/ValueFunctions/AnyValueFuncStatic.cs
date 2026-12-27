@@ -68,33 +68,27 @@ public static class AnyValueFuncStatic
         return anyValue;
     }
 
-    extension(AnyLangValue type)
+    /// <summary>
+    /// 将AnyLangValue对象转换为JSON字符串
+    /// </summary>
+    /// <returns>包含JSON表示的StringLangValue</returns>
+    public static StringLangValue ToJson(this AnyLangValue type)
     {
-        /// <summary>
-        /// 将AnyLangValue对象转换为JSON字符串
-        /// </summary>
-        /// <returns>包含JSON表示的StringLangValue</returns>
-        public StringLangValue ToJson()
-        {
-            return new StringLangValue(
-                GlobalFunctions.Implementations.JsonSerializeFunction.SerializeValueForIl(type));
-        }
+        return new StringLangValue(
+            GlobalFunctions.Implementations.JsonSerializeFunction.SerializeValueForIl(type));
     }
 
-    extension(StringLangValue json)
+    /// <summary>
+    /// 将JSON字符串转换为语言值
+    /// </summary>
+    /// <remarks>
+    /// 顶层按 JSON 种类分派：对象得到合成的 <see cref="JsonObjectLangValue"/>，
+    /// 数组得到 <see cref="ListLangValue"/>，标量得到对应原始值，与 IL/VM 的
+    /// <c>JsonDeserialize</c> 原生结果一致（此前只接受对象，数组会报反序列化失败）。
+    /// </remarks>
+    public static LangValueType ToObj(this StringLangValue json)
     {
-        /// <summary>
-        /// 将JSON字符串转换为语言值
-        /// </summary>
-        /// <remarks>
-        /// 顶层按 JSON 种类分派：对象得到合成的 <see cref="JsonObjectLangValue"/>，
-        /// 数组得到 <see cref="ListLangValue"/>，标量得到对应原始值，与 IL/VM 的
-        /// <c>JsonDeserialize</c> 原生结果一致（此前只接受对象，数组会报反序列化失败）。
-        /// </remarks>
-        public LangValueType ToObj()
-        {
-            using var document = JsonDocument.Parse(json.Value);
-            return GetJsonElement(document.RootElement, json);
-        }
+        using var document = JsonDocument.Parse(json.Value);
+        return GetJsonElement(document.RootElement, json);
     }
 }

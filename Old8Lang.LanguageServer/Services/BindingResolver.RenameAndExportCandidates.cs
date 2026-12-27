@@ -372,7 +372,7 @@ public sealed partial class BindingResolver
         {
             if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && parsed.IsFile)
             {
-                return OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(uri).GetFileSystemPath();
+                return DocumentUriPaths.ToFilePath(uri);
             }
         }
         catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
@@ -403,7 +403,7 @@ public sealed partial class BindingResolver
         {
             if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && parsed.IsFile)
             {
-                var path = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(uri).GetFileSystemPath();
+                var path = DocumentUriPaths.ToFilePath(uri);
                 return TryLoadExternalFile(path);
             }
         }

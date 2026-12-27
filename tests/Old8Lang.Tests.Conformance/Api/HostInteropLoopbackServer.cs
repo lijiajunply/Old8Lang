@@ -79,7 +79,14 @@ public sealed partial class HostInteropLoopbackServer : IDisposable
                 return;
             }
 
-            if (received.MessageType == WebSocketMessageType.Close || text == "close")
+            if (text == "close")
+            {
+                // 由服务端发起关闭时等到对方的关闭帧再释放；提前释放在 Windows 上会重置连接，客户端读不到关闭帧。
+                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
+                return;
+            }
+
+            if (received.MessageType == WebSocketMessageType.Close)
             {
                 await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
                 return;

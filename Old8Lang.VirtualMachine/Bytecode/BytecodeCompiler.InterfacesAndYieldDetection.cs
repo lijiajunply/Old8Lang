@@ -295,23 +295,16 @@ public partial class BytecodeCompiler
                     }
                 }
 
-                var defaultValues = new List<object?>();
-
-                if (funcValue.Ids != null)
-                {
-                    foreach (var param in funcValue.Ids)
-                    {
-                        defaultValues.Add(param.DefaultValue != null
-                            ? EvaluateConstantExpression(param.DefaultValue)
-                            : null);
-                    }
-                }
+                var (defaultValues, defaultInitializerIndices) = PrepareParameterDefaults(
+                    $"{mixinName}.{methodName}",
+                    funcValue.Ids,
+                    includeReceiverParameter: true,
+                    receiverType: mixinName);
 
                 // Mixin 方法需要在参数列表开头添加 this 参数
                 // 因为 CallMethod 指令会将对象作为第一个参数传递
                 paramNames.Insert(0, "this");
                 paramTypes.Insert(0, mixinName); // this 的类型是 mixin 名
-                defaultValues.Insert(0, null);
 
                 var mixinMethodDiscards = ComputeDiscardParameters(funcValue.Ids);
                 if (mixinMethodDiscards is not null)
@@ -326,7 +319,8 @@ public partial class BytecodeCompiler
                     defaultValues,
                     funcValue.BlockStatement,
                     discardParameters: mixinMethodDiscards,
-                    declarationPosition: funcValue.Position
+                    declarationPosition: funcValue.Position,
+                    defaultInitializerIndices: defaultInitializerIndices
                 );
 
                 methodMetadata.Function = functionMetadata;

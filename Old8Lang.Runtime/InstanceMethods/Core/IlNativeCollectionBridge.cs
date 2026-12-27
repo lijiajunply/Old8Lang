@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 using Old8Lang.Runtime.IlSupport;
@@ -154,6 +155,14 @@ public static partial class IlNativeCollectionBridge
             result = Old8Lang.InstanceMethods.Implementations.Generic.LangListToArrayMethod
                 .ToArrayNativeHelper(wrapped);
             return true;
+        }
+
+        // 仅冻结快照继承已通过声明校验的原生列表元素注解，不改变其他集合方法或写入语义。
+        if (method is Old8Lang.InstanceMethods.Implementations.Generic.ListToImmutableMethod &&
+            wrapped is ListLangValue wrappedList &&
+            NativeNullableListTypeStore.GetElementType(receiver) is { } declaredElementType)
+        {
+            wrappedList.ElementType = declaredElementType;
         }
 
         var manager = new VariateManager();

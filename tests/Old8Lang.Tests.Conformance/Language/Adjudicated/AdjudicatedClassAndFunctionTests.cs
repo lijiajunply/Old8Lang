@@ -184,8 +184,7 @@ public class AdjudicatedClassAndFunctionTests
             1
             9
             2
-            """)
-            .AwaitVm("CMD-030"),
+            """),
 
         Contract.Ok("CMD-030-MUTABLE", "SYN-FN-001:named_and_default_args", """
             func f(x <- {}) {
@@ -197,16 +196,14 @@ public class AdjudicatedClassAndFunctionTests
             """, """
             1
             1
-            """)
-            .AwaitVm("CMD-030"),
+            """),
 
         Contract.Ok("CMD-030-SCOPE", "SYN-FN-001:named_and_default_args", """
             g <- 10
             func f(x:int <- g) { return x }
             g <- 20
             PrintLine(f())
-            """, "20")
-            .AwaitVm("CMD-030"),
+            """, "20"),
 
         Contract.Ok("CMD-030-ORDER", "SYN-FN-001:named_and_default_args", """
             func t(s) {
@@ -222,8 +219,7 @@ public class AdjudicatedClassAndFunctionTests
             ab
             b
             xb
-            """)
-            .AwaitVm("CMD-030"),
+            """),
 
         Contract.Ok("CMD-074-PARAMS", "SYN-FN-001:params_varargs", """
             func add(a:int, b:int <- 2, params rest:array<int>) {
@@ -262,8 +258,7 @@ public class AdjudicatedClassAndFunctionTests
             """, """
             1
             2
-            """)
-            .AwaitVm("CMD-030"),
+            """),
 
         Contract.Ok("CMD-030-LAMBDA", "SYN-FN-001:named_and_default_args", """
             n <- 0
@@ -277,8 +272,7 @@ public class AdjudicatedClassAndFunctionTests
             """, """
             1
             2
-            """)
-            .AwaitVm("CMD-030"),
+            """),
 
         Contract.Error("CMD-031-PARAM", "SYN-FN-001:named_and_default_args", """
             func f(x:int, y:int <- x + 1) {
@@ -288,7 +282,6 @@ public class AdjudicatedClassAndFunctionTests
             f(4)
             """, code: "NAME_ERROR", line: 1)
             .KnownDefect("CMD-031", ExecutionMode.Il)
-            .AwaitVm("CMD-030")
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

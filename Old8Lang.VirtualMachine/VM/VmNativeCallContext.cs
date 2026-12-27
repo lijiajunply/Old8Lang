@@ -48,7 +48,7 @@ internal sealed class VmNativeCallContext(VirtualMachine vm) : NativeCallContext
         public int DeclaredParameterCount => function.Parameters.Count;
 
         public int RequiredParameterCount => function.Parameters
-            .Where((_, index) => index >= function.DefaultValues.Count || function.DefaultValues[index] is null)
+            .Where((_, index) => !function.HasDefaultValueAt(index))
             .Count();
 
         public bool IsAsync => function.IsAsync;

@@ -294,6 +294,11 @@ public partial class VirtualMachine
                 args[i] = function.DefaultValues[i];
                 filled[i] = true;
             }
+            else if (function.GetDefaultInitializerIndex(i) >= 0)
+            {
+                args[i] = OmittedDefaultArgument;
+                filled[i] = true;
+            }
             else if (i == function.ParamsParameterIndex)
             {
                 args[i] = Array.Empty<object?>();

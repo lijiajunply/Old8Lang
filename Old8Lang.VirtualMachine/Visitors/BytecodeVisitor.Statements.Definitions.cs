@@ -41,23 +41,16 @@ public partial class BytecodeVisitor
             ? _compiler.IsNestedFunctionDeclaredHere(funcName)
             : _compiler.HasTopLevelOverload(funcName, paramTypes);
 
-        // 提取默认参数值和params参数索引
-        var defaultValues = new List<object?>();
+        // 提取 params 参数索引（默认值在捕获分析后编译，供闭包共享外层捕获）
         int paramsIndex = -1;
         if (funcValue.Ids != null)
         {
             for (int i = 0; i < funcValue.Ids.Count; i++)
             {
-                var param = funcValue.Ids[i];
-
-                // 检查是否是params参数
-                if (param.IsParams)
+                if (funcValue.Ids[i].IsParams)
                 {
                     paramsIndex = i;
                 }
-
-                // 尝试计算默认值（仅支持常量表达式；函数类型注解不算默认值）
-                defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
             }
         }
 
@@ -73,15 +66,18 @@ public partial class BytecodeVisitor
         // 顶层函数没有外层局部变量，分析结果为空，行为与以往完全一致。
         // 全局变量不计入捕获（includeGlobals: false）：运行时直接查全局表既能读到最新值，
         // 也避免把每个引用了全局的函数都变成闭包。
-        var capturedVars = AnalyzeClosureCaptures(funcValue.BlockStatement, paramNames);
+        var defaultExpressions = funcValue.Ids?.Select(id => id.DefaultValue).ToList();
+        var capturedVars = AnalyzeClosureCaptures(funcValue.BlockStatement, paramNames, defaultExpressions);
 
         if (!alreadyCompiled)
         {
+            var (defaultValues, defaultInitializerIndices) =
+                _compiler.PrepareParameterDefaults(funcName, funcValue.Ids, capturedVars);
             funcValue.EnsureContractsBound();
             var compiledFunction = _compiler.CompileFunction(funcName, paramNames, paramTypes, defaultValues,
                 funcValue.BlockStatement, paramsIndex, capturedVars, returnType,
                 ComputeDiscardParameters(funcValue.Ids), funcValue.Position,
-                funcValue.Contract, funcValue.OwnerContract);
+                funcValue.Contract, funcValue.OwnerContract, defaultInitializerIndices);
 
             if (isNestedFunction)
             {

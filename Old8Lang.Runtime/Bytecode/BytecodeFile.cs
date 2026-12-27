@@ -7,7 +7,7 @@ using ModuleSystem;
 /// <summary>
 /// 字节码文件(.o8c)
 /// </summary>
-public class BytecodeFile
+public partial class BytecodeFile
 {
     // 魔数: "OLD8" (0x4F4C4438)
     private const uint MagicNumber = 0x4F4C4438;
@@ -25,8 +25,12 @@ public class BytecodeFile
     //      2.2 加载器兼容只读 1.2、2.0、2.1。
     // 2.3: 函数规约与类型不变量。FunctionMetadata/ClassMetadata 追加契约元数据（JSON），
     //      旧 2.2 加载器按版本拒绝 2.3；2.3 加载器兼容读取 1.2、2.0、2.1、2.2。
+    // 2.4: 非常量默认参数。FunctionMetadata 追加默认值初始化函数索引表，
+    //      旧 2.3 加载器按版本拒绝 2.4；2.4 加载器兼容读取 1.2、2.0、2.1、2.2、2.3（只读）。
     private const ushort MajorVersion = 2;
-    private const ushort MinorVersion = 3;
+    private const ushort MinorVersion = 4;
+    private const ushort ReadOnly23MajorVersion = 2;
+    private const ushort ReadOnly23MinorVersion = 3;
     private const ushort ReadOnly22MajorVersion = 2;
     private const ushort ReadOnly22MinorVersion = 2;
     private const ushort ReadOnly21MajorVersion = 2;
@@ -216,107 +220,6 @@ public class BytecodeFile
             InstructionPositionSection.Write(writer, this);
     }
 
-    private static void WriteAliasSnapshots(BinaryWriter writer, IReadOnlyList<TypeSystem.TypeAliasRuntime.AliasInfo> aliases)
-    {
-        writer.Write(aliases.Count);
-        foreach (var info in aliases)
-        {
-            writer.Write(string.IsNullOrEmpty(info.Key) ? info.Name : info.Key);
-            writer.Write(info.Name);
-            writer.Write(info.TypeParameters.Count);
-            foreach (var parameter in info.TypeParameters) writer.Write(parameter);
-            writer.Write(info.TargetType);
-            writer.Write(info.Literals.Count);
-            foreach (var literal in info.Literals)
-            {
-                writer.Write((int)literal.Kind);
-                writer.Write(literal.Value?.GetType().Name ?? string.Empty);
-                writer.Write(literal.Value?.ToString() ?? string.Empty);
-                writer.Write(literal.Position.Line);
-                writer.Write(literal.Position.Column);
-                writer.Write(literal.Position.FileName ?? string.Empty);
-            }
-            writer.Write(info.BroadTypes.Count);
-            foreach (var broad in info.BroadTypes) writer.Write(broad);
-            writer.Write(info.Refinement is not null);
-            if (info.Refinement is not null) writer.Write(TypeSystem.TypeAliasRuntime.FormatRefinement(info.Refinement));
-            writer.Write(info.IsDistinct);
-            writer.Write(info.BaseType ?? string.Empty);
-            writer.Write(info.Identity);
-            writer.Write(info.Position.Line);
-            writer.Write(info.Position.Column);
-            writer.Write(info.Position.FileName ?? string.Empty);
-        }
-    }
-
-    private static List<TypeSystem.TypeAliasRuntime.AliasInfo> ReadAliasSnapshots(BinaryReader reader)
-    {
-        var count = reader.ReadInt32();
-        if (count is < 0 or > 100_000)
-            throw new InvalidDataException($"无效的类型别名快照数量: {count}");
-        var aliases = new List<TypeSystem.TypeAliasRuntime.AliasInfo>(count);
-        for (var i = 0; i < count; i++)
-        {
-            var key = reader.ReadString();
-            var name = reader.ReadString();
-            var typeParameterCount = reader.ReadInt32();
-            if (typeParameterCount is < 0 or > 1_000)
-                throw new InvalidDataException($"无效的类型参数数量: {typeParameterCount}");
-            var typeParameters = new List<string>(typeParameterCount);
-            for (var index = 0; index < typeParameterCount; index++)
-                typeParameters.Add(reader.ReadString());
-
-            var targetType = reader.ReadString();
-            var literalCount = reader.ReadInt32();
-            if (literalCount is < 0 or > 10_000)
-                throw new InvalidDataException($"无效的字面量约束数量: {literalCount}");
-            var literals = new List<Old8Lang.AST.Statement.TypeAliasLiteralConstraint>(literalCount);
-            for (var index = 0; index < literalCount; index++)
-            {
-                var kind = (Old8Lang.Syntax.LiteralKind)reader.ReadInt32();
-                var valueType = reader.ReadString();
-                var valueText = reader.ReadString();
-                var literalPosition = new SourcePosition(reader.ReadInt32(), reader.ReadInt32(),
-                    EmptyToNull(reader.ReadString()));
-                object? value = kind switch
-                {
-                    Old8Lang.Syntax.LiteralKind.Int => int.Parse(valueText, System.Globalization.CultureInfo.InvariantCulture),
-                    Old8Lang.Syntax.LiteralKind.Bool => bool.Parse(valueText),
-                    Old8Lang.Syntax.LiteralKind.String => valueText,
-                    _ => valueText
-                };
-                _ = valueType;
-                literals.Add(new Old8Lang.AST.Statement.TypeAliasLiteralConstraint(kind, value, literalPosition));
-            }
-
-            var broadCount = reader.ReadInt32();
-            if (broadCount is < 0 or > 10_000)
-                throw new InvalidDataException($"无效的基础类型约束数量: {broadCount}");
-            var broadTypes = new List<string>(broadCount);
-            for (var index = 0; index < broadCount; index++)
-                broadTypes.Add(reader.ReadString());
-
-            var hasRefinement = reader.ReadBoolean();
-            var refinementText = hasRefinement ? reader.ReadString() : null;
-            var isDistinct = reader.ReadBoolean();
-            var baseTypeText = reader.ReadString();
-            var identity = reader.ReadString();
-            var position = new SourcePosition(reader.ReadInt32(), reader.ReadInt32(),
-                EmptyToNull(reader.ReadString()));
-            var refinement = refinementText is not null
-                ? TypeSystem.TypeAliasRuntime.ParseRefinement(refinementText, position)
-                : null;
-            aliases.Add(new TypeSystem.TypeAliasRuntime.AliasInfo(
-                name, typeParameters, targetType, literals, broadTypes, refinement, isDistinct,
-                string.IsNullOrEmpty(baseTypeText) ? null : baseTypeText, identity, position)
-            {
-                Key = key
-            });
-        }
-
-        return aliases;
-    }
-
     private static string? EmptyToNull(string text) => string.IsNullOrEmpty(text) ? null : text;
 
     /// <summary>
@@ -339,12 +242,14 @@ public class BytecodeFile
         bool hasClassRecordMetadata;
         bool hasClassUnionMetadata;
         bool hasContractMetadata;
+        bool hasDefaultInitializerMetadata;
         if (majorVersion == LegacyMajorVersion && minorVersion == LegacyMinorVersion)
         {
             legacyFormat = true;
             hasClassRecordMetadata = false;
             hasClassUnionMetadata = false;
             hasContractMetadata = false;
+            hasDefaultInitializerMetadata = false;
         }
         else if (majorVersion == ReadOnly20MajorVersion && minorVersion == ReadOnly20MinorVersion)
         {
@@ -352,6 +257,7 @@ public class BytecodeFile
             hasClassRecordMetadata = false;
             hasClassUnionMetadata = false;
             hasContractMetadata = false;
+            hasDefaultInitializerMetadata = false;
         }
         else if (majorVersion == ReadOnly21MajorVersion && minorVersion == ReadOnly21MinorVersion)
         {
@@ -359,6 +265,7 @@ public class BytecodeFile
             hasClassRecordMetadata = true;
             hasClassUnionMetadata = false;
             hasContractMetadata = false;
+            hasDefaultInitializerMetadata = false;
         }
         else if (majorVersion == ReadOnly22MajorVersion && minorVersion == ReadOnly22MinorVersion)
         {
@@ -366,6 +273,15 @@ public class BytecodeFile
             hasClassRecordMetadata = true;
             hasClassUnionMetadata = true;
             hasContractMetadata = false;
+            hasDefaultInitializerMetadata = false;
+        }
+        else if (majorVersion == ReadOnly23MajorVersion && minorVersion == ReadOnly23MinorVersion)
+        {
+            legacyFormat = false;
+            hasClassRecordMetadata = true;
+            hasClassUnionMetadata = true;
+            hasContractMetadata = true;
+            hasDefaultInitializerMetadata = false;
         }
         else if (majorVersion == MajorVersion && minorVersion == MinorVersion)
         {
@@ -373,12 +289,14 @@ public class BytecodeFile
             hasClassRecordMetadata = true;
             hasClassUnionMetadata = true;
             hasContractMetadata = true;
+            hasDefaultInitializerMetadata = true;
         }
         else
         {
             throw new InvalidDataException(
                 $"不兼容的字节码版本: {majorVersion}.{minorVersion} " +
                 $"(支持: {MajorVersion}.{MinorVersion} 当前格式，" +
+                $"{ReadOnly23MajorVersion}.{ReadOnly23MinorVersion}、" +
                 $"{ReadOnly22MajorVersion}.{ReadOnly22MinorVersion}、" +
                 $"{ReadOnly21MajorVersion}.{ReadOnly21MinorVersion}、" +
                 $"{ReadOnly20MajorVersion}.{ReadOnly20MinorVersion} 与 " +
@@ -399,13 +317,13 @@ public class BytecodeFile
         // 函数列表
         int funcCount = reader.ReadInt32();
         for (int i = 0; i < funcCount; i++)
-            bytecodeFile.Functions.Add(FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
+            bytecodeFile.Functions.Add(FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
 
         // 类列表
         int classCount = reader.ReadInt32();
         for (int i = 0; i < classCount; i++)
         {
-            var loadedClass = ClassMetadata.ReadFrom(reader, legacyFormat, hasClassRecordMetadata, hasClassUnionMetadata, hasContractMetadata);
+            var loadedClass = ClassMetadata.ReadFrom(reader, legacyFormat, hasClassRecordMetadata, hasClassUnionMetadata, hasContractMetadata, hasDefaultInitializerMetadata);
             if (loadedClass.IsUnion)
             {
                 loadedClass.UnionIdentity = Execution.UnionRuntime.CreateDeclarationIdentity(
@@ -423,12 +341,12 @@ public class BytecodeFile
         // Mixin列表
         int mixinCount = reader.ReadInt32();
         for (int i = 0; i < mixinCount; i++)
-            bytecodeFile.Mixins.Add(MixinMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
+            bytecodeFile.Mixins.Add(MixinMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
 
         // 扩展方法列表
         int extensionCount = reader.ReadInt32();
         for (int i = 0; i < extensionCount; i++)
-            bytecodeFile.Extensions.Add(ExtensionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
+            bytecodeFile.Extensions.Add(ExtensionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
 
         // 入口点
         bytecodeFile.EntryPointIndex = reader.ReadInt32();

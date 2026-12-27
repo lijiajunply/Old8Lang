@@ -11,8 +11,8 @@ namespace Old8Lang.LanguageServer.Services;
 /// </summary>
 public class DebugProfilerService
 {
-    private readonly ConcurrentDictionary<string, DebugSession> _debugSessions = new();
-    private readonly ConcurrentDictionary<string, ProfilerSession> _profilerSessions = new();
+    private readonly ConcurrentDictionary<string, DebugSession> _debugSessions = new(DocumentUriPaths.UriComparer);
+    private readonly ConcurrentDictionary<string, ProfilerSession> _profilerSessions = new(DocumentUriPaths.UriComparer);
     private readonly Dictionary<SnapshotKey, DebugVariableSnapshot> _variableSnapshots = new();
     private readonly Dictionary<(string Uri, string SessionId), SnapshotSessionState> _snapshotStates = new();
     private readonly Lock _snapshotLock = new();
@@ -189,6 +189,7 @@ public class DebugProfilerService
         int pauseGeneration = 0,
         int? documentVersion = null)
     {
+        uri = DocumentUriPaths.Canonicalize(uri);
         var sessionKey = sessionId?.Trim() ?? "";
         var generationAware = sessionKey.Length > 0 || pauseGeneration > 0;
         var copy = new Dictionary<string, string>(variables, StringComparer.Ordinal);
@@ -258,6 +259,7 @@ public class DebugProfilerService
     /// </summary>
     public void ClearVariableSnapshot(string uri, string? sessionId = null, int? pauseGeneration = null)
     {
+        uri = DocumentUriPaths.Canonicalize(uri);
         var sessionKey = sessionId?.Trim() ?? "";
         lock (_snapshotLock)
         {
@@ -331,6 +333,7 @@ public class DebugProfilerService
         int? pauseGeneration = null,
         int? documentVersion = null)
     {
+        uri = DocumentUriPaths.Canonicalize(uri);
         lock (_snapshotLock)
         {
             var activeSnapshots = new List<DebugVariableSnapshot>();

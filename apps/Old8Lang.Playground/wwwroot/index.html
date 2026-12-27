@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="在浏览器中编写并运行 Old8Lang 代码，无需安装，代码不会上传。">
+  <title>Old8Lang Playground</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // main.js 或它的任一依赖加载失败时，模块代码一行都不会执行，只能由这段不依赖模块的脚本提示。
+    // 资源加载错误不冒泡，必须在捕获阶段监听；启动完成后的错误由 main.js 自己处理。
+    window.addEventListener("error", (event) => {
+      const root = document.documentElement;
+      if (root.dataset.started || root.dataset.moduleLoaded || !(event.target instanceof HTMLScriptElement || event.error)) return;
+      root.dataset.startupFailed = "true";
+      document.getElementById("startup-error").hidden = false;
+      document.getElementById("status").textContent = "页面未能启动";
+      for (const id of ["examples", "share", "run", "clear"]) document.getElementById(id).disabled = true;
+    }, true);
+  </script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="startup-error" role="alert" hidden>
+    <span>页面加载失败，可能是网络中断。重新加载不会丢失网址中分享的代码。</span>
+    <button id="reload" type="button" onclick="location.reload()">重新加载</button>
+  </div>
+  <header>
+    <h1>Old8Lang <span>Playground</span></h1>
+    <label>示例
+      <select id="examples"><option value="" disabled selected>选择示例…</option></select>
+    </label>
+    <button id="share" type="button">分享</button>
+    <button id="run" type="button" class="primary" disabled title="Ctrl/⌘ + Enter">运行</button>
+  </header>
+  <p id="notice" role="alert" hidden></p>
+  <main>
+    <section id="editor" aria-label="代码编辑器"></section>
+    <section id="result" aria-label="运行结果">
+      <div class="bar">
+        <h2>输出</h2>
+        <span id="status" role="status">正在加载运行环境…</span>
+        <button id="retry" type="button" hidden>重试</button>
+        <button id="clear" type="button">清空</button>
+      </div>
+      <pre id="output" tabindex="0" aria-label="程序输出"></pre>
+      <ul id="diagnostics" aria-label="错误"></ul>
+      <label class="bar" for="input"><h2>输入</h2><span>运行前填写，供 Input() 与 ReadLine() 逐行读取</span></label>
+      <textarea id="input" rows="4" spellcheck="false"></textarea>
+    </section>
+  </main>
+</body>
+</html>

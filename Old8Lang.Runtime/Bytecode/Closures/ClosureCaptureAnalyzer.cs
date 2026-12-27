@@ -51,6 +51,62 @@ public class ClosureCaptureAnalyzer
     /// </summary>
     public List<string> AnalyzeCaptures(BlockStatement functionBody, List<string> parameters)
     {
+        Reset(parameters);
+
+        // 分析函数体
+        AnalyzeNode(functionBody);
+
+        // 返回捕获的变量（排除参数和局部变量）
+        return [.. _capturedVariables.Where(v => !_parameters.Contains(v) && !_localVariables.Contains(v))];
+    }
+
+    /// <summary>
+    /// 分析函数体与其形参默认值表达式引用的外部变量，供默认参数初始化函数与闭包共享捕获环境。
+    /// </summary>
+    /// <remarks>
+    /// 默认参数表达式在函数定义作用域求值，不在被调函数的形参或函数体局部作用域内。
+    /// 因此默认表达式必须用独立分析器求自由变量：只排除默认表达式自身引入的内部绑定，
+    /// 不能套用宿主的 <see cref="parameters"/> 或函数体局部变量来过滤。
+    /// </remarks>
+    public List<string> AnalyzeCaptures(
+        BlockStatement functionBody,
+        List<string> parameters,
+        IEnumerable<LangExpression?> defaultExpressions)
+    {
+        Reset(parameters);
+        AnalyzeNode(functionBody);
+
+        var captures = _capturedVariables
+            .Where(v => !_parameters.Contains(v) && !_localVariables.Contains(v))
+            .ToList();
+
+        // 每个默认表达式独立分析：复用同一实例会让前序表达式的局部绑定/注解污染后续表达式。
+        foreach (var expression in defaultExpressions)
+        {
+            if (expression is null)
+                continue;
+
+            var defaultsAnalyzer = new ClosureCaptureAnalyzer();
+            defaultsAnalyzer.AnalyzeNode(expression);
+
+            foreach (var capture in defaultsAnalyzer._capturedVariables)
+            {
+                if (!defaultsAnalyzer._localVariables.Contains(capture) && !captures.Contains(capture))
+                    captures.Add(capture);
+            }
+
+            foreach (var (name, annotation) in defaultsAnalyzer._annotations)
+                _annotations.TryAdd(name, annotation);
+
+            _namesNeededByNestedClosures.UnionWith(defaultsAnalyzer._namesNeededByNestedClosures);
+            ReferencesThis |= defaultsAnalyzer.ReferencesThis;
+        }
+
+        return captures;
+    }
+
+    private void Reset(List<string> parameters)
+    {
         _capturedVariables.Clear();
         _annotations.Clear();
         _localVariables.Clear();
@@ -63,12 +119,6 @@ public class ClosureCaptureAnalyzer
         {
             _parameters.Add(param);
         }
-
-        // 分析函数体
-        AnalyzeNode(functionBody);
-
-        // 返回捕获的变量（排除参数和局部变量）
-        return [.. _capturedVariables.Where(v => !_parameters.Contains(v) && !_localVariables.Contains(v))];
     }
 
     /// <summary>
@@ -79,10 +129,18 @@ public class ClosureCaptureAnalyzer
     /// 递归合并更深层闭包的需求，因为「闭包里的闭包引用了最外层的局部变量」同样要求
     /// 最外层提前分配该变量的槽位。
     /// </remarks>
-    private void RecordNestedClosureNeeds(BlockStatement body, List<string> parameters)
+    private void RecordNestedClosureNeeds(
+        BlockStatement body,
+        List<string> parameters,
+        IEnumerable<LangExpression?>? defaultExpressions = null)
     {
         var nested = new ClosureCaptureAnalyzer();
-        var nestedFreeVariables = nested.AnalyzeCaptures(body, parameters);
+        var captureDefaults = defaultExpressions?
+            .Where(expression => expression is not null)
+            .ToList();
+        var nestedFreeVariables = captureDefaults is { Count: > 0 }
+            ? nested.AnalyzeCaptures(body, parameters, captureDefaults!)
+            : nested.AnalyzeCaptures(body, parameters);
 
         _namesNeededByNestedClosures.UnionWith(nestedFreeVariables);
         _namesNeededByNestedClosures.UnionWith(nested.AssignedVariables);
@@ -407,15 +465,23 @@ public class ClosureCaptureAnalyzer
                 switch (importStatement)
                 {
                     case FuncInit nestedInit:
+                    {
+                        var nestedValue = nestedInit.GetFuncValue();
                         RecordNestedClosureNeeds(
-                            nestedInit.GetFuncValue().BlockStatement,
-                            nestedInit.GetFuncValue().Ids?.Select(id => id.IdName).ToList() ?? []);
+                            nestedValue.BlockStatement,
+                            nestedValue.Ids?.Select(id => id.IdName).ToList() ?? [],
+                            nestedValue.Ids?.Select(id => id.DefaultValue));
                         break;
+                    }
                     case AsyncFuncInit asyncInit:
+                    {
+                        var nestedValue = asyncInit.GetAsyncFuncValue();
                         RecordNestedClosureNeeds(
-                            asyncInit.GetAsyncFuncValue().BlockStatement,
-                            asyncInit.GetAsyncFuncValue().Ids?.Select(id => id.IdName).ToList() ?? []);
+                            nestedValue.BlockStatement,
+                            nestedValue.Ids?.Select(id => id.IdName).ToList() ?? [],
+                            nestedValue.Ids?.Select(id => id.DefaultValue));
                         break;
+                    }
                 }
             }
 
@@ -436,7 +502,17 @@ public class ClosureCaptureAnalyzer
         {
             var initValue = funcInit.GetFuncValue();
             var initParameters = initValue.Ids?.Select(id => id.IdName).ToList() ?? [];
-            RecordNestedClosureNeeds(initValue.BlockStatement, initParameters);
+            RecordNestedClosureNeeds(initValue.BlockStatement, initParameters,
+                initValue.Ids?.Select(id => id.DefaultValue));
+            return;
+        }
+
+        if (node is AsyncFuncInit asyncFuncInit)
+        {
+            var initValue = asyncFuncInit.GetAsyncFuncValue();
+            var initParameters = initValue.Ids?.Select(id => id.IdName).ToList() ?? [];
+            RecordNestedClosureNeeds(initValue.BlockStatement, initParameters,
+                initValue.Ids?.Select(id => id.DefaultValue));
             return;
         }
 

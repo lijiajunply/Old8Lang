@@ -471,14 +471,8 @@ public partial class BytecodeVisitor
             var paramTypes = specializedFunc.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
 
             // 提取默认参数值
-            var defaultValues = new List<object?>();
-            if (specializedFunc.Ids != null)
-            {
-                foreach (var param in specializedFunc.Ids)
-                {
-                    defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
-                }
-            }
+            var (defaultValues, defaultInitializerIndices) =
+                _compiler.PrepareParameterDefaults(specializedFuncName, specializedFunc.Ids);
 
             // 编译特化函数
             _compiler.CompileFunction(
@@ -489,7 +483,8 @@ public partial class BytecodeVisitor
                 specializedFunc.BlockStatement,
                 returnType: specializedFunc.Id?.AssumptionType ?? "",
                 discardParameters: ComputeDiscardParameters(specializedFunc.Ids),
-                declarationPosition: specializedFunc.Position
+                declarationPosition: specializedFunc.Position,
+                defaultInitializerIndices: defaultInitializerIndices
             );
         }
         finally

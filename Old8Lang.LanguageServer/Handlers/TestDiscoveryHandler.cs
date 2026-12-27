@@ -137,8 +137,7 @@ public sealed class TestDiscoveryHandler(DocumentManager documentManager) : ILsp
         {
             try
             {
-                var parsed = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(request.Uri);
-                var path = parsed.GetFileSystemPath();
+                var path = DocumentUriPaths.ToFilePath(request.Uri);
                 if (!string.IsNullOrWhiteSpace(path))
                 {
                     return Path.GetFullPath(path);

@@ -106,12 +106,9 @@ public partial class VirtualMachine
             return false;
         }
 
-        foreach (var defaultValue in function.DefaultValues)
+        if (function.HasAnyDefaultValue())
         {
-            if (defaultValue is not null)
-            {
-                return false;
-            }
+            return false;
         }
 
         if (function.LocalCount < 0 || function.LocalCount > 128 ||

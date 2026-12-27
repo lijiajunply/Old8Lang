@@ -101,12 +101,11 @@ public sealed class CSharpSourceWriter
         _atLineStart = true;
     }
 
+    /// <summary>写出 <c>#line</c> 指令；没有源码路径时写出空文件名，省略文件名会沿用上一条指令的路径。</summary>
     public void WriteLineDirective(int line, string? filePath)
     {
-        var escapedPath = string.IsNullOrEmpty(filePath)
-            ? string.Empty
-            : " " + SymbolDisplay.FormatLiteral(filePath, quote: true);
-        _builder.Append("#line ").Append(Math.Max(1, line)).Append(escapedPath).Append('\n');
+        _builder.Append("#line ").Append(Math.Max(1, line)).Append(' ')
+            .Append(CSharpLiteralEncoder.LineDirectivePath(filePath ?? string.Empty)).Append('\n');
         _atLineStart = true;
     }
 
@@ -149,6 +148,14 @@ public static class CSharpLiteralEncoder
 {
     public static string String(string? value) =>
         value is null ? "null" : SymbolDisplay.FormatLiteral(value, quote: true);
+
+    /// <summary>
+    /// <c>#line</c> 的文件名按原文读取，不处理转义；写成 <c>C:\\dir</c> 会使调试信息里的路径多出反斜杠。
+    /// 无法在指令中表示的引号与换行替换为下划线。
+    /// </summary>
+    public static string LineDirectivePath(string path) =>
+        '"' + string.Concat(path.Select(static ch =>
+            ch is '"' or '\r' or '\n' or '\u0085' or '\u2028' or '\u2029' ? '_' : ch)) + '"';
 
     public static string Char(char value) => SymbolDisplay.FormatLiteral(value, quote: true);
 

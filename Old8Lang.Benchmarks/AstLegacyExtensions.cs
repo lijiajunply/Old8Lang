@@ -9,15 +9,9 @@ namespace Old8Lang.Benchmarks;
 /// <summary>测试辅助扩展：把旧节点执行 API（Run）适配到 Visitor。</summary>
 public static class AstLegacyExtensions
 {
-    extension(LangExpression expression)
-    {
-        public LangValueType Run(VariateManager manager) =>
-            expression.Accept(new InterpreterVisitor(manager));
-    }
+    public static LangValueType Run(this LangExpression expression, VariateManager manager) =>
+        expression.Accept(new InterpreterVisitor(manager));
 
-    extension(OldStatement statement)
-    {
-        public LangValueType Run(VariateManager manager) =>
-            statement.Accept(new InterpreterVisitor(manager));
-    }
+    public static LangValueType Run(this OldStatement statement, VariateManager manager) =>
+        statement.Accept(new InterpreterVisitor(manager));
 }

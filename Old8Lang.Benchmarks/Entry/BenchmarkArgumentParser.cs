@@ -27,7 +27,8 @@ internal static class BenchmarkArgumentParser
         ["--phase5-suite"] = BenchmarkCommand.Phase5Suite,
         ["--compile-churn"] = BenchmarkCommand.CompileChurn,
         ["--closure-app"] = BenchmarkCommand.ClosureApp,
-        ["--vm-tiering"] = BenchmarkCommand.VmTiering
+        ["--vm-tiering"] = BenchmarkCommand.VmTiering,
+        ["--interpreter-report"] = BenchmarkCommand.InterpreterReport
     };
 
     public static BenchmarkCommand Parse(IReadOnlyList<string> args)

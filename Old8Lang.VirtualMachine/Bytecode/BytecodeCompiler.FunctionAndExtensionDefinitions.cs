@@ -358,7 +358,8 @@ public partial class BytecodeCompiler
         BlockStatement body, int paramsParameterIndex = -1, List<string>? capturedVars = null, string returnType = "",
         IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default,
         Runtime.Contracts.BoundFunctionContract? contract = null,
-        Runtime.Contracts.BoundClassContract? ownerContract = null)
+        Runtime.Contracts.BoundClassContract? ownerContract = null,
+        List<int>? defaultInitializerIndices = null)
     {
         // 检测函数是否包含yield语句
         bool isGenerator = ContainsYieldStatement(body);
@@ -370,6 +371,7 @@ public partial class BytecodeCompiler
             Parameters = parameters,
             ParameterTypes = parameterTypes,
             DefaultValues = defaultValues,
+            DefaultInitializerIndices = defaultInitializerIndices ?? [],
             ReturnType = returnType,
             ParamsParameterIndex = paramsParameterIndex,
             IsAsync = false,
@@ -389,7 +391,8 @@ public partial class BytecodeCompiler
     /// </summary>
     public FunctionMetadata CompileAsyncFunction(string funcName, List<string> parameters, List<string> parameterTypes, List<object?> defaultValues,
         BlockStatement body, int paramsParameterIndex = -1, string returnType = "", List<string>? capturedVars = null,
-        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default)
+        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default,
+        List<int>? defaultInitializerIndices = null)
     {
         var func = new FunctionMetadata
         {
@@ -398,6 +401,7 @@ public partial class BytecodeCompiler
             Parameters = parameters,
             ParameterTypes = parameterTypes,
             DefaultValues = defaultValues,
+            DefaultInitializerIndices = defaultInitializerIndices ?? [],
             ReturnType = returnType,
             ParamsParameterIndex = paramsParameterIndex,
             IsAsync = true // 标记为异步函数
@@ -411,7 +415,8 @@ public partial class BytecodeCompiler
     /// </summary>
     public FunctionMetadata CompileAsyncGeneratorFunction(string funcName, List<string> parameters, List<string> parameterTypes,
         List<object?> defaultValues, BlockStatement body, int paramsParameterIndex = -1, string returnType = "",
-        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default)
+        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default,
+        List<int>? defaultInitializerIndices = null, List<string>? capturedVars = null)
     {
         // 检测函数是否包含yield语句
         bool isGenerator = ContainsYieldStatement(body);
@@ -423,13 +428,14 @@ public partial class BytecodeCompiler
             Parameters = parameters,
             ParameterTypes = parameterTypes,
             DefaultValues = defaultValues,
+            DefaultInitializerIndices = defaultInitializerIndices ?? [],
             ReturnType = returnType,
             ParamsParameterIndex = paramsParameterIndex,
             IsAsync = true, // 标记为异步函数
             IsGenerator = isGenerator // 标记为生成器函数
         };
 
-        return CompileFunctionBody(func, parameters, body, null, discardParameters);
+        return CompileFunctionBody(func, parameters, body, capturedVars, discardParameters);
     }
 
     /// <summary>

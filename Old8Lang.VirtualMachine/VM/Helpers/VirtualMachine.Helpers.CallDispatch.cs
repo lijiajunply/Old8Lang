@@ -341,7 +341,8 @@ public partial class VirtualMachine
                 var resolvedArgs = PopArguments(argCount);
                 var normalizedArgs = CanSkipNormalizeForPositionalCall(function, resolvedArgs.Length)
                     ? resolvedArgs
-                    : NormalizeArguments(function, resolvedArgs, position);
+                    : NormalizeArguments(function, resolvedArgs, position, closureEnvironment,
+                        closureConstantPool);
                 ValidateParameterTypes(function, normalizedArgs, instruction);
                 InvokeResolvedFunction(function, normalizedArgs, closureEnvironment, closureConstantPool);
                 return;
@@ -397,7 +398,7 @@ public partial class VirtualMachine
             }
 
             // 虚拟机专属的静态类「构造函数」形式（CancellationTokenSource() / TaskCompletionSource()）
-            if (TryInvokeVmConstructor(funcName, fallbackArgs, out var constructed))
+            if (TryInvokeVmConstructor(funcName, fallbackArgs, position, out var constructed))
             {
                 Stack.PushObject(constructed);
                 return;
@@ -458,7 +459,8 @@ public partial class VirtualMachine
         }
 
         var arrangedArgs = ArrangeArgumentsWithNamed(namedFunction, positionalArgs, namedArgNames, namedArgValues);
-        var normalizedNamedArgs = NormalizeArguments(namedFunction, arrangedArgs, position);
+        var normalizedNamedArgs = NormalizeArguments(namedFunction, arrangedArgs, position,
+            namedClosureEnvironment, namedClosureConstantPool);
         ValidateParameterTypes(namedFunction, normalizedNamedArgs, instruction);
         InvokeResolvedFunction(namedFunction, normalizedNamedArgs, namedClosureEnvironment, namedClosureConstantPool);
     }
@@ -501,6 +503,7 @@ public partial class VirtualMachine
             args = ArrangeArgumentsWithNamed(staticMethod.Function, args, namedArgNames, namedArgValues);
         }
 
+        args = NormalizeArguments(staticMethod.Function, args, GetPosition(instruction));
         ValidateParameterTypes(staticMethod.Function, args, instruction);
         CallFunction(staticMethod.Function, args);
         return true;

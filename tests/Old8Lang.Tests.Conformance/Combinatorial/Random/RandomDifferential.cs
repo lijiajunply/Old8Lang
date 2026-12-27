@@ -12,15 +12,19 @@ internal sealed record RandomFailure(
 
 /// <summary>随机程序的多模式对比：预期由 <see cref="ProgramEvaluator"/> 给出，不以任何模式为准。</summary>
 internal sealed class RandomDifferential(
-    IReadOnlyList<ExecutionMode> modes, Func<RandomProgram, ExecutionMode, string> observe)
+    IReadOnlyList<ExecutionMode> modes,
+    Func<RandomProgram, ExecutionMode, string> observe,
+    IReadOnlyDictionary<string, ExecutionMode[]>? violators = null)
 {
     /// <summary>已登记缺陷在哪些模式中出现。缺陷修复后从这里移除，否则它会继续掩盖同类失败。</summary>
     private static readonly IReadOnlyDictionary<string, ExecutionMode[]> Violators = new Dictionary<string, ExecutionMode[]>
     {
-        [ProgramEvaluator.Overflow] = [ExecutionMode.Interpreter, ExecutionMode.Vm, ExecutionMode.VmRoundTrip],
+        [ProgramEvaluator.Overflow] = [], // CMD-025 已修复
         [ProgramEvaluator.LogicPrecedence] = [.. Enum.GetValues<ExecutionMode>()],
         [ProgramEvaluator.LiteralIndex] = [.. Enum.GetValues<ExecutionMode>()]
     };
+
+    private readonly IReadOnlyDictionary<string, ExecutionMode[]> _violators = violators ?? Violators;
 
     public IReadOnlyList<RandomFailure> Run(int seed)
     {
@@ -56,8 +60,8 @@ internal sealed class RandomDifferential(
         return !KnownDefects(expectation, mode).Any() && observe(program, mode) != expectation.Output;
     }
 
-    private static IEnumerable<string> KnownDefects(Expectation expectation, ExecutionMode mode) =>
-        expectation.Hazards.Where(hazard => Violators[hazard].Contains(mode)).Order(StringComparer.Ordinal);
+    private IEnumerable<string> KnownDefects(Expectation expectation, ExecutionMode mode) =>
+        expectation.Hazards.Where(hazard => _violators[hazard].Contains(mode)).Order(StringComparer.Ordinal);
 
     /// <summary>用真实后端执行；失败时返回错误码与消息，供比较和诊断。</summary>
     public static RandomDifferential ForBackends(IReadOnlyDictionary<ExecutionMode, IBackendAdapter> adapters) =>

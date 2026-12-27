@@ -40,28 +40,26 @@ public partial class BytecodeVisitor
         }
         var discardParameters = ComputeDiscardParameters(node);
 
-        var defaultValues = new List<object?>();
         int paramsIndex = -1;
-
         if (node.Ids != null)
         {
             for (int i = 0; i < node.Ids.Count; i++)
             {
-                var param = node.Ids[i];
-                if (param.IsParams) paramsIndex = i;
-
-                defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
+                if (node.Ids[i].IsParams) paramsIndex = i;
             }
         }
 
         // 3. 分析捕获的变量，并拦截无法支持的写回（全局变量计入捕获，沿用既有行为）
-        var actualCapturedVars = AnalyzeClosureCaptures(node.BlockStatement, paramNames);
+        var defaultExpressions = node.Ids?.Select(id => id.DefaultValue).ToList();
+        var actualCapturedVars = AnalyzeClosureCaptures(node.BlockStatement, paramNames, defaultExpressions);
+        var (defaultValues, defaultInitializerIndices) =
+            _compiler.PrepareParameterDefaults(lambdaName, node.Ids, actualCapturedVars);
 
         // 4. 提取返回类型
         string returnType = node.Id?.AssumptionType ?? "";
 
         // 5. 编译 Lambda 函数体，传递捕获的变量列表和返回类型
-        _compiler.CompileFunction(lambdaName, paramNames, paramTypes, defaultValues, node.BlockStatement, paramsIndex, actualCapturedVars, returnType, discardParameters, node.Position);
+        _compiler.CompileFunction(lambdaName, paramNames, paramTypes, defaultValues, node.BlockStatement, paramsIndex, actualCapturedVars, returnType, discardParameters, node.Position, defaultInitializerIndices: defaultInitializerIndices);
 
         // 6. 获取编译后的函数索引：有捕获则生成 MakeClosure，否则生成 MakeFunction
         int funcIndex = _compiler.GetFunctionIndex(lambdaName);
@@ -94,10 +92,15 @@ public partial class BytecodeVisitor
     /// 运行期按名直接查全局表，既能读到最新值，也不会把每个引用全局的函数都变成闭包。
     /// </remarks>
     private List<string> AnalyzeClosureCaptures(
-        BlockStatement body, List<string> paramNames)
+        BlockStatement body, List<string> paramNames, IEnumerable<LangExpression?>? defaultExpressions = null)
     {
         var analyzer = new ClosureCaptureAnalyzer();
-        var capturedVars = analyzer.AnalyzeCaptures(body, paramNames);
+        var captureDefaults = defaultExpressions?
+            .Where(expression => expression is not null && !_compiler.IsFunctionTypeAnnotation(expression))
+            .ToList();
+        var capturedVars = captureDefaults is { Count: > 0 }
+            ? analyzer.AnalyzeCaptures(body, paramNames, captureDefaults!)
+            : analyzer.AnalyzeCaptures(body, paramNames);
 
         var candidates = new List<string>(capturedVars);
 
@@ -207,25 +210,23 @@ public partial class BytecodeVisitor
         var paramNames = node.Ids?.Select(id => id.IdName).ToList() ?? [];
         var paramTypes = node.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
         var discardParameters = ComputeDiscardParameters(node);
-        var defaultValues = new List<object?>();
         int paramsIndex = -1;
-
         if (node.Ids != null)
         {
             for (int i = 0; i < node.Ids.Count; i++)
             {
-                var param = node.Ids[i];
-                if (param.IsParams)
+                if (node.Ids[i].IsParams)
                 {
                     paramsIndex = i;
                 }
-
-                defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
             }
         }
 
         var returnType = node.Id?.AssumptionType ?? "";
-        var actualCapturedVars = AnalyzeClosureCaptures(node.BlockStatement, paramNames);
+        var defaultExpressions = node.Ids?.Select(id => id.DefaultValue).ToList();
+        var actualCapturedVars = AnalyzeClosureCaptures(node.BlockStatement, paramNames, defaultExpressions);
+        var (defaultValues, defaultInitializerIndices) =
+            _compiler.PrepareParameterDefaults(lambdaName, node.Ids, actualCapturedVars);
 
         _compiler.CompileAsyncFunction(
             lambdaName,
@@ -237,7 +238,8 @@ public partial class BytecodeVisitor
             returnType,
             actualCapturedVars,
             discardParameters,
-            node.Position);
+            node.Position,
+            defaultInitializerIndices);
 
         int funcIndex = _compiler.GetFunctionIndex(lambdaName);
         EmitClosureOrFunction(funcIndex, actualCapturedVars);

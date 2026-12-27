@@ -43,8 +43,6 @@ internal static class TypeMatrixDefects
         new("CMD-012", ByVm, Rejects, "property", "!" + Aliases),
         new("CMD-068", ByVm, Rejects, "element", "*"),
         new("CMD-030", ByVm, "*", "static_field", "distinct,class"),
-        new("CMD-030", ByVm, "Valid", "default_value", "list,distinct,class"),
-        new("CMD-030", ByVm, "Rejected", "default_value", "list"),
         new("CMD-071", ByVm, "Valid", "default_value", "nullable"),
         new("CMD-039", ByRoundTrip, "*", "static_field", "list")
     ];

@@ -68,8 +68,7 @@ public partial class VirtualMachine
 
         for (var i = provided; i < declared; i++)
         {
-            var paramPos = thisOffset + i;
-            if (paramPos >= function.DefaultValues.Count || function.DefaultValues[paramPos] == null)
+            if (!function.HasDefaultValueAt(thisOffset + i))
             {
                 return false;
             }
@@ -278,23 +277,7 @@ public partial class VirtualMachine
         return HasNoDeclaredDefaults(function);
     }
 
-    private static bool HasNoDeclaredDefaults(FunctionMetadata function)
-    {
-        if (function.DefaultValues.Count == 0)
-        {
-            return true;
-        }
-
-        foreach (var defaultValue in function.DefaultValues)
-        {
-            if (defaultValue is not null)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private static bool HasNoDeclaredDefaults(FunctionMetadata function) => !function.HasAnyDefaultValue();
 
     private static bool HasSameFixedSignature(
         FunctionMetadata candidate,

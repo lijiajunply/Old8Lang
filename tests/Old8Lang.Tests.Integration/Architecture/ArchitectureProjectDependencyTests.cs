@@ -153,6 +153,13 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.Syntax/Old8Lang.Syntax.csproj"
             ],
             ["Old8Lang.Syntax/Old8Lang.Syntax.csproj"] = ["Old8Lang.Core/Old8Lang.Core.csproj"],
+            ["Old8Lang.Playground.Core/Old8Lang.Playground.Core.csproj"] =
+            [
+                "Old8Lang.Interpreter/Old8Lang.Interpreter.csproj",
+                "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
+                "Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj",
+                "libs/Old8LangLib/Old8LangLib.csproj"
+            ],
             ["Old8Lang.Tooling.Protocol/Old8Lang.Tooling.Protocol.csproj"] = [],
             ["Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj"] = ["Old8Lang.Runtime/Old8Lang.Runtime.csproj"],
             ["apps/Old8Lang.App/Old8Lang.App.csproj"] =
@@ -174,6 +181,7 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.Tooling.Protocol/Old8Lang.Tooling.Protocol.csproj",
                 "apps/Old8Lang.Tooling.Worker/Old8Lang.Tooling.Worker.csproj"
             ],
+            ["apps/Old8Lang.Playground/Old8Lang.Playground.csproj"] = ["Old8Lang.Playground.Core/Old8Lang.Playground.Core.csproj"],
             ["apps/Old8Lang.Tooling.Worker/Old8Lang.Tooling.Worker.csproj"] =
             [
                 "Old8Lang.Compiler/Old8Lang.Compiler.csproj",
@@ -242,6 +250,7 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.Interpreter/Old8Lang.Interpreter.csproj",
                 "Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj",
                 "Old8Lang.Observability/Old8Lang.Observability.csproj",
+                "Old8Lang.Playground.Core/Old8Lang.Playground.Core.csproj",
                 "Old8Lang.ProjectSystem/Old8Lang.ProjectSystem.csproj",
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
                 "Old8Lang.Syntax/Old8Lang.Syntax.csproj",
@@ -314,7 +323,7 @@ public class ArchitectureProjectDependencyTests
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(36, solutionProjects.Length);
+        Assert.Equal(38, solutionProjects.Length);
         Assert.Equal(
             AllowedProjectReferences.Keys.OrderBy(path => path, StringComparer.Ordinal),
             solutionProjects);

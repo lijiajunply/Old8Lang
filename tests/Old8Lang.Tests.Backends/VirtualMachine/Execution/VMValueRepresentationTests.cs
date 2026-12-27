@@ -88,23 +88,28 @@ public class VMValueRepresentationTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void IntOverflowToLong_AndMixedNumericComparisons_MatchSemantics()
+    public void IntOverflow_ThrowsOverflow_AndMixedNumericComparisons_MatchSemantics()
     {
-        var vm = new VM(CompileHelper.CompileToBytecode("""
+        var addVm = new VM(CompileHelper.CompileToBytecode("""
             big <- 2147483647 + 10
+            """));
+        Assert.Throws<Old8Lang.Error.OverflowError>(() => addVm.Execute());
+
+        var mulVm = new VM(CompileHelper.CompileToBytecode("""
             bigMul <- 100000 * 100000
+            """));
+        Assert.Throws<Old8Lang.Error.OverflowError>(() => mulVm.Execute());
+
+        var vm = new VM(CompileHelper.CompileToBytecode("""
             eqIntDouble <- 3 == 3.0
             geIntDouble <- 3 >= 3.0
             leIntDouble <- 3.0 <= 3
-            gtBig <- big > 2147483647
+            gtBig <- 2147483647 > 2147483646
             subResult <- 100 - 37
             negDouble <- -2.5
             """));
-
         vm.Execute();
 
-        Assert.Equal(2147483657L, vm.GetGlobalVariable("big"));
-        Assert.Equal(10_000_000_000L, vm.GetGlobalVariable("bigMul"));
         Assert.Equal(true, vm.GetGlobalVariable("eqIntDouble"));
         Assert.Equal(true, vm.GetGlobalVariable("geIntDouble"));
         Assert.Equal(true, vm.GetGlobalVariable("leIntDouble"));

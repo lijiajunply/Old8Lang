@@ -130,7 +130,7 @@ public partial class SemanticAnalyzer
                 return false;
             }
 
-            var path = new Uri(uri).LocalPath;
+            var path = DocumentUriPaths.ToFilePath(uri);
             var dir = Path.GetDirectoryName(path);
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
             {

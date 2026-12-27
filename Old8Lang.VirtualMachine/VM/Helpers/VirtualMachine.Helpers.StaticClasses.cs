@@ -27,8 +27,10 @@ public partial class VirtualMachine
     /// <summary>
     /// 尝试把限定名（如 <c>Task.Delay</c>）按静态类方法分发。
     /// </summary>
+    /// <param name="position">调用指令的源码位置；指令没有位置信息时为未知位置</param>
     /// <returns>该名字属于静态类方法时返回 true（结果写入 <paramref name="result"/>）</returns>
-    private bool TryInvokeStaticClassMethod(string qualifiedName, object?[] args, out object? result)
+    private bool TryInvokeStaticClassMethod(string qualifiedName, object?[] args, SourcePosition position,
+        out object? result)
     {
         result = null;
 
@@ -45,11 +47,10 @@ public partial class VirtualMachine
         }
 
         string canonicalMethod = qualifiedName[(separator + 1)..];
-        var position = new SourcePosition();
 
         if (TimeValueRuntime.IsStaticClass(className))
         {
-            var timeArguments = args.Select(ToStaticClassArgument).ToList();
+            var timeArguments = ToStaticClassArguments(args, position);
             result = TimeValueRuntime.InvokeStaticMember(className, canonicalMethod, timeArguments, position);
             return true;
         }
@@ -123,10 +124,10 @@ public partial class VirtualMachine
     /// 因此这里单独分发：构造出对应的 LangValue，实例方法走
     /// <c>InstanceMethods/Implementations/Task/CompletionSourceVmMethods.cs</c> 的 VM 实现。
     /// </remarks>
-    private bool TryInvokeVmConstructor(string funcName, object?[] args, [NotNullWhen(true)] out object? result)
+    private bool TryInvokeVmConstructor(string funcName, object?[] args, SourcePosition position,
+        [NotNullWhen(true)] out object? result)
     {
         result = null;
-        var position = new SourcePosition();
 
         switch (funcName)
         {
@@ -139,8 +140,15 @@ public partial class VirtualMachine
 
                 if (args.Length == 1 && args[0] is int delayMs)
                 {
-                    result = new CancellationTokenSourceLangValue(position, delayMs);
-                    return true;
+                    try
+                    {
+                        result = new CancellationTokenSourceLangValue(position, delayMs);
+                        return true;
+                    }
+                    catch (ArgumentException exception)
+                    {
+                        throw Runtime.HostExceptionBridge.Translate(exception, position);
+                    }
                 }
 
                 throw new ArgumentError(position,
@@ -171,7 +179,7 @@ public partial class VirtualMachine
                      ?? throw new InvalidOperationError(position,
                          $"虚拟机模式下暂不支持 {className}.{canonicalMethod}");
 
-        var langArguments = args.Select(ToStaticClassArgument).ToList();
+        var langArguments = ToStaticClassArguments(args, position);
 
         try
         {
@@ -200,12 +208,13 @@ public partial class VirtualMachine
     /// <summary>
     /// 把求值栈上的值转换成静态类实现要求的 <see cref="LangValueType"/> 视图。
     /// </summary>
-    private LangValueType ToStaticClassArgument(object? value)
+    /// <param name="position">静态类调用的源码位置；异步结果等没有调用位置的转换保持未知位置</param>
+    private LangValueType ToStaticClassArgument(object? value, SourcePosition position = default)
     {
         // 逐层复制集合：循环引用会一直递归，必须在耗尽栈之前变成可捕获的错误，否则整个进程会退出。
         if (value is IDictionary or IList && !System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
         {
-            throw new InvalidOperationError(default(SourcePosition), "集合嵌套过深或包含循环引用，无法转换");
+            throw new InvalidOperationError(position, "集合嵌套过深或包含循环引用，无法转换");
         }
 
         switch (value)
@@ -215,15 +224,15 @@ public partial class VirtualMachine
             case LangValueType langValue:
                 return langValue;
             case List<object?> list:
-                return new ListLangValue(list.Select(ToStaticClassArgument).ToList());
+                return new ListLangValue(ToStaticClassArguments(list, position));
             case object[] array:
-                return new ArrayLangValue(array.Select(ToStaticClassArgument).ToList());
+                return new ArrayLangValue(ToStaticClassArguments(array, position));
             case Dictionary<object, object?> dict:
             {
                 var dictionary = new DictionaryLangValue();
                 foreach (var (key, item) in dict)
                 {
-                    dictionary.Value.Add((ToStaticClassArgument(key), ToStaticClassArgument(item)));
+                    dictionary.Value.Add((ToStaticClassArgument(key, position), ToStaticClassArgument(item, position)));
                 }
 
                 return dictionary;
@@ -242,6 +251,17 @@ public partial class VirtualMachine
         }
     }
 
+    private List<LangValueType> ToStaticClassArguments(IReadOnlyCollection<object?> values, SourcePosition position)
+    {
+        var converted = new List<LangValueType>(values.Count);
+        foreach (var value in values)
+        {
+            converted.Add(ToStaticClassArgument(value, position));
+        }
+
+        return converted;
+    }
+
     /// <summary>
     /// 去掉消息里已有的“断言失败: ”前缀，避免 <see cref="AssertionError"/> 再加一次导致重复。
     /// </summary>
@@ -254,14 +274,14 @@ public partial class VirtualMachine
     /// <summary>
     /// 取断言消息参数；没有提供时退回到默认文案。
     /// </summary>
-    private string StaticClassMessage(object?[] args, int index, string defaultMessage)
+    private string StaticClassMessage(object?[] args, int index, string defaultMessage, SourcePosition position)
     {
         if (args.Length <= index)
         {
             return StripAssertionPrefix(defaultMessage);
         }
 
-        var message = ToStaticClassArgument(args[index]);
+        var message = ToStaticClassArgument(args[index], position);
         return message is StringLangValue text
             ? text.Value
             : message.ToDisplayString();
@@ -320,26 +340,26 @@ public partial class VirtualMachine
         if (factory is not (ClosureValue or FunctionMetadata))
             throw new TypeError(position, "function", GetValueTypeName(factory));
 
-        var attemptsValue = ToStaticClassArgument(args[1]);
+        var attemptsValue = ToStaticClassArgument(args[1], position);
         if (attemptsValue is not IntLangValue attempts)
             throw new TypeError(position, "int", attemptsValue.TypeToString());
         if (attempts.Value < 1)
             throw new ArgumentError(position, "Task.Retry 的 attempts 必须至少为 1");
 
         var delayMs = args.Length > 2
-            ? TaskAdvancedRuntime.RequireDelayMilliseconds(ToStaticClassArgument(args[2]), position)
+            ? TaskAdvancedRuntime.RequireDelayMilliseconds(ToStaticClassArgument(args[2], position), position)
             : 0;
 
         if (args.Length <= 3)
             throw new ArgumentError(position, "Task.Retry 的 shouldRetry 谓词必填");
         var predicate = args[3];
-        if (predicate is null or NullLangValue || ToStaticClassArgument(predicate) is NullLangValue)
+        if (predicate is null or NullLangValue || ToStaticClassArgument(predicate, position) is NullLangValue)
             throw new ArgumentError(position, "Task.Retry 的 shouldRetry 谓词必填");
         if (predicate is not (ClosureValue or FunctionMetadata))
             throw new TypeError(position, "function", GetValueTypeName(predicate));
 
         var token = args.Length > 4
-            ? TaskAdvancedRuntime.ResolveToken(ToStaticClassArgument(args[4]), position)
+            ? TaskAdvancedRuntime.ResolveToken(ToStaticClassArgument(args[4], position), position)
             : CancellationToken.None;
 
         return TaskAdvancedRuntime.ExecuteRetry(
@@ -517,13 +537,13 @@ public partial class VirtualMachine
 
         if (expectThrow && thrown is null)
         {
-            throw new AssertionError(position, StaticClassMessage(args, 1, "断言失败: 期望抛出异常但未抛出"));
+            throw new AssertionError(position, StaticClassMessage(args, 1, "断言失败: 期望抛出异常但未抛出", position));
         }
 
         if (!expectThrow && thrown is not null)
         {
             throw new AssertionError(position, StaticClassMessage(args, 1,
-                $"断言失败: 期望不抛出异常但抛出了 {thrown.GetType().Name}: {thrown.Message}"));
+                $"断言失败: 期望不抛出异常但抛出了 {thrown.GetType().Name}: {thrown.Message}", position));
         }
 
         return new VoidLangValue();

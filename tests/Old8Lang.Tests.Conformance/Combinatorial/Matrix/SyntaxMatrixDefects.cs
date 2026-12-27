@@ -20,7 +20,6 @@ internal static class SyntaxMatrixDefects
         new("CMD-075", ByIl, "SYN-FN-002", "finally"),
         new("CMD-076", ByIl, "SYN-FN-002", "generator"),
 
-        new("CMD-030", ByVm, "*", "default_argument"),
         new("CMD-042", ByVm, "SYN-ERR-002", "comprehension"),
         new("CMD-083", ByVm, "SYN-ERR-002", "module"),
         new("CMD-080", ByVm, "SYN-FN-005", "method,static_method"),

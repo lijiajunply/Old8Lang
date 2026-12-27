@@ -56,7 +56,7 @@ public class ModuleImportCrossModeTests
             var workspace = CreateWorkspace();
             File.WriteAllText(Path.Combine(workspace, "mod.old8"), module);
             var output = CaptureOutput(code, workspace, mode);
-            Assert.EndsWith($"42{System.Environment.NewLine}42", output);
+            Assert.EndsWith("42\n42", output);
         }
     }
 

@@ -12,9 +12,7 @@ public class AdjudicatedOperatorTests
             a <- 2147483647
             b <- a + 1
             PrintLine(b.ToStr())
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         // 裁定 C6，原断言为 false：and 高于 or。
         Contract.Ok("SYN-OP-003-P1", "SYN-OP-003:precedence_associativity", """
@@ -27,61 +25,54 @@ public class AdjudicatedOperatorTests
         Contract.Error("CMD-025-ADD", "SYN-OP-001:int32_overflow_diff", """
             a <- 2147483647
             PrintLine(a + 1)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         Contract.Error("CMD-025-SUB", "SYN-OP-001:int32_overflow_diff", """
             a <- -2147483648
             PrintLine(a - 1)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         Contract.Error("CMD-025-MUL", "SYN-OP-001:int32_overflow_diff", """
             a <- 65536
             PrintLine(a * a)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         Contract.Error("CMD-025-NEG", "SYN-OP-001:int32_overflow_diff", """
             a <- -2147483648
             PrintLine(-a)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         Contract.Error("CMD-025-DIV", "SYN-OP-001:int32_overflow_diff", """
             a <- -2147483648
             PrintLine(a / -1)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
+
+        // 纯常量折叠边界：优化器不得把溢出的商或取负折成数值常量。
+        Contract.Error("CMD-025-CONST-DIV", "SYN-OP-001:int32_overflow_diff", """
+            PrintLine((-2147483648) / -1)
+            """, code: "OVERFLOW_ERROR", line: 1),
+
+        Contract.Error("CMD-025-CONST-NEG", "SYN-OP-001:int32_overflow_diff", """
+            PrintLine(-(-2147483648))
+            """, code: "OVERFLOW_ERROR", line: 1),
 
         Contract.Error("CMD-025-INC", "SYN-OP-004:normal", """
             a <- 2147483647
             a++
             PrintLine(a)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         Contract.Error("CMD-025-DEC", "SYN-OP-004:normal", """
             a <- -2147483648
             a--
             PrintLine(a)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         Contract.Error("CMD-025-CMP", "SYN-OP-009:boundary", """
             a <- 2147483647
             a +<- 1
             PrintLine(a)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         // 溢出可被 try/catch 捕获。
         Contract.Ok("CMD-025-CATCH", "SYN-OP-001:int32_overflow_diff", """
@@ -91,9 +82,101 @@ public class AdjudicatedOperatorTests
             } catch e:OverflowError {
                 PrintLine(e.ErrorCode)
             }
-            """, "OVERFLOW_ERROR")
-            .KnownDefect("CMD-025", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-025"),
+            """, "OVERFLOW_ERROR"),
+
+
+        // 原 P0 复现：捕获溢出后绑定保持，finally 执行，后续正常运算继续。
+        Contract.Ok("CMD-025-REPLAY", "SYN-OP-001:int32_overflow_diff", """
+            x <- 2147483646
+            x <- x + 1
+            PrintLine(x)
+            try {
+                x <- x + 1
+            } catch e:OverflowError {
+                PrintLine(e.ErrorCode)
+            } finally {
+                PrintLine("finally")
+            }
+            PrintLine(x)
+            x <- x - 1
+            PrintLine(x)
+            PrintLine("after")
+            """, """
+            2147483647
+            OVERFLOW_ERROR
+            finally
+            2147483647
+            2147483646
+            after
+            """),
+
+        // 范围内边界与混合 double / 字面量 double 不变。
+        Contract.Ok("CMD-025-EDGE", "SYN-OP-001:int32_overflow_diff", """
+            a <- -2147483647 - 1
+            PrintLine(2147483646 + 1)
+            PrintLine(-2147483647 - 1)
+            PrintLine(-(-2147483647))
+            PrintLine(46340 * 46340)
+            PrintLine(a / 2)
+            PrintLine(2147483647 + 1.0)
+            PrintLine(2147483648 is double)
+            """, """
+            2147483647
+            -2147483648
+            2147483647
+            2147395600
+            -1073741824
+            2147483648
+            true
+            """),
+
+        // 写入失败不改绑定；复合赋值、自增自减与 catch/finally 行为一致。
+        Contract.Ok("CMD-025-STATE", "SYN-OP-001:int32_overflow_diff", """
+            a <- 2147483647
+            try { a <- a + 1 } catch e:OverflowError { PrintLine(e.ErrorCode + ":" + a.ToStr()) } finally { PrintLine("f1") }
+            try { a +<- 1 } catch e:OverflowError { PrintLine(e.ErrorCode + ":" + a.ToStr()) } finally { PrintLine("f2") }
+            try { a++ } catch e:OverflowError { PrintLine(e.ErrorCode + ":" + a.ToStr()) } finally { PrintLine("f3") }
+            r <- 0
+            try { r <- a++ } catch e:OverflowError { PrintLine(e.ErrorCode + ":" + a.ToStr()) } finally { PrintLine("f3b") }
+            PrintLine(r)
+            b <- -2147483648
+            try { b-- } catch e:OverflowError { PrintLine(e.ErrorCode + ":" + b.ToStr()) } finally { PrintLine("f4") }
+            try { b -<- 1 } catch e:OverflowError { PrintLine(e.ErrorCode + ":" + b.ToStr()) } finally { PrintLine("f5") }
+            c <- 65536
+            try { c *<- 65536 } catch e:OverflowError { PrintLine(e.ErrorCode + ":" + c.ToStr()) } finally { PrintLine("f6") }
+            d <- -2147483648
+            try { d /<- -1 } catch e:OverflowError { PrintLine(e.ErrorCode + ":" + d.ToStr()) } finally { PrintLine("f7") }
+            e <- 10
+            e %<- 3
+            PrintLine(e)
+            PrintLine(a)
+            PrintLine(b)
+            PrintLine(c)
+            PrintLine(d)
+            """, """
+            OVERFLOW_ERROR:2147483647
+            f1
+            OVERFLOW_ERROR:2147483647
+            f2
+            OVERFLOW_ERROR:2147483647
+            f3
+            OVERFLOW_ERROR:2147483647
+            f3b
+            0
+            OVERFLOW_ERROR:-2147483648
+            f4
+            OVERFLOW_ERROR:-2147483648
+            f5
+            OVERFLOW_ERROR:65536
+            f6
+            OVERFLOW_ERROR:-2147483648
+            f7
+            1
+            2147483647
+            -2147483648
+            65536
+            -2147483648
+            """),
 
         // 不变的部分：超出范围的字面量仍为 double，混合运算得 double，double 溢出仍为 Infinity。
         Contract.Ok("CMD-025-KEEP", "SYN-OP-001:int32_overflow_diff", """

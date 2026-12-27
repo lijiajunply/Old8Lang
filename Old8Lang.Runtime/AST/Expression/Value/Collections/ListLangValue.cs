@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
+using Old8Lang.TypeSystem;
 
 
 using Old8Lang.AST.Visitor;
@@ -89,7 +90,17 @@ public partial class ListLangValue : LangValueType, ILangList
         var idx = rawIndex < 0 ? Values.Count + rawIndex : rawIndex;
         if (idx < 0 || idx >= Values.Count)
             throw new IndexError(this, rawIndex, Values.Count);
-        var converted = ConvertElementForSet(value);
+        // 仅整个可空注解启用此规则，不能把非可空类型或联合类型误作 T?。
+        var elementAnnotation = ElementType?.Trim();
+        var nullableUnderlyingType = IsImmutable && elementAnnotation is not null &&
+                                     FunctionTypeCompatibility.IsWholeNullableAnnotation(elementAnnotation) &&
+                                     TypeAliasRuntime.SplitTopLevel(elementAnnotation, '|').Count == 1 &&
+                                     TypeAliasRuntime.SplitTopLevel(elementAnnotation, '&').Count == 1
+            ? elementAnnotation[..^1].Trim()
+            : null;
+        var converted = ConvertElementForSet(value,
+            preserveNull: IsImmutable && (ElementType is null || nullableUnderlyingType is not null),
+            nullableUnderlyingType: nullableUnderlyingType);
         var items = new List<LangValueType>(Values) { [idx] = converted };
         return new ListLangValue(items, ElementType, Position) { IsImmutable = true };
     }
@@ -104,11 +115,24 @@ public partial class ListLangValue : LangValueType, ILangList
         return new ListLangValue(items, ElementType, Position) { IsImmutable = true };
     }
 
-    private LangValueType ConvertElementForSet(LangValueType value)
+    private LangValueType ConvertElementForSet(LangValueType value, bool preserveNull = false,
+        string? nullableUnderlyingType = null)
     {
-        if (Values.Count == 0)
+        if (Values.Count == 0 || (preserveNull && value is NullLangValue))
             return value;
-        var existingType = Values[0].TypeToString().ToLowerInvariant();
+        // 冻结快照中的 null 是值，不是后续更新的元素转换类型。
+        var exemplar = preserveNull && Values[0] is NullLangValue
+            ? Values.FirstOrDefault(item => item is not NullLangValue)
+            : Values[0];
+        // 只有无注解的全 null 快照可推断新类型；显式 T? 必须沿用声明类型。
+        // 明确的内置标量 T? 的转换目标必须来自声明，而不能被非 null exemplar 覆盖。
+        // 其他（例如别名、自定义类型）的既有转换路径保持不变。
+        var declaredType = nullableUnderlyingType?.ToLowerInvariant();
+        var existingType = declaredType is "int" or "double" or "bool" or "char" or "string"
+            ? declaredType
+            : exemplar?.TypeToString().ToLowerInvariant() ?? declaredType;
+        if (existingType is null)
+            return value;
         var newValueType = value.TypeToString().ToLowerInvariant();
         if (existingType == newValueType)
             return value;

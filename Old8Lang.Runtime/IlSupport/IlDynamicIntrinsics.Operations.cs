@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
@@ -329,7 +330,10 @@ public static partial class IlDynamicIntrinsics
         }
 
         if (IlTypeIntrinsics.Matches(value, trimmed))
+        {
+            NativeNullableListTypeStore.RegisterValidated(value, annotation);
             return AttachDeclaredFunctionType(value, annotation);
+        }
         var actualType = IlTypeIntrinsics.DescribeType(value);
         var message = trimmed.StartsWith("dict<", StringComparison.OrdinalIgnoreCase) ||
                       trimmed.StartsWith("dictionary<", StringComparison.OrdinalIgnoreCase)

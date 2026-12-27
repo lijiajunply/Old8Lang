@@ -224,7 +224,7 @@ public class TaskFactoryValueCrossModeTests
 
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
-            Assert.EndsWith($"f=TaskFactory{System.Environment.NewLine}", CaptureOutput(code, mode));
+            Assert.EndsWith("f=TaskFactory\n", CaptureOutput(code, mode));
         }
     }
 

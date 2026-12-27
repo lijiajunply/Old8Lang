@@ -139,7 +139,7 @@ public partial class VirtualMachine
                         finalArgs = [.. reordered];
                     }
 
-                    if (TryInvokeStaticClassMethod(qualifiedName, finalArgs, out var staticCallResult))
+                    if (TryInvokeStaticClassMethod(qualifiedName, finalArgs, instruction, out var staticCallResult))
                     {
                         Stack.PushObject(staticCallResult);
                         break;

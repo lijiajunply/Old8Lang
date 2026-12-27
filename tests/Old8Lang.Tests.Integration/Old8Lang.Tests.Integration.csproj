@@ -4,6 +4,8 @@
   <PropertyGroup>
     <RootNamespace>Old8Lang.Tests.Integration</RootNamespace>
     <AssemblyName>Old8Lang.Tests.Integration</AssemblyName>
+    <!-- 入口点由 ProjectSystem/WindowsConsoleInterruptHelper.cs 提供，不使用测试 SDK 生成的空入口点。 -->
+    <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,6 +17,7 @@
     <ProjectReference Include="..\..\Old8Lang.VirtualMachine\Old8Lang.VirtualMachine.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Concurrency\Old8Lang.Concurrency.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Observability\Old8Lang.Observability.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Playground.Core\Old8Lang.Playground.Core.csproj" />
     <ProjectReference Include="..\..\Old8Lang.ProjectSystem\Old8Lang.ProjectSystem.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />

@@ -386,7 +386,7 @@ public class CodeActionHandler : ICodeActionHandler
 
         try
         {
-            return DocumentUri.From(uri).GetFileSystemPath();
+            return DocumentUriPaths.ToFilePath(uri);
         }
         catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             return null;
