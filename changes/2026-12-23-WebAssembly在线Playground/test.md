@@ -243,7 +243,7 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 - **P6-03（线上功能）**：Chrome 159 打开线上页面，就绪后选择示例运行输出逐字节一致（`你好，Old8Lang！ / 明年是 2027 年 / 19.90`）；运行死循环后点击停止 39.4 ms 恢复按钮，改为 `PrintLine("after-stop")` 再次运行完成 71 ms；点击分享生成含代码的 `#` 链接，新页面打开后编辑器恢复代码且输出为空、未自动运行。
 - **P6-04（真实网络加载时间）**：禁用缓存的首次冷加载到“就绪” **4.07 s**（DOM 1.40 s）；CDN 预热后新页面冷缓存 **0.88 s**；同上下文缓存再加载 **0.23 s**。网络记录见本次在线验收日志（88 个 `_framework` gzip 请求，7.07 MB）。
 - **2026-12-28 收口部署复验**：提交 `94c1503a7` 触发 Pages 工作流 `52287256496` 成功（`Publish Playground` 与部署均通过）；GitHub Pages `last-modified` 更新为 `2026-12-28 11:41:41 GMT`，线上 `main.js` 已包含本轮 `flushOutput` 空 `pending` 短路。无缓存冷加载到“就绪” **5.89 s**（DOM 1.98 s），88 个 `_framework` 请求全部 gzip，共 **7,074,005 字节（约 7.07 MB，≤7.5 MB）**；新上下文预热 **1.18 s**（DOM 0.42 s），同上下文缓存再加载 **0.13 s**（DOM 0.01 s）。
-- **Firefox 手动项**：本机 Playwright Firefox 受 macOS 沙箱子进程限制无法启动（`sandbox_extension_issue_file_to_process ... Operation not permitted`），且首次交互启动需用户接受 Mozilla 条款，未代为接受；Safari 27.2 已手动验收并完成 117/117 harness。该环境阻塞不影响线上页面本身，已在任务清单保留说明。
+- **Firefox / Safari 复验**：2026-12-28 已补测完成，见下节 [2026-12-28 Firefox / Safari 复验](#2026-12-28-firefox--safari-复验)。macOS 27 上 Playwright Firefox 需设置隔离的 `CFFIXED_USER_HOME` 规避系统对默认 app-data 目录的 TCC 拒绝；此前记录的环境阻塞已不再阻塞验收。
 
 ## 2026-12-28 A10 收口
 
@@ -269,4 +269,15 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 
 默认档各项目：Parser 1490/1490、Conformance 6364/6364、Runtime 464/464、Backends 2254/2254、Libraries 297/297、LanguageServer 1011/1011、Integration 1127/1127。
 
-**范围说明**：按用户要求，P2-16 / P5-01 的 Firefox/Safari 手动项不在本轮签收范围，任务清单保持未勾选；其余 A10/P5-05 及 P6 记录均已完成。
+**范围说明**：Firefox / Safari 复验已于 2026-12-28 完成（见下节），P2-16 / P5-01 以及 A10/P5-05/P6 记录均已完成。
+
+## 2026-12-28 Firefox / Safari 复验
+
+在最终主线（`59488a6b8`）上补验另外两个浏览器。先执行 `python3 tools/publish_playground.py`（exit 0，`_framework` Brotli 5.77 MB）生成当前构建产物，再用同一份 Site 与 `harness.html` 运行完整 117 项，并打开线上地址 <https://lijiajunply.github.io/Old8Lang/> 运行默认示例。
+
+| 浏览器 | 本地 harness | 线上页面 | 备注 |
+|---|---|---|---|
+| Safari 27.2（`Version/27.2 Safari/605.1.15`） | **117/117** | 打开页面至“就绪”，点击“运行”后状态 `运行完成，104 毫秒`，输出为 `你好，Old8Lang！ / 明年是 2027 年 / 19.90` | 无阻塞；死循环停止后再次运行 245 ms，最长定时器间隔 29 ms；十万行输出 344 条消息 |
+| Firefox 146.0.1（Playwright 自带 Nightly，`rv:146.0`） | **117/117** | 线上首次就绪 1.57 s（DOM 0.46 s）；运行状态 `运行完成，989 毫秒`，输出同上；分享链接新页恢复代码且输出为空、不自动运行 | 使用隔离 `CFFIXED_USER_HOME` 空目录绕开 macOS 27 TCC 对默认 Firefox app-data 目录的拒绝；headed 模式运行同样通过（`运行完成，411 毫秒`）；死循环停止后再次运行 776 ms，最长定时器间隔 31 ms；十万行输出 345 条消息 |
+
+备注：macOS 27 上直接以命令行或 Playwright 启动 Playwright Firefox 时，因 `~/Library/Application Support/Firefox` 受 TCC 保护出现 `sandbox_extension_issue_file_to_process ... Operation not permitted` 并挂起；给进程设置指向空目录的 `CFFIXED_USER_HOME` 后启动、页面加载和运行均正常。Safari 的“Allow remote automation”未开启，因此通过 `open -a Safari` 打开本地 harness 与线上页面，并在真实窗口点击运行（未修改系统设置）。

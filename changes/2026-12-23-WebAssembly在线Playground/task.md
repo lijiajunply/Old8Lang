@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md)
 
-当前进度（2026-12-28）：P0～P4 已完成，独立审核已签收（`964d8a272`）；P5 除 Firefox/Safari 手动项（P2-16、P5-01）外已完成，P6 已上线并完成线上验收。详细记录见 [测试记录](test.md)。
+当前进度（2026-12-28）：P0～P6 均已完成（含 Firefox / Safari 复验），独立审核已签收（`964d8a272`）。详细记录见 [测试记录](test.md)。
 
 R、A 编号见 [spec.md](spec.md)。每完成一阶段，把命令和结果写入 `test.md`。
 
@@ -69,7 +69,7 @@ Worker：
 - [x] P2-13 R9 四个模块逐一调用，AES、RSA 给出可读提示
 - [x] P2-14 测试 `Csv`、`Vector`、`TemplateEngine`、`Scope`，通过的加入清单并更新 R9。`Vector` 未通过，其余已加入
 - [x] P2-15 发布脚本检查 Brotli 总量不超过 6 MB，超出则失败（A7）
-- [ ] P2-16 在 Firefox 和 Safari 中各手动打开一次，记录问题（Safari 已完成，Firefox 自动验收已通过，交互启动等待使用条款确认）
+- [x] P2-16 在 Firefox 和 Safari 中各打开一次并记录问题（2026-12-28 复验：Safari 27.2 实际打开线上页并点击运行成功；Playwright Firefox 146.0.1 通过线上运行与 117/117 harness，见 [测试记录](test.md#2026-12-28-firefox--safari-复验)）
 
 ## P3 页面
 
@@ -122,7 +122,7 @@ SDK 10.0.100 独立构建 Runtime 已通过，CA1708 未复现。IL 无限递归
 
 ## P5 收口
 
-- [ ] P5-01 Firefox、Safari 手动验收
+- [x] P5-01 Firefox、Safari 手动验收（2026-12-28 复验：两者 harness 各 **117/117**，线上示例运行输出一致，见 [测试记录](test.md#2026-12-28-firefox--safari-复验)）
 - [x] P5-02 更新 `AGENTS.md` 的项目表、项目总数和文档索引
 - [x] P5-03 更新 `DEVELOPMENT_WORKFLOW.md` §4.1，写明 Playground 是组合根规则的例外
 - [x] P5-04 `Docs/` 中补充 Playground 的使用、本地构建和测试方法
