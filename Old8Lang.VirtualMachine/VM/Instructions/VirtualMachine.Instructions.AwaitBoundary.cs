@@ -21,8 +21,8 @@ public partial class VirtualMachine
         {
             // Wait on the underlying task before entering AwaitAsync: its inner await captures
             // SynchronizationContext when incomplete, while this VM blocks the calling thread.
-            try { task.Task.GetAwaiter().GetResult(); }
-            catch (Exception) when (task.Task.IsCompleted) { /* Classify the completed result below. */ }
+            // Only wait for completion here. AwaitAsync below classifies faults and cancellation.
+            ((Task)task.Task).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing).GetAwaiter().GetResult();
         }
 
         try

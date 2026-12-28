@@ -385,7 +385,7 @@ public partial class BytecodeVisitor
     /// 静态方法形参注解里的 T 需要绑定到具体类型，否则按外壳上的裸 T 校验会误报类型错误。
     /// 约束不接受 object 时报与 IL 同口径的可读错误，要求写显式类型实参。
     /// </remarks>
-    private bool TryCompileBareGenericStaticCall(Operation node)
+    private bool TryCompileBareGenericStaticCall(Operation node, SourcePosition callPosition)
     {
         if (node.Left is not LangId { IdName: var className } ||
             !_compiler.IsGenericClass(className) ||
@@ -430,7 +430,7 @@ public partial class BytecodeVisitor
         }
 
         Emit(OpCode.LoadGlobal, specializedClassName);
-        EmitDotAccessBody(staticCall, false);
+        EmitDotAccessBody(staticCall, false, callPosition);
         return true;
     }
 

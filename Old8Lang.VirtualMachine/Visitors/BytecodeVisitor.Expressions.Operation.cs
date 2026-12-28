@@ -86,7 +86,7 @@ public partial class BytecodeVisitor
             }
 
             // 裸类名调用泛型类静态方法（Holder.bump()）：按默认 object 特化执行。
-            if (node.Opera == LangTokenType.Dot && TryCompileBareGenericStaticCall(node))
+            if (node.Opera == LangTokenType.Dot && TryCompileBareGenericStaticCall(node, callPosition))
             {
                 return null;
             }
