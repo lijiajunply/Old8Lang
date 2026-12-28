@@ -207,7 +207,7 @@ public class IdeRiderExperienceTests
     [Fact]
     public void ProjectInspectionStore_SuppressesOpenBuffersAndAppliesFilters()
     {
-        var root = "/tmp/old8-project";
+        var root = Path.GetFullPath("/tmp/old8-project");
         var store = new ProjectInspectionStore();
         var result = new LspProjectInspectionResult(
             LspClient.ToDocumentUri(root),
@@ -425,9 +425,9 @@ public class IdeRiderExperienceTests
     [Fact]
     public void HierarchyTreeBuilder_BuildsBidirectionalEdgesCyclesMultipleSitesAndTypeDirections()
     {
-        var a = "/tmp/a.old8";
-        var b = "/tmp/b.old8";
-        var c = "/tmp/c.old8";
+        var a = Path.GetFullPath("/tmp/a.old8");
+        var b = Path.GetFullPath("/tmp/b.old8");
+        var c = Path.GetFullPath("/tmp/c.old8");
         var rootItem = HierarchyItem("main", a, 2, 4, "func main()");
         var root = HierarchyTreeBuilder.CreateRoot(rootItem, HierarchyKind.Call);
         Assert.Equal("main", root.Label);

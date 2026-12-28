@@ -292,6 +292,7 @@ public sealed class ChangeSignatureImpactHandler(
             return Task.FromResult(BlockedResponse("请求缺少文档 URI。"));
         }
 
+        uri = DocumentUriPaths.Canonicalize(uri);
         var document = documentManager.GetDocument(uri);
         if (document?.Tokens == null || document.Tokens.Count == 0)
         {

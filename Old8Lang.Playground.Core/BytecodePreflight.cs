@@ -79,13 +79,13 @@ internal sealed partial class BytecodePreflight
 
         public void ResetUnknown() { _items.Clear(); ExactDepth = false; }
 
+        // 从栈顶对齐，只保留双方都能保证的顶部各项；长度只减不增，类型只降不升，因此收敛。
         public static AbstractStack Meet(AbstractStack left, AbstractStack right)
         {
-            if (!left.ExactDepth || !right.ExactDepth || left._items.Count != right._items.Count)
-                return EmptyUnknownDepth.Clone();
-            var merged = new List<ReceiverType>(left._items.Count);
-            for (var i = 0; i < left._items.Count; i++) merged.Add(ReceiverType.Meet(left._items[i], right._items[i]));
-            return new AbstractStack(merged, true);
+            var count = Math.Min(left.Count, right.Count);
+            var merged = new List<ReceiverType>(count);
+            for (var i = count - 1; i >= 0; i--) merged.Add(ReceiverType.Meet(left.Peek(i), right.Peek(i)));
+            return new AbstractStack(merged, left.ExactDepth && right.ExactDepth && left.Count == right.Count);
         }
 
         public bool StructurallyEquals(AbstractStack other) =>

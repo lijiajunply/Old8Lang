@@ -398,7 +398,7 @@ public partial class VirtualMachine
             }
 
             // 虚拟机专属的静态类「构造函数」形式（CancellationTokenSource() / TaskCompletionSource()）
-            if (TryInvokeVmConstructor(funcName, fallbackArgs, out var constructed))
+            if (TryInvokeVmConstructor(funcName, fallbackArgs, position, out var constructed))
             {
                 Stack.PushObject(constructed);
                 return;

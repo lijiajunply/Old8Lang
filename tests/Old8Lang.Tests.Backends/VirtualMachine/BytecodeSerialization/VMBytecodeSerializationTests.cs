@@ -757,7 +757,7 @@ public class VMBytecodeSerializationTests
     private static string ExecuteVM(BytecodeFile bytecode)
     {
         var originalOut = TestOutput.Out;
-        using var output = new StringWriter();
+        using var output = new StringWriter { NewLine = "\n" };
         try
         {
             TestOutput.SetOut(output);
@@ -804,7 +804,7 @@ public class VMBytecodeSerializationTests
         var bytecodeFile = compiler.Compile(ast);
 
         var originalOut = TestOutput.Out;
-        using var stringWriter = new StringWriter();
+        using var stringWriter = new StringWriter { NewLine = "\n" };
         TestOutput.SetOut(stringWriter);
 
         try
@@ -829,7 +829,7 @@ public class VMBytecodeSerializationTests
         var bytecodeFile = compiler.Compile(ast);
 
         var originalOut = TestOutput.Out;
-        using var stringWriter = new StringWriter();
+        using var stringWriter = new StringWriter { NewLine = "\n" };
         TestOutput.SetOut(stringWriter);
 
         try

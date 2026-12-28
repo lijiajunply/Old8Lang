@@ -481,7 +481,7 @@ internal static class StructuralRenameLocationHelpers
 
         try
         {
-            return new Uri(uri).LocalPath;
+            return DocumentUriPaths.ToFilePath(uri);
         }
         catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             return null;

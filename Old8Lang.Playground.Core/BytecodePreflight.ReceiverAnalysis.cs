@@ -97,6 +97,7 @@ internal sealed partial class BytecodePreflight
         var localCount = ComputeLocalSlotCount(function);
         var isEntryPoint = ReferenceEquals(function, _bytecode.GetEntryPoint());
         var hasMakeClosure = function.Instructions.Any(instruction => instruction.OpCode == OpCode.MakeClosure);
+        var finallies = SummarizeFinallies(function);
 
         var entryStates = new AbstractState?[count];
         var worklist = new Queue<int>();
@@ -113,12 +114,28 @@ internal sealed partial class BytecodePreflight
             if (exceptionSuccessors[index].Length > 0)
             {
                 var exceptionState = entry.ForExceptionEdge(!isEntryPoint, _multiFunctionGlobals);
-                foreach (var target in exceptionSuccessors[index]) MergeState(entryStates, target, exceptionState, worklist);
+                foreach (var target in exceptionSuccessors[index])
+                {
+                    var incoming = exceptionState;
+                    if (FinalliesBeforeHandler(function, finallies, index, target) is { Count: > 0 } unwound)
+                    {
+                        incoming = exceptionState.Clone();
+                        ApplyFinallies(unwound, function, incoming, isEntryPoint, hasMakeClosure);
+                    }
+
+                    MergeState(entryStates, target, incoming, worklist);
+                }
             }
 
             if (normalSuccessors[index].Length == 0) continue;
             var after = entry.Clone();
             StepInstruction(function, function.Instructions[index], after, isEntryPoint, hasMakeClosure);
+            if (FinalliesLeftByJump(function, finallies, index) is { Count: > 0 } crossed)
+            {
+                after.Stack.ResetUnknown();
+                ApplyFinallies(crossed, function, after, isEntryPoint, hasMakeClosure);
+            }
+
             foreach (var target in normalSuccessors[index]) MergeState(entryStates, target, after, worklist);
         }
 
@@ -152,6 +169,7 @@ internal sealed partial class BytecodePreflight
     {
         var stack = state.Stack;
         var operand = instruction.Operand;
+        var runsUserCode = MayRunUserCode(function, instruction, state);
         switch (instruction.OpCode)
         {
             case OpCode.Nop or OpCode.RefreshLocalBinding or OpCode.Jump or OpCode.TryBegin or OpCode.TryEnd
@@ -218,7 +236,7 @@ internal sealed partial class BytecodePreflight
             case OpCode.Swap: stack.SwapTopTwo(); break;
             case OpCode.NewArray: PopOrReset(stack, operand is int ac && ac >= 0 ? ac : -1); stack.Push(ReceiverType.BuiltIn("array")); break;
             case OpCode.NewList: PopOrReset(stack, operand is int lc && lc >= 0 ? lc : -1); stack.Push(ReceiverType.BuiltIn("list")); break;
-            case OpCode.NewDict: PopOrReset(stack, operand is int pc && pc >= 0 ? pc * 2 : -1); stack.Push(ReceiverType.BuiltIn("dict")); break;
+            case OpCode.NewDict: PopOrReset(stack, operand is int pc && pc >= 0 ? pc : -1); stack.Push(ReceiverType.BuiltIn("dict")); break; // 每个键值对是一个元组
             case OpCode.NewTuple: PopOrReset(stack, operand is int tc && tc >= 0 ? tc : -1); stack.Push(ReceiverType.BuiltIn("tuple")); break;
             case OpCode.NewRange: stack.Pop(operand is true ? 5 : 4); stack.Push(ReceiverType.BuiltIn("range")); break;
             case OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Div or OpCode.Mod or OpCode.Pow
@@ -227,9 +245,16 @@ internal sealed partial class BytecodePreflight
                 stack.Pop(2); stack.Push(ReceiverType.Unknown);
                 break;
             case OpCode.Neg or OpCode.Not or OpCode.IsNull or OpCode.GetField or OpCode.GetSuperField
-                or OpCode.ArrayLength or OpCode.GetIterator or OpCode.IteratorMoveNext
-                or OpCode.IteratorCurrent or OpCode.GroupDictToList or OpCode.Cast or OpCode.IsType or OpCode.TypeOf:
+                or OpCode.ArrayLength or OpCode.GroupDictToList or OpCode.Cast or OpCode.IsType or OpCode.TypeOf:
                 stack.Pop(1); stack.Push(ReceiverType.Unknown);
+                break;
+            case OpCode.GetIterator:
+                var iterator = ClassifyIterator(stack.Peek(0));
+                stack.Pop(1); stack.Push(iterator);
+                break;
+            case OpCode.IteratorMoveNext or OpCode.IteratorCurrent: // 迭代器留在栈上，再压入结果
+                if (stack.Count == 0) stack.ResetUnknown();
+                stack.Push(instruction.OpCode == OpCode.IteratorMoveNext ? ReceiverType.BuiltIn("bool") : ReceiverType.Unknown);
                 break;
             case OpCode.SetField:
                 if (operand is string marker && marker.Length > 0 && marker[0] == '\u0002') break;
@@ -275,6 +300,8 @@ internal sealed partial class BytecodePreflight
                 InvalidateAfterCall(function, state, isEntryPoint, hasMakeClosure);
                 break;
         }
+
+        if (runsUserCode) InvalidateAfterCall(function, state, isEntryPoint, hasMakeClosure);
     }
 
     private static void PopOrReset(AbstractStack stack, int count) { if (count < 0) stack.ResetUnknown(); else stack.Pop(count); }

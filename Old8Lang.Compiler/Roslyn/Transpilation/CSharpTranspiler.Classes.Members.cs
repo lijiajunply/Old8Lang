@@ -27,6 +27,31 @@ public sealed partial class CSharpTranspiler
         return false;
     }
 
+    /// <summary>
+    /// mixin 成员会展开到使用它的类中生成，此时当前类不是隐藏存储的声明者。只有属性访问器经 this 访问
+    /// 同一声明里该属性自己的隐藏存储才放行；按声明来源比对，使用类、派生类与外部代码仍受 private 约束。
+    /// </summary>
+    private bool IsOwnPropertyStorage(Operation operation, ClassFieldDecl field)
+    {
+        if (operation.Left is not ThisExpression ||
+            _currentInstanceMethod is not { DeclaringClassName: { } declaring } accessor ||
+            !string.Equals(declaring, field.DeclaringClassName, StringComparison.Ordinal) ||
+            !string.Equals(accessor.ModulePrefix, field.ModulePrefix, StringComparison.Ordinal))
+            return false;
+
+        string propertyName;
+        if (field.Name.StartsWith(PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
+            propertyName = field.Name[PropertyRuntime.RequiredMarkerPrefix.Length..];
+        else if (field.Name.StartsWith(PropertyRuntime.FieldPrefix, StringComparison.Ordinal))
+            propertyName = field.Name[PropertyRuntime.FieldPrefix.Length..];
+        else
+            return false;
+
+        return accessor.Name == PropertyRuntime.GetterName(propertyName) ||
+               accessor.Name == PropertyRuntime.SetterName(propertyName) ||
+               accessor.Name == PropertyRuntime.InitSetterName(propertyName);
+    }
+
     private void ValidateKnownClassMember(Operation operation)
     {
         if (operation.Opera != LangTokenType.Dot) return;
@@ -82,7 +107,8 @@ public sealed partial class CSharpTranspiler
                 method.IsPrivate ? "private" : "protected");
         }
 
-        if (!isMethod && field is not null && !CanAccessMember(field.IsPrivate, field.IsProtected, owner))
+        if (!isMethod && field is not null && !CanAccessMember(field.IsPrivate, field.IsProtected, owner) &&
+            !IsOwnPropertyStorage(operation, field))
         {
             throw new AccessViolationError(operation, memberName, className,
                 field.IsPrivate ? "private" : "protected");
@@ -138,7 +164,8 @@ public sealed partial class CSharpTranspiler
             throw new FieldNotDeclaredError(operation, memberName, className);
         }
 
-        if (!CanAccessMember(field.IsPrivate, field.IsProtected, owner))
+        if (!CanAccessMember(field.IsPrivate, field.IsProtected, owner) &&
+            !IsOwnPropertyStorage(operation, field))
         {
             throw new AccessViolationError(operation, memberName, className,
                 field.IsPrivate ? "private" : "protected");

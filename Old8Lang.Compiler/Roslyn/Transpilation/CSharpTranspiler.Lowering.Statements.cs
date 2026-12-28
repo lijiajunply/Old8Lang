@@ -38,7 +38,7 @@ public sealed partial class CSharpTranspiler
     private void WriteLineDirective(CSharpSourceWriter writer, SourcePosition position)
     {
         var file = !string.IsNullOrEmpty(position.FileName) ? position.FileName : _sourcePath;
-        writer.WriteRaw($"#line {position.Line} {CSharpLiteralEncoder.String(file)}\n");
+        writer.WriteLineDirective(position.Line, file);
     }
 
     private void EmitLoweredStatement(CSharpSourceWriter writer, OldStatement statement)

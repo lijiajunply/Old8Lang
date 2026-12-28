@@ -237,7 +237,7 @@ public class IdeFormattingAndCodeActionTests
                 var arguments = lens.Arguments!.Value;
                 Assert.Equal(JsonValueKind.Array, arguments.ValueKind);
                 Assert.Equal(4, arguments.GetArrayLength());
-                Assert.Equal(LspClient.ToDocumentUri(file), arguments[0].GetString());
+                Assert.Equal(file, LspClient.FromDocumentUri(arguments[0].GetString()!));
                 var positions = arguments[2];
                 Assert.Equal(Math.Min(callCount, 200), positions.GetArrayLength());
                 var positionKeys = new HashSet<string>();

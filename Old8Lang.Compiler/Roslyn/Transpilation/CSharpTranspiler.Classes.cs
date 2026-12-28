@@ -77,6 +77,7 @@ public sealed partial class CSharpTranspiler
     private readonly Dictionary<string, string?> _topLevelAnnotations = new(StringComparer.Ordinal);
     private string _globalPrefix = string.Empty;
     private string? _currentClassName;
+    private ClassMethodDecl? _currentInstanceMethod;
 
     private string GlobalFieldName(string name) => _globalPrefix + FieldName(name);
     private string GlobalInitName(string name) =>

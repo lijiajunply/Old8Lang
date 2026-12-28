@@ -499,7 +499,7 @@ public class IdeContextAndToolResolutionTests
         var cli = resolver.ResolveCli(samplesRoot);
         Assert.True(cli.IsAvailable);
         Assert.Equal(IdeToolSource.Path, cli.Source);
-        Assert.Equal(AbsAt(samplesRoot, "fixtures/path-bin/old8lang"), cli.Command);
+        Assert.Equal(AbsAt(samplesRoot, OperatingSystem.IsWindows() ? "fixtures/path-bin/old8lang.cmd" : "fixtures/path-bin/old8lang"), cli.Command);
 
         var lsp = resolver.ResolveLsp(samplesRoot);
         Assert.False(lsp.IsAvailable);

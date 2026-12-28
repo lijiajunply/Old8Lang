@@ -1,4 +1,10 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+using Old8Lang.AST.Statement;
 using Old8Lang.Compiler;
+using Old8Lang.Compiler.Roslyn;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.Options;
@@ -38,6 +44,47 @@ public class IlDiagnosticsAndDisassemblyTests
         Assert.Contains("IlFastBuiltIns.PrintLine", text);
 
         Assert.Contains($"\"{fileName}\"", text);
+    }
+
+    /// <summary>反斜杠与非 ASCII 字符须原样进入调试信息；各平台都按字面文件名处理，不依赖磁盘文件。</summary>
+    [Fact]
+    public void Disassembly_KeepsBackslashesAndNonAsciiInSourcePath()
+    {
+        const string fileName = @"C:\new\测试\table.old8";
+        var interpreter = new LangInterpreter();
+        var ast = interpreter.Build("a <- 1\nPrintLine(a)\n", fileName);
+        var debugMap = new IlDebugMap();
+
+        Old8Lang.Compiler.Compiler.Compile(ast, fileName, interpreter, debugMap);
+
+        var text = IlDisassembler.Disassemble(debugMap.Method!, debugMap);
+        Assert.Contains($"// {fileName}:1:1", text);
+        Assert.Contains($"// {fileName}:2:1", text);
+    }
+
+    /// <summary>
+    /// 没有源码路径的语句位于有路径的语句之后时，位置中的文件名仍为空，
+    /// 不能沿用前一个文件，也不能变成生成源码的内部文件名。
+    /// </summary>
+    [Fact]
+    public void GeneratedSource_StatementsWithoutPathDoNotInheritPreviousFile()
+    {
+        var interpreter = new LangInterpreter();
+        var mapped = interpreter.Build("a <- 1\nb <- 2\n", "mapped.old8");
+        var unmapped = interpreter.Build("\nc <- 3\nPrintLine(c)\n");
+        var program = new BlockStatement([.. mapped.OtherStatements, .. unmapped.OtherStatements]);
+
+        var source = RoslynIlCompiler.GenerateSource(program, string.Empty, interpreter);
+
+        // 由 Roslyn 解释生成源码中的指令，取每条指令之后实际生效的行号与文件名。
+        var tree = CSharpSyntaxTree.ParseText(source, path: "generated.cs");
+        var positions = tree.GetRoot().DescendantNodes(descendIntoTrivia: true)
+            .OfType<LineDirectiveTriviaSyntax>()
+            .Where(directive => directive.Line.IsKind(SyntaxKind.NumericLiteralToken))
+            .Select(directive => tree.GetMappedLineSpan(new TextSpan(directive.FullSpan.End, 0)))
+            .Select(span => (span.StartLinePosition.Line + 1, span.Path));
+
+        Assert.Equal([(1, "mapped.old8"), (2, "mapped.old8"), (2, ""), (3, "")], positions);
     }
 
     [Fact]

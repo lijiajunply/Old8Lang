@@ -125,7 +125,7 @@ public sealed class WebApiHttpServer : IDisposable
             {
                 try { listener.Close(); } catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
                 throw new InvalidOperationException(
-                    $"无法在 {prefix} 启动 HTTP 服务（端口可能已被占用或无监听权限）: {ex.Message}", ex);
+                    $"无法在 {prefix} 启动 HTTP 服务（端口可能已被占用或无监听权限）: {DescribeStartFailure(ex)}", ex);
             }
 
             queue = new BlockingCollection<PendingRequest>(_maxQueueSize);
@@ -302,6 +302,19 @@ public sealed class WebApiHttpServer : IDisposable
         using var tcp = new TcpListener(IPAddress.Loopback, 0);
         tcp.Start();
         return ((IPEndPoint)tcp.LocalEndpoint).Port;
+    }
+
+    /// <summary>
+    /// Windows 的系统错误文本随系统语言变化，端口冲突统一使用与其他平台相同的说明。
+    /// </summary>
+    private static string DescribeStartFailure(Exception exception)
+    {
+        const int sharingViolation = 32;
+        const int alreadyExists = 183;
+        return OperatingSystem.IsWindows() &&
+               exception is HttpListenerException { ErrorCode: sharingViolation or alreadyExists }
+            ? $"Address already in use ({exception.Message})"
+            : exception.Message;
     }
 
     private async Task AcceptLoopAsync(

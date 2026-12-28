@@ -42,13 +42,14 @@ public partial class VirtualMachine
     /// <summary>调用静态类方法，宿主报告的非法实参转换为带调用位置的参数错误；任务状态类异常不在此转换。</summary>
     private bool TryInvokeStaticClassMethod(string name, object?[] args, Instruction? instruction, out object? result)
     {
+        var position = instruction is null ? default : GetPosition(instruction);
         try
         {
-            return TryInvokeStaticClassMethod(name, args, out result);
+            return TryInvokeStaticClassMethod(name, args, position, out result);
         }
         catch (ArgumentException exception)
         {
-            throw HostExceptionBridge.Translate(exception, instruction is null ? default : GetPosition(instruction));
+            throw HostExceptionBridge.Translate(exception, position);
         }
     }
 

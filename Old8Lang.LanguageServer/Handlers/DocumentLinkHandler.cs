@@ -109,7 +109,7 @@ public class DocumentLinkHandler(DocumentManager documentManager) : IDocumentLin
         try
         {
             // 通过 DocumentUri 解码 file:// URI，避免 Windows 下得到 "/C:/..." 这类非法路径
-            var currentPath = DocumentUri.From(currentUri).GetFileSystemPath();
+            var currentPath = DocumentUriPaths.ToFilePath(currentUri);
 
             // 使用 ModuleResolver 进行统一解析
             var result = _moduleResolver.ResolveModule(moduleName, currentPath);

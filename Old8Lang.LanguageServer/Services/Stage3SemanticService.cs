@@ -369,7 +369,7 @@ public static class Stage3SemanticService
 
         try
         {
-            return OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(uri).GetFileSystemPath();
+            return DocumentUriPaths.ToFilePath(uri);
         }
         catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             return null;

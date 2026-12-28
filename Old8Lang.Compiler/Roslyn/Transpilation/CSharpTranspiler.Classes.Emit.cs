@@ -389,7 +389,7 @@ public sealed partial class CSharpTranspiler
     private void InInstanceMethodContext(ClassDecl classDecl, ClassMethodDecl method, Action body)
     {
         var saved = (_globalPrefix, _modulePrefix, _managerExpression, _currentClassName, _thisExpression,
-            _inInstanceMethod);
+            _inInstanceMethod, _currentInstanceMethod);
         ResetScopes();
         _functionDepth = 0;
         _globalPrefix = "__module.";
@@ -398,6 +398,7 @@ public sealed partial class CSharpTranspiler
         _currentClassName = classDecl.Name;
         _thisExpression = "this";
         _inInstanceMethod = true;
+        _currentInstanceMethod = method;
         try
         {
             body();
@@ -405,7 +406,7 @@ public sealed partial class CSharpTranspiler
         finally
         {
             (_globalPrefix, _modulePrefix, _managerExpression, _currentClassName, _thisExpression,
-                _inInstanceMethod) = saved;
+                _inInstanceMethod, _currentInstanceMethod) = saved;
         }
     }
 

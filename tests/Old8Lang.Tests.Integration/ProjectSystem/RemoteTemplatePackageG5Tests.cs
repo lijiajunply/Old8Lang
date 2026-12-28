@@ -420,6 +420,8 @@ public sealed class RemoteTemplatePackageG5Tests : IDisposable
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
             UseShellExecute = false
         };
         psi.ArgumentList.Add(_appDllPath);

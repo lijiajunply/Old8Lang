@@ -119,13 +119,13 @@ public partial class ErrorFoundationCrossModeTests
             source.AppendLine($"n_{name} <- {name}({namedArgs})");
             source.AppendLine($"PrintLine(\"d:{name}:\" + typeof(e_{name}) + \":\" + e_{name}.Message + \":\" + e_{name}.ErrorCode + \":\" + typeof(e_{name}.Value) + \":\" + e_{name}.Line.ToStr())");
             source.AppendLine($"PrintLine(\"n:{name}:\" + typeof(n_{name}) + \":\" + n_{name}.ErrorCode)");
-            expected.AppendLine($"d:{name}:{name}:m:{code}:Null:0");
-            expected.AppendLine($"n:{name}:{name}:My_{name}");
+            expected.Append($"d:{name}:{name}:m:{code}:Null:0").Append('\n');
+            expected.Append($"n:{name}:{name}:My_{name}").Append('\n');
         }
         source.AppendLine("h100 <- HttpError(\"low\", 100)");
         source.AppendLine("h599 <- HttpError(\"high\", 599, errorCode: \"H599\")");
         source.AppendLine("PrintLine(\"h:\" + h100.StatusCode.ToStr() + \":\" + h599.StatusCode.ToStr() + \":\" + h599.ErrorCode)");
-        expected.AppendLine("h:100:599:H599");
+        expected.Append("h:100:599:H599").Append('\n');
 
         AssertAllModes(expected.ToString().Trim(), source.ToString());
     }

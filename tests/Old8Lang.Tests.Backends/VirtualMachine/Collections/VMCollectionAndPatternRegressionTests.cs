@@ -17,7 +17,7 @@ public class VMCollectionAndPatternRegressionTests
         var bytecodeFile = compiler.Compile(ast);
 
         var originalOut = TestOutput.Out;
-        using var stringWriter = new StringWriter();
+        using var stringWriter = new StringWriter { NewLine = "\n" };
         TestOutput.SetOut(stringWriter);
 
         try

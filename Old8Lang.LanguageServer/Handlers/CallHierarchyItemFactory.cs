@@ -124,7 +124,7 @@ internal static class CallHierarchyItemFactory
     {
         try
         {
-            var path = DocumentUri.From(uri).GetFileSystemPath();
+            var path = DocumentUriPaths.ToFilePath(uri);
             if (!string.IsNullOrEmpty(path))
             {
                 return Path.GetFileName(path);

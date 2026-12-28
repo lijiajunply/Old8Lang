@@ -138,6 +138,7 @@ internal sealed class WebApiCliHarness(string templatesHome)
         {
             process.Start();
             await process.WaitUntilHealthyAsync(port, readyTimeout ?? TimeSpan.FromSeconds(20));
+            await process.PrepareInterruptAsync();
             return process;
         }
         catch (PortConflictException)
@@ -199,6 +200,7 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
     private readonly StringBuilder _stdout = new();
     private readonly StringBuilder _stderr = new();
     private readonly object _outputLock = new();
+    private WindowsConsoleInterrupt? _windowsInterrupt;
 
     public RunningWebApiProcess(ProcessStartInfo startInfo)
     {
@@ -244,7 +246,14 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
 
         _process.BeginOutputReadLine();
         _process.BeginErrorReadLine();
+        if (OperatingSystem.IsWindows())
+        {
+            _windowsInterrupt = new WindowsConsoleInterrupt(_process.Id);
+        }
     }
+
+    /// <summary>等待中断辅助进程就绪，使随后的中断立即送达，不受其启动时间影响。</summary>
+    public Task PrepareInterruptAsync() => _windowsInterrupt?.WaitUntilReadyAsync() ?? Task.CompletedTask;
 
     /// <summary>
     /// 等待服务输出监听完成的启动消息，再确认 /health 可用；两步共用同一个总时限。
@@ -321,9 +330,9 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
             return;
         }
 
-        if (OperatingSystem.IsWindows())
+        if (_windowsInterrupt is not null)
         {
-            _process.Kill(entireProcessTree: true);
+            await _windowsInterrupt.SendAsync();
             return;
         }
 
@@ -380,6 +389,7 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
         }
         finally
         {
+            _windowsInterrupt?.Dispose();
             _process.Dispose();
         }
     }
@@ -400,8 +410,7 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
         Stdout.Split('\n').Any(output => string.Equals(output.TrimEnd('\r'), line, StringComparison.Ordinal));
 
     // 产品对所有监听启动失败都提示“端口可能已被占用”，不能单凭它认定冲突，否则其他启动失败会被换端口重试掩盖。
-    // Windows 的系统错误文本随语言变化，只能沿用该提示。
+    // 端口冲突的具体说明在各平台一致，不随系统语言变化。
     private static bool IsPortConflict(string output) =>
-        output.Contains("Address already in use", StringComparison.OrdinalIgnoreCase)
-        || (OperatingSystem.IsWindows() && output.Contains("端口可能已被占用", StringComparison.Ordinal));
+        output.Contains("Address already in use", StringComparison.OrdinalIgnoreCase);
 }

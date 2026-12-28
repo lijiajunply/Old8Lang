@@ -49,6 +49,8 @@ FILES = {
     "api": "tests/Catalog/api-catalog.json",
 }
 SOURCE_EXCLUDES = {"bin", "obj", "tests", "archive", "changes", "node_modules", "TestResults"}
+REGULAR_MODES = frozenset({"100644", "100755"})
+SHA_RE = re.compile(r"[0-9a-f]{40}")
 
 
 class HistoryError(Exception):
@@ -73,7 +75,8 @@ def _git(repo: Path, *args: str, data: bytes | None = None) -> bytes:
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     try:
         result = subprocess.run(
-            ["git", "--no-replace-objects", "-C", str(repo), *args], input=data, capture_output=True, env=env, timeout=120)
+            ["git", "--no-replace-objects", "--literal-pathspecs", "-C", str(repo), *args],
+            input=data, capture_output=True, env=env, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise HistoryError(f"无法运行 git: {exc}") from exc
     if result.returncode != 0:
@@ -94,23 +97,117 @@ def exemptions_of(*catalogs: dict) -> dict[str, str]:
     }
 
 
+def _validate_relative_path(relative: str) -> str:
+    if not isinstance(relative, str) or not relative:
+        raise HistoryError(f"路径无效: {relative!r}")
+    if "\x00" in relative or "\n" in relative or "\r" in relative or "\\" in relative:
+        raise HistoryError(f"路径不安全: {relative!r}")
+    if relative.startswith("/") or relative.endswith("/"):
+        raise HistoryError(f"路径不安全: {relative!r}")
+    if any(part in ("", ".", "..") for part in relative.split("/")):
+        raise HistoryError(f"路径不安全: {relative!r}")
+    return relative
+
+
+def _ls_tree_paths(repo: Path, commit: str, paths: tuple[str, ...]) -> dict[str, tuple[str, str, str]]:
+    """查询提交中指定精确路径的树条目，返回 {path: (mode, kind, oid)}。"""
+    for path in paths:
+        _validate_relative_path(path)
+    raw = _git(repo, "ls-tree", "-z", "--full-tree", commit, "--", *paths)
+    found: dict[str, tuple[str, str, str]] = {}
+    for record in raw.split(b"\0"):
+        if not record:
+            continue
+        meta, sep, name_bytes = record.partition(b"\t")
+        if sep != b"\t":
+            raise HistoryError(f"历史提交 {commit[:9]} 目录树格式无效")
+        parts = meta.decode("ascii", "replace").split(" ")
+        if len(parts) != 3 or not SHA_RE.fullmatch(parts[2]):
+            raise HistoryError(f"历史提交 {commit[:9]} 目录树条目不完整")
+        name = name_bytes.decode("utf-8", "surrogateescape")
+        if name in found:
+            raise HistoryError(f"历史提交 {commit[:9]} 目录树含重复路径 {name}")
+        found[name] = (parts[0], parts[1], parts[2])
+    return found
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("JSON 含重复键")
+    return result
+
+
+def _load_json_object(blob: bytes, label: str) -> dict:
+    doc = json.loads(blob.decode("utf-8"), object_pairs_hook=_unique_object)
+    if not isinstance(doc, dict):
+        raise ValueError(f"{label} 根节点必须是对象")
+    return doc
+
+
 def _parse_state(commit: str, blobs: dict[str, bytes]) -> State:
     try:
-        documents = {name: json.loads(blob.decode("utf-8")) for name, blob in blobs.items()}
+        documents = {name: _load_json_object(blob, FILES[name]) for name, blob in blobs.items()}
+        raw_gaps = documents["gaps"]["gaps"]
+        if not isinstance(raw_gaps, list) or not all(isinstance(item, str) and item for item in raw_gaps):
+            raise ValueError("gaps 必须是字符串列表")
+        if len(raw_gaps) != len(set(raw_gaps)):
+            raise ValueError("gaps 含重复条目")
+
         ledger = documents["ledger"]
+        raw_registered = ledger["registered"]
+        if not isinstance(raw_registered, dict):
+            raise ValueError("registered 必须是对象")
+        for entry_id, dims in raw_registered.items():
+            if not isinstance(entry_id, str) or not entry_id:
+                raise ValueError("registered 含无效入口 ID")
+            if not isinstance(dims, list) or not all(isinstance(d, str) and d for d in dims):
+                raise ValueError(f"registered[{entry_id}] 必须是字符串列表")
+            if len(dims) != len(set(dims)):
+                raise ValueError(f"registered[{entry_id}] 含重复维度")
+
+        raw_retired = ledger["retired"]
+        if not isinstance(raw_retired, dict):
+            raise ValueError("retired 必须是对象")
+
+        entries: dict[str, dict] = {}
+        exemptions: dict[str, str] = {}
+        for name in ("syntax", "api"):
+            raw_entries = documents[name]["entries"]
+            if not isinstance(raw_entries, list):
+                raise ValueError(f"{name}.entries 必须是列表")
+            for item in raw_entries:
+                if not isinstance(item, dict):
+                    raise ValueError(f"{name}.entries 含非对象条目")
+                entry_id = item.get("id")
+                if not isinstance(entry_id, str) or not entry_id:
+                    raise ValueError(f"{name}.entries 缺少有效 id")
+                if entry_id in entries:
+                    raise ValueError(f"重复入口 id: {entry_id}")
+                excluded = item.get("excludedDimensions", {})
+                if not isinstance(excluded, dict) or not all(
+                    isinstance(k, str) and k and isinstance(v, str) for k, v in excluded.items()
+                ):
+                    raise ValueError(f"{entry_id} 的 excludedDimensions 必须是字符串映射")
+                entries[entry_id] = item
+                for dimension, reason in excluded.items():
+                    exemptions[f"{entry_id}:{dimension}"] = reason
+
         return State(
             commit=commit,
-            gaps=frozenset(documents["gaps"]["gaps"]),
-            registered=frozenset(scenario_coverage.scenario_ids(ledger["registered"])),
-            retired=dict(ledger["retired"]),
-            exemptions=exemptions_of(documents["syntax"], documents["api"]),
-            entries={e["id"]: e for name in ("syntax", "api") for e in documents[name]["entries"]},
+            gaps=frozenset(raw_gaps),
+            registered=frozenset(scenario_coverage.scenario_ids(raw_registered)),
+            retired=dict(raw_retired),
+            exemptions=exemptions,
+            entries=entries,
         )
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise HistoryError(f"历史提交 {commit[:9]} 的覆盖登记无法解析: {exc!r}") from exc
 
 
-def load_history(repo: Path, anchor: str = ANCHOR, anchor_gaps: int = ANCHOR_GAPS) -> list[State]:
+def load_history(
+    repo: Path, anchor: str = ANCHOR, anchor_gaps: int = ANCHOR_GAPS, head: str = "HEAD",
+) -> list[State]:
     """按提交顺序返回各不相同的历史状态，首个为锚点。任何异常情况都抛出 HistoryError。"""
     repo = repo.resolve()
     try:
@@ -121,32 +218,46 @@ def load_history(repo: Path, anchor: str = ANCHOR, anchor_gaps: int = ANCHOR_GAP
         raise HistoryError(f"{repo} 不是 Git 工作树的根目录（实际为 {top_level}）")
     if _text(repo, "rev-parse", "--is-shallow-repository") != "false":
         raise HistoryError("当前是浅克隆，历史不完整；CI 须设置 fetch-depth: 0，本地执行 git fetch --unshallow")
+    if not isinstance(head, str) or not head or head.startswith("-"):
+        raise HistoryError(f"目标提交引用无效: {head!r}")
     try:
         _git(repo, "cat-file", "-e", f"{anchor}^{{commit}}")
     except HistoryError as exc:
         raise HistoryError(f"找不到锚点提交 {anchor[:9]}，无法核对历史") from exc
     try:
-        _git(repo, "merge-base", "--is-ancestor", anchor, "HEAD")
+        head_commit = _text(repo, "rev-parse", "--verify", f"{head}^{{commit}}")
     except HistoryError as exc:
+        raise HistoryError(f"找不到目标提交 {head[:9]}，无法核对历史") from exc
+    try:
+        _git(repo, "merge-base", "--is-ancestor", anchor, head_commit)
+    except HistoryError as exc:
+        label = "HEAD" if head == "HEAD" else head[:9]
         raise HistoryError(
-            f"HEAD 不包含锚点提交 {anchor[:9]}；引入 P1 的分支须以快进或合并提交合入，不能压缩或变基") from exc
+            f"{label} 不包含锚点提交 {anchor[:9]}；引入 P1 的分支须以快进或合并提交合入，不能压缩或变基") from exc
 
     # 只取锚点的后代：从更早位置分出的分支，其提交本来就没有这些文件。
-    commits = [anchor, *_text(repo, "rev-list", "--reverse", "--topo-order", "--ancestry-path", f"{anchor}..HEAD").split()]
+    commits = [
+        anchor,
+        *_text(repo, "rev-list", "--reverse", "--topo-order", "--ancestry-path", f"{anchor}..{head_commit}").split(),
+    ]
     names = list(FILES)
-    query = "".join(f"{commit}:{FILES[name]}\n" for commit in commits for name in names)
-    rows = _git(repo, "cat-file", "--batch-check=%(objectname) %(objecttype)", data=query.encode()).decode().splitlines()
-    if len(rows) != len(commits) * len(names):
-        raise HistoryError("git cat-file 返回的条目数不符")
+    paths = tuple(FILES[name] for name in names)
 
     states: list[State] = []
     seen: set[tuple[str, ...]] = set()
-    for index, commit in enumerate(commits):
-        chunk = rows[index * len(names):(index + 1) * len(names)]
-        for name, row in zip(names, chunk):
-            if not row.endswith(" blob"):
-                raise HistoryError(f"历史提交 {commit[:9]} 缺少 {FILES[name]}")
-        key = tuple(row.split()[0] for row in chunk)
+    for commit in commits:
+        entries = _ls_tree_paths(repo, commit, paths)
+        oids: list[str] = []
+        for name in names:
+            relative = FILES[name]
+            entry = entries.get(relative)
+            if entry is None:
+                raise HistoryError(f"历史提交 {commit[:9]} 缺少 {relative}")
+            mode, kind, oid = entry
+            if kind != "blob" or mode not in REGULAR_MODES:
+                raise HistoryError(f"历史提交 {commit[:9]} 的 {relative} 不是普通文件（{mode} {kind}）")
+            oids.append(oid)
+        key = tuple(oids)
         if key not in seen:
             seen.add(key)
             states.append(_parse_state(commit, {n: _git(repo, "cat-file", "blob", oid) for n, oid in zip(names, key)}))
@@ -167,6 +278,9 @@ def validate(
     ebnf_rules: set[str],
     source_root: Path,
     statuses: dict[str, str] | None = None,
+    *,
+    head: str | None = None,
+    current_sources: dict[str, str] | None = None,
 ) -> list[str]:
     """statuses 为本轮“场景 → 覆盖状态”；构建前的预检没有证据，传 None 时跳过替代维度的覆盖检查。"""
     errors: list[str] = []
@@ -178,7 +292,6 @@ def validate(
     lost: dict[str, str] = {}
     changed: dict[str, str] = {}
     added: dict[str, str] = {}
-    known_reasons: dict[str, set[str]] = {}
     for state in states:
         for scenario_id in gaps - state.gaps:
             grown.setdefault(scenario_id, state.commit)
@@ -189,32 +302,51 @@ def validate(
                 changed.setdefault(scenario_id, state.commit)
         for scenario_id in exemptions.keys() - state.exemptions.keys():
             added.setdefault(scenario_id, state.commit)
-        for scenario_id, reason in state.exemptions.items():
-            known_reasons.setdefault(scenario_id, set()).add(reason)
 
     errors += [f"缺口基线只减不增，{s} 不在历史基线中（{c[:9]}）" for s, c in sorted(grown.items())]
     errors += [f"维度台账只增不减，{s} 被移出 registered（{c[:9]}）" for s, c in sorted(lost.items())]
     errors += [f"撤销记录不得修改或删除: {s}（{c[:9]}）" for s, c in sorted(changed.items())]
     errors += [f"豁免只减不增，{s} 是新增豁免（{c[:9]}）；请补充用例" for s, c in sorted(added.items())]
     for scenario_id, reason in sorted(exemptions.items()):
-        if scenario_id not in added and reason not in known_reasons.get(scenario_id, set()):
+        if scenario_id not in added and not (
+            states and all(state.exemptions.get(scenario_id) == reason for state in states)
+        ):
             if problem := scenario_coverage.reason_problem(reason):
                 errors.append(f"豁免理由无效: {scenario_id}（{problem}）")
     errors += _validate_retired(
-        states, retired, syntax_catalog, api_catalog, ebnf_rules, source_root, statuses)
+        states, retired, syntax_catalog, api_catalog, ebnf_rules, source_root, statuses,
+        head=head, current_sources=current_sources)
     return errors
 
 
 def _validate_retired(
     states: list[State], retired: dict, syntax_catalog: dict, api_catalog: dict,
     ebnf_rules: set[str], source_root: Path, statuses: dict[str, str] | None,
+    *,
+    head: str | None = None,
+    current_sources: dict[str, str] | None = None,
 ) -> list[str]:
     errors: list[str] = []
     dimensions = scenario_coverage.catalog_dimensions(syntax_catalog, api_catalog)
     declared = scenario_coverage.scenario_ids(dimensions)
     used: dict[str, str] = {}
     verdicts: dict[tuple[str, str], str | None] = {}
-    worktree = functools.cache(lambda: _worktree_sources(source_root))
+    repo = source_root.resolve()
+    resolved_head: str | None = None
+    if head is not None:
+        if not isinstance(head, str) or not head or head.startswith("-"):
+            raise HistoryError(f"目标提交引用无效: {head!r}")
+        resolved_head = _text(repo, "rev-parse", "--verify", f"{head}^{{commit}}")
+    if current_sources is not None:
+        worktree: Callable[[], dict[str, str]] = lambda: current_sources
+        fixed_sources: Callable[[], dict[str, str]] | None = worktree
+    elif resolved_head is not None:
+        target_commit = resolved_head
+        worktree = functools.cache(lambda: _commit_sources(repo, target_commit))
+        fixed_sources = worktree
+    else:
+        worktree = functools.cache(lambda: _worktree_sources(source_root))
+        fixed_sources = None
     for scenario_id, record in sorted(retired.items()):
         if problem := scenario_coverage.retirement_problem(record):
             errors.append(f"撤销记录无效: {scenario_id}（{problem}）")
@@ -223,7 +355,9 @@ def _validate_retired(
         if record["kind"] == "feature_removed":
             if entry_id in dimensions:
                 errors.append(f"撤销记录无效: {scenario_id}（{entry_id} 仍在清单中，不能按特性移除撤销）")
-            elif problem := _still_present(states, entry_id, ebnf_rules, source_root):
+            elif problem := _still_present(
+                states, entry_id, ebnf_rules, source_root, fixed_sources, head=resolved_head
+            ):
                 errors.append(f"撤销记录无效: {scenario_id}（{problem}）")
             continue
         if record["kind"] == "never_existed":
@@ -232,7 +366,8 @@ def _validate_retired(
                 continue
             key = (entry_id, record["member"])
             if key not in verdicts:
-                verdicts[key] = _once_existed(states, *key, api_catalog, source_root, worktree)
+                verdicts[key] = _once_existed(
+                    states, *key, api_catalog, source_root, worktree, head=resolved_head)
             if verdicts[key]:
                 errors.append(f"撤销记录无效: {scenario_id}（{verdicts[key]}）")
             continue
@@ -255,7 +390,12 @@ def _validate_retired(
     return errors
 
 
-def _still_present(states: list[State], entry_id: str, ebnf_rules: set[str], source_root: Path) -> str | None:
+def _still_present(
+    states: list[State], entry_id: str, ebnf_rules: set[str], source_root: Path,
+    current_sources: Callable[[], dict[str, str]] | None = None,
+    *,
+    head: str | None = None,
+) -> str | None:
     """核对特性确已从语言中移除；无法核对时同样返回问题。
 
     从最早含该入口的状态开始核对每个历史版本：只看最近的登记，会被“先改登记、再删除入口”的两次提交绕过。
@@ -278,17 +418,40 @@ def _still_present(states: list[State], entry_id: str, ebnf_rules: set[str], sou
         registration = tuple(str(state.entries[entry_id].get(key) or "") for key in ("implClass", "implFile", "name"))
         if registration not in checked:
             checked.add(registration)
-            if problem := _implementation_present(source_root, state.commit, *registration):
+            if problem := _implementation_present(
+                    source_root, state.commit, *registration, current_sources=current_sources, head=head):
                 return problem
     return None
 
 
 @functools.lru_cache(maxsize=None)
+def _blob_at(repo: Path, commit: str, relative: str) -> bytes | None:
+    """读取提交中指定普通文件的字节内容；路径不存在返回 None，路径不安全或非普通文件抛出 HistoryError。"""
+    _validate_relative_path(relative)
+    entries = _ls_tree_paths(repo, commit, (relative,))
+    entry = entries.get(relative)
+    if entry is None:
+        return None
+    mode, kind, oid = entry
+    if kind != "blob" or mode not in REGULAR_MODES:
+        raise HistoryError(f"提交 {commit[:9]} 的 {relative} 不是普通文件（{mode} {kind}）")
+    return _git(repo, "cat-file", "blob", oid)
+
+
+@functools.lru_cache(maxsize=None)
 def _source_at(repo: Path, commit: str, relative: str) -> str:
-    return _git(repo, "cat-file", "blob", f"{commit}:{relative}").decode("utf-8", "replace")
+    blob = _blob_at(repo, commit, relative)
+    if blob is None:
+        raise HistoryError(f"提交 {commit[:9]} 缺少 {relative}")
+    return blob.decode("utf-8", "replace")
 
 
-def _implementation_present(source_root: Path, commit: str, implementation: str, impl_file: str, name: str) -> str | None:
+def _implementation_present(
+    source_root: Path, commit: str, implementation: str, impl_file: str, name: str,
+    current_sources: Callable[[], dict[str, str]] | None = None,
+    *,
+    head: str | None = None,
+) -> str | None:
     """先在登记时的提交中定位实现，再确认它已从当前源码消失；定位不到就无法证明移除，按未移除处理。"""
     # implClass 可以是 "A / B"、"Result.Capture (prelude)"，实现也可能是 struct 或 record。
     types = re.findall(r"[^\W\d]\w*", re.sub(r"\(.*?\)", "", implementation))
@@ -297,14 +460,38 @@ def _implementation_present(source_root: Path, commit: str, implementation: str,
         return "没有实现类信息，无法核对是否已移除"
     declaration = re.compile(rf"\b(?:class|struct|record|interface|enum|union)\s+(?:{'|'.join(types)})\b")
     usage = re.compile(rf"\b{re.escape(name)}\b")
+    repo = source_root.resolve()
     try:
-        original = _source_at(source_root, commit, impl_file)
+        original = _source_at(repo, commit, impl_file)
     except HistoryError:
         return f"实现文件 {impl_file or '未登记'} 不在历史提交 {commit[:9]} 中，无法核对是否已移除"
     if not declaration.search(original):
         return f"{impl_file} 未声明 {implementation}（历史提交 {commit[:9]}），无法核对是否已移除"
     # 包装类的源码可能不含入口名（如 TupleIndexOfMethod 之于 IndexOf），这时只有类被删除才算移除。
     named = usage.search(original) is not None
+    if current_sources is not None:
+        try:
+            sources = current_sources()
+        except (HistoryError, OSError) as exc:
+            return f"无法核对候选源码：{exc}"
+        if impl_file in sources:
+            text = sources[impl_file]
+            if declaration.search(text) and (not named or usage.search(text)):
+                return f"实现仍在 {impl_file}"
+        elif head is not None:
+            try:
+                blob = _blob_at(repo, head, impl_file)
+            except (HistoryError, OSError) as exc:
+                return f"无法核对候选源码：{exc}"
+            if blob is not None:
+                text = blob.decode("utf-8", "replace")
+                if declaration.search(text) and (not named or usage.search(text)):
+                    return f"实现仍在 {impl_file}"
+        for relative, text in sorted(sources.items()):
+            if relative != impl_file and relative.endswith(".cs"):
+                if declaration.search(text) and (not named or usage.search(text)):
+                    return f"实现仍在 {relative}"
+        return None
     current = source_root / impl_file
     others = (p for p in source_root.rglob("*.cs") if SOURCE_EXCLUDES.isdisjoint(p.relative_to(source_root).parts[:-1]))
     for path in itertools.chain([current] if current.is_file() else [], others):
@@ -323,6 +510,8 @@ REGISTRATION = ("callForm", "receiverOrModule", "name", "aliases", "implClass", 
 def _once_existed(
     states: list[State], entry_id: str, member: str, api_catalog: dict, source_root: Path,
     worktree: Callable[[], dict[str, str]],
+    *,
+    head: str | None = None,
 ) -> str | None:
     """核对该成员从未存在；任何一处无法证明都返回问题。
 
@@ -349,9 +538,16 @@ def _once_existed(
             return f"清单仍以 {entry['id']} 登记该成员"
     module = receiver.split(".")[0]
     try:
-        head = _text(source_root, "rev-parse", "HEAD")
-        return (_problem_in_history(source_root, states[0].commit, head, impl_file, impl_class, module, name)
-                or _problem_in("当前工作树", worktree(), impl_file, impl_class, module, name))
+        repo = source_root.resolve()
+        target_head = (
+            _text(repo, "rev-parse", "HEAD") if head is None
+            else _text(repo, "rev-parse", "--verify", f"{head}^{{commit}}")
+        )
+        problem = _problem_in_history(repo, states[0].commit, target_head, impl_file, impl_class, module, name)
+        if problem:
+            return problem
+        label = "当前工作树" if head is None else f"候选提交 {target_head[:9]}"
+        return _problem_in(label, worktree(), impl_file, impl_class, module, name)
     except (HistoryError, OSError) as exc:
         return f"无法核对源码历史：{exc}"
 
@@ -371,6 +567,23 @@ def _is_product_source(relative: str) -> bool:
 
 
 @functools.lru_cache(maxsize=4)
+def _commit_sources(repo: Path, commit: str) -> dict[str, str]:
+    """从固定 Git 提交对象构建产品源码快照，不依赖工作树或 HEAD。"""
+    files = []
+    for row in _git(repo, "ls-tree", "-r", "-z", commit).decode("utf-8", "replace").split("\0"):
+        if not row:
+            continue
+        meta, _, relative = row.partition("\t")
+        if _is_product_source(relative):
+            mode, kind, oid = meta.split()
+            if kind != "blob" or mode not in {"100644", "100755"}:
+                raise HistoryError(f"提交 {commit[:9]} 的 {relative} 不是普通文件")
+            files.append((relative, oid))
+    texts = _read_blobs(repo, sorted({oid for _, oid in files}))
+    return {relative: texts[oid] for relative, oid in files}
+
+
+@functools.lru_cache(maxsize=4)
 def _source_history(repo: Path, anchor: str, head: str) -> tuple[tuple[str, dict[str, str]], ...]:
     """锚点与其后每个提交的产品源码，内容相同的快照只保留一份。
 
@@ -383,10 +596,12 @@ def _source_history(repo: Path, anchor: str, head: str) -> tuple[tuple[str, dict
     for commit in [anchor, *_text(repo, "rev-list", "--reverse", "--topo-order", f"{anchor}..{head}").split()]:
         files = []
         for row in _git(repo, "ls-tree", "-r", "-z", commit).decode("utf-8", "replace").split("\0"):
+            if not row:
+                continue
             meta, _, relative = row.partition("\t")
             if _is_product_source(relative):
                 mode, kind, oid = meta.split()
-                if kind != "blob" or mode == "120000":
+                if kind != "blob" or mode not in {"100644", "100755"}:
                     raise HistoryError(f"历史提交 {commit[:9]} 的 {relative} 不是普通文件")
                 files.append((relative, oid))
         trees.setdefault(tuple(files), commit)
@@ -396,6 +611,8 @@ def _source_history(repo: Path, anchor: str, head: str) -> tuple[tuple[str, dict
 
 
 def _read_blobs(repo: Path, oids: list[str]) -> dict[str, str]:
+    if not oids:
+        return {}
     data = _git(repo, "cat-file", "--batch", data="".join(f"{oid}\n" for oid in oids).encode())
     texts: dict[str, str] = {}
     position = 0

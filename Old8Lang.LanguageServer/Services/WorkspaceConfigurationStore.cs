@@ -63,7 +63,7 @@ public sealed class WorkspaceConfigurationStore
         {
             try
             {
-                value = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(value).GetFileSystemPath();
+                value = DocumentUriPaths.ToFilePath(value);
             }
             catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
                 // 保留原始值
@@ -72,7 +72,7 @@ public sealed class WorkspaceConfigurationStore
 
         try
         {
-            return Path.GetFullPath(value).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return DocumentUriPaths.NormalizeDrive(Path.GetFullPath(value)).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         }
         catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return value;

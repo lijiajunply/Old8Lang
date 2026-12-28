@@ -90,7 +90,7 @@ Release，macOS Arm64，.NET 10，2026-12-24。每一步运行前都核对了提
 | FunctionCall_8Args_30k | C# 的 1.01、1.02、1.01 倍 | 2,000 | A1 达标 |
 | ObjectFieldAndMethod_20k | C# 的 0.60、0.56、0.51 倍 | 2,096 | A1 达标 |
 | PolymorphicDispatch_10k | C# 的 1.53、1.53、1.55 倍 | 2,144 | A1 达标 |
-| ObjectCreateAndField_10k | C# 的 1.18、1.15、1.18 倍 | 402,064 | A2 达标：每个对象 40 B，另有约 2 KB 固定开销 |
+| ObjectCreateAndField_10k | C# 的 1.18、1.15、1.18 倍 | 402,064 | P4 历史接受固定开销；按后续严格 40 B 裁定，此值不达标 |
 | CollectionList_10k | `CSharpDynamic` 的 1.08、1.07、1.14 倍 | 504,456 | A3 达标：分配为对照的 1.004 倍 |
 | ClosureCall_8Captures_50k | C# 的 1.10、1.10、1.10 倍 | 3,560 | A4 达标 |
 | ClosureCapturedDelegate_50k | C# 的 0.92、0.96、0.90 倍 | 2,000 | A4 达标 |
@@ -116,5 +116,5 @@ GitHub 运行 `51941683886`，Linux x64，Release，artifact 已独立核验。�
 | P5 分配用例（`CollectionPerformanceSmokeTests`、`IlTypedAllocationSmokeTests`） | 6 / 6、6 / 6，含在上项 |
 | 持久化 DLL 与 `build-dll` | 10 / 10，含在上项 |
 
-**P5-01 尚缺**：A1~A7 的正式测量、A8 全量差分、性能档、`dev_check.py`，以及最终候选自己的默认档。
-P4 的数据和 `5cce800ee` 上的 28 条定向结果是历史记录，不能代替。取证命令、判定规则与待裁定项见[验收协议](acceptance.md)；最终结论写回本节，因为 `test.md` 不入库。
+**P5-01 尚未完成**（2026-12-28）：历史正式候选 `88a26ab5`（tree `b9d2f0fb`）采用同机 SDK 11.0.100 和原样 P0，报告 SHA-256 `e1f4bf65ed703860759fb5fecf3173ce3e5c781db32bfc359563a67b2c777451`：A1、A3~A7 通过；A2 原始分配三次均为 402,064 B，超过严格 400,000 B，不扣固定开销，未通过。后续优化候选存在独立功能和构建证据，但正式测量因资源/证据门禁没有有效样本，未合入本次准备成果。A8 全量差分、A9 默认/性能档、`dev_check.py` 仍未取得当前候选正式证据。
+本批只保留已有验收工具准备及独立 mixin 访问校验/持久化证据功能修复；不得将历史不同候选的结果或普通自测写为当前正式通过。P4 数据和 `5cce800ee` 的定向结果均为历史记录。取证规则见[验收协议](acceptance.md)，原始证据在仓库外。

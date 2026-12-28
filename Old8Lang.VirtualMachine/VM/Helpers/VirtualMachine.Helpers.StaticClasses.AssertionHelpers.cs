@@ -38,12 +38,12 @@ public partial class VirtualMachine
                 }
 
                 bool shouldBeEqual = qualifiedName == "Assert.AssertEqual";
-                if (StaticClassValuesEqual(args[0], args[1]) != shouldBeEqual)
+                if (StaticClassValuesEqual(args[0], args[1], position) != shouldBeEqual)
                 {
                     string defaultMessage = shouldBeEqual
                         ? $"断言失败: 期望值 '{DisplayAssertValue(args[0])}' 但实际为 '{DisplayAssertValue(args[1])}'"
                         : $"断言失败: 期望值不为 '{DisplayAssertValue(args[0])}' 但实际相等";
-                    throw new AssertionError(position, StaticClassMessage(args, 2, defaultMessage));
+                    throw new AssertionError(position, StaticClassMessage(args, 2, defaultMessage, position));
                 }
 
                 return new VoidLangValue();
@@ -60,13 +60,13 @@ public partial class VirtualMachine
 
                 bool shouldContain = qualifiedName == "Assert.AssertContainsItem";
                 bool contains = GetStaticClassItems(args[0], position)
-                    .Any(item => StaticClassValuesEqual(item, args[1]));
+                    .Any(item => StaticClassValuesEqual(item, args[1], position));
                 if (contains != shouldContain)
                 {
                     string defaultMessage = shouldContain
                         ? $"断言失败: 集合不包含元素 '{DisplayAssertValue(args[1])}'"
                         : $"断言失败: 集合包含元素 '{DisplayAssertValue(args[1])}'";
-                    throw new AssertionError(position, StaticClassMessage(args, 2, defaultMessage));
+                    throw new AssertionError(position, StaticClassMessage(args, 2, defaultMessage, position));
                 }
 
                 return new VoidLangValue();
@@ -80,7 +80,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 断言里的相等判定。
     /// </summary>
-    private bool StaticClassValuesEqual(object? left, object? right)
+    private bool StaticClassValuesEqual(object? left, object? right, SourcePosition position)
     {
         if (ReferenceEquals(left, right))
         {
@@ -97,7 +97,8 @@ public partial class VirtualMachine
 
         // 其余值换算到解释器的口径后，沿用解释器的断言相等规则：
         // 这样 42 与 IntLangValue(42)、两个内容相同的列表、混合数值比较都能按解释器的结果判等。
-        return AssertClassLangValue.AreEqual(ToStaticClassArgument(left), ToStaticClassArgument(right));
+        return AssertClassLangValue.AreEqual(ToStaticClassArgument(left, position),
+            ToStaticClassArgument(right, position));
     }
 
     /// <summary>
@@ -153,7 +154,7 @@ public partial class VirtualMachine
             string defaultMessage = expectInstance
                 ? $"断言失败: 期望类型为 '{expectedType}' 但实际为 '{actualType}'"
                 : $"断言失败: 期望类型不为 '{expectedType}' 但实际为该类型";
-            throw new AssertionError(position, StaticClassMessage(args, 2, defaultMessage));
+            throw new AssertionError(position, StaticClassMessage(args, 2, defaultMessage, position));
         }
 
         return new VoidLangValue();

@@ -4,6 +4,8 @@
   <PropertyGroup>
     <RootNamespace>Old8Lang.Tests.Integration</RootNamespace>
     <AssemblyName>Old8Lang.Tests.Integration</AssemblyName>
+    <!-- 入口点由 ProjectSystem/WindowsConsoleInterruptHelper.cs 提供，不使用测试 SDK 生成的空入口点。 -->
+    <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
 
   <ItemGroup>

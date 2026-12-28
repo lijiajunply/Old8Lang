@@ -359,7 +359,7 @@ public class CliDllCompilationTests : IDisposable
     }
 
     [Fact]
-    public void CompileToDll_ClassLibrary_CSharpProjectCanReferenceAndInvoke()
+    public async Task CompileToDll_ClassLibrary_CSharpProjectCanReferenceAndInvoke()
     {
         const string old8Code = """
             func multiply(a: int, b: int):int {
@@ -433,11 +433,16 @@ public class CliDllCompilationTests : IDisposable
             Console.WriteLine($"msg={g.greet("CSharp")}");
             """);
 
-        var (exitCode, stdout, stderr) = RunDotnet($"run --project \"{csprojPath}\" --nologo", csDir);
+        // 协调者显式提供 SDK 与离线源时改走留证路径；默认行为与断言不变。
+        var evidence = NestedConsumerEvidence.FromEnvironment();
+        var (exitCode, stdout, stderr) = evidence is null
+            ? RunDotnet($"run --project \"{csprojPath}\" --nologo", csDir)
+            : await evidence.RunAsync(csprojPath, csDir, [libDllPath, runtimeDllPath]);
         Assert.True(exitCode == 0, $"C# 引用 Old8Lang DLL 运行失败 (rc={exitCode}):\nSTDOUT:\n{stdout}\nSTDERR:\n{stderr}");
         Assert.Contains("prod=42", stdout);
         Assert.Contains("items=2", stdout);
         Assert.Contains("msg=Hi, CSharp!", stdout);
+        evidence?.MarkAssertionsPassed();
     }
 
     [Fact]
