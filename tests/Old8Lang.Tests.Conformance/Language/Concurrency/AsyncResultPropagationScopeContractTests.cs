@@ -2,7 +2,6 @@ namespace Old8Lang.Tests.Conformance.Language.Concurrency;
 
 /// <summary>受控挂起点，验证提前返回请求取消并等待兄弟清理；不依赖休眠。</summary>
 [Trait("Category", "Conformance")]
-[Trait("Category", "Performance")]
 public class AsyncResultPropagationScopeContractTests
 {
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
