@@ -211,3 +211,27 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 | 桌面 5000 层默认 JIT | 带 `int` 注记的非尾递归输出 `5000`；未命中 JIT 的写法约 700 层返回 `RECURSION_ERROR`，不终止进程 |
 
 独立复审：FIX-09 已签收；VM 递归保护复审结果见后续更新。全量 `dev_check.py` 与默认测试档结果待重跑记录。
+
+## 2026-12-28 后续独立复审修复与复测
+
+第二轮修复后独立复审继续发现递归清理的边界缺陷，逐项修复：
+
+- 清理期间挂起外层 `RecursionUnwindContext`（含触发错误身份与待替换异常），`ExecuteRecursionFinallysSafely`、`ExecuteDefers`、`HandleException` 执行 finally 时都隔离清理上下文并保持栈预留；清理里的普通异常、嵌套 `RecursionError`、`catch` 和 `defer` 不再清除外层展开或误消费 pending 替换异常。
+- 每个 finally 候选独立捕获清理异常后继续执行外层 finally；后执行的外层清理异常覆盖内层；热路径只在递归错误真正向外传播时同步实际指令位置，不覆盖已命中的 `catch` 入口；异常分发期间已执行的 finally 会合并进记录，避免 `ExecuteFrame` finally 重跑。
+- 生成器枚举器改为显式 `RawEnumerator`/`ValueEnumerator`（暴露所属生成器）；深层挂起链按帧内活动子枚举器深度优先收集，以显式栈由内到外迭代释放；清理顺序与解释器一致，父生成器清理异常覆盖子错误；释放阶段递归错误保留展开上下文，使外层 finally 仍执行。`CloseAsyncGenerator` 同样做上下文隔离。
+- 异常分发阶段 `ExecuteFinallyBlockDuringDispatch` 捕获清理异常时恢复 `frame.IP` 与 `frame.InlineFinallyExceptionIP`；跳转到本帧 catch 时清除残留内联异常游标，避免 catch 内再次抛错重入同一 `try` 的兄弟 catch。
+- 回归用例覆盖：清理函数内捕获普通异常和嵌套递归错误、pending 清理异常不被消费、外层 `catch` + 内层 finally 调用 helper、内层 finally 直接 `throw` 时外层 finally 只执行一次、`using.dispose` 抛错后同帧外层 finally、异常分发 finally 清理异常被同帧 catch 后再次 `throw`、嵌套生成器顺序与多错误优先级、释放阶段递归错误后外层 finally、3500 层生成器释放。
+
+### 复测命令与结果
+
+| 命令 | 结果 |
+|---|---|
+| `dotnet test tests/Old8Lang.Tests.Integration -c Release --filter FullyQualifiedName~Playground` | **352/352** 通过（含 10 个 `PlaygroundRecursionTests`） |
+| `dotnet test tests/Old8Lang.Tests.Backends -c Release --filter FullyQualifiedName~VirtualMachine.Optimization` | **207/207** 通过（`VmRecursionTests` 扩充上述清理重入、顺序与错误优先级场景） |
+| `python3 tools/publish_playground.py` | 成功，`_framework` Brotli **5.77 MB** |
+| `python3 tests/Tools/playground_browser_test.py --timeout 240` | Chrome 159 **117/117** 通过 |
+| Safari 27.2 harness | **117/117** 通过 |
+| `python3 tests/Tools/check_layout.py` | 通过（0 条已登记存量债务） |
+| CLI 复现 | helper 普通异常/嵌套递归异常、pending 替换、内层 finally 直接 `throw`、`using.dispose` 抛错、生成器顺序/多错误优先级/释放递归错误、3500 层释放均与解释器或预期一致 |
+
+独立复审：**已签收**（2026-12-28，提交 `964d8a272`）。审核确认 FIX-07 的 VM 递归保护部分与 FIX-09 完成独立审核，所有剩余阻塞项关闭；全量 `dev_check.py` 与默认测试档结果见后文更新。

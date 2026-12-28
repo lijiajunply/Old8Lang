@@ -99,7 +99,7 @@ VM 执行时会占住所在线程，所以必须放进 Worker。停止就是直�
 - 这会改变 VM 的可见行为（崩溃变为 `RECURSION_ERROR`），需补 VM 测试并写入 CHANGELOG。
 - 分层 JIT 合入后，普通帧和直接编译调用分别在 ExecuteFrame 与 InvokeCompiledPrepared 检查栈空间。循环替换复用当前帧。桌面编译调用在线程内记录已成功探测的最深栈位置，抵达更深位置才重测。浏览器始终使用运行时探针。
 - 独立审核发现普通异常处理在栈接近上限时逐层 `catch` 后重抛仍会耗尽宿主栈，生成器恢复、扩展方法/属性访问器、`defer` 清理和 `try/finally`/`using` 也需要留出展开余量。现在检查栈空间时额外预留 128 KB；递归错误展开期间复用该预留而不叠加新的预留。只有当前帧存在语言 `catch` 时才进入异常分发；其余帧直接穿过 C# `catch`，在 `ExecuteFrame` 或生成器 `finally` 中运行语言 finally 与 `defer`。`ResumeGenerator`、`ResumeAsyncGenerator`、`AbortSuspendedGenerator` 都有栈检查，`ExecuteFunction` 只在 `finally` 恢复求值栈。
-- 展开状态挂在每个 VM 的每线程调用状态上，不再使用跨实例静态标志；用 `defer` 或回调吞掉递归错误后恢复进入前的状态，避免污染后续异常路径。`finally`/`using.dispose`/生成器 `finally` 在展开期间抛出的新异常先暂存，替换原递归错误并继续沿外层帧清理，最后交给语言 `catch` 或在根帧抛出，避免在栈底重新分发异常。热路径操作码通过 `ExecuteFrameLoop` 的 `finally` 同步实际指令位置，保证外层 `try/finally`/`using` 能找到清理区域；深层挂起生成器链的释放改为队列迭代，避免释放链自身栈溢出。
+- 展开状态挂在每个 VM 的每线程调用状态上（`RecursionUnwindContext` 保存触发错误实例与待替换清理异常），不再使用跨实例静态标志；执行 `finally`/`using.dispose`/生成器 `finally`/`defer` 和异常分发阶段的 finally 时暂时挂起外层上下文并进入清理深度，清理内部捕获的普通异常或嵌套递归错误不会清除外层展开或误消费待替换异常。每个 finally 独立捕获非致命异常并暂存；后发生的同帧外层 finally 或父生成器清理异常覆盖先前异常，最后交给语言 `catch` 或在根帧抛出。热路径操作码仅在递归错误真正向外传播时由 `ExecuteFrameLoop` 的 `finally` 同步实际指令位置，保证外层 `try/finally`/`using` 能找到清理区域且不覆盖已命中的 `catch` 入口。生成器枚举器暴露所属生成器，深层挂起链先按帧内活动子枚举器深度优先收集并用显式栈由内到外迭代释放，既避免递归释放爆栈，也与解释器的清理顺序和错误优先级一致。
 - 桌面默认 JIT 策略下，带 `int` 注记的简单非尾递归 5000 层仍正常返回。未进入 JIT 的写法（如带默认参数、异常表或未命中编译条件的函数）每层宿主栈更大，达到约 700 层时会收到可捕获的 `RECURSION_ERROR`，不会终止进程；不能把 5000 层结论推广到所有写法。
 
 ## 6. 资源限制

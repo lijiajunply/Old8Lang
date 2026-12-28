@@ -145,6 +145,7 @@
 - [ ] **`double` 局部变量接收整数**：`x:double <- 3` 后 `x / 2`，IL 得 `1.5`，解释器和 VM 得 `1`。
 - [ ] **`double` 除以或取余 0**：`1.5 / 0.0`、`7.5 % 0.0` 解释器和 IL 报除零，VM 得 `Infinity`、`NaN`。IL 取余的错误位置为 `0:0`。
 - [ ] **无限递归**：IL 栈溢出并终止进程（CMD-023）。解释器和 VM 已提供可捕获的 RecursionError。
+- [ ] **VM 异步生成器提前关闭吞掉清理异常**：`async for ... { break }` 关闭异步生成器时，若其 `finally` 抛出异常（如递归耗尽 `RECURSION_ERROR` 或 `ValueError`），解释器会向外传播，VM 的异步枚举器走 `CloseQuietly` 吞掉了该错误；同步生成器、`VmRecursionTests` 与 Playground 不受影响。与本次 Playground 首版范围（不支持 async）无关。
 - [ ] **类型别名遮蔽标量注解名**（CMD-050）：`type Number <- int` 后 `func f(x:Number):object { return x }`，`f(3)` 在 IL 按内置 `number` 转成 double，解释器和 VM 保持 int。
 - [ ] **单个大写字母的类名跳过类型校验**（CMD-051）：`class A {...}` 的 `a:A` 变量在 IL 可改写为 `5`（`A` 被当成泛型形参），解释器和 VM 报 TYPE_ERROR。
 - [ ] **IL 不校验非原生存储字段的动态写入**：`p.x +<- "x"` 与经 `object` 接收者的 `o.x <- "s"` 能写入这类 `int` 字段，解释器和 VM 报 TYPE_ERROR。不限于未特化的类，普通类中无初值或初值不是字面量的 `int` 字段也受影响，IL 的 `字典 as 类` 同样会接受，情形见 [IL 字段写入校验](../Docs/MODE_SUPPORT.md#il-字段写入校验)。原因：`GetConstrainedFieldAnnotation` 只覆盖原生存储和带别名约束的字段，其余字段由 `TrySetField` 直接写入。
