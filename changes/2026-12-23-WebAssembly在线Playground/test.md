@@ -242,6 +242,7 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 - **P6-01（真实传输）**：GitHub Pages 只提供 gzip，不提供预压缩 Brotli。线上首次加载的 `_framework` 共 88 个请求，全部 `content-encoding: gzip`，传输 **7,069,883 字节（约 7.07 MB）**；A7 已调整为“发布产物 Brotli ≤6 MB（构建门禁）+ 线上 gzip ≤7.5 MB”，见 [spec.md](spec.md) 与 [design.md](design.md)。
 - **P6-03（线上功能）**：Chrome 159 打开线上页面，就绪后选择示例运行输出逐字节一致（`你好，Old8Lang！ / 明年是 2027 年 / 19.90`）；运行死循环后点击停止 39.4 ms 恢复按钮，改为 `PrintLine("after-stop")` 再次运行完成 71 ms；点击分享生成含代码的 `#` 链接，新页面打开后编辑器恢复代码且输出为空、未自动运行。
 - **P6-04（真实网络加载时间）**：禁用缓存的首次冷加载到“就绪” **4.07 s**（DOM 1.40 s）；CDN 预热后新页面冷缓存 **0.88 s**；同上下文缓存再加载 **0.23 s**。网络记录见本次在线验收日志（88 个 `_framework` gzip 请求，7.07 MB）。
+- **2026-12-28 收口部署复验**：提交 `94c1503a7` 触发 Pages 工作流 `52287256496` 成功（`Publish Playground` 与部署均通过）；GitHub Pages `last-modified` 更新为 `2026-12-28 11:41:41 GMT`，线上 `main.js` 已包含本轮 `flushOutput` 空 `pending` 短路。无缓存冷加载到“就绪” **5.89 s**（DOM 1.98 s），88 个 `_framework` 请求全部 gzip，共 **7,074,005 字节（约 7.07 MB，≤7.5 MB）**；新上下文预热 **1.18 s**（DOM 0.42 s），同上下文缓存再加载 **0.13 s**（DOM 0.01 s）。
 - **Firefox 手动项**：本机 Playwright Firefox 受 macOS 沙箱子进程限制无法启动（`sandbox_extension_issue_file_to_process ... Operation not permitted`），且首次交互启动需用户接受 Mozilla 条款，未代为接受；Safari 27.2 已手动验收并完成 117/117 harness。该环境阻塞不影响线上页面本身，已在任务清单保留说明。
 
 ## 2026-12-28 A10 收口
