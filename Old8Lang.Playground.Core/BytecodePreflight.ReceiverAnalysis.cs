@@ -101,7 +101,13 @@ internal sealed partial class BytecodePreflight
 
         var entryStates = new AbstractState?[count];
         var worklist = new Queue<int>();
-        entryStates[0] = new AbstractState(AbstractStack.EmptyExact.Clone(), new ReceiverType[localCount], new(StringComparer.Ordinal));
+        var initialLocals = new ReceiverType[localCount];
+        for (var i = 0; i < function.Parameters.Count && i < initialLocals.Length; i++)
+        {
+            var typeName = i < function.ParameterTypes.Count ? function.ParameterTypes[i] : string.Empty;
+            initialLocals[i] = ClassifyParameterType(typeName);
+        }
+        entryStates[0] = new AbstractState(AbstractStack.EmptyExact.Clone(), initialLocals, new(StringComparer.Ordinal));
         worklist.Enqueue(0);
 
         var maxSteps = Math.Max(1024, count * 32);
@@ -320,6 +326,22 @@ internal sealed partial class BytecodePreflight
         if (!isEntryPoint) state.Globals.Clear();
         else if (state.Globals.Count > 0) foreach (var name in _multiFunctionGlobals) state.Globals.Remove(name);
         if (hasMakeClosure && function.LocalVariableNames.Count == 0) Array.Fill(state.Locals, ReceiverType.Unknown);
+    }
+
+    private ReceiverType ClassifyParameterType(string typeName)
+    {
+        var name = typeName.Trim();
+        if (name.Length == 0) return ReceiverType.Unknown;
+        if (_classByName.ContainsKey(name)) return ReceiverType.Instance(name);
+        return name.ToLowerInvariant() switch
+        {
+            "string" => ReceiverType.BuiltIn("string"),
+            "int" => ReceiverType.BuiltIn("int"),
+            "double" => ReceiverType.BuiltIn("double"),
+            "bool" => ReceiverType.BuiltIn("bool"),
+            "char" => ReceiverType.BuiltIn("char"),
+            _ => ReceiverType.Unknown,
+        };
     }
 
     private ReceiverType ClassifyConstant(object? operand) =>

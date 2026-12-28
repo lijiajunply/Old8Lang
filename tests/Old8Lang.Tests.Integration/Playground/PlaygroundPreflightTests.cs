@@ -70,9 +70,48 @@ public class PlaygroundPreflightTests
     [InlineData("s <- Buffer(...[[1, 2], 1])")]
     [InlineData("s <- Buffer(source: [1, 2], capacity: 1)")]
     [InlineData("make <- Buffer")]
+    [InlineData("s <- buffer([1, 2], 1)")]
+    [InlineData("s <- toListAsync([1, 2])")]
+    [InlineData("s <- foreachasync([1, 2], (x) -> x)")]
+    [InlineData("s <- parallelmap([1, 2], (x) -> x, 1, 1, true)")]
+    [InlineData("s <- withcancellation([1, 2], 1)")]
+    [InlineData("s <- bUfFeR(...[[1, 2], 1])")]
+    [InlineData("s <- bUfFeR(source: [1, 2], capacity: 1)")]
+    [InlineData("s <- tolIstAsync(...[[1, 2]])")]
+    [InlineData("make <- buffer")]
     public void AsyncSequenceGlobal_IsRejectedBeforeExecution(string usage)
     {
         Assert.Contains($"2: {Async}", PlaygroundHarness.Rejected("PrintLine(\"SHOULD_NOT_PRINT\")\n" + usage));
+    }
+
+    [Theory]
+    [InlineData("t <- SPAWN(() -> 1)", "2: " + Thread)]
+    [InlineData("s <- captureasync(() -> 1)", "2: " + Async)]
+    [InlineData("s <- taskCompletionSource()", "2: " + Async)]
+    [InlineData("Sleep(1)", "2: " + Thread)]
+    [InlineData("sLeEp(1)", "2: " + Thread)]
+    [InlineData("Thread.Sleep(1)", "2: " + Thread)]
+    [InlineData("t <- Thread.CurrentThread", "2: " + Thread)]
+    [InlineData("n <- GetCurrentThreadId()", "2: " + Thread)]
+    [InlineData("try {\n    s <- buffer([1, 2], 1)\n} catch e {\n    PrintLine(\"swallowed\")\n}", "3: " + Async)]
+    public void RestrictedGlobal_CaseVariantsAndThreadApis_AreRejectedBeforeExecution(string usage, string expected)
+    {
+        Assert.Equal([expected], PlaygroundHarness.Rejected("PrintLine(\"SHOULD_NOT_PRINT\")\n" + usage));
+    }
+
+    [Fact]
+    public void UserFunctionWithLowerCaseRestrictedName_IsAllowed()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            func buffer(x) {
+                return x + 1
+            }
+            PrintLine(buffer(1))
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("2\n", output);
     }
 
     [Fact]
@@ -370,6 +409,19 @@ public class PlaygroundPreflightTests
     [InlineData("extension object {\n    func Then(x) { return x + 1 }\n}\nextension string {\n    func Then(x) { return x + 2 }\n}\nPrintLine(\"a\".Then(1))", "3\n")]
     [InlineData("mixin P {\n    func Then(x) { return x + 1 }\n}\nmixin Q : P {\n    func Then(x) { return x + 2 }\n}\nclass A : Q {}\nPrintLine(A().Then(1))", "3\n")]
     public void Fix09_DispatchApplicableSynchronousMember_IsAllowed(string source, string expected)
+    {
+        var (result, output) = PlaygroundHarness.Run(source);
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal(expected, output);
+    }
+
+    [Theory]
+    [InlineData("extension object {\n    func Then(x) { return x + 1 }\n}\nclass Flow {}\nPrintLine(Flow().Then(1))", "2\n")]
+    [InlineData("extension object {\n    func Buffer(x) { return x + 1 }\n}\nPrintLine(\"a\".Buffer(1))", "2\n")]
+    [InlineData("class Flow {\n    func Then(x) { return x + 1 }\n}\nfunc run(flow: Flow) {\n    return flow.Then(1)\n}\nPrintLine(run(Flow()))", "2\n")]
+    [InlineData("extension string {\n    func Then(suffix) { return this + suffix }\n}\nfunc run(s: string) {\n    return s.Then(\"c\")\n}\nPrintLine(run(\"ab\"))", "abc\n")]
+    public void Fix09_ProvableSynchronousMember_IsAllowed(string source, string expected)
     {
         var (result, output) = PlaygroundHarness.Run(source);
         Assert.Empty(result.Diagnostics);

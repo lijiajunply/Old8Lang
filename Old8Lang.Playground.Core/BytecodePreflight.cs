@@ -20,15 +20,17 @@ internal sealed partial class BytecodePreflight
     private const string DynamicModuleName = "__dynamic_module__";
 
     // 这些全局函数会创建任务、线程或异步序列，但编译结果只是普通调用。
+    // VM 的全局函数注册表按 OrdinalIgnoreCase 解析，大小写变体同样会命中这些实现。
     private static readonly Dictionary<string, string> ConcurrentGlobals = new(
         [
             new("Spawn", ThreadMessage),
-            new("spawn", ThreadMessage),
+            new("Sleep", ThreadMessage),
+            new("GetCurrentThreadId", ThreadMessage),
             new("CaptureAsync", AsyncMessage),
             new("TaskCompletionSource", AsyncMessage),
             .. AsyncSequenceCatalog.All.Select(operation => new KeyValuePair<string, string>(operation.Name, AsyncMessage)),
         ],
-        StringComparer.Ordinal);
+        StringComparer.OrdinalIgnoreCase);
 
     // 异步序列与 Task 的实例方法，编译结果是普通的方法调用。Task 方法另有小写别名，因此不区分大小写。
     private static readonly HashSet<string> AsyncMethods = new(
@@ -397,7 +399,9 @@ internal sealed partial class BytecodePreflight
         {
             ReceiverKind.UserInstance or ReceiverKind.UserThis =>
                 HasAsyncInstanceMethod(receiver.Name, method, includeSubclasses: receiver.Kind == ReceiverKind.UserThis) ||
-                (AsyncMethods.Contains(method) && !HasNonAsyncInstanceMethod(receiver.Name, method, includeClassExtensions: true)),
+                (!HasAnyInstanceMethod(receiver.Name, method, includeSubclasses: receiver.Kind == ReceiverKind.UserThis) &&
+                 (HasObjectExtension(method, isAsync: true) ||
+                  (AsyncMethods.Contains(method) && !HasObjectExtension(method, isAsync: false)))),
             ReceiverKind.UserStatic =>
                 HasStaticMethod(receiver.Name, method, isAsync: true) ||
                 (AsyncMethods.Contains(method) && !HasStaticMethod(receiver.Name, method, isAsync: false)),
@@ -446,12 +450,38 @@ internal sealed partial class BytecodePreflight
     private bool HasNonAsyncInstanceMethod(string className, string methodName, bool includeClassExtensions) =>
         WalkHierarchy(className).Any(type => ClassHasMethod(type, methodName, isAsync: false, includeClassExtensions));
 
+    private bool HasAnyInstanceMethod(string className, string methodName, bool includeSubclasses)
+    {
+        if (WalkHierarchy(className).Any(type => ClassHasMethod(type, methodName, isAsync: false, includeClassExtensions: true) ||
+                                                 ClassHasMethod(type, methodName, isAsync: true, includeClassExtensions: true)))
+            return true;
+        if (!includeSubclasses) return false;
+        var queue = new Queue<string>([className]);
+        var visited = new HashSet<string>(StringComparer.Ordinal) { className };
+        while (queue.Count > 0)
+            if (_subclassesByBase.TryGetValue(queue.Dequeue(), out var subclasses))
+                foreach (var sub in subclasses)
+                    if (visited.Add(sub.Name))
+                    {
+                        if (ClassHasMethod(sub, methodName, isAsync: false, includeClassExtensions: true) ||
+                            ClassHasMethod(sub, methodName, isAsync: true, includeClassExtensions: true))
+                            return true;
+                        queue.Enqueue(sub.Name);
+                    }
+        return false;
+    }
+
     private bool ClassHasMethod(ClassMetadata type, string methodName, bool isAsync, bool includeClassExtensions) =>
         type.Methods.Any(method => method.Name == methodName && method.Function.IsAsync == isAsync) ||
         FindMixinMethod(type.Mixins, methodName)?.Function.IsAsync == isAsync ||
         (includeClassExtensions && _bytecode.Extensions.Any(ext =>
             ext.TargetTypeName == type.Name &&
             ext.Methods.Any(method => ExtractExtensionMethodName(method.Name) == methodName && method.IsAsync == isAsync)));
+
+    private bool HasObjectExtension(string methodName, bool isAsync) =>
+        _bytecode.Extensions.Any(ext =>
+            NormalizeBuiltInTypeName(ext.TargetTypeName) == "object" &&
+            ext.Methods.Any(method => ExtractExtensionMethodName(method.Name) == methodName && method.IsAsync == isAsync));
 
     // VM visits the ordered direct mixins depth first, selecting the first named method.
     private MethodMetadata? FindMixinMethod(IReadOnlyList<string> names, string methodName)
@@ -474,8 +504,7 @@ internal sealed partial class BytecodePreflight
         _bytecode.Extensions.Any(ext =>
             (NormalizeBuiltInTypeName(ext.TargetTypeName) == builtInName ||
              (NormalizeBuiltInTypeName(ext.TargetTypeName) == "object" &&
-              builtInName is "string" or "int" or "double" or "bool" or "char" or "list" or "array" or "dict" or "tuple" or "range" &&
-              !AsyncSequenceCatalog.All.Any(operation => string.Equals(operation.Name, methodName, StringComparison.OrdinalIgnoreCase)))) &&
+              builtInName is "string" or "int" or "double" or "bool" or "char" or "list" or "array" or "dict" or "tuple" or "range")) &&
             ext.Methods.Any(method => ExtractExtensionMethodName(method.Name) == methodName && method.IsAsync == isAsync));
 
     private bool IsAllowedBuiltInExtension(string builtInName, string methodName) =>
@@ -517,7 +546,8 @@ internal sealed partial class BytecodePreflight
     // 直接原生分派没有任何用户绑定重载；即使同名声明、捕获或全局赋值存在也必须拦截。
     private void CheckNativeName(Instruction instruction, FunctionMetadata function, string name)
     {
-        if (IsAsyncName(name)) Report(instruction, function, AsyncMessage);
+        if (IsThreadStaticName(name)) Report(instruction, function, ThreadMessage);
+        else if (IsAsyncName(name)) Report(instruction, function, AsyncMessage);
         else if (ConcurrentGlobals.TryGetValue(name, out var message)) Report(instruction, function, message);
     }
 
@@ -531,6 +561,10 @@ internal sealed partial class BytecodePreflight
     private bool IsAsyncName(string name) =>
         _asyncFunctions.Contains(name) || name == "Task" || name.StartsWith("Task.", StringComparison.Ordinal) ||
         name.EndsWith(":Task", StringComparison.Ordinal) || name.Contains(":Task.", StringComparison.Ordinal);
+
+    private static bool IsThreadStaticName(string name) =>
+        name == "Thread" || name.StartsWith("Thread.", StringComparison.Ordinal) ||
+        name.EndsWith(":Thread", StringComparison.Ordinal) || name.Contains(":Thread.", StringComparison.Ordinal);
 
     private static string? GetCallNativeName(object? operand) => operand switch
     {

@@ -227,6 +227,19 @@ public class PlaygroundPreflightBindingTests
         AssertRejectedBytecode(imported, 24, Thread);
     }
 
+    [Theory]
+    [InlineData("bUfFeR", Async)]
+    [InlineData("sPaWn", Thread)]
+    [InlineData("sleep", Thread)]
+    [InlineData("Thread.Sleep", Thread)]
+    [InlineData("taskcompletionsource", Async)]
+    public void Bytecode_CallNative_RestrictedNamesAreCaseInsensitive(string name, string message)
+    {
+        var file = Entry(At(new Instruction(OpCode.CallNative, new object?[] { 1, name }), 34));
+
+        AssertRejectedBytecode(file, 34, message);
+    }
+
     [Fact]
     public void Bytecode_CallNative_TaskConstructorAndNamedShape_AreChecked()
     {
