@@ -168,6 +168,12 @@ public static class TypedLoweringDifferential
     /// <summary>把每次执行随机生成的工作区路径换成固定占位符，其余与 <see cref="Describe"/> 相同。</summary>
     private static string DescribePortable(ModeExecutionResult result) => Portable(Describe(result), result);
 
+    private static readonly Regex VolatileStderr = new(
+        @"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static string StableStderr(string text) => VolatileStderr.Replace(text, "#");
+
     private static string Portable(string text, ModeExecutionResult result) =>
         result.TempDirectoryPath is { Length: > 0 } directory
             ? text.Replace(directory, "<workspace>", StringComparison.Ordinal)
@@ -229,7 +235,7 @@ public static class TypedLoweringDifferential
             dynamicDigest = Digest(dynamicText),
             typedRepeatDigest = typedRepeatText is null ? null : Digest(typedRepeatText),
             dynamicRepeatDigest = dynamicRepeatText is null ? null : Digest(dynamicRepeatText),
-            stderrSame = Portable(typed.Stderr, typed) == Portable(dynamic.Stderr, dynamic),
+            stderrSame = StableStderr(Portable(typed.Stderr, typed)) == StableStderr(Portable(dynamic.Stderr, dynamic)),
             typedPosition = Position(typed),
             dynamicPosition = Position(dynamic),
             cleanupSucceeded = typed.CleanupSucceeded && dynamic.CleanupSucceeded,

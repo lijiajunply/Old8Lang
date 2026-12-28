@@ -272,6 +272,10 @@ class AuditVerdictTests(unittest.TestCase):
             with self.subTest(changes):
                 self.assertTrue(a8.content_problems([good | changes])[0])
         self.assertTrue(a8.content_problems([base.record(1, "CASE-1")])[0])
+        volatile = self.full(base.record(1, "CASE-1", typedStderr="时间: 2026-12-28 15:00:00.001 请求: 11111111-2222-3333-4444-555555555555",
+                                      dynamicStderr="时间: 2026-12-28 15:00:01.999 请求: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"))
+        self.assertEqual(([], {}), a8.content_problems([volatile]))
+        self.assertTrue(a8.content_problems([volatile | {"stderrSame": False}])[0])
         self.assertEqual({"cleanup": ["CASE-1#1"]}, a8.content_problems([good | {"cleanupSucceeded": False}])[1])
 
     def test_d1_approval_does_not_cover_globals_or_files(self):

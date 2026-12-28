@@ -1584,8 +1584,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/stage_4/e4_scope_extensions.old8",
    "oldPath": null,
-   "sha256": "1e020924e4939b97a697c802bfcf08228ac7b074971b98eabf082d131b9cc0a6",
-   "bytes": 1251,
+   "sha256": "f6985fcdee0bd45b56ddcaaf772ab8b94ee9275d25d4e7b02963495501c12331",
+   "bytes": 1252,
    "extension": ".old8",
    "lastLine": "PrintLine(\"STAGE4_E4_OK\")",
    "expectsError": false,

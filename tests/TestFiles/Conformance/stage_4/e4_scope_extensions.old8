@@ -43,7 +43,7 @@ q <- from x in {1, 2, 3} let square <- x * x where square > 4 select square
 PrintLine("linq:" + q.ToStr())
 async func slow(x):int {
     PrintLine("slow-start:" + x.ToStr())
-    await Task.Delay(10)
+    await Task.Delay(100)
     PrintLine("slow-end:" + x.ToStr())
     return x + 100
 }
