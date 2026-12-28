@@ -458,7 +458,7 @@ public partial class VirtualMachine
             throw new NameError(position, namedFuncName);
         }
 
-        var arrangedArgs = ArrangeArgumentsWithNamed(namedFunction, positionalArgs, namedArgNames, namedArgValues);
+        var arrangedArgs = ArrangeArgumentsWithNamed(namedFunction, positionalArgs, namedArgNames, namedArgValues, GetPosition(instruction));
         var normalizedNamedArgs = NormalizeArguments(namedFunction, arrangedArgs, position,
             namedClosureEnvironment, namedClosureConstantPool);
         ValidateParameterTypes(namedFunction, normalizedNamedArgs, instruction);
@@ -500,7 +500,7 @@ public partial class VirtualMachine
 
         if (namedArgNames is { Length: > 0 } && namedArgValues is not null)
         {
-            args = ArrangeArgumentsWithNamed(staticMethod.Function, args, namedArgNames, namedArgValues);
+            args = ArrangeArgumentsWithNamed(staticMethod.Function, args, namedArgNames, namedArgValues, GetPosition(instruction));
         }
 
         args = NormalizeArguments(staticMethod.Function, args, GetPosition(instruction));

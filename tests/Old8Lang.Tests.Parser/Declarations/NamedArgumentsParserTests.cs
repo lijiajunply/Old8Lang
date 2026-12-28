@@ -155,7 +155,7 @@ public class NamedArgumentsParserTests
             func test(a:int, b:int):int {
                 return a + b
             }
-            result <- test(a: , b: 2)
+            result <- test(a: +, b: 2)
         ";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);

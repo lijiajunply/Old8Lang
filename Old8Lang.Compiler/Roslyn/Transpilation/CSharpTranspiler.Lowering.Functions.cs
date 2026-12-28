@@ -170,7 +170,7 @@ public sealed partial class CSharpTranspiler
     {
         var saved = (_localCounter, _needsMark, _statementPosition, _functionUsesRuntime, _straightLineTopLevel,
             _definiteTopLevel, _inFinally, _finallyExceptionGuard, _pendingFinallySignal, _finallyDoneLabel,
-            _inGenerator, _inAsyncFunction, _deferStackName, _functionDepth, _trialSignature);
+            _inGenerator, _inAsyncFunction, _deferStackName, _functionDepth, _currentFunctionScopeBaseDepth, _trialSignature);
         var assigned = _topLevelAssignedInEmit.ToArray();
         var leaves = _loweredLeaves.ToArray();
         _definiteTopLevel = [];
@@ -192,7 +192,7 @@ public sealed partial class CSharpTranspiler
         {
             (_localCounter, _needsMark, _statementPosition, _functionUsesRuntime, _straightLineTopLevel,
                 _definiteTopLevel, _inFinally, _finallyExceptionGuard, _pendingFinallySignal, _finallyDoneLabel,
-                _inGenerator, _inAsyncFunction, _deferStackName, _functionDepth, _trialSignature) = saved;
+                _inGenerator, _inAsyncFunction, _deferStackName, _functionDepth, _currentFunctionScopeBaseDepth, _trialSignature) = saved;
             _topLevelAssignedInEmit.Clear();
             _topLevelAssignedInEmit.UnionWith(assigned);
             _loweredLeaves.Clear();

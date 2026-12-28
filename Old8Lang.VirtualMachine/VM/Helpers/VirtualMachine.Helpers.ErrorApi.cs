@@ -87,6 +87,9 @@ public partial class VirtualMachine
                     Convert.ToInt32(args[4]), args[5] as string);
             case "__error_bare_throw":
                 return LangErrorBridge.PrepareVmBareThrow();
+            case "__error_await_catch":
+                return args[0] is Exception failure && _awaitCatchProjections.TryGetValue(failure, out var projection)
+                    ? projection : args[0];
             case "__error_capture":
                 return LangErrorBridge.CaptureVmException(args[0],
                     Convert.ToInt32(args[1]), Convert.ToInt32(args[2]), args[3] as string);

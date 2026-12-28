@@ -113,16 +113,20 @@ public sealed record SemanticAnalysisSnapshot(
 
     public SemanticOccurrence? FindOccurrence(string uri, int line, int column)
     {
+        SemanticOccurrence? found = null;
         foreach (var occurrence in Occurrences)
         {
             if (occurrence.Location.Uri == uri &&
                 occurrence.Location.Line == line &&
                 occurrence.Location.Column == column)
             {
-                return occurrence;
+                if (found is not null && found.ReferenceIdentity != occurrence.ReferenceIdentity)
+                    return null;
+                if (found is null || occurrence.TypeEvidence.IsKnown)
+                    found = occurrence;
             }
         }
 
-        return null;
+        return found;
     }
 }

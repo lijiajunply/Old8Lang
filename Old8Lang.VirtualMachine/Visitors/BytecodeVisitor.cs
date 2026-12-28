@@ -96,6 +96,14 @@ public partial class BytecodeVisitor(BytecodeCompiler compiler) : IBytecodeVisit
         UpdateStackSize(opCode);
     }
 
+    private void EmitCallAt(SourcePosition position, OpCode opCode, object? operand)
+    {
+        var previous = _currentPosition;
+        _currentPosition = position;
+        Emit(opCode, operand);
+        _currentPosition = previous;
+    }
+
     /// <summary>
     /// 添加指令(带调试信息)
     /// </summary>

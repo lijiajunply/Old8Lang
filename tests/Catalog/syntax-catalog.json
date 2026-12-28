@@ -897,7 +897,8 @@
       "knownDifferences": [
         "IL 模式对复杂函数形参/返回值建议显式类型注解 (MODE_SUPPORT 已知限制)"
       ],
-      "docConflicts": []
+      "docConflicts": [],
+      "note": "2026-12-27 S0–S3 当前 WT 源码候选未实测：新增 TargetLambdaBoundary / NamedArgumentShorthand / AsyncResultPropagation 契约采用分级执行；沿用已有场景维度，不作为通过或缺口关闭证据。"
     },
     {
       "id": "SYN-FN-002",
@@ -2238,7 +2239,7 @@
       "excludedDimensions": {},
       "knownDifferences": [],
       "docConflicts": [],
-      "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+      "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。 2026-12-27 S0–S3 当前 WT 源码候选未实测：新增 TargetLambdaBoundary / NamedArgumentShorthand / AsyncResultPropagation 契约采用分级执行；沿用已有场景维度，不作为通过或缺口关闭证据。"
     },
     {
       "id": "SYN-OP-011",
@@ -2295,7 +2296,7 @@
       "ebnfRules": [
         "resultPropagationAssignment"
       ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#318-字典dictionary",
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#94-result-后缀传播",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2310,7 +2311,7 @@
       "excludedDimensions": {},
       "knownDifferences": [],
       "docConflicts": [],
-      "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
+      "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。 2026-12-27 S0–S3 当前 WT 源码候选未实测：新增 TargetLambdaBoundary / NamedArgumentShorthand / AsyncResultPropagation 契约采用分级执行；沿用已有场景维度，不作为通过或缺口关闭证据。"
     },
     {
       "id": "SYN-ERR-008",

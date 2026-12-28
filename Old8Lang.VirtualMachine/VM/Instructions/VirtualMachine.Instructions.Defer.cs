@@ -121,7 +121,16 @@ public partial class VirtualMachine
                         if (disposeMethod != null)
                         {
                             // 调用 Dispose 方法，传入对象本身作为 this 参数
-                            CallFunction(disposeMethod.Function, [bytecodeObj]);
+                            var stackDepth = Stack.Count;
+                            try
+                            {
+                                CallFunction(disposeMethod.Function, [bytecodeObj]);
+                            }
+                            finally
+                            {
+                                // Disposal is a statement; discard its result and fault temporaries.
+                                while (Stack.Count > stackDepth) Stack.PopDiscard();
+                            }
                         }
                     }
                 }

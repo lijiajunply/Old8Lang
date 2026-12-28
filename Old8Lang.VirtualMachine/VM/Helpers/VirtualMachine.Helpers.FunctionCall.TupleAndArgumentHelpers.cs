@@ -215,7 +215,7 @@ public partial class VirtualMachine
     /// </summary>
 
     private object?[] ArrangeArgumentsWithNamed(FunctionMetadata function, object?[] positionalArgs,
-        string[] namedArgNames, object?[] namedArgValues)
+        string[] namedArgNames, object?[] namedArgValues, SourcePosition position)
     {
         int paramCount = function.Parameters.Count;
         var args = new object?[paramCount];
@@ -226,7 +226,7 @@ public partial class VirtualMachine
         // 1. 位置参数过多
         if (positionalArgs.Length > paramCount)
         {
-            throw new ArgumentError(new SourcePosition(),
+            throw new ArgumentError(position,
                 $"函数 '{function.Name}' 期望最多 {paramCount} 个参数，但位置参数提供了 {positionalArgs.Length} 个");
         }
 
@@ -236,7 +236,7 @@ public partial class VirtualMachine
         {
             if (!seenNames.Add(name))
             {
-                throw new ArgumentError(new SourcePosition(), $"命名参数 '{name}' 重复指定");
+                throw new ArgumentError(position, $"命名参数 '{name}' 重复指定");
             }
         }
 
@@ -247,7 +247,7 @@ public partial class VirtualMachine
             var paramsName = function.Parameters[function.ParamsParameterIndex];
             if (namedArgNames.Contains(paramsName, StringComparer.Ordinal))
             {
-                throw new ArgumentError(new SourcePosition(),
+                throw new ArgumentError(position,
                     $"不支持对 params 参数 '{paramsName}' 使用命名参数");
             }
         }
@@ -267,13 +267,13 @@ public partial class VirtualMachine
 
             if (!function.TryGetParameterIndex(paramName, out var paramIndex))
             {
-                throw new ArgumentError(new SourcePosition(),
+                throw new ArgumentError(position,
                     $"函数 '{function.Name}' 没有名为 '{paramName}' 的参数");
             }
 
             if (paramIndex < positionalArgs.Length)
             {
-                throw new ArgumentError(new SourcePosition(),
+                throw new ArgumentError(position,
                     $"参数 '{paramName}' 已经通过位置参数提供，不能重复指定");
             }
 
@@ -306,7 +306,7 @@ public partial class VirtualMachine
             }
             else
             {
-                throw new ArgumentError(new SourcePosition(),
+                throw new ArgumentError(position,
                     $"函数 '{function.Name}' 的必需参数 '{function.Parameters[i]}' (第{i + 1}个参数) 未提供值");
             }
         }

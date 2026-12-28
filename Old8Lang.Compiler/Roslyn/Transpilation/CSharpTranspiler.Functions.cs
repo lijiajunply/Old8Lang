@@ -33,6 +33,7 @@ public sealed partial class CSharpTranspiler
     private readonly Stack<Dictionary<string, FunctionDecl>> _functionScopes = new();
     private readonly Stack<List<FunctionDecl>> _pendingFunctions = new();
     private int _functionDepth;
+    private int _currentFunctionScopeBaseDepth;
     private string? _deferStackName;
     private bool _inAsyncFunction;
     private bool _inFinally;
@@ -51,6 +52,7 @@ public sealed partial class CSharpTranspiler
         _pendingFunctions.Clear();
         _directLambdaScopes.Clear();
         _pendingDirectLambdas.Clear();
+        _currentFunctionScopeBaseDepth = 0;
     }
 
     private void InitializeFunctions()
@@ -182,6 +184,8 @@ public sealed partial class CSharpTranspiler
         }
         var previousPrivateLists = _privateLists;
         _privateLists = FindPrivateLists(decl);
+        var previousFunctionScopeBaseDepth = _currentFunctionScopeBaseDepth;
+        _currentFunctionScopeBaseDepth = _scopes.Count;
         PushScope();
         _functionDepth++;
         var hasDefer = DeferStatementScanner.ContainsDefer(decl.Body);
@@ -283,6 +287,7 @@ public sealed partial class CSharpTranspiler
             _currentReturnAnnotation = previousReturnAnnotation;
             _functionDepth--;
             PopScope();
+            _currentFunctionScopeBaseDepth = previousFunctionScopeBaseDepth;
             // 处理器作用域只影响语言级抛出与动态调用；全部语句都已静态降级时无需建立。
             if (quietScope is not null && _functionUsesRuntime) writer.InsertLine(quietScopePoint, quietScope);
             _functionUsesRuntime = previousUsesRuntime;
@@ -390,84 +395,25 @@ public sealed partial class CSharpTranspiler
         }
     }
 
-    private string EmitReturnValue(ReturnStatement statement)
-    {
-        if (_typedLowering) return EmitLoweredReturnValue(statement);
-        var value = EmitExpression(statement.Expression!);
-        var annotation = _currentReturnAnnotation;
-        if (string.IsNullOrWhiteSpace(annotation)) return value;
-        var trimmed = annotation.Trim();
-        if (trimmed is "void" or "any" or "object" or "function" or "null") return value;
-        return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ConvertReturnValue(" +
-               $"{value}, {CSharpLiteralEncoder.String(trimmed)}, " +
-               $"{PositionExpression(statement.Position)})";
-    }
-
-    private void EmitReturn(CSharpSourceWriter writer, ReturnStatement statement)
-    {
-        if (_inFinally)
-        {
-            var value = statement.Expression is null
-                ? "null"
-                : EmitReturnValue(statement);
-            var signal = $"global::Old8Lang.Runtime.IlSupport.IlControlSignalException.Return({value})";
-            if (_finallyExceptionGuard is null)
-            {
-                writer.WriteLine($"throw {signal};");
-            }
-            else if (_finallyDoneLabel is not null)
-            {
-                writer.WriteLine($"if (!{_finallyExceptionGuard}) throw {signal};");
-                writer.WriteLine($"goto {_finallyDoneLabel};");
-            }
-            else
-            {
-                writer.WriteLine($"if (!{_finallyExceptionGuard}) throw {signal};");
-            }
-
-            return;
-        }
-
-        if (_pendingFinallySignal is not null)
-        {
-            var pendingValue = statement.Expression is null ? "null" : EmitReturnValue(statement);
-            writer.WriteLine(
-                $"throw global::Old8Lang.Runtime.IlSupport.IlControlSignalException.Return({pendingValue});");
-            return;
-        }
-
-        if (_inGenerator)
-        {
-            if (statement.Expression is not null)
-            {
-                writer.WriteLine($"_ = {EmitExpression(statement.Expression)};");
-            }
-
-            writer.WriteLine("yield break;");
-            return;
-        }
-
-        if (statement.Expression is null && _coreReturn.IsNative)
-        {
-            _returnProven = false;
-            writer.WriteLine($"return {DefaultLiteral(_coreReturn.ClrText.TrimEnd('?'))};");
-            return;
-        }
-
-        if (statement.Expression is null)
-        {
-            writer.WriteLine("return global::Old8Lang.AST.Expression.Intermediates.VoidLangValue.Instance;");
-            return;
-        }
-
-        writer.WriteLine($"return {EmitReturnValue(statement)};");
-    }
-
     private void PreRegisterFunctions(BlockStatement block)
     {
         if (_functionScopes.Count == 0 || _pendingFunctions.Count == 0) return;
         foreach (var statement in block.ImportStatements.Concat(block.OtherStatements))
         {
+            if (statement is AsyncFuncInit { Id: { } asyncId } asyncFunc)
+            {
+                if (_functionScopes.Peek().ContainsKey(asyncId.IdName)) continue;
+                var asyncDecl = new FunctionDecl(
+                    asyncId.IdName,
+                    CSharpIdentifierEscaper.Escape("__fn_" + asyncId.IdName) + "_" + _localCounter++,
+                    asyncFunc.Parameters, asyncFunc.Body, true, false, true, asyncFunc.Position,
+                    asyncFunc.Syntax.GenericParameters?.Select(static parameter => parameter.Name).ToArray(),
+                    asyncFunc.Syntax.Decorators, null, asyncFunc.Syntax.GenericParameters, asyncId.AssumptionType);
+                _functionScopes.Peek()[asyncId.IdName] = asyncDecl;
+                _pendingFunctions.Peek().Add(asyncDecl);
+                continue;
+            }
+
             if (statement is not FuncInit func || func.Id is null) continue;
             var name = func.Id.IdName;
             if (_functionScopes.Peek().ContainsKey(name)) continue;

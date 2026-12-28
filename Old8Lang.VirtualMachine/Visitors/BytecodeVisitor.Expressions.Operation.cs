@@ -16,6 +16,7 @@ public partial class BytecodeVisitor
     public Instruction? VisitOperation(Operation node)
     {
         MarkPosition(node);
+        var callPosition = _currentPosition;
         if (node is PatternConditionExpression patternCondition)
         {
             if (patternCondition.MatchedValue != null)
@@ -99,7 +100,7 @@ public partial class BytecodeVisitor
                 if (node.Left != null)
                     node.Left.Accept(this);
 
-                EmitDotAccessBody(dotRight, isSuperAccess);
+                EmitDotAccessBody(dotRight, isSuperAccess, callPosition);
                 return null;
             }
 
@@ -122,7 +123,7 @@ public partial class BytecodeVisitor
             // 接收者非 null：执行与普通点访问相同的访问/调用；
             // super 接收者必须走父类非虚调用，否则会错误命中子类 override
             PatchJump(nonNullJump, GetCurrentPosition());
-            EmitDotAccessBody(dotRight, isSuperAccess);
+            EmitDotAccessBody(dotRight, isSuperAccess, callPosition);
             PatchJump(endJump, GetCurrentPosition());
             return null;
         }
@@ -398,7 +399,7 @@ public partial class BytecodeVisitor
     /// 发射点访问主体：接收者已在栈顶。?. 的非空分支与普通 . 共用该逻辑，
     /// 实参只在这里发射，从而保证接收者为 null 时参数不参与求值。
     /// </summary>
-    private void EmitDotAccessBody(LangExpression? dotRight, bool isSuperAccess)
+    private void EmitDotAccessBody(LangExpression? dotRight, bool isSuperAccess, SourcePosition callPosition)
     {
         // 惰性序列 OfType<T>()：类型实参不进入运行时方法表，专用原生调用；
         // 接收者已在栈顶，类型名通过常量入栈。
@@ -414,7 +415,7 @@ public partial class BytecodeVisitor
             }
 
             Emit(OpCode.LoadConst, _compiler.AddConstant(ofType.TypeArguments[0]));
-            Emit(OpCode.CallNative, new object[] { 2, "__lazy_of_type" });
+            EmitCallAt(callPosition, OpCode.CallNative, new object[] { 2, "__lazy_of_type" });
             return;
         }
 
@@ -433,7 +434,7 @@ public partial class BytecodeVisitor
                 var spreadNamedNames = spreadNamed.Count > 0
                     ? [.. spreadNamed.Select(na => na.Name)]
                     : Array.Empty<string>();
-                Emit(OpCode.CallSpread, new object[]
+                EmitCallAt(callPosition, OpCode.CallSpread, new object[]
                 {
                     isSuperAccess ? 3 : 2, instance.Ids.Count, spreadNamed.Count,
                     instance.Id.IdName, spreadNamedNames, -1, BuildSpreadFlags(instance.Ids)
@@ -460,20 +461,20 @@ public partial class BytecodeVisitor
             {
                 // super.method(args) - 调用父类方法；命名实参把名字一并交给 VM，
                 // 由 CallSuperMethod 按父类形参重排并做重复/未知/缺失校验。
-                Emit(OpCode.CallSuperMethod, namedCallArgs.Count > 0
+                EmitCallAt(callPosition, OpCode.CallSuperMethod, namedCallArgs.Count > 0
                     ? new object[] { argCount, methodName, namedCallArgs.Select(item => item.Name).ToArray() }
                     : [argCount, methodName]);
             }
             else if (namedCallArgs.Count > 0)
             {
-                Emit(OpCode.CallMethod,
+                EmitCallAt(callPosition, OpCode.CallMethod,
                     new object[] { argCount, methodName, namedCallArgs.Select(item => item.Name).ToArray() });
             }
             else
             {
                 // object.method(args) - 调用对象方法
                 // 使用 CallMethod 指令，它会在对象的类中查找方法
-                Emit(OpCode.CallMethod, new object[] { argCount, methodName });
+                EmitCallAt(callPosition, OpCode.CallMethod, new object[] { argCount, methodName });
             }
         }
         else if (dotRight is LangId memberId)

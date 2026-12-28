@@ -37,6 +37,21 @@ public sealed partial class CSharpTranspiler
         return null;
     }
 
+    private LocalSlot? FindLocalInCurrentFunction(string name)
+    {
+        var remaining = _scopes.Count - _currentFunctionScopeBaseDepth;
+        foreach (var scope in _scopes)
+        {
+            if (remaining-- <= 0) break;
+            if (scope.TryGetValue(name, out var slot))
+            {
+                return slot;
+            }
+        }
+
+        return null;
+    }
+
     private LocalSlot DeclareLocal(CSharpSourceWriter? writer, string name, string? annotation = null)
     {
         var id = _localCounter++;

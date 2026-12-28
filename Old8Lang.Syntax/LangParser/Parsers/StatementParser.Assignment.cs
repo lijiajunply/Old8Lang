@@ -156,11 +156,15 @@ public partial class StatementParser
 
    private LangExpression ParseAssignmentValueExpression()
     {
+        var startsWithAwait = CurrentToken.Type == LangTokenType.Await;
         var expression = _expressionParser.ParseExpression();
         if (CurrentToken.Type == LangTokenType.Question && _expressionParser.IsPostfixPropagationQuestionAtCurrent())
         {
             var question = CurrentToken;
             var questionPosition = new SourcePosition(question.Line, question.Column, tokenValue: question.Value);
+            if (startsWithAwait && Context.IsInsideAsyncFunction)
+                throw CreateSyntaxError(questionPosition, "?",
+                    "异步 Result 后缀传播的 await 操作数必须加括号：使用 (await read())?。");
             CurrentIndex++;
             Context.RecordResultPropagation(questionPosition);
             expression = new ResultPropagationExpression(expression, questionPosition);

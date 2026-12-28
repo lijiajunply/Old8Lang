@@ -202,6 +202,9 @@ public sealed partial class BindingResolver
             return null;
         }
 
+        if (NamedArgumentShorthandBindings.Find(file, tokenIndex) is not null)
+            return NamedArgumentShorthandBindings.ResolveValue(this, file, tokenIndex);
+
         // 命名参数键 / 字典字面量键不是对同名符号的引用（参数声明本身除外）
         if (BindingResolverSymbolHelper.IsNamedArgumentKey(tokens, tokenIndex) &&
             !BindingResolverSymbolHelper.IsDeclarationAt(file, token.Value, line, column))

@@ -34,6 +34,9 @@ public class NamedArgument
         Position = position;
     }
 
+    /// <summary>仅供源码编辑工具区分 label: 与 label: label，不影响运行时绑定。</summary>
+    public bool IsShorthand { get; init; }
+
     public override string ToString()
     {
         return $"{Name}: {Value}";
