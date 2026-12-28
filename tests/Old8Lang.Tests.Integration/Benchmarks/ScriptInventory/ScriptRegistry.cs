@@ -77,9 +77,9 @@ internal sealed record ScriptRegistry
         },
         ExpectedSyntaxErrors = new Dictionary<string, SyntaxExpectation>
         {
-            ["Old8Lang.Benchmarks/Benchmarks/Parser/ParserCoreBenchmark.cs::ParserCoreBenchmark.ParseWithSyntaxErrors#code@Old8Lang.Benchmarks/Benchmarks/Parser/ParserCoreBenchmark.cs:652:20@22687"] =
+            ["Old8Lang.Benchmarks/Benchmarks/Parser/ParserCoreBenchmark.cs::ParserCoreBenchmark.ParseWithSyntaxErrors#code@Old8Lang.Benchmarks/Benchmarks/Parser/ParserCoreBenchmark.cs:652:20@22036"] =
                 new(
-                    "79c8adf6ceb8895707b66c115a4f158912db1a7a69de2eb9248b19a4eaa85e9a",
+                    "b4becba84e168995241bc72268111b535d07ebb7735bc58b6f76e1f03d01f5a9",
                     6,
                     6,
                     "SYNTAX_ERROR",
