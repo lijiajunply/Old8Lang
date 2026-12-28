@@ -190,7 +190,7 @@ internal static partial class SyntaxSnippets
             """, "1")
         {
             Scope = SnippetScope.ResultFunction,
-            ScopeReason = "后缀传播只能用于显式返回 Result 的同步函数",
+            ScopeReason = "后缀传播只能用于显式返回 Result 的同步函数/方法或具名普通异步函数",
             ScopeAnchor = "Docs/Old8Lang_Grammar.md#94-result-后缀传播"
         },
 

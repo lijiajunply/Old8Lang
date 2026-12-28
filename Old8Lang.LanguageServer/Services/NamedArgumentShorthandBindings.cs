@@ -45,9 +45,12 @@ public static class NamedArgumentShorthandBindings
             return null;
         var token = tokens[tokenIndex];
         var call = CallResolutionService.ResolveAt(document, new Position(token.Line - 1, token.Column), workspace);
-        if (call is null || call.MappingUncertain || call.Binding is null or { IsSpeculative: true } ||
-            call.Target is { } target && target.DeclaringScope?.AllDeclarations.Count(candidate =>
-                candidate.Name == target.Name && candidate.Kind == target.Kind) > 1)
+        if (call is null || call.MappingUncertain || call.Target is null ||
+            call.Binding is { IsSpeculative: true } ||
+            (call.Binding is null && !call.IsMemberCall &&
+             !string.Equals(call.Target.Location.Uri, BuiltInErrorSupport.SyntheticUri, StringComparison.Ordinal)) ||
+            call.Target.DeclaringScope?.AllDeclarations.Count(candidate =>
+                candidate.Name == call.Target.Name && candidate.Kind == call.Target.Kind) > 1)
             return null;
         var matches = call.Parameters.Where(parameter => parameter.Name == token.Value).ToList();
         return matches.Count == 1 ? matches[0] : null;
@@ -63,8 +66,15 @@ public static class NamedArgumentShorthandBindings
         var location = SemanticSourceSpan.At(file.Uri, argument.Position.Line - 1,
             argument.Position.Column, argument.Name.Length);
         var identity = symbol is null ? null : BindingResult.BuildIdentity(symbol);
+        var bindingSource = symbol is null
+            ? SemanticBindingSource.None
+            : string.Equals(symbol.Location.Uri, BuiltInErrorSupport.SyntheticUri, StringComparison.Ordinal)
+                ? SemanticBindingSource.BuiltIn
+                : string.Equals(symbol.Location.Uri, file.Uri, StringComparison.Ordinal)
+                    ? SemanticBindingSource.Local
+                    : SemanticBindingSource.ImportedExport;
         return new SemanticOccurrence(location, argument.Name, identity, identity,
-            SemanticBindingSource.Local, false,
+            bindingSource, false,
             SemanticTypeEvidence.Unknown(symbol is null ? SemanticUnknownReason.NoBinding : SemanticUnknownReason.None,
                 "命名实参标签绑定；同一范围另有调用点值绑定。"), [],
             symbol is null ? SemanticUnknownReason.NoBinding : SemanticUnknownReason.None,

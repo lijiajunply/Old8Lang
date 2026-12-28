@@ -203,3 +203,53 @@ VM 编译器、运行时、共享 TaskLangValue/core、原八项测试、保护�
 | S2 AsyncResultPropagation | Parser 17、Conformance 21（含清理 7、作用域 2） | 21 个契约 × 4 种执行方式 |
 
 解释、IL、VM 和字节码往返均为 `Passed`，包括上文列出的 8 个 VM 失败用例。独立用例 `CMD-006-ORDER` 在 VM 和字节码往返仍为 `AwaitingBaseline`，继续单独跟踪。正式分级验收、独立复审和支持文档更新见[执行清单](task.md)。
+
+## 2026-12-28 主线收口自测
+
+基线 HEAD `7da9da7a3`；本轮完成 S0 边界复核、分级自测、S3 文档/清单同步并移除全部新契约的 `.Staged()`。新增 4 个 S0 契约（文件作用域的显式/省略形参、错误实参与错误返回值动态边界）后，S0–S3 共 **36 个契约、144 条模式记录**（36 × 解释器/IL/VM/字节码往返）。
+
+### 分级与定向自测
+
+| 范围 | 命令 / 过滤器 | 结果 |
+|---|---|---|
+| Release 构建 | `dotnet build Old8Lang.slnx -c Release --nologo -v q` | 0 警告、0 错误 |
+| Parser | `TargetLambdaBoundaryParserTests\|NamedArgumentShorthandParserTests\|AsyncResultPropagationParserTests\|NamedArgumentsParserTests\|LambdaTypeInferenceTests` | 57 通过 |
+| Runtime | `TargetLambdaBoundaryTests\|ResultPropagationDiagnosticPositionTests\|SemanticMatrixTests.R3_C1` | 14 通过 |
+| LanguageServer | `TargetLambdaBoundaryLanguageServerTests\|NamedArgumentShorthandLanguageServerTests\|RenameHandlerTests\|ChangeSignatureTests\|CodeActionSafetyTests` | 68 通过 |
+| Conformance | `TargetLambdaBoundaryContractTests\|NamedArgumentShorthandContractTests\|AsyncResultPropagationContractTests\|AsyncResultPropagationCleanupContractTests\|AsyncResultPropagationScopeContractTests`（移除 Staged 后） | 36 通过 |
+| 开发自检 | `python3 tools/dev_check.py` | 布局通过、Debug warnaserror 0 警告/0 错误、Architecture 79 通过、受影响特性 3 项 814 项测试通过 |
+| 默认 PR 档 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（`20261228T142927Z-a31a5750`） | 13,012 通过、0 失败、0 跳过 |
+
+默认 PR 档七项目：Parser 1,490、Conformance 6,369、Runtime 464、Backends 2,254、Libraries 297、LanguageServer 1,011、Integration 1,127。
+
+### S0 边界对照（已有契约与待裁定）
+
+| 项 | 静态 / 语义证据 | 运行行为（三模式/四模式） |
+|---|---|---|
+| 目标函数类型与无目标 | 文件与局部显式/省略注解均保留 `lambda-parameter` 证据；无目标保持 `Unknown`，后续调用不反推，LSP 不误报未定义 | 全部 6 个 S0 契约四模式通过，输出 16（显式/省略、文件/局部） |
+| 形参数 / 形参类型 / 返回类型冲突 | `TargetLambdaBoundaryTests.DeclaredTarget_ConflictsHaveStaticLocation` 报 `TypeMismatch`，定位第 1 行 | 赋值/返回冲突三模式 `TYPE_ERROR`；错误实参 `square("bad")` 与错误返回 `(x) -> "bad"` 三模式 `TYPE_ERROR`，已固化为契约 |
+| 非唯一候选 | `AmbiguousCall` 第 3 行，`Calls` 无 `Selected` | 不选首签名 |
+| 实参数量错误（调用点） | 静态分析当前只记录签名证据，无诊断（待核项） | 解释器与 VM 报 `ARGUMENT_ERROR`，IL 报 `TYPE_ERROR`（回调参数数量不匹配）；已记 `changes/Todo.md` 待统一 |
+| 已有动态契约 | `CMD-001/002/037` 保持原 `known-defects` 登记，未降低或扩写 | 解释/IL/VM 与字节码往返全部按登记执行 |
+
+### CMD-029 与分级复核
+
+- 异步传播仅接受 `(await read())?`；`await read()?` 在解析期于 `?` 处报 `SYNTAX_ERROR` 并提示加括号，不依赖 CMD-029 的 await 优先级修复。同步函数内 `await read()?` 的既有解析保持不变（`ExistingSyncFunctionAwaitParsing_IsUnchanged`）。
+- CMD-029 仍保留在既有缺陷表；S2 未改变 `await` 一般结合规则。Parser → 解释 → IL → VM → 字节码往返已有同例证据，新增 S2 手工 `return` 对照契约覆盖清理、取消、任务故障与 `async scope`。
+
+### S3 同步与门禁
+
+- 已移除本轮 36 个新契约的 `.Staged()`；`tests/Old8Lang.Tests.Conformance` 中除框架基础设施外不再有 `Staged` 用例。
+- 已同步 `Docs/Old8Lang.ebnf`、`Docs/Old8Lang_Grammar.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md` 与 `tests/Catalog/syntax-catalog.json`（移除候选未实测标注，补齐同名简写与具名异步 Result 传播说明、EBNF 规则归属与条目名称）。
+- 最终工作树 `python3 tools/dev_check.py` 通过：布局 0 条债务，Debug `warnaserror` 0 警告/0 错误，Architecture 79 通过，受影响 3 个特性 104 条契约用例/814 项测试通过；已知缺陷 3 条与 VM 清洁基线 3 条保持原登记。
+
+### 2026-12-28 代码审核修复与复测
+
+针对独立审核发现的 6 项中/低优先级边界问题完成修复与复测：
+
+- **异步传播解析校验顺序与文案**：`ParserContext.ValidateResultPropagationContext` 先校验语境合法性，再做 `await ...?` 括号提示，避免在类/接口异步方法、无返回注解异步函数与 `finally` 清理块中先误报括号错误；同步更新顶层错误文案为“同步函数/方法或具名普通异步函数”。
+- **LSP 简写标签解析与元数据**：`NamedArgumentShorthandBindings.ResolveLabel` 放行经成员链（`MemberChainAnalyzer`）与内置错误构造式唯一解析的目标（仍拒绝 `IsSpeculative` 与未导入回退）；`LabelOccurrence` 按定义 URI 区分 `Local` / `ImportedExport` / `BuiltIn` / `None`；`NamedArgumentShorthandExpansion.Create` 补充 `LangTokenType.Colon` 防御校验。
+- **回归测试与文档同步**：新增 S1 局部遮蔽与未定义不回退（含显式对照）3 条 Conformance 契约（S0–S3 共 **39 个契约、156 条模式记录**）、3 条异步非法语境 `await ...?` Parser 用例、成员方法调用点简写重命名及跨文件 `ImportedExport` 来源 LSP 用例；同步 `SyntaxSnippets.Flow.cs`、`TargetLambdaBoundaryContractTests.cs` 注释与 `Docs/CHANGELOG.md` 2026-12-28 日期归并。
+- **复测结果**：
+  - `python3 tools/dev_check.py --features SYN-ERR-007,SYN-FN-001,SYN-FN-009`：布局 0 债务，Debug `-warnaserror` 0 警告/0 错误，Architecture 79 通过，受影响契约 1,082 项通过；先前的全量 Conformance 回归中 3,964 条既有契约全部零回归通过。
+  - 定向回归：Parser 116 通过、Runtime 12 通过、LanguageServer 69 通过、S0–S3 Conformance 39 通过（零失败、零跳过）。

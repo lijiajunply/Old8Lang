@@ -1,3 +1,4 @@
+using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -20,7 +21,7 @@ internal static class NamedArgumentShorthandExpansion
         var index = file.Tokens.FindIndex(token => token.Line - 1 == position.Line &&
             position.Character >= token.Column && position.Character < token.Column + token.Value.Length);
         var argument = NamedArgumentShorthandBindings.Find(file, index);
-        if (argument is null || index + 1 >= file.Tokens.Count)
+        if (argument is null || index + 1 >= file.Tokens.Count || file.Tokens[index + 1].Type != LangTokenType.Colon)
             return null;
         var colon = file.Tokens[index + 1];
         var edit = new TextEdit

@@ -1,21 +1,5 @@
 # 全局待办清单（Todo）
 
-## 开发方案索引
-
-2026-12-28 核对。下表列出仍在推进的专项，各自的清单记录实施与验收进度。
-
-| 专项 | 当前进度 | 下一步 |
-|---|---|---|
-| [语言契约测试体系](2026-12-23-语言契约测试体系/task.md) | 默认 PR 档通过，严格档未通过 | 补齐 24 个场景，复核 VM 等待项，处理已知失败与待裁定行为 |
-| [GitHub 云端专项验收](2026-12-24-GitHub云端专项验收/plan.md) | 三平台入口已合入，本地已验证 | 获授权后在同一候选上跑 Linux strict 和三平台 default/PR，核验证据回传 |
-| [VM 自适应分层 JIT 与热点优化](2026-12-22-VM自适应分层JIT与热点优化/task.md) | 默认 Eager，G1 仅有短测 | 复测 FanOut，补 M1–M4、G7 长测与最终 G1–G7 结论 |
-| [S0–S3 语法与类型推断](2026-12-27-S0-S3语法/task.md) | 32 个契约在四种执行方式下通过 | 复核分级验收与独立审核，满足条件后移除 Staged、更新支持矩阵 |
-| [DSL 编辑器集成](2026-12-23-DSL编辑器集成/task.md) | macOS 自动测试通过 | 在同一候选复验 Windows、Linux 进程清理，人工核验信任弹窗及双编辑器交互 |
-| [IL 与 VM 覆盖率](2026-12-23-IL与VM覆盖率/task.md) | 两组覆盖率测试通过 | 复核分层 JIT 和 IL 特化对计数的影响 |
-| [性能诊断与优化建议](2026-12-24-性能诊断与优化建议/task.md) | 已有收集器及 IL 规则 | 补 VM 规则、命令行入口和解释器性能基线 |
-
-2026-12-28 归档包括 [IL 强类型特化](../archive/2026-12-23-IL强类型特化达到原生性能/task.md#p5-状态)、[浏览器 Playground](../archive/2026-12-23-WebAssembly在线Playground/task.md)、[同名分派核验](../archive/2026-12-28-Playground同名分派核验/task.md) 和 [主线开发整合](../archive/2026-12-28-主线开发整合/task.md)。
-
 ## 遗留问题索引
 
 [多模式](#语言行为多个模式) · [解释器](#语言行为解释器) · [IL](#语言行为il) · [VM](#语言行为虚拟机) · [测试与门禁](#测试与门禁) · [语法与文档](#语法与文档契约测试发现未裁定) · [扩展库](#扩展库) · [CLI 与预处理](#cli-与预处理)
@@ -48,6 +32,7 @@
 - [ ] **无实参的语句调用报错时行号不对**：`x <- 1` 后另起一行写 `ParallelMap()` 或缺参数的 `f()`，VM 报上一条语句的行号，解释器报 `0:0` 或函数声明处。解析器没有给语句形式的调用节点及其函数名填位置；有实参时 VM 取实参所在行，结果正确。
 - [ ] **类型校验与同名局部变量**（CMD-011、012、013、017）。统一静态字段、属性和 `list<int>` 字段的写入校验，确保带注解的局部声明不改写全局同名变量。
 - [ ] **`:int` 函数的返回值校验**（CMD-007）：`return null` 在 IL 返回 `null`，解释器和 VM 报 TYPE_ERROR。返回 `3.7` 时，解释器和 IL 接受，VM 报 TYPE_ERROR。
+- [ ] **目标函数类型变量的实参数量错误码不一致**：`square:(int) -> int <- (x) -> x` 后调用 `square(1, 2)`，解释器与 VM 报 `ARGUMENT_ERROR`，IL 报 `TYPE_ERROR`（回调参数数量不匹配）。错误实参 `square("bad")` 与返回类型冲突 `(x) -> "bad"` 三模式均报 `TYPE_ERROR`；2026-12-28 实测，待统一动态契约。
 - [ ] **派生类以不同参数类型声明同名方法**（CMD-015）：基类 `score(x:int)`、派生类 `score(x:string)`，对派生实例调用 `score(1)`，IL 调用基类版本，解释器和 VM 报 TYPE_ERROR。
 - [ ] **函数名被重新赋值**（CMD-016）：`func f(n:int):int { return 1 }` 后执行 `f <- (n:int) -> 2`，`f(0)` 在 IL 得 `2`，解释器和 VM 得 `1`。
 - [ ] **形参改写为其他类型**（CMD-008）：`x:int` 形参执行 `x <- "s"`，IL 报 TYPE_ERROR，解释器和 VM 接受。
@@ -104,7 +89,7 @@
 
 [语言契约专项](2026-12-23-语言契约测试体系/task.md)统一跟踪 [24 个覆盖缺口](../tests/Catalog/coverage-gaps.json)、VM 等待项转正及夜间全量矩阵。严格档统计见[验证记录](2026-12-23-语言契约测试体系/test.md#7-主线整合后的门禁核对)。
 
-- [ ] **函数类型变量直接调用的静态参数检查待核**（S0，需单独验证）：`StaticSemanticAnalyzer.Expressions.BuiltinCallResolution.cs` 的函数类型变量分支记录返回类型证据，但没有普通实参数量/类型验证。S0 只记录签名证据，不据此宣称错误实参合法，不调整 CMD-001/002/037；后续单独核验诊断阶段与动态契约。详见[语法验证记录](2026-12-27-S0-S3语法/test.md)。
+- [ ] **函数类型变量直接调用的静态参数检查待核**（S0，已复核现状）：`StaticSemanticAnalyzer.Expressions.BuiltinCallResolution.cs` 的函数类型变量分支记录返回类型证据，但没有普通实参数量/类型验证；错误实参 `square("bad")` 与返回值冲突三模式均在运行期报 `TYPE_ERROR`，实参数量错误见上方多模式差异。S0 不改写动态契约、CMD-001/002/037 保持原登记；后续单独补静态诊断并统一动态错误码阶段。详见[语法验证记录](2026-12-27-S0-S3语法/test.md)。
 - [ ] **复核早期发现的 42 个场景与 API 的关联**：独立复审按源码比对得出，例如 `API-GLB-039:normal` 关联的 `API-GLB-007-N1` 只调用了 `CyclicBarrierAwaitTimeout`。P1-07 已更正接收者登记，仍需逐项核实调用，修正残留关联或补用例。
 - [ ] **`LanguageServerLifetimeTests.EmptyOrIdleEof_CancelsPendingWorkAndDisposesOnce(initialized: False)` 偶发 15 秒超时**：2026-12-28 默认档全量 `20261228T105735Z-be1f42ac` 与外部重负载并发时在 `canceled.Task.WaitAsync(Limit)` 超时；隔离运行与最终默认档 `20261228T112024Z-790def19` 均通过，疑似取消回调在线程池高压下延迟。
 - [ ] **`VMTaskStaticApiTests.TaskCompleted_WaitAll_WaitAny_WorkInVM` 偶发顺序失败**：2026-12-28 并行筛选运行 Backends 异步/任务用例时 `firstIndex` 得 1（期望 0），隔离重跑通过；该用例依赖 `Task.Delay(10)` 与 `Task.Delay(80)` 的调度先后，应改用受控同步点。

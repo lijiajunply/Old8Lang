@@ -866,7 +866,7 @@
     {
       "id": "SYN-FN-001",
       "family": "FunctionsAndGenerics",
-      "name": "函数声明、调用、位置/命名/默认/可变参数与弃元形参（统一 func 签名与 :T / -> 体）",
+      "name": "函数声明、调用、位置/命名/同名命名简写/默认/可变参数与弃元形参（统一 func 签名与 :T / -> 体）",
       "ebnfRules": [
         "functionDeclaration",
         "functionSignature",
@@ -875,6 +875,7 @@
         "functionCall",
         "functionCallStatement",
         "argumentList",
+        "argument",
         "functionTail"
       ],
       "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
@@ -897,8 +898,7 @@
       "knownDifferences": [
         "IL 模式对复杂函数形参/返回值建议显式类型注解 (MODE_SUPPORT 已知限制)"
       ],
-      "docConflicts": [],
-      "note": "2026-12-27 S0–S3 当前 WT 源码候选未实测：新增 TargetLambdaBoundary / NamedArgumentShorthand / AsyncResultPropagation 契约采用分级执行；沿用已有场景维度，不作为通过或缺口关闭证据。"
+      "docConflicts": []
     },
     {
       "id": "SYN-FN-002",
@@ -2239,7 +2239,7 @@
       "excludedDimensions": {},
       "knownDifferences": [],
       "docConflicts": [],
-      "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。 2026-12-27 S0–S3 当前 WT 源码候选未实测：新增 TargetLambdaBoundary / NamedArgumentShorthand / AsyncResultPropagation 契约采用分级执行；沿用已有场景维度，不作为通过或缺口关闭证据。"
+      "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
     {
       "id": "SYN-OP-011",
@@ -2292,7 +2292,7 @@
     {
       "id": "SYN-ERR-007",
       "family": "ExceptionsResourcesAndAsync",
-      "name": "Result 后缀传播 (expr?)",
+      "name": "Result 后缀传播 (expr?，同步与具名异步函数)",
       "ebnfRules": [
         "resultPropagationAssignment"
       ],
@@ -2311,7 +2311,7 @@
       "excludedDimensions": {},
       "knownDifferences": [],
       "docConflicts": [],
-      "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。 2026-12-27 S0–S3 当前 WT 源码候选未实测：新增 TargetLambdaBoundary / NamedArgumentShorthand / AsyncResultPropagation 契约采用分级执行；沿用已有场景维度，不作为通过或缺口关闭证据。"
+      "note": "由候选扩展三模式验收测试覆盖；目录声明不作为独立 CaseId 覆盖。"
     },
     {
       "id": "SYN-ERR-008",

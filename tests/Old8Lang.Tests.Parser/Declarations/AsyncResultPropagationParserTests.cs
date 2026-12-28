@@ -34,11 +34,14 @@ public class AsyncResultPropagationParserTests
     [Theory]
     [InlineData("async func sample():Result<int, string> { value <- await read()? }", "括号")]
     [InlineData("async func sample() { value <- read()? }", "显式")]
+    [InlineData("async func sample() { value <- await read()? }", "显式")]
     [InlineData("async func sample():Result<int, string> { yield 1; value <- read()? }", "生成器")]
     [InlineData("async func sample():Result<int, string> { value <- read()?; yield 1 }", "生成器")]
     [InlineData("async func sample():Result<int, string> { defer { value <- read()? } }", "清理")]
+    [InlineData("async func sample():Result<int, string> { try { x <- 1 } finally { value <- await read()? } }", "清理")]
     [InlineData("async func sample():Result<int, string> { f <- () -> { value <- read()? } }", "Lambda")]
     [InlineData("class C { async func sample():Result<int, string> { value <- read()? } }", "异步方法")]
+    [InlineData("class C { async func sample():Result<int, string> { value <- await read()? } }", "异步方法")]
     public void InvalidContext_ReportsAtPropagation(string source, string diagnostic)
     {
         var error = Assert.Throws<SyntaxError>(() =>

@@ -1,5 +1,6 @@
 using Old8Lang.LanguageServer.Handlers;
 using Old8Lang.LanguageServer.Services;
+using Old8Lang.Semantic;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
@@ -93,7 +94,8 @@ public class NamedArgumentShorthandLanguageServerTests : IDisposable
         Assert.Equal(2, occurrences.Count);
         Assert.Null(semantic.FindOccurrence(uri, 2, occurrences[0].Location.Column));
         Assert.Contains(occurrences, occurrence => occurrence.ReferenceIdentity == value.ReferenceIdentity);
-        Assert.Contains(occurrences, occurrence => occurrence.ReferenceIdentity == BindingResult.BuildIdentity(label));
+        Assert.Contains(occurrences, occurrence => occurrence.ReferenceIdentity == BindingResult.BuildIdentity(label) &&
+            occurrence.BindingSource == SemanticBindingSource.ImportedExport);
         var renamed = await new RenameHandler(manager, index).Handle(new RenameParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = DocumentUri.From(uri) },
@@ -401,5 +403,40 @@ public class NamedArgumentShorthandLanguageServerTests : IDisposable
         Assert.Contains("label(name: userName)", rewrittenMain);
         Assert.Contains("label(name: \"lit\")", rewrittenMain);
         Assert.DoesNotContain(DocumentUri.From(libraryUri), renamed.Changes.Keys);
+    }
+
+    [Fact]
+    public async Task MemberCallShorthand_LocalValueRename_ExpandsUsingResolvedMethodSignature()
+    {
+        const string source = """
+            class Greeter {
+                public func label(name:string):string { return name }
+            }
+            first <- Greeter()
+            name <- "Ada"
+            result <- first.label(name:)
+            """;
+        var uri = Write("member.old8", source);
+        var manager = new DocumentManager();
+        var document = manager.UpdateDocument(uri, source, documentVersion: 1);
+        var resolver = BindingResolver.ForDocument(document, null);
+        var file = resolver.FindFileByUri(uri)!;
+        var tokenIndex = file.Tokens.FindIndex(token => token.Line == 6 && token.Value == "name");
+        var label = NamedArgumentShorthandBindings.ResolveLabel(document, null, tokenIndex);
+        Assert.NotNull(label);
+        Assert.Equal("name", label.Name);
+        Assert.Equal(1, label.Location.Line);
+
+        var renamed = await new RenameHandler(manager).Handle(new RenameParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = DocumentUri.From(uri) },
+            Position = new Position(4, 0),
+            NewName = "userName"
+        }, CancellationToken.None);
+        Assert.NotNull(renamed);
+        Assert.NotNull(renamed.Changes);
+        var rewritten = Apply(source, renamed.Changes[DocumentUri.From(uri)]);
+        Assert.Contains("userName <- \"Ada\"", rewritten);
+        Assert.Contains("first.label(name: userName)", rewritten);
     }
 }

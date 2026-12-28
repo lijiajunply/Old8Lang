@@ -55,13 +55,13 @@ public partial class ParserContext
     public void ExitResultPropagationCleanupBlock() =>
         _resultPropagationCleanupDepth = Math.Max(0, _resultPropagationCleanupDepth - 1);
 
-    /// <summary>登记赋值右端 <c>expr?</c> 传播位置并校验所在上下文。</summary>
-    public void RecordResultPropagation(SourcePosition position)
+    /// <summary>校验当前位置是否处于允许 Result 后缀传播的语法语境（不登记传播位置）。</summary>
+    public void ValidateResultPropagationContext(SourcePosition position)
     {
         if (_resultPropagationFrames.Count == 0)
         {
             throw new SyntaxError(position,
-                "语法错误：Result 后缀传播只能在显式返回内置 Result<T, E> 的同步函数或方法中使用。");
+                "语法错误：Result 后缀传播只能在显式返回内置 Result<T, E> 的同步函数/方法或具名普通异步函数中使用。");
         }
 
         var frame = _resultPropagationFrames.Peek();
@@ -83,8 +83,13 @@ public partial class ParserContext
             throw new SyntaxError(position,
                 "语法错误：Result 后缀传播不能用于生成器函数。");
         }
+    }
 
-        frame.Positions.Add(position);
+    /// <summary>登记赋值右端 <c>expr?</c> 传播位置并校验所在上下文。</summary>
+    public void RecordResultPropagation(SourcePosition position)
+    {
+        ValidateResultPropagationContext(position);
+        _resultPropagationFrames.Peek().Positions.Add(position);
     }
 
     /// <summary>登记 yield，若同一函数中已使用 Result 后缀传播则拒绝生成器上下文。</summary>

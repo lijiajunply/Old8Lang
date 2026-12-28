@@ -38,7 +38,7 @@ public class AsyncResultPropagationScopeContractTests
             events <- ""
             PrintLine((await manual()).IsFailure())
             PrintLine(events)
-            """, "true\nc\ntrue\nc").Staged(),
+            """, "true\nc\ntrue\nc"),
         Contract.Ok("SYN-ERR-007-S2-SCOPE-CHILD-FAULT", "SYN-ERR-007:cleanup", """
             async func sibling():int { throw ValueError("child") }
             async func propagate():Result<int, string> {
@@ -73,7 +73,7 @@ public class AsyncResultPropagationScopeContractTests
             PrintLine(first == second)
             PrintLine(first.Contains("child"))
             PrintLine(first == "result")
-            """, "true\ntrue\nfalse").Staged()
+            """, "true\ntrue\nfalse")
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

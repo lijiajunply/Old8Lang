@@ -81,19 +81,19 @@ public class AsyncResultPropagationCleanupContractTests
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         Contract.Ok("SYN-ERR-007-S2-USING-OK", "SYN-ERR-007:cleanup", Source(0, false),
-            "false\nf2ud\n1\nfalse\nf2ud\n1").Staged(),
+            "false\nf2ud\n1\nfalse\nf2ud\n1"),
         Contract.Ok("SYN-ERR-007-S2-USING-ERR", "SYN-ERR-007:cleanup", Source(1, false),
-            "true\nf7ud\n1\ntrue\nf7ud\n1").Staged(),
+            "true\nf7ud\n1\ntrue\nf7ud\n1"),
         Contract.Ok("SYN-ERR-007-S2-ERR-RELEASE-FAILURE", "SYN-ERR-007:cleanup", Source(1, true),
-            "value-error:dispose\nf7ud\n1\nvalue-error:dispose\nf7ud\n1").Staged(),
+            "value-error:dispose\nf7ud\n1\nvalue-error:dispose\nf7ud\n1"),
         Contract.Ok("SYN-ERR-007-S2-BODY-RELEASE-FAILURE", "SYN-ERR-007:cleanup", Source(2, true),
-            "aggregate:body:dispose\nf7ud\n1\naggregate:body:dispose\nf7ud\n1").Staged(),
+            "aggregate:body:dispose\nf7ud\n1\naggregate:body:dispose\nf7ud\n1"),
         Contract.Ok("SYN-ERR-007-S2-BODY-FAULT", "SYN-ERR-007:cleanup", Source(2, false),
-            "value-error:body\nf7ud\n1\nvalue-error:body\nf7ud\n1").Staged(),
+            "value-error:body\nf7ud\n1\nvalue-error:body\nf7ud\n1"),
         Contract.Ok("SYN-ERR-007-S2-CANCELLED", "SYN-ERR-007:cleanup", Source(3, false),
-            "cancelled\nf7ud\n1\ncancelled\nf7ud\n1").Staged(),
+            "cancelled\nf7ud\n1\ncancelled\nf7ud\n1"),
         Contract.Ok("SYN-ERR-007-S2-CANCELLED-RELEASE-FAILURE", "SYN-ERR-007:cleanup", Source(3, true),
-            "aggregate:OPERATION_CANCELLED_ERROR:dispose\nf7ud\n1\naggregate:OPERATION_CANCELLED_ERROR:dispose\nf7ud\n1").Staged()
+            "aggregate:OPERATION_CANCELLED_ERROR:dispose\nf7ud\n1\naggregate:OPERATION_CANCELLED_ERROR:dispose\nf7ud\n1")
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

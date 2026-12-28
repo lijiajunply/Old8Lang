@@ -162,6 +162,7 @@ public partial class StatementParser
         {
             var question = CurrentToken;
             var questionPosition = new SourcePosition(question.Line, question.Column, tokenValue: question.Value);
+            Context.ValidateResultPropagationContext(questionPosition);
             if (startsWithAwait && Context.IsInsideAsyncFunction)
                 throw CreateSyntaxError(questionPosition, "?",
                     "异步 Result 后缀传播的 await 操作数必须加括号：使用 (await read())?。");
