@@ -161,13 +161,13 @@ public class AdjudicatedResourceTests
             PrintLine("start")
             GetClassInfo(5)
             """, code: "INVALID_OPERATION_ERROR", line: 2)
-            .KnownDefect("CMD-049", ExecutionMode.Interpreter, ExecutionMode.Il),
+            .KnownDefect("CMD-049", ExecutionMode.Interpreter),
 
         Contract.Error("CMD-024-FIELD", "API-GLB-100:invalid_args_negative", """
             PrintLine("start")
             GetField(5, "x")
             """, code: "INVALID_OPERATION_ERROR", line: 2)
-            .KnownDefect("CMD-049", ExecutionMode.Interpreter, ExecutionMode.Il),
+            .KnownDefect("CMD-049", ExecutionMode.Interpreter),
 
         Contract.Ok("CMD-041-RETRY", "API-INS-214:normal", """
             n <- 0
