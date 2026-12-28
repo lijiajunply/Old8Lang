@@ -56,8 +56,8 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
    它们会随默认档一起跑。详见 [Docs/TESTING_GUIDE.md](Docs/TESTING_GUIDE.md#11-性能并发用例分档)。
 6. **测试中发现与本任务无关的错误**，不要顺手改，记录到 `changes/Todo.md`；不再使用的测试文件及时删除。
 7. **新增代码先定程序集**：语法节点/解析器进 `Old8Lang.Syntax`，运行时值与共享契约进 `Old8Lang.Runtime`，
-   各执行能力进各自后端；Runtime 不引用后端，三个后端互不引用，官方模块只由 `Old8Lang.Hosting` 的
-   组合根注册。对照表与约束见 [Docs/DEVELOPMENT_WORKFLOW.md §4.1](Docs/DEVELOPMENT_WORKFLOW.md#41-程序集边界与宿主模块迁移后)，
+   各执行能力进各自后端；Runtime 不引用后端，三个后端互不引用，官方模块由 `Old8Lang.Hosting` 注册。
+   浏览器例外仅限 `Old8Lang.Playground.Core` 在独立目录注册允许的模块。对照表与约束见 [Docs/DEVELOPMENT_WORKFLOW.md §4.1](Docs/DEVELOPMENT_WORKFLOW.md#41-程序集边界与宿主模块迁移后)，
    改动模块装配或作用域派生后跑 `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"`。
 8. **长期开发必须留痕**：跨多次会话/多阶段推进、或需要先定方案再动手的任务，先在 `changes/<日期>-<简述>/` 下
    按 `spec` → `design` → `plan` → `task` → `test` 建文件，产物与测试报告都写在里面；废弃的 change 整体
@@ -163,7 +163,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 
 ## 主要项目
 
-解决方案共 36 个项目（另含 `tests` 解决方案文件夹），按层列出（依赖方向见上方「架构速览」的分层图）：
+解决方案共 38 个项目（另含 `tests` 解决方案文件夹），按层列出（依赖方向见上方「架构速览」的分层图）：
 
 | 层 | 项目 | 说明 |
 |----|------|------|
@@ -173,6 +173,8 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 后端 | `Old8Lang.Interpreter/` | `InterpreterVisitor`、`LangInterpreter`、解释器调试器 |
 | 后端 | `Old8Lang.Compiler/` | `CSharpTranspiler`、Roslyn 编译与缓存、`Compiler` 驱动、持久化 DLL、IL 校验与反汇编 |
 | 后端 | `Old8Lang.VirtualMachine/` | `BytecodeVisitor`、`BytecodeCompiler`、VM 引擎、VM 调试/分析/Interop |
+| 装配 | `Old8Lang.Playground.Core/` | 浏览器组合根、导入与字节码预检、单文件 VM 执行 |
+| 应用 | `apps/Old8Lang.Playground/` | WebAssembly 宿主、Worker 和编辑器页面 |
 | 装配 | `Old8Lang.Hosting/` | 组合根：`Old8HostBuilder`/`Old8Host`，逐宿主装配三个后端与官方模块目录（`StandardLibraryCatalog`，类型在 Runtime） |
 | 装配 | `Old8Lang.Modules.Abstractions/` | 模块描述接口（不含任何扩展程序集绑定） |
 | 装配 | `Old8Lang.Modules.Official/` | 官方模块的具体类型绑定（标准库与扩展库） |
@@ -214,6 +216,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 三种模式结果不一致，判断哪个正确 | [TESTING_GUIDE §4.3](Docs/TESTING_GUIDE.md#43-三种模式结果不一致时的裁定规则) | 书面语义 → C# 与 Python 一致 → 分领域参考 → 维护者决定 |
 | 某语法在三种模式支不支持 | [MODE_SUPPORT 支持矩阵](Docs/MODE_SUPPORT.md#支持矩阵)、[已知限制](Docs/MODE_SUPPORT.md#已知限制) | **唯一权威**，逐行实测 |
 | 函数/方法签名 | [API_REFERENCE](Docs/API_REFERENCE.md) | **API 唯一出处**，三种调用形式 |
+| 浏览器 Playground | [PLAYGROUND](Docs/PLAYGROUND.md) | 支持范围、本地发布和测试 |
 | CLI 参数、包管理 | [CLI_GUIDE](Docs/CLI_GUIDE.md) | 运行命令、`pack`/`publish`/`sign`/`cert` |
 | 三种模式怎么选、执行流程 | [ARCHITECTURE §1.3](Docs/ARCHITECTURE.md#13-执行模式-execution-modes) | 模式对比与选择 |
 | Visitor 结构、重生成接口 | [ARCHITECTURE §4](Docs/ARCHITECTURE.md#4-visitor-模式详解) | 接口生成与各后端实现 |

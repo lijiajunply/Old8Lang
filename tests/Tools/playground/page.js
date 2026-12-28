@@ -31,8 +31,11 @@ export async function testPage({ test, check, equal, sleep }) {
       const { ClipboardEvent, DataTransfer } = this.frame.contentWindow;
       const clipboardData = new DataTransfer();
       clipboardData.setData("text/plain", text);
-      this.document.querySelector(".cm-content")
-        .dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+      const event = new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true });
+      // Firefox 不保留合成粘贴事件的外部 DataTransfer，显式提供测试数据。
+      if (event.clipboardData?.getData("text/plain") !== text)
+        Object.defineProperty(event, "clipboardData", { value: clipboardData });
+      this.document.querySelector(".cm-content").dispatchEvent(event);
     }
 
     choose(index) {

@@ -47,6 +47,8 @@ function showState(state, detail) {
 
 function showEnding({ kind, result }) {
   if (runSource === null) return;
+  // 后台页面可能暂停动画帧，结束时同步显示最后一批输出。
+  if (pending) flushOutput();
   // 运行期间代码可能被修改，此时错误的行列号对不上编辑器中的内容。
   const edited = editor.text !== runSource;
   lastEnding = kind === Ending.done

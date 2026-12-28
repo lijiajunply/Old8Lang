@@ -151,3 +151,40 @@ python3 tools/dev_check.py
 **FIX-09 仍未确认**：新增 `KnownLimitation_Fix09_UserSameNameMember_IsStillAcceptedByPreflight` 仅锁定当前边界，不代表接受。实测：类方法声明 `AsAsync` 后函数参数调用 `items.AsAsync()` 预检仍放行（桌面 `Succeeded`）；`SetField` 写入 `AsAsync` 后同样放行（桌面 `Failed`，诊断非 `PLAYGROUND_UNSUPPORTED`）；类声明 `AsAsync` 后 `[1, 2].AsAsync(...[])` 预检仍放行（桌面 `Succeeded`）。未改编译器/VM，不宣称已修复。
 
 **未验证/保留阻塞**：SDK 10.0.100 的 3 处 CA1708 按授权要求未重跑、未绕过，CI 阻塞仍保留；FIX-07 独立审核未通过；FIX-09 用户未确认；P2-16 Firefox/Safari、P4 递归保护、P5 文档/全量签收、P6 托管部署与正式云验收未做；未跑全量默认测试档或重型性能。就绪页面截图见 `playground-chrome.png`，`screenshot.log` 记录 `ready_state={ready:true,status:"就绪"}`、隔离 profile 与随机端口，Chrome 与临时站点已清理。
+
+## 2026-12-28 主线复核与递归保护
+
+本轮在主工作树 master 从 `4e83b6144` 开始，期间主线另有 IL 工具修复。P4 提交为 `2a2ee8832` 和 `3755c1b19`。使用 macOS arm64、.NET 10 运行时和 SDK 11.0.100。以本节更新前文的旧结论。
+
+### 复现与复测
+
+- 先执行 `dotnet test tests/Old8Lang.Tests.Backends -c Release --filter FullyQualifiedName~VmRecursionTests`，未保护的子进程出现 Stack overflow。只在入口检查仍可能在逐层重新抛出异常时栈溢出，尤其是 Map 回调。让没有处理器的帧和实例回调直接传播语言错误，清理工作保留在 finally 中。
+- 复核 ExecuteFrame、InvokeCompiledPrepared、编译循环入口和通过 CallFunctionObject 再入 VM 的路径。循环替换复用已有帧。子进程在 8 MiB 栈上检查 Off、Eager、Adaptive 三种策略下的有限递归、函数、方法、互递归、回调及 catch 后继续执行。Debug 和 Release 均通过。最终 `dotnet test tests/Old8Lang.Tests.Backends -c Release --filter FullyQualifiedName~VirtualMachine.Optimization` 所在组通过 207 项，含递归用例。
+- Release CLI 默认策略运行带 int 注解的非尾递归，5000 层输出 5000。测试档记录 `20261228T060043Z-f985e1e6` 的 CMD-023-RECURSION 在解释、VM 和字节码往返均通过，IL 仍是 KnownFailure。已取消 VM 等待登记，保留 IL 缺陷。
+- P4-05 对照使用同一份 Release CLI，在两个临时目录仅替换 VM 程序集，基线为改动前保存的本机 DLL。循环 4000 次调用深度 500 的 int 函数，每轮交换先后顺序，取 12 轮 VM Execution Time 中位数。逐调用探测的首轮为 299.2 / 347.9 ms。加线程内栈位置复用后基线 375.1 ms（307.7～592.9），候选 384.8 ms（326.1～488.4），差约 2.6%。机器上同时有多组测试，结果仅作本地回归观察。
+- `dotnet test tests/Old8Lang.Tests.Integration -c Release --filter FullyQualifiedName~Playground` 通过 312 项。FIX-09 的三个旧反例已由主线的接收者分析拒绝。用户明确不接受漏检，另见[分派核验任务](../2026-12-28-Playground同名分派核验/task.md)。
+- 临时目录使用 global.json 固定 10.0.100 并通过 `dotnet --version` 确认，`dotnet build <仓库>/Old8Lang.Runtime/Old8Lang.Runtime.csproj -c Release --artifacts-path <临时目录>/out` 成功，0 警告、0 错误。未禁用分析器。前文 CA1708 未复现。
+
+### 浏览器
+
+运行 `python3 tools/publish_playground.py` 和 `python3 tests/Tools/playground_browser_test.py --timeout 180`。Chrome 159 最终 116/116，Brotli 5.77 MB。另用相同的本地 Site 和 harness.html 在 Safari 27.2、Firefox 162.0.2 分别回传 116/116。后两者运行于桌面 JIT 探针优化之前，优化后重新发布并复测 Chrome，Safari 手动打开最终站点点击运行，193 ms 输出“你好，Old8Lang！”。
+
+Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批输出后通过。Firefox 对合成粘贴事件的处理不同，测试显式提供 DataTransfer 后通过。机器繁忙时 Firefox 有一次超时重建后的 500 ms 测试失败，原阈值复跑通过。Firefox 首次交互启动需用户接受使用条款，未代为接受，手动签收保留。Safari 运行极端循环测试后观察到 WebContent 持续占用 CPU，关闭测试页后结束。不能仅凭重建成功断言旧 Worker 已在所有平台立即释放，发布前需复核。
+
+### A1～A10
+
+| 编号 | 结论 |
+|---|---|
+| A1、A2 | 39 个同步语料输出相符，13 个异步或线程语料被拦截，另核对同名调用的拒绝和同步正例 |
+| A3 | 最终 Chrome 停止后 185 ms 再次运行完成，页面计时器最长间隔 26 ms |
+| A4 | 四类递归均要求正常返回 RECURSION_ERROR，捕获后可继续运行，五种情形均重建且随后递归 100 层成功 |
+| A5 | Playground 集成位置对照测试通过 |
+| A6 | 超时、输出上限和十万行输出通过 |
+| A7 | 5.77 MB 小于 6 MB，仅指本地产物，线上传输待验 |
+| A8 | 启动文件加载失败、超时、重试与示例目录异常通过 |
+| A9 | 含中文、引号及换行的分享往返、无自动运行及纯文本输出通过 |
+| A10 | 未通过，详见下方门禁记录 |
+
+### 门禁记录
+
+首轮默认档前置脚本漏登记 IL P5 测试，主线 `f6e99b5f1` 修复后重跑。首轮 `python3 tools/dev_check.py` 布局、构建和 Architecture 79/79 通过，契约 3942/3945。CMD-024-INFO 和 CMD-024-FIELD 已恢复，CMD-049 仍登记为缺陷。API-MOD-272-boundary 在四模式各超时 60 秒，另有两条 SCOPE 异步场景缺少证据。非本任务问题见 [Todo](../Todo.md)。

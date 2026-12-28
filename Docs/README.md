@@ -51,6 +51,8 @@ Old8Lang 既是探索语言设计、编译器与运行时技术的实验平台�
 
 ### 📖 参考手册
 
+- [浏览器 Playground](PLAYGROUND.md) · 支持范围、本地发布和浏览器测试
+
 - **[语法参考 (Old8Lang_Grammar.md)](./Old8Lang_Grammar.md)**
   - 完整的语法说明与示例代码，每节带各模式的实测支持标记。
 - **[EBNF 语法定义 (Old8Lang.ebnf)](./Old8Lang.ebnf)**

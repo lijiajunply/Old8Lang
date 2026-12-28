@@ -1,6 +1,6 @@
 # Playground 设计
 
-§5 的 VM 递归保护尚未实现，其余部分已在本分支实现，进度见 [task.md](task.md)。标注“实测”的结论来自临时副本中的原型，原型已删除，数据汇总在 [§9](#9-实测数据)。
+§5 的 VM 递归保护已于 2026-12-28 实现，进度见 [task.md](task.md)。标注“实测”的结论来自临时副本中的原型，原型已删除，数据汇总在 [§9](#9-实测数据)。
 
 ## 1. 整体结构
 
@@ -79,12 +79,12 @@ VM 执行时会占住所在线程，所以必须放进 Worker。停止就是直�
 - 导入放在 AST 上检查，因为编译阶段抛出的 `ImportError` 位置是 `0:0`。所需信息已有公开属性（`ImportString`、`ModuleNamePosition`、`IsDynamicImport`），不用改语法层。动态导入的模块名运行时才知道，无法提前核对，所以直接拒绝。
 - 只看 async 指令不够：`g <- async () -> 1` 后的 `g()`，以及 `h <- f` 后的 `h()`，编译结果都是普通的动态调用，所以还要按函数的 `IsAsync` 标记和名字判断。全局函数 `CaptureAsync`、`TaskCompletionSource` 和异步序列函数（名单取自 `AsyncSequenceCatalog`）同样按名字拒绝，用户声明的同名函数、类和变量除外。`async for` 与普通 `for-in` 编译结果相同，所以必须在创建异步序列的地方拦截。
 - 同名变量的放行不再扫描全程序 `StoreGlobal`：只有编译期声明的函数/类/导入名、捕获变量，或**同一函数内支配调用点的更早 `StoreGlobal`**（按 CFG 包括条件分支和异常处理边判定）才视为已绑定用户值。后置赋值、不可达分支、未执行的其他函数、含 `del` 的绑定和无法证明的分支一律保守拒绝。这不跨函数数据流，也不分析另一函数调用带来的写入；`Call` 仅在操作数带非负函数索引（无命名参数 3 项、有命名参数 5 项）时视为编译期已绑定用户函数，`CallNative` 没有函数索引，`NewObject` 按类名处理。
-- 异步序列方法（`AsAsync`、`ParallelMap`、`Buffer`、`WithCancellation`、`ToListAsync`、`ForEachAsync`）和 Task 方法（`Await`、`Then`、`Catch`、`Finally`、`ContinueWith`、`WithTimeout`）编译成普通的 `CallMethod`，带实参展开时是 `CallSpread`。字节码中没有接收者类型，只能按方法名拒绝。用户在类、混入或扩展中声明过同名成员时放行，但不带实参的 `AsAsync` 若能确定接收者是内置序列，仍然拒绝。**已知限制**：声明了同名成员，又对内置值调用该方法时，除上述情况外都会漏判，包括 `[1, 2].AsAsync(...[])` 这种展开写法。
+- 异步序列方法（`AsAsync`、`ParallelMap`、`Buffer`、`WithCancellation`、`ToListAsync`、`ForEachAsync`）和 Task 方法（`Await`、`Then`、`Catch`、`Finally`、`ContinueWith`、`WithTimeout`）编译成普通的 `CallMethod`，带实参展开时是 `CallSpread`。字节码中没有接收者类型，只能按方法名拒绝。当前预检按接收者和分派规则判断用户声明的类、混入与扩展成员。内置或未知接收者不会因其他类声明同名成员而获准。实参展开也参与检查，见 [FIX-09 核验](../2026-12-28-Playground同名分派核验/test.md)。
 - `ChannelReceive` 等阻塞调用只在真的需要等待时才失败，同线程能立即完成的用法是合法的，因此不提前拦截。运行时遇到 `PlatformNotSupportedException` 时统一转换为“浏览器中不支持阻塞等待”。这类错误仍可能被用户的 `catch` 捕获，属于已知限制。
 
 ## 5. VM 递归保护
 
-**问题**：VM 每调用一次函数就嵌套一层 `ExecuteFrameLoop`。栈耗尽时抛出的是无法捕获的致命错误，整个 wasm 运行时随之退出。桌面也有同样的问题：递归 5000 层正常，20000 层直接让进程栈溢出。IL 也有这个问题，本次只解决 VM 部分，待办见 [task.md](task.md#待整合到公共-todo)。
+**问题**：VM 每调用一次函数就嵌套一层 `ExecuteFrameLoop`。栈耗尽时抛出的是无法捕获的致命错误，整个 wasm 运行时随之退出。桌面也有同样的问题：递归 5000 层正常，20000 层直接让进程栈溢出。IL 也有这个问题，本次只解决 VM 部分，待办见 [task.md](task.md#公共待办)。
 
 **做法**：在 `VirtualMachine.ExecuteFrame` 压栈前调用 `RuntimeHelpers.TryEnsureSufficientExecutionStack()`，不足时抛出已有的 `RecursionError`，带上当前位置。VM 编译委托的互调不经过 `ExecuteFrame`，要在 `InvokeCompiledPrepared` 加同样的检查。
 
@@ -97,7 +97,7 @@ VM 执行时会占住所在线程，所以必须放进 Worker。停止就是直�
 - 实测保护触发后语言层的 `catch` 能捕获，后续代码正常执行。
 - 保护触发后，同一个 Worker 内随后的可用深度有时会降到约 40 层，原因未查明。因此只要触发过，本次运行结束后就重建 Worker。用户用 `catch` 接住错误时也要重建，所以 Core 需要单独记录“是否触发过”。
 - 这会改变 VM 的可见行为（崩溃变为 `RECURSION_ERROR`），需补 VM 测试并写入 CHANGELOG。
-- **协调点**：`VirtualMachine.Core.FunctionExecution.cs` 正被 [VM 分层 JIT](../2026-12-22-VM自适应分层JIT与热点优化/spec.md) 修改且尚未提交。这一步等它合入后再做，其余部分可以先行。
+- 分层 JIT 合入后，普通帧和直接编译调用分别在 ExecuteFrame 与 InvokeCompiledPrepared 检查栈空间。循环替换复用当前帧。桌面编译调用在线程内记录已成功探测的最深栈位置，抵达更深位置才重测。浏览器始终使用运行时探针。VM 回调和无处理器的帧直接传播递归错误，避免宿主逐层重新抛出时再次耗尽栈。
 
 ## 6. 资源限制
 
@@ -160,7 +160,7 @@ wasm 项目的必要设置：
 - **`fib(25)` 变慢**：分层 JIT 新增了 `IsDynamicCodeCompiled` 检查，推测浏览器中该值为假，因此只走字节码。这符合它“无动态代码环境走普通 VM”的约定，首版接受。
 - **模块**：`Math.Sqrt`、`Regex.RegexReplace`、当前时间、上海时区、SHA-256、HMAC-SHA256 正常。AES 和 RSA 报平台不支持，已转换成可读的提示。`Csv`、`Scope`、`TemplateEngine` 正常。`Vector` 加载失败：它导出的是普通类，加载时需要程序集的文件路径，浏览器里没有。
 - **曾出现启动超时**：原因是测试用的 Python 服务连接队列只有 5，5 次首次加载中有 3 次出现文件请求失败。队列调到 256 后 5 次全部正常。A8 的重试要求由此而来。
-- **SDK 10.0.100**（CI 使用的版本）关闭分析器后能正常发布。不关则失败，因为 `Old8Lang.Runtime` 自身报 CA1708，与本方案无关，待办见 [task.md](task.md#待整合到公共-todo)。它会挡住 CI 构建，需先解决。
+- **SDK 10.0.100**（CI 使用的版本）关闭分析器后能正常发布。不关则失败，因为 `Old8Lang.Runtime` 自身报 CA1708，与本方案无关，待办见 [task.md](task.md#公共待办)。它会挡住 CI 构建，需先解决。
 
 **P2、P3 之后的变化**：Brotli 体积为 5.67 MB，比原型大约 0.5 MB，离 6 MB 上限不远。`UseSystemResourceKeys` 设为 true 或 false 对体积几乎没有影响。`extern` 已确认能拦截。
 

@@ -132,13 +132,15 @@ IL 后端在 `Old8Lang.Compiler/Roslyn/Transpilation/CSharpTranspiler*.cs` 中�
 | 解释执行与调试器 | `Old8Lang.Interpreter` |
 | C# 14 转译、Roslyn 编译驱动、缓存、持久化 PE+PDB、IL 验证与反汇编 | `Old8Lang.Compiler` |
 | 字节码生成、VM 引擎、VM 调试/分析、模块加载 | `Old8Lang.VirtualMachine` |
+| 浏览器独立模块目录和单文件 VM 执行 | `Old8Lang.Playground.Core` |
 | 组合根、模块目录 | `Old8Lang.Hosting` |
 | 官方模块的具体类型绑定 | `Old8Lang.Modules.Official` |
 
 - Runtime 不得引用三个后端；后端之间不得互相引用。需要跨层能力时用 Runtime 的最小契约
   （`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`），
   不要直接 `new` 另一种 Visitor/后端类型。
-- 官方模块只由组合根注册：`OfficialModules.RegisterAll(builder)`（宿主目录），不要在执行代码里
+- 浏览器组合根例外仅限 `Old8Lang.Playground.Core`。为避免引入 Roslyn 和 GUI，它在独立的 `StandardLibraryCatalog` 中显式注册浏览器支持的模块，不引用 Hosting、Compiler 或 Modules.Official，不修改进程默认目录。
+- 桌面官方模块只由组合根注册：`OfficialModules.RegisterAll(builder)`（宿主目录），不要在执行代码里
   调用会修改进程默认目录的 `RegisterAll()`。
 - 执行实例只使用宿主传入的 `StandardLibraryCatalog`：新建 `VariateManager`、捕获闭包、克隆生成器时
   必须带上宿主目录；不要读取 `StandardLibraryRegistry`。没有宿主上下文的临时作用域使用

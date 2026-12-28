@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md)
 
-当前进度：P0～P3 的代码已从原源 `feat/wasm-playground`（`1a683276`）同步到最新 `master`（`d9333acb`）。2026-12-25 在本工作树完成限定修复（预检绑定支配分析、Worker 空闲态报错、示例目录启动校验、测试/发布脚本加固）并重跑审核修复用例、发布体积检查与真实 Chrome 测试，结果见 [test.md 限定修复复测](test.md#2026-12-25-限定修复复测p0p3chrome)。仍未提交；FIX-07 独立审核、FIX-09 用户确认未完成；SDK 10.0.100 的 CA1708 仍存在；P2-16 Firefox/Safari、P4、P5、P6 未做。原源和原证据未改，本目录的更新仅记录本轮复核与限定修复。
+当前进度（2026-12-28）：P0～P3 已在主线。P4 递归保护已实现，P5 验收见 [测试记录](test.md)。上线目标已确认为本仓库 GitHub Pages，验收前不发布。独立审核尚未签收。
 
 R、A 编号见 [spec.md](spec.md)。每完成一阶段，把命令和结果写入 `test.md`。
 
@@ -69,7 +69,7 @@ Worker：
 - [x] P2-13 R9 四个模块逐一调用，AES、RSA 给出可读提示
 - [x] P2-14 测试 `Csv`、`Vector`、`TemplateEngine`、`Scope`，通过的加入清单并更新 R9。`Vector` 未通过，其余已加入
 - [x] P2-15 发布脚本检查 Brotli 总量不超过 6 MB，超出则失败（A7）
-- [ ] P2-16 在 Firefox 和 Safari 中各手动打开一次，记录问题
+- [ ] P2-16 在 Firefox 和 Safari 中各手动打开一次，记录问题（Safari 已完成，Firefox 自动验收已通过，交互启动等待使用条款确认）
 
 ## P3 页面
 
@@ -96,41 +96,38 @@ Worker：
 - [x] FIX-06 运行 [test.md](test.md#审核修复待验证) 列出的命令并记录结果（2026-12-25 同步基线上四条命令均执行通过，见 [同步基线复核](test.md#2026-12-25-同步基线复核p0p3chrome)）
 - [ ] FIX-07 独立审核通过
 - [x] FIX-08 第二轮审核：预检识别带实参展开的方法调用（`CallSpread`）和全局函数 `Buffer`、`WithCancellation`，用户声明的同名函数、类、变量放行
-- [ ] FIX-09 由你确认是否接受 [design.md §4](design.md#4-不支持的能力如何拦截) 中同名成员的已知限制。不接受则要改编译器或 VM，需另立任务（2026-12-25 复核仍未确认，不代为接受；已补 `KnownLimitation_Fix09_*` 边界回归，仅锁定当前放行事实）
+- [x] FIX-09 用户拒绝漏检。主线已改用接收者分析，原三条反例现均要求拒绝。见[独立分派核验任务](../2026-12-28-Playground同名分派核验/task.md)，独立审核仍计入 FIX-07。
 - [x] FIX-10 预检不再用全程序 `StoreGlobal` 放行同名并发全局；改为同一函数支配调用点的更早绑定证明，无法证明则拒绝（含后置/不可达/其它函数/`del`；`Call` bound 仅按带非负函数索引的操作数判定）
 - [x] FIX-11 `session.js` 就绪空闲时 `worker.onerror` 只重建不发结束事件；加载中仍加载失败，运行中仍报崩溃并恢复；`main.js` 加载状态不再显示旧结论
 - [x] FIX-12 `main.js`/`index.html` 示例目录检查 `response.ok`、JSON 数组与元素字段；失败或空目录可恢复且不阻塞核心运行；异步载入期间启动错误监听不再禁用按钮
 - [x] FIX-13 资源 503 注入用例 `finally` 清理、加载超时重试真实断言、浏览器脚本超时 kill/关闭兜底、发布脚本暂存后替换并递归统计 `.br`
 
-### 待整合到公共 Todo
+### 公共待办
 
-本分支的 [Todo.md](../Todo.md) 中没有这两条。为避免与其他任务冲突，先记在这里，合并时再写入：
-
-- [ ] SDK 10.0.100 构建 `Old8Lang.Runtime` 报 3 处 CA1708，很可能挡住 CI（2026-12-25 在 `d9333acb` 用 SDK 10.0.100 复核仍报 3 处，构建失败；CI 配置使用 10.0.100）
-- [ ] IL 与 VM 无限递归会使进程栈溢出，无法捕获。VM 部分由 P4 解决，IL 部分另行处理
+SDK 10.0.100 独立构建 Runtime 已通过，CA1708 未复现。IL 无限递归仍登记在 [Todo](../Todo.md)。VM 递归见 P4。
 
 ## P4 递归保护
 
 **前置：VM 分层 JIT 的改动已提交。**
 
-- [ ] P4-01 把 worktree 更新到包含 JIT 的提交，重新列出所有会嵌套调用栈的路径
-- [ ] P4-02 先写失败测试：函数、方法、互相递归、回调，以及 `catch` 后继续执行。未加保护时会终止进程，因此放在子进程中运行
-- [ ] P4-03 在 `ExecuteFrame`、`InvokeCompiledPrepared` 及 P4-01 新发现的路径加检查，抛出 `RecursionError`
-- [ ] P4-04 在 Off、Eager、Adaptive 三种策略下复测，桌面递归 5000 层仍正常
-- [ ] P4-05 对比加保护前后的性能，差异应在波动范围内
-- [ ] P4-06 Core 记录“是否触发过”，触发后重建 Worker，被用户 `catch` 时也一样
-- [ ] P4-07 浏览器中复测 A4，并断言至少支持 100 层
-- [ ] P4-08 重跑 P2-10，记录 JIT 合入后的体积和速度
-- [ ] P4-09 写入 `Docs/CHANGELOG.md`，并更新“无限递归”待办的 VM 部分（见[待整合到公共 Todo](#待整合到公共-todo)）
+- [x] P4-01 把 worktree 更新到包含 JIT 的提交，重新列出所有会嵌套调用栈的路径
+- [x] P4-02 先写失败测试：函数、方法、互相递归、回调，以及 `catch` 后继续执行。未加保护时会终止进程，因此放在子进程中运行
+- [x] P4-03 在 `ExecuteFrame`、`InvokeCompiledPrepared` 及 P4-01 新发现的路径加检查，抛出 `RecursionError`
+- [x] P4-04 在 Off、Eager、Adaptive 三种策略下复测，桌面递归 5000 层仍正常
+- [x] P4-05 对比加保护前后的性能，差异应在波动范围内
+- [x] P4-06 Core 记录“是否触发过”，触发后重建 Worker，被用户 `catch` 时也一样
+- [x] P4-07 浏览器中复测 A4，并断言至少支持 100 层
+- [x] P4-08 重跑 P2-10，记录 JIT 合入后的体积和速度
+- [x] P4-09 写入 `Docs/CHANGELOG.md`，并更新“无限递归”待办的 VM 部分（见[公共待办](#公共待办)）
 
 ## P5 收口
 
 - [ ] P5-01 Firefox、Safari 手动验收
-- [ ] P5-02 更新 `AGENTS.md` 的项目表、项目总数和文档索引
-- [ ] P5-03 更新 `DEVELOPMENT_WORKFLOW.md` §4.1，写明 Playground 是组合根规则的例外
-- [ ] P5-04 `Docs/` 中补充 Playground 的使用、本地构建和测试方法
+- [x] P5-02 更新 `AGENTS.md` 的项目表、项目总数和文档索引
+- [x] P5-03 更新 `DEVELOPMENT_WORKFLOW.md` §4.1，写明 Playground 是组合根规则的例外
+- [x] P5-04 `Docs/` 中补充 Playground 的使用、本地构建和测试方法
 - [ ] P5-05 默认测试档与 `dev_check.py`，确认桌面三模式行为不变（A10）
-- [ ] P5-06 逐条核对 A1～A10，写入 `test.md`
+- [x] P5-06 逐条核对 A1～A10，写入 `test.md`
 
 ## P6 上线
 

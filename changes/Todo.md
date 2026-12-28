@@ -8,6 +8,8 @@
 
 ## 开发方案索引
 
+- [浏览器 Playground](2026-12-23-WebAssembly在线Playground/task.md) · [FIX-09 编译器与 VM 分派核验](2026-12-28-Playground同名分派核验/task.md)
+
 - [主线开发整合入口](2026-12-28-主线开发整合/task.md)
 - [语言契约测试体系（含规则驱动重放试点）](2026-12-23-语言契约测试体系/spec.md) · [任务清单](2026-12-23-语言契约测试体系/task.md)
 - [下一轮语法与类型推断（S0–S3）](2026-12-27-S0-S3语法/spec.md) · [任务清单](2026-12-27-S0-S3语法/task.md)
@@ -74,9 +76,10 @@
 - [ ] **无实参的语句调用报错时行号不对**：`x <- 1` 后另起一行写 `ParallelMap()` 或缺参数的 `f()`，VM 报上一条语句的行号，解释器报 `0:0` 或函数声明处。解析器没有给语句形式的调用节点及其函数名填位置；有实参时 VM 取实参所在行，结果正确。
 - [ ] **泛型类构造不支持命名参数**（CMD-046）：`Box<int>(v: 3)` 报缺少参数，`Box(v: 3)` 编译失败。
 - [ ] **`TestRunner` 结果中的字符串不能调用字符串方法**（CMD-048）：`r["errorMessage"].Contains("x")` 报错，拼接空串后仍报错。推测 `ConvertTestResult` 返回的字典保留了语言值包装，未深查。
-- [ ] **无限递归终止进程**（CMD-023）：IL 相同。
 
 ## 测试与门禁
+
+- [ ] **机器学习契约四模式超时（2026-12-28）**：Playground 自检期间 `API-MOD-272-boundary`（`MachineLearning.TrainSdcaRegression`）在解释、IL、VM 和字节码往返中均达到 60 秒限制。当时有多组测试并行运行，需在低负载下复核。
 
 - [ ] **函数类型变量直接调用的静态参数检查待核**（2026-12-27，S0 静态阅读，未实测）：`StaticSemanticAnalyzer.Expressions.BuiltinCallResolution.cs` 的函数类型变量分支记录返回类型证据，但没有普通实参数量/类型验证。S0 只记录签名证据，不据此宣称错误实参合法，不调整 CMD-001/002/037；后续单独核验诊断阶段与动态契约。详见 `2026-12-27-S0-S3语法/test.md`。
 
@@ -93,7 +96,6 @@
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
   - **再次出现（2026-12-23）**：官方模块缺陷修复的 Release 全量门禁中测得 166456 B；单独运行 5 次、Backends 全项目运行 3 次均通过。
   - **待办**：复核该分配阈值与并行测试背景噪声敏感度，避免门禁偶发抖动。
-- [ ] **CI 固定的 SDK 构建 Runtime 报 CA1708**：用 SDK 10.0.100（`.github/workflows` 固定版本）单独构建 `Old8Lang.Runtime` Release 报 3 处 CA1708（`AnyValueFuncStatic.cs`、`ClassSyntaxRuntimeFactory.cs`、`GeneratorExecutionExtensions.cs` 的 `extension` 成员），因警告视为错误而失败；本机默认的 SDK 11.0.100 不报。基线 `335615e9` 在 macOS 上复现，未在 CI 上核实。仓库没有 `global.json`，两边 SDK 版本不一致不会被提前发现。
 - [ ] **`Old8Lang.CodeGen` 仍生成已删除后端的骨架**：`generate-stubs` 会输出 `CompilerVisitor` 和 `TypeInferenceVisitor`，两者已不存在。
 - [ ] **Python extern 用例使用已移除的语法**：性能档的 `PythonProcessExitTests.PythonExternCli_ExitsAfterExecution` 稳定失败。其脚本 `tests/TestFiles/Backends/Fixtures/Interpreter/test_python_simple.old8` 仍写 `func add(a:int, b:int) -> int`，解析时报 SYNTAX_ERROR，`335615e9` 同样失败。改为 `:int` 后需确认进程能正常退出。
 
@@ -139,7 +141,7 @@
 - [ ] **形参改写为其他类型**：`x:int` 形参执行 `x <- "s"`，IL 报 TYPE_ERROR，解释器和 VM 接受。
 - [ ] **`double` 局部变量接收整数**：`x:double <- 3` 后 `x / 2`，IL 得 `1.5`，解释器和 VM 得 `1`。
 - [ ] **`double` 除以或取余 0**：`1.5 / 0.0`、`7.5 % 0.0` 解释器和 IL 报除零，VM 得 `Infinity`、`NaN`。IL 取余的错误位置为 `0:0`。
-- [ ] **无限递归**：解释器抛可捕获的 RecursionError，IL 和 VM 栈溢出并终止进程。
+- [ ] **无限递归**：IL 栈溢出并终止进程（CMD-023）。解释器和 VM 已提供可捕获的 RecursionError。
 - [ ] **类型别名遮蔽标量注解名**（CMD-050）：`type Number <- int` 后 `func f(x:Number):object { return x }`，`f(3)` 在 IL 按内置 `number` 转成 double，解释器和 VM 保持 int。
 - [ ] **单个大写字母的类名跳过类型校验**（CMD-051）：`class A {...}` 的 `a:A` 变量在 IL 可改写为 `5`（`A` 被当成泛型形参），解释器和 VM 报 TYPE_ERROR。
 - [ ] **IL 不校验非原生存储字段的动态写入**：`p.x +<- "x"` 与经 `object` 接收者的 `o.x <- "s"` 能写入这类 `int` 字段，解释器和 VM 报 TYPE_ERROR。不限于未特化的类，普通类中无初值或初值不是字面量的 `int` 字段也受影响，IL 的 `字典 as 类` 同样会接受，情形见 [IL 字段写入校验](../Docs/MODE_SUPPORT.md#il-字段写入校验)。原因：`GetConstrainedFieldAnnotation` 只覆盖原生存储和带别名约束的字段，其余字段由 `TrySetField` 直接写入。
