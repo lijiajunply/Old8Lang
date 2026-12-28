@@ -9,6 +9,9 @@ internal static class SyntaxContextMatrix
     /// <summary>曾在多数语境中出错、现已修复的语法（CMD-072），默认档继续运行全部语境以防回归。</summary>
     private static readonly HashSet<string> FullyRetained = ["SYN-PAT-003"];
 
+    /// <summary>已修复且曾纳入默认档的单项组合（CMD-076），继续保留以防回归。</summary>
+    private static readonly HashSet<(string Feature, string Context)> RetainedCombinations = [("SYN-FN-002", "generator")];
+
     private const string ResultType = ":Result<int, string>";
     private const string ResultTail = "\n    return Result<int, string>.Ok(0)";
 
@@ -26,6 +29,7 @@ internal static class SyntaxContextMatrix
     /// <summary>默认档：固定抽样、全部已登记缺陷、已修复语法的全部语境，以及环境变量指定的特性。</summary>
     public static bool IsInDefaultTier(ConformanceCase caseDef, IReadOnlySet<string> changedFeatures) =>
         caseDef.KnownDefectModes.Count > 0 || FullyRetained.Contains(caseDef.FeatureIds[0]) ||
+        RetainedCombinations.Contains((caseDef.FeatureIds[0], caseDef.CaseId.Split('-')[^1])) ||
         changedFeatures.Contains(caseDef.FeatureIds[0]) || IsSampled(caseDef);
 
     /// <summary>按质数步长取样：每项语法的语境不同，每个语境被抽到的次数接近。</summary>
