@@ -429,6 +429,23 @@ public partial class VirtualMachine
         }
     }
 
+    // 桌面 JIT 的栈向低地址增长。同一线程已检查过更深的栈位置时，
+    // 较浅的直接调用无需再进入 CLR 探针。仅保存数值用于比较，不解引用。
+    [ThreadStatic]
+    private static nuint s_checkedStackAddress;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool HasCompiledCallSpace()
+    {
+        if (OperatingSystem.IsBrowser()) return RuntimeHelpers.TryEnsureSufficientExecutionStack();
+        byte marker = 0;
+        var address = (nuint)Unsafe.ByteOffset(ref Unsafe.NullRef<byte>(), ref marker);
+        if (s_checkedStackAddress != 0 && address >= s_checkedStackAddress) return true;
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) return false;
+        s_checkedStackAddress = address;
+        return true;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private VmValue InvokeCompiledPrepared(
         CompiledFunction target,
@@ -437,7 +454,8 @@ public partial class VirtualMachine
         ConstantPool pool,
         BytecodeFile definingFile)
     {
-        EnsureCallStackSpace(target.Function);
+        if (!HasCompiledCallSpace())
+            ThrowRecursionError(target.Function);
         _delegateExecutions++;
         target.Tier?.CountEntry();
         bool hasValue = target.Body(target, this, rented, closureEnv, pool, definingFile, out var result);

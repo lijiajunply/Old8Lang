@@ -13,10 +13,8 @@ partial class VirtualMachine
     /// <summary>本实例是否曾触发递归保护，包括被语言层捕获的错误。</summary>
     public bool RecursionLimitReached { get; private set; }
 
-    private void EnsureCallStackSpace(FunctionMetadata function)
+    private void ThrowRecursionError(FunctionMetadata function)
     {
-        if (System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack()) return;
-
         RecursionLimitReached = true;
         throw new RecursionError(
             new Old8Lang.AST.Expression.LangId(function.Name, position: function.DeclarationPosition),
@@ -49,7 +47,8 @@ partial class VirtualMachine
         var completedNormally = false;
         try
         {
-            EnsureCallStackSpace(frame.Function);
+            if (!System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
+                ThrowRecursionError(frame.Function);
             if (hasContracts)
                 RunFunctionEntryContracts(frame);
 
