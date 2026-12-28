@@ -218,8 +218,9 @@ def main() -> int:
     if args.profile == "default" and not args.projects:
         for script in ("coverage_history.py", "test_coverage_history.py", "test_contract_rules.py", "test_affected_contracts.py",
                        "test_known_defects.py", "test_mode_support.py", "test_pending_outcomes.py", "mode_support.py",
-                       # 依赖 POSIX 进程组，Windows 上不运行。
-                       *(("test_cloud_acceptance.py",) if os.name == "posix" else ())):
+                       # 云端工具依赖 POSIX 进程组，P5 证据锁依赖 fcntl。
+                       *(("test_cloud_acceptance.py", "test_il_p5_entries.py", "test_il_p5_evidence.py",
+                          "test_il_p5_formal.py", "test_il_p5_tools.py") if os.name == "posix" else ())):
             if subprocess.run([sys.executable, str(TESTS / "Tools" / script)], cwd=REPO).returncode != 0:
                 print(f"{script} 未通过，终止测试运行。", file=sys.stderr)
                 return 2
