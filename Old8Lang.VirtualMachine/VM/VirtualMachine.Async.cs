@@ -36,6 +36,8 @@ public partial class VirtualMachine
         // 检查取消令牌
         cancellationToken.ThrowIfCancellationRequested();
 
+        EnsureVmStackSpace(asyncGeneratorState.Function);
+
         int ip;
         object?[] locals;
         Stack<LangValueType> stack;
@@ -126,7 +128,8 @@ public partial class VirtualMachine
                         }
                     }
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not RecursionError ||
+                                           HasRecursionLanguageCatch(asyncGeneratorState.Function, frame.IP - 1))
                 {
                     // 异常处理
                     ExecuteDefers(frame);
@@ -134,6 +137,7 @@ public partial class VirtualMachine
                     {
                         throw;
                     }
+                    if (ex is RecursionError) GetThreadState().RecursionUnwinding = false;
                 }
             }
 
@@ -143,6 +147,10 @@ public partial class VirtualMachine
         }
         finally
         {
+            if (GetThreadState().RecursionUnwinding)
+            {
+                ExecuteRecursionFinallys(frame, asyncGeneratorState.Function);
+            }
             ExecuteDefers(frame);
             CallStack.Pop();
 

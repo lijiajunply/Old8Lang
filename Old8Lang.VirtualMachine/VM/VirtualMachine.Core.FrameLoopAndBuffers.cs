@@ -1331,7 +1331,8 @@ partial class VirtualMachine
 
                 frame.IP = ip;
             }
-            catch (Exception ex) when (ex is not RecursionError || function.ExceptionTable.Count != 0)
+            catch (Exception ex) when (ex is not RecursionError ||
+                                       HasRecursionLanguageCatch(function, (frame.InlineFinallyExceptionIP ?? ip) - 1))
             {
                 MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
                 if (frame.InlineFinallyExceptionIP is { } inlineExceptionIP)
@@ -1376,6 +1377,14 @@ partial class VirtualMachine
                     }
                     throw;
                 }
+                if (ex is RecursionError)
+                {
+                    GetThreadState().RecursionUnwinding = false;
+                }
+            }
+            finally
+            {
+                MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
             }
 
             if (frame.IP < 0 && TryFinishInCompiledLoop(frame, stack, observedTier!))

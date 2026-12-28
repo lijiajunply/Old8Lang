@@ -299,6 +299,50 @@ public partial class VirtualMachine
     }
 
     /// <summary>
+    /// 递归错误是否应由当前帧的语言 catch 接管；仅 finally 的清理留给 ExecuteFrame 的 finally 执行，
+    /// 避免每层 catch 后重抛消耗宿主栈。
+    /// </summary>
+    private static bool HasRecursionLanguageCatch(FunctionMetadata function, int exceptionIp)
+    {
+        if (function.ExceptionTable.Count == 0 || (uint)exceptionIp >= (uint)function.Instructions.Count)
+            return false;
+        foreach (var candidate in function.GetExceptionDispatchCandidates(exceptionIp))
+        {
+            if (!candidate.InTryBlock || candidate.Entry.CatchStart < 0) continue;
+            var type = candidate.Entry.ExceptionType;
+            if (type == CatchFilterRuntime.FilterCatchMarker || string.IsNullOrEmpty(type) ||
+                LangErrorTypes.IsSameOrSubtype("RecursionError", type))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 递归错误展开期间执行当前帧尚未运行的语言 finally（异常传播路径不进入 catch 分支）。
+    /// </summary>
+    private void ExecuteRecursionFinallys(CallFrame frame, FunctionMetadata function)
+    {
+        if (function.ExceptionTable.Count == 0 || frame.IP <= 0) return;
+        var exceptionIp = frame.IP - 1;
+        if ((uint)exceptionIp >= (uint)function.Instructions.Count) return;
+        var alreadyExecuted = frame.InlineExecutedFinallyStarts;
+        frame.InlineExecutedFinallyStarts = null;
+        foreach (var candidate in function.GetExceptionDispatchCandidates(exceptionIp))
+        {
+            var entry = candidate.Entry;
+            if (!candidate.InTryBlock && !candidate.InCatchBlock) continue;
+            if (candidate.InCatchBlock && entry.CatchStart >= 0)
+                frame.AbortObjectInitializationsInRange(entry.CatchStart, entry.CatchEnd);
+            if (candidate.InTryBlock)
+                frame.AbortObjectInitializationsInRange(entry.TryStart, entry.TryEnd);
+            if (entry.FinallyStart < 0) continue;
+            if (alreadyExecuted is not null && alreadyExecuted.Contains(entry.FinallyStart)) continue;
+            var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+            if (outcome == FinallyBodyOutcome.Transferred) return;
+        }
+    }
+
+    /// <summary>
     /// 处理异常 - 查找并执行匹配的异常处理器
     /// </summary>
     /// <returns>如果找到并处理了异常返回true，否则返回false</returns>

@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using Old8Lang.Bytecode.VM;
+using VM = Old8Lang.Bytecode.VM.VirtualMachine;
+using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine.Optimization;
 
@@ -61,13 +63,76 @@ public class VmRecursionTests
                 recursive + "\nf(0)",
                 "class C { func recur() { return this.recur() + 1 } }\nC().recur()",
                 "func f() { return g() + 1 }\nfunc g() { return f() + 1 }\nf()",
-                "func f(n) { return [n].Map((x) -> f(x)) }\nf(1)"
+                "func f(n) { return [n].Map((x) -> f(x)) }\nf(1)",
+                "func f(n) {\n    try { x <- n } catch e { }\n    return f(n + 1) + 1\n}\nf(0)",
+                "func f(n) {\n    try { return f(n + 1) + 1 } finally { x <- 1 }\n}\nf(0)",
+                "extension int {\n    func Recur() { return this.Recur() + 1 }\n}\n5.Recur()",
+                "class C {\n    public x:int { get { return this.x } }\n}\nC().x",
+                "func f(n) {\n    if n == 0 { yield 1; return }\n    for x in f(n - 1) { yield x }\n}\nfor v in f(100000) { PrintLine(v) }"
             })
                 Assert.Contains("RECURSION_ERROR", Run(source).Error);
 
             var caught = Run(recursive + "\ntry { f(0) } catch e { PrintLine(e.Type) }\nPrintLine(42)");
             Assert.Equal("", caught.Error);
             Assert.Equal("RecursionError\n42", caught.Output.ReplaceLineEndings("\n").Trim());
+
+            var finallyCleanup = Run("""
+                count <- 0
+                func f(n) {
+                    try { return f(n + 1) + 1 } finally { count <- count + 1 }
+                }
+                try { f(0) } catch e { PrintLine(e.Type) }
+                PrintLine((count > 100).ToStr())
+                """);
+            Assert.Equal("", finallyCleanup.Error);
+            Assert.Equal("RecursionError\ntrue", finallyCleanup.Output.ReplaceLineEndings("\n").Trim());
+
+            var deferCleanup = Run("""
+                count <- 0
+                func f(n) {
+                    defer { count <- count + 1 }
+                    return f(n + 1) + 1
+                }
+                try { f(0) } catch e { PrintLine(e.Type) }
+                PrintLine((count > 100).ToStr())
+                """);
+            Assert.Equal("", deferCleanup.Error);
+            Assert.Equal("RecursionError\ntrue", deferCleanup.Output.ReplaceLineEndings("\n").Trim());
+
+            var generatorCaught = Run("""
+                func f(n) {
+                    if n == 0 { yield 1; return }
+                    for x in f(n - 1) { yield x }
+                }
+                try {
+                    for v in f(100000) { PrintLine(v) }
+                } catch e { PrintLine(e.Type) }
+                PrintLine(42)
+                """);
+            Assert.Equal("", generatorCaught.Error);
+            Assert.Equal("RecursionError\n42", generatorCaught.Output.ReplaceLineEndings("\n").Trim());
+
+            var file = VmTieringHarness.Compile(recursive + "\ntry { f(0) } catch e { PrintLine(e.Type) }");
+            var machine = VM.Create(file, policy);
+            machine.Output = TextWriter.Null;
+            machine.Execute();
+            Assert.True(machine.RecursionLimitReached);
         }
+
+        // 递归错误穿透没有异常表的帧时，也必须合并该帧已消耗的回跳额度。
+        var bounceFile = VmTieringHarness.Compile("""
+            func bounce(n:int):int {
+                i:int <- 0
+                while i < 2 { i <- i + 1 }
+                return bounce(n + 1) + 1
+            }
+            result <- 0
+            """);
+        var bounceMachine = VmTieringHarness.Start(bounceFile, VmTieringHarness.Adaptive(1_000_000, 1_000_000));
+        var bounceError = Record.Exception(() => bounceMachine.Call(bounceFile, "bounce", 0));
+        Assert.IsType<RecursionError>(bounceError);
+        var bounceState = bounceMachine.GetJitSnapshot().Find("bounce");
+        Assert.NotNull(bounceState);
+        Assert.True(bounceState!.BackEdges > 0);
     }
 }

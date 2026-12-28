@@ -3,6 +3,7 @@ using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Error;
 
 namespace Old8Lang.Bytecode.VM;
 
@@ -49,6 +50,8 @@ public partial class VirtualMachine
         {
             return null;
         }
+
+        EnsureVmStackSpace(generatorState.Function);
 
         int ip;
         object?[] locals;
@@ -124,7 +127,8 @@ public partial class VirtualMachine
                         return generatorState.CurrentValue;
                     }
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not RecursionError ||
+                                           HasRecursionLanguageCatch(generatorState.Function, frame.IP - 1))
                 {
                     // 异常处理
                     ExecuteDefers(frame);
@@ -132,6 +136,7 @@ public partial class VirtualMachine
                     {
                         throw;
                     }
+                    if (ex is RecursionError) GetThreadState().RecursionUnwinding = false;
                 }
             }
 
@@ -141,6 +146,10 @@ public partial class VirtualMachine
         }
         finally
         {
+            if (GetThreadState().RecursionUnwinding)
+            {
+                ExecuteRecursionFinallys(frame, generatorState.Function);
+            }
             ExecuteDefers(frame);
             CallStack.Pop();
 
@@ -192,6 +201,8 @@ public partial class VirtualMachine
         object?[] locals,
         Stack<LangValueType> stack)
     {
+        EnsureVmStackSpace(function);
+
         var frame = new CallFrame(function, function.LocalCount)
         {
             IP = ip,

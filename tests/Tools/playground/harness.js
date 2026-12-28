@@ -126,9 +126,18 @@ for (const { file, source, stdout, rejected } of corpus) {
   });
 }
 
-await test("同名方法不能绕过异步调用预检", async () => {
+await test("同名方法与大小写变体不能绕过预检", async () => {
   const declaration = "class Flow { func AsAsync() { return 42 } }";
-  for (const usage of ["s <- [1, 2].AsAsync(...[])", "func run(items) { return items.AsAsync() }\ns <- run([1])"]) {
+  for (const usage of [
+    "s <- [1, 2].AsAsync(...[])",
+    "func run(items) { return items.AsAsync() }\ns <- run([1])",
+    "s <- buffer([1, 2], 1)",
+    "s <- bUfFeR(source: [1, 2], capacity: 1)",
+    "try {\n    s <- toListAsync([1, 2])\n} catch e {\n    PrintLine(\"swallowed\")\n}",
+    "t <- SPAWN(() -> 1)",
+    "Thread.Sleep(1)",
+    "Sleep(1)",
+  ]) {
     const { result } = await main.run(`PrintLine(1)\n${declaration}\n${usage}`);
     equal(result.status, "Rejected", "执行前拒绝");
     equal(result.diagnostics[0].code, "PLAYGROUND_UNSUPPORTED", "诊断");
@@ -235,15 +244,53 @@ for (const [name, source] of Object.entries({
     equal(main.session.state, State.loading, "重建 Worker");
     if (name === "捕获") {
       equal(result.status, "Succeeded", "捕获后继续");
+      equal(result.diagnostics, [], "无诊断");
       equal(main.output, "RecursionError\n42\n", "输出");
     } else {
+      equal(result.status, "Failed", "失败状态");
+      equal(result.diagnostics.length, 1, "诊断数量");
+      equal(result.diagnostics[0].severity, "Error", "错误级别");
       equal(result.diagnostics[0].code, "RECURSION_ERROR", "错误码");
+      check(result.diagnostics[0].message.length > 0, "错误说明");
+      equal(main.output, "", "未捕获时无输出");
     }
     const next = await main.run("func depth(n) { if n == 0 { return 0 } return depth(n - 1) + 1 }\nPrintLine(depth(100))");
     equal(next.result?.recursionLimitReached, false, JSON.stringify(next));
     equal(main.output, "100\n", "新 Worker 支持 100 层");
   });
 }
+
+await test("递归保护触发后重建 Worker 并忽略旧事件", async () => withFakeWorker(async (FakeWorker) => {
+  const endings = [];
+  const session = new PlaygroundSession({
+    onEnd: (ending) => endings.push(ending),
+  }, { workerUrl: "fake://worker" });
+  const first = FakeWorker.instances[0];
+  first.send({ type: "ready", keywords: { reserved: [], contextual: [] } });
+  await waitState(session, State.ready);
+  equal(session.run("x", ""), true, "启动");
+  first.send({
+    type: "done", id: 1,
+    result: {
+      status: "Failed",
+      diagnostics: [{ severity: "Error", code: "RECURSION_ERROR", message: "x", line: 1, column: 0 }],
+      elapsedMilliseconds: 1,
+      recursionLimitReached: true,
+    },
+  });
+  equal(session.state, State.loading, "重建中");
+  equal(first.terminated, true, "旧 Worker 已终止");
+  equal(FakeWorker.instances.length, 2, "创建新 Worker");
+  equal(endings.length, 1, "结束事件");
+  equal(endings[0].kind, Ending.done, "结束方式");
+  first.send({ type: "ready", keywords: { reserved: [], contextual: [] } });
+  equal(session.state, State.loading, "旧 Worker 事件被忽略");
+  const second = FakeWorker.instances[1];
+  second.send({ type: "ready", keywords: { reserved: [], contextual: [] } });
+  await waitState(session, State.ready);
+  equal(session.state, State.ready, "新 Worker 就绪");
+  session.dispose();
+}));
 
 await test("超时后停止", async () => {
   const driver = new Driver({ runMilliseconds: 500 });
