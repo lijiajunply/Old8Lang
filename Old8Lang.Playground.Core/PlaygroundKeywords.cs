@@ -8,6 +8,9 @@ namespace Old8Lang.Playground.Core;
 public sealed record PlaygroundKeywords(IReadOnlyList<string> Reserved, IReadOnlyList<string> Contextual)
 {
     public static PlaygroundKeywords Current { get; } = new(
-        [.. Enum.GetNames<KeywordType>().Select(name => name.ToLowerInvariant())],
+        // IsNot 是 “is not” 的复合 token，不是单独的保留词 isnot；高亮分由 is/not 处理。
+        [.. Enum.GetValues<KeywordType>()
+            .Where(keyword => keyword != KeywordType.IsNot)
+            .Select(keyword => keyword.ToString().ToLowerInvariant())],
         [.. ContextualKeywordRegistry.Definitions.Select(definition => definition.Spelling)]);
 }

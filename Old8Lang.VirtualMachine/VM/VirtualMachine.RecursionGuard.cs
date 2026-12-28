@@ -22,6 +22,7 @@ partial class VirtualMachine
     /// <summary>本实例是否曾触发递归保护，包括被语言层捕获的错误。</summary>
     public bool RecursionLimitReached { get; private set; }
 
+    [SkipLocalsInit]
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static bool HasVmStackSpace()
     {
@@ -45,9 +46,20 @@ partial class VirtualMachine
     {
         // 递归错误展开或清理期间复用先前预留的余量完成 finally/defer 清理；
         // 不再叠加新的 128 KB 预留，否则清理入口本身就会再次触发保护。
-        return IsRecursionReserveActive(GetThreadState())
-            ? RuntimeHelpers.TryEnsureSufficientExecutionStack()
-            : HasVmStackSpace();
+        if (IsRecursionReserveActive(GetThreadState()))
+            return RuntimeHelpers.TryEnsureSufficientExecutionStack();
+
+        if (OperatingSystem.IsBrowser() || OperatingSystem.IsWasi())
+            return HasVmStackSpace();
+
+        // 桌面栈向低地址增长：同一线程已验证过更深的栈位置时，较浅调用无需重复探测。
+        byte marker = 0;
+        var address = (nuint)Unsafe.ByteOffset(ref Unsafe.NullRef<byte>(), ref marker);
+        if (s_checkedStackAddress != 0 && address >= s_checkedStackAddress)
+            return true;
+        if (!HasVmStackSpace()) return false;
+        s_checkedStackAddress = address;
+        return true;
     }
 
     private void EnsureVmStackSpace(FunctionMetadata function)

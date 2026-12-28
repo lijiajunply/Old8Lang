@@ -355,6 +355,75 @@ public class PlaygroundPreflightTests
         AssertRejectedUnsupportedBeforePrint(source, line);
     }
 
+    // 回归：闭包可通过共享单元改写捕获的形参，入口注解不能覆盖后续真实值。
+    [Fact]
+    public void Fix09_CapturedParameterRewrittenByClosure_CannotBypassAsAsync()
+    {
+        AssertRejectedUnsupportedBeforePrint("""
+            extension object {
+                func AsAsync() {
+                    return this
+                }
+            }
+            func outer(s: string) {
+                mutate <- () -> {
+                    del s
+                    s <- [1, 2]
+                }
+                mutate()
+                return s.AsAsync()
+            }
+            r <- outer("x")
+            """, 13);
+    }
+
+    // 回归：基类注解形参可能是子类，子类运算符重载会改写全局，不能保留旧的接收者事实。
+    [Fact]
+    public void Fix09_AnnotatedBaseParameterSubclassMutation_CannotBypassAsAsync()
+    {
+        AssertRejectedUnsupportedBeforePrint("""
+            extension object {
+                func AsAsync() {
+                    return this
+                }
+            }
+            class Flow {
+            }
+            class Sub : Flow {
+                func _add(other) {
+                    g <- [1, 2]
+                    return this
+                }
+            }
+            g <- null
+            func run(flow: Flow) {
+                g <- Flow()
+                v <- flow + 1
+                return g.AsAsync()
+            }
+            run(Sub())
+            """, 19);
+    }
+
+    // 回归：this 的动态类型可能是基类，子类独有的同步方法不能压掉基类缺少成员时的拒绝证明。
+    [Fact]
+    public void Fix09_SubclassOnlySyncMethod_DoesNotSuppressAsyncMethodRejection()
+    {
+        AssertRejectedUnsupportedBeforePrint("""
+            class Base {
+                func go() {
+                    return this.Then(1)
+                }
+            }
+            class Sub : Base {
+                func Then(x) {
+                    return x
+                }
+            }
+            PrintLine(Base().go())
+            """, 4);
+    }
+
     private static void AssertRejectedUnsupportedBeforePrint(string source, int line)
     {
         var (result, output) = PlaygroundHarness.Run("PrintLine(\"SHOULD_NOT_PRINT\")\n" + source);

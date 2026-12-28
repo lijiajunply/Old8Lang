@@ -437,7 +437,7 @@ public partial class VirtualMachine
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool HasCompiledCallSpace()
     {
-        if (OperatingSystem.IsBrowser()) return HasVmStackSpaceForCall();
+        if (OperatingSystem.IsBrowser() || OperatingSystem.IsWasi()) return HasVmStackSpaceForCall();
         byte marker = 0;
         var address = (nuint)Unsafe.ByteOffset(ref Unsafe.NullRef<byte>(), ref marker);
         if (s_checkedStackAddress != 0 && address >= s_checkedStackAddress) return true;
@@ -455,7 +455,7 @@ public partial class VirtualMachine
         ConstantPool pool,
         BytecodeFile definingFile)
     {
-        if (!HasCompiledCallSpace())
+        if (target.RequiresCallStackCheck && !HasCompiledCallSpace())
             ThrowRecursionError(target.Function);
         _delegateExecutions++;
         target.Tier?.CountEntry();

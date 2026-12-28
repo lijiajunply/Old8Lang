@@ -245,3 +245,28 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --vm-tier
 | `FunctionCall_8Args_30k` M2 | 0.6348 ms | 0.4021 ms | 0.633 |
 
 正式 G1–G7 复测、M4 专用对照构建测量与 `shared-osr` 固定/轮换 30 分钟 G7 长测仍未执行；G4 设计与预期限制见归档的[跨实例 Tier 1 复用与受限 OSR](../../archive/2026-12-25-VM跨实例Tier1复用与受限OSR/design.md)。
+
+### 7.9 2026-12-28 当前主线 G1 短测与门禁状态
+
+在 `7994695ea` 工作树上补充了热路径收口：整数取模在编译代码和带保护内联体中走整数快路径（除零与 `int.MinValue % -1` 保留慢路径）；仅基本类型参数且无可回调用户代码的叶子函数在 Eager 直调中跳过宿主栈探测与分层计数，并使用无目标层解析的专用直调；递归错误没有语言层 `catch` 可接管时直接穿过帧，由 `finally` 合并本帧回跳额度并在帧退出时执行语言清理。工作树与构建身份由 [builds.json](artifacts/P7/20261228-head-g1-short/builds.json) 登记，原始样本与作废记录在 [samples.json](artifacts/P7/20261228-head-g1-short/samples.json) / [discarded.json](artifacts/P7/20261228-head-g1-short/discarded.json)。该短测产物构建于 `7994695ea` 工作树（早于当前主线同步至 `44273326b` 并合入更新后的递归保护），仅作热路径诊断；当前树的正式 G1 尚未复测。
+
+本机短测使用 `isolated_recheck.py --arms baseline,eager-host --filter FunctionFanOut_12x600,Monomorphic_StaticInline,FunctionCall_8Args_30k --processes 5`（Apple M4、Release、外部负载门限 60，采集期间因外部负载作废 3 次）：
+
+| 场景 | M1 候选/基线 | M2 候选/基线 | M3 候选/基线 | M3c 候选/基线 |
+|---|---:|---:|---:|---:|
+| `FunctionFanOut_12x600` | 59.5568/82.6961 ms（-28.0%） | 0.3214/0.3098 ms（+3.7%） | 0.3377/0.2989 ms（+13.0%） | 0.3530/0.3034 ms（+16.3%） |
+| `Monomorphic_StaticInline` | 9.2971/12.1192 ms（-23.3%） | 0.1328/0.2982 ms（-55.5%） | 0.1345/0.3014 ms（-55.4%） | 0.1475/0.3153 ms（-53.2%） |
+| `FunctionCall_8Args_30k` | 7.5842/21.2695 ms（-64.3%） | 0.4082/0.6602 ms（-38.2%） | 0.4071/0.6518 ms（-37.5%） | 0.4186/0.6633 ms（-36.9%） |
+
+- `gates.py --compare eager-host:baseline --run artifacts/P7/20261228-head-g1-short --root .` 因只有 5 对进程（工具要求至少 6）返回 `3`，不构成 G1 结论（判定明细见 [compare.json](artifacts/P7/20261228-head-g1-short/compare.json)）；三个场景的 M2 点估计均在 5% 门槛内，`FunctionFanOut_12x600` 的 M3/M3c 点估计仍高于门槛且配对区间跨门槛（分别 `-5.4%～+15.3%`、`+0.4%～+20.8%`），需按正式流程用至少 10 个进程复核。
+- 因而 G1 仍未签收，最终 G1–G7、M4、G7 长测仍未完成；本机外部门禁期间存在其他进程，样本只作当前主线的短测诊断。默认策略仍为 Eager，Adaptive 与 Tier 2 保持关闭。
+
+### 7.10 2026-12-28 栈探针性能回退修复
+
+复审指出 `VirtualMachine.RecursionGuard.cs` 的 128 KB `stackalloc` 未启用 `[SkipLocalsInit]`，导致每次 `ExecuteFrame` 调用清零整段栈内存并实测造成 30–40 倍退化。已作以下修复：
+
+- `Old8Lang.VirtualMachine.csproj` 启用 `AllowUnsafeBlocks`；`HasVmStackSpace()` 添加 `[SkipLocalsInit]`，保留 SP 下移与 `TouchStackReserve`，不再逐次清零 128 KB。
+- `HasVmStackSpaceForCall()` 对桌面非 Browser/WASI 复用 `[ThreadStatic] s_checkedStackAddress` 浅栈短路；`HasCompiledCallSpace()` 补回 `OperatingSystem.IsWasi()`。
+- 恢复本轮此前未提交的 Eager 热路径优化与 P7 短测记录（[artifacts/P7/20261228-head-g1-short](artifacts/P7/20261228-head-g1-short)），正式 G1–G7 仍未复测。
+
+修复后本机复测 `add1` 30,000 次 `ExecuteFrame` 调用（带 `try/catch` 阻止 JIT 编译）的 `-vm` 的 `VM Execution Time` 约 **90～103 ms**（中位数约 95 ms；复审前同场景 313 ms）；临时关闭守卫探测的对照组同为约 90 ms，确认剩余为 VM 解释循环固有开销。`VmRecursionTests` Release 用时约 **10 s**（复审前 22 s）。`dotnet build Old8Lang.slnx -c Release -warnaserror` 通过。正式 G1/G7 与性能档仍按本节前述待办保留。

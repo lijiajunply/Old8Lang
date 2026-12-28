@@ -77,6 +77,7 @@ function queueOutput(text) {
 }
 
 function flushOutput() {
+  if (!pending) return;
   const follow = output.scrollHeight - output.scrollTop - output.clientHeight < 40;
   output.append(pending);
   pending = "";

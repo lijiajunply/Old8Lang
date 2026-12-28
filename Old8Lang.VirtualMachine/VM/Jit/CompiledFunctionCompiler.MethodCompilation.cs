@@ -250,6 +250,19 @@ public partial class VirtualMachine
             VmMethod(nameof(CompiledInvokeDirect8), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue))
         ];
 
+        private static readonly MethodInfo[] HInvokeDirectPure =
+        [
+            VmMethod(nameof(CompiledInvokeDirectPure0), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool)),
+            VmMethod(nameof(CompiledInvokeDirectPure1), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirectPure2), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirectPure3), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirectPure4), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirectPure5), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirectPure6), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirectPure7), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirectPure8), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+        ];
+
         private static readonly MethodInfo[] HInvokeByName =
         [
             VmMethod(nameof(CompiledInvokeByName0), typeof(Instruction), typeof(CompiledFunction), typeof(BytecodeFile), typeof(ConstantPool), typeof(ClosureEnvironment), typeof(VmValue[])),
@@ -341,6 +354,75 @@ public partial class VirtualMachine
                 null, parameterTypes, null)
             ?? throw new MissingMethodException(typeof(VirtualMachine).FullName, name);
 
+        private bool RequiresCallStackCheck(FunctionMetadata function, Instruction[] instructions)
+        {
+            if (!function.TryGetPositionalFastCallTypeKinds(function.Parameters.Count, out var kinds) ||
+                Array.Exists(kinds, static kind => kind is not (
+                    FunctionMetadata.FastParameterTypeKind.Int or FunctionMetadata.FastParameterTypeKind.Double or
+                    FunctionMetadata.FastParameterTypeKind.Bool or FunctionMetadata.FastParameterTypeKind.Char)))
+            {
+                return true;
+            }
+
+            foreach (var instruction in instructions)
+            {
+                switch (instruction.OpCode)
+                {
+                    case OpCode.Nop:
+                    case OpCode.LoadLocal:
+                    case OpCode.StoreLocal:
+                    case OpCode.LoadNull:
+                    case OpCode.LoadTrue:
+                    case OpCode.LoadFalse:
+                    case OpCode.Pop:
+                    case OpCode.Dup:
+                    case OpCode.LoadAnnotationCleared:
+                    case OpCode.MarkAnnotationActive:
+                    case OpCode.AssertType:
+                    case OpCode.Add:
+                    case OpCode.Sub:
+                    case OpCode.Mul:
+                    case OpCode.Mod:
+                    case OpCode.Neg:
+                    case OpCode.AddLocals:
+                    case OpCode.SubLocals:
+                    case OpCode.MulLocals:
+                    case OpCode.AddLocalConst:
+                    case OpCode.SubLocalConst:
+                    case OpCode.Equal:
+                    case OpCode.NotEqual:
+                    case OpCode.Greater:
+                    case OpCode.Less:
+                    case OpCode.GreaterEqual:
+                    case OpCode.LessEqual:
+                    case OpCode.Jump:
+                    case OpCode.JumpIfFalse:
+                    case OpCode.JumpIfTrue:
+                    case OpCode.JumpIfFalseStrict:
+                    case OpCode.BranchIfNotEqual:
+                    case OpCode.BranchIfEqual:
+                    case OpCode.BranchIfGreaterEqual:
+                    case OpCode.BranchIfGreater:
+                    case OpCode.BranchIfLessEqual:
+                    case OpCode.BranchIfLess:
+                    case OpCode.Return:
+                    case OpCode.ReturnVoid:
+                        break;
+                    case OpCode.LoadConst:
+                        if (_vm._bytecodeFile.ConstantPool.GetConstant(instruction.IntOperand) is not
+                            (null or int or long or double or bool or char or string))
+                        {
+                            return true;
+                        }
+                        break;
+                    default:
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
         public CompiledFunction? CompileRoot(Instruction[] rootInstructions)
         {
             return CompileFunction(_rootFunction, rootInstructions);
@@ -398,7 +480,8 @@ public partial class VirtualMachine
                 FastParameterKinds = function.TryGetPositionalFastCallTypeKinds(
                     function.Parameters.Count, out var fastKinds)
                     ? fastKinds
-                    : null
+                    : null,
+                RequiresCallStackCheck = RequiresCallStackCheck(function, instructions)
             };
             _compiled[function] = compiled;
 

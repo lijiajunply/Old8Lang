@@ -404,15 +404,34 @@ public partial class VirtualMachine
                         var b = PopEval();
                         var a = PopEval();
                         var dest = PushEval();
-                        stmts.Add(Expression.Assign(
-                            dest,
-                            Expression.Call(
+                        var slow = Expression.Label("inlineModSlow");
+                        var done = Expression.Label("inlineModDone");
+                        var intA = Expression.Convert(Expression.Field(a, RawBitsField), typeof(int));
+                        var intB = Expression.Convert(Expression.Field(b, RawBitsField), typeof(int));
+                        stmts.Add(Expression.Block(
+                            Expression.IfThen(
+                                Expression.OrElse(
+                                    Expression.NotEqual(Expression.Field(a, KindField), IntKindConst),
+                                    Expression.NotEqual(Expression.Field(b, KindField), IntKindConst)),
+                                Expression.Goto(slow)),
+                            Expression.IfThen(
+                                Expression.OrElse(
+                                    Expression.Equal(intB, Expression.Constant(0)),
+                                    Expression.AndAlso(
+                                        Expression.Equal(intA, Expression.Constant(int.MinValue)),
+                                        Expression.Equal(intB, Expression.Constant(-1)))),
+                                Expression.Goto(slow)),
+                            Expression.Assign(dest, Expression.Call(FromIntMethod, Expression.Modulo(intA, intB))),
+                            Expression.Goto(done),
+                            Expression.Label(slow),
+                            Expression.Assign(dest, Expression.Call(
                                 _vmParam,
                                 HMod,
                                 BuildInlineInstruction(calleeInstructionsLocal, ciIndex),
                                 a,
-                                b)));
-                        stmts.Add(BuildRefreshConcurrencyFlag());
+                                b)),
+                            BuildRefreshConcurrencyFlag(),
+                            Expression.Label(done)));
                         break;
                     }
                     case OpCode.AddLocals:

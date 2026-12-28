@@ -24,16 +24,18 @@ public sealed class DslEditorService(
     private static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(2);
     private static readonly StringComparison PathComparison =
         OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    private static readonly StringComparer PathComparer =
+        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     /// <summary>一个块的检查结果：插件给出的问题，或显示在标识处的提示</summary>
     private sealed record BlockResult(IReadOnlyList<DslHostDiagnosticDto> Items, string? Notice = null);
 
     private sealed record DocumentCache(string Stamp, ConcurrentDictionary<(string Id, string Body), BlockResult> Blocks);
 
-    private readonly ConcurrentDictionary<string, DslProjectHost> _hosts = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, DslProjectHost> _hosts = new(PathComparer);
     private readonly ConcurrentDictionary<string, DocumentCache> _documents = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, string> _watched = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, IReadOnlyList<DslConfigProblem>> _loadProblems = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _watched = new(PathComparer);
+    private readonly ConcurrentDictionary<string, IReadOnlyList<DslConfigProblem>> _loadProblems = new(PathComparer);
     private readonly Lock _gate = new();
     private IReadOnlyList<string> _trustedRoots = [];
     private Timer? _watcher;
@@ -93,9 +95,7 @@ public sealed class DslEditorService(
     public int? GetHostProcessId(string root)
     {
         var normalized = WorkspaceConfigurationStore.NormalizeRoot(root);
-        return _hosts.Where(host => host.Key.Equals(normalized, PathComparison))
-            .Select(host => host.Value.ProcessId)
-            .FirstOrDefault(id => id is not null);
+        return _hosts.GetValueOrDefault(normalized)?.ProcessId;
     }
 
     /// <summary>丢弃文档已有的检查结果，下次重新检查</summary>

@@ -1,0 +1,76 @@
+{
+  "baseline": {
+    "dll": "/Users/luckyfish/.local/state/t3-pilots/old8lang-il-vm-20261224/vm-g1-g4-v2-dev-1243/a3-actual-20261227-2330-unique/dll-baseline/Old8Lang.Benchmarks.dll",
+    "commit": "335615e97570ccffee19c5a33b0788b32f4fd893",
+    "source": "/Users/luckyfish/.local/state/t3-pilots/old8lang-il-vm-20261224/vm-g1-g4-v2-dev-1243/a3-actual-20261227-2330-unique/source-baseline",
+    "digests": {
+      "implementation": "444da054b43e5c9869aeadfac54ff9fa80316b5489659a9be3a9effa65a2bddc",
+      "measurement": "3db40efb07735164e6fa5c56830c2cd2f73457b2de0c387d3bf22d810ed2cbf9",
+      "tools": "06e8e22f96f3b43b9b3ba2b5d44da015879b149f0ec8b84897c51838dd08652f",
+      "tests": "d13bd0568c96fbbc226529bba408f5228b0f43e98de712107e6db14090e35500",
+      "docs": "7be9e988d553b4d6722a5eb6b07c33f81dc956cca5b638846e558700401e7d46"
+    },
+    "note": "",
+    "dlls": {
+      "Old8Lang.Benchmarks.dll": "8501dbf9e9262b27645897f95d8561c45c823b7918d72071e08030c4e5df7872",
+      "Old8Lang.Benchmarks.runtimeconfig.json": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "Old8Lang.Compiler.dll": "e2f6053dc51aff542378a62a0240f157ff0ebacc61ad003060b1314a5c684ff7",
+      "Old8Lang.Concurrency.dll": "3ca3aae94c38743873d89c88ee9db1c7a3c9ff0455f0286d9ec3019775c651fc",
+      "Old8Lang.Core.dll": "2e562c1fba97f27de7c9a0941b4b890e8c1866aa7076b87902aa37cffb71badb",
+      "Old8Lang.DatabaseLib.dll": "b1eeaa2cf271ef3e0d4a355ad854ca995427ecd0876a956293ce97f4c0661545",
+      "Old8Lang.GuiLib.dll": "72b54f5c728109600cab80848a2d9e7618b8a044e4433828e9d595db2d03cbbe",
+      "Old8Lang.Hosting.dll": "26e1e187c2a33b2c24bcdac02c221676410459fdbd69cf9c3b231ebaa1dc44ad",
+      "Old8Lang.Interpreter.dll": "2633a2bd89e3b6ba13328d4e875302516a2710edd627986af005eafda845206c",
+      "Old8Lang.MachineLearningLib.dll": "974a7261a095c14c4944bc6a71b9eb3f03a6f1442e4ab04598ffa1e306938a17",
+      "Old8Lang.Modules.Abstractions.dll": "133d8d749a15a9a06a1524f144e360c7742552e30481b7b50622be66249959ed",
+      "Old8Lang.Modules.Official.dll": "19916e82b299f9c8fdfc41f56da27483e48efe0085e00012bd2302f10dc31d8c",
+      "Old8Lang.NetLib.dll": "c4ee3d49f85312048eb49cebafd5d312940733889f0743ce8072344ace4a68e3",
+      "Old8Lang.Observability.dll": "3f48d28e70e6bead5b8bdf52daf957a0dc033fd5c60c9cae6cee47b2a6cf30a6",
+      "Old8Lang.PackageManager.Core.dll": "890c359d16a12ace69e4b0a12d6635f91b2f910b76c82a4f13c91aaaed264ec7",
+      "Old8Lang.ProjectSystem.dll": "dabd235ccec5b7a37076167a596cfd31093ad63d784cb8609a75d8e77b369eac",
+      "Old8Lang.Runtime.dll": "5293cbef1581a35b64fd0172d59cf42c1309a628fb30b065ad6cc30f3e83a296",
+      "Old8Lang.SerializationLib.dll": "a16fc1e57341f77c5ac07da509cf47ab10a3ced856982809243cb99c60dfb087",
+      "Old8Lang.Syntax.dll": "ee3ce89e6dcb00eec8d3debba8997c9c912452726d94ac1d8a0526ac1b5e0040",
+      "Old8Lang.VirtualMachine.dll": "6f5e0bd7994aa3bf10f452277cc6aefca533ba64ab90d528fca9ca155edcd044",
+      "Old8LangLib.dll": "8c60a39b4b76795abd2f2388d74c916cf1e7f4614e8da3a9eae8d03f27cfdd19"
+    },
+    "vmDefaultPolicy": "Absent"
+  },
+  "candidate": {
+    "dll": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll",
+    "commit": "7994695eab47e40ef4346cbeac49fc81d72c3e54",
+    "source": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang",
+    "digests": {
+      "implementation": "d3a416c56e6b66ca88a01674cb1a7a162c14651d5473d47edebd5a1250e6026f",
+      "measurement": "5837a11cacd5174597b966bb1f7ebc83b8be9a1bd9f3d1a20b1ec5518bc880ac",
+      "tools": "24c306ec41493a9cc4db432f5a55f7ea0d360aa8e6e1b98bfccfc2c78b887fde",
+      "tests": "9f2031df5c3917a26f4e07fe392f05bded31bdb95ffc33705f288f1b36d25a8c",
+      "docs": "d335112bad6a31507a867c5241673d079373288d745332d1ab3b88754f75c519"
+    },
+    "note": "",
+    "dlls": {
+      "Old8Lang.Benchmarks.dll": "5369e7b15b316d477d385cea43c0f61ee1766dc2fa455c969808dbe3b2c77eb4",
+      "Old8Lang.Benchmarks.runtimeconfig.json": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "Old8Lang.Compiler.dll": "a45e421ebab16364a0f8284e0a4379ddddda3eab3c4eef9c709537c01ad11bfb",
+      "Old8Lang.Concurrency.dll": "83aa86c631e9f7048343589160de2ae2f875f683cff10bf5273e71f9b47f0583",
+      "Old8Lang.Core.dll": "bdb7d93b329e6c0a3b49ed90d4059fcf6d81276f10cd9bfeb7c1122c666b917e",
+      "Old8Lang.DatabaseLib.dll": "e267ca2f16a3f857a595e8a2540e44676aedf1abebe0cba0fab847b0ba70fd00",
+      "Old8Lang.GuiLib.dll": "204dd6608757d4320c85c5020781b573a3b0c4ca36caae1470d42935eecf15e9",
+      "Old8Lang.Hosting.dll": "8c0549ca6f5d9a211de54e0d4094796dc4bca2674bcbd39362c77fbfd0bd5219",
+      "Old8Lang.Interpreter.dll": "eeebec64e1ef24be7d54a9814639e0a18dbe72e757bcec522e145e43a220a0d7",
+      "Old8Lang.MachineLearningLib.dll": "2b9850610c0b446c28067a8cbea22f0016ea619af3afea4f6b330bde187ea8da",
+      "Old8Lang.Modules.Abstractions.dll": "36f98c22aa4c060c50a4531a9c9c03d1c1d533b5ef4444e48c0a69038388a3db",
+      "Old8Lang.Modules.Official.dll": "4baa0f4402d400c4ec14359ae3f8858ca9ed283c2d57fb13d8810fb96ee9558b",
+      "Old8Lang.NetLib.dll": "7e86938cd513a970b488c56a213788cfa34cd98f8161f4f1234861296856641f",
+      "Old8Lang.Observability.dll": "456351d50b7a205a134c57cd3950539ccc6210b863494231411de47b84634f75",
+      "Old8Lang.PackageManager.Core.dll": "890c359d16a12ace69e4b0a12d6635f91b2f910b76c82a4f13c91aaaed264ec7",
+      "Old8Lang.ProjectSystem.dll": "95c89e252d01536caf0116cb0d5f9880bd6ff85b247fb4202571ef7d3ebe78d7",
+      "Old8Lang.Runtime.dll": "2afbbcfa8209ac6ac65afdabaacb313056e265487f36fbdc610964b5ce6c4d68",
+      "Old8Lang.SerializationLib.dll": "97c99b7518bf8ccc8bcf4b4e71d6d4e88c63150396e7b1de391f641ad117e772",
+      "Old8Lang.Syntax.dll": "77e37b236b54108685b70cae477c25a6acfd9349e282d0765299c0c36d5e5467",
+      "Old8Lang.VirtualMachine.dll": "061024a103544753187d88a89fd5b617d49ead774b66dd8fa1fa5aa05e6ddb1f",
+      "Old8LangLib.dll": "0b82f77ce25ced0638061fad9dbc9f74ed4c23d2bc6b2b73fd495a4659bc6ba9"
+    },
+    "vmDefaultPolicy": "Eager"
+  }
+}

@@ -2789,31 +2789,11 @@
     {
       "defectId": "CMD-049",
       "caseId": "CMD-024-FIELD",
-      "mode": "Il",
-      "stage": "Execute",
-      "assertionId": "error.line",
-      "failureContains": [
-        "错误行号不匹配。预期行号: 2，实际行号: 1"
-      ]
-    },
-    {
-      "defectId": "CMD-049",
-      "caseId": "CMD-024-FIELD",
       "mode": "Interpreter",
       "stage": "Execute",
       "assertionId": "error.line",
       "failureContains": [
         "错误行号不匹配。预期行号: 2，实际行号: <none>"
-      ]
-    },
-    {
-      "defectId": "CMD-049",
-      "caseId": "CMD-024-INFO",
-      "mode": "Il",
-      "stage": "Execute",
-      "assertionId": "error.line",
-      "failureContains": [
-        "错误行号不匹配。预期行号: 2，实际行号: 1"
       ]
     },
     {

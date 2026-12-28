@@ -116,15 +116,7 @@ public partial class VirtualMachine
                     Emit(BuildInlineIntArithmetic(VmMul, depth - 2, depth - 2, depth - 1, BuildLoadInstruction(index)));
                     break;
                 case OpCode.Mod:
-                    Emit(Expression.Assign(
-                        _stackLocals[depth - 2],
-                        Expression.Call(
-                            _vmParam,
-                            HMod,
-                            BuildLoadInstruction(index),
-                            _stackLocals[depth - 2],
-                            _stackLocals[depth - 1])));
-                    Emit(BuildRefreshConcurrencyFlag());
+                    Emit(BuildInlineIntMod(BuildLoadInstruction(index), depth - 2, depth - 2, depth - 1));
                     break;
 
                 case OpCode.AddLocals:

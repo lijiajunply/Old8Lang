@@ -25,6 +25,16 @@ public partial class VirtualMachine
             return;
         }
 
+        if (kind == FunctionMetadata.FastParameterTypeKind.Int)
+        {
+            if (value.Kind == VmValueKind.Int)
+            {
+                return;
+            }
+
+            throw ArgumentMismatch(function, index, value, instruction);
+        }
+
         // 基本类型走热内联分支；类/函数签名解析与错误构造放到冷路径，避免撑大调用方。
         if (kind is FunctionMetadata.FastParameterTypeKind.Other)
         {
@@ -38,7 +48,6 @@ public partial class VirtualMachine
 
         bool matched = kind switch
         {
-            FunctionMetadata.FastParameterTypeKind.Int => value.Kind == VmValueKind.Int,
             FunctionMetadata.FastParameterTypeKind.Double => value.Kind is VmValueKind.Double or VmValueKind.Int,
             FunctionMetadata.FastParameterTypeKind.String =>
                 value.Kind == VmValueKind.Null ||

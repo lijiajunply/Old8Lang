@@ -4,6 +4,8 @@
        先无条件清空：命令行全局属性不受影响，同名环境变量则不能改变普通构建的默认策略。 -->
   <PropertyGroup>
     <O8VmJitDefault></O8VmJitDefault>
+    <!-- [SkipLocalsInit] 用于避免递归栈探测的 128 KB stackalloc 被 .locals init 清零。 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup Condition="'$(O8VmJitDefault)' == 'Off'">
     <DefineConstants>$(DefineConstants);O8_VM_JIT_OFF</DefineConstants>

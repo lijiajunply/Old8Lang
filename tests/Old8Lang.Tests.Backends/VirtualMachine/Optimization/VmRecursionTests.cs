@@ -48,15 +48,17 @@ public class VmRecursionTests
         foreach (var policy in new[] { VmJitPolicy.Off, VmJitPolicy.Eager, VmJitPolicy.Adaptive })
         {
             VmOutcome Run(string source) => VmTieringHarness.Observe(VmTieringHarness.Compile(source), policy);
-            var finite = Run("""
+            // 字节码帧的原生栈占用远大于编译委托：Off/Adaptive 只验证 100 层，5000 层仅默认 Eager 路径可承受。
+            var finiteDepth = policy.Mode == VmJitMode.Eager ? 5000 : 100;
+            var finite = Run($$"""
                 func depth(n:int):int {
                     if n == 0 { return 0 }
                     return depth(n - 1) + 1
                 }
-                PrintLine(depth(100))
+                PrintLine(depth({{finiteDepth}}))
                 """);
             Assert.Equal("", finite.Error);
-            Assert.Equal("100", finite.Output.Trim());
+            Assert.Equal($"{finiteDepth}", finite.Output.Trim());
 
             foreach (var source in new[]
             {

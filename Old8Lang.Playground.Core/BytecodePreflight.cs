@@ -399,7 +399,8 @@ internal sealed partial class BytecodePreflight
         {
             ReceiverKind.UserInstance or ReceiverKind.UserThis =>
                 HasAsyncInstanceMethod(receiver.Name, method, includeSubclasses: receiver.Kind == ReceiverKind.UserThis) ||
-                (!HasAnyInstanceMethod(receiver.Name, method, includeSubclasses: receiver.Kind == ReceiverKind.UserThis) &&
+                // 回退证明只看基类自身层级：子类独有的同步方法不能代表所有可能的 this 实例。
+                (!HasAnyInstanceMethod(receiver.Name, method, includeSubclasses: false) &&
                  (HasObjectExtension(method, isAsync: true) ||
                   (AsyncMethods.Contains(method) && !HasObjectExtension(method, isAsync: false)))),
             ReceiverKind.UserStatic =>

@@ -54,6 +54,9 @@ public partial class VirtualMachine
         /// <summary>自适应策略下所属函数的分层状态；共享的即时编译产物恒为 null。</summary>
         public FunctionTierState? Tier;
 
+        /// <summary>调用前是否探测宿主栈空间；纯基本类型叶子函数不可能递归或回调用户代码。</summary>
+        public bool RequiresCallStackCheck = true;
+
         /// <summary>已内联进本委托的函数版本；任一失效则整个委托失效。</summary>
         public BytecodeVersion[] Dependencies = [];
 

@@ -78,7 +78,7 @@ VS Code 测试使用 `vscode-old8lang/package.json` 中已有的测试脚本。
 
 ## 5. Windows 生命周期
 
-2026-12-27，Windows 11 x64，SDK 10.0.116，Release，基线 `6e1cd692`。本节的最终运行时证据对应经独立审核的候选树 `ac0b4aeb03df27f0956b4709b48865483644b3d4`；本次文档更新不改变已测试的源码。
+2026-12-27，Windows 11 x64，SDK 10.0.116，Release，基线 `6e1cd692`。本节的最终运行时证据对应经独立审核的候选树 `ac0b4aeb03df27f0956b4709b48865483644b3d4`；本次文档更新不改变已测试的源码。该证据不覆盖当前主线（`6e1cd692..HEAD` 已有 LanguageServer/Ide.Core 等文件变更），不能作为最终候选的三平台 T09 / T01 验收。
 
 - 严格 `-warnaserror` 构建：0 警告、0 错误；最终二进制与所有 22 组锁和资产在定向测试和闲置测试前后相同。
 - 默认 DSL 定向：`FullyQualifiedName~Services.Dsl&Category!=Performance`，原 27 项（早期 20 + 7）身份全部保留，新增 15 项，**42/42 通过**，无重复、跳过或失败。
@@ -175,8 +175,24 @@ W7、W8 确实等待约 10 分钟，不进入默认档；本次实际验证通�
 | 真实 Avalonia Old8Lang Studio 信任流程 | 隔离 fixture 与临时数据目录；辅助功能点击“信任”→“更改项目信任”→“不信任” | 对话框列出 `test.editor@1.0.0 / Old8Lang.Tests.Shared.dll`；信任前 `loaded.txt`/`executed.txt` 不存在、无 `--dsl-host`；信任后 `loaded.txt` 出现、`executed.txt` 不存在，`main.old8:2` 显示 `v1: 不允许 bad`，状态栏“已信任项目，DSL 编辑功能可用”；撤销后 `trusted-projects.json` 记录 false、`--dsl-host` 立即退出、DSL 警告清除而普通错误保留 |
 | 真实 Sonqelra 插件包（Avalonia IDE） | 信任询问列出 `Old8Lang.SonqelraDsl@0.1.0 / Old8Lang.SonqelraDsl.dll`，点击信任 | `--dsl-host` 启动；问题面板显示 `main.old8:4 Unexpected statement 'boom'`；关闭 IDE 并等待 EOF 宽限后无残留 IDE / LanguageServer / `--dsl-host` |
 | 真实 Sonqelra 插件包（VS Code 1.151.1） | 隔离 `--user-data-dir`/`--extensions-dir` 安装扩展副本，打开 fixture | 扩展激活并启动 LanguageServer 与 `--dsl-host`；`main.old8:4` 的 `boom` 显示错误波浪线、问题计数 1；关闭窗口后无残留 Code / LanguageServer / `--dsl-host` |
-| 默认档全量测试 | 独立工作树执行 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr --project Parser --project Conformance --project Runtime --project Backends --project Libraries --project LanguageServer --project Integration`（`4e83b6144` 上 `f6e99b5f1` 尚未接入的四项 IL P5 前置脚本由显式全部项目绕过；之后 `f6e99b5f1` 已修复且 `test_coverage_history.py` 61/61 通过） | 共 12954 项：12945 通过、9 项与 DSL 无关的既有失败（见下）；LanguageServer 1010/1010、Integration DSL / IDE 信任全部通过，exit 1 仅由既有失败触发 |
+| 默认档全量测试 | 独立工作树执行 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr --project Parser --project Conformance --project Runtime --project Backends --project Libraries --project LanguageServer --project Integration`（`4e83b6144` 上 `f6e99b5f1` 尚未接入的四项 IL P5 前置脚本由显式全部项目绕过；之后 `f6e99b5f1` 已修复且 `test_coverage_history.py` 61/61 通过）。**该命令显式传入全部 `--project`，绕过了 `run_tests.py` 在无 `--project` 时执行的全套前置脚本检查，不能视为标准入口通过** | 共 12954 项：12945 通过、9 项与 DSL 无关的既有失败（见下）；LanguageServer 1010/1010、Integration DSL / IDE 信任全部通过，exit 1 仅由既有失败触发 |
 
 全量测试的 9 项既有失败（已登记到 `changes/Todo.md`，不属于 DSL 编辑器）：`STAGE4-E4-SCOPE-EXTENSIONS` IL 10 ms 延时顺序、`API-MOD-272-boundary` 三模式 60 秒超时、`CMD-024-INFO` / `CMD-024-FIELD` KnownDefectRecovered、`ModuleBridgeArgumentError_ReportsCallSitePosition` `-vm` 行号、4 项 `BenchmarkScriptInventory*` 过期登记。
 
-说明：本机 VS Code 1.151.1 仍会把 CLI 打开的隔离 fixture 自动视为已信任（未出现受限模式/信任对话框）；未信任时扩展只发送空 `trustedRoots` 的协议行为由 `workspacePolicy` 与语言服务器测试覆盖。IDE 默认按钮仍为“不信任”，截图中“信任”为强调色。DSL 范围代码在 `4e83b6144..ddd9cc18e` 无差异。
+说明：本机 VS Code 1.151.1 仍会把 CLI 打开的隔离 fixture 自动视为已信任（未出现受限模式/信任对话框）；未信任时扩展只发送空 `trustedRoots` 的协议行为由 `workspacePolicy` 与语言服务器测试覆盖。IDE 默认按钮仍为“不信任”，截图中“信任”为强调色。DSL 范围代码在 `4e83b6144..ddd9cc18e` 无差异，但 §5 的 Windows 证据基于更旧基线 `6e1cd692`，不覆盖该区间之前的变更。真实窗口中的补全、悬停、语义高亮与 VS Code 受限模式 UI 仍待人工验收。
+
+## 8. 2026-12-28 审核修复与当前主线复验
+
+本轮修复审核意见：`DslEditorService` 的 `_hosts`、`_watched`、`_loadProblems` 改用与 `IsTrusted`/`GetHostProcessId` 一致的平台路径比较器，`GetHostProcessId` 使用同一比较器直接查找，避免 Windows/macOS 上大小写不同的同一项目根启动两个插件进程；新增 `HostLookup_AcceptsEquivalentPathCasing` 回归用例。当前验证基于 `44273326b` 的工作树（含本轮 DSL 修复及其他未提交工作树改动）。
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| LanguageServer DSL 定向 | `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --configuration Release --filter "FullyQualifiedName~Dsl"` | 43/43 通过，0 失败、0 跳过（含新增路径大小写用例及 T01/T09） |
+| Integration DSL / IDE 信任 / Architecture | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Release --filter "(FullyQualifiedName~Dsl|FullyQualifiedName~IdeProjectTrustTests|FullyQualifiedName~Old8Lang.Tests.Integration.Architecture)&Category!=Performance&Category!=EnvironmentRequired"` | 106/106 通过，0 失败、0 跳过 |
+| 布局门禁 | `python3 tests/Tools/check_layout.py` | 通过，0 条存量债务 |
+| 开发自检 | `python3 tools/dev_check.py` | exit 0：布局通过；Debug 全解决方案构建 0 警告、0 错误；Architecture 79/79；受影响契约 3947/3947 通过 |
+| 标准默认档门禁 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（不带 `--project`，运行目录 `tests/artifacts/20261228T112024Z-790def19`） | exit 0：7 项全部通过，共 **13007/13007**，0 失败 0 跳过；LanguageServer 1011/1011、Integration 1127/1127（含 DSL/IDE 信任）；`conformance_report --self-test` 通过 |
+
+原 7 项既有失败已清理：移除 CMD-049 过时 IL 登记（CMD-024-INFO/FIELD IL 已恢复）、将两条 SCOPE 契约场景纳入默认档、修复 VM 模块桥接错误列号、统一基准脚本 oracle 行尾并更新登记。最终标准默认档结果见 [Playground test.md § A10 收口](../2026-12-23-WebAssembly在线Playground/test.md#2026-12-28-a10-收口)。
+
+**仍未完成（task.md 保持未勾选）**：Windows 与 Linux 未在同一最终候选上重新验证三平台清理（§5 Windows 为旧基线 `6e1cd692` 的定向树，§7 Linux 为 `4e83b6144` 容器）；VS Code 真实受限模式/信任弹窗授予与撤销 UI、以及两个真实编辑器窗口的补全、悬停、语义高亮人工验收未完成。

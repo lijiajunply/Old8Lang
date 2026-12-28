@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md)
 
-当前进度（2026-12-28）：P0～P4 已完成，独立审核已签收（`964d8a272`）；P5 验收记录见 [测试记录](test.md)。上线目标已确认为本仓库 GitHub Pages。
+当前进度（2026-12-28）：P0～P4 已完成，独立审核已签收（`964d8a272`）；P5 除 Firefox/Safari 手动项（P2-16、P5-01）外已完成，P6 已上线并完成线上验收。详细记录见 [测试记录](test.md)。
 
 R、A 编号见 [spec.md](spec.md)。每完成一阶段，把命令和结果写入 `test.md`。
 
@@ -113,7 +113,7 @@ SDK 10.0.100 独立构建 Runtime 已通过，CA1708 未复现。IL 无限递归
 - [x] P4-01 把 worktree 更新到包含 JIT 的提交，重新列出所有会嵌套调用栈的路径
 - [x] P4-02 先写失败测试：函数、方法、互相递归、回调，以及 `catch` 后继续执行。未加保护时会终止进程，因此放在子进程中运行
 - [x] P4-03 在 `ExecuteFrame`、`InvokeCompiledPrepared` 及 P4-01 新发现的路径加检查，抛出 `RecursionError`
-- [x] P4-04 在 Off、Eager、Adaptive 三种策略下复测，桌面递归 5000 层仍正常
+- [x] P4-04 在 Off、Eager、Adaptive 三种策略下复测有限递归（`VmRecursionTests`：Eager 断言 5000 层，Off/Adaptive 断言 100 层；字节码帧原生栈占用较大，5000 层不在 Off/Adaptive 验收范围）
 - [x] P4-05 对比加保护前后的性能，差异应在波动范围内
 - [x] P4-06 Core 记录“是否触发过”，触发后重建 Worker，被用户 `catch` 时也一样
 - [x] P4-07 浏览器中复测 A4，并断言至少支持 100 层
@@ -126,7 +126,7 @@ SDK 10.0.100 独立构建 Runtime 已通过，CA1708 未复现。IL 无限递归
 - [x] P5-02 更新 `AGENTS.md` 的项目表、项目总数和文档索引
 - [x] P5-03 更新 `DEVELOPMENT_WORKFLOW.md` §4.1，写明 Playground 是组合根规则的例外
 - [x] P5-04 `Docs/` 中补充 Playground 的使用、本地构建和测试方法
-- [ ] P5-05 默认测试档与 `dev_check.py`，确认桌面三模式行为不变（A10；`dev_check.py` 构建/布局/Architecture 通过、契约仅既有 2 条失败；默认测试档运行 900 秒超时未产出汇总，见 [test.md](test.md)）
+- [x] P5-05 默认测试档与 `dev_check.py`，确认桌面三模式行为不变（A10：`dev_check.py` 通过，标准默认档 7 项全部通过，共 13007/13007，见 [test.md](test.md#2026-12-28-a10-收口)）
 - [x] P5-06 逐条核对 A1～A10，写入 `test.md`
 
 ## P6 上线

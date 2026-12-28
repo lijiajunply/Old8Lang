@@ -180,10 +180,10 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 | A4 | 四类递归均要求正常返回 RECURSION_ERROR，捕获后可继续运行，五种情形均重建且随后递归 100 层成功 |
 | A5 | Playground 集成位置对照测试通过 |
 | A6 | 超时、输出上限和十万行输出通过 |
-| A7 | 5.77 MB 小于 6 MB，仅指本地产物，线上传输待验 |
+| A7 | 本地发布 `_framework` Brotli 5.77 MB ≤ 6 MB；GitHub Pages 线上首次加载 gzip 7.07 MB ≤ 7.5 MB（见 P6 在线验收） |
 | A8 | 启动文件加载失败、超时、重试与示例目录异常通过 |
 | A9 | 含中文、引号及换行的分享往返、无自动运行及纯文本输出通过 |
-| A10 | 未通过，详见下方门禁记录 |
+| A10 | 通过：`dev_check.py` 通过；标准默认档 7 项全部通过，13007/13007，0 失败 0 跳过（见 [A10 收口](#2026-12-28-a10-收口)） |
 
 ### 门禁记录
 
@@ -208,9 +208,9 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 | `python3 tests/Tools/playground_browser_test.py --timeout 240` | Chrome 159 **117/117** 通过 |
 | Safari 27.2 harness | **117/117** 通过 |
 | CLI 递归复现 | `try/catch` 无关帧、`try/finally`、`using`、`defer`、扩展方法、属性 getter/setter、生成器均返回可捕获 `RECURSION_ERROR`，清理计数均增长，无栈溢出。清理中抛出的 `ValueError`、`using` dispose 抛错、生成器 finally 抛错、热路径运算符重载位于 `try/finally`/`using` 内、`defer`/`Dict.Map` 吞掉递归错误后的后续 dispose 计数、typed catch 不匹配、3500 层挂起生成器链释放均通过 |
-| 桌面 5000 层默认 JIT | 带 `int` 注记的非尾递归输出 `5000`；未命中 JIT 的写法约 700 层返回 `RECURSION_ERROR`，不终止进程 |
+| 桌面 5000 层默认 JIT | 带 `int` 注记的非尾递归输出 `5000`；`VmRecursionTests` 在 Eager 断言 5000 层、Off/Adaptive 断言 100 层（未命中 JIT 的写法约 700 层返回 `RECURSION_ERROR`，不终止进程） |
 
-独立复审：FIX-09 已签收；VM 递归保护复审结果见后续更新。全量 `dev_check.py` 与默认测试档结果待重跑记录。
+独立复审：FIX-09 已签收；VM 递归保护的后续复审确认清理语义正确并签收，最终门禁结果见 [A10 收口](#2026-12-28-a10-收口)。
 
 ## 2026-12-28 后续独立复审修复与复测
 
@@ -234,10 +234,7 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 | `python3 tests/Tools/check_layout.py` | 通过（0 条已登记存量债务） |
 | CLI 复现 | helper 普通异常/嵌套递归异常、pending 替换、内层 finally 直接 `throw`、`using.dispose` 抛错、生成器顺序/多错误优先级/释放递归错误、3500 层释放均与解释器或预期一致 |
 
-独立复审：**已签收**（2026-12-28，提交 `964d8a272`）。审核确认 FIX-07 的 VM 递归保护部分与 FIX-09 完成独立审核，所有剩余阻塞项关闭。全量 `dev_check.py` 构建/布局/Architecture 通过、契约仅既有 2 条失败；默认测试档 900 秒超时未完成，记录为未验证项。
-
-| `python3 tools/dev_check.py` | 布局门禁通过（0 条存量债务）；全解决方案 Debug 增量编译 `-warnaserror` 0 警告 0 错误；Architecture **79/79**；契约 **3943/3945**，仅既有 `CMD-024-INFO`/`CMD-024-FIELD` KnownDefectRecovered 与两条 `SCOPE` 缺证据（均登记 Todo，与本任务无关） |
-| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 构建 0 警告 0 错误；运行至 900 秒上限被终止，未产出项目汇总，**不能记为通过**。受影响专项与 `dev_check.py` 契约用例通过，未观察到三模式新增失败 |
+独立复审：**已签收**（2026-12-28，提交 `964d8a272`）。审核确认 FIX-07 的 VM 递归保护部分与 FIX-09 完成独立审核。当时全量 `dev_check.py` 与默认档仍有既有失败或超时；后续清理与最终通过记录见 [A10 收口](#2026-12-28-a10-收口)。
 
 ### GitHub Pages 在线验收（P6）
 
@@ -246,3 +243,29 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 - **P6-03（线上功能）**：Chrome 159 打开线上页面，就绪后选择示例运行输出逐字节一致（`你好，Old8Lang！ / 明年是 2027 年 / 19.90`）；运行死循环后点击停止 39.4 ms 恢复按钮，改为 `PrintLine("after-stop")` 再次运行完成 71 ms；点击分享生成含代码的 `#` 链接，新页面打开后编辑器恢复代码且输出为空、未自动运行。
 - **P6-04（真实网络加载时间）**：禁用缓存的首次冷加载到“就绪” **4.07 s**（DOM 1.40 s）；CDN 预热后新页面冷缓存 **0.88 s**；同上下文缓存再加载 **0.23 s**。网络记录见本次在线验收日志（88 个 `_framework` gzip 请求，7.07 MB）。
 - **Firefox 手动项**：本机 Playwright Firefox 受 macOS 沙箱子进程限制无法启动（`sandbox_extension_issue_file_to_process ... Operation not permitted`），且首次交互启动需用户接受 Mozilla 条款，未代为接受；Safari 27.2 已手动验收并完成 117/117 harness。该环境阻塞不影响线上页面本身，已在任务清单保留说明。
+
+## 2026-12-28 A10 收口
+
+为完成 A10，本轮清理了默认门禁与 `dev_check.py` 的既有失败，并补齐此前遗漏的回归项：
+
+- **CMD-049（CMD-024-INFO/FIELD）**：IL 模式已返回调用点行 2，移除 `AdjudicatedResourceTests` 与 `tests/Catalog/known-defects.json` 中 CMD-049 的 IL 登记；解释器行号缺陷仍按 CMD-049 登记，门禁不再出现 `KnownDefectRecovered`。
+- **SCOPE 证据缺失**：`AsyncResultPropagationScopeContractTests` 不再只挂在 `Performance` 档，两个 `SYN-ERR-007-S2-SCOPE-*` 场景随默认 Conformance 档执行并写入证据。
+- **模块桥接错误位置**：字节码访问导入模块时，点调用指令使用接收者起点作为调用位置，`ModuleBridgeArgumentError_ReportsCallSitePosition` 的 `-vm` 列恢复为 0，与解释器、IL 一致。
+- **基准脚本清单**：`BenchmarkSourceModel` 在解析前统一换行为 LF，`ScriptRegistry` 的语法错误 oracle 改为跨平台稳定的 LF 哈希与位置，4 项 `BenchmarkScriptInventory*` / `PendingRed` 失败消除。
+- **同时补齐的审阅遗留项**：
+  - `PlaygroundKeywords` 过滤复合 token `KeywordType.IsNot`，不导出不存在的 `isnot`；`PlaygroundPageAssetsTests` 断言 `is`/`not` 存在且无 `isnot`。
+  - `BytecodePreflight.CheckMethod` 的 `this` 回退证明只看基类自身层级，子类独有同步方法不能压掉异步方法拒绝；新增 `PlaygroundPreflightTests` 三个回归（捕获参数被闭包改写、基类注解形参传入子类后 `_add` 改写全局、仅子类存在同步方法）。
+  - `DslEditorService` 的 host/watch/load 字典改用平台路径比较器并直接查找；`DslEditorServiceTests.HostLookup_AcceptsEquivalentPathCasing` 覆盖等价路径大小写。
+  - `main.js` 的 `flushOutput` 在 `pending` 为空时直接返回。
+- **VM 栈探针性能回退**：`HasVmStackSpace()` 增加 `[SkipLocalsInit]`，桌面非 Browser/WASI 的 `HasVmStackSpaceForCall()` 复用线程栈位置缓存，`HasCompiledCallSpace()` 补回 WASI 判断；30,000 次 `ExecuteFrame` 调用从 313 ms 降至约 95 ms。详见 [VM 验证记录 §7.10](../2026-12-22-VM自适应分层JIT与热点优化/test.md#710-2026-12-28-栈探针性能回退修复)。
+
+### 最终验证
+
+| 命令 | 退出码 | 结果 |
+|---|---:|---|
+| `python3 tools/dev_check.py` | 0 | 布局通过（0 条存量债务）；Debug 全解决方案 `-warnaserror` 0 警告 0 错误；Architecture **79/79**；受影响契约 **3947/3947** 通过，证据完整 |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 0 | 标准默认档全部 7 项通过，共 **13007/13007**，0 失败 0 跳过；`conformance_report --self-test` 通过；运行目录 `tests/artifacts/20261228T112024Z-790def19` |
+
+默认档各项目：Parser 1490/1490、Conformance 6364/6364、Runtime 464/464、Backends 2254/2254、Libraries 297/297、LanguageServer 1011/1011、Integration 1127/1127。
+
+**范围说明**：按用户要求，P2-16 / P5-01 的 Firefox/Safari 手动项不在本轮签收范围，任务清单保持未勾选；其余 A10/P5-05 及 P6 记录均已完成。

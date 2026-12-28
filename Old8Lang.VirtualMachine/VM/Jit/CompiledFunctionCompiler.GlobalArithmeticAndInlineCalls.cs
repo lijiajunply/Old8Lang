@@ -377,19 +377,25 @@ public partial class VirtualMachine
                     throw new UnsupportedCompiledFunctionException();
                 }
 
-                var callArgs = new Expression[6 + argCount];
+                var pureEager = _session is null && !directTarget.RequiresCallStackCheck;
+                var callArgs = new Expression[(pureEager ? 5 : 6) + argCount];
                 callArgs[0] = BuildLoadInstruction(index);
                 callArgs[1] = _definingFileParam;
                 callArgs[2] = _constantPoolParam;
                 callArgs[3] = BuildDirectTarget(directTarget);
                 callArgs[4] = _isConcurrentLocal;
-                callArgs[5] = Expression.Constant(_session is null);
+                if (!pureEager)
+                {
+                    callArgs[5] = Expression.Constant(_session is null);
+                }
                 for (int k = 0; k < argCount; k++)
                 {
-                    callArgs[6 + k] = _stackLocals[funcSlot + k];
+                    callArgs[(pureEager ? 5 : 6) + k] = _stackLocals[funcSlot + k];
                 }
 
-                Emit(Expression.Assign(_stackLocals[funcSlot], Expression.Call(_vmParam, HInvokeDirect[argCount], callArgs)));
+                Emit(Expression.Assign(
+                    _stackLocals[funcSlot],
+                    Expression.Call(_vmParam, (pureEager ? HInvokeDirectPure : HInvokeDirect)[argCount], callArgs)));
                 return MayChangeConcurrency(directTargetFunction);
             }
 
@@ -420,6 +426,12 @@ public partial class VirtualMachine
         /// </summary>
         private bool MayChangeConcurrency(FunctionMetadata function)
         {
+            // 目前只有主文件函数会被编译；其他文件的常量池不同，不能按主文件索引读取。
+            if (!_vm.IsFunctionInMainBytecodeFile(function))
+            {
+                return true;
+            }
+
             if (!function.TryGetPositionalFastCallTypeKinds(function.Parameters.Count, out var kinds) ||
                 Array.Exists(kinds, static kind => kind is not (
                     FunctionMetadata.FastParameterTypeKind.Int or FunctionMetadata.FastParameterTypeKind.Double or

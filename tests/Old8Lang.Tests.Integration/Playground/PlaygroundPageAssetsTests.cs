@@ -42,8 +42,13 @@ public class PlaygroundPageAssetsTests
     [Fact]
     public void Keywords_ComeFromLexerRegistrations()
     {
-        Assert.Equal(Enum.GetNames<Old8Lang.LangParser.KeywordType>().Length, PlaygroundKeywords.Current.Reserved.Count);
+        var expectedReserved = Enum.GetNames<Old8Lang.LangParser.KeywordType>()
+            .Count(name => name != nameof(Old8Lang.LangParser.KeywordType.IsNot));
+        Assert.Equal(expectedReserved, PlaygroundKeywords.Current.Reserved.Count);
         Assert.Contains("record", PlaygroundKeywords.Current.Reserved);
+        Assert.Contains("is", PlaygroundKeywords.Current.Reserved);
+        Assert.Contains("not", PlaygroundKeywords.Current.Reserved);
+        Assert.DoesNotContain("isnot", PlaygroundKeywords.Current.Reserved);
         Assert.Contains("union", PlaygroundKeywords.Current.Contextual);
         Assert.Empty(PlaygroundKeywords.Current.Reserved.Intersect(PlaygroundKeywords.Current.Contextual));
     }

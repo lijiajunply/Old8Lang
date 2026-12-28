@@ -147,6 +147,36 @@ public partial class VirtualMachine
                 Expression.Label(done));
         }
 
+        private Expression BuildInlineIntMod(Expression instructionExpr, int destinationSlot, int aSlot, int bSlot)
+        {
+            var destination = _stackLocals[destinationSlot];
+            var a = _stackLocals[aSlot];
+            var b = _stackLocals[bSlot];
+            var slow = Expression.Label("modSlow");
+            var done = Expression.Label("modDone");
+            var intA = Expression.Convert(Expression.Field(a, RawBitsField), typeof(int));
+            var intB = Expression.Convert(Expression.Field(b, RawBitsField), typeof(int));
+            return Expression.Block(
+                Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.NotEqual(Expression.Field(a, KindField), IntKindConst),
+                        Expression.NotEqual(Expression.Field(b, KindField), IntKindConst)),
+                    Expression.Goto(slow)),
+                Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.Equal(intB, Expression.Constant(0)),
+                        Expression.AndAlso(
+                            Expression.Equal(intA, Expression.Constant(int.MinValue)),
+                            Expression.Equal(intB, Expression.Constant(-1)))),
+                    Expression.Goto(slow)),
+                Expression.Assign(destination, Expression.Call(FromIntMethod, Expression.Modulo(intA, intB))),
+                Expression.Goto(done),
+                Expression.Label(slow),
+                Expression.Assign(destination, Expression.Call(_vmParam, HMod, instructionExpr, a, b)),
+                BuildRefreshConcurrencyFlag(),
+                Expression.Label(done));
+        }
+
         private Expression BuildConditionalBranch(OpCode opCode, LabelTarget target, int aSlot, int bSlot)
         {
             var a = _stackLocals[aSlot];

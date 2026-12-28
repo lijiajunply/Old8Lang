@@ -63,6 +63,14 @@ public partial class BytecodeVisitor
         if (node.Opera is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             var dotRight = CallSyntaxAdapter.Normalize(node.Right);
+            if (node.Opera == LangTokenType.Dot && dotRight is Instance &&
+                node.Left is LangId { IdName: var receiverName, Position.Line: > 0 } receiver &&
+                _compiler.IsImportedName(receiverName))
+            {
+                // 模块桥接错误按调用点（接收者起点）定位，避免指向点号或方法名。
+                callPosition = receiver.Position;
+            }
+
             // 静态类 API（Task.Delay / Thread.Sleep / Assert.Equal ...）必须在访问左操作数之前拦截：
             // 解释器把这些静态类注册为全局对象，字节码模式没有对应对象，按普通成员访问走只会报
             // “名称 'Task' 未定义”。?. 不参与该拦截：静态类名不是可空接收者。

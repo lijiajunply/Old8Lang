@@ -60,6 +60,18 @@ public sealed class DslEditorServiceTests(ITestOutputHelper output) : IDisposabl
     }
 
     [Fact]
+    public async Task HostLookup_AcceptsEquivalentPathCasing()
+    {
+        _service.SetTrustedRoots([_project.Root]);
+        Assert.Single(await AnalyzeAsync("bad"));
+        var processId = Assert.Single(_project.LoadedBy);
+        var equivalent = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? _project.Root.ToUpperInvariant()
+            : _project.Root;
+        Assert.Equal(processId, _service.GetHostProcessId(equivalent));
+    }
+
+    [Fact]
     public async Task InvalidPositions_AreShownInsideBody()
     {
         _service.SetTrustedRoots([_project.Root]);

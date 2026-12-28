@@ -53,7 +53,9 @@ internal sealed class BenchmarkSourceModel
     {
         var options = new CSharpParseOptions(LanguageVersion.CSharp14)
             .WithPreprocessorSymbols("NET", "NET10_0", "NET10_0_OR_GREATER", "TRACE", "RELEASE");
-        SyntaxTree[] trees = [.. sources.Select(item => CSharpSyntaxTree.ParseText(item.Text, options, item.Path))];
+        // 基准清单的 ID 与哈希必须跨平台一致：解析前统一行尾，避免 Windows CRLF 改变 SpanStart 与文本哈希。
+        SyntaxTree[] trees = [.. sources.Select(item =>
+            CSharpSyntaxTree.ParseText(item.Text.Replace("\r\n", "\n").Replace('\r', '\n'), options, item.Path))];
         var hasEntryPoint = trees.Any(static tree => tree.GetRoot().ChildNodes().OfType<GlobalStatementSyntax>().Any());
         var kind = hasEntryPoint ? OutputKind.ConsoleApplication : OutputKind.DynamicallyLinkedLibrary;
         var compilation = CSharpCompilation.Create(
