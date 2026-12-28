@@ -21,9 +21,9 @@ public partial class VirtualMachine
     private void ExecuteDefers(CallFrame frame)
     {
         var state = GetThreadState();
-        var savedUnwinding = state.RecursionUnwinding;
-        var savedPending = state.PendingRecursionCleanupException;
+        var savedUnwind = state.RecursionUnwind;
         state.RecursionCleanupDepth++;
+        state.RecursionUnwind = null;
         try
         {
             while (frame.TryPopDeferredAction(out var action))
@@ -94,8 +94,7 @@ public partial class VirtualMachine
         finally
         {
             state.RecursionCleanupDepth--;
-            state.RecursionUnwinding = savedUnwinding;
-            state.PendingRecursionCleanupException = savedPending;
+            state.RecursionUnwind = savedUnwind;
         }
     }
 
@@ -330,43 +329,41 @@ public partial class VirtualMachine
         return false;
     }
 
-    /// <summary>
-    /// 递归错误展开期间执行当前帧尚未运行的语言 finally（异常传播路径不进入 catch 分支）。
-    /// </summary>
-    private void ExecuteRecursionFinallys(CallFrame frame, FunctionMetadata function)
+    private static bool ClearHandledRecursionUnwind(ThreadExecutionState state, Exception exception)
     {
-        if (function.ExceptionTable.Count == 0 || frame.IP <= 0) return;
-        var exceptionIp = frame.IP - 1;
-        if ((uint)exceptionIp >= (uint)function.Instructions.Count) return;
-        var alreadyExecuted = frame.InlineExecutedFinallyStarts;
-        frame.InlineExecutedFinallyStarts = null;
-        foreach (var candidate in function.GetExceptionDispatchCandidates(exceptionIp))
+        if (exception is RecursionError recursionError &&
+            state.RecursionUnwind is { } unwind &&
+            ReferenceEquals(unwind.Error, recursionError))
         {
-            var entry = candidate.Entry;
-            if (!candidate.InTryBlock && !candidate.InCatchBlock) continue;
-            if (candidate.InCatchBlock && entry.CatchStart >= 0)
-                frame.AbortObjectInitializationsInRange(entry.CatchStart, entry.CatchEnd);
-            if (candidate.InTryBlock)
-                frame.AbortObjectInitializationsInRange(entry.TryStart, entry.TryEnd);
-            if (entry.FinallyStart < 0) continue;
-            if (alreadyExecuted is not null && alreadyExecuted.Contains(entry.FinallyStart)) continue;
-            var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
-            if (outcome == FinallyBodyOutcome.Transferred) return;
+            state.RecursionUnwind = null;
         }
+
+        return true;
     }
 
     /// <summary>
     /// 处理异常 - 查找并执行匹配的异常处理器
     /// </summary>
     /// <returns>如果找到并处理了异常返回true，否则返回false</returns>
-    private bool HandleException(Exception exception, CallFrame frame, FunctionMetadata function)
+    private bool HandleException(ref Exception exception, CallFrame frame, FunctionMetadata function)
     {
         var state = GetThreadState();
-        if (exception is RecursionError && state.PendingRecursionCleanupException is { } replacement)
+        if (exception is RecursionError recursionError &&
+            state.RecursionUnwind is { } unwind &&
+            ReferenceEquals(unwind.Error, recursionError))
         {
-            exception = replacement;
-            state.PendingRecursionCleanupException = null;
-            state.RecursionUnwinding = false;
+            if (unwind.PendingCleanupException is { } replacement)
+            {
+                unwind.PendingCleanupException = null;
+                exception = replacement;
+                state.RecursionUnwind = replacement is RecursionError replacementRecursion
+                    ? new RecursionUnwindContext(replacementRecursion)
+                    : null;
+            }
+        }
+        else if (exception is not RecursionError && state.RecursionCleanupDepth == 0)
+        {
+            state.RecursionUnwind = null;
         }
 
         if (function.ExceptionTable.Count == 0)
@@ -428,7 +425,7 @@ public partial class VirtualMachine
                     var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
                     if (outcome == FinallyBodyOutcome.Transferred)
                     {
-                        return true;
+                        return ClearHandledRecursionUnwind(state, exception);
                     }
 
                     // finally块执行完后，继续查找外层的异常处理器
@@ -451,7 +448,7 @@ public partial class VirtualMachine
                             ? exception
                             : exceptionValue is NullLangValue ? null : exceptionValue);
                         frame.IP = entry.CatchStart;
-                        return true;
+                        return ClearHandledRecursionUnwind(state, exception);
                     }
                     // 如果没有catch块但有finally块（如using语句或try-finally），执行finally块后重新抛出异常
                     else if (entry.FinallyStart >= 0)
@@ -466,7 +463,7 @@ public partial class VirtualMachine
                         var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
                         if (outcome == FinallyBodyOutcome.Transferred)
                         {
-                            return true;
+                            return ClearHandledRecursionUnwind(state, exception);
                         }
 
                         // finally块执行完后，继续查找外层的异常处理器

@@ -135,19 +135,17 @@ public partial class VirtualMachine
                 catch (Exception ex) when (ex is not RecursionError ||
                                            HasRecursionLanguageCatch(asyncGeneratorState.Function, frame.IP - 1))
                 {
-                    if (ex is not RecursionError && recursionState.RecursionUnwinding &&
+                    if (ex is not RecursionError && recursionState.RecursionUnwind is not null &&
                         recursionState.RecursionCleanupDepth == 0)
                     {
-                        recursionState.RecursionUnwinding = false;
-                        recursionState.PendingRecursionCleanupException = null;
+                        recursionState.RecursionUnwind = null;
                     }
                     // 异常处理
                     ExecuteDefers(frame);
-                    if (!HandleException(ex, frame, asyncGeneratorState.Function))
+                    if (!HandleException(ref ex, frame, asyncGeneratorState.Function))
                     {
-                        throw;
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw();
                     }
-                    if (ex is RecursionError) recursionState.RecursionUnwinding = false;
                 }
             }
 
@@ -158,12 +156,11 @@ public partial class VirtualMachine
         }
         finally
         {
-            if (recursionState.RecursionUnwinding)
+            if (recursionState.RecursionUnwind is not null)
             {
                 if (completedNormally && recursionState.RecursionCleanupDepth == 0)
                 {
-                    recursionState.RecursionUnwinding = false;
-                    recursionState.PendingRecursionCleanupException = null;
+                    recursionState.RecursionUnwind = null;
                 }
                 else if (!completedNormally)
                 {
@@ -290,7 +287,11 @@ public partial class VirtualMachine
             return null;
         }
 
+        var state = GetThreadState();
+        var savedOuterUnwind = state.RecursionUnwind;
         Exception? cleanupError = null;
+        RecursionUnwindContext? cleanupUnwind = null;
+        state.RecursionUnwind = null;
         try
         {
             // 挂起中：从挂起点展开 finally（含 for-in 迭代器释放）；未开始则无需清理
@@ -303,12 +304,21 @@ public partial class VirtualMachine
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             cleanupError = ex;
+            cleanupUnwind = state.RecursionUnwind is { } context && ReferenceEquals(context.Error, ex)
+                ? context
+                : null;
         }
         finally
         {
+            state.RecursionUnwind = null;
             asyncGeneratorState.Complete();
         }
 
+        state.RecursionUnwind = cleanupError is null
+            ? savedOuterUnwind
+            : cleanupError is RecursionError recursionError
+                ? cleanupUnwind ?? new RecursionUnwindContext(recursionError)
+                : null;
         return cleanupError;
     }
 

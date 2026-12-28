@@ -91,41 +91,31 @@ public class BytecodeGeneratorLangValue(int generatorId, VirtualMachine vm, Sour
         }
     }
 
-    // IEnumerable实现，支持for-in循环
-    public IEnumerator<LangValueType> GetEnumerator()
+    // IEnumerable实现，支持for-in循环。
+    // 不用 C# 迭代器包装：VM 需要识别 for-in 持有的生成器枚举器，以便按内到外顺序
+    // 迭代释放嵌套生成器，同时避免深层释放递归爆栈。
+    public IEnumerator<LangValueType> GetEnumerator() => new ValueEnumerator(this);
+
+    IEnumerator IEnumerable.GetEnumerator() => new RawEnumerator(this);
+
+    /// <summary>for-in 迭代器（产出原始 VM 值）；供虚拟机识别嵌套生成器。</summary>
+    internal sealed class RawEnumerator(BytecodeGeneratorLangValue owner) : IEnumerator, IDisposable
     {
-        try
-        {
-            while (MoveNext())
-            {
-                if (Current != null)
-                    yield return Current;
-            }
-        }
-        finally
-        {
-            // 消费方提前释放（break/return/异常）时中止生成器并运行语言 finally
-            Dispose();
-        }
+        public BytecodeGeneratorLangValue Owner { get; } = owner;
+        public object? Current => Owner._currentRaw;
+        public bool MoveNext() => Owner.MoveNext();
+        public void Reset() => throw new NotSupportedException();
+        public void Dispose() => Owner.Dispose();
     }
 
-    /// <summary>
-    /// 非泛型枚举器：虚拟机 for-in 走这一支，产出栈上的原生表示
-    /// （泛型枚举器保留给需要 <see cref="LangValueType"/> 的语言层消费者）。
-    /// </summary>
-    IEnumerator IEnumerable.GetEnumerator()
+    /// <summary>语言层泛型迭代器，产出包装后的 LangValueType。</summary>
+    private sealed class ValueEnumerator(BytecodeGeneratorLangValue owner) : IEnumerator<LangValueType>
     {
-        try
-        {
-            while (MoveNext())
-            {
-                yield return _currentRaw;
-            }
-        }
-        finally
-        {
-            Dispose();
-        }
+        public LangValueType Current => owner.Current!;
+        object? IEnumerator.Current => Current;
+        public bool MoveNext() => owner.MoveNext();
+        public void Reset() => throw new NotSupportedException();
+        public void Dispose() => owner.Dispose();
     }
 
     // 不支持的操作

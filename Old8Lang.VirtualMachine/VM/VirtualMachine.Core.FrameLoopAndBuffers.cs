@@ -1333,10 +1333,9 @@ partial class VirtualMachine
                                        HasRecursionLanguageCatch(function, (frame.InlineFinallyExceptionIP ?? ip) - 1))
             {
                 var state = GetThreadState();
-                if (ex is not RecursionError && state.RecursionUnwinding && state.RecursionCleanupDepth == 0)
+                if (ex is not RecursionError && state.RecursionUnwind is not null && state.RecursionCleanupDepth == 0)
                 {
-                    state.RecursionUnwinding = false;
-                    state.PendingRecursionCleanupException = null;
+                    state.RecursionUnwind = null;
                 }
                 if (frame.InlineFinallyExceptionIP is { } inlineExceptionIP)
                 {
@@ -1350,11 +1349,9 @@ partial class VirtualMachine
                 var instructionIndex = Math.Clamp(ip - 1, 0, instructionCount - 1);
                 var instruction = instructionArray[instructionIndex];
                 // 整数除/模零在 C# 侧是原生异常（无位置信息），换成语言错误并带上源码位置
-                var replacedException = false;
                 if (ex is DivideByZeroException)
                 {
                     ex = new ZeroDivisionError(GetPosition(instruction));
-                    replacedException = true;
                 }
 
                 // 求值栈下溢：底层只会抛出 "Stack empty." 这类信息，完全不指向真实原因。
@@ -1371,25 +1368,17 @@ partial class VirtualMachine
                 }
 
                 // 异常处理：查找异常表中匹配的处理器
-                if (!HandleException(ex, frame, function))
+                if (!HandleException(ref ex, frame, function))
                 {
-                    // 如果没有找到匹配的处理器，重新抛出异常
-                    if (replacedException)
-                    {
-                        ExceptionDispatchInfo.Capture(ex).Throw();
-                    }
-                    throw;
-                }
-                if (ex is RecursionError)
-                {
-                    state.RecursionUnwinding = false;
+                    // 如果没有找到匹配的处理器，重新抛出异常（可能已被清理异常取代）
+                    ExceptionDispatchInfo.Capture(ex).Throw();
                 }
             }
             finally
             {
                 MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
                 var state = GetThreadState();
-                if (state.RecursionUnwinding && frame.InlineFinallyExceptionIP is null)
+                if (state.RecursionUnwind is not null && frame.InlineFinallyExceptionIP is null)
                 {
                     frame.IP = ip;
                 }

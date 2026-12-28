@@ -27,8 +27,7 @@ public partial class VirtualMachine : IVirtualMachine
         public readonly VmStack Stack = new();
         public readonly Stack<CallFrame> CallStack = new();
         public readonly Stack<ExceptionHandler> ExceptionHandlers = new();
-        public bool RecursionUnwinding;
-        public Exception? PendingRecursionCleanupException;
+        public RecursionUnwindContext? RecursionUnwind;
         public int RecursionCleanupDepth;
         public int GeneratorDisposalDepth;
         public Queue<int>? PendingGeneratorDisposals;

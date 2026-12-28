@@ -83,7 +83,7 @@ partial class VirtualMachine
             Exception? pendingCleanupException = null;
             try
             {
-                if (!completedNormally && recursionState.RecursionUnwinding)
+                if (!completedNormally && recursionState.RecursionUnwind is not null)
                 {
                     ExecuteRecursionFinallysSafely(frame, frame.Function);
                 }
@@ -100,8 +100,7 @@ partial class VirtualMachine
 
                 if (completedNormally && recursionState.RecursionCleanupDepth == 0)
                 {
-                    recursionState.RecursionUnwinding = false;
-                    recursionState.PendingRecursionCleanupException = null;
+                    recursionState.RecursionUnwind = null;
                 }
             }
             finally
@@ -114,9 +113,8 @@ partial class VirtualMachine
                 callStack.Pop();
                 if (callStack.Count == 0)
                 {
-                    pendingCleanupException = recursionState.PendingRecursionCleanupException;
-                    recursionState.RecursionUnwinding = false;
-                    recursionState.PendingRecursionCleanupException = null;
+                    pendingCleanupException = recursionState.RecursionUnwind?.PendingCleanupException;
+                    recursionState.RecursionUnwind = null;
                 }
                 ReturnLocalsBuffer(frame);
                 ReturnCallFrame(frame);

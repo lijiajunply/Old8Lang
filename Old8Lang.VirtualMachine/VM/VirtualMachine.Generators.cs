@@ -134,19 +134,17 @@ public partial class VirtualMachine
                 catch (Exception ex) when (ex is not RecursionError ||
                                            HasRecursionLanguageCatch(generatorState.Function, frame.IP - 1))
                 {
-                    if (ex is not RecursionError && recursionState.RecursionUnwinding &&
+                    if (ex is not RecursionError && recursionState.RecursionUnwind is not null &&
                         recursionState.RecursionCleanupDepth == 0)
                     {
-                        recursionState.RecursionUnwinding = false;
-                        recursionState.PendingRecursionCleanupException = null;
+                        recursionState.RecursionUnwind = null;
                     }
                     // 异常处理
                     ExecuteDefers(frame);
-                    if (!HandleException(ex, frame, generatorState.Function))
+                    if (!HandleException(ref ex, frame, generatorState.Function))
                     {
-                        throw;
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw();
                     }
-                    if (ex is RecursionError) recursionState.RecursionUnwinding = false;
                 }
             }
 
@@ -157,12 +155,11 @@ public partial class VirtualMachine
         }
         finally
         {
-            if (recursionState.RecursionUnwinding)
+            if (recursionState.RecursionUnwind is not null)
             {
                 if (completedNormally && recursionState.RecursionCleanupDepth == 0)
                 {
-                    recursionState.RecursionUnwinding = false;
-                    recursionState.PendingRecursionCleanupException = null;
+                    recursionState.RecursionUnwind = null;
                 }
                 else if (!completedNormally)
                 {
@@ -179,7 +176,8 @@ public partial class VirtualMachine
 
     /// <summary>
     /// 释放挂起的同步生成器：在挂起点展开尚未执行的 finally 并移除状态。
-    /// 用户 catch 不参与（与 C# 迭代器 Dispose 语义一致），清理异常直接抛给调用方。
+    /// 嵌套生成器先按帧内 for-in 枚举器找到子生成器并迭代预释放（内层先于外层），
+    /// 避免深层链在 C# 栈上递归释放溢出，同时保持与正常消费一致的清理顺序。
     /// </summary>
     public void DisposeGenerator(int generatorId)
     {
@@ -190,15 +188,17 @@ public partial class VirtualMachine
             return;
         }
 
+        var savedOuterUnwind = state.RecursionUnwind;
         state.GeneratorDisposalDepth = 1;
         state.PendingGeneratorDisposals = new Queue<int>();
         Exception? firstError = null;
+        RecursionUnwindContext? firstErrorUnwind = null;
         try
         {
-            DisposeGeneratorOne(generatorId, ref firstError);
+            DisposeGeneratorTree(generatorId, ref firstError, ref firstErrorUnwind);
             while (state.PendingGeneratorDisposals.TryDequeue(out var pending))
             {
-                DisposeGeneratorOne(pending, ref firstError);
+                DisposeGeneratorTree(pending, ref firstError, ref firstErrorUnwind);
             }
         }
         finally
@@ -207,19 +207,86 @@ public partial class VirtualMachine
             state.PendingGeneratorDisposals = null;
         }
 
-        if (firstError is not null)
+        if (firstError is null)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(firstError).Throw();
+            state.RecursionUnwind = savedOuterUnwind;
+            return;
+        }
+
+        state.RecursionUnwind = firstError is RecursionError recursionError
+            ? firstErrorUnwind ?? new RecursionUnwindContext(recursionError)
+            : null;
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(firstError).Throw();
+    }
+
+    private void DisposeGeneratorTree(int rootId, ref Exception? firstError,
+        ref RecursionUnwindContext? firstErrorUnwind)
+    {
+        var stack = new Stack<(int Id, bool Expanded)>();
+        var visited = new HashSet<int>();
+        if (visited.Add(rootId))
+            stack.Push((rootId, false));
+
+        var state = GetThreadState();
+        while (stack.Count > 0)
+        {
+            var (generatorId, expanded) = stack.Pop();
+            if (!expanded && _generators.TryGetValue(generatorId, out var generatorState))
+            {
+                var children = FindOwnedChildGenerators(generatorState, generatorId);
+                if (children.Count > 0)
+                {
+                    stack.Push((generatorId, true));
+                    for (var i = children.Count - 1; i >= 0; i--)
+                    {
+                        if (visited.Add(children[i]))
+                            stack.Push((children[i], false));
+                    }
+                    continue;
+                }
+            }
+
+            state.RecursionUnwind = null;
+            DisposeGeneratorOne(generatorId, ref firstError, ref firstErrorUnwind);
         }
     }
 
-    private void DisposeGeneratorOne(int generatorId, ref Exception? firstError)
+    private List<int> FindOwnedChildGenerators(GeneratorState generatorState, int selfId)
+    {
+        var children = new List<int>();
+        var seen = new HashSet<int>();
+        void Consider(object? value)
+        {
+            if (value is UpValueCell upValue)
+                value = upValue.ObjectValue;
+            if (value is not BytecodeGeneratorLangValue.RawEnumerator enumerator)
+                return;
+
+            var owner = enumerator.Owner;
+            if (owner.IsCompleted || owner.GeneratorId == selfId) return;
+            if (!_generators.TryGetValue(owner.GeneratorId, out var childState) ||
+                childState.Status != GeneratorStatus.Suspended)
+                return;
+            if (seen.Add(owner.GeneratorId)) children.Add(owner.GeneratorId);
+        }
+
+        for (var i = generatorState.Locals.Length - 1; i >= 0; i--)
+            Consider(generatorState.Locals[i]);
+        foreach (var item in generatorState.Stack)
+            Consider(item);
+        return children;
+    }
+
+    private void DisposeGeneratorOne(int generatorId, ref Exception? firstError,
+        ref RecursionUnwindContext? firstErrorUnwind)
     {
         if (!_generators.Remove(generatorId, out var generatorState))
         {
             return;
         }
 
+        var state = GetThreadState();
+        state.RecursionUnwind = null;
         try
         {
             // 未开始：函数体尚未执行，没有需要展开的清理
@@ -231,10 +298,17 @@ public partial class VirtualMachine
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
-            firstError ??= ex;
+            if (firstError is null)
+            {
+                firstError = ex;
+                firstErrorUnwind = state.RecursionUnwind is { } context && ReferenceEquals(context.Error, ex)
+                    ? context
+                    : null;
+            }
         }
         finally
         {
+            state.RecursionUnwind = null;
             generatorState.Complete();
         }
     }
@@ -256,7 +330,6 @@ public partial class VirtualMachine
         object?[] locals,
         Stack<LangValueType> stack)
     {
-        ResetStaleRecursionUnwindState();
         EnsureVmStackSpace(function);
 
         var frame = new CallFrame(function, function.LocalCount)

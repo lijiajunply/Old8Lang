@@ -188,6 +188,113 @@ public class VmRecursionTests
             Assert.True(machine.RecursionLimitReached);
         }
 
+        // 清理代码内部捕获普通异常/嵌套递归错误时隔离外层展开上下文；
+        // 内层 finally 抛错后仍执行外层 finally；嵌套生成器按内到外释放。
+        VmOutcome AdaptiveRun(string source) =>
+            VmTieringHarness.Observe(VmTieringHarness.Compile(source), VmJitPolicy.Adaptive);
+
+        var cleanupHelperThrows = AdaptiveRun("""
+            count <- 0
+            func helper(k) {
+                try {
+                    if k == 0 { x <- [1][5] } else { x <- 10 / 0 }
+                } catch e { return e.Type }
+                return "after"
+            }
+            func f(n) {
+                try { return f(n + 1) + 1 } finally {
+                    count <- count + 1
+                    if count == 5 { PrintLine(helper(0)); PrintLine(helper(1)) }
+                }
+            }
+            try { f(0) } catch e { PrintLine("outer:" + e.Type) }
+            PrintLine((count > 100).ToStr())
+            """);
+        Assert.Equal("", cleanupHelperThrows.Error);
+        Assert.Equal("IndexError\nZeroDivisionError\nouter:RecursionError\ntrue",
+            cleanupHelperThrows.Output.ReplaceLineEndings("\n").Trim());
+
+        var nestedRecursionInCleanup = AdaptiveRun("""
+            count <- 0
+            func boom(n) { return boom(n + 1) + 1 }
+            func helper() {
+                try { boom(0) } catch e { return "helper-caught:" + e.Type }
+                return "after"
+            }
+            func f(n) {
+                try { return f(n + 1) + 1 } finally {
+                    count <- count + 1
+                    if count == 3 { throw ValueError("cleanup") }
+                    if count == 5 { PrintLine(helper()) }
+                }
+            }
+            try { f(0) } catch e { PrintLine("outer:" + e.Type) }
+            PrintLine((count > 100).ToStr())
+            """);
+        Assert.Equal("", nestedRecursionInCleanup.Error);
+        Assert.Equal("helper-caught:RecursionError\nouter:ValueError\ntrue",
+            nestedRecursionInCleanup.Output.ReplaceLineEndings("\n").Trim());
+
+        var nestedFinallyCleanupThrows = AdaptiveRun("""
+            entered <- 0
+            disposed <- 0
+            outer <- 0
+            class R {
+                func dispose() {
+                    disposed <- disposed + 1
+                    if disposed == 5 { throw ValueError("dispose") }
+                }
+            }
+            func f(n) {
+                entered <- entered + 1
+                try {
+                    using r <- R() { return f(n + 1) + 1 }
+                } finally { outer <- outer + 1 }
+            }
+            try { f(0) } catch e { PrintLine("caught:" + e.Type) }
+            PrintLine((entered == disposed and entered == outer and outer > 100).ToStr())
+            """);
+        Assert.Equal("", nestedFinallyCleanupThrows.Error);
+        Assert.Equal("caught:ValueError\ntrue",
+            nestedFinallyCleanupThrows.Output.ReplaceLineEndings("\n").Trim());
+
+        var nestedGeneratorOrder = AdaptiveRun("""
+            func g(n) {
+                try {
+                    yield n
+                    if n > 0 { for x in g(n - 1) { yield x } }
+                } finally { PrintLine("finally " + n.ToStr()) }
+            }
+            for v in g(3) { if v == 1 { break } }
+            PrintLine("done")
+            """);
+        Assert.Equal("", nestedGeneratorOrder.Error);
+        Assert.Equal("finally 1\nfinally 2\nfinally 3\ndone",
+            nestedGeneratorOrder.Output.ReplaceLineEndings("\n").Trim());
+
+        var generatorCleanupRecursion = AdaptiveRun("""
+            count <- 0
+            outer <- 0
+            func boom(n) { return boom(n + 1) + 1 }
+            func g(n) {
+                try {
+                    yield n
+                    if n > 0 { for x in g(n - 1) { yield x } }
+                } finally {
+                    count <- count + 1
+                    if n == 2 { boom(0) }
+                }
+            }
+            func h() {
+                try { for v in g(2) { if v == 1 { break } } } finally { outer <- outer + 1 }
+            }
+            try { h() } catch e { PrintLine("caught:" + e.Type) }
+            PrintLine("count=" + count.ToStr() + " outer=" + outer.ToStr())
+            """);
+        Assert.Equal("", generatorCleanupRecursion.Error);
+        Assert.Equal("caught:RecursionError\ncount=2 outer=1",
+            generatorCleanupRecursion.Output.ReplaceLineEndings("\n").Trim());
+
         // 深层挂起生成器链释放必须迭代处理，不能在栈底递归释放。
         var deepGenerator = VmTieringHarness.Observe(VmTieringHarness.Compile("""
             count <- 0

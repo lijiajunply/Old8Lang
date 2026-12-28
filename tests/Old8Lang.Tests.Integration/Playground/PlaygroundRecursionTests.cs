@@ -99,6 +99,51 @@ public class PlaygroundRecursionTests
     }
 
     [Fact]
+    public void CleanupReentry_IsolatesNestedRecursionAndNormalErrors()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            count <- 0
+            func boom(n) { return boom(n + 1) + 1 }
+            func helper() {
+                try { x <- [1][5] } catch e { PrintLine("index:" + e.Type) }
+                try { boom(0) } catch e { return "nested:" + e.Type }
+                return "after"
+            }
+            func f(n) {
+                try { return f(n + 1) + 1 } finally {
+                    count <- count + 1
+                    if count == 5 { PrintLine(helper()) }
+                }
+            }
+            try { f(0) } catch e { PrintLine("outer:" + e.Type) }
+            PrintLine((count > 100).ToStr())
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("index:IndexError\nnested:RecursionError\nouter:RecursionError\ntrue\n",
+            output.ReplaceLineEndings("\n"));
+        Assert.True(result.RecursionLimitReached);
+    }
+
+    [Fact]
+    public void NestedGeneratorDisposal_RunsInnerFinallyFirst()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            func g(n) {
+                try {
+                    yield n
+                    if n > 0 { for x in g(n - 1) { yield x } }
+                } finally { PrintLine("finally " + n.ToStr()) }
+            }
+            for v in g(3) { if v == 1 { break } }
+            PrintLine("done")
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("finally 1\nfinally 2\nfinally 3\ndone\n", output.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
     public void HotOperatorRecursion_RunsEnclosingFinallyAndUsing()
     {
         var (result, output) = PlaygroundHarness.Run("""

@@ -441,7 +441,7 @@ public partial class VirtualMachine
         byte marker = 0;
         var address = (nuint)Unsafe.ByteOffset(ref Unsafe.NullRef<byte>(), ref marker);
         if (s_checkedStackAddress != 0 && address >= s_checkedStackAddress) return true;
-        if (GetThreadState().RecursionUnwinding) return RuntimeHelpers.TryEnsureSufficientExecutionStack();
+        if (IsRecursionReserveActive(GetThreadState())) return RuntimeHelpers.TryEnsureSufficientExecutionStack();
         if (!HasVmStackSpace()) return false;
         s_checkedStackAddress = address;
         return true;
