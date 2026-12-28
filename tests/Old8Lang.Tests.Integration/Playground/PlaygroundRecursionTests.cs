@@ -189,6 +189,39 @@ public class PlaygroundRecursionTests
     }
 
     [Fact]
+    public void CleanupExceptionCaughtThenRethrow_DoesNotReenterSiblingCatch()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            func rec(n) { return rec(n + 1) + 1 }
+            func failer() { throw ValueError("cleanup") }
+            func f(useRecursion) {
+                try {
+                    try {
+                        if useRecursion { rec(0) } else { PrintLine("shallow") }
+                    } finally {
+                        failer()
+                    }
+                } catch e:ValueError {
+                    PrintLine("caught-val:" + e.Message)
+                    throw TypeError("second")
+                } catch e:TypeError {
+                    PrintLine("same-frame-type-caught:" + e.Message)
+                    return 0
+                }
+            }
+            try { PrintLine("result=" + f(false).ToStr()) }
+            catch e { PrintLine("outer-shallow:" + e.Type + ":" + e.Message) }
+            try { PrintLine("result=" + f(true).ToStr()) }
+            catch e { PrintLine("outer-rec:" + e.Type + ":" + e.Message) }
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("shallow\ncaught-val:cleanup\nouter-shallow:TypeError:second\ncaught-val:cleanup\nouter-rec:TypeError:second\n",
+            output.ReplaceLineEndings("\n"));
+        Assert.True(result.RecursionLimitReached);
+    }
+
+    [Fact]
     public void NestedGeneratorDisposal_RunsInnerFinallyFirst()
     {
         var (result, output) = PlaygroundHarness.Run("""

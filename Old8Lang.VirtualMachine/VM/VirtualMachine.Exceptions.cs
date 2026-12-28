@@ -410,6 +410,7 @@ public partial class VirtualMachine
             if (entry.CatchStart >= 0)
             {
                 frame.InlineExecutedFinallyStarts = null;
+                frame.InlineFinallyExceptionIP = null;
                 TruncateOperandStackToFrameBase(frame);
                 // async scope 需要按异常身份区分 await 传播与独立抛错。
                 Stack.PushObject(entry.ExceptionVariable == ExceptionTableEntry.AsyncScopeCatch

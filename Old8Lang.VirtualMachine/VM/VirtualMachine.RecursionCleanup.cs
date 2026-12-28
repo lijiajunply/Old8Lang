@@ -134,6 +134,8 @@ partial class VirtualMachine
         if (context is null)
             return ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
 
+        var savedIP = frame.IP;
+        var savedInlineExceptionIP = frame.InlineFinallyExceptionIP;
         state.RecursionCleanupDepth++;
         state.RecursionUnwind = null;
         try
@@ -143,6 +145,8 @@ partial class VirtualMachine
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             state.RecursionUnwind = null;
+            frame.IP = savedIP;
+            frame.InlineFinallyExceptionIP = savedInlineExceptionIP;
             context.PendingCleanupException = ex;
             return FinallyBodyOutcome.Completed;
         }
