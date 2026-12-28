@@ -19,6 +19,12 @@ internal sealed class CompilationSession(
     /// <summary>通用构建新建的调用点反馈。</summary>
     public CallSiteFeedback[] Feedback => [.. _feedback];
 
+    /// <summary>委托从该循环头开始执行；负数表示普通函数入口。</summary>
+    public int LoopEntry { get; init; } = -1;
+
+    /// <summary>方法体可能被其他虚拟机采用，不得嵌入实例对象。</summary>
+    public bool SharesTier1 => policy.SharesTier1;
+
     public int InstructionCount { get; private set; }
 
     public int FunctionCount => _dependencies.Count;

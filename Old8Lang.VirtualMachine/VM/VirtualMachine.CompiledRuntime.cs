@@ -45,6 +45,12 @@ public partial class VirtualMachine
         public bool HasUpValueLocals;
         public object?[] StaticRefs = [];
 
+        /// <summary>可共享方法体的直接调用目标；方法体按下标读取，每个虚拟机绑定自己的目标。</summary>
+        public CompiledFunction[] DirectTargets = [];
+
+        /// <summary>方法体只嵌入字节码元数据，可供其他虚拟机采用；只在共享构建时检查。</summary>
+        public bool EmbedsOnlyMetadata;
+
         /// <summary>自适应策略下所属函数的分层状态；共享的即时编译产物恒为 null。</summary>
         public FunctionTierState? Tier;
 

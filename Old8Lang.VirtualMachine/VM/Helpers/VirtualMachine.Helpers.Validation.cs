@@ -105,6 +105,7 @@ public partial class VirtualMachine
     {
         var metadata = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == className);
         if (metadata != null) return metadata;
+        _buildUsedExternalClass = true;
         return TryResolveClassByName(className, out var importedClass) ? importedClass : null;
     }
 

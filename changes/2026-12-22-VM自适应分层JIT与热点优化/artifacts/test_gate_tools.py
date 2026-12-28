@@ -26,9 +26,25 @@ import gate_sampling  # noqa: E402
 import gates  # noqa: E402
 import isolated_recheck  # noqa: E402
 import m4_end_to_end  # noqa: E402
+import vm_policy_marker  # noqa: E402
 
 ENVIRONMENT = {"cpu": "测试", "runtimes": ["10.0.0"], "power": {}, "variables": {}}
 SPEED = {"baseline": 1.0, "eager-host": 1.0, "eager": 1.0, "off": 1.0, "observe": 1.0, "adaptive": 1.0, "tier2": 1.0}
+FAKE_VM_PREFIX = "FAKE-VM-DLL\n"
+ORIGINAL_VERIFY_SOURCE = gate_identity.verify_source_commit
+
+
+def fake_read_actual_policy(path: Path) -> str:
+    """合成测试替身：从假 VM DLL 文本读取策略标识，模拟真实 PE 元数据读取。"""
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith(FAKE_VM_PREFIX):
+        raise vm_policy_marker.MetadataError("不是测试用程序集")
+    marker = text[len(FAKE_VM_PREFIX):].strip()
+    if marker == rules.LEGACY_BASELINE_POLICY:
+        return marker
+    if marker not in rules.VM_POLICY_MARKERS:
+        raise vm_policy_marker.MetadataError(f"默认策略 marker 非法：{marker!r}")
+    return marker
 
 
 # 各负载在 Eager 与候选中同样存在的既有分配；相对判据不要求它为零。
@@ -45,14 +61,16 @@ class Fixture:
 
     def __init__(self, root: Path) -> None:
         self.root = root
+        self.baseline_source = root / "baseline-src"
+        self.candidate_source = root / "candidate-src"
+        self.baseline_source.mkdir()
+        self.candidate_source.mkdir()
         self.builds = {}
-        for label in ("baseline", "candidate", "Off", "Adaptive", "Eager"):
-            dll = root / "bin" / label / "Old8Lang.Benchmarks.dll"
-            dll.parent.mkdir(parents=True)
-            dll.write_text(label)
-            self.builds[label] = {
-                "dll": str(dll), "commit": "c0", "digests": {"implementation": "i0", "measurement": "m0"},
-                "dlls": gate_identity.dll_hashes(dll)}
+        self.build("baseline", rules.LEGACY_BASELINE_POLICY, rules.G1_BASELINE_COMMIT, self.baseline_source,
+                   "Old8Lang.Benchmarks.dll")
+        self.build("candidate", "Eager", "c0", self.candidate_source, "Old8Lang.Benchmarks.dll")
+        for label in ("Off", "Adaptive", "Eager"):
+            self.build(label, label, "c0", self.candidate_source, "Old8Lang.App.dll", default_policy=label)
         self.arms = {name: {"build": "baseline" if name == "baseline" else "candidate",
                             "policy": "eager" if name == "baseline" else name} for name in SPEED}
         self.run = self.plan("m1-m3", ["baseline", "candidate"], self.arms, rules.SCENARIOS, 10, {
@@ -77,12 +95,33 @@ class Fixture:
                     "header": gates.SOAK_COLUMNS, "segment_header": gates.SOAK_SEGMENT_COLUMNS,
                     "call_header": gates.SOAK_CALL_COLUMNS,
                     # 每段 1000 轮平均分给 4 个负载，外加段末顶替缓存的 1 个虚拟机。
-                    "segments": [[i, name, f"spec-{name}", "Eager" if policy == "eager" else "Adaptive", 251, 0, 5020]
+                    "segments": [[i, name, f"spec-{name}", rules.SOAK_POLICY_MARKERS[policy], 251, 0, 5020]
                                  for i in range(1, 61) for name in SOAK_BYTES],
                     "calls": [[i, name, call, size, 251]
                               for i in range(1, 61) for name, size in SOAK_BYTES.items() for call in range(1, 41)],
-                    "manifest": {"RunId": run["id"], "Policy": policy, "Mode": mode, "Machine": "h", "Runtime": "r",
+                    "manifest": {"RunId": run["id"], "Policy": policy, "Mode": mode,
+                                 "PolicyMarker": rules.SOAK_POLICY_MARKERS[policy],
+                                 "Machine": "h", "Runtime": "r",
                                  "Assemblies": dict(self.builds["candidate"]["dlls"])}}
+
+    def build(self, label: str, policy: str, commit: str, source: Path, app_name: str,
+              directory_name: str | None = None, default_policy: str | None = None,
+              vm_bytes: bytes | None = None) -> dict:
+        folder = self.root / "bin" / (directory_name or label)
+        folder.mkdir(parents=True, exist_ok=True)
+        dll = folder / app_name
+        dll.write_text(f"{label}-{app_name}")
+        vm_dll = folder / gate_identity.VM_DLL_NAME
+        vm_dll.write_bytes(vm_bytes if vm_bytes is not None else f"{FAKE_VM_PREFIX}{policy}\n".encode())
+        entry = {
+            "dll": str(dll), "commit": commit, "source": str(source),
+            "digests": {"implementation": "i0", "measurement": "m0"},
+            "dlls": gate_identity.dll_hashes(dll), "vmDefaultPolicy": policy,
+        }
+        if default_policy is not None:
+            entry["defaultPolicy"] = default_policy
+        self.builds[label] = entry
+        return entry
 
     def reregister(self, key: tuple[str, str], **changes: object) -> None:
         """改动登记内容并重算摘要，使回执与清单仍属于这次登记。"""
@@ -105,13 +144,68 @@ class Fixture:
         stable = value * (0.5 if arm == "tier2" and name == "Polymorphic_1Types" else 1)
         mode = "Off" if arm == "off" else "Eager" if arm.startswith("eager") else "Adaptive"
         jit = None if arm == "baseline" else [counters(mode)] * 21
-        return {
+        row = {
             "Scenario": name, "Policy": arm, "ProcessIndex": index, "M1FirstMs": [first] * 21,
             "M1AllocatedBytes": [100] * 21, "M2StableMs": [stable] * 21, "M2AllocatedBytes": [512] * 21,
             "M2SequenceMs": [value] * 40, "M3ExecuteMs": [value] * 21, "M3ConstructAndExecuteMs": [value] * 21,
             "Expected": 45, "Result": 45, "M1Jit": jit, "M3Jit": jit, "M3ConstructJit": jit,
             "M2JitBefore": jit and jit[0], "M2JitAfter": jit and jit[0], "RunId": self.run["id"],
             "ExternalCpu": 20.0, "ExitCode": 0}
+        if arm == "shared-osr":
+            osr = 1 if name == "SingleLongLoop_1M" else 0
+            row["Diagnostics"] = (
+                f"Adaptive policy=shared-osr attempts=0 ok=0 compileMs=0 delegates=0 adopted=0 osr={osr} "
+                f"[sumLoop:Tier1/1/0/None]")
+        return row
+
+    def enable_shared_osr(self) -> None:
+        """补上显式 shared-osr arm、SharedOsr 专用 M4 构建与 shared-osr 长测。"""
+        self.build("SharedOsr", "SharedOsr", "c0", self.candidate_source, "Old8Lang.App.dll",
+                   default_policy="SharedOsr")
+        self.arms["shared-osr"] = {"build": "candidate", "policy": "shared-osr"}
+        self.run = self.plan("m1-m3", ["baseline", "candidate"], self.arms, rules.SCENARIOS, 10, self.run["parameters"])
+        for row in self.samples:
+            row["RunId"] = self.run["id"]
+        self.samples += [self.sample(name, "shared-osr", i) for name in rules.SCENARIOS for i in range(10)]
+        m4_arms = {arm: {"build": arm, "policy": arm} for arm in ("Off", "Adaptive", "Eager", "SharedOsr")}
+        self.m4_run = self.plan("m4", ["Off", "Adaptive", "Eager", "SharedOsr"], m4_arms, list(rules.M4_LOADS), 15,
+                                {"externalCpuLimit": 60.0})
+        for row in self.m4:
+            row["RunId"] = self.m4_run["id"]
+        self.m4 += [{"Load": load, "Format": suffix, "Policy": "SharedOsr", "ProcessIndex": i, "Ms": 100 + i % 3,
+                     "ExitCode": 0, "ResultOk": True, "RunId": self.m4_run["id"], "ExternalCpu": 20.0,
+                     "InputSha256": "s"}
+                    for load in rules.M4_LOADS for suffix in rules.M4_FORMATS for i in range(15)]
+        for mode in rules.SOAK_MODES:
+            run = self.plan("m5", ["candidate"], {"shared-osr": {"build": "candidate", "policy": "shared-osr"}}, [mode], 1,
+                            {"seconds": 1800, "samples": 60})
+            self.soak["shared-osr", mode] = {
+                "run": run, "receipt": {"RunId": run["id"], "Policy": "shared-osr", "Mode": mode, "ExitCode": 0},
+                "rows": [[30.0 * i + 0.1, 1000 * i, 10_000_000 * i, 5000, 1_600_000, 9000, 0, 5, 2 * i + 1, 2 * i,
+                          0, 0, 0] for i in range(1, 61)],
+                "header": gates.SOAK_COLUMNS, "segment_header": gates.SOAK_SEGMENT_COLUMNS,
+                "call_header": gates.SOAK_CALL_COLUMNS,
+                "segments": [[i, name, f"spec-{name}", rules.SOAK_POLICY_MARKERS["shared-osr"], 251, 0, 5020]
+                             for i in range(1, 61) for name in SOAK_BYTES],
+                "calls": [[i, name, call, size, 251]
+                          for i in range(1, 61) for name, size in SOAK_BYTES.items() for call in range(1, 41)],
+                "manifest": {"RunId": run["id"], "Policy": "shared-osr", "Mode": mode,
+                             "PolicyMarker": rules.SOAK_POLICY_MARKERS["shared-osr"], "Machine": "h", "Runtime": "r",
+                             "Assemblies": dict(self.builds["candidate"]["dlls"])}}
+
+    def reidentify(self, plan_attr: str, rows: list[dict]) -> None:
+        """改动登记内容后重算摘要，使样本仍属于这次登记。"""
+        plan = {k: v for k, v in getattr(self, plan_attr).items() if k != "id"}
+        plan = {**plan, "id": gate_sampling.run_id(plan)}
+        setattr(self, plan_attr, plan)
+        for row in rows:
+            row["RunId"] = plan["id"]
+
+    def sync_m4_builds(self) -> None:
+        """把替换后的构建对象同步进 M4 登记并重算摘要。"""
+        labels = list(self.m4_run["builds"])
+        self.m4_run["builds"] = {label: self.builds[label] for label in labels}
+        self.reidentify("m4_run", self.m4)
 
     def rows(self, name: str, arm: str) -> list[dict]:
         return [row for row in self.samples if row["Scenario"] == name and row["Policy"] == arm]
@@ -152,6 +246,13 @@ class GateToolTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.data = Fixture(Path(folder.name))
+        for module in (gate_identity, gates, m4_end_to_end):
+            patcher = mock.patch.object(module, "read_actual_policy", side_effect=fake_read_actual_policy)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        source_patcher = mock.patch.object(gate_identity, "verify_source_commit", return_value=[])
+        source_patcher.start()
+        self.addCleanup(source_patcher.stop)
 
     def expect(self, code: int, selected: str = "G1,G2,G3,G4,G5,G6,G7", extra: list[str] | None = None) -> dict:
         actual, verdict = self.data.judge(selected, extra)
@@ -289,6 +390,202 @@ class GateToolTests(unittest.TestCase):
         verdict = self.expect(0, "G7")
         self.assertEqual({(i["gate"], i["name"]) for i in verdict["items"] if i["status"] == rules.FAIL},
                          {("参考", "M5 eager/fixed 滞留宿主")})
+
+    # 显式 G4 arm（shared-osr） --------------------------------------------
+    def test_g4_arm_default_and_shared_osr_definitions(self) -> None:
+        self.assertEqual(rules.comparisons("G4")[0][2], "adaptive")
+        self.assertNotIn("shared-osr", rules.required_arms(["G4"]))
+        self.assertEqual(rules.soak_required(), rules.SOAK_REQUIRED)
+        g4 = rules.comparisons("G4", "shared-osr")
+        self.assertEqual({rule[2] for rule in g4}, {"shared-osr"})
+        self.assertEqual({rule[3] for rule in g4}, {"eager"})
+        self.assertEqual(len(g4), 3 + 1 + 21 * 2)
+        self.assertEqual(len([r for r in rules.comparisons("G3", "shared-osr") if r[2] == "shared-osr"]), 6)
+        self.assertEqual(len([r for r in rules.comparisons("G3", "shared-osr") if r[2] == "adaptive"]), 6)
+        self.assertEqual(rules.soak_required("shared-osr"), (*rules.SOAK_REQUIRED, "shared-osr"))
+
+    def test_shared_osr_explicit_arm_covers_g3_g4_g7(self) -> None:
+        self.data.enable_shared_osr()
+        verdict = self.expect(0, "G3,G4,G7", ["--g4-arm", "shared-osr"])
+        self.assertEqual({gate: verdict["gates"][gate] for gate in ("G3", "G4", "G7")},
+                         {"G3": rules.PASS, "G4": rules.PASS, "G7": rules.PASS})
+        self.assertEqual((verdict["exceeded"]["G4 M1"], verdict["exceeded"]["G4 M2"]), ("0/1", "0/3"))
+        self.assertEqual((verdict["exceeded"]["G4 M3"], verdict["exceeded"]["G4 M3c"]), ("0/21", "0/21"))
+        self.assertEqual(verdict["exceeded"]["G4 M4"], "0/8")
+        names = {i["name"] for i in verdict["items"]}
+        self.assertIn("ArithmeticLoop_10 首次执行零编译", names)
+        self.assertIn("ArithmeticLoop_10 shared-osr 首次执行零编译", names)
+        self.assertTrue(any("SharedOsr/Eager" in name for name in names))
+        self.assertTrue(any(name.startswith("M5 shared-osr/fixed ") and name.endswith("逐次新增分配")
+                            for name in names))
+        self.assertTrue(any(name.startswith("M5 shared-osr/rotating ") and name.endswith("逐次新增分配")
+                            for name in names))
+
+    def test_shared_osr_missing_data_or_actual_markers_is_nonzero(self) -> None:
+        self.data.enable_shared_osr()
+        full = list(self.data.samples)
+        self.data.samples = [r for r in full if not (r["Scenario"] == "SingleLongLoop_1M" and r["Policy"] == "shared-osr")]
+        self.expect(3, "G4", ["--g4-arm", "shared-osr"])
+        self.data.samples = full
+        target = next(r for r in self.data.samples
+                      if r["Scenario"] == "SingleLongLoop_1M" and r["Policy"] == "shared-osr")
+        original = target["Diagnostics"]
+        for replacement in (
+                None, "Adaptive attempts=0 ok=0 compileMs=0 delegates=0 adopted=0 osr=0 []",
+                "Adaptive policy=adaptive attempts=0 ok=0 compileMs=0 delegates=0 adopted=0 osr=1 []"):
+            target["Diagnostics"] = replacement
+            self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        target["Diagnostics"] = original
+        target["M2JitAfter"] = counters("Eager")
+        self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+
+    def test_shared_osr_cannot_be_disguised_as_adaptive(self) -> None:
+        self.data.enable_shared_osr()
+        self.data.run["arms"]["shared-osr"]["policy"] = "adaptive"
+        self.data.reidentify("run", self.data.samples)
+        verdict = self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        self.assertTrue(any("shared-osr" in message for message in verdict["mismatches"]))
+        self.data.run["arms"]["shared-osr"]["policy"] = "shared-osr"
+        self.data.reidentify("run", self.data.samples)
+        for row in self.data.samples:
+            if row["Policy"] == "shared-osr":
+                row["Policy"] = "adaptive"
+        self.expect(3, "G4", ["--g4-arm", "shared-osr"])
+
+    def test_shared_osr_over_threshold_and_g3_zero_compile_fail(self) -> None:
+        self.data.enable_shared_osr()
+        self.scale("SingleLongLoop_1M", "shared-osr", "M1FirstMs", 1.20)
+        verdict = self.expect(1, "G4", ["--g4-arm", "shared-osr"])
+        self.assertEqual(verdict["gates"]["G4"], rules.FAIL)
+        self.assertEqual(verdict["exceeded"]["G4 M1"], "1/1")
+        for row in self.data.m4:
+            if (row["Load"], row["Format"], row["Policy"]) == ("循环 5 万次", ".o8c", "SharedOsr"):
+                row["Ms"] *= 1.20
+        verdict = self.expect(1, "G4", ["--g4-arm", "shared-osr"])
+        self.assertEqual(verdict["exceeded"]["G4 M4"], "1/8")
+        self.data.rows("SmallCalls_40", "shared-osr")[0]["M1Jit"] = [counters("Adaptive")] * 20 + \
+            [counters("Adaptive", 1)]
+        verdict = self.expect(1, "G3", ["--g4-arm", "shared-osr"])
+        self.assertEqual(verdict["gates"]["G3"], rules.FAIL)
+
+    def test_shared_osr_g3_threshold_is_original_rule(self) -> None:
+        self.data.enable_shared_osr()
+        self.scale("ArithmeticLoop_10", "shared-osr", "M1FirstMs", 1.20)
+        verdict = self.expect(1, "G3", ["--g4-arm", "shared-osr"])
+        self.assertEqual(verdict["gates"]["G3"], rules.FAIL)
+
+    def test_shared_osr_g7_added_soak_failure_is_nonzero(self) -> None:
+        self.data.enable_shared_osr()
+        self.split(("shared-osr", "fixed"), "SmallCalls_10", 33, (512, 250), (536, 1))
+        verdict = self.expect(1, "G7", ["--g4-arm", "shared-osr"])
+        self.assertEqual(self.failed(verdict), {"M5 shared-osr/fixed SmallCalls_10 逐次新增分配"})
+
+    def test_shared_osr_g7_missing_required_soak_is_invalid(self) -> None:
+        self.data.enable_shared_osr()
+        for key in (("shared-osr", "rotating"), ("tier2", "rotating")):
+            with self.subTest(key=key):
+                saved = self.data.soak.pop(key)
+                self.expect(3, "G7", ["--g4-arm", "shared-osr"])
+                self.data.soak[key] = saved
+
+    def test_shared_osr_soak_wrong_actual_mode_is_mismatch(self) -> None:
+        self.data.enable_shared_osr()
+        for row in self.data.soak["shared-osr", "fixed"]["segments"]:
+            row[3] = "adaptive"
+        self.expect(4, "G7", ["--g4-arm", "shared-osr"])
+        self.data.soak["shared-osr", "fixed"]["segments"] = [
+            [*row[:3], "shared-osr", *row[4:]] for row in self.data.soak["shared-osr", "fixed"]["segments"]]
+        self.data.soak["shared-osr", "fixed"]["manifest"]["PolicyMarker"] = "adaptive"
+        self.expect(4, "G7", ["--g4-arm", "shared-osr"])
+
+    def test_shared_osr_m4_requires_distinct_registered_build(self) -> None:
+        self.data.enable_shared_osr()
+        shared = copy.deepcopy(self.data.builds["SharedOsr"])
+        self.data.builds["SharedOsr"].pop("defaultPolicy")
+        self.data.reidentify("m4_run", self.data.m4)
+        verdict = self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        self.assertTrue(any("默认策略" in message for message in verdict["mismatches"]))
+        self.data.builds["SharedOsr"].update(shared)
+        self.data.reidentify("m4_run", self.data.m4)
+        self.data.builds["SharedOsr"]["dll"] = self.data.builds["Adaptive"]["dll"]
+        self.data.builds["SharedOsr"]["dlls"] = dict(self.data.builds["Adaptive"]["dlls"])
+        self.data.reidentify("m4_run", self.data.m4)
+        verdict = self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        self.assertTrue(any("DLL 身份" in message for message in verdict["mismatches"]))
+        self.data.builds["SharedOsr"].update(shared)
+        self.data.reidentify("m4_run", self.data.m4)
+        for row in self.data.m4:
+            if row["Policy"] == "SharedOsr":
+                row["Policy"] = "Adaptive"
+        self.expect(3, "G4", ["--g4-arm", "shared-osr"])
+
+    def test_m4_fake_default_policy_labels_and_off_claimed_as_shared_osr_rejected(self) -> None:
+        self.data.enable_shared_osr()
+        pristine = copy.deepcopy(self.data.builds)
+        for claimed in ("Off", "Adaptive", "Eager"):
+            with self.subTest(claimed=claimed):
+                # 拿另一份真实 DLL 改挂 SharedOsr 标签并自报 SharedOsr：实物读取与哈希身份都必须拒绝。
+                forged = copy.deepcopy(pristine[claimed])
+                forged["defaultPolicy"] = "SharedOsr"
+                self.data.builds["SharedOsr"] = forged
+                self.data.sync_m4_builds()
+                verdict = self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+                messages = "\n".join(verdict["mismatches"])
+                self.assertIn("实际默认策略", messages)
+                self.data.builds = copy.deepcopy(pristine)
+                self.data.sync_m4_builds()
+        # 不同目录、独立哈希、真实标记为 Adaptive 的假 SharedOsr 产物同样拒绝。
+        self.data.build("SharedOsr", "Adaptive", "c0", self.data.candidate_source, "Old8Lang.App.dll",
+                        directory_name="FakeSharedOsr", default_policy="SharedOsr")
+        self.data.builds["SharedOsr"]["vmDefaultPolicy"] = "Adaptive"
+        self.data.sync_m4_builds()
+        verdict = self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        self.assertTrue(any("实际默认策略" in message or "vmDefaultPolicy" in message
+                            for message in verdict["mismatches"]))
+        # 同一真实 DLL 复制到不同目录（同哈希）也不能冒充另一策略。
+        self.data.builds = copy.deepcopy(pristine)
+        self.data.build("SharedOsr", "Eager", "c0", self.data.candidate_source, "Old8Lang.App.dll",
+                        directory_name="CopiedEager", default_policy="SharedOsr",
+                        vm_bytes=Path(pristine["Eager"]["dll"]).with_name(gate_identity.VM_DLL_NAME).read_bytes())
+        self.data.builds["SharedOsr"]["vmDefaultPolicy"] = "Eager"
+        self.data.sync_m4_builds()
+        verdict = self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        self.assertIn("Old8Lang.VirtualMachine.dll 摘要", "\n".join(verdict["mismatches"]))
+
+    def test_missing_vm_dll_and_fake_marker_metadata_rejected(self) -> None:
+        self.data.enable_shared_osr()
+        vm_dll = Path(self.data.builds["SharedOsr"]["dll"]).with_name(gate_identity.VM_DLL_NAME)
+        original = vm_dll.read_bytes()
+        vm_dll.unlink()
+        verdict = self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        self.assertIn("缺少 Old8Lang.VirtualMachine.dll", "\n".join(verdict["mismatches"]))
+        vm_dll.write_bytes(original)
+        vm_dll.write_text(f"{FAKE_VM_PREFIX}\n")
+        self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        vm_dll.write_text(f"{FAKE_VM_PREFIX}NotAPolicy\n")
+        self.expect(4, "G4", ["--g4-arm", "shared-osr"])
+        vm_dll.write_bytes(original)
+        self.expect(0, "G3,G4,G7", ["--g4-arm", "shared-osr"])
+
+    def test_missing_vm_dll_and_same_hash_identity_in_m4_collect(self) -> None:
+        self.data.enable_shared_osr()
+        builds, out = self.data.root / "builds.json", self.data.root / "collect-m4"
+        builds.write_text(json.dumps(self.data.builds))
+        vm_dll = Path(self.data.builds["SharedOsr"]["dll"]).with_name(gate_identity.VM_DLL_NAME)
+        saved = vm_dll.read_bytes()
+        vm_dll.unlink()
+        with mock.patch.object(gate_sampling, "environment", return_value=ENVIRONMENT), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(sys, "argv", [
+                    "x", "--builds", str(builds), "--out", str(out), "--runs", "1",
+                    "--arms", "Off,Adaptive,Eager,SharedOsr"]):
+            self.assertEqual(m4_end_to_end.main(), 4)
+        vm_dll.write_bytes(saved)
+        self.assertTrue(gate_identity.same_build_identity(
+            {"dll": "a", "dlls": {gate_identity.VM_DLL_NAME: "h"}},
+            {"dll": "b", "dlls": {gate_identity.VM_DLL_NAME: "h"}}))
+        self.assertTrue(gate_identity.same_build_identity(
+            {"dll": "a", "dlls": {}}, {"dll": "b", "dlls": {gate_identity.VM_DLL_NAME: "h"}}))
 
     # 数据无效 ------------------------------------------------------------
     def test_soak_old_format_or_missing_evidence_is_invalid(self) -> None:
@@ -457,7 +754,7 @@ class GateToolTests(unittest.TestCase):
         other = copy.deepcopy(self.data.builds["candidate"])
         other["digests"]["implementation"] = "i1"
         for name, change in {
-            "实际不是 Eager": column("segments", 3, "Adaptive"),
+            "实际不是 Eager": column("segments", 3, "adaptive"),
             "负载或调用规格不同": column("segments", 2, "other"),
             "清单属于另一次采样": manifest(RunId="other"),
             "清单策略不同": manifest(Policy="adaptive"),
@@ -593,6 +890,109 @@ class GateToolTests(unittest.TestCase):
             code, out = self.collect(m4_end_to_end, ["--runs", "1"], [], launch=lambda *_: wrong)
         self.assertEqual(code, 3)
         self.assertFalse((out / "m4-samples.json").exists())
+
+    def test_m4_sampler_requires_real_shared_osr_registration_and_records_policy(self) -> None:
+        self.data.enable_shared_osr()
+        self.data.builds["SharedOsr"].pop("defaultPolicy")
+        code, out = self.collect(m4_end_to_end, ["--runs", "1", "--arms", "Off,Adaptive,Eager,SharedOsr"], [],
+                                 launch=lambda *_: None)
+        self.assertEqual(code, 4)
+        self.assertFalse((out / "m4-samples.json").exists())
+        self.data.builds["SharedOsr"]["defaultPolicy"] = "SharedOsr"
+
+        def compiled(command: list[str], **_: object) -> subprocess.CompletedProcess:
+            Path(command[-1]).write_text("image")
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with mock.patch.object(subprocess, "run", side_effect=compiled):
+            code, out = self.collect(m4_end_to_end, ["--runs", "1", "--arms", "Off,Adaptive,Eager,SharedOsr"], [],
+                                     launch=lambda *_: {"Ms": 1.0, "ExitCode": 0, "ResultOk": True})
+        self.assertEqual(code, 0)
+        run = json.loads((out / "run.json").read_text())
+        self.assertEqual(run["arms"]["SharedOsr"], {"build": "SharedOsr", "policy": "SharedOsr"})
+        rows = json.loads((out / "m4-samples.json").read_text())
+        self.assertEqual({row["Policy"] for row in rows}, {"Off", "Adaptive", "Eager", "SharedOsr"})
+
+    def test_register_requires_physical_policy_marker_and_commit_match(self) -> None:
+        def register(label: str, dll: str, extra: list[str], commit: str = "c0",
+                     project_commit: str | None = None) -> tuple[int, Path]:
+            builds = self.data.root / f"builds-{len(list(self.data.root.glob('builds-*.json')))}.json"
+            builds.unlink(missing_ok=True)
+            identity = {
+                "root": str(self.data.root), "commit": project_commit or commit,
+                "digests": {"implementation": "i0", "measurement": "m0"}, "counts": {}}
+            arguments = ["gate_identity.py", "register", "--builds", str(builds), "--label", label,
+                         "--dll", dll, "--root", str(self.data.root), "--commit", commit, *extra]
+            with mock.patch.object(gate_identity, "source_identity", return_value=identity), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()), \
+                    mock.patch.object(sys, "argv", arguments):
+                code = gate_identity.main()
+            return code, builds
+
+        candidate = self.data.builds["candidate"]["dll"]
+        code, builds = register("candidate", candidate, [])
+        self.assertEqual(code, 0)
+        entry = json.loads(builds.read_text())["candidate"]
+        self.assertEqual(entry["vmDefaultPolicy"], "Eager")
+        self.assertEqual(register("candidate", candidate, ["--default-policy", "SharedOsr"])[0], 4)
+        self.assertEqual(register("candidate", candidate, [], commit="c1", project_commit="c0")[0], 4)
+        self.assertEqual(register("candidate", candidate, [], commit="c0", project_commit="c1")[0], 4)
+        self.data.build("SharedOsr", "Off", "c0", self.data.candidate_source, "Old8Lang.App.dll",
+                        directory_name="OffAsShared", default_policy="SharedOsr")
+        fake_shared = self.data.builds["SharedOsr"]["dll"]
+        self.assertEqual(register("SharedOsr", fake_shared, ["--default-policy", "SharedOsr"])[0], 4)
+        self.data.build("SharedOsr2", "SharedOsr", "c0", self.data.candidate_source, "Old8Lang.App.dll",
+                        directory_name="RealSharedOsr", default_policy="SharedOsr")
+        real_shared = self.data.builds["SharedOsr2"]["dll"]
+        self.assertEqual(register("SharedOsr", real_shared, ["--default-policy", "SharedOsr"])[0], 0)
+        baseline = self.data.builds["baseline"]["dll"]
+        self.assertEqual(register("baseline", baseline, [], commit="c0")[0], 4)
+        self.assertEqual(register("baseline", baseline, [], commit=rules.G1_BASELINE_COMMIT,
+                                  project_commit=rules.G1_BASELINE_COMMIT)[0], 0)
+        missing = self.data.root / "missing-vm"
+        missing.mkdir()
+        dll = missing / "Old8Lang.App.dll"
+        dll.write_text("app")
+        self.assertEqual(register("Eager", str(dll), ["--default-policy", "Eager"])[0], 4)
+        empty = self.data.root / "empty-marker"
+        empty.mkdir()
+        dll = empty / "Old8Lang.App.dll"
+        dll.write_text("app")
+        (empty / gate_identity.VM_DLL_NAME).write_text(f"{FAKE_VM_PREFIX}\n")
+        self.assertEqual(register("Eager", str(dll), ["--default-policy", "Eager"])[0], 4)
+
+    def test_verify_source_commit_rejects_product_changes_and_missing_commit(self) -> None:
+        root = self.data.root / "baseline-git"
+        root.mkdir()
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.com"], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
+        product = root / "Old8Lang.VirtualMachine" / "Foo.cs"
+        product.parent.mkdir()
+        product.write_text("old")
+        measurement = root / "Old8Lang.Benchmarks" / "Harness.cs"
+        measurement.parent.mkdir()
+        measurement.write_text("old")
+        subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "base"], check=True)
+        head = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        self.assertEqual(ORIGINAL_VERIFY_SOURCE(root, head), [])
+        measurement.write_text("new")
+        self.assertEqual(ORIGINAL_VERIFY_SOURCE(root, head), [])
+        product.write_text("changed")
+        problems = ORIGINAL_VERIFY_SOURCE(root, head)
+        self.assertTrue(any("Old8Lang.VirtualMachine/Foo.cs" in item for item in problems))
+        self.assertTrue(ORIGINAL_VERIFY_SOURCE(root, "0" * 40))
+        self.assertTrue(ORIGINAL_VERIFY_SOURCE(root, None))
+
+    def test_vm_policy_marker_parser_rejects_non_pe_and_reads_no_marker_from_non_assembly(self) -> None:
+        fake = self.data.root / "fake.dll"
+        fake.write_text(f"{FAKE_VM_PREFIX}SharedOsr\n")
+        with self.assertRaises(vm_policy_marker.MetadataError):
+            vm_policy_marker.inspect_assembly(fake)
+        with self.assertRaises(vm_policy_marker.MetadataError):
+            vm_policy_marker.inspect_assembly(self.data.root / "does-not-exist.dll")
 
     # 外层执行 ------------------------------------------------------------
     def steps(self, steps: list[dict]) -> tuple[int, dict]:

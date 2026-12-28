@@ -139,6 +139,11 @@ internal sealed class FunctionTierState(FunctionMetadata function)
     /// <summary>当前帧的回跳已达标；不等帧退出，使其间的递归进入即可晋级。</summary>
     public void MarkBackEdgesReady() => _backEdgesReady = true;
 
+    /// <summary>当前帧达标时是否请求从循环头转入委托；每个版本至多尝试一次。</summary>
+    public bool AcceptsLoopEntry { get; set; }
+
+    public bool AreBackEdgesReady => _backEdgesReady;
+
     /// <summary>把一个帧新增的回跳并入总数；达标只影响后续进入。</summary>
     public void AddBackEdges(int count, int threshold)
     {

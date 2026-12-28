@@ -19,6 +19,18 @@ METRICS = {"M1": "M1FirstMs", "M2": "M2StableMs", "M3": "M3ExecuteMs", "M3c": "M
 M4_LOADS = ("短脚本 10 次循环", "循环 5 万次", "单次长循环 96 万次", "小函数 2 万次调用")
 M4_FORMATS = (".old8", ".o8c")
 GATES = ("G1", "G2", "G3", "G4", "G5", "G6", "G7")
+# G4 的候选 arm 默认保持 adaptive；显式选择 shared-osr 只影响 G4/M4 及额外的 G3/G7 验证。
+G4_ARMS = ("adaptive", "shared-osr")
+G4_M4_ARMS = {"adaptive": "Adaptive", "shared-osr": "SharedOsr"}
+# G1 的旧基线提交来自原方案（2026-12-22 test.md / G1与门禁收口.md）：335615e9，独立目录只加入测量代码。
+G1_BASELINE_COMMIT = "335615e97570ccffee19c5a33b0788b32f4fd893"
+# 被测 DLL 内 [assembly: AssemblyMetadata] 的默认策略允许值；旧基线提交没有该 marker。
+VM_POLICY_MARKERS = ("Off", "Adaptive", "Eager", "SharedOsr")
+LEGACY_BASELINE_POLICY = "Absent"
+EXPECTED_VM_POLICY = {"baseline": LEGACY_BASELINE_POLICY, "candidate": "Eager",
+                      **{policy: policy for policy in VM_POLICY_MARKERS}}
+# 长测段实际策略标识（由 VmTieringPolicies 从实例实际策略对象读取，区分 adaptive 与 shared-osr）。
+SOAK_POLICY_MARKERS = {"eager": "eager", "adaptive": "adaptive", "tier2": "tier2", "shared-osr": "shared-osr"}
 
 # 单核为 100。采样与判定共用，超限样本不得参与判定。
 EXTERNAL_CPU_LIMIT = 60.0
@@ -38,22 +50,30 @@ SOAK_TRACKED_LIMIT = 1_024
 SOAK_ALLOCATION_NOISE = 0.001
 
 
-def comparisons(gate: str) -> list[tuple[str, str, str, str, float]]:
+def soak_required(g4_arm: str = "adaptive") -> tuple[str, ...]:
+    """原 G7 必测策略不变；显式 shared-osr 另加固定与轮换长测。"""
+    return (*SOAK_REQUIRED, "shared-osr") if g4_arm == "shared-osr" else SOAK_REQUIRED
+
+
+def comparisons(gate: str, g4_arm: str = "adaptive") -> list[tuple[str, str, str, str, float]]:
     """返回 (负载, 指标, 新, 参照, 允许增幅)；负的增幅表示必须至少改善这么多。"""
+    if g4_arm not in G4_M4_ARMS:
+        raise ValueError(f"未知 G4 arm '{g4_arm}'")
     if gate == "G1":
         # eager-host 与旧版程序都经宿主公开入口创建虚拟机，构造路径相同。
         return [(s, m, "eager-host", "baseline", 0.05) for s in SCENARIOS for m in METRICS]
     if gate == "G2":
         return [(s, "M2", "observe", "off", 0.05) for s in SCENARIOS]
     if gate == "G3":
-        return [item for s in COLD_SCENARIOS for item in (
-            (s, "M1", "adaptive", "off", 0.10), (s, "M1", "adaptive", "eager", -0.50))]
+        arms = ("adaptive", "shared-osr") if g4_arm == "shared-osr" else ("adaptive",)
+        return [item for arm in arms for s in COLD_SCENARIOS for item in (
+            (s, "M1", arm, "off", 0.10), (s, "M1", arm, "eager", -0.50))]
     if gate == "G4":
         stable = ("ArithmeticLoop_50k", "FunctionCall_8Args_30k", "ObjectFieldAndMethod_20k")
         return [
-            *((s, "M2", "adaptive", "eager", 0.10) for s in stable),
-            ("SingleLongLoop_1M", "M1", "adaptive", "eager", 0.10),
-            *((s, m, "adaptive", "eager", 0.10) for m in ("M3", "M3c") for s in SCENARIOS),
+            *((s, "M2", g4_arm, "eager", 0.10) for s in stable),
+            ("SingleLongLoop_1M", "M1", g4_arm, "eager", 0.10),
+            *((s, m, g4_arm, "eager", 0.10) for m in ("M3", "M3c") for s in SCENARIOS),
         ]
     if gate == "G5":
         many = [s for s in SCENARIOS if s == "PolymorphicDispatch_10k" or
@@ -70,8 +90,8 @@ def comparisons(gate: str) -> list[tuple[str, str, str, str, float]]:
     return []
 
 
-def required_arms(gates: list[str]) -> set[str]:
-    return {arm for gate in gates for _, _, new, old, _ in comparisons(gate) for arm in (new, old)}
+def required_arms(gates: list[str], g4_arm: str = "adaptive") -> set[str]:
+    return {arm for gate in gates for _, _, new, old, _ in comparisons(gate, g4_arm) for arm in (new, old)}
 
 
 def median_interval(values: list[float]) -> tuple[float, float, float]:

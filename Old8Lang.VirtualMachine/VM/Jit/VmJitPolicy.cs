@@ -1,7 +1,30 @@
 using System.Runtime.CompilerServices;
 using Old8Lang.Bytecode.Metadata;
 
+[assembly: System.Reflection.AssemblyMetadata(
+    Old8Lang.Bytecode.VM.VmJitBuildPolicy.MetadataKey,
+    Old8Lang.Bytecode.VM.VmJitBuildPolicy.DefaultPolicyName)]
+
 namespace Old8Lang.Bytecode.VM;
+
+/// <summary>
+/// 编译期默认策略名称。唯一来源是 O8VmJitDefault 属性对应的条件编译常量；
+/// 程序集元数据 marker 与 VmJitPolicy.Default 都读取同一个常量，避免自报标签与实际策略脱节。
+/// </summary>
+internal static class VmJitBuildPolicy
+{
+    public const string MetadataKey = "Old8Lang.VmJitDefaultPolicy";
+
+#if O8_VM_JIT_OFF
+    public const string DefaultPolicyName = "Off";
+#elif O8_VM_JIT_ADAPTIVE
+    public const string DefaultPolicyName = "Adaptive";
+#elif O8_VM_JIT_SHARED_OSR
+    public const string DefaultPolicyName = "SharedOsr";
+#else
+    public const string DefaultPolicyName = "Eager";
+#endif
+}
 
 /// <summary>VM 函数编译策略。</summary>
 internal enum VmJitMode : byte
@@ -27,14 +50,19 @@ internal sealed record VmJitPolicy
 
     public static VmJitPolicy Adaptive { get; } = new() { Mode = VmJitMode.Adaptive };
 
+    /// <summary>仅供端到端对照构建：Adaptive 加跨实例 Tier 1 复用与受限循环替换。</summary>
+    public static VmJitPolicy SharedOsr { get; } = Adaptive with { ShareTier1 = true, ReplaceLoops = true };
+
+    private static readonly VmJitPolicy DefaultInstance = VmJitBuildPolicy.DefaultPolicyName switch
+    {
+        "Off" => Off,
+        "Adaptive" => Adaptive,
+        "SharedOsr" => SharedOsr,
+        _ => Eager
+    };
+
     /// <summary>公开构造函数使用的策略；仅端到端对照构建通过 O8VmJitDefault 属性替换。</summary>
-#if O8_VM_JIT_OFF
-    public static VmJitPolicy Default => Off;
-#elif O8_VM_JIT_ADAPTIVE
-    public static VmJitPolicy Default => Adaptive;
-#else
-    public static VmJitPolicy Default => Eager;
-#endif
+    public static VmJitPolicy Default => DefaultInstance;
 
     public VmJitMode Mode { get; init; }
 
@@ -61,6 +89,18 @@ internal sealed record VmJitPolicy
     public int MaxTransientFailures { get; init; } = 2;
 
     public int MaxTrackedFunctions { get; init; } = 1_024;
+
+    /// <summary>单次长循环达标后从循环头转入编译委托（受限 OSR）；默认关闭，只对 Adaptive 有效。</summary>
+    public bool ReplaceLoops { get; init; }
+
+    /// <summary>
+    /// 在共用同一份字节码文件的虚拟机之间复用无状态的 Tier 1 委托与达标标记。默认关闭；
+    /// 委托体会嵌入本实例反馈或画像的配置不参与共享。
+    /// </summary>
+    public bool ShareTier1 { get; init; }
+
+    public bool SharesTier1 =>
+        ShareTier1 && Mode == VmJitMode.Adaptive && !ObserveOnly && !Specialize && !ProfileCallSites;
 
     /// <summary>按调用点反馈发布带类型保护的单态特化（Tier 2）。</summary>
     public bool Specialize { get; init; }
@@ -104,4 +144,10 @@ internal sealed record VmJitPolicy
         !DenyDynamicCode &&
         RuntimeFeature.IsDynamicCodeSupported &&
         RuntimeFeature.IsDynamicCodeCompiled;
+}
+
+/// <summary>供基准测量只读核对实例实际采用的不可变策略。</summary>
+public partial class VirtualMachine
+{
+    internal VmJitPolicy JitPolicy => _jitPolicy;
 }
