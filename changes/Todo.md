@@ -78,8 +78,6 @@
 
 ## 测试与门禁
 
-- [ ] **机器学习契约四模式超时（2026-12-28）**：Playground 自检期间 `API-MOD-272-boundary`（`MachineLearning.TrainSdcaRegression`）在解释、IL、VM 和字节码往返中均达到 60 秒限制。当时有多组测试并行运行，需在低负载下复核。
-
 - [ ] **函数类型变量直接调用的静态参数检查待核**（2026-12-27，S0 静态阅读，未实测）：`StaticSemanticAnalyzer.Expressions.BuiltinCallResolution.cs` 的函数类型变量分支记录返回类型证据，但没有普通实参数量/类型验证。S0 只记录签名证据，不据此宣称错误实参合法，不调整 CMD-001/002/037；后续单独核验诊断阶段与动态契约。详见 `2026-12-27-S0-S3语法/test.md`。
 
 - [ ] **覆盖缺口 481 项**：清单见 `tests/Catalog/coverage-gaps.json`。这是合并候选基线：513 项中已按维护者确认撤销 32 项 Vector 误收成员（见 [test.md §6.16](2026-12-23-语言契约测试体系/test.md#616-误收成员撤销never_existed)），VM 按定向证据移除的 55 项未经完整门禁证明，已恢复且未再手动降低（见 [test.md §6.14](2026-12-23-语言契约测试体系/test.md#614-cmd-024-修复)）。剩余分布须由正式全量重新计算，严格档在此之前会失败。
@@ -88,10 +86,6 @@
 - [ ] **VM 分层任务合入后转正等待中的用例**：把 `AwaitVm`、`AwaitRoundTrip` 和矩阵规则中的 VM 条目改为 `KnownDefect` 并登记，再删除这两个方法。步骤见 [TESTING_GUIDE §4.5](../Docs/TESTING_GUIDE.md#45-等待-vm-基线与待裁定)。
 - [ ] **夜间运行矩阵全量组合与随机对比**：入口是 `extended` 档，工作流尚未修改，待批准。首次运行可能暴露新的根因。
 - [ ] **性能报告与采样回调并发访问 `MemoryHistory`**：`PerformanceAnalyzer.AnalyzeMemoryUsageBottlenecks` 枚举时采样回调仍在追加，`PerformanceEvolutionTests.GenerateMarkdownReport_ShouldContainSessionAndFunctionRows` 和 `DebugProfilerServiceTests.TestGeneratePerformanceReport_Existing` 因此偶发 “Collection was modified”。应对 `MemoryHistory` 取快照或加锁。
-- [ ] **`dev_check.py` 契约阶段既有失败（2026-12-28）**：全量契约运行中 `CMD-024-INFO`、`CMD-024-FIELD` 的 IL/VM/VM 往返已通过，但 `KnownDefect` CMD-049 仍把成功当作“缺陷已修复”而失败；`SYN-ERR-007-S2-CANCELLATION`、`SYN-ERR-007-S2-CHILD-FAULT` 没有执行证据。与 VM 分层 JIT 任务无关。
-- [ ] **默认档全量门禁在 `4e83b6144` 的 9 项既有失败（2026-12-28）**：Parser 1490/1490、Runtime 464/464、Backends 2247/2247、Libraries 297/297、LanguageServer 1010/1010 全部通过；Conformance 6357/6362（`STAGE4-E4-SCOPE-EXTENSIONS` IL 延时顺序、`API-MOD-272-boundary` 三模式 60 秒超时、`CMD-024-INFO`/`CMD-024-FIELD` KnownDefectRecovered、`ModuleBridgeArgumentError_ReportsCallSitePosition` `-vm` 行号）、Integration 1080/1084（`IntentionalSyntaxError_MatchesExactRegisteredOracle` 等 4 项 `BenchmarkScriptInventory*` 过期登记）。均与 DSL 编辑器无关，DSL 相关用例全部通过；完整汇总见 `changes/2026-12-23-DSL编辑器集成/test.md §7`。
-- [x] **默认档门禁前置自检登记 IL P5 工具测试**（2026-12-28）：`f6e99b5f1` 将四项脚本接入 POSIX 默认门禁，WiringTests 3/3 通过。
-- [ ] **`VMConcurrencyCyclicBarrierTests.CyclicBarrier_StressTest_ExecutesCorrectly` 偶发 20 秒超时**：2026-12-28 首次全量 VM 后端运行失败（1067/1068），单测复跑和随后全量 1068 项通过；疑似并行负载下测试超时敏感。
 - [ ] **`HttpWebClientTests.HttpClient_ShouldHandleTimeout` 偶发失败**：客户端 500 毫秒超时后立即断言服务端已记录请求，机器繁忙时服务端可能尚未读到。`7145ba26f` 的 CI 门禁因此失败，该提交只改了基准脚本和文档。应先等待服务端记录请求，再断言。
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。
