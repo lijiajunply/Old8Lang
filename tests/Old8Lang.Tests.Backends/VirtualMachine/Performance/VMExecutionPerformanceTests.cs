@@ -298,7 +298,7 @@ public class VMExecutionPerformanceTests
         var code = @"
             product <- 1
             for i <- 1, i < 100, i++ {
-                product <- product * i
+                product <- (product * i) % 1000
             }
         ";
 

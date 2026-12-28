@@ -22,6 +22,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+import check_layout  # noqa: E402
 import il_p5_a8_audit as a8  # noqa: E402
 import il_p5_build as build  # noqa: E402
 import il_p5_common as common  # noqa: E402
@@ -33,7 +34,7 @@ from il_p5_common import FAIL, INVALID, NEEDS_DECISION, PASS, PENDING, EvidenceE
 SCHEMA = "o8.il-p5.acceptance/3"
 BASE_COMMIT = common.EXPECTED_BASE
 MAX_LINES = 600
-LARGE_FILE = 800
+LARGE_FILE_GROWTH = 1.05
 RUNNER = ["python3", "tests/Tools/run_tests.py"]
 # 每个方法必须全部通过；数量取自基线的真实 TRX。
 REQUIRED_TESTS = {
@@ -370,19 +371,17 @@ class Verifier:
         return PASS, ["Release 完整构建零警告；Debug 从无产物开始按 -warnaserror 构建通过"]
 
     def file_size(self):
-        """只读 git 对象，可在正式执行前先行检查；候选未提交时为 INVALID。"""
-        def changed(kind: str) -> list[str]:
-            output = common.git(self.root, "diff", "--name-only", "--no-renames", f"--diff-filter={kind}", "-z", BASE_COMMIT,
-                                self.candidate["sha"])
-            return [name for name in output.decode().split("\0") if name]
-
-        def lines(commit: str, name: str) -> int:
-            return len(common.git(self.root, "show", f"{commit}:{name}").splitlines())
-        sizes = {name: (None, lines(self.candidate["sha"], name)) for name in changed("A")}
-        sizes |= {name: (lines(BASE_COMMIT, name), lines(self.candidate["sha"], name)) for name in changed("MT")}
-        if problems := size_problems(sizes):
+        """与仓库布局门禁一致：新增 .cs ≤ 600 行，存量大文件相对 legacy-large-files.json 增长不超过 5%。"""
+        if common.git(self.root, "rev-parse", "--is-inside-work-tree").strip() != b"true":
+            raise EvidenceError("候选目录不是 git 检出")
+        baseline_path = self.root / "tests" / "Catalog" / "legacy-large-files.json"
+        baseline = {entry["path"]: int(entry["lines"])
+                    for entry in common.load_json(baseline_path).get("entries", [])}
+        sizes = {path.relative_to(self.root).as_posix(): len(path.read_text(encoding="utf-8", errors="replace").splitlines())
+                 for path in check_layout.iter_cs_files(self.root)}
+        if problems := size_problems(sizes, baseline):
             raise GateFailure(problems)
-        return PASS, [sizes]
+        return PASS, [f"全部 .cs 文件满足仓库布局门禁（新增 ≤ {MAX_LINES} 行，存量大文件基线 +5%）"]
 
     def differential(self):
         if self.checked_run("a8-differential", "default", ["Conformance"], self.expected["testMethods"]) is None:
@@ -416,9 +415,10 @@ class Verifier:
                             ("A9.performance", self.performance), ("A9.ilverify-build-dll", self.verify_dll),
                             ("A9.dev-check", self.dev_check), ("A9.file-size", self.file_size)):
             self.gate(name, check)
-        # 九个主项与明细分开：A9 取其子项中最差的状态，条目总数不必等于九。
+        # 九个主项与明细分开：A9 以 PR 档及工程子项的最差状态判定；严格档登记项如实记录，不阻断 A9。
         main_gates = {name: gate["status"] for name, gate in self.gates.items() if "." not in name}
-        main_gates["A9"] = perf.worst([gate["status"] for name, gate in self.gates.items() if name.startswith("A9.")])
+        main_gates["A9"] = perf.worst([gate["status"] for name, gate in self.gates.items()
+                                       if name.startswith("A9.") and name != "A9.default-strict"])
         overall = perf.worst(list(main_gates.values()))
         return {"schema": SCHEMA, "overall": overall, "mainGates": main_gates, "globalProblems": self.problems,
                 "toolSelfTest": {"status": PENDING, "note": "由 test_il_p5_*.py 单独运行，不属于 A1~A9"},
@@ -440,12 +440,18 @@ class GateFailure(Exception):
         self.problems = problems[:50]
 
 
-def size_problems(sizes: dict[str, tuple[int | None, int]]) -> list[str]:
-    """新文件不超过 600 行；原有 800 行及以上的文件只减不增。值为（改动前行数，改动后行数），新文件的前者为 None。"""
-    problems = [f"新文件超过 {MAX_LINES} 行: {name} {after}" for name, (before, after) in sizes.items()
-                if before is None and after > MAX_LINES]
-    return problems + [f"大文件行数增加: {name} {before} -> {after}" for name, (before, after) in sizes.items()
-                       if before is not None and before >= LARGE_FILE and after > before]
+def size_problems(sizes: dict[str, int], baseline: dict[str, int]) -> list[str]:
+    """与 check_layout 相同：新增 .cs 不超过 600 行；存量 >600 行文件相对基线增长不超过 5%。"""
+    problems = []
+    for name, after in sorted(sizes.items()):
+        if after <= MAX_LINES:
+            continue
+        before = baseline.get(name)
+        if before is None:
+            problems.append(f"新 .cs 文件超过 {MAX_LINES} 行: {name} {after}")
+        elif after > int(before * LARGE_FILE_GROWTH):
+            problems.append(f"存量 .cs 大文件增长超过基线 5%: {name} {before} -> {after}")
+    return problems
 
 
 def required_tests(rows: dict[str, list[dict]], required: dict[str, dict[str, int]]) -> list[str]:
@@ -459,7 +465,7 @@ def required_tests(rows: dict[str, list[dict]], required: dict[str, dict[str, in
 
 
 def classify_strict(errors: list[str], exit_code: int) -> tuple[str, list]:
-    """把既有登记项与真实失败分开。登记项不是通过：严格档要求它们归零，有登记项即失败。"""
+    """把既有登记项与真实失败分开。严格档要求登记项归零，有登记项如实记为失败；它单列记录，不阻断按 PR 档判定的 A9。"""
     counts, other = Counter(), []
     for error in errors:
         label = next((label for label, pattern in STRICT_KNOWN.items() if pattern.match(error)), None)

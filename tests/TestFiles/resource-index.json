@@ -1584,8 +1584,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/stage_4/e4_scope_extensions.old8",
    "oldPath": null,
-   "sha256": "1e020924e4939b97a697c802bfcf08228ac7b074971b98eabf082d131b9cc0a6",
-   "bytes": 1251,
+   "sha256": "f6985fcdee0bd45b56ddcaaf772ab8b94ee9275d25d4e7b02963495501c12331",
+   "bytes": 1252,
    "extension": ".old8",
    "lastLine": "PrintLine(\"STAGE4_E4_OK\")",
    "expectsError": false,
@@ -6732,8 +6732,8 @@
   {
    "targetPath": "tests/TestFiles/Performance/million-iterations.old8",
    "oldPath": "TestFiles/Performance/million-iterations.old8",
-   "sha256": "0748be8d16c5184f00321c172d48768030e3e6eb4779e10af8c8c560c004bc4b",
-   "bytes": 543,
+   "sha256": "3a57d3dabc41da902ec732026aad38f9a60faf9e20da5fdc4cef935dabd2e98d",
+   "bytes": 643,
    "extension": ".old8",
    "lastLine": "PrintLine(\"百万次迭代完成，总计: \" + total)",
    "expectsError": false,
@@ -6768,8 +6768,8 @@
   {
    "targetPath": "tests/TestFiles/Performance/recursive-calls.old8",
    "oldPath": "TestFiles/Performance/recursive-calls.old8",
-   "sha256": "19b0b6e8e054bfd4be6293a0aa5da84e8de14a1a71dd8dfcbf03fec9cad4685e",
-   "bytes": 1546,
+   "sha256": "365d1ed0d4e96cff6790bde3e09605fcfe3b07ff396a98adbe393139d858cb01",
+   "bytes": 1585,
    "extension": ".old8",
    "lastLine": "PrintLine(\"递归测试完成\")",
    "expectsError": false,

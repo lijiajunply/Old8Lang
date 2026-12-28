@@ -3620,16 +3620,6 @@
       ]
     },
     {
-      "defectId": "CMD-076",
-      "caseId": "CTX-SYN-FN-002-generator",
-      "mode": "Il",
-      "stage": "Compile",
-      "assertionId": "status",
-      "failureContains": [
-        "预期成功，但实际状态为 LanguageError（阶段 Compile）: CompilerException (Code=COMPILER_ERROR): ROSLYN_COMPILE_ERROR: The body of '"
-      ]
-    },
-    {
       "defectId": "CMD-077",
       "caseId": "CTX-SYN-MOD-007-async_function",
       "mode": "Interpreter",
@@ -4248,16 +4238,6 @@
       "assertionId": "status",
       "failureContains": [
         "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 调用全局函数 Compiler 时发生错误: Compiler 函数在 C# 转译模式下不可用"
-      ]
-    },
-    {
-      "defectId": "CMD-098",
-      "caseId": "CMD-098-IF",
-      "mode": "Il",
-      "stage": "Compile",
-      "assertionId": "status",
-      "failureContains": [
-        "预期成功，但实际状态为 LanguageError（阶段 Compile）: CompilerException (Code=COMPILER_ERROR): ROSLYN_COMPILE_ERROR: The name '"
       ]
     },
     {

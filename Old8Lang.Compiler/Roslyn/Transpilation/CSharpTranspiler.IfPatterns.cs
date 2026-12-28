@@ -48,6 +48,7 @@ public sealed partial class CSharpTranspiler
                 try
                 {
                     EmitIfBranchBody(writer, children, index + 1, elseBlock);
+                    EmitPendingFunctions(writer);
                 }
                 finally
                 {
@@ -56,6 +57,7 @@ public sealed partial class CSharpTranspiler
                     writer.WriteLine("}");
                 }
             }
+            EmitPendingFunctions(writer);
         }
         finally
         {
@@ -88,6 +90,7 @@ public sealed partial class CSharpTranspiler
             try
             {
                 EmitIfBranchBody(writer, children, index + 1, elseBlock);
+                EmitPendingFunctions(writer);
             }
             finally
             {

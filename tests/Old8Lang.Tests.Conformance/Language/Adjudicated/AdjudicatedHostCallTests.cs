@@ -31,8 +31,7 @@ public class AdjudicatedHostCallTests
             } else {
                 PrintLine("else")
             }
-            """, "then")
-            .KnownDefect("CMD-098", ExecutionMode.Il),
+            """, "then"),
 
         Contract.Ok("CMD-099-TUPLE", "API-MOD-278:boundary", """
             import Serialization

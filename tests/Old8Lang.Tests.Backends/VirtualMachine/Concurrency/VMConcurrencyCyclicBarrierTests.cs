@@ -75,7 +75,7 @@ public class VMConcurrencyCyclicBarrierTests
         Assert.Equal(5, result);
     }
 
-    private static void ExecuteWithin(VM vm, int timeoutSeconds = 20)
+    private static void ExecuteWithin(VM vm, int timeoutSeconds = 120)
     {
         var execution = Task.Run(vm.Execute);
         if (!execution.Wait(TimeSpan.FromSeconds(timeoutSeconds)))

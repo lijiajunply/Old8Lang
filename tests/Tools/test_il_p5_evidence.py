@@ -528,8 +528,9 @@ class PerformanceProvenanceTests(unittest.TestCase):
 
 class LayoutTests(unittest.TestCase):
     def test_size_limits(self):
-        self.assertEqual([], acceptance.size_problems({"new": (None, 600), "large": (874, 874), "small": (799, 900)}))
-        self.assertEqual(2, len(acceptance.size_problems({"new": (None, 601), "large": (874, 875)})))
+        baseline = {"large": 874, "growth": 800}
+        self.assertEqual([], acceptance.size_problems({"new": 600, "large": 874, "growth": 840, "small": 500}, baseline))
+        self.assertEqual(2, len(acceptance.size_problems({"new": 601, "large": 918, "growth": 840}, baseline)))
 
     def test_unknown_status_cannot_be_summarised(self):
         self.assertEqual(NEEDS_DECISION, perf.worst([PASS, NEEDS_DECISION]))

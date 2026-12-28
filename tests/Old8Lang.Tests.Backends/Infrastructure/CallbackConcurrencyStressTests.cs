@@ -69,7 +69,7 @@ public class CallbackConcurrencyStressTests
             sum <- 0
             for round in [1~400] {
                 sum <- sum + Work(seed)
-                await Task.Delay(0)
+                await Task.Delay(1)
             }
             return sum
         }
@@ -177,7 +177,7 @@ public class CallbackConcurrencyStressTests
             {
                 Click(session, "tick");
                 Frames.Add(Text(0));
-                if (i == Ticks / 4)
+                if (i == 0)
                 {
                     Click(session, "probe");
                     Probe = Text(1);

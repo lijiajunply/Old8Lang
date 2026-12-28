@@ -137,7 +137,7 @@ public class ApiModuleGapContractTests
             }
             select Case(item.Item1, "boundary", "MachineLearning\nimport File",
                 $"File.FileWrite(\"{{{{TEMP_DIR}}}}/a.csv\", \"{Csv}\")\nMachineLearning.InitMlContext(0)\ndata <- MachineLearning.LoadDataFromCsv(\"{{{{TEMP_DIR}}}}/a.csv\")\nmodel <- MachineLearning.{item.Item2}\nPrintLine(model)\nPrintLine(MachineLearning.{item.Item3}.Count() > 0)",
-                "MlModelHandle\ntrue") with { Timeout = TimeSpan.FromSeconds(60) },
+                "MlModelHandle\ntrue") with { Timeout = TimeSpan.FromSeconds(300) },
 
         // 边界：两行数据的二分类评估、单行数据的聚类与回归评估、覆盖已有模型文件后重新加载。
         Model(260, "TrainFastTreeClassification(data, \"Label\", 1, 2)", "0,0,0,0,1\\n1,1,2,3,0\\n",

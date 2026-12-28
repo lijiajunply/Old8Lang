@@ -63,13 +63,6 @@ public partial class BytecodeVisitor
         if (node.Opera is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             var dotRight = CallSyntaxAdapter.Normalize(node.Right);
-            if (node.Opera == LangTokenType.Dot && dotRight is Instance &&
-                node.Left is LangId { IdName: var receiverName, Position.Line: > 0 } receiver &&
-                _compiler.IsImportedName(receiverName))
-            {
-                // 模块桥接错误按调用点（接收者起点）定位，避免指向点号或方法名。
-                callPosition = receiver.Position;
-            }
 
             // 静态类 API（Task.Delay / Thread.Sleep / Assert.Equal ...）必须在访问左操作数之前拦截：
             // 解释器把这些静态类注册为全局对象，字节码模式没有对应对象，按普通成员访问走只会报
@@ -101,6 +94,11 @@ public partial class BytecodeVisitor
 
             // 检查是否是 super 表达式
             bool isSuperAccess = node.Left is SuperExpression;
+            // 导入模块的成员调用（OS.Process()）与解释器、IL 一致，参数错误取接收者（模块别名）所在位置。
+            var accessPosition = node.Left is LangId { Position.Line: > 0 } importedModuleId &&
+                                 _compiler.IsImportedName(importedModuleId.IdName)
+                ? importedModuleId.Position
+                : callPosition;
 
             if (node.Opera == LangTokenType.Dot)
             {
@@ -108,7 +106,7 @@ public partial class BytecodeVisitor
                 if (node.Left != null)
                     node.Left.Accept(this);
 
-                EmitDotAccessBody(dotRight, isSuperAccess, callPosition);
+                EmitDotAccessBody(dotRight, isSuperAccess, accessPosition);
                 return null;
             }
 
@@ -131,7 +129,7 @@ public partial class BytecodeVisitor
             // 接收者非 null：执行与普通点访问相同的访问/调用；
             // super 接收者必须走父类非虚调用，否则会错误命中子类 override
             PatchJump(nonNullJump, GetCurrentPosition());
-            EmitDotAccessBody(dotRight, isSuperAccess, callPosition);
+            EmitDotAccessBody(dotRight, isSuperAccess, accessPosition);
             PatchJump(endJump, GetCurrentPosition());
             return null;
         }

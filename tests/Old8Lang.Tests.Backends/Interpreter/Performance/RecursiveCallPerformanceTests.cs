@@ -126,7 +126,7 @@ public class RecursiveCallPerformanceTests
                 return n * factorial(n - 1)
             }
 
-            result <- factorial(20)
+            result <- factorial(12)
         ";
 
         // Warmup

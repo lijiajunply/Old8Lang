@@ -354,6 +354,25 @@ class AcceptanceTests(unittest.TestCase):
             with self.assertRaises(EvidenceError):
                 acceptance.classify_strict(errors, code)
 
+    def test_pr_gate_decides_a9_while_strict_is_recorded_separately(self):
+        verifier = self.verifier()
+        verifier.inspect = lambda: None
+        verifier.measured = lambda: {"gates": {f"A{i}": PASS for i in range(1, 8)}, "scenarios": [], "problems": []}
+        verifier.differential = lambda: (PASS, [])
+        verifier.default_pr = lambda: (PASS, [])
+        verifier.default_strict = lambda: (FAIL, ["registered"])
+        verifier.performance = lambda: (PASS, [])
+        verifier.verify_dll = lambda: (PASS, [])
+        verifier.dev_check = lambda: (PASS, [])
+        verifier.file_size = lambda: (PASS, [])
+        result = verifier.verify()
+        self.assertEqual(PASS, result["mainGates"]["A9"])
+        self.assertEqual(FAIL, result["gates"]["A9.default-strict"]["status"])
+        verifier.default_pr = lambda: (FAIL, ["real failure"])
+        verifier.default_strict = lambda: (PASS, [])
+        result = verifier.verify()
+        self.assertEqual(FAIL, result["mainGates"]["A9"])
+
     def verifier(self) -> acceptance.Verifier:
         expected = self.root / "expected.json"
         common.write_json(expected, {"schema": a8.EXPECTED_SCHEMA, "gitHead": acceptance.BASE_COMMIT, "runId": "1",

@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [验证](test.md)
 
-当前进度：P0~P4 完成，P4 已合入本地 `master`（`aeaf559de`），远端未合。P5 的用例与文档已完成并进入 `6e1cd6925`，该提交的普通门禁已通过。**P5-01 仍未完成**：A1~A8、性能档和 `dev_check.py` 没有当前提交的结果，见 [P5 状态](#p5-状态)。
+当前进度：P0~P4 完成，P4 已合入本地 `master`（`aeaf559de`），远端未合。P5 的用例与文档已完成并进入 `6e1cd6925`；**P5-01 已完成**，正式候选 `ea06bca57` 的 A1~A7 与 A9 通过、A8 结构性未决项经维护者书面接受，见 [P5 状态](#p5-状态)。
 
 ## 评审
 
@@ -60,7 +60,7 @@
 
 ## P5 收口
 
-- [ ] P5-01 完整门禁与 11 个场景结果写入 `test.md`（P4 的结果已写入，可入库的结论见 [P5 状态](#p5-状态)；含 P5 改动的普通门禁已通过，其余待按[验收协议](acceptance.md)执行）
+- [x] P5-01 完整门禁与 11 个场景结果写入 `test.md`（候选 `ea06bca57` 正式验收完成；A8 未决项经维护者书面接受，见 [P5 状态](#p5-状态)）
 - [x] P5-02 更新 IL 分配预算，补六个核心场景的粗阈值用例
 - [x] P5-03 更新 CHANGELOG、MODE_SUPPORT、PERFORMANCE_GUIDE
 - [x] P5-04 关闭对应 Todo，评估 `double` 字段结构体存储是否立项（结论：暂不立项，见 [design.md §5.1](design.md#51-字段存储)）
@@ -116,5 +116,31 @@ GitHub 运行 `51941683886`，Linux x64，Release，artifact 已独立核验。�
 | P5 分配用例（`CollectionPerformanceSmokeTests`、`IlTypedAllocationSmokeTests`） | 6 / 6、6 / 6，含在上项 |
 | 持久化 DLL 与 `build-dll` | 10 / 10，含在上项 |
 
-**P5-01 尚未完成**（2026-12-28）：历史正式候选 `88a26ab5`（tree `b9d2f0fb`）采用同机 SDK 11.0.100 和原样 P0，报告 SHA-256 `e1f4bf65ed703860759fb5fecf3173ce3e5c781db32bfc359563a67b2c777451`：A1、A3~A7 通过；A2 原始分配三次均为 402,064 B，超过严格 400,000 B，不扣固定开销，未通过。后续优化候选存在独立功能和构建证据，但正式测量因资源/证据门禁没有有效样本，未合入本次准备成果。A8 全量差分、A9 默认/性能档、`dev_check.py` 仍未取得当前候选正式证据。
-本批只保留已有验收工具准备及独立 mixin 访问校验/持久化证据功能修复；不得将历史不同候选的结果或普通自测写为当前正式通过。P4 数据和 `5cce800ee` 的定向结果均为历史记录。取证规则见[验收协议](acceptance.md)，原始证据在仓库外。
+### 正式候选 `ea06bca57`（2026-12-28，P5-01 完成）
+
+- 候选 `ea06b579c039f46c1321814284ee1b1f7920ff`（tree `7b42c544081ac4795a2bd7a662fb6662f454ba02`）；同机 SDK 11.0.100、原样 P0 `e635ab28a`、.NET 10；维护者 2026-12-28 书面授权（仓库外 `il-p5-pr-20261228-1842/formal.json`，SHA-256 `c399a53938b71420be9121cf5a93de0d3175cc1bb6c49a0e25d450356dba3200`）。
+- `verify`：`overall=NEEDS_DECISION`，`mainGates` 为 A1~A7 `PASS`、A8 `NEEDS_DECISION`（INCOMPLETE，`rejected=[]`）、A9 `PASS`，`globalProblems=[]`。按维护者 2026-12-28 裁定，A9 以默认 PR 档判定，`A9.default-strict` 单列为 `FAIL`（已知缺陷 430、等待 VM 清洁基线 394、待裁定 10、既有覆盖缺口 1；较基线的变化来自修复/清理的已登记项，未改基线）。A8 结构性未决项由维护者同日书面接受为已知排除项，故 P5-01 按[验收协议](acceptance.md) §4 完成。
+- A1~A7 全部 `PASS`（`perf-report.json`，SHA-256 `dbe792659defa1afad8f1be963df2f81eb3ffc9653120412dfe2ea0ae231aa3e`）：
+
+  | 标准 | 场景 | 正式结果 |
+  |---|---|---|
+  | A1 | ArithmeticLoop_50k | 1.02、0.97、1.01 倍；2,000 B |
+  | A1 | FunctionCall_8Args_30k | 1.02、1.03、0.63 倍；2,000 B |
+  | A1 | ObjectFieldAndMethod_20k | 0.61、0.51、0.61 倍；2,096 B |
+  | A1 | PolymorphicDispatch_10k | 0.47、0.57、0.58 倍；2,128 B |
+  | A2 | ObjectCreateAndField_10k | 1.13、1.13、1.07 倍；322,064 B（≤400,000） |
+  | A3 | CollectionList_10k | 1.08、1.14、1.23 倍；504,456 B（1.004 倍对照） |
+  | A4 | ClosureCall_8Captures_50k | 1.10、1.08、1.07 倍；3,560 B |
+  | A4 | ClosureCapturedDelegate_50k | 0.96、0.94、0.93 倍；2,000 B |
+  | A5 | ClosureCreateAndCall_10k | 0.46、0.46、0.41 倍（VM）；1,762,000 B（176 B/次） |
+  | A6 | StringConcat_2k | 中位比 0.986；8,058,960 B |
+  | A6 | ExceptionTryCatch_10k | 中位比 0.975；4,862,624 B |
+  | A7 | 冷编译（`--no-cache`） | 中位比 1.033 |
+
+- A8：5,723 条审计记录、5,048 个用例；5,386 `same`、334 `excluded`、2 `different`（D1 批准）、1 `nondeterministic`；`rejected=[]`。未决项：`nondeterministic` 1、`position` 7、`uncompared` 15、`cli_contract` 17、`direct_entry` 177、`unobserved_entry` 27；维护者接受为已知排除项（`a8-report.json`，SHA-256 `5e177b2315a4593a76ee782adc23b85e302a730b730c584dd0e319db200cbebb`）。
+- A9：默认 PR 档 12,964 / 12,964 全部通过；性能档 516 / 516（Parser 4、Conformance 75、Runtime 49、Backends 264、Libraries 11、LanguageServer 34、Integration 79）；ILVerify 与 build-dll 10 / 10；`dev_check.py` Release 零警告、Debug 从无产物 `-warnaserror` 通过；文件规模门禁通过。
+- 收据 SHA-256：build `60bcbd4540978a007f8afec41b51ecaf01811cf7c3694631422d899a32c83cf2`；default-strict `8000393b5ed3d8fa423bbe6d3d5523feda2a6867906cdebd0a17f5c05e823278`；default-pr-report `135dae010b80be3b129d4dae1f15b90c834c2b125521625a53f6b9ee6213fb0d`；a8-differential `75ee247e5ccc678eb3718c3ca8b8ed527c9ef29f11d848a674de154ef139dd81`；performance-strict `19ab0277784da022f97b10dce4608ff97d10bbe1575dd6e99062cc8526f25075`；dev-check `acd466b472399709ea0f033b6dd00f718e2c33626e8a893197a0f5e2b504652f`；perf-measure `04b0eb46fe0604ddf06581293c1bc312d652ae1d88d0c48c10fdc0485559a2b5`。`acceptance.json` SHA-256 `3450f2bd1660a885af5f76588379c8e59a4ea24664229c116d90d52550a914a8`。原始证据目录：`/Users/luckyfish/.local/state/t3-pilots/old8lang-il-vm-20261224/il-p5-pr-20261228-1842/evidence`。
+
+### 历史记录
+
+历史正式候选 `88a26ab5`（tree `b9d2f0fb`）采用同机 SDK 11.0.100 和原样 P0，报告 SHA-256 `e1f4bf65ed703860759fb5fecf3173ce3e5c781db32bfc359563a67b2c777451`：A1、A3~A7 通过；A2 原始分配三次均为 402,064 B，超过严格 400,000 B，未通过。候选 `f6e99b5f1` 的 `default-strict` 因会话中断成为 `UNKNOWN`；后续候选（`48f11055c`、`994f5aa09`、`c2b0e3fb8`）的失败记录保留在仓库外对应证据目录，不作为本候选证据。P4 数据和 `5cce800ee` 的定向结果均为历史记录。

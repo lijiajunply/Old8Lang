@@ -67,7 +67,11 @@ public sealed partial class CSharpTranspiler
             writer.WriteLine("using var __o8_inherited_scope_guard = global::Old8Lang.Execution.StructuredConcurrencyRuntime.SuppressInheritedScope();");
         WriteProfilingEnter(writer, decl.Name);
         var previousAsync = _inAsyncFunction;
+        var previousGenerator = _inGenerator;
         _inAsyncFunction = decl.IsAsync;
+        // 生成器内声明的局部函数/块体 lambda 不是外层生成器的一部分；
+        // 其自身的 return 不能按外层 yield 语义降级。
+        _inGenerator = false;
         try
         {
             if (isAsyncGenerator)
@@ -80,6 +84,7 @@ public sealed partial class CSharpTranspiler
         finally
         {
             _inAsyncFunction = previousAsync;
+            _inGenerator = previousGenerator;
         }
 
         WriteProfilingExit(writer);
