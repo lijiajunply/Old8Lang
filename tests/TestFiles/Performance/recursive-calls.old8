@@ -60,9 +60,9 @@ func sumTree(node) {
 // 执行测试
 PrintLine("测试递归调用性能...")
 
-// 测试阶乘 (深度 20)
-result1 <- factorial(20)
-PrintLine("Factorial(20) = " + result1)
+// 测试阶乘 (深度 12，12! 在 int 范围内，避免溢出)
+result1 <- factorial(12)
+PrintLine("Factorial(12) = " + result1)
 
 // 测试斐波那契 (深度 15，避免指数级增长)
 result2 <- fibonacci(15)

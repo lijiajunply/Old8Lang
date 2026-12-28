@@ -6,7 +6,8 @@ func increment(n) {
 }
 
 func compute(a, b) {
-    return a * b + a - b
+    // 保持每次算术与累计均在 int 范围内，避免触发整数溢出规则。
+    return (a * b + a - b) % 1000
 }
 
 // 主循环 - 100万次迭代（分批执行）
