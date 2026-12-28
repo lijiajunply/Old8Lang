@@ -133,7 +133,8 @@ python3 $T/il_p5_acceptance.py verify --run-id $RUN --root . --candidate-sha $SH
 - `SYN-MOD-004-N1` 需要 `PYTHONNET_PYDLL`。基线没有执行它；缺少时记为环境缺失，不算通过。
 - 每个测试方法的数量不得少于基线 TRX；性能档少于 P4 的数量时须说明原因。
 - `dev_check.py` 的 Debug 构建是增量的，因此执行前不得有任何 Debug 产物。
-- 新文件不超过 600 行，原有 800 行及以上的文件只减不增，按候选提交的 git 对象检查。
+- 文件规模与仓库布局门禁一致：新增 `.cs` 文件不超过 600 行，存量超过 600 行的 `.cs` 文件相对
+  `legacy-large-files.json` 基线增长不超过 5%，在干净的候选检出上检查。
 
 ## 4. 完成条件
 
