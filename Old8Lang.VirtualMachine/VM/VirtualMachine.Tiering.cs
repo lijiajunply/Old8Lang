@@ -166,13 +166,20 @@ public partial class VirtualMachine
 
     /// <summary>
     /// 编译代码发起直调前的只读查询，不计入热度；返回 null 时由调用方改走普通调用。只能由正在执行的委托调用。
+    /// 并发标志由调用方局部缓存传入；<paramref name="eagerTarget"/> 表示构建时已确认完整方法体的即时编译目标。
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private CompiledFunction? ResolveDirectTarget(CompiledFunction target)
+    private CompiledFunction? ResolveDirectTarget(CompiledFunction target, bool currentConcurrency, bool eagerTarget)
     {
-        if (!CanStayInCompiledCode())
+        if (_toolingEnabled || currentConcurrency)
         {
             return null;
+        }
+
+        if (eagerTarget)
+        {
+            // 即时编译在构建调用方时已经确认直接目标有完整方法体。
+            return target;
         }
 
         if (target.Tier is { } tier)

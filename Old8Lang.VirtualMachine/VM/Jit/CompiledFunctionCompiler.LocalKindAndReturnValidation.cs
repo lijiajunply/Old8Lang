@@ -82,7 +82,6 @@ public partial class VirtualMachine
                 Expression.Goto(done),
                 Expression.Label(slow),
                 BuildGenericLocalArithmetic(arithmetic, depth),
-                BuildRefreshConcurrencyFlag(),
                 BuildGuardStore(guard, depth + 1, self),
                 Expression.Label(done));
         }
@@ -102,17 +101,17 @@ public partial class VirtualMachine
             Expression right = isConst
                 ? Expression.Call(_constantPoolParam, ConstantPoolGetValue, Expression.Constant(srcOrConst))
                 : Expression.Call(HLoadLocal, _localsParam, Expression.Constant(srcOrConst));
-            MethodInfo compiledMethod = opMethod == VmAdd ? HCompiledAdd
-                : opMethod == VmSub ? HCompiledSub : HCompiledMul;
 
-            return Expression.Assign(
-                _stackLocals[destinationDepth],
-                Expression.Call(
-                    _vmParam,
-                    compiledMethod,
-                    Expression.Constant(instruction, typeof(Instruction)),
-                    left,
-                    right));
+            // 整数快路径没有用户代码可开启并发，只有慢路径（重载或溢出）调用后需要刷新标志。
+            return Expression.Block(
+                Expression.Assign(TempVm, left),
+                Expression.Assign(TempVmB, right),
+                BuildInlineIntArithmeticLocal(
+                    _stackLocals[destinationDepth],
+                    TempVm,
+                    TempVmB,
+                    opMethod,
+                    Expression.Constant(instruction, typeof(Instruction))));
         }
 
         private Expression BuildRefreshConcurrencyFlag() =>

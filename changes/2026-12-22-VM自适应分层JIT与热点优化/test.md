@@ -216,3 +216,32 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --vm-tier
 2. `Backends.VirtualMachine` 全部用例、默认档七个项目、性能档。性能档的 `PythonExternCli_ExitsAfterExecution` 在基线上同样失败，按已知问题对照。
 3. 用最终代码重跑 G1–G7。`Task.Retry` 和异步数据流的并发时机没有修改，也没有专门用例。
 4. `spec.md` 和 `task.md` 的状态行仍是实现前的内容，这两个文件不在本轮允许修改的范围内。
+
+### 7.8 2026-12-28 收尾修复与复验
+
+在主线 `ff3354eb7` 上复验并补了三处 Eager 热路径修复，默认策略仍为 Eager，`Adaptive` 与 Tier 2 保持关闭：
+
+- 通用局部算术改为整数快路径，只有重载/溢出慢路径刷新并发标志；融合写回慢路径不再重复刷新。
+- 编译代码直调复用调用方已刷新的并发标志，Eager 已知有完整方法体时跳过目标层检查；纯数值局部目标调用后不再刷新并发标志。
+- 直调基本类型实参校验与类/函数签名解析、错误对象构造分离，冷路径保持原别名识别与位置。
+
+复验结果：
+
+| 检查 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.slnx --configuration Debug -warnaserror --no-restore ...` | 通过，0 警告、0 错误 |
+| `dotnet test tests/Old8Lang.Tests.Backends/... --filter 'FullyQualifiedName~Backends.VirtualMachine'`（Release） | 1068 项通过，0 失败、0 跳过 |
+| `dotnet test tests/Old8Lang.Tests.Backends/... --settings tests/RunSettings/performance.runsettings --filter 'FullyQualifiedName~VmTierLifecycleTests|FullyQualifiedName~VmArithmeticConcurrencyRefreshTests'` | 26 项通过，0 失败、0 跳过 |
+| `python3 changes/.../artifacts/test_gate_tools.py -v` | 65 项通过 |
+| `python3 tests/Tools/check_layout.py` | 通过，0 条存量债务 |
+| `python3 tools/dev_check.py` | 布局、构建、Architecture 79 项通过；契约阶段 3945 项中 2 项失败（`CMD-024-INFO`、`CMD-024-FIELD` 已通过 IL/VM/VM 往返仍登记 CMD-049）及 `SYN-ERR-007-S2-CANCELLATION`/`CHILD-FAULT` 缺执行证据，均为本任务无关的既有门禁问题，已登记到 [Todo](../Todo.md) |
+
+本机短测（Apple M4，Release，每场景每策略 5 个独立进程，取进程中位数的中位数；仅作诊断，不作 G1 正式判定）：
+
+| 场景 | 基线 | 候选 | 比值 |
+|---|---:|---:|---:|
+| `FunctionFanOut_12x600` M2 | 0.3266 ms | 0.3460 ms | 1.059 |
+| `Monomorphic_StaticInline` M2 | 0.2772 ms | 0.3388 ms | 1.222 |
+| `FunctionCall_8Args_30k` M2 | 0.6348 ms | 0.4021 ms | 0.633 |
+
+正式 G1–G7 复测、M4 专用对照构建测量与 `shared-osr` 固定/轮换 30 分钟 G7 长测仍未执行；G4 设计与预期限制见归档的[跨实例 Tier 1 复用与受限 OSR](../../archive/2026-12-25-VM跨实例Tier1复用与受限OSR/design.md)。

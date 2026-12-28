@@ -414,8 +414,10 @@ public partial class VirtualMachine
         Instruction instruction,
         BytecodeFile definingFile,
         ConstantPool pool,
-        CompiledFunction target) =>
-        ResolveDirectTarget(target) is { } current
+        CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget) =>
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled0(current, instruction, definingFile, pool, null, true, false)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 0);
 
@@ -425,8 +427,10 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget,
         VmValue a0) =>
-        ResolveDirectTarget(target) is { } current
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled1(current, instruction, definingFile, pool, null, true, false, a0)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 1, a0);
 
@@ -436,9 +440,11 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget,
         VmValue a0,
         VmValue a1) =>
-        ResolveDirectTarget(target) is { } current
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled2(current, instruction, definingFile, pool, null, true, false, a0, a1)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 2, a0, a1);
 
@@ -448,10 +454,12 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget,
         VmValue a0,
         VmValue a1,
         VmValue a2) =>
-        ResolveDirectTarget(target) is { } current
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled3(current, instruction, definingFile, pool, null, true, false, a0, a1, a2)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 3, a0, a1, a2);
 
@@ -461,11 +469,13 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget,
         VmValue a0,
         VmValue a1,
         VmValue a2,
         VmValue a3) =>
-        ResolveDirectTarget(target) is { } current
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled4(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 4, a0, a1, a2, a3);
 
@@ -475,12 +485,14 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget,
         VmValue a0,
         VmValue a1,
         VmValue a2,
         VmValue a3,
         VmValue a4) =>
-        ResolveDirectTarget(target) is { } current
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled5(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 5, a0, a1, a2, a3, a4);
 
@@ -490,13 +502,15 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget,
         VmValue a0,
         VmValue a1,
         VmValue a2,
         VmValue a3,
         VmValue a4,
         VmValue a5) =>
-        ResolveDirectTarget(target) is { } current
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled6(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 6, a0, a1, a2, a3, a4, a5);
 
@@ -506,6 +520,8 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget,
         VmValue a0,
         VmValue a1,
         VmValue a2,
@@ -513,7 +529,7 @@ public partial class VirtualMachine
         VmValue a4,
         VmValue a5,
         VmValue a6) =>
-        ResolveDirectTarget(target) is { } current
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled7(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5, a6)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 7, a0, a1, a2, a3, a4, a5, a6);
 
@@ -523,6 +539,8 @@ public partial class VirtualMachine
         BytecodeFile definingFile,
         ConstantPool pool,
         CompiledFunction target,
+        bool isConcurrent,
+        bool eagerTarget,
         VmValue a0,
         VmValue a1,
         VmValue a2,
@@ -531,7 +549,7 @@ public partial class VirtualMachine
         VmValue a5,
         VmValue a6,
         VmValue a7) =>
-        ResolveDirectTarget(target) is { } current
+        ResolveDirectTarget(target, isConcurrent, eagerTarget) is { } current
             ? InvokeCompiled8(current, instruction, definingFile, pool, null, true, false, a0, a1, a2, a3, a4, a5, a6, a7)
             : InvokeDirectThroughFrame(instruction, definingFile, pool, target.Function, 8, a0, a1, a2, a3, a4, a5, a6, a7);
 }

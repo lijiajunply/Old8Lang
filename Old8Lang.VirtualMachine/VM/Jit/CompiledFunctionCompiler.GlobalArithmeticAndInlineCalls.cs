@@ -347,7 +347,8 @@ public partial class VirtualMachine
             return true;
         }
 
-        private void EmitCallInstruction(Instruction[] instructions, int index, int depth)
+        /// <summary>生成一次调用语句；返回调用后是否需要刷新并发标志。</summary>
+        private bool EmitCallInstruction(Instruction[] instructions, int index, int depth)
         {
             var instruction = instructions[index];
             var operands = (object[])instruction.Operand!;
@@ -361,7 +362,7 @@ public partial class VirtualMachine
             {
                 if (TryEmitInlineDirectCall(instruction, targetFunction, argCount, funcSlot))
                 {
-                    return;
+                    return false;
                 }
             }
 
@@ -376,18 +377,20 @@ public partial class VirtualMachine
                     throw new UnsupportedCompiledFunctionException();
                 }
 
-                var callArgs = new Expression[4 + argCount];
+                var callArgs = new Expression[6 + argCount];
                 callArgs[0] = BuildLoadInstruction(index);
                 callArgs[1] = _definingFileParam;
                 callArgs[2] = _constantPoolParam;
                 callArgs[3] = BuildDirectTarget(directTarget);
+                callArgs[4] = _isConcurrentLocal;
+                callArgs[5] = Expression.Constant(_session is null);
                 for (int k = 0; k < argCount; k++)
                 {
-                    callArgs[4 + k] = _stackLocals[funcSlot + k];
+                    callArgs[6 + k] = _stackLocals[funcSlot + k];
                 }
 
                 Emit(Expression.Assign(_stackLocals[funcSlot], Expression.Call(_vmParam, HInvokeDirect[argCount], callArgs)));
-                return;
+                return MayChangeConcurrency(directTargetFunction);
             }
 
             if (argCount > 4)
@@ -408,6 +411,81 @@ public partial class VirtualMachine
             }
 
             Emit(Expression.Assign(_stackLocals[funcSlot], Expression.Call(_vmParam, HInvokeByName[argCount], byNameArgs)));
+            return true;
+        }
+
+        /// <summary>
+        /// 参数仅为数值/布尔/字符且只含局部变量、比较、跳转与算术的函数取不到用户对象，
+        /// 执行期间不会开启并发全局；调用后可省掉一次易失读。其余函数保守返回 true。
+        /// </summary>
+        private bool MayChangeConcurrency(FunctionMetadata function)
+        {
+            if (!function.TryGetPositionalFastCallTypeKinds(function.Parameters.Count, out var kinds) ||
+                Array.Exists(kinds, static kind => kind is not (
+                    FunctionMetadata.FastParameterTypeKind.Int or FunctionMetadata.FastParameterTypeKind.Double or
+                    FunctionMetadata.FastParameterTypeKind.Bool or FunctionMetadata.FastParameterTypeKind.Char)))
+            {
+                return true;
+            }
+
+            foreach (var instruction in function.GetInstructionArray())
+            {
+                if (instruction.OpCode == OpCode.LoadConst &&
+                    _vm._bytecodeFile.ConstantPool.GetConstant(instruction.IntOperand) is object[] or string[])
+                {
+                    // 数组常量可能与重载运算等交互，保守按可执行用户代码处理。
+                    return true;
+                }
+
+                switch (instruction.OpCode)
+                {
+                    case OpCode.Nop:
+                    case OpCode.LoadConst:
+                    case OpCode.LoadLocal:
+                    case OpCode.StoreLocal:
+                    case OpCode.LoadNull:
+                    case OpCode.LoadTrue:
+                    case OpCode.LoadFalse:
+                    case OpCode.Pop:
+                    case OpCode.Dup:
+                    case OpCode.LoadAnnotationCleared:
+                    case OpCode.AssertType:
+                    case OpCode.Add:
+                    case OpCode.Sub:
+                    case OpCode.Mul:
+                    case OpCode.Mod:
+                    case OpCode.Neg:
+                    case OpCode.AddLocals:
+                    case OpCode.SubLocals:
+                    case OpCode.MulLocals:
+                    case OpCode.AddLocalConst:
+                    case OpCode.SubLocalConst:
+                    case OpCode.Equal:
+                    case OpCode.NotEqual:
+                    case OpCode.Greater:
+                    case OpCode.Less:
+                    case OpCode.GreaterEqual:
+                    case OpCode.LessEqual:
+                    case OpCode.Jump:
+                    case OpCode.JumpIfFalse:
+                    case OpCode.JumpIfTrue:
+                    case OpCode.JumpIfFalseStrict:
+                    case OpCode.BranchIfNotEqual:
+                    case OpCode.BranchIfEqual:
+                    case OpCode.BranchIfGreaterEqual:
+                    case OpCode.BranchIfGreater:
+                    case OpCode.BranchIfLessEqual:
+                    case OpCode.BranchIfLess:
+                    case OpCode.ExecuteDefers:
+                    case OpCode.Return:
+                    case OpCode.ReturnVoid:
+                        break;
+                    default:
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>可共享构建从 self 读取目标，使方法体不嵌入本虚拟机的分层状态。</summary>

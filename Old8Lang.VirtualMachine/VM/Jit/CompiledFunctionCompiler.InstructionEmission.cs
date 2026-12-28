@@ -133,7 +133,6 @@ public partial class VirtualMachine
                 case OpCode.AddLocalConst:
                 case OpCode.SubLocalConst:
                     Emit(BuildGenericLocalArithmetic(instruction, depth));
-                    Emit(BuildRefreshConcurrencyFlag());
                     break;
 
                 case OpCode.Equal:
@@ -176,8 +175,10 @@ public partial class VirtualMachine
                     break;
 
                 case OpCode.Call:
-                    EmitCallInstruction(instructions, index, depth);
-                    Emit(BuildRefreshConcurrencyFlag());
+                    if (EmitCallInstruction(instructions, index, depth))
+                    {
+                        Emit(BuildRefreshConcurrencyFlag());
+                    }
                     break;
 
                 case OpCode.CallDynamic:

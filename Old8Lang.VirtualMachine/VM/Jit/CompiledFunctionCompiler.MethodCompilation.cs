@@ -239,15 +239,15 @@ public partial class VirtualMachine
 
         private static readonly MethodInfo[] HInvokeDirect =
         [
-            VmMethod(nameof(CompiledInvokeDirect0), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction)),
-            VmMethod(nameof(CompiledInvokeDirect1), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(VmValue)),
-            VmMethod(nameof(CompiledInvokeDirect2), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(VmValue), typeof(VmValue)),
-            VmMethod(nameof(CompiledInvokeDirect3), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
-            VmMethod(nameof(CompiledInvokeDirect4), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
-            VmMethod(nameof(CompiledInvokeDirect5), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
-            VmMethod(nameof(CompiledInvokeDirect6), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
-            VmMethod(nameof(CompiledInvokeDirect7), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
-            VmMethod(nameof(CompiledInvokeDirect8), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue))
+            VmMethod(nameof(CompiledInvokeDirect0), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool)),
+            VmMethod(nameof(CompiledInvokeDirect1), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirect2), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirect3), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirect4), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirect5), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirect6), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirect7), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue)),
+            VmMethod(nameof(CompiledInvokeDirect8), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(CompiledFunction), typeof(bool), typeof(bool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue))
         ];
 
         private static readonly MethodInfo[] HInvokeByName =
