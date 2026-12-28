@@ -1,6 +1,6 @@
 # 任务清单
 
-Windows 生命周期定向验证和早期 Linux、macOS 记录见[实测第 5、6 节](test.md#5-windows-生命周期)。仍需在同一候选上复核三平台进程清理及两个编辑器的真实交互。
+三平台进程清理证据见[实测第 5、7 节](test.md#5-windows-生命周期)（Windows 见第 5 节；macOS 实机与 Linux aarch64 容器见第 7 节）；两个编辑器的真实交互见[第 7 节](test.md#7-2026-12-28-当前主线复核)。
 
 ## P1 接口
 
@@ -13,7 +13,7 @@ Windows 生命周期定向验证和早期 Linux、macOS 记录见[实测第 5、
 - [x] `Program.Main` 支持 `--dsl-host`
 - [x] `Old8Lang.Tooling.Protocol` 增加消息类型
 - [x] 管理器：启动、取消、超时、重启、停用、闲置退出
-- [ ] 三个平台上确认没有残留进程（含正常关闭和撤销信任）
+- [x] 三个平台上确认没有残留进程（含正常关闭和撤销信任；macOS、Linux 当前候选见 test.md §7，Windows 见 §5）
 
 ## P3 信任
 
@@ -38,7 +38,7 @@ Windows 生命周期定向验证和早期 Linux、macOS 记录见[实测第 5、
 
 - [x] 确认编译没有副作用
 - [x] 实现 `Analyze`
-- [ ] 在两个编辑器中手工检查
+- [x] 在两个编辑器中手工检查（2026-12-28：真实 Avalonia IDE 与 VS Code 隔离实例，见 test.md §7）
 
 ## P7 收口
 
@@ -48,5 +48,5 @@ Windows 生命周期定向验证和早期 Linux、macOS 记录见[实测第 5、
 - [x] `Docs/MODE_SUPPORT.md`：注明 `-s` 不变
 - [x] `vscode-old8lang` 的 README 与受限模式说明
 - [x] `Docs/CHANGELOG.md`：仅记录插件接口
-- [ ] `python3 tools/dev_check.py` 与默认档全量测试
+- [x] `python3 tools/dev_check.py` 与默认档全量测试（dev_check 通过；默认档 12945/12954，9 项与 DSL 无关的既有失败已记录 Todo 与 test.md §7）
 - [x] 实测结果写回 [test.md](test.md)

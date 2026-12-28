@@ -157,3 +157,26 @@ W7、W8 确实等待约 10 分钟，不进入默认档；本次实际验证通�
   - 同一 run 的 Windows job failure：`platform-windows.log` 显示 `cp1252` 解码 UnicodeDecodeError 后 `check_layout.py` 访问空 stdout 引发 AttributeError，布局门禁终止（exit 2），未执行真实 Windows T09；macOS job cancelled。三平台清理仍未验收。
 - 原本机四份 TRX 独立重新解析：LanguageServer 20/20、Integration 104/104、Sonqelra 环境档 7/7；另有 `sonqelra-dsl-integration.trx` 0 项。该空 TRX 的 `logs/sonqelra-dsl-integration.log` 明确显示默认筛选组合排除 `Category=EnvironmentRequired`，没有匹配任何 Sonqelra 测试，exit 0 不构成通过。实际有效的 7 项来自带环境档 runsettings 的 `sonqelra-dsl-integration-env.trx`。
 - 当前 VS Code 已安装（1.151.1、arm64）；只读复核 `AXIsProcessTrusted() == false`。未修改系统访问权限、真实窗口、用户 profile，也未重启/启动编辑器或重复已通过的测试。此前真实隔离实例只证明窗口/诊断外观和观测脚本退出清理，不能冒充正常关闭与撤销信任时产品清理，更不能证明两编辑器 GUI 的信任、补全、悬停、高亮、Sonqelra 人工验收通过。仍需有现存权限的人工实际操作和集成云端 Windows 复验；保持未勾选项，不扩大权限或触发新运行。
+
+## 7. 2026-12-28 当前主线复核
+
+候选：`4e83b6144`（干净 `master`，独立工作树验证）。macOS arm64、Release；本机辅助功能权限此时可用，可在真实窗口中执行点击和按键。外部证据目录：`~/.local/state/t3-pilots/old8lang-il-vm-20261224/dsl-editor-closeout-1856/evidence/20261228-master-gui`（`README.md`、6 张截图）。
+
+| 内容 | 命令 / 方式 | 结果 |
+|---|---|---|
+| 构建 | `dotnet build Old8Lang.slnx --configuration Release -warnaserror -v q` | 成功，0 警告、0 错误 |
+| 开发自检 | `python3 tools/dev_check.py` | 通过：布局检查通过、Debug 0 警告 0 错误、Architecture 79/79；工作树无差异故未运行受影响契约用例 |
+| LanguageServer DSL 定向 | `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --configuration Release --filter "FullyQualifiedName~Dsl"` | 42/42 通过，含 T01 未信任不启动、撤销信任终止进程、故障恢复、停止禁用、真实语言服务器进程清理 |
+| Integration Dsl / IDE 信任 / Architecture | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Release --filter "(FullyQualifiedName~Dsl|FullyQualifiedName~IdeProjectTrustTests|FullyQualifiedName~Old8Lang.Tests.Integration.Architecture)&Category!=Performance&Category!=EnvironmentRequired"` | 106/106 通过（配置检查、卸载不影响语言服务器、Sonqelra 诊断映射等） |
+| Sonqelra 环境契约 | `SONQELRA_HOME=/Users/luckyfish/Documents/Project/RiderProjects/Sonqelra dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Release --no-build --settings tests/RunSettings/environment.runsettings --filter "FullyQualifiedName~SonqelraDslIntegrationTests"` | 7/7 通过，含 `Analyze_ReportsErrorsWithoutWritingFiles` 与三模式执行 |
+| 旧插件不重编译兼容（A2） | 直接用 2026-12-25 证据目录中的 `Old8Lang.Tests.Shared.dll` 通过当前 `--dsl-host` 进程发送 load + analyze | 加载成功（`supportsEditing: true`），返回 `v1: 不允许 bad` 诊断，`loaded.txt` 出现、`executed.txt` 不存在 |
+| Linux 容器 DSL 定向（T09 等） | `docker run --rm --cpus 3 -v <4e83工作树>:/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 bash -lc 'dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --configuration Release --filter "FullyQualifiedName~Dsl" --nologo'`（Linux 7.0.14-linuxkit aarch64） | 42/42 通过，含 `Trust_ControlsPlugin_AndProcessesAreCleanedUp`、撤销信任终止进程、强杀语言服务器清理插件进程；exit 0 |
+| VS Code 既有测试脚本 | `node node_modules/typescript/lib/tsc.js -p ./ && node test/run-tests.js`（本机 `node_modules/.bin/tsc` 链接目标缺失，直接用已装 `typescript/lib/tsc.js` 编译） | 全部通过（语法、解析、未信任工具解析、扩展契约、LSP E2E、DAP E2E） |
+| 真实 Avalonia Old8Lang Studio 信任流程 | 隔离 fixture 与临时数据目录；辅助功能点击“信任”→“更改项目信任”→“不信任” | 对话框列出 `test.editor@1.0.0 / Old8Lang.Tests.Shared.dll`；信任前 `loaded.txt`/`executed.txt` 不存在、无 `--dsl-host`；信任后 `loaded.txt` 出现、`executed.txt` 不存在，`main.old8:2` 显示 `v1: 不允许 bad`，状态栏“已信任项目，DSL 编辑功能可用”；撤销后 `trusted-projects.json` 记录 false、`--dsl-host` 立即退出、DSL 警告清除而普通错误保留 |
+| 真实 Sonqelra 插件包（Avalonia IDE） | 信任询问列出 `Old8Lang.SonqelraDsl@0.1.0 / Old8Lang.SonqelraDsl.dll`，点击信任 | `--dsl-host` 启动；问题面板显示 `main.old8:4 Unexpected statement 'boom'`；关闭 IDE 并等待 EOF 宽限后无残留 IDE / LanguageServer / `--dsl-host` |
+| 真实 Sonqelra 插件包（VS Code 1.151.1） | 隔离 `--user-data-dir`/`--extensions-dir` 安装扩展副本，打开 fixture | 扩展激活并启动 LanguageServer 与 `--dsl-host`；`main.old8:4` 的 `boom` 显示错误波浪线、问题计数 1；关闭窗口后无残留 Code / LanguageServer / `--dsl-host` |
+| 默认档全量测试 | 独立工作树执行 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr --project Parser --project Conformance --project Runtime --project Backends --project Libraries --project LanguageServer --project Integration`（`4e83b6144` 上 `f6e99b5f1` 尚未接入的四项 IL P5 前置脚本由显式全部项目绕过；之后 `f6e99b5f1` 已修复且 `test_coverage_history.py` 61/61 通过） | 共 12954 项：12945 通过、9 项与 DSL 无关的既有失败（见下）；LanguageServer 1010/1010、Integration DSL / IDE 信任全部通过，exit 1 仅由既有失败触发 |
+
+全量测试的 9 项既有失败（已登记到 `changes/Todo.md`，不属于 DSL 编辑器）：`STAGE4-E4-SCOPE-EXTENSIONS` IL 10 ms 延时顺序、`API-MOD-272-boundary` 三模式 60 秒超时、`CMD-024-INFO` / `CMD-024-FIELD` KnownDefectRecovered、`ModuleBridgeArgumentError_ReportsCallSitePosition` `-vm` 行号、4 项 `BenchmarkScriptInventory*` 过期登记。
+
+说明：本机 VS Code 1.151.1 仍会把 CLI 打开的隔离 fixture 自动视为已信任（未出现受限模式/信任对话框）；未信任时扩展只发送空 `trustedRoots` 的协议行为由 `workspacePolicy` 与语言服务器测试覆盖。IDE 默认按钮仍为“不信任”，截图中“信任”为强调色。DSL 范围代码在 `4e83b6144..ddd9cc18e` 无差异。
