@@ -8,11 +8,10 @@
 
 ## 开发方案索引
 
-- [八项开发任务的主线入口](2026-12-28-主线开发整合/task.md)
-- [规则驱动重放试点](2026-12-25-规则驱动重放试点/spec.md)
+- [主线开发整合入口](2026-12-28-主线开发整合/task.md)
+- [语言契约测试体系（含规则驱动重放试点）](2026-12-23-语言契约测试体系/spec.md) · [任务清单](2026-12-23-语言契约测试体系/task.md)
 - [下一轮语法与类型推断（S0–S3）](2026-12-27-S0-S3语法/spec.md) · [任务清单](2026-12-27-S0-S3语法/task.md)
-- [性能诊断与优化建议](2026-12-24-性能诊断与优化建议/spec.md) · [任务清单](2026-12-24-性能诊断与优化建议/task.md)
-- [解释器性能基线](2026-12-24-解释器性能基线/spec.md) · [任务清单](2026-12-24-解释器性能基线/task.md)
+- [性能诊断与优化建议（含解释器性能基线）](2026-12-24-性能诊断与优化建议/spec.md) · [任务清单](2026-12-24-性能诊断与优化建议/task.md)
 
 ## 语言行为：多个模式
 
@@ -115,7 +114,7 @@
 - [ ] **VM 模式不支持宿主实例方法的命名参数**：必填参数用命名形式时报 ARGUMENT_ERROR；可选参数用命名形式时被忽略并改用默认值，例如 `h.UploadFilesAsync(url, files, parameterName: "doc")` 仍以 `files` 上传。解释器和 IL 正常。2026-12-25 实测，早于本次改动存在。
 - [ ] **`WebSocketClient` 回调出错的边界**：消息处理函数抛出 `OperationCanceledException` 时会被当作正常取消，接收停止但 `IsConnected` 不变，也不通知；错误处理函数自身出错时，断开处理函数不会被调用。阅读 `libs/Old8Lang.NetLib/WebSocketClient.cs` 得出，未运行验证。
 - [ ] **API-MOD-240 选择性导入用例的 VM 网络失败未闭环**：`API-MOD-240-import_alias_and_selective` 曾在 VM 模式的单次运行中失败（原 `runs/13-final/result.trx`：第 9 行 `Wait`，`call().Wait()` 以 `InvalidOperationError` 包装 `AggregateException`，内层 `InvalidOperationException`，WebSocket 状态 `Aborted`）；同例解释器、IL、VM 字节码往返均通过，随后连续 3 次 Net 客户端测试也通过。根因未查明，不能排除并发/回环时序或宿主反射边界交互回归。见 [test.md §6.14](2026-12-23-语言契约测试体系/test.md#614-cmd-024-修复)。
-- [ ] **ORM 非自增主键无法使用**：`OrmWrapper` 把所有带 `[Key]` 的属性都当作自增主键，`Insert` 会忽略调用方给出的值，再用数据库生成的整数回填。字符串或 GUID 主键因此写不进去，回填时类型转换也会失败。来源：[官方模块缺陷修复](2026-12-23-官方模块缺陷修复/spec.md) 调研时阅读 `libs/Old8Lang.DatabaseLib/OrmWrapper.cs` 得出，未运行验证。
+- [ ] **ORM 非自增主键无法使用**：`OrmWrapper` 把所有带 `[Key]` 的属性都当作自增主键，`Insert` 会忽略调用方给出的值，再用数据库生成的整数回填。字符串或 GUID 主键因此写不进去，回填时类型转换也会失败。来源：[官方模块缺陷修复](../archive/2026-12-23-官方模块缺陷修复/spec.md) 调研时阅读 `libs/Old8Lang.DatabaseLib/OrmWrapper.cs` 得出，未运行验证。
 
 ## 基准与夜间任务
 

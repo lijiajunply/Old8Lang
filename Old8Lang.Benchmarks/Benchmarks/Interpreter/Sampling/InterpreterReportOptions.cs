@@ -16,7 +16,7 @@ public sealed record InterpreterReportOptions(
 /// </summary>
 public static class InterpreterReportOptionsParser
 {
-    public const string DefaultOutputDirectory = "changes/2026-12-24-解释器性能基线/artifacts";
+    public const string DefaultOutputDirectory = "changes/2026-12-24-性能诊断与优化建议/artifacts";
 
     public static bool TryParse(
         IReadOnlyList<string>? args,

@@ -318,7 +318,7 @@ C4、C6、C7 会改变用户代码的结果，修复时必须写入 `CHANGELOG`�
 |---|---|---|
 | [VM 自适应分层 JIT](../2026-12-22-VM自适应分层JIT与热点优化/task.md) | 主工作区，未提交 | 正在修改 VM 和 `Backends` 测试 |
 | [IL 强类型特化](../2026-12-23-IL强类型特化达到原生性能/plan.md) | 分支 `feat/il-typed-lowering` | P0 已提交，P1 进行中 |
-| [官方模块缺陷修复](../2026-12-23-官方模块缺陷修复/task.md) | 分支 `fix/official-module-defects` | 修改中，未提交 |
+| [官方模块缺陷修复](../../archive/2026-12-23-官方模块缺陷修复/task.md) | 分支 `fix/official-module-defects` | 修改中，未提交 |
 
 除 CMD-033、CMD-034 的单独修复外，本任务不改产品代码。该修复改动 `IntLangValue.cs` 和 VM 的 `Helpers.Arithmetic.cs`，上述三个任务都没有改这两个文件。需要协调的是以下几处。
 

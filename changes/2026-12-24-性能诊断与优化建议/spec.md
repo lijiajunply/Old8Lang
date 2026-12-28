@@ -14,7 +14,7 @@
 
 `dotnet run --project apps/Old8Lang.App -- check main.old8 --target il --explain-performance`
 
-沿用 [check 的静态检查约定](../../Docs/CLI_GUIDE.md)。首版只接受显式 `--target il` 或 `--target vm`。支持文件和目录，没有该选项时输出逐字保持。解释器的真实开销由[解释器基线](../2026-12-24-解释器性能基线/spec.md)测量。
+沿用 [check 的静态检查约定](../../Docs/CLI_GUIDE.md)。首版只接受显式 `--target il` 或 `--target vm`。支持文件和目录，没有该选项时输出逐字保持。解释器的真实开销由[解释器基线](../../archive/2026-12-24-解释器性能基线/spec.md)测量（已并入本目录 [task.md](task.md) 统一跟踪）。
 
 ## 验收标准
 
