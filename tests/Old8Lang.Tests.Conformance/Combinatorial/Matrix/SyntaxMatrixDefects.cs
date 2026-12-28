@@ -18,7 +18,6 @@ internal static class SyntaxMatrixDefects
 
         new("CMD-005", ByIl, "SYN-ERR-003", "generator"),
         new("CMD-075", ByIl, "SYN-FN-002", "finally"),
-        new("CMD-076", ByIl, "SYN-FN-002", "generator"),
 
         new("CMD-042", ByVm, "SYN-ERR-002", "comprehension"),
         new("CMD-083", ByVm, "SYN-ERR-002", "module"),
