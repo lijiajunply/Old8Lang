@@ -169,10 +169,10 @@ public static class TypedLoweringDifferential
     private static string DescribePortable(ModeExecutionResult result) => Portable(Describe(result), result);
 
     private static readonly Regex VolatileStderr = new(
-        @"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        @"^\x1b\[34m时间:\x1b\[0m [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}\r?\n\x1b\[34m请求ID:\x1b\[0m [0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?=\r?$)",
+        RegexOptions.Compiled | RegexOptions.Multiline);
 
-    private static string StableStderr(string text) => VolatileStderr.Replace(text, "#");
+    internal static string StableStderr(string text) => VolatileStderr.Replace(text, "#");
 
     private static string Portable(string text, ModeExecutionResult result) =>
         result.TempDirectoryPath is { Length: > 0 } directory

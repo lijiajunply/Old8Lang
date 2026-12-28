@@ -1,7 +1,7 @@
 """IL P5 验收工具的公共部分：候选身份、共享锁、负载准入、带摘要的命令记录与 TRX 读取。
 
 只使用标准库；不创建锁、不结束任何进程、不访问网络。协议见
-changes/2026-12-23-IL强类型特化达到原生性能/acceptance.md。
+archive/2026-12-23-IL强类型特化达到原生性能/acceptance.md。
 """
 from __future__ import annotations
 

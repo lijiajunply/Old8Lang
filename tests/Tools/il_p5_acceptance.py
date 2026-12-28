@@ -18,7 +18,6 @@ import argparse
 import json
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -34,7 +33,15 @@ from il_p5_common import FAIL, INVALID, NEEDS_DECISION, PASS, PENDING, EvidenceE
 SCHEMA = "o8.il-p5.acceptance/3"
 BASE_COMMIT = common.EXPECTED_BASE
 MAX_LINES = 600
-LARGE_FILE_GROWTH = 1.05
+# 2026-12-28 批准的严格档登记集合。来源是候选 ea06bca57 正式验收冻结的
+# default-strict-coverage.json（对应 default-strict 收据
+# 8000393b5ed3d8fa423bbe6d3d5523feda2a6867906cdebd0a17f5c05e823278）的 errors。
+# 计算口径见 classify_strict：逐条登记错误去掉尾部 " (文件:行号)"，按字典序排序、
+# 以换行连接后取 UTF-8 SHA-256；保留类别、用例、模式与缺口数，忽略证据行号和顺序。
+APPROVED_STRICT_SHA256 = "f9392db5345c7e157f23558b5f81f497ea5077b5e11b1dcd70bd04e939e62342"
+# 同一批准时点的 tests/Catalog/coverage-gaps.json 字节摘要（24 个缺口）。
+APPROVED_GAPS_SHA256 = "25e4bd254c4acfb2d4addd58b8fae7b427ceb14f432d06fde179ff9319aa88f8"
+REGISTERED_ONLY = "REGISTERED_ONLY"
 RUNNER = ["python3", "tests/Tools/run_tests.py"]
 # 每个方法必须全部通过；数量取自基线的真实 TRX。
 REQUIRED_TESTS = {
@@ -193,6 +200,7 @@ class Verifier:
     def __init__(self, args: argparse.Namespace):
         self.args, self.out, self.root = args, args.out.resolve(), args.root.resolve()
         self.candidate = {"sha": args.candidate_sha, "tree": args.candidate_tree}
+        self._size_base = getattr(args, "size_base", None)
         self.plan = steps(args.run_id, self.out)
         self.expected = common.load_json(args.expected)
         if self.expected.get("schema") != a8.EXPECTED_SCHEMA or self.expected.get("gitHead") != BASE_COMMIT:
@@ -307,7 +315,10 @@ class Verifier:
             status, detail = FAIL, exc.problems
         except (EvidenceError, OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
             status, detail = INVALID, [f"{type(exc).__name__}: {exc}"]
-        self.gates[name] = {"status": status, "detail": detail}
+        if name == "A9.default-strict" and status == REGISTERED_ONLY:
+            self.gates[name] = {"status": FAIL, "detail": detail, "registeredOnly": True}
+        else:
+            self.gates[name] = {"status": status, "detail": detail}
 
     def default_rows(self) -> tuple[dict, dict[str, list[dict]]] | None:
         return self.checked_run("default-strict", "default", common.PROJECTS, self.expected["testMethods"])
@@ -335,7 +346,13 @@ class Verifier:
         exit_code = common.load_json(self.out / "step-default-strict.json")["exitCode"]
         if coverage["runId"] != checked[0]["runId"] or coverage["strict"] is not True:
             raise EvidenceError("严格档契约报告不属于本轮")
-        return classify_strict(coverage["errors"], exit_code)
+        status, detail = classify_strict(coverage["errors"], exit_code)
+        gaps = 0 if status == PASS else detail[0]["既有覆盖缺口"]
+        if gaps != coverage["scenarios"]["total"]["gap"]:
+            raise EvidenceError("严格档覆盖缺口数与场景统计不一致")
+        if status == REGISTERED_ONLY and common.sha256_file(self.root / "tests/Catalog/coverage-gaps.json") != APPROVED_GAPS_SHA256:
+            return FAIL, [*detail, "覆盖缺口清单与批准版本不同"]
+        return status, detail
 
     def performance(self):
         checked = self.checked_run("performance-strict", "performance", common.PROJECTS)
@@ -370,8 +387,16 @@ class Verifier:
             raise GateFailure(problems)
         return PASS, ["Release 完整构建零警告；Debug 从无产物开始按 -warnaserror 构建通过"]
 
+    def size_base(self) -> str | None:
+        """存量大文件的检查起点；显式参数优先，否则取候选提交的第一父提交。"""
+        if self._size_base is not None:
+            return self._size_base
+        output = common.git(self.root, "rev-list", "--parents", "-n", "1", self.candidate["sha"])
+        parents = output.decode().split()
+        return parents[1] if len(parents) > 1 else None
+
     def file_size(self):
-        """与仓库布局门禁一致：新增 .cs ≤ 600 行，存量大文件相对 legacy-large-files.json 增长不超过 5%。"""
+        """检查布局基线，以及相对候选起点的存量大文件增量。"""
         if common.git(self.root, "rev-parse", "--is-inside-work-tree").strip() != b"true":
             raise EvidenceError("候选目录不是 git 检出")
         baseline_path = self.root / "tests" / "Catalog" / "legacy-large-files.json"
@@ -379,9 +404,22 @@ class Verifier:
                     for entry in common.load_json(baseline_path).get("entries", [])}
         sizes = {path.relative_to(self.root).as_posix(): len(path.read_text(encoding="utf-8", errors="replace").splitlines())
                  for path in check_layout.iter_cs_files(self.root)}
-        if problems := size_problems(sizes, baseline):
+        if not sizes:
+            raise EvidenceError("候选未扫描到任何 .cs 文件")
+        # 只对相对起点修改过的存量大文件读取旧内容，避免把其他分支或更早的历史增长归到本次改动；
+        # 只看 M 保证起点中确有该 blob，不读取新增或重命名文件。
+        previous = {}
+        if (base := self.size_base()) is not None:
+            changed = common.git(self.root, "diff", "--name-only", "--no-renames", "--diff-filter=M", "-z",
+                                 base, "--", "*.cs")
+            for name in changed.decode().split("\0"):
+                if sizes.get(name, 0) > MAX_LINES and name in baseline:
+                    before = common.git(self.root, "show", f"{base}:{name}")
+                    previous[name] = len(before.decode("utf-8", errors="replace").splitlines())
+        problems = size_problems(sizes, baseline, previous)
+        if problems:
             raise GateFailure(problems)
-        return PASS, [f"全部 .cs 文件满足仓库布局门禁（新增 ≤ {MAX_LINES} 行，存量大文件基线 +5%）"]
+        return PASS, [f"扫描 {len(sizes)} 个 .cs 文件，新增 ≤ {MAX_LINES} 行，存量 ≥800 行只减不增"]
 
     def differential(self):
         if self.checked_run("a8-differential", "default", ["Conformance"], self.expected["testMethods"]) is None:
@@ -418,7 +456,7 @@ class Verifier:
         # 九个主项与明细分开：A9 以 PR 档及工程子项的最差状态判定；严格档登记项如实记录，不阻断 A9。
         main_gates = {name: gate["status"] for name, gate in self.gates.items() if "." not in name}
         main_gates["A9"] = perf.worst([gate["status"] for name, gate in self.gates.items()
-                                       if name.startswith("A9.") and name != "A9.default-strict"])
+                                       if name.startswith("A9.") and not gate.get("registeredOnly")])
         overall = perf.worst(list(main_gates.values()))
         return {"schema": SCHEMA, "overall": overall, "mainGates": main_gates, "globalProblems": self.problems,
                 "toolSelfTest": {"status": PENDING, "note": "由 test_il_p5_*.py 单独运行，不属于 A1~A9"},
@@ -440,17 +478,22 @@ class GateFailure(Exception):
         self.problems = problems[:50]
 
 
-def size_problems(sizes: dict[str, int], baseline: dict[str, int]) -> list[str]:
-    """与 check_layout 相同：新增 .cs 不超过 600 行；存量 >600 行文件相对基线增长不超过 5%。"""
+def size_problems(sizes: dict[str, int], baseline: dict[str, int],
+                  previous: dict[str, int] | None = None) -> list[str]:
+    """布局台账约束全部文件，分支起点的行数另用于检查存量 ≥800 行文件。"""
+    if previous is None:
+        previous = baseline
     problems = []
     for name, after in sorted(sizes.items()):
         if after <= MAX_LINES:
             continue
-        before = baseline.get(name)
-        if before is None:
+        before = previous.get(name, 0)
+        if name not in baseline:
             problems.append(f"新 .cs 文件超过 {MAX_LINES} 行: {name} {after}")
-        elif after > int(before * LARGE_FILE_GROWTH):
-            problems.append(f"存量 .cs 大文件增长超过基线 5%: {name} {before} -> {after}")
+        elif before >= 800 and after > before:
+            problems.append(f"存量 ≥800 行文件增长: {name} {before} -> {after}")
+        elif after > int(baseline[name] * 1.05):
+            problems.append(f"超过布局台账上限: {name} {baseline[name]} -> {after}")
     return problems
 
 
@@ -465,24 +508,28 @@ def required_tests(rows: dict[str, list[dict]], required: dict[str, dict[str, in
 
 
 def classify_strict(errors: list[str], exit_code: int) -> tuple[str, list]:
-    """把既有登记项与真实失败分开。严格档要求登记项归零，有登记项如实记为失败；它单列记录，不阻断按 PR 档判定的 A9。"""
-    counts, other = Counter(), []
-    for error in errors:
-        label = next((label for label, pattern in STRICT_KNOWN.items() if pattern.match(error)), None)
-        if label is None:
-            other.append(error)
-        else:
-            counts[label] += 1
-    if other:
-        raise GateFailure(other)
-    if (exit_code == 0) != (not errors):
+    """只豁免已批准集合，保留严格档 FAIL 明细。"""
+    if not isinstance(errors, list) or not all(isinstance(error, str) for error in errors):
+        raise EvidenceError("严格档错误列表格式无效")
+    if type(exit_code) is not int or exit_code != int(bool(errors)):
         raise EvidenceError(f"严格档退出码 {exit_code} 与 {len(errors)} 条错误不一致")
     if not errors:
         return PASS, ["严格档零错误"]
-    gaps = next((int(match[1]) for error in errors if (match := STRICT_KNOWN["既有覆盖缺口"].match(error))), 0)
-    actual = {label: gaps if label == "既有覆盖缺口" else counts[label] for label in STRICT_BASELINE}
-    changed = {label: (STRICT_BASELINE[label], n) for label, n in actual.items() if n != STRICT_BASELINE[label]}
-    return FAIL, [dict(counts), f"与基线数量不同（基线, 本次）: {changed}" if changed else "数量与基线相同"]
+    counts = dict.fromkeys(STRICT_BASELINE, 0)
+    identities = []
+    for error in errors:
+        for label, pattern in STRICT_KNOWN.items():
+            if match := pattern.match(error):
+                counts[label] += int(match[1]) if label == "既有覆盖缺口" else 1
+                identities.append(re.sub(r" \([^()\n]+:\d+\)$", "", error))
+                break
+        else:
+            raise GateFailure([error])
+    changed = {label: (STRICT_BASELINE[label], n) for label, n in counts.items() if n != STRICT_BASELINE[label]}
+    detail = [counts, f"与基线数量不同（基线, 本次）: {changed}" if changed else "数量与基线相同"]
+    if common.sha256_bytes("\n".join(sorted(identities)).encode()) == APPROVED_STRICT_SHA256:
+        return REGISTERED_ONLY, detail
+    return FAIL, [*detail, "登记集合与维护者批准项不同"]
 
 
 def main() -> int:
@@ -507,6 +554,7 @@ def main() -> int:
             command.add_argument("--formal-config", type=Path, help="已有执行记录时必须提供")
             command.add_argument("--perf-out", type=Path, help="只能是 <out>/perf；省略时同样检查该目录")
             command.add_argument("--a8-accepted", type=Path)
+            command.add_argument("--size-base", help="存量 ≥800 行文件只减不增的检查基线；默认候选提交的第一父提交")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", args.run_id):
         parser.error("--run-id 只能包含字母、数字、点、下划线和连字符")

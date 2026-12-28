@@ -51,7 +51,7 @@ Roslyn 转译后端对带完整注解的代码仍生成动态形态：参数打�
 - 不改变 `list<int>` 的运行期约束，不引入 `List<int>` 表示。
 - 首版不特化：异步函数、生成器、泛型函数与泛型类、带装饰器或规约的函数、带 `invariant` 的类、`record`/`union`/`mixin`、多重载函数组。它们保持现有形态。
 - `double` 字段首版保持 `object?`，原因见 [design.md §5.1](design.md#51-字段存储)。
-- 不顺手修跨模式存量差异，已登记到 [Todo.md](../Todo.md)。
+- 不顺手修跨模式存量差异，已登记到 [Todo.md](../../changes/Todo.md)。
 
 ## 3. 验收标准
 

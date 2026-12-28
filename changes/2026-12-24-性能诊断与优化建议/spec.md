@@ -1,6 +1,6 @@
 # 性能诊断与优化建议
 
-2026-12-24 · 待评审 · 基线 `f812cf122` · 仅设计
+原方案基线 `f812cf122`。收集器与 IL 规则已合入，VM 规则及 CLI 入口待实现。
 
 [设计](design.md) · [计划](plan.md) · [任务](task.md) · [验证](plan.md#实施验证)
 
@@ -32,4 +32,4 @@
 
 ## 主线衔接（2026-12-28）
 
-主线已有[静态诊断收集器](../../Old8Lang.Runtime/Semantic/PerformanceDiagnosticsCollector.cs)和 [IL 提示规则](../../Old8Lang.Compiler/Diagnostics/IlPerformanceHintRule.cs)。原方案、[任务清单](task.md)与[验证记录](test.md)保留设计时的状态。继续开发前，按[实施验证](plan.md#实施验证)核对已有实现与尚缺的验收证据。
+主线已有[静态诊断收集器](../../Old8Lang.Runtime/Semantic/PerformanceDiagnosticsCollector.cs)和 [IL 提示规则](../../Old8Lang.Compiler/Diagnostics/IlPerformanceHintRule.cs)。已有[测试记录](test.md)，后续按[任务清单](task.md)补齐[实施验证](plan.md#实施验证)。

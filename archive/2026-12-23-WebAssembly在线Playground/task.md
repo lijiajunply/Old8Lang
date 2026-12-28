@@ -31,7 +31,7 @@ R、A 编号见 [spec.md](spec.md)。每完成一阶段，把命令和结果写�
 
 预检（R4）：
 
-- [x] P1-09 先写失败测试：async 函数、在类方法中调用 async 函数、lambda、`Task.*`、线程、`extern`、`native`，以及 `try/catch` 包住的 `await`。类内 `async func` 三种模式都不可调用（见 [Todo](../Todo.md)），没有对应用例
+- [x] P1-09 先写失败测试：async 函数、在类方法中调用 async 函数、lambda、`Task.*`、线程、`extern`、`native`，以及 `try/catch` 包住的 `await`。类内 `async func` 三种模式都不可调用（见 [Todo](../../changes/Todo.md)），没有对应用例
 - [x] P1-10 字节码扫描，测试覆盖顶层代码、函数、lambda、类方法、静态方法、混入和扩展
 - [x] P1-11 导入检查：相对路径、清单外的模块、动态导入，以及函数和块内部的导入
 - [x] P1-12 “只声明 async 但不调用”不报错
@@ -104,7 +104,7 @@ Worker：
 
 ### 公共待办
 
-SDK 10.0.100 独立构建 Runtime 已通过，CA1708 未复现。IL 无限递归仍登记在 [Todo](../Todo.md)。VM 递归见 P4。
+SDK 10.0.100 独立构建 Runtime 已通过，CA1708 未复现。IL 无限递归仍登记在 [Todo](../../changes/Todo.md)。VM 递归见 P4。
 
 ## P4 递归保护
 

@@ -360,18 +360,116 @@ class AcceptanceTests(unittest.TestCase):
         verifier.measured = lambda: {"gates": {f"A{i}": PASS for i in range(1, 8)}, "scenarios": [], "problems": []}
         verifier.differential = lambda: (PASS, [])
         verifier.default_pr = lambda: (PASS, [])
-        verifier.default_strict = lambda: (FAIL, ["registered"])
+        known = ["严格档存在 24 个覆盖缺口"]
+        verifier.default_strict = lambda: acceptance.classify_strict(known, 1)
         verifier.performance = lambda: (PASS, [])
         verifier.verify_dll = lambda: (PASS, [])
         verifier.dev_check = lambda: (PASS, [])
         verifier.file_size = lambda: (PASS, [])
-        result = verifier.verify()
+        with mock.patch.object(acceptance, "APPROVED_STRICT_SHA256", common.sha256_bytes(known[0].encode())):
+            result = verifier.verify()
         self.assertEqual(PASS, result["mainGates"]["A9"])
         self.assertEqual(FAIL, result["gates"]["A9.default-strict"]["status"])
+        self.assertEqual(24, result["gates"]["A9.default-strict"]["detail"][0]["既有覆盖缺口"])
+        for errors, code, expected in ((known, 1, FAIL), (known, 0, INVALID), (["执行失败: X [Il]"], 1, FAIL)):
+            verifier.default_strict = lambda: acceptance.classify_strict(errors, code)
+            self.assertEqual(expected, verifier.verify()["mainGates"]["A9"])
+        verifier.default_strict = lambda: (PENDING, [])
+        self.assertEqual(PENDING, verifier.verify()["mainGates"]["A9"])
         verifier.default_pr = lambda: (FAIL, ["real failure"])
         verifier.default_strict = lambda: (PASS, [])
         result = verifier.verify()
         self.assertEqual(FAIL, result["mainGates"]["A9"])
+
+    def test_default_strict_checks_gap_consistency_and_approved_baselines(self):
+        verifier = self.verifier()
+        verifier.default_rows = lambda: ({"runId": RUN}, {})
+        out = verifier.root / "out"
+        coverage_path = verifier.root / "conformance-artifacts" / "coverage.json"
+        gaps_path = verifier.root / "tests/Catalog/coverage-gaps.json"
+        gaps_path.parent.mkdir(parents=True)
+        gaps_path.write_text('{"gaps": []}\n', encoding="utf-8")
+        common.write_json(out / "step-default-strict.json", {"exitCode": 1})
+
+        def write_coverage(errors: list[str], gap: int) -> None:
+            coverage = {"runId": RUN, "strict": True, "errors": errors, "scenarios": {"total": {"gap": gap}}}
+            common.write_json(out / "default-strict-coverage.json", coverage)
+            coverage_path.parent.mkdir(parents=True, exist_ok=True)
+            coverage_path.write_bytes((out / "default-strict-coverage.json").read_bytes())
+
+        errors = ["严格档存在 24 个覆盖缺口"]
+        write_coverage(errors, 24)
+        approved = common.sha256_bytes(errors[0].encode())
+        with mock.patch.object(acceptance, "APPROVED_STRICT_SHA256", approved):
+            with mock.patch.object(acceptance, "APPROVED_GAPS_SHA256", "0" * 64):
+                status, detail = verifier.default_strict()
+                self.assertEqual(FAIL, status)
+                self.assertIn("覆盖缺口清单与批准版本不同", detail[-1])
+            with mock.patch.object(acceptance, "APPROVED_GAPS_SHA256", common.sha256_file(gaps_path)):
+                self.assertEqual(acceptance.REGISTERED_ONLY, verifier.default_strict()[0])
+
+        with mock.patch.object(acceptance, "APPROVED_STRICT_SHA256", approved):
+            write_coverage(errors, 25)
+            with self.assertRaisesRegex(EvidenceError, "严格档覆盖缺口数与场景统计不一致"):
+                verifier.default_strict()
+            write_coverage([], 0)
+            common.write_json(out / "step-default-strict.json", {"exitCode": 0})
+            self.assertEqual((PASS, ["严格档零错误"]), verifier.default_strict())
+            write_coverage([], 1)
+            with self.assertRaisesRegex(EvidenceError, "严格档覆盖缺口数与场景统计不一致"):
+                verifier.default_strict()
+
+    def test_file_size_uses_first_parent_and_modified_blobs(self):
+        verifier = self.verifier()
+        root = verifier.root
+        (root / "tests/Catalog").mkdir(parents=True)
+        large = "Old8Lang.VirtualMachine/VM/VirtualMachine.Core.FrameLoopAndBuffers.cs"
+        (root / large).parent.mkdir(parents=True)
+        (root / large).write_text("\n" * 1394, encoding="utf-8")
+        added = "Added.cs"
+        (root / added).write_text("\n" * 700, encoding="utf-8")
+        common.write_json(root / "tests/Catalog/legacy-large-files.json", {"entries": [
+            {"path": large, "lines": 1442}, {"path": added, "lines": 700}]})
+        sha, first_parent = verifier.candidate["sha"], "c" * 40
+        calls = []
+
+        def fake_git(_root, *args, changed=b""):
+            calls.append(args)
+            if args[:2] == ("rev-parse", "--is-inside-work-tree"):
+                return b"true"
+            if args[:2] == ("rev-list", "--parents"):
+                return f"{sha} {first_parent}\n".encode()
+            if args[:1] == ("diff",):
+                self.assertIn("--diff-filter=M", args)
+                self.assertIn(verifier._size_base or first_parent, args)
+                return changed
+            if args[:1] == ("show",):
+                return b"x\n" * 1393
+            raise AssertionError(args)
+
+        with mock.patch.object(common, "git", side_effect=fake_git):
+            self.assertEqual(PASS, verifier.file_size()[0])
+        self.assertFalse(any(call[0] == "show" for call in calls))
+
+        verifier._size_base = "d" * 40
+        calls.clear()
+        with mock.patch.object(common, "git", side_effect=lambda _root, *args: fake_git(_root, *args,
+                                                                                         changed=f"{large}\0".encode())):
+            with self.assertRaisesRegex(acceptance.GateFailure, "存量 ≥800 行文件增长"):
+                verifier.file_size()
+        self.assertIn(("show", f"dddddddddddddddddddddddddddddddddddddddd:{large}"), calls)
+
+    def test_file_scan_under_artifacts_rejects_empty_and_oversized(self):
+        verifier = self.verifier()
+        root = verifier.root = self.root / "artifacts" / "candidate"
+        (root / "tests/Catalog").mkdir(parents=True)
+        common.write_json(root / "tests/Catalog/legacy-large-files.json", {"entries": []})
+        with mock.patch.object(common, "git", return_value=b"true"):
+            with self.assertRaises(EvidenceError):
+                verifier.file_size()
+            (root / "New.cs").write_text("\n" * 601)
+            with self.assertRaisesRegex(acceptance.GateFailure, "New.cs"):
+                verifier.file_size()
 
     def verifier(self) -> acceptance.Verifier:
         expected = self.root / "expected.json"

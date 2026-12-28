@@ -34,7 +34,8 @@ public partial class TaskCompletionSourceLangValue : LangValueType
     public TaskCompletionSourceLangValue(SourcePosition position = default)
         : base(position)
     {
-        _tcs = new TaskCompletionSource<LangValueType>();
+        // SetResult 不应在调用线程内联执行等待方的续体，否则 IL 异步函数会在 GUI/主线程上串行推进。
+        _tcs = new TaskCompletionSource<LangValueType>(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     /// <summary>

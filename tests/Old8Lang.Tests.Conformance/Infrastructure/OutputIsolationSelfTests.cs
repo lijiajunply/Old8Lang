@@ -8,6 +8,17 @@ namespace Old8Lang.Tests.Conformance.Infrastructure;
 public class OutputIsolationSelfTests
 {
     [Fact]
+    public void Differential_PreservesBusinessTimestampsAndIds()
+    {
+        const string time = "2026-12-28 18:55:48.573";
+        const string id = "b7aabec0-08b7-4504-b641-c572917f90c3";
+        const string business = $"时间: {time}\n请求ID: {id}";
+        const string diagnostic = $"\u001b[34m时间:\u001b[0m {time}\n\u001b[34m请求ID:\u001b[0m {id}";
+        Assert.Equal($"{business}\n#", TypedLoweringDifferential.StableStderr($"{business}\n{diagnostic}"));
+        Assert.Equal(diagnostic + " suffix", TypedLoweringDifferential.StableStderr(diagnostic + " suffix"));
+    }
+
+    [Fact]
     public void TestOutput_SetOutSameWriterTwice_DoesNotResetToConsole()
     {
         var original = TestOutput.Out;

@@ -35,8 +35,8 @@ REASONS = {"out_of_process", "external_side_effect_count", "ambient_dynamic"}
 ACCEPTABLE = {"out_of_process", "external_side_effect_count", "nondeterministic"}
 # 错误展示中的本地时间与随机请求 ID 必然不同，不属于可观察差异；与 TypedLoweringDifferential.StableStderr 保持一致。
 VOLATILE_STDERR = re.compile(
-    r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-    re.IGNORECASE)
+    r"^\x1b\[34m时间:\x1b\[0m [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}\r?\n\x1b\[34m请求ID:\x1b\[0m [0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?=\r?$)",
+    re.MULTILINE)
 SIDE_EFFECT_CASE = "MIGRATED-Il-9B8792DCDC920C3E"
 # spec.md §4 的 D1：经动态接收者向原生 int 字段写入错误类型。两侧都固定完整输出；D2、D3 裁定后两侧结果相同，没有例外。
 # 特化一侧由现有测试断言；动态一侧由“关闭特化时静默接受”推出，尚未在本候选上实测，不符时会被拒绝。

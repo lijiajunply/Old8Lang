@@ -31,6 +31,16 @@ public class CallbackConcurrencyStressTests
         tick <- Gui.State(0)
         summary <- Gui.State("")
         tasks <- {}
+        gates <- {}
+        half <- {}
+        ready <- {}
+        for i in [1~4] {
+            gates.Add(TaskCompletionSource())
+            half.Add(CountDownLatchCreate(8))
+            ready.Add(CountDownLatchCreate(8))
+        }
+        barrier <- CyclicBarrierCreate(8)
+        guiThread <- Thread.CurrentThread().Id
 
         func Fib(n:int):int {
             if n < 2 {
@@ -65,11 +75,39 @@ public class CallbackConcurrencyStressTests
             return box.V * 1000 + total + items["list"][1] + Fib(7)
         }
 
+        func DisposeAll() {
+            for i in [0~3] {
+                gates[i].TrySetResult(1)
+                CountDownLatchDispose(half[i])
+                CountDownLatchDispose(ready[i])
+            }
+            CyclicBarrierDispose(barrier)
+        }
+
+        func RunStage(seed:int, stage:int):int {
+            if Thread.CurrentThread().Id == guiThread {
+                throw "worker ran on the GUI thread"
+            }
+            partial <- 0
+            for round in [1~50] {
+                partial <- partial + Work(seed)
+            }
+            CountDownLatchCountDown(half[stage])
+            if not CyclicBarrierAwaitTimeout(barrier, 10000) {
+                throw "workers did not reach the parallel barrier"
+            }
+            for round in [51~100] {
+                partial <- partial + Work(seed)
+            }
+            return partial
+        }
+
         async func Load(seed:int):int {
             sum <- 0
-            for round in [1~400] {
-                sum <- sum + Work(seed)
-                await Task.Delay(1)
+            for stage in [0~3] {
+                await gates[stage].Task
+                sum <- sum + RunStage(seed, stage)
+                CountDownLatchCountDown(ready[stage])
             }
             return sum
         }
@@ -80,14 +118,40 @@ public class CallbackConcurrencyStressTests
             }
         }
 
-        func Probe() {
-            running <- 0
-            for task in tasks {
-                if not task.IsCompleted {
-                    running <- running + 1
+        func Tick() {
+            next <- tick.Get() + 1
+            tick.Set(next)
+            if next % 100 == 1 {
+                stage <- (next - 1) / 100
+                gates[stage].SetResult(1)
+                if not CountDownLatchWaitTimeout(half[stage], 10000) {
+                    DisposeAll()
+                    throw "workers did not compute in the background during tick"
                 }
             }
-            summary.Set("running=" + running.ToStr())
+        }
+
+        func Probe() {
+            stage <- tick.Get() / 100 - 1
+            if not CountDownLatchWaitTimeout(ready[stage], 10000) {
+                DisposeAll()
+                throw "workers did not finish the stage"
+            }
+            if stage < 3 {
+                running <- 0
+                for task in tasks {
+                    if not task.IsCompleted {
+                        running <- running + 1
+                    }
+                }
+                if running != 8 {
+                    DisposeAll()
+                    throw "workers did not wait for the next stage: running=" + running.ToStr()
+                }
+                summary.Set("stage=" + stage.ToStr() + ",running=" + running.ToStr())
+            } else {
+                summary.Set("stage=" + stage.ToStr())
+            }
         }
 
         func Finish() {
@@ -95,6 +159,7 @@ public class CallbackConcurrencyStressTests
             for task in tasks {
                 text <- text + task.Result.ToStr() + ";"
             }
+            DisposeAll()
             summary.Set(text)
         }
 
@@ -103,7 +168,7 @@ public class CallbackConcurrencyStressTests
                 Gui.Text(tick.Get().ToStr() + ":" + Work(2).ToStr()),
                 Gui.Text(summary.Get()),
                 Gui.Button("start", Start),
-                Gui.Button("tick", () -> { tick.Set(tick.Get() + 1) }),
+                Gui.Button("tick", Tick),
                 Gui.Button("probe", Probe),
                 Gui.Button("finish", Finish)
             ])
@@ -127,7 +192,7 @@ public class CallbackConcurrencyStressTests
             static int Expected(int seed) => 15_000 * seed + 52 + seed + 1 + 13;
             Assert.Equal(LoopingDesktop.Ticks + 1, desktop.Frames.Count);
             Assert.All(desktop.Frames.Index(), frame => Assert.Equal($"{frame.Index}:{Expected(2)}", frame.Item));
-            Assert.NotEqual("running=0", desktop.Probe);
+            Assert.Equal(["stage=0,running=8", "stage=1,running=8", "stage=2,running=8", "stage=3"], desktop.Probes);
             Assert.Equal(string.Concat(Enumerable.Range(1, 8).Select(seed => $"{400 * Expected(seed)};")), desktop.Summary);
         }
     }
@@ -164,8 +229,7 @@ public class CallbackConcurrencyStressTests
 
         public string Summary { get; private set; } = "";
 
-        /// <summary>同步回调进行到一半时仍在运行的异步函数数量，用来确认两者确实重叠</summary>
-        public string Probe { get; private set; } = "";
+        public List<string> Probes { get; } = [];
 
         public void Run(string title, GuiSession session)
         {
@@ -177,10 +241,10 @@ public class CallbackConcurrencyStressTests
             {
                 Click(session, "tick");
                 Frames.Add(Text(0));
-                if (i == 0)
+                if ((i + 1) % 100 == 0)
                 {
                     Click(session, "probe");
-                    Probe = Text(1);
+                    Probes.Add(Text(1));
                 }
             }
 

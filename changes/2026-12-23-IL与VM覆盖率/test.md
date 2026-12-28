@@ -14,7 +14,7 @@
 | 编译策略 `VmJitPolicy.Off` 已存在（未提交） | `Old8Lang.VirtualMachine/VM/Jit/VmJitPolicy.cs` |
 | 优化时会合并指令，并沿用其中一条的行号 | `Old8Lang.VirtualMachine/Bytecode/Optimization/` |
 | 转译器在语句前写入位置标记 | `Old8Lang.Compiler/Roslyn/Transpilation/CSharpTranspiler.cs` |
-| IL 特化计划删除部分位置标记 | [IL 强类型特化设计](../2026-12-23-IL强类型特化达到原生性能/design.md) |
+| IL 特化计划删除部分位置标记 | [IL 强类型特化设计](../../archive/2026-12-23-IL强类型特化达到原生性能/design.md) |
 
 ## 2. 待执行的用例
 
@@ -72,3 +72,7 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 - **VM 分层 JIT**：确认新的函数编译器遇到 `CoverageHit` 时仍放弃编译或内联。
 - **IL 强类型特化**：新的语句发射路径如果不经过 `EmitStatement`，需要插入同样的计数，或在 `CoverageCollector.Current` 不为空时关闭特化。
 - 两者都由 `CoverageCliTests` 和 `CompiledCoverageTests` 把关，合入后先运行这两组。
+
+## 6. 主线回归
+
+2026-12-28 复核 macOS 默认 PR 档 `20261228T112024Z-790def19` 的 TRX。Integration 中 `CoverageCliTests` 11/11，Backends 中 `CompiledCoverageTests` 4/4，七项目合计 13,007/13,007。同期自检见[主线验证记录](../2026-12-23-DSL编辑器集成/test.md#8-2026-12-28-审核修复与当前主线复验)。仍需核对 §5 所列优化路径，未据此推断关闭覆盖率时的分配量。

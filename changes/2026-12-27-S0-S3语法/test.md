@@ -1,6 +1,6 @@
-> 2026-12-27 当前 WT 副本。原文历史实测仅属于旧基线；当前源码未实测。18:59:17 用户批准完整 S0–S3，包含 S1 漏值兼容取舍。本轮禁止 .NET restore/build/test 和 dev_check，交 Dot 后续验收。
-
 # 设计前探针与验收矩阵
+
+> 2026-12-28 主线已有[默认档验证记录](test.md#主线默认档复核)，正式验收进度见[执行清单](task.md)。此前的未实测说明仅适用于当时的工作树。
 
 [需求](spec.md) · [语义](design.md)
 
@@ -191,3 +191,15 @@ VM 编译器、运行时、共享 TaskLangValue/core、原八项测试、保护�
 验收要求：七项非VM失败各自消失且所有上述负例保留，两个精确结构 golden 匹配；删除后简写和显式四模式均为 Execute/VARIABLE_DELETED_ERROR/line4；重复参数 IL 为 Compile/ARGUMENT_ERROR/line3；展开版本7且 stale 零展开。八个 VM 失败独立报告，不能据此称完整 gate 已绿。
 
 残余风险：尚未编译或运行修复树；四模式删除后的精确诊断和 IL 位置回退需中央实测；LSP 首字符/内部字符及 stale/只读/重命名仍需真实 handler 回归；装饰器独立语法和旧 async oracle 的方案对齐需独立评审确认。源码证据支持七项已修复，状态为 READY_SOURCE_FOR_REVIEW_AND_TESTS；整体发布仍受八个既有VM问题与中央验证约束。
+
+## 主线默认档复核
+
+2026-12-28 查阅 `tests/artifacts/20261228T112024Z-790def19/` 中的七项目 TRX、`summary.json` 与 `evidence/*.jsonl`。该次 macOS arm64 Release 默认 PR 档通过 13,007 项，零失败、零跳过。
+
+| 阶段 | TRX 通过数 | 契约执行证据 |
+|---|---|---|
+| S0 TargetLambdaBoundary | Parser 2、Runtime 10、LanguageServer 3、Conformance 2 | 2 个契约 × 4 种执行方式 |
+| S1 NamedArgumentShorthand | Parser 8、LanguageServer 18、Conformance 9 | 9 个契约 × 4 种执行方式 |
+| S2 AsyncResultPropagation | Parser 17、Conformance 21（含清理 7、作用域 2） | 21 个契约 × 4 种执行方式 |
+
+解释、IL、VM 和字节码往返均为 `Passed`，包括上文列出的 8 个 VM 失败用例。独立用例 `CMD-006-ORDER` 在 VM 和字节码往返仍为 `AwaitingBaseline`，继续单独跟踪。正式分级验收、独立复审和支持文档更新见[执行清单](task.md)。

@@ -85,11 +85,13 @@
 
 ## 7. 完成条件
 
-- [ ] §2 每一行在 IL 中都有用例，特化开关两侧结果一致
-- [ ] IL 的整数运算不再产生 `RUNTIME_ERROR` 或宿主 `OverflowException`
-- [ ] 解释器和 VM 的输出没有变化
-- [ ] 设计 §2、`task.md` 的 P1-04 和 P1-05 已同步
-- [ ] ArithmeticLoop 重测，记录采用前后的数据
+以下保留交接时的检查条件。后续实施与签收见 [IL 特化 P1 与 P5 记录](../../archive/2026-12-23-IL强类型特化达到原生性能/task.md)，整数幂及集合求和仍由 [CMD-026](../Todo.md#语言行为多个模式) 跟踪。
+
+- §2 每一行在 IL 中都有用例，特化开关两侧结果一致
+- IL 的整数运算不再产生 `RUNTIME_ERROR` 或宿主 `OverflowException`
+- 解释器和 VM 的输出没有变化
+- 设计 §2、`task.md` 的 P1-04 和 P1-05 已同步
+- ArithmeticLoop 重测，记录采用前后的数据
 
 ## 8. 顺带提醒
 

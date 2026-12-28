@@ -187,13 +187,13 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 
 ### 门禁记录
 
-首轮默认档前置脚本漏登记 IL P5 测试，主线 `f6e99b5f1` 修复后重跑。首轮 `python3 tools/dev_check.py` 布局、构建和 Architecture 79/79 通过，契约 3942/3945。CMD-024-INFO 和 CMD-024-FIELD 已恢复，CMD-049 仍登记为缺陷。API-MOD-272-boundary 在四模式各超时 60 秒，另有两条 SCOPE 异步场景缺少证据。非本任务问题见 [Todo](../Todo.md)。
+首轮默认档前置脚本漏登记 IL P5 测试，主线 `f6e99b5f1` 修复后重跑。首轮 `python3 tools/dev_check.py` 布局、构建和 Architecture 79/79 通过，契约 3942/3945。CMD-024-INFO 和 CMD-024-FIELD 已恢复，CMD-049 仍登记为缺陷。API-MOD-272-boundary 在四模式各超时 60 秒，另有两条 SCOPE 异步场景缺少证据。非本任务问题见 [Todo](../../changes/Todo.md)。
 
 ## 2026-12-28 第二轮独立审核修复与复测
 
 首轮独立审核指出两处发布阻塞项：VM 全局函数注册表不区分大小写而预检表区分大小写；VM 递归保护在生成器、带异常表的帧、扩展方法/属性访问器、`defer` 清理和逐层 `catch` 重抛时仍可能栈溢出。本轮修复如下：
 
-- FIX-09：受限全局函数名改按不区分大小写匹配，并拦截 `Thread.*`、`Sleep`、`GetCurrentThreadId`；`extension object` 回退按 VM 真实分派处理。复审指出参数类型注解在 VM 回调/可调用字段/运算符重载入口未校验，可作为绕过；因此预检不把参数类型注解当作接收者依据，形参按未知接收者保守分析，VM 回调入口校验缺口登记到 [Todo](../Todo.md)。
+- FIX-09：受限全局函数名改按不区分大小写匹配，并拦截 `Thread.*`、`Sleep`、`GetCurrentThreadId`；`extension object` 回退按 VM 真实分派处理。复审指出参数类型注解在 VM 回调/可调用字段/运算符重载入口未校验，可作为绕过；因此预检不把参数类型注解当作接收者依据，形参按未知接收者保守分析，VM 回调入口校验缺口登记到 [Todo](../../changes/Todo.md)。
 - VM 递归保护：在运行时探测之上预留 128 KB 栈余量；递归错误仅由有匹配语言 `catch` 的帧接管，其余帧直接传播，并在 `ExecuteFrame`/生成器 `finally` 中执行语言 finally 与 `defer`；`ExecuteFunction` 改为 `finally` 清理；`ResumeGenerator`、`ResumeAsyncGenerator`、`AbortSuspendedGenerator` 补栈检查；回跳额度在 `finally` 中合并。新增/扩展测试覆盖函数、方法、互递归、回调、`try/catch`、`try/finally`、`using`、`defer`、生成器、扩展方法、属性访问器、递归错误后继续执行以及 Worker 重建。
 
 ### 复测命令与结果
@@ -258,7 +258,7 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
   - `BytecodePreflight.CheckMethod` 的 `this` 回退证明只看基类自身层级，子类独有同步方法不能压掉异步方法拒绝；新增 `PlaygroundPreflightTests` 三个回归（捕获参数被闭包改写、基类注解形参传入子类后 `_add` 改写全局、仅子类存在同步方法）。
   - `DslEditorService` 的 host/watch/load 字典改用平台路径比较器并直接查找；`DslEditorServiceTests.HostLookup_AcceptsEquivalentPathCasing` 覆盖等价路径大小写。
   - `main.js` 的 `flushOutput` 在 `pending` 为空时直接返回。
-- **VM 栈探针性能回退**：`HasVmStackSpace()` 增加 `[SkipLocalsInit]`，桌面非 Browser/WASI 的 `HasVmStackSpaceForCall()` 复用线程栈位置缓存，`HasCompiledCallSpace()` 补回 WASI 判断；30,000 次 `ExecuteFrame` 调用从 313 ms 降至约 95 ms。详见 [VM 验证记录 §7.10](../2026-12-22-VM自适应分层JIT与热点优化/test.md#710-2026-12-28-栈探针性能回退修复)。
+- **VM 栈探针性能回退**：`HasVmStackSpace()` 增加 `[SkipLocalsInit]`，桌面非 Browser/WASI 的 `HasVmStackSpaceForCall()` 复用线程栈位置缓存，`HasCompiledCallSpace()` 补回 WASI 判断；30,000 次 `ExecuteFrame` 调用从 313 ms 降至约 95 ms。详见 [VM 验证记录 §7.10](../../changes/2026-12-22-VM自适应分层JIT与热点优化/test.md#710-2026-12-28-栈探针性能回退修复)。
 
 ### 最终验证
 

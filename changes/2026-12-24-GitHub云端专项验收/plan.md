@@ -2,11 +2,11 @@
 
 按已授权范围推进本地实施和独立审核；公开候选、远端调度、合并和费用仍须获授权。未勾选的步骤尚未完成。
 
-- [x] **固定公开提交试点**。已重跑 [Linux 运行](https://github.com/lijiajunply/Old8Lang/actions/runs/51491284627)，提交 7145ba26f6bd651bc1253b4a23a1902cdbcb71fc，新 job 159476196278。Linux x64 七项目 8179 通过、0 失败、0 跳过，artifact 17773622317 已成功下载。full job 被跳过。原记录的 HttpClient_ShouldHandleTimeout 失败本次未复现，原因仍待查。该结果是既有 PR 档回归，不是长测、当前候选或性能认证。
+- [x] **固定公开提交试点**。已重跑 [Linux 运行](https://github.com/lijiajunply/Old8Lang/actions/runs/51491284627)，提交 7145ba26f6bd651bc1253b4a23a1902cdbcb71fc，新 job 159476196278。Linux x64 七项目 8179 通过、0 失败、0 跳过，artifact 17773622317 已成功下载。full job 被跳过。后续主线已在 `HttpClient_ShouldHandleTimeout` 中增加服务端接收同步。该结果是既有 PR 档回归，不是长测、当前候选或性能认证。
 - [ ] **专用入口扩展**。
   - [x] 原 Linux strict 入口与普通云门禁已投入使用；本轮保持旧 strict 外部标识和判据。
   - [x] 本地实现三平台 default/PR worker、受信任平台身份与证据核验、Windows UTF-8/Job 生命周期与路径、已登记 runtime failure 对账、固定 SHA 可信覆盖历史，并通过本地限定合成用例与逐项独立审核（见 [test.md](test.md)）。
-  - [ ] 本轮常规代码独立审核已留存。待取得公开/合并授权并核对最终提交 SHA、审核摘要及最终差异；不自动合并。
+  - [ ] 本地已合入，见[整合记录](../../archive/2026-12-28-主线开发整合/task.md)。公开候选前核对最终 SHA、审核摘要、最终差异和授权范围。
   - [ ] 在 GitHub 真实运行本轮候选的 Linux strict 与三平台 default/PR，逐项核对证据，记录 Mac mini 测试锁、云端排队与运行时间。
 - [ ] **公开候选试运行**。取得指定分支推送和调度授权，验证实际候选、证据、回传及分支更新后旧结果失效。补充跨平台 strict 与专用长稳，逐项映射原门禁，记录锁占用和排队成本。
 - [ ] **性能校准**。先用公开提交完成 A/A，再用两个固定公开提交完成 A/B，与本机结论对照。未证明可靠的指标继续本地裁决。

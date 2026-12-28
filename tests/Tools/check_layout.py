@@ -90,9 +90,10 @@ class Violation:
 
 def iter_cs_files(root: Path):
     for path in sorted(root.rglob("*.cs")):
-        if any(part in EXCLUDED_DIRS for part in path.parts):
+        directories = path.relative_to(root).parts[:-1]
+        if any(part in EXCLUDED_DIRS for part in directories):
             continue
-        if path.name.endswith(".generated.cs") or "Generated" in path.parts:
+        if path.name.endswith(".generated.cs") or "Generated" in directories:
             continue
         yield path
 

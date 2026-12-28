@@ -129,14 +129,14 @@ python3 $T/il_p5_acceptance.py verify --run-id $RUN --root . --candidate-sha $SH
 
 ### A9
 
-- **2026-12-28 维护者重新裁定**：A9 按默认 PR 档（与 P4 口径相同，`--gate pr`）判定；严格档仍照常执行并如实记录，但其中的既有登记项不阻断 A9。
+- **2026-12-28 维护者重新裁定**：A9 按默认 PR 档（与 P4 口径相同，`--gate pr`）判定；严格档仍照常执行并如实记录。严格档中的既有登记项不阻断 A9 的条件是：错误全部属于已登记类别，登记集合摘要等于 `APPROVED_STRICT_SHA256`，且仓库覆盖缺口清单摘要等于 `APPROVED_GAPS_SHA256`；任一不符（含真实失败、`PENDING` 或 `INVALID`）都阻断 `mainGates.A9`。
 - **严格档结果单列**：基线证据中有 434 个模式的已知缺陷、396 个等待 VM 清洁基线、10 个待裁定，另有 24 个覆盖缺口，
-  都不是 P5 引入的，且清零需要修改解释器和 VM，超出本方案范围。工具把它们与真实失败分开，记录为 `A9.default-strict` 失败并提示数量变化；`mainGates.A9` 取 PR 档、性能档、ILVerify/build-dll、dev-check 与文件规模中的最差状态。
+  都不是 P5 引入的，且清零需要修改解释器和 VM，超出本方案范围。工具把它们与真实失败分开，记录为 `A9.default-strict` 失败并提示数量变化；只有经上述摘要核对的 `registeredOnly` 登记项不阻断，`mainGates.A9` 仍取 PR 档、性能档、ILVerify/build-dll、dev-check 与文件规模中的最差状态。
+- **已批准摘要的来源与口径**：`APPROVED_STRICT_SHA256 = f9392db5345c7e157f23558b5f81f497ea5077b5e11b1dcd70bd04e939e62342` 来自 2026-12-28 候选 `ea06bca57` 正式验收冻结的 `default-strict-coverage.json`（对应 `default-strict` 收据 `8000393b5ed3d8fa423bbe6d3d5523feda2a6867906cdebd0a17f5c05e823278`）中的 `errors`：`classify_strict` 逐条去掉末尾 ` (文件:行号)`，按字典序排序、以换行连接后取 UTF-8 SHA-256，保留类别、用例、模式与缺口数。`APPROVED_GAPS_SHA256 = 25e4bd254c4acfb2d4addd58b8fae7b427ceb14f432d06fde179ff9319aa88f8` 是批准时点 `tests/Catalog/coverage-gaps.json`（24 个缺口）的字节摘要。
 - `SYN-MOD-004-N1` 需要 `PYTHONNET_PYDLL`。基线没有执行它；缺少时记为环境缺失，不算通过。
 - 每个测试方法的数量不得少于基线 TRX；性能档少于 P4 的数量时须说明原因。
 - `dev_check.py` 的 Debug 构建是增量的，因此执行前不得有任何 Debug 产物。
-- 文件规模与仓库布局门禁一致：新增 `.cs` 文件不超过 600 行，存量超过 600 行的 `.cs` 文件相对
-  `legacy-large-files.json` 基线增长不超过 5%，在干净的候选检出上检查。
+- 文件规模分两层检查：布局台账要求新增 `.cs` 文件不超过 600 行，存量超过 600 行的 `.cs` 文件相对 `legacy-large-files.json` 基线增长不超过 5%；同时要求存量 ≥800 行的文件相对检查起点只减不增。起点默认为候选提交的第一父提交（合并提交即合并前的主线一侧），也可用 `--size-base` 显式指定；仅比较起点中存在的修改文件（`git diff --diff-filter=M`），新增或重命名文件不会按不存在于起点的旧 blob 读取。两种检查都在干净的候选检出上执行。
 
 ## 4. 完成条件
 
@@ -144,3 +144,13 @@ python3 $T/il_p5_acceptance.py verify --run-id $RUN --root . --candidate-sha $SH
 
 `test.md` 被 `.gitignore` 排除。最终结论写入 [task.md 的 P5 状态](task.md#p5-状态)，并附 `acceptance.json` 与各收据的 SHA-256；
 原始证据留在仓库外的证据目录。
+
+## 5. 归档前审核加固记录
+
+`ea06bca57` 的正式验收结果、`acceptance.json` 与各收据保持冻结，不因本节改动重写。合入主线前的审查对核验工具、布局扫描和回调并发压力测试做了以下加固，只保护后续候选与当前工作区门禁，不构成对新候选的验收：
+
+- A8 易变 stderr 规范化从宽泛的时间/GUID 正则收紧为只匹配 `ErrorException` 实际输出的完整两行诊断（支持 LF/CRLF），不再抹掉业务输出中的时间戳和请求 ID；对应 [TypedLoweringDifferential.cs](../../tests/Old8Lang.Tests.Conformance/Infrastructure/TypedLoweringDifferential.cs) 与 [il_p5_a8_audit.py](../../tests/Tools/il_p5_a8_audit.py)，并在 [OutputIsolationSelfTests.cs](../../tests/Old8Lang.Tests.Conformance/Infrastructure/OutputIsolationSelfTests.cs) 中补了保留业务时间戳/ID 的回归用例。
+- A9 严格档不再无条件单列豁免：按 §3 A9 的批准摘要规则，只有登记集合与覆盖缺口清单都与批准版本一致时才以 `registeredOnly` 记录并不阻断；真实失败、`PENDING`、`INVALID` 或登记变化仍阻断 A9。
+- A9 文件规模新增存量 ≥800 行文件只减不增检查；检查起点默认取候选提交第一父提交，可用 `--size-base` 显式指定，并限定 `--diff-filter=M`。这样合入后的主线不再把第一父提交侧的历史增长算作候选增量，也不会因新增或重命名文件读取不存在的起点 blob 而把结果变成 `INVALID`。
+- [check_layout.py](../../tests/Tools/check_layout.py) 的排除目录改为只检查仓库相对路径的父目录，修复检出目录本身位于 `artifacts/`、`archive/` 或 `Generated/` 下时跳过全部 `.cs` 文件的问题，并补了回归测试。
+- [CallbackConcurrencyStressTests.cs](../../tests/Old8Lang.Tests.Backends/Infrastructure/CallbackConcurrencyStressTests.cs) 改为把每个阶段的计算调度到线程池：异步函数按阶段等待 `TaskCompletionSource` 门，在每个 `tick` 回调内打开门并等待 8 个 worker 完成前半段后通过 8 方 `CyclicBarrier`，同时校验 worker 不在 GUI 线程，失败路径释放全部 latch/barrier。`TaskCompletionSourceLangValue` 启用 `RunContinuationsAsynchronously`，避免 IL 模式在 `SetResult` 内联执行续体导致退化为单线程串行；现在三种模式都验证 worker 在后台线程并行推进且与同步回调重叠。

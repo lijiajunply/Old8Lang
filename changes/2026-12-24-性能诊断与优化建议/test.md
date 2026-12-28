@@ -11,3 +11,7 @@
 ## 设计工作树自检 · 2026-12-24
 
 `python3 tools/dev_check.py` 通过。布局检查通过，解决方案构建 0 警告、0 错误，Architecture 测试 77 通过、0 失败、0 跳过。仅验证设计基线，未执行尚未实现的功能验收。
+
+## 主线复核
+
+2026-12-28 核对默认档 `20261228T112024Z-790def19` 的 TRX。Runtime 中 `PerformanceDiagnosticsCollectorTests` 13/13、`PerformanceDiagnosticsIlRuleContractTests` 4/4，Backends 中 `IlPerformanceHintRuleTests` 18/18。VM 规则、CLI 端到端输出与解释器性能基线仍待验证。

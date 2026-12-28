@@ -193,6 +193,6 @@ W7、W8 确实等待约 10 分钟，不进入默认档；本次实际验证通�
 | 开发自检 | `python3 tools/dev_check.py` | exit 0：布局通过；Debug 全解决方案构建 0 警告、0 错误；Architecture 79/79；受影响契约 3947/3947 通过 |
 | 标准默认档门禁 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（不带 `--project`，运行目录 `tests/artifacts/20261228T112024Z-790def19`） | exit 0：7 项全部通过，共 **13007/13007**，0 失败 0 跳过；LanguageServer 1011/1011、Integration 1127/1127（含 DSL/IDE 信任）；`conformance_report --self-test` 通过 |
 
-原 7 项既有失败已清理：移除 CMD-049 过时 IL 登记（CMD-024-INFO/FIELD IL 已恢复）、将两条 SCOPE 契约场景纳入默认档、修复 VM 模块桥接错误列号、统一基准脚本 oracle 行尾并更新登记。最终标准默认档结果见 [Playground test.md § A10 收口](../2026-12-23-WebAssembly在线Playground/test.md#2026-12-28-a10-收口)。
+原 7 项既有失败已清理：移除 CMD-049 过时 IL 登记（CMD-024-INFO/FIELD IL 已恢复）、将两条 SCOPE 契约场景纳入默认档、修复 VM 模块桥接错误列号、统一基准脚本 oracle 行尾并更新登记。最终标准默认档结果见 [Playground test.md § A10 收口](../../archive/2026-12-23-WebAssembly在线Playground/test.md#2026-12-28-a10-收口)。
 
 **仍未完成（task.md 保持未勾选）**：Windows 与 Linux 未在同一最终候选上重新验证三平台清理（§5 Windows 为旧基线 `6e1cd692` 的定向树，§7 Linux 为 `4e83b6144` 容器）；VS Code 真实受限模式/信任弹窗授予与撤销 UI、以及两个真实编辑器窗口的补全、悬停、语义高亮人工验收未完成。

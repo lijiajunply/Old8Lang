@@ -104,7 +104,7 @@ Release，macOS Arm64，.NET 10，2026-12-24。每一步运行前都核对了提
 - 临时关闭特化后，三条 IL 集合用例全部失败，说明新预算能发现退回动态形态。
 - 六个核心场景没有实际跑过失败的情形。按同一用例测得的动态分配推算，五个会超出预算；ArithmeticLoop 的动态形态只有 1,800 B，低于预算 16,000 B，**发现不了退回动态分派**，只能发现新增的逐次装箱。
 - 2026-12-23 的 IL 集合分配异常值（List 5,625,680 B、ObjectAggregate 21,121,216 B）没有复现，**原因未查明**。现在稳定为 504,024 B 和 332,992 B，预算据此收紧，对应 Todo 已删除；若再次出现须重新登记。
-- D1（动态写入报 `TYPE_ERROR`）只对原生存储的字段生效。用 12 个短脚本在三种模式下实测：初值为整数字面量的普通类正确，其余 10 种情形 IL 仍接受错误类型，解释器和 VM 全部报错。情形与依据见 [IL 字段写入校验](../../Docs/MODE_SUPPORT.md#il-字段写入校验)，已记入 [Todo](../Todo.md)，P5 不改产品。
+- D1（动态写入报 `TYPE_ERROR`）只对原生存储的字段生效。用 12 个短脚本在三种模式下实测：初值为整数字面量的普通类正确，其余 10 种情形 IL 仍接受错误类型，解释器和 VM 全部报错。情形与依据见 [IL 字段写入校验](../../Docs/MODE_SUPPORT.md#il-字段写入校验)，已记入 [Todo](../../changes/Todo.md)，P5 不改产品。
 
 ### 含 P5 改动的提交 `6e1cd6925`（2026-12-26）
 
@@ -118,8 +118,8 @@ GitHub 运行 `51941683886`，Linux x64，Release，artifact 已独立核验。�
 
 ### 正式候选 `ea06bca57`（2026-12-28，P5-01 完成）
 
-- 候选 `ea06b579c039f46c1321814284ee1b1f7920ff`（tree `7b42c544081ac4795a2bd7a662fb6662f454ba02`）；同机 SDK 11.0.100、原样 P0 `e635ab28a`、.NET 10；维护者 2026-12-28 书面授权（仓库外 `il-p5-pr-20261228-1842/formal.json`，SHA-256 `c399a53938b71420be9121cf5a93de0d3175cc1bb6c49a0e25d450356dba3200`）。
-- `verify`：`overall=NEEDS_DECISION`，`mainGates` 为 A1~A7 `PASS`、A8 `NEEDS_DECISION`（INCOMPLETE，`rejected=[]`）、A9 `PASS`，`globalProblems=[]`。按维护者 2026-12-28 裁定，A9 以默认 PR 档判定，`A9.default-strict` 单列为 `FAIL`（已知缺陷 430、等待 VM 清洁基线 394、待裁定 10、既有覆盖缺口 1；较基线的变化来自修复/清理的已登记项，未改基线）。A8 结构性未决项由维护者同日书面接受为已知排除项，故 P5-01 按[验收协议](acceptance.md) §4 完成。
+- 候选 `ea06bca579c039f46c1321814284ee1b1f7920ff`（tree `7b42c544081ac4795a2bd7a662fb6662f454ba02`）；同机 SDK 11.0.100、原样 P0 `e635ab28a`、.NET 10；维护者 2026-12-28 书面授权（仓库外 `il-p5-pr-20261228-1842/formal.json`，SHA-256 `c399a53938b71420be9121cf5a93de0d3175cc1bb6c49a0e25d450356dba3200`）。
+- `verify`：`overall=NEEDS_DECISION`，`mainGates` 为 A1~A7 `PASS`、A8 `NEEDS_DECISION`（INCOMPLETE，`rejected=[]`）、A9 `PASS`，`globalProblems=[]`。按维护者 2026-12-28 裁定，A9 以默认 PR 档判定，`A9.default-strict` 单列为 `FAIL`（已知缺陷 430、等待 VM 清洁基线 394、待裁定 10、既有覆盖缺口 24；较基线的变化来自修复/清理的已登记项，未改基线）。A8 结构性未决项由维护者同日书面接受为已知排除项，故 P5-01 按[验收协议](acceptance.md) §4 完成。
 - A1~A7 全部 `PASS`（`perf-report.json`，SHA-256 `dbe792659defa1afad8f1be963df2f81eb3ffc9653120412dfe2ea0ae231aa3e`）：
 
   | 标准 | 场景 | 正式结果 |
@@ -140,6 +140,7 @@ GitHub 运行 `51941683886`，Linux x64，Release，artifact 已独立核验。�
 - A8：5,723 条审计记录、5,048 个用例；5,386 `same`、334 `excluded`、2 `different`（D1 批准）、1 `nondeterministic`；`rejected=[]`。未决项：`nondeterministic` 1、`position` 7、`uncompared` 15、`cli_contract` 17、`direct_entry` 177、`unobserved_entry` 27；维护者接受为已知排除项（`a8-report.json`，SHA-256 `5e177b2315a4593a76ee782adc23b85e302a730b730c584dd0e319db200cbebb`）。
 - A9：默认 PR 档 12,964 / 12,964 全部通过；性能档 516 / 516（Parser 4、Conformance 75、Runtime 49、Backends 264、Libraries 11、LanguageServer 34、Integration 79）；ILVerify 与 build-dll 10 / 10；`dev_check.py` Release 零警告、Debug 从无产物 `-warnaserror` 通过；文件规模门禁通过。
 - 收据 SHA-256：build `60bcbd4540978a007f8afec41b51ecaf01811cf7c3694631422d899a32c83cf2`；default-strict `8000393b5ed3d8fa423bbe6d3d5523feda2a6867906cdebd0a17f5c05e823278`；default-pr-report `135dae010b80be3b129d4dae1f15b90c834c2b125521625a53f6b9ee6213fb0d`；a8-differential `75ee247e5ccc678eb3718c3ca8b8ed527c9ef29f11d848a674de154ef139dd81`；performance-strict `19ab0277784da022f97b10dce4608ff97d10bbe1575dd6e99062cc8526f25075`；dev-check `acd466b472399709ea0f033b6dd00f718e2c33626e8a893197a0f5e2b504652f`；perf-measure `04b0eb46fe0604ddf06581293c1bc312d652ae1d88d0c48c10fdc0485559a2b5`。`acceptance.json` SHA-256 `3450f2bd1660a885af5f76588379c8e59a4ea24664229c116d90d52550a914a8`。原始证据目录：`/Users/luckyfish/.local/state/t3-pilots/old8lang-il-vm-20261224/il-p5-pr-20261228-1842/evidence`。
+- 归档前审查加固（2026-12-28）：见 [验收协议 §5](acceptance.md#5-归档前审核加固记录)。加固只作用于后续候选与当前工作区门禁，不改变候选 `ea06bca57` 的证据与上述结论。
 
 ### 历史记录
 

@@ -1,12 +1,12 @@
 # 任务清单
 
-状态：已完成。VM 分层 JIT 与 IL 特化当时都未合入，因此在它们之前实现；合入后要做的事见 [test.md §5](test.md#5-合入-vm-与-il-性能改动后)。
+覆盖率功能已实现。两项性能改动合入后已有[默认档回归记录](test.md#6-主线回归)，还需按 §5 核对优化路径。
 
 ## 前置
 
 - [x] 第 3 批的解释器覆盖率完成
-- [ ] VM 自适应分层 JIT 完成或明确暂停
-- [ ] IL 强类型特化完成或明确暂停
+- [x] VM 分层 JIT 实现已合入，[性能验收](../2026-12-22-VM自适应分层JIT与热点优化/task.md)独立跟踪。
+- [x] [IL 强类型特化](../../archive/2026-12-23-IL强类型特化达到原生性能/task.md#p5-状态)已合入并完成 P5 验收。
 
 ## P0 核对
 
@@ -34,5 +34,6 @@
 - [x] 三模式对照用例
 - [x] 差异清单
 - [x] `Docs/CLI_GUIDE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md`
-- [ ] `python3 tools/dev_check.py` 与默认档全量测试
+- [x] 主线已留存开发自检与七项目默认档通过记录，含 CoverageCliTests 11 项、CompiledCoverageTests 4 项。
+- [ ] 核对 VM 编译和内联遇到 `CoverageHit` 的处理，以及 IL 特化语句是否保持相同计数，补齐[核验记录](test.md#5-合入-vm-与-il-性能改动后)。
 - [x] 实测结果写回 [test.md](test.md)

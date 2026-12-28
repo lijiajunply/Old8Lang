@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [计划](plan.md) · [任务](task.md)
 
-§1–§3 是测试体系的调研数据和验收计划，尚无实现结果。§4 是 CMD-033、CMD-034 的修复记录，§5 是 P1，§6 是 P1 余项至 P7 的开发自测。
+当前状态见[§7](#7-主线整合后的门禁核对)。§1–§3 是测试体系的调研数据和验收计划。§4 是 CMD-033、CMD-034 的修复记录，§5 是 P1，§6 是 P1 余项至 P7 的开发自测。
 
 ## 1. 基线
 
@@ -309,7 +309,7 @@ A5 的四个探针问题都由矩阵独立发现，由 `MatrixDomainTests.Matrix
 | `ReadLine`、`Input`、`Exec`、`Compiler`、`Task` 静态成员 | 10 | 四种执行；`Exec` 在 IL、VM 中按文档不执行 |
 
 新发现两处解释器缺陷：`Compiler(code)` 总是报错（CMD-096）；`await` 由 `Task.FromException` 得到的任务时，错误无法捕获（归入 CMD-086）。
-命令行另有三个问题，用例没有断言，已记入 [Todo](../Todo.md#命令行契约测试发现)。
+当时另有三个命令行问题未纳入断言，后续参数检查记录见 [§6.18](#618-隔离集成候选cmd-024官方示例与-cli-参数检查)。
 
 | 检查 | 结果 | 日志 |
 |---|---|---|
@@ -570,3 +570,24 @@ A5 的四个探针问题都由矩阵独立发现，由 `MatrixDomainTests.Matrix
 - **冲突**：VM 补丁在 `Docs/CHANGELOG.md`、`defects.md`、`test.md` 冲突，保留双方条目并统一编号；CLI 补丁在 `Docs/CHANGELOG.md` 冲突，保留命令行参数检查条目；其余重叠文件自动合并后逐项复核，保留 combined 的宿主异步、原始抛出与 CMD-036/Vector 证据，同时保留 CMD-024 错误分类。
 - **文档与缺口**：`CHANGELOG` 合并四条 2026-12-25 API 记录；`Todo` 合并 VM、示例、CLI 改动并保留已有源码片段上下文缺陷；记录 `-s` 不执行 `#define` 预处理（本轮不扩展 CLI）、`API-MOD-240` 单例网络失败未闭环；基线为 combined 的合法 481 项，VM 55 项未经完整门禁证明的移除已恢复且未手动降低。新增覆盖或缺口登记不视为正式验收通过。
 - **验证边界**：仅以共享锁运行 Release 相关项目零警告构建、定向 CMD-024/宿主异步/原始抛出、CLI 与官方示例解析用例；命令、退出码、执行时树与日志保存在证据目录 `acceptance-all-1242/`。未运行七项目默认档、严格档、Nightly、性能、`dev_check.py` 或云端验收；真实双父提交形成前的历史核对按原规则失败，不能宣称通过。
+
+## 7. 主线整合后的门禁核对
+
+2026-12-28 复核既有产物。下列运行来自不同候选，早期 §6 中的缺口数字仅供追溯。
+
+| 运行 | 结果 | 核对依据 |
+|---|---|---|
+| macOS arm64，`20261228T112024Z-790def19` | default/PR 七项目 13,007/13,007，零跳过 | `tests/artifacts/<运行编号>/summary.json`、TRX、`evidence/*.jsonl`，另见 [DSL 复验](../2026-12-23-DSL编辑器集成/test.md#8-2026-12-28-审核修复与当前主线复验) |
+| IL P5 候选 `ea06bca57`，`ilp5-ea06bca57-default` | default/strict 未通过。430 条 KnownFailure、394 条 AwaitingBaseline、10 条 Undecided | [P5 证据目录与收据](../../archive/2026-12-23-IL强类型特化达到原生性能/task.md#p5-状态)中的 `default-strict-coverage.json` 及对应运行的 JSONL |
+
+前三类按用例与执行方式的组合计数。严格档报告的 `scenarios.total.gap` 为 24，与[仓库基线](../../tests/Catalog/coverage-gaps.json)相符，实际缺口按场景计数如下。
+
+| 场景 | 数量 | 入口 |
+|---|---:|---|
+| 官方模块 | 12 | Terminal.BeepWindow、ReadKey、HttpWebClient.ToString、MySQL 和 PostgreSQL 连接 |
+| 全局函数 | 6 | Compiler、Exec、ShowValues |
+| 元组实例方法 | 4 | Sum、Average、Min、Max 的空值或空集合负例 |
+| 静态成员 | 1 | TaskScheduler.Default 非法实参 |
+| 语法 | 1 | extern 的 Python / JavaScript 环境依赖 |
+
+默认档中的 `REPLAY-024-01`、`REPLAY-105-01`、`REPLAY-036-01`、`REPLAY-CLOSURE-01` 和复用的 `CMD-025-REPLAY` 均有四种执行方式的通过记录。全量组合、跨平台和重放试点的独立验收仍按[任务清单](task.md)跟踪。
