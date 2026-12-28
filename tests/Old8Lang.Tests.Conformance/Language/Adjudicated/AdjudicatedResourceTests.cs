@@ -143,7 +143,7 @@ public class AdjudicatedResourceTests
             .StageIn(ExecutionMode.Il, ExecutionStage.Compile, StageDifference)
             .KnownDefect("CMD-055", ExecutionMode.Il),
 
-        // 递归过深须能捕获；IL 与 VM 目前终止进程，因此在独立进程中执行。
+        // 递归过深须能捕获；IL 目前终止进程，因此在独立进程中执行。
         Contract.Ok("CMD-023-RECURSION", "SYN-FN-001:recursion", """
             func f(n) {
                 return f(n + 1) + 1
@@ -155,8 +155,7 @@ public class AdjudicatedResourceTests
             }
             """, "RECURSION_ERROR")
             .ThroughCli()
-            .KnownDefect("CMD-023", ExecutionMode.Il)
-            .AwaitVm("CMD-023"),
+            .KnownDefect("CMD-023", ExecutionMode.Il),
 
         Contract.Error("CMD-024-INFO", "API-GLB-092:invalid_args_negative", """
             PrintLine("start")

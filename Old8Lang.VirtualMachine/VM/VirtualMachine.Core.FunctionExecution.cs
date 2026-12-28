@@ -10,6 +10,19 @@ namespace Old8Lang.Bytecode.VM;
 
 partial class VirtualMachine
 {
+    /// <summary>本实例是否曾触发递归保护，包括被语言层捕获的错误。</summary>
+    public bool RecursionLimitReached { get; private set; }
+
+    private void EnsureCallStackSpace(FunctionMetadata function)
+    {
+        if (System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack()) return;
+
+        RecursionLimitReached = true;
+        throw new RecursionError(
+            new Old8Lang.AST.Expression.LangId(function.Name, position: function.DeclarationPosition),
+            "递归调用耗尽可用栈空间，请检查递归终止条件或改用迭代");
+    }
+
     private void ExecuteFrame(CallFrame frame, VmStack? cachedStack = null)
     {
         // 每个语言函数帧隔离处理器上下文：被调函数看不到调用方的活跃 catch 处理器，
@@ -36,6 +49,7 @@ partial class VirtualMachine
         var completedNormally = false;
         try
         {
+            EnsureCallStackSpace(frame.Function);
             if (hasContracts)
                 RunFunctionEntryContracts(frame);
 
@@ -461,15 +475,16 @@ partial class VirtualMachine
                 return null;
             }
 
-            // 返回本次调用产生的栈顶值，并丢弃本次调用可能残留的临时值
-            var result = Stack.PopObject();
-            while (Stack.Count > stackBaseline)
-            {
-                Stack.PopDiscard();
-            }
-            return result;
+            return Stack.PopObject();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not RecursionError)
+        {
+            if (Stack.Count < stackBaseline)
+                throw new InvalidOperationException(
+                    "虚拟机调用函数异常后操作数栈低于调用前基线，无法安全恢复调用者状态。", ex);
+            throw;
+        }
+        finally
         {
             // ExecuteFrame 的 finally 已归还本次调用的帧；防御性清理未归位的残留
             while (CallStack.Count > frameBaseline)
@@ -479,21 +494,8 @@ partial class VirtualMachine
                 ReturnCallFrame(frame);
             }
 
-            while (Stack.Count > stackBaseline)
-            {
-                Stack.PopDiscard();
-            }
-
-            if (Stack.Count < stackBaseline)
-            {
-                throw new InvalidOperationException(
-                    "虚拟机调用函数异常后操作数栈低于调用前基线，无法安全恢复调用者状态。", ex);
-            }
-
-            throw;
-        }
-        finally
-        {
+            // 递归错误直接穿过回调边界，避免每层 catch 重抛再次占用宿主栈。
+            while (Stack.Count > stackBaseline) Stack.PopDiscard();
             // 恢复之前的虚拟机上下文（而不是清理）
             VMContext.CurrentVM = previousVM;
         }

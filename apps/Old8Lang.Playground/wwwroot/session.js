@@ -107,7 +107,8 @@ export class PlaygroundSession {
       this.#output(data.text);
     } else if (data.type === "done") {
       clearTimeout(this.#timer);
-      this.#setState(State.ready);
+      if (data.result.recursionLimitReached) this.#start();
+      else this.#setState(State.ready);
       this.#handlers.onEnd?.({ kind: Ending.done, result: data.result });
     } else if (data.type === "crashed") {
       this.#abort({ kind: Ending.crashed, message: data.message });

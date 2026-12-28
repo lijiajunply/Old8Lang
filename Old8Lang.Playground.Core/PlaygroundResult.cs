@@ -43,10 +43,12 @@ public sealed record PlaygroundDiagnostic(
 /// <param name="Status">最终状态。</param>
 /// <param name="Diagnostics">按源码位置排列的诊断。</param>
 /// <param name="ElapsedMilliseconds">从解析到结束的总耗时。</param>
+/// <param name="RecursionLimitReached">运行结束后是否因触发递归保护而需要重建 Worker。</param>
 public sealed record PlaygroundResult(
     PlaygroundStatus Status,
     IReadOnlyList<PlaygroundDiagnostic> Diagnostics,
-    double ElapsedMilliseconds);
+    double ElapsedMilliseconds,
+    bool RecursionLimitReached = false);
 
 /// <summary>Playground 自身产生的错误码。</summary>
 public static class PlaygroundErrorCodes

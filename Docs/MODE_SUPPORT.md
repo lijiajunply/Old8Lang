@@ -400,7 +400,7 @@ S0 的函数类型目标 Lambda 属已有能力，本轮补局部显式/省略�
 | `dispose()` 有返回值时，函数返回后继续运算 | 不受影响 | 正确 | 正确 | 操作数错位，得到错误结果 |
 | `spawn(f).Retry(n)` | 失败后重试 | 正确 | 不重试 | 正确 |
 | 启动前 `Cancel()`，再 `Start()` | 待定 | 照常执行 | 照常执行 | `Start()` 报错 |
-| 无限递归 | 可捕获的错误 | 正确 | 进程终止 | 进程终止 |
+| 无限递归 | 可捕获的错误 | 正确 | 进程终止 | 正确 |
 | `Assert.Throws(() -> { Assert.True(false) })` | 待定 | 通过 | 通过 | 抛出 `ASSERTION_ERROR` |
 | `TestRunner.RunTest` 失败结果的 `r["errorMessage"].Contains("x")` | `true` | 正确 | 正确 | 报错 |
 | 类型值方法、数组 `Set` 等参数个数不符，`Task.Delay(-5)`，或等待 `Task.FromException("x")` | 语言级错误 | 抛出 .NET 异常 | 正确 | 正确 |

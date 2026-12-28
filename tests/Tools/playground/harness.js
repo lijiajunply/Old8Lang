@@ -99,7 +99,7 @@ async function test(name, body) {
   try {
     note = await body();
   } catch (failure) {
-    error = String(failure?.stack ?? failure);
+    error = [failure?.message, failure?.stack ?? failure].join("\n");
   }
   results.push({ name, error, note, milliseconds: Math.round(performance.now() - started) });
 }
@@ -125,6 +125,19 @@ for (const { file, source, stdout, rejected } of corpus) {
     }
   });
 }
+
+await test("同名方法不能绕过异步调用预检", async () => {
+  const declaration = "class Flow { func AsAsync() { return 42 } }";
+  for (const usage of ["s <- [1, 2].AsAsync(...[])", "func run(items) { return items.AsAsync() }\ns <- run([1])"]) {
+    const { result } = await main.run(`PrintLine(1)\n${declaration}\n${usage}`);
+    equal(result.status, "Rejected", "执行前拒绝");
+    equal(result.diagnostics[0].code, "PLAYGROUND_UNSUPPORTED", "诊断");
+    equal(main.output, "", "无副作用");
+  }
+  const { result } = await main.run(`${declaration}\nPrintLine(Flow().AsAsync())`);
+  equal(result.status, "Succeeded", "同步方法");
+  equal(main.output, "42\n", "同步输出");
+});
 
 await test("输入逐行读取", async () => {
   await main.run("a <- ReadLine()\nb <- Input()\nPrintLine(b + a)", "世界\n你好");
@@ -207,14 +220,30 @@ await test("打印十万行", async () => {
   return `${main.chunks} 条消息`;
 });
 
-await test("深递归使运行时崩溃后自动恢复", async () => {
-  const { kind, result } = await main.run("func f(n) { return f(n + 1) + 1 }\nPrintLine(f(0))");
-  const recovered = kind === Ending.crashed || result?.diagnostics?.[0]?.code === "RECURSION_ERROR";
-  check(recovered, `结束方式 ${kind} ${JSON.stringify(result)}`);
-  await main.run('PrintLine("alive")');
-  equal(main.output, "alive\n", "之后仍可运行");
-  return kind;
-});
+const recursive = "func f(n) { return f(n + 1) + 1 }";
+for (const [name, source] of Object.entries({
+  函数: recursive + "\nf(0)",
+  方法: "class C { func recur() { return this.recur() + 1 } }\nC().recur()",
+  互递归: "func f() { return g() + 1 }\nfunc g() { return f() + 1 }\nf()",
+  回调: "func f(n) { return [n].Map((x) -> f(x)) }\nf(1)",
+  捕获: recursive + "\ntry { f(0) } catch e { PrintLine(e.Type) }\nPrintLine(42)",
+})) {
+  await test(`递归保护与重建：${name}`, async () => {
+    const { kind, result } = await main.run(source);
+    equal(kind, Ending.done, "结束方式");
+    equal(result.recursionLimitReached, true, "触发保护");
+    equal(main.session.state, State.loading, "重建 Worker");
+    if (name === "捕获") {
+      equal(result.status, "Succeeded", "捕获后继续");
+      equal(main.output, "RecursionError\n42\n", "输出");
+    } else {
+      equal(result.diagnostics[0].code, "RECURSION_ERROR", "错误码");
+    }
+    const next = await main.run("func depth(n) { if n == 0 { return 0 } return depth(n - 1) + 1 }\nPrintLine(depth(100))");
+    equal(next.result?.recursionLimitReached, false, JSON.stringify(next));
+    equal(main.output, "100\n", "新 Worker 支持 100 层");
+  });
+}
 
 await test("超时后停止", async () => {
   const driver = new Driver({ runMilliseconds: 500 });

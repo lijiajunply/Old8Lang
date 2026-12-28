@@ -38,7 +38,7 @@ public sealed class PlaygroundRunner
 
         var started = Stopwatch.GetTimestamp();
         List<PlaygroundDiagnostic> warnings = [];
-        var executing = false;
+        VirtualMachine? machine = null;
         try
         {
             if (Encoding.UTF8.GetByteCount(source) > MaximumSourceBytes)
@@ -63,20 +63,20 @@ public sealed class PlaygroundRunner
             if (BytecodePreflight.Scan(bytecode) is { Count: > 0 } unsupported)
                 return Finish(PlaygroundStatus.Rejected, unsupported);
 
-            var machine = new VirtualMachine(bytecode, baseDirectory: null, _catalog);
-            executing = true;
+            machine = new VirtualMachine(bytecode, baseDirectory: null, _catalog);
             Execute(machine, input, onOutput);
             return Finish(PlaygroundStatus.Succeeded, warnings);
         }
         catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return Finish(
-                executing ? PlaygroundStatus.Failed : PlaygroundStatus.Rejected,
+                machine is not null ? PlaygroundStatus.Failed : PlaygroundStatus.Rejected,
                 [.. warnings, PlaygroundErrors.Convert(exception)]);
         }
 
         PlaygroundResult Finish(PlaygroundStatus status, IReadOnlyList<PlaygroundDiagnostic> diagnostics) =>
-            new(status, diagnostics, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            new(status, diagnostics, Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+                machine?.RecursionLimitReached == true);
     }
 
     private static void Execute(VirtualMachine machine, string input, Action<string> onOutput)

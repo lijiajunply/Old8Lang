@@ -1331,7 +1331,7 @@ partial class VirtualMachine
 
                 frame.IP = ip;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not RecursionError || function.ExceptionTable.Count != 0)
             {
                 MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
                 if (frame.InlineFinallyExceptionIP is { } inlineExceptionIP)

@@ -437,6 +437,7 @@ public partial class VirtualMachine
         ConstantPool pool,
         BytecodeFile definingFile)
     {
+        EnsureCallStackSpace(target.Function);
         _delegateExecutions++;
         target.Tier?.CountEntry();
         bool hasValue = target.Body(target, this, rented, closureEnv, pool, definingFile, out var result);

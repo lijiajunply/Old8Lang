@@ -139,11 +139,8 @@ public abstract class BaseInstanceMethod : IInstanceMethod
             ValidateParameterCountForVM(arguments.Length);
             result = ExecuteInVMInternal(instance, arguments);
         }
-        catch (Old8Exception)
-        {
-            throw;
-        }
-        catch (Exception ex) when (PropagatesCallbackThrow && ex is ILanguageThrow)
+        // 语言错误直接穿过 VM 回调边界，逐层捕获并重抛可能耗尽递归保护预留的栈。
+        catch (Exception ex) when (ex is not Old8Exception && PropagatesCallbackThrow && ex is ILanguageThrow)
         {
             throw;
         }
@@ -174,7 +171,7 @@ public abstract class BaseInstanceMethod : IInstanceMethod
         {
             throw new InvalidOperationError(new SourcePosition(), ex.Message);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Old8Exception)
         {
             // 兜底：实例方法实现不得把宿主异常泄漏给语言层。
             throw new InvalidOperationError(new SourcePosition(), $"{PrimaryName} 方法调用失败: {ex.Message}");
