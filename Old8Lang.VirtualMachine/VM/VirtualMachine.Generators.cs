@@ -51,6 +51,8 @@ public partial class VirtualMachine
             return null;
         }
 
+        ResetStaleRecursionUnwindState();
+        var recursionState = GetThreadState();
         EnsureVmStackSpace(generatorState.Function);
 
         int ip;
@@ -108,6 +110,7 @@ public partial class VirtualMachine
 
         CallStack.Push(frame);
 
+        var completedNormally = false;
         try
         {
             // 继续执行指令直到下一个yield或函数结束
@@ -123,6 +126,7 @@ public partial class VirtualMachine
                     // 检查是否遇到了yield（通过检查状态是否变为 Suspended）
                     if (generatorState.Status == GeneratorStatus.Suspended)
                     {
+                        completedNormally = true;
                         // 返回yield的值
                         return generatorState.CurrentValue;
                     }
@@ -130,25 +134,40 @@ public partial class VirtualMachine
                 catch (Exception ex) when (ex is not RecursionError ||
                                            HasRecursionLanguageCatch(generatorState.Function, frame.IP - 1))
                 {
+                    if (ex is not RecursionError && recursionState.RecursionUnwinding &&
+                        recursionState.RecursionCleanupDepth == 0)
+                    {
+                        recursionState.RecursionUnwinding = false;
+                        recursionState.PendingRecursionCleanupException = null;
+                    }
                     // 异常处理
                     ExecuteDefers(frame);
                     if (!HandleException(ex, frame, generatorState.Function))
                     {
                         throw;
                     }
-                    if (ex is RecursionError) s_recursionUnwinding = false;
+                    if (ex is RecursionError) recursionState.RecursionUnwinding = false;
                 }
             }
 
             // 函数正常结束
             generatorState.Complete();
+            completedNormally = true;
             return null;
         }
         finally
         {
-            if (s_recursionUnwinding)
+            if (recursionState.RecursionUnwinding)
             {
-                ExecuteRecursionFinallys(frame, generatorState.Function);
+                if (completedNormally && recursionState.RecursionCleanupDepth == 0)
+                {
+                    recursionState.RecursionUnwinding = false;
+                    recursionState.PendingRecursionCleanupException = null;
+                }
+                else if (!completedNormally)
+                {
+                    ExecuteRecursionFinallysSafely(frame, generatorState.Function);
+                }
             }
             ExecuteDefers(frame);
             CallStack.Pop();
@@ -164,6 +183,38 @@ public partial class VirtualMachine
     /// </summary>
     public void DisposeGenerator(int generatorId)
     {
+        var state = GetThreadState();
+        if (state.GeneratorDisposalDepth > 0)
+        {
+            (state.PendingGeneratorDisposals ??= new Queue<int>()).Enqueue(generatorId);
+            return;
+        }
+
+        state.GeneratorDisposalDepth = 1;
+        state.PendingGeneratorDisposals = new Queue<int>();
+        Exception? firstError = null;
+        try
+        {
+            DisposeGeneratorOne(generatorId, ref firstError);
+            while (state.PendingGeneratorDisposals.TryDequeue(out var pending))
+            {
+                DisposeGeneratorOne(pending, ref firstError);
+            }
+        }
+        finally
+        {
+            state.GeneratorDisposalDepth = 0;
+            state.PendingGeneratorDisposals = null;
+        }
+
+        if (firstError is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(firstError).Throw();
+        }
+    }
+
+    private void DisposeGeneratorOne(int generatorId, ref Exception? firstError)
+    {
         if (!_generators.Remove(generatorId, out var generatorState))
         {
             return;
@@ -177,6 +228,10 @@ public partial class VirtualMachine
                 generatorState.RestoreState(out var ip, out var locals, out var stack);
                 AbortSuspendedGenerator(generatorState.Function, generatorId, null, ip, locals, stack);
             }
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            firstError ??= ex;
         }
         finally
         {
@@ -201,6 +256,7 @@ public partial class VirtualMachine
         object?[] locals,
         Stack<LangValueType> stack)
     {
+        ResetStaleRecursionUnwindState();
         EnsureVmStackSpace(function);
 
         var frame = new CallFrame(function, function.LocalCount)

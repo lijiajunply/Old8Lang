@@ -677,7 +677,7 @@ partial class VirtualMachine
                             continue;
                         }
 
-                        throw new VmException(exceptionValue.ToObject());
+                        throw CreateVmException(exceptionValue);
                     }
 
                     case OpCode.Return:
@@ -727,7 +727,6 @@ partial class VirtualMachine
 
                         frame.LeftReturnValue = pending.HasValue;
                         frame.IP = instructionCount;
-                        MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
                         return;
                     }
 
@@ -749,7 +748,6 @@ partial class VirtualMachine
 
                         frame.LeftReturnValue = pending.HasValue;
                         frame.IP = instructionCount;
-                        MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
                         return;
                     }
 
@@ -1334,7 +1332,12 @@ partial class VirtualMachine
             catch (Exception ex) when (ex is not RecursionError ||
                                        HasRecursionLanguageCatch(function, (frame.InlineFinallyExceptionIP ?? ip) - 1))
             {
-                MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
+                var state = GetThreadState();
+                if (ex is not RecursionError && state.RecursionUnwinding && state.RecursionCleanupDepth == 0)
+                {
+                    state.RecursionUnwinding = false;
+                    state.PendingRecursionCleanupException = null;
+                }
                 if (frame.InlineFinallyExceptionIP is { } inlineExceptionIP)
                 {
                     frame.InlineFinallyExceptionIP = null;
@@ -1379,12 +1382,17 @@ partial class VirtualMachine
                 }
                 if (ex is RecursionError)
                 {
-                    s_recursionUnwinding = false;
+                    state.RecursionUnwinding = false;
                 }
             }
             finally
             {
                 MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
+                var state = GetThreadState();
+                if (state.RecursionUnwinding && frame.InlineFinallyExceptionIP is null)
+                {
+                    frame.IP = ip;
+                }
             }
 
             if (frame.IP < 0 && TryFinishInCompiledLoop(frame, stack, observedTier!))
@@ -1392,8 +1400,6 @@ partial class VirtualMachine
                 return;
             }
         }
-
-        MergeBackEdges(observedTier, ref grantedBackEdges, backEdgeQuota);
     }
 
 } 

@@ -94,7 +94,7 @@ public partial class VirtualMachine
                     // 未被处理：异常取代待返回值继续传播
                     state.HasValue = false;
                     state.Value = VmValue.Null;
-                    throw new VmException(exceptionValue.ToObject());
+                    throw CreateVmException(exceptionValue);
                 }
 
                 default:
@@ -178,7 +178,7 @@ public partial class VirtualMachine
                         return FinallyBodyOutcome.Transferred;
                     }
 
-                    throw new VmException(exceptionValue.ToObject());
+                    throw CreateVmException(exceptionValue);
                 }
 
                 default:
@@ -419,7 +419,7 @@ public partial class VirtualMachine
                     }
 
                     // 未被处理：异常取代本次跳转继续传播
-                    throw new VmException(exceptionValue.ToObject());
+                    throw CreateVmException(exceptionValue);
                 }
 
                 case OpCode.Jump:

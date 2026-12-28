@@ -12,6 +12,8 @@ partial class VirtualMachine
 {
     private void ExecuteFrame(CallFrame frame, VmStack? cachedStack = null)
     {
+        ResetStaleRecursionUnwindState();
+        var recursionState = GetThreadState();
         // 每个语言函数帧隔离处理器上下文：被调函数看不到调用方的活跃 catch 处理器，
         // 帧内压入的处理器在退出时回收；无活跃处理器时该作用域零分配。
         using var functionScope = LangErrorRuntime.BeginFunctionScope();
@@ -78,11 +80,12 @@ partial class VirtualMachine
         finally
         {
             frame.AbortAllObjectInitializations();
+            Exception? pendingCleanupException = null;
             try
             {
-                if (!completedNormally && s_recursionUnwinding)
+                if (!completedNormally && recursionState.RecursionUnwinding)
                 {
-                    ExecuteRecursionFinallys(frame, frame.Function);
+                    ExecuteRecursionFinallysSafely(frame, frame.Function);
                 }
 
                 if (frame.HasDeferredInstructions)
@@ -93,6 +96,12 @@ partial class VirtualMachine
                 if (completedNormally && hasContracts)
                 {
                     RunFunctionExitContracts(frame, stack);
+                }
+
+                if (completedNormally && recursionState.RecursionCleanupDepth == 0)
+                {
+                    recursionState.RecursionUnwinding = false;
+                    recursionState.PendingRecursionCleanupException = null;
                 }
             }
             finally
@@ -105,10 +114,17 @@ partial class VirtualMachine
                 callStack.Pop();
                 if (callStack.Count == 0)
                 {
-                    s_recursionUnwinding = false;
+                    pendingCleanupException = recursionState.PendingRecursionCleanupException;
+                    recursionState.RecursionUnwinding = false;
+                    recursionState.PendingRecursionCleanupException = null;
                 }
                 ReturnLocalsBuffer(frame);
                 ReturnCallFrame(frame);
+            }
+
+            if (pendingCleanupException is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(pendingCleanupException).Throw();
             }
         }
     }

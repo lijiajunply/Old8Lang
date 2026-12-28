@@ -20,69 +20,82 @@ public partial class VirtualMachine
     /// </remarks>
     private void ExecuteDefers(CallFrame frame)
     {
-        while (frame.TryPopDeferredAction(out var action))
+        var state = GetThreadState();
+        var savedUnwinding = state.RecursionUnwinding;
+        var savedPending = state.PendingRecursionCleanupException;
+        state.RecursionCleanupDepth++;
+        try
         {
-            var stackDepth = Stack.Count;
-            try
+            while (frame.TryPopDeferredAction(out var action))
             {
-                switch (action)
+                var stackDepth = Stack.Count;
+                try
                 {
-                    case ClosureValue closure:
-                        CallClosureFunction(closure.Function, [], closure.CapturedVariables, closure.ConstantPool);
-                        break;
-                    case FunctionMetadata function:
-                        CallFunction(function, []);
-                        break;
-                }
-            }
-            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-            {
-                ReportDeferFailure(ex);
-            }
-            finally
-            {
-                while (Stack.Count > stackDepth)
-                {
-                    Stack.PopDiscard();
-                }
-            }
-        }
-
-        // 按 LIFO 顺序执行所有 defer 块
-        while (frame.TryPopDefer(out int deferStartPos))
-        {
-            // 保存当前 IP
-            int savedIP = frame.IP;
-            try
-            {
-                // 跳转到 defer 块的起始位置
-                frame.IP = deferStartPos;
-
-                // 执行 defer 块（直到遇到 ReturnVoid）
-                while (frame.IP < frame.Function.Instructions.Count)
-                {
-                    var instruction = frame.Function.Instructions[frame.IP];
-                    frame.IP++;
-
-                    // 执行指令
-                    ExecuteInstruction(instruction, frame);
-
-                    // 如果遇到 ReturnVoid，说明 defer 块执行完毕
-                    if (instruction.OpCode == OpCode.ReturnVoid)
+                    switch (action)
                     {
-                        break;
+                        case ClosureValue closure:
+                            CallClosureFunction(closure.Function, [], closure.CapturedVariables, closure.ConstantPool);
+                            break;
+                        case FunctionMetadata function:
+                            CallFunction(function, []);
+                            break;
+                    }
+                }
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+                {
+                    ReportDeferFailure(ex);
+                }
+                finally
+                {
+                    while (Stack.Count > stackDepth)
+                    {
+                        Stack.PopDiscard();
                     }
                 }
             }
-            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+
+            // 按 LIFO 顺序执行所有 defer 块
+            while (frame.TryPopDefer(out int deferStartPos))
             {
-                ReportDeferFailure(ex);
+                // 保存当前 IP
+                int savedIP = frame.IP;
+                try
+                {
+                    // 跳转到 defer 块的起始位置
+                    frame.IP = deferStartPos;
+
+                    // 执行 defer 块（直到遇到 ReturnVoid）
+                    while (frame.IP < frame.Function.Instructions.Count)
+                    {
+                        var instruction = frame.Function.Instructions[frame.IP];
+                        frame.IP++;
+
+                        // 执行指令
+                        ExecuteInstruction(instruction, frame);
+
+                        // 如果遇到 ReturnVoid，说明 defer 块执行完毕
+                        if (instruction.OpCode == OpCode.ReturnVoid)
+                        {
+                            break;
+                        }
+                    }
+                }
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+                {
+                    ReportDeferFailure(ex);
+                }
+                finally
+                {
+                    // 恢复 IP（继续执行原来的代码）
+                    frame.IP = savedIP;
+                }
             }
-            finally
-            {
-                // 恢复 IP（继续执行原来的代码）
-                frame.IP = savedIP;
-            }
+        }
+        finally
+        {
+            state.RecursionCleanupDepth--;
+            state.RecursionUnwinding = savedUnwinding;
+            state.PendingRecursionCleanupException = savedPending;
         }
     }
 
@@ -348,6 +361,14 @@ public partial class VirtualMachine
     /// <returns>如果找到并处理了异常返回true，否则返回false</returns>
     private bool HandleException(Exception exception, CallFrame frame, FunctionMetadata function)
     {
+        var state = GetThreadState();
+        if (exception is RecursionError && state.PendingRecursionCleanupException is { } replacement)
+        {
+            exception = replacement;
+            state.PendingRecursionCleanupException = null;
+            state.RecursionUnwinding = false;
+        }
+
         if (function.ExceptionTable.Count == 0)
         {
             return false;

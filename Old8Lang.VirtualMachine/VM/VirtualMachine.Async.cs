@@ -36,6 +36,8 @@ public partial class VirtualMachine
         // 检查取消令牌
         cancellationToken.ThrowIfCancellationRequested();
 
+        ResetStaleRecursionUnwindState();
+        var recursionState = GetThreadState();
         EnsureVmStackSpace(asyncGeneratorState.Function);
 
         int ip;
@@ -91,6 +93,7 @@ public partial class VirtualMachine
 
         CallStack.Push(frame);
 
+        var completedNormally = false;
         try
         {
             // 将状态重置为NotStarted,这样当生成器自然完成时可以正确识别
@@ -114,6 +117,7 @@ public partial class VirtualMachine
                     // 检查是否遇到了yield（IP被设置到函数末尾）
                     if (frame.IP >= asyncGeneratorState.Function.Instructions.Count)
                     {
+                        completedNormally = true;
                         // 检查是否是yield（状态为Suspended）还是函数结束
                         if (asyncGeneratorState.Status == GeneratorStatus.Suspended)
                         {
@@ -131,25 +135,40 @@ public partial class VirtualMachine
                 catch (Exception ex) when (ex is not RecursionError ||
                                            HasRecursionLanguageCatch(asyncGeneratorState.Function, frame.IP - 1))
                 {
+                    if (ex is not RecursionError && recursionState.RecursionUnwinding &&
+                        recursionState.RecursionCleanupDepth == 0)
+                    {
+                        recursionState.RecursionUnwinding = false;
+                        recursionState.PendingRecursionCleanupException = null;
+                    }
                     // 异常处理
                     ExecuteDefers(frame);
                     if (!HandleException(ex, frame, asyncGeneratorState.Function))
                     {
                         throw;
                     }
-                    if (ex is RecursionError) s_recursionUnwinding = false;
+                    if (ex is RecursionError) recursionState.RecursionUnwinding = false;
                 }
             }
 
             // 函数正常结束
             asyncGeneratorState.Complete();
+            completedNormally = true;
             return null;
         }
         finally
         {
-            if (s_recursionUnwinding)
+            if (recursionState.RecursionUnwinding)
             {
-                ExecuteRecursionFinallys(frame, asyncGeneratorState.Function);
+                if (completedNormally && recursionState.RecursionCleanupDepth == 0)
+                {
+                    recursionState.RecursionUnwinding = false;
+                    recursionState.PendingRecursionCleanupException = null;
+                }
+                else if (!completedNormally)
+                {
+                    ExecuteRecursionFinallysSafely(frame, asyncGeneratorState.Function);
+                }
             }
             ExecuteDefers(frame);
             CallStack.Pop();

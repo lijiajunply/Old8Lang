@@ -112,12 +112,98 @@ public class VmRecursionTests
             Assert.Equal("", generatorCaught.Error);
             Assert.Equal("RecursionError\n42", generatorCaught.Output.ReplaceLineEndings("\n").Trim());
 
+            var cleanupThrows = Run("""
+                count <- 0
+                func f(n) {
+                    try { return f(n + 1) + 1 } finally {
+                        count <- count + 1
+                        if count == 5 { throw ValueError("cleanup") }
+                    }
+                }
+                try { f(0) } catch e { PrintLine(e.Type) }
+                """);
+            Assert.Equal("", cleanupThrows.Error);
+            Assert.Equal("ValueError", cleanupThrows.Output.ReplaceLineEndings("\n").Trim());
+
+            var hotOperator = Run("""
+                count <- 0
+                class C {
+                    public func _add(o) { return this + o }
+                }
+                func h(c) {
+                    try { x <- c + c } finally { count <- count + 1 }
+                }
+                try { h(C()) } catch e { PrintLine(e.Type) }
+                PrintLine(count.ToStr())
+                """);
+            Assert.Equal("", hotOperator.Error);
+            Assert.Equal("RecursionError\n1", hotOperator.Output.ReplaceLineEndings("\n").Trim());
+
+            var typedCatch = Run("""
+                func f(n) {
+                    try { return f(n + 1) + 1 } catch e:ValueError { return 0 }
+                }
+                try { f(0) } catch e { PrintLine(e.Type) }
+                """);
+            Assert.Equal("", typedCatch.Error);
+            Assert.Equal("RecursionError", typedCatch.Output.ReplaceLineEndings("\n").Trim());
+
+            var generatorCleanupThrows = Run("""
+                count <- 0
+                func g(n) {
+                    try {
+                        yield n
+                        if n > 0 { for x in g(n - 1) { yield x } }
+                    } finally {
+                        count <- count + 1
+                        if count == 5 { throw ValueError("gen-cleanup") }
+                    }
+                }
+                try { for v in g(10) { } } catch e { PrintLine(e.Type) }
+                """);
+            Assert.Equal("", generatorCleanupThrows.Error);
+            Assert.Equal("ValueError", generatorCleanupThrows.Output.ReplaceLineEndings("\n").Trim());
+
+            var generatorRecursionCleanupThrows = Run("""
+                count <- 0
+                func g(n) {
+                    if n == 0 { yield 1; return }
+                    try {
+                        for x in g(n - 1) { yield x }
+                    } finally {
+                        count <- count + 1
+                        if count == 5 { throw ValueError("gen-cleanup") }
+                    }
+                }
+                try { for v in g(5000) { PrintLine(v) } } catch e { PrintLine(e.Type) }
+                PrintLine((count > 0).ToStr())
+                """);
+            Assert.Equal("", generatorRecursionCleanupThrows.Error);
+            Assert.Equal("ValueError\ntrue", generatorRecursionCleanupThrows.Output.ReplaceLineEndings("\n").Trim());
+
             var file = VmTieringHarness.Compile(recursive + "\ntry { f(0) } catch e { PrintLine(e.Type) }");
             var machine = VM.Create(file, policy);
             machine.Output = TextWriter.Null;
             machine.Execute();
             Assert.True(machine.RecursionLimitReached);
         }
+
+        // 深层挂起生成器链释放必须迭代处理，不能在栈底递归释放。
+        var deepGenerator = VmTieringHarness.Observe(VmTieringHarness.Compile("""
+            count <- 0
+            func g(n) {
+                try {
+                    yield n
+                    if n > 0 { for x in g(n - 1) { yield x } }
+                } finally {
+                    count <- count + 1
+                }
+            }
+            try { for v in g(3500) { if v == 1 { break } } } catch e { PrintLine(e.Type) }
+            PrintLine(count.ToStr())
+            """), VmJitPolicy.Adaptive);
+        Assert.Equal("", deepGenerator.Error);
+        Assert.Equal("3500", deepGenerator.Output.ReplaceLineEndings("\n").Trim());
 
         // 递归错误穿透没有异常表的帧时，也必须合并该帧已消耗的回跳额度。
         var bounceFile = VmTieringHarness.Compile("""

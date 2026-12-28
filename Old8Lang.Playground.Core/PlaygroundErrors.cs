@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.Bytecode.VM;
 using Old8Lang.Error;
 
 namespace Old8Lang.Playground.Core;
@@ -11,6 +13,7 @@ internal static partial class PlaygroundErrors
 
     public static PlaygroundDiagnostic Convert(Exception exception)
     {
+        exception = Unwrap(exception);
         var position = PositionOf(exception);
         for (var current = exception; current is not null; current = current.InnerException)
         {
@@ -34,6 +37,13 @@ internal static partial class PlaygroundErrors
                 Plain(exception.Message), 0, 0),
         };
     }
+
+    private static Exception Unwrap(Exception exception) => exception switch
+    {
+        VmException { Value: ErrorLangValue value } => value.EnsureException(),
+        VmException { Value: Old8Exception error } => error,
+        _ => exception,
+    };
 
     private static SourcePosition PositionOf(Exception exception) => exception switch
     {

@@ -27,6 +27,11 @@ public partial class VirtualMachine : IVirtualMachine
         public readonly VmStack Stack = new();
         public readonly Stack<CallFrame> CallStack = new();
         public readonly Stack<ExceptionHandler> ExceptionHandlers = new();
+        public bool RecursionUnwinding;
+        public Exception? PendingRecursionCleanupException;
+        public int RecursionCleanupDepth;
+        public int GeneratorDisposalDepth;
+        public Queue<int>? PendingGeneratorDisposals;
     }
 
     // 主线程直接命中普通实例字段，跨线程按需落入字典（零 ThreadLocal<T> Finalizer 与槽位表泄漏）

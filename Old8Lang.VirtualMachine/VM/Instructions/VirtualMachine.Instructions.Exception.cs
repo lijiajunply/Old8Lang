@@ -37,7 +37,7 @@ public partial class VirtualMachine
                 if (TryHandleExceptionInline(exceptionValue, frame, frame.Function))
                     return;
                 // 慢路径：当前帧无匹配处理器，通过 C# 异常机制跨帧传播
-                throw new VmException(exceptionValue.ToObject());
+                throw CreateVmException(exceptionValue);
             }
 
             case OpCode.ThrowError:

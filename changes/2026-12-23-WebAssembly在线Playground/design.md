@@ -79,7 +79,7 @@ VM 执行时会占住所在线程，所以必须放进 Worker。停止就是直�
 - 导入放在 AST 上检查，因为编译阶段抛出的 `ImportError` 位置是 `0:0`。所需信息已有公开属性（`ImportString`、`ModuleNamePosition`、`IsDynamicImport`），不用改语法层。动态导入的模块名运行时才知道，无法提前核对，所以直接拒绝。
 - 只看 async 指令不够：`g <- async () -> 1` 后的 `g()`，以及 `h <- f` 后的 `h()`，编译结果都是普通的动态调用，所以还要按函数的 `IsAsync` 标记和名字判断。全局函数 `CaptureAsync`、`TaskCompletionSource` 和异步序列函数（名单取自 `AsyncSequenceCatalog`）同样按名字拒绝，用户声明的同名函数、类和变量除外。VM 全局函数注册表按不区分大小写解析名称，因此受限全局名也按同一规则匹配，`buffer`、`toListAsync`、`SPAWN` 等大小写变体同样要在执行前拒绝。`async for` 与普通 `for-in` 编译结果相同，所以必须在创建异步序列的地方拦截。
 - 同名变量的放行不再扫描全程序 `StoreGlobal`：只有编译期声明的函数/类/导入名、捕获变量，或**同一函数内支配调用点的更早 `StoreGlobal`**（按 CFG 包括条件分支和异常处理边判定）才视为已绑定用户值。后置赋值、不可达分支、未执行的其他函数、含 `del` 的绑定和无法证明的分支一律保守拒绝。这不跨函数数据流，也不分析另一函数调用带来的写入；`Call` 仅在操作数带非负函数索引（无命名参数 3 项、有命名参数 5 项）时视为编译期已绑定用户函数，`CallNative` 没有函数索引，`NewObject` 按类名处理。
-- 异步序列方法（`AsAsync`、`ParallelMap`、`Buffer`、`WithCancellation`、`ToListAsync`、`ForEachAsync`）和 Task 方法（`Await`、`Then`、`Catch`、`Finally`、`ContinueWith`、`WithTimeout`）编译成普通的 `CallMethod`，带实参展开时是 `CallSpread`。字节码中没有接收者类型，预检按抽象栈和接收者来源推断：函数参数的类型注解、字面量与构造器、类/混入/类扩展成员、`extension object` 回退及 `this` 沿继承链分别建模；内置或未知接收者不会因其他类声明同名成员而获准。实参展开也参与检查，见 [FIX-09 核验](../2026-12-28-Playground同名分派核验/test.md)。
+- 异步序列方法（`AsAsync`、`ParallelMap`、`Buffer`、`WithCancellation`、`ToListAsync`、`ForEachAsync`）和 Task 方法（`Await`、`Then`、`Catch`、`Finally`、`ContinueWith`、`WithTimeout`）编译成普通的 `CallMethod`，带实参展开时是 `CallSpread`。字节码中没有接收者类型，预检按抽象栈和接收者来源推断：字面量与构造器、类/混入/类扩展成员、`extension object` 回退及 `this` 沿继承链分别建模；参数类型注解当前不作为接收者证据，形参按未知接收者保守分析（VM 回调入口补齐参数校验后再放宽）；内置或未知接收者不会因其他类声明同名成员而获准。实参展开也参与检查，见 [FIX-09 核验](../2026-12-28-Playground同名分派核验/test.md)。
 - `ChannelReceive` 等阻塞调用只在真的需要等待时才失败，同线程能立即完成的用法是合法的，因此不提前拦截。运行时遇到 `PlatformNotSupportedException` 时统一转换为“浏览器中不支持阻塞等待”。这类错误仍可能被用户的 `catch` 捕获，属于已知限制。
 
 ## 5. VM 递归保护
@@ -98,7 +98,8 @@ VM 执行时会占住所在线程，所以必须放进 Worker。停止就是直�
 - 保护触发后，同一个 Worker 内随后的可用深度有时会降到约 40 层，原因未查明。因此只要触发过，本次运行结束后就重建 Worker。用户用 `catch` 接住错误时也要重建，所以 Core 需要单独记录“是否触发过”。
 - 这会改变 VM 的可见行为（崩溃变为 `RECURSION_ERROR`），需补 VM 测试并写入 CHANGELOG。
 - 分层 JIT 合入后，普通帧和直接编译调用分别在 ExecuteFrame 与 InvokeCompiledPrepared 检查栈空间。循环替换复用当前帧。桌面编译调用在线程内记录已成功探测的最深栈位置，抵达更深位置才重测。浏览器始终使用运行时探针。
-- 独立审核发现普通异常处理在栈接近上限时逐层 `catch` 后重抛仍会耗尽宿主栈，生成器恢复、扩展方法/属性访问器、`defer` 清理和 `try/finally`/`using` 也需要留出展开余量。现在检查栈空间时额外预留 128 KB；递归错误展开期间复用该预留而不叠加新的预留。只有当前帧存在匹配该错误的语言 `catch` 时才进入语言异常分发；其余帧直接穿过 C# `catch`，在 `ExecuteFrame` 或生成器 `finally` 中运行语言 finally 与 `defer`。`ResumeGenerator`、`ResumeAsyncGenerator`、`AbortSuspendedGenerator` 都有栈检查，`ExecuteFunction` 只在 `finally` 恢复求值栈。
+- 独立审核发现普通异常处理在栈接近上限时逐层 `catch` 后重抛仍会耗尽宿主栈，生成器恢复、扩展方法/属性访问器、`defer` 清理和 `try/finally`/`using` 也需要留出展开余量。现在检查栈空间时额外预留 128 KB；递归错误展开期间复用该预留而不叠加新的预留。只有当前帧存在语言 `catch` 时才进入异常分发；其余帧直接穿过 C# `catch`，在 `ExecuteFrame` 或生成器 `finally` 中运行语言 finally 与 `defer`。`ResumeGenerator`、`ResumeAsyncGenerator`、`AbortSuspendedGenerator` 都有栈检查，`ExecuteFunction` 只在 `finally` 恢复求值栈。
+- 展开状态挂在每个 VM 的每线程调用状态上，不再使用跨实例静态标志；用 `defer` 或回调吞掉递归错误后恢复进入前的状态，避免污染后续异常路径。`finally`/`using.dispose`/生成器 `finally` 在展开期间抛出的新异常先暂存，替换原递归错误并继续沿外层帧清理，最后交给语言 `catch` 或在根帧抛出，避免在栈底重新分发异常。热路径操作码通过 `ExecuteFrameLoop` 的 `finally` 同步实际指令位置，保证外层 `try/finally`/`using` 能找到清理区域；深层挂起生成器链的释放改为队列迭代，避免释放链自身栈溢出。
 - 桌面默认 JIT 策略下，带 `int` 注记的简单非尾递归 5000 层仍正常返回。未进入 JIT 的写法（如带默认参数、异常表或未命中编译条件的函数）每层宿主栈更大，达到约 700 层时会收到可捕获的 `RECURSION_ERROR`，不会终止进程；不能把 5000 层结论推广到所有写法。
 
 ## 6. 资源限制

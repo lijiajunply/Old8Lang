@@ -188,3 +188,26 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 ### 门禁记录
 
 首轮默认档前置脚本漏登记 IL P5 测试，主线 `f6e99b5f1` 修复后重跑。首轮 `python3 tools/dev_check.py` 布局、构建和 Architecture 79/79 通过，契约 3942/3945。CMD-024-INFO 和 CMD-024-FIELD 已恢复，CMD-049 仍登记为缺陷。API-MOD-272-boundary 在四模式各超时 60 秒，另有两条 SCOPE 异步场景缺少证据。非本任务问题见 [Todo](../Todo.md)。
+
+## 2026-12-28 第二轮独立审核修复与复测
+
+首轮独立审核指出两处发布阻塞项：VM 全局函数注册表不区分大小写而预检表区分大小写；VM 递归保护在生成器、带异常表的帧、扩展方法/属性访问器、`defer` 清理和逐层 `catch` 重抛时仍可能栈溢出。本轮修复如下：
+
+- FIX-09：受限全局函数名改按不区分大小写匹配，并拦截 `Thread.*`、`Sleep`、`GetCurrentThreadId`；`extension object` 回退按 VM 真实分派处理。复审指出参数类型注解在 VM 回调/可调用字段/运算符重载入口未校验，可作为绕过；因此预检不把参数类型注解当作接收者依据，形参按未知接收者保守分析，VM 回调入口校验缺口登记到 [Todo](../Todo.md)。
+- VM 递归保护：在运行时探测之上预留 128 KB 栈余量；递归错误仅由有匹配语言 `catch` 的帧接管，其余帧直接传播，并在 `ExecuteFrame`/生成器 `finally` 中执行语言 finally 与 `defer`；`ExecuteFunction` 改为 `finally` 清理；`ResumeGenerator`、`ResumeAsyncGenerator`、`AbortSuspendedGenerator` 补栈检查；回跳额度在 `finally` 中合并。新增/扩展测试覆盖函数、方法、互递归、回调、`try/catch`、`try/finally`、`using`、`defer`、生成器、扩展方法、属性访问器、递归错误后继续执行以及 Worker 重建。
+
+### 复测命令与结果
+
+| 命令 | 结果 |
+|---|---|
+| `python3 tools/dev_check.py --fast` | 布局门禁通过（0 条存量债务） |
+| `dotnet build Old8Lang.slnx -c Release` | 0 警告、0 错误 |
+| `dotnet test tests/Old8Lang.Tests.Integration -c Release --filter FullyQualifiedName~Playground` | **347/347** 通过（含 5 个 `PlaygroundRecursionTests`） |
+| `dotnet test tests/Old8Lang.Tests.Backends -c Release --filter FullyQualifiedName~VirtualMachine.Optimization` | **207/207** 通过（含 `VmRecursionTests`） |
+| `python3 tools/publish_playground.py` | 成功，`_framework` Brotli **5.77 MB** |
+| `python3 tests/Tools/playground_browser_test.py --timeout 240` | Chrome 159 **117/117** 通过 |
+| Safari 27.2 harness | **117/117** 通过 |
+| CLI 递归复现 | `try/catch` 无关帧、`try/finally`、`using`、`defer`、扩展方法、属性 getter/setter、生成器均返回可捕获 `RECURSION_ERROR`，清理计数均增长，无栈溢出。清理中抛出的 `ValueError`、`using` dispose 抛错、生成器 finally 抛错、热路径运算符重载位于 `try/finally`/`using` 内、`defer`/`Dict.Map` 吞掉递归错误后的后续 dispose 计数、typed catch 不匹配、3500 层挂起生成器链释放均通过 |
+| 桌面 5000 层默认 JIT | 带 `int` 注记的非尾递归输出 `5000`；未命中 JIT 的写法约 700 层返回 `RECURSION_ERROR`，不终止进程 |
+
+独立复审：FIX-09 已签收；VM 递归保护复审结果见后续更新。全量 `dev_check.py` 与默认测试档结果待重跑记录。

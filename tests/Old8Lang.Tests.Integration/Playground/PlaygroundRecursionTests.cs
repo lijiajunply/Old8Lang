@@ -1,0 +1,130 @@
+using Old8Lang.Playground.Core;
+
+namespace Old8Lang.Tests.Integration.Playground;
+
+/// <summary>递归保护在 Playground 执行入口下的清理与错误码回归。</summary>
+public class PlaygroundRecursionTests
+{
+    [Fact]
+    public void TypedCatchMismatch_KeepsRecursionErrorCode()
+    {
+        var (result, _) = PlaygroundHarness.Run("""
+            func f(n) {
+                try {
+                    return f(n + 1) + 1
+                } catch e:ValueError {
+                    return 0
+                }
+            }
+            f(0)
+            """);
+
+        Assert.Equal(PlaygroundStatus.Failed, result.Status);
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal("RECURSION_ERROR", diagnostic.Code);
+        Assert.True(result.RecursionLimitReached);
+    }
+
+    [Fact]
+    public void CleanupException_ReplacesRecursionErrorWithoutDuplicatingCleanup()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            count <- 0
+            func f(n) {
+                try {
+                    return f(n + 1) + 1
+                } finally {
+                    count <- count + 1
+                    if count == 5 {
+                        throw ValueError("cleanup")
+                    }
+                }
+            }
+            try { PrintLine(f(0)) } catch e { PrintLine("outer:" + e.Type) }
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("outer:ValueError\n", output.ReplaceLineEndings("\n"));
+        Assert.True(result.RecursionLimitReached);
+    }
+
+    [Fact]
+    public void UncaughtCleanupException_IsReportedAsValueError()
+    {
+        var (result, _) = PlaygroundHarness.Run("""
+            count <- 0
+            func f(n) {
+                try {
+                    return f(n + 1) + 1
+                } finally {
+                    count <- count + 1
+                    if count == 5 {
+                        throw ValueError("cleanup")
+                    }
+                }
+            }
+            f(0)
+            """);
+
+        Assert.Equal(PlaygroundStatus.Failed, result.Status);
+        Assert.Equal("VALUE_ERROR", Assert.Single(result.Diagnostics).Code);
+        Assert.True(result.RecursionLimitReached);
+    }
+
+    [Fact]
+    public void SwallowedRecursionError_DoesNotLeakIntoLaterCleanup()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            func boom(n) { return boom(n + 1) + 1 }
+            func leak() {
+                defer { boom(0) }
+                return 1
+            }
+            leak()
+            disposed <- 0
+            class R {
+                func dispose() { disposed <- disposed + 1 }
+            }
+            func g() {
+                using r <- R() {
+                    throw ValueError("x")
+                }
+            }
+            try { g() } catch e { }
+            PrintLine("disposed=" + disposed.ToStr())
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("disposed=1\n", output.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void HotOperatorRecursion_RunsEnclosingFinallyAndUsing()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            count <- 0
+            disposed <- 0
+            class C {
+                public func _add(o) { return this + o }
+            }
+            class R {
+                func dispose() { disposed <- disposed + 1 }
+            }
+            func h(c) {
+                try {
+                    using r <- R() {
+                        x <- c + c
+                    }
+                } finally {
+                    count <- count + 1
+                }
+            }
+            try { h(C()) } catch e { PrintLine("caught:" + e.Type) }
+            PrintLine(count.ToStr() + "/" + disposed.ToStr())
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("caught:RecursionError\n1/1\n", output.ReplaceLineEndings("\n"));
+        Assert.True(result.RecursionLimitReached);
+    }
+}
