@@ -134,6 +134,7 @@ await test("同名方法与大小写变体不能绕过预检", async () => {
     "s <- buffer([1, 2], 1)",
     "s <- bUfFeR(source: [1, 2], capacity: 1)",
     "try {\n    s <- toListAsync([1, 2])\n} catch e {\n    PrintLine(\"swallowed\")\n}",
+    "func cb(flow: Flow) { return flow.AsAsync() }\nr <- [[1, 2]].Map(cb)",
     "t <- SPAWN(() -> 1)",
     "Thread.Sleep(1)",
     "Sleep(1)",

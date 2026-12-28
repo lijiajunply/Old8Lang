@@ -435,13 +435,16 @@ public partial class VirtualMachine
     private static nuint s_checkedStackAddress;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool HasCompiledCallSpace()
+    private static bool HasCompiledCallSpace()
     {
-        if (OperatingSystem.IsBrowser()) return HasVmStackSpaceForCall();
-        if (GetThreadState().RecursionUnwinding) return RuntimeHelpers.TryEnsureSufficientExecutionStack();
+        if (OperatingSystem.IsBrowser())
+            return s_recursionUnwinding
+                ? RuntimeHelpers.TryEnsureSufficientExecutionStack()
+                : HasVmStackSpace();
         byte marker = 0;
         var address = (nuint)Unsafe.ByteOffset(ref Unsafe.NullRef<byte>(), ref marker);
         if (s_checkedStackAddress != 0 && address >= s_checkedStackAddress) return true;
+        if (s_recursionUnwinding) return RuntimeHelpers.TryEnsureSufficientExecutionStack();
         if (!HasVmStackSpace()) return false;
         s_checkedStackAddress = address;
         return true;

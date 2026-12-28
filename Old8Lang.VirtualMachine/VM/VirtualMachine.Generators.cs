@@ -136,7 +136,7 @@ public partial class VirtualMachine
                     {
                         throw;
                     }
-                    if (ex is RecursionError) GetThreadState().RecursionUnwinding = false;
+                    if (ex is RecursionError) s_recursionUnwinding = false;
                 }
             }
 
@@ -146,7 +146,7 @@ public partial class VirtualMachine
         }
         finally
         {
-            if (GetThreadState().RecursionUnwinding)
+            if (s_recursionUnwinding)
             {
                 ExecuteRecursionFinallys(frame, generatorState.Function);
             }

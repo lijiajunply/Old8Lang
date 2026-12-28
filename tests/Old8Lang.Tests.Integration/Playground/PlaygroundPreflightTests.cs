@@ -419,8 +419,6 @@ public class PlaygroundPreflightTests
     [Theory]
     [InlineData("extension object {\n    func Then(x) { return x + 1 }\n}\nclass Flow {}\nPrintLine(Flow().Then(1))", "2\n")]
     [InlineData("extension object {\n    func Buffer(x) { return x + 1 }\n}\nPrintLine(\"a\".Buffer(1))", "2\n")]
-    [InlineData("class Flow {\n    func Then(x) { return x + 1 }\n}\nfunc run(flow: Flow) {\n    return flow.Then(1)\n}\nPrintLine(run(Flow()))", "2\n")]
-    [InlineData("extension string {\n    func Then(suffix) { return this + suffix }\n}\nfunc run(s: string) {\n    return s.Then(\"c\")\n}\nPrintLine(run(\"ab\"))", "abc\n")]
     public void Fix09_ProvableSynchronousMember_IsAllowed(string source, string expected)
     {
         var (result, output) = PlaygroundHarness.Run(source);
@@ -434,6 +432,10 @@ public class PlaygroundPreflightTests
     [InlineData("mixin P {\n    async func Then(x) { return x + 1 }\n}\nmixin Q : P {}\nclass A : Q {}\nr <- A().Then(1)", 7)]
     [InlineData("extension object {\n    func AsAsync(x) { return x }\n}\ns <- [1, 2].AsAsync(...[1])", 5)]
     [InlineData("extension object {\n    func Then(x) { return x + 1 }\n}\nfunc run(receiver) {\n    return receiver.Then(1)\n}\nr <- run(\"a\")", 6)]
+    [InlineData("class Flow { func AsAsync() { return 42 } }\nfunc cb(flow: Flow) {\n    return flow.AsAsync()\n}\nr <- [[1, 2]].Map(cb)", 4)]
+    [InlineData("extension string { func AsAsync() { return 42 } }\nfunc cb(s: string) {\n    return s.AsAsync()\n}\nr <- [[1, 2]].Map(cb)", 4)]
+    [InlineData("class Flow { func AsAsync() { return 42 } }\nfunc cb(flow: Flow) {\n    return flow.AsAsync()\n}\nclass Holder {\n    public f <- null\n    func init(fn) { this.f <- fn }\n}\nh <- Holder(cb)\nr <- h.f([1, 2])", 4)]
+    [InlineData("class Flow { func AsAsync() { return 42 } }\nclass Op {\n    func _add(other: Flow) {\n        return other.AsAsync()\n    }\n}\nr <- Op() + [1, 2]", 5)]
     public void Fix09_DispatchUnsafeReceiver_IsRejected(string source, int line)
     {
         AssertRejectedUnsupportedBeforePrint(source, line);

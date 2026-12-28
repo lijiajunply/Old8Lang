@@ -1379,7 +1379,7 @@ partial class VirtualMachine
                 }
                 if (ex is RecursionError)
                 {
-                    GetThreadState().RecursionUnwinding = false;
+                    s_recursionUnwinding = false;
                 }
             }
             finally
