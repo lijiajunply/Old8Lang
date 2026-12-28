@@ -93,6 +93,11 @@ public partial class BytecodeVisitor
 
             // 检查是否是 super 表达式
             bool isSuperAccess = node.Left is SuperExpression;
+            // 导入模块的成员调用（OS.Process()）与解释器、IL 一致，参数错误取接收者（模块别名）所在位置。
+            var accessPosition = node.Left is LangId { Position.Line: > 0 } importedModuleId &&
+                                 _compiler.IsImportedName(importedModuleId.IdName)
+                ? importedModuleId.Position
+                : callPosition;
 
             if (node.Opera == LangTokenType.Dot)
             {
@@ -100,7 +105,7 @@ public partial class BytecodeVisitor
                 if (node.Left != null)
                     node.Left.Accept(this);
 
-                EmitDotAccessBody(dotRight, isSuperAccess, callPosition);
+                EmitDotAccessBody(dotRight, isSuperAccess, accessPosition);
                 return null;
             }
 
@@ -123,7 +128,7 @@ public partial class BytecodeVisitor
             // 接收者非 null：执行与普通点访问相同的访问/调用；
             // super 接收者必须走父类非虚调用，否则会错误命中子类 override
             PatchJump(nonNullJump, GetCurrentPosition());
-            EmitDotAccessBody(dotRight, isSuperAccess, callPosition);
+            EmitDotAccessBody(dotRight, isSuperAccess, accessPosition);
             PatchJump(endJump, GetCurrentPosition());
             return null;
         }
