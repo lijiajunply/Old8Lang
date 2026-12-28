@@ -258,6 +258,58 @@ public class VmRecursionTests
         Assert.Equal("caught:ValueError\ntrue",
             nestedFinallyCleanupThrows.Output.ReplaceLineEndings("\n").Trim());
 
+        var dispatchFinallyCallsHelper = AdaptiveRun("""
+            count <- 0
+            func helper(x) { return x + 1 }
+            func f(n) {
+                try {
+                    try {
+                        return f(n + 1) + 1
+                    } finally {
+                        count <- count + 1
+                        if count == 1 {
+                            PrintLine("before-helper")
+                            PrintLine("helper=" + helper(1).ToStr())
+                            PrintLine("after-helper")
+                        } else {
+                            helper(1)
+                        }
+                    }
+                } catch e:ValueError {
+                    return 0
+                }
+            }
+            try { f(0) } catch e { PrintLine("outer:" + e.Type) }
+            PrintLine((count > 100).ToStr())
+            """);
+        Assert.Equal("", dispatchFinallyCallsHelper.Error);
+        Assert.Equal("before-helper\nhelper=2\nafter-helper\nouter:RecursionError\ntrue",
+            dispatchFinallyCallsHelper.Output.ReplaceLineEndings("\n").Trim());
+
+        var directThrowSkipsOuterFinalizerAgain = AdaptiveRun("""
+            entered <- 0
+            inner <- 0
+            outer <- 0
+            func f(n) {
+                entered <- entered + 1
+                try {
+                    try {
+                        return f(n + 1) + 1
+                    } finally {
+                        inner <- inner + 1
+                        if inner == 5 { throw ValueError("inner") }
+                    }
+                } finally {
+                    outer <- outer + 1
+                }
+            }
+            try { f(0) } catch e { PrintLine("caught:" + e.Type) }
+            PrintLine((entered == inner and inner == outer and outer > 100).ToStr())
+            """);
+        Assert.Equal("", directThrowSkipsOuterFinalizerAgain.Error);
+        Assert.Equal("caught:ValueError\ntrue",
+            directThrowSkipsOuterFinalizerAgain.Output.ReplaceLineEndings("\n").Trim());
+
         var nestedGeneratorOrder = AdaptiveRun("""
             func g(n) {
                 try {
@@ -271,6 +323,26 @@ public class VmRecursionTests
         Assert.Equal("", nestedGeneratorOrder.Error);
         Assert.Equal("finally 1\nfinally 2\nfinally 3\ndone",
             nestedGeneratorOrder.Output.ReplaceLineEndings("\n").Trim());
+
+        var nestedGeneratorErrorPriority = AdaptiveRun("""
+            func g(n) {
+                try {
+                    yield n
+                    if n > 0 { for x in g(n - 1) { yield x } }
+                } finally {
+                    if n == 1 { throw TypeError("inner1") }
+                    if n == 3 { throw ValueError("outer3") }
+                }
+            }
+            try {
+                for v in g(3) { if v == 1 { break } }
+            } catch e {
+                PrintLine("caught:" + e.Type + ":" + e.Message)
+            }
+            """);
+        Assert.Equal("", nestedGeneratorErrorPriority.Error);
+        Assert.Equal("caught:ValueError:outer3",
+            nestedGeneratorErrorPriority.Output.ReplaceLineEndings("\n").Trim());
 
         var generatorCleanupRecursion = AdaptiveRun("""
             count <- 0

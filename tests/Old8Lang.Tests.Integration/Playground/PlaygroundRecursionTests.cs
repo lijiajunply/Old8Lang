@@ -126,6 +126,69 @@ public class PlaygroundRecursionTests
     }
 
     [Fact]
+    public void ExceptionDispatchFinally_CanCallHelperSafely()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            count <- 0
+            func helper(x) { return x + 1 }
+            func f(n) {
+                try {
+                    try {
+                        return f(n + 1) + 1
+                    } finally {
+                        count <- count + 1
+                        if count == 1 {
+                            PrintLine("before-helper")
+                            PrintLine("helper=" + helper(1).ToStr())
+                            PrintLine("after-helper")
+                        } else {
+                            helper(1)
+                        }
+                    }
+                } catch e:ValueError {
+                    return 0
+                }
+            }
+            try { f(0) } catch e { PrintLine("outer:" + e.Type) }
+            PrintLine((count > 100).ToStr())
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("before-helper\nhelper=2\nafter-helper\nouter:RecursionError\ntrue\n",
+            output.ReplaceLineEndings("\n"));
+        Assert.True(result.RecursionLimitReached);
+    }
+
+    [Fact]
+    public void DirectThrowInInnerFinally_RunsOuterFinallyOnce()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            entered <- 0
+            inner <- 0
+            outer <- 0
+            func f(n) {
+                entered <- entered + 1
+                try {
+                    try {
+                        return f(n + 1) + 1
+                    } finally {
+                        inner <- inner + 1
+                        if inner == 5 { throw ValueError("inner") }
+                    }
+                } finally {
+                    outer <- outer + 1
+                }
+            }
+            try { f(0) } catch e { PrintLine("caught:" + e.Type) }
+            PrintLine((entered == inner and inner == outer and outer > 100).ToStr())
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("caught:ValueError\ntrue\n", output.ReplaceLineEndings("\n"));
+        Assert.True(result.RecursionLimitReached);
+    }
+
+    [Fact]
     public void NestedGeneratorDisposal_RunsInnerFinallyFirst()
     {
         var (result, output) = PlaygroundHarness.Run("""

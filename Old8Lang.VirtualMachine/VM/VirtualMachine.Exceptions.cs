@@ -348,39 +348,14 @@ public partial class VirtualMachine
     private bool HandleException(ref Exception exception, CallFrame frame, FunctionMetadata function)
     {
         var state = GetThreadState();
-        if (exception is RecursionError recursionError &&
-            state.RecursionUnwind is { } unwind &&
-            ReferenceEquals(unwind.Error, recursionError))
-        {
-            if (unwind.PendingCleanupException is { } replacement)
-            {
-                unwind.PendingCleanupException = null;
-                exception = replacement;
-                state.RecursionUnwind = replacement is RecursionError replacementRecursion
-                    ? new RecursionUnwindContext(replacementRecursion)
-                    : null;
-            }
-        }
-        else if (exception is not RecursionError && state.RecursionCleanupDepth == 0)
-        {
-            state.RecursionUnwind = null;
-        }
+        PrepareExceptionForDispatch(ref exception, state);
 
         if (function.ExceptionTable.Count == 0)
         {
             return false;
         }
 
-        // 提取真实的异常对象
-        object? exceptionValue = exception switch
-        {
-            // 携带原始语言值的抛出载体（异步任务跨线程还原等）按载荷绑定，
-            // 与解释器/IL 的 catch 变量口径一致。
-            LangThrownException thrown => UnwrapToVmValue(thrown.GetNativePayload()),
-            VmException vmException => vmException.Value,
-            _ => exception
-        };
-
+        var exceptionValue = GetExceptionDispatchValue(exception);
         if (LangErrorRuntime.IsInternalControlSignal(exception) ||
             LangErrorRuntime.IsInternalControlSignal(exceptionValue))
         {
@@ -389,13 +364,11 @@ public partial class VirtualMachine
 
         // 内联快速路径可能已经执行过部分 finally（探测后未找到本帧 catch）。
         // 这里消费该记录，避免同一个 finally 被慢路径重复执行。
-        var alreadyExecutedFinallys = frame.InlineExecutedFinallyStarts;
+        var executedFinallys = frame.InlineExecutedFinallyStarts ?? [];
         frame.InlineExecutedFinallyStarts = null;
 
         // 获取异常发生时的指令位置（已经+1了，所以要-1）
         int exceptionIP = frame.IP - 1;
-
-        // 获取候选处理器（按异常表顺序，使用 FunctionMetadata 内缓存减少热路径扫描开销）。
         var candidates = function.GetExceptionDispatchCandidates(exceptionIP);
 
         // 遍历候选处理器，查找匹配项（从内到外，顺序与异常表一致）
@@ -405,75 +378,61 @@ public partial class VirtualMachine
             bool inTryBlock = candidate.InTryBlock;
             bool inCatchBlock = candidate.InCatchBlock;
 
-            if (inTryBlock || inCatchBlock)
+            if (!inTryBlock && !inCatchBlock) continue;
+            if (inCatchBlock && entry.CatchStart >= 0)
+                frame.AbortObjectInitializationsInRange(entry.CatchStart, entry.CatchEnd);
+            if (inTryBlock)
+                frame.AbortObjectInitializationsInRange(entry.TryStart, entry.TryEnd);
+
+            // 如果异常发生在catch块中，且有finally块，先执行finally块
+            if (inCatchBlock && entry.FinallyStart >= 0)
             {
-                if (inCatchBlock && entry.CatchStart >= 0)
-                    frame.AbortObjectInitializationsInRange(entry.CatchStart, entry.CatchEnd);
-                if (inTryBlock)
-                    frame.AbortObjectInitializationsInRange(entry.TryStart, entry.TryEnd);
-
-                // 如果异常发生在catch块中，且有finally块，先执行finally块
-                if (inCatchBlock && entry.FinallyStart >= 0)
+                if (executedFinallys.Contains(entry.FinallyStart)) continue;
+                executedFinallys.Add(entry.FinallyStart);
+                var outcome = ExecuteFinallyBlockDuringDispatch(frame, function, entry, state);
+                PrepareExceptionForDispatch(ref exception, state);
+                exceptionValue = GetExceptionDispatchValue(exception);
+                if (outcome == FinallyBodyOutcome.Transferred)
                 {
-                    if (alreadyExecutedFinallys is not null &&
-                        alreadyExecutedFinallys.Contains(entry.FinallyStart))
-                    {
-                        continue;
-                    }
-
-                    // 执行finally块
-                    var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
-                    if (outcome == FinallyBodyOutcome.Transferred)
-                    {
-                        return ClearHandledRecursionUnwind(state, exception);
-                    }
-
-                    // finally块执行完后，继续查找外层的异常处理器
-                    continue;
+                    frame.InlineExecutedFinallyStarts = null;
+                    return ClearHandledRecursionUnwind(state, exception);
                 }
+                continue;
+            }
 
-                // 如果异常发生在try块中，检查异常类型是否匹配
-                var matchesType = entry.ExceptionType == CatchFilterRuntime.FilterCatchMarker
-                    ? IsFilterCatchableFailure(exception)
-                    : IsExceptionTypeMatch(exceptionValue, entry.ExceptionType, ResolveFrameBytecodeFile(frame));
-                if (inTryBlock && matchesType)
-                {
-                    // 如果有catch块，跳转到catch块
-                    if (entry.CatchStart >= 0)
-                    {
-                        // 截断异常发生前压入的临时值，再把异常对象压入栈供 catch 绑定
-                        TruncateOperandStackToFrameBase(frame);
-                        // async scope 需要按异常身份区分 await 传播与独立抛错。
-                        Stack.PushObject(entry.ExceptionVariable == ExceptionTableEntry.AsyncScopeCatch
-                            ? exception
-                            : exceptionValue is NullLangValue ? null : exceptionValue);
-                        frame.IP = entry.CatchStart;
-                        return ClearHandledRecursionUnwind(state, exception);
-                    }
-                    // 如果没有catch块但有finally块（如using语句或try-finally），执行finally块后重新抛出异常
-                    else if (entry.FinallyStart >= 0)
-                    {
-                        if (alreadyExecutedFinallys is not null &&
-                            alreadyExecutedFinallys.Contains(entry.FinallyStart))
-                        {
-                            continue;
-                        }
+            // 如果异常发生在try块中，检查异常类型是否匹配
+            var matchesType = entry.ExceptionType == CatchFilterRuntime.FilterCatchMarker
+                ? IsFilterCatchableFailure(exception)
+                : IsExceptionTypeMatch(exceptionValue, entry.ExceptionType, ResolveFrameBytecodeFile(frame));
+            if (!inTryBlock || !matchesType) continue;
 
-                        // 执行finally块
-                        var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
-                        if (outcome == FinallyBodyOutcome.Transferred)
-                        {
-                            return ClearHandledRecursionUnwind(state, exception);
-                        }
+            // 如果有catch块，跳转到catch块
+            if (entry.CatchStart >= 0)
+            {
+                frame.InlineExecutedFinallyStarts = null;
+                TruncateOperandStackToFrameBase(frame);
+                // async scope 需要按异常身份区分 await 传播与独立抛错。
+                Stack.PushObject(entry.ExceptionVariable == ExceptionTableEntry.AsyncScopeCatch
+                    ? exception
+                    : exceptionValue is NullLangValue ? null : exceptionValue);
+                frame.IP = entry.CatchStart;
+                return ClearHandledRecursionUnwind(state, exception);
+            }
 
-                        // finally块执行完后，继续查找外层的异常处理器
-                        // 不返回true，让异常继续向外传播
-                    }
-                }
+            // 如果没有catch块但有finally块（如using语句或try-finally），执行finally块后重新抛出异常
+            if (entry.FinallyStart < 0 || executedFinallys.Contains(entry.FinallyStart)) continue;
+            executedFinallys.Add(entry.FinallyStart);
+            var finallyOutcome = ExecuteFinallyBlockDuringDispatch(frame, function, entry, state);
+            PrepareExceptionForDispatch(ref exception, state);
+            exceptionValue = GetExceptionDispatchValue(exception);
+            if (finallyOutcome == FinallyBodyOutcome.Transferred)
+            {
+                frame.InlineExecutedFinallyStarts = null;
+                return ClearHandledRecursionUnwind(state, exception);
             }
         }
 
-        // 如果没有找到任何匹配的处理器，返回false
+        frame.InlineExecutedFinallyStarts = executedFinallys.Count > 0 ? executedFinallys : null;
         return false;
     }
 

@@ -195,10 +195,17 @@ public partial class VirtualMachine
         RecursionUnwindContext? firstErrorUnwind = null;
         try
         {
-            DisposeGeneratorTree(generatorId, ref firstError, ref firstErrorUnwind);
+            var (rootError, rootUnwind) = DisposeGeneratorTree(generatorId);
+            firstError = rootError;
+            firstErrorUnwind = rootUnwind;
             while (state.PendingGeneratorDisposals.TryDequeue(out var pending))
             {
-                DisposeGeneratorTree(pending, ref firstError, ref firstErrorUnwind);
+                var (pendingError, pendingUnwind) = DisposeGeneratorTree(pending);
+                if (firstError is null && pendingError is not null)
+                {
+                    firstError = pendingError;
+                    firstErrorUnwind = pendingUnwind;
+                }
             }
         }
         finally
@@ -219,36 +226,65 @@ public partial class VirtualMachine
         System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(firstError).Throw();
     }
 
-    private void DisposeGeneratorTree(int rootId, ref Exception? firstError,
-        ref RecursionUnwindContext? firstErrorUnwind)
+    private sealed class GeneratorDisposalFrame
     {
-        var stack = new Stack<(int Id, bool Expanded)>();
-        var visited = new HashSet<int>();
-        if (visited.Add(rootId))
-            stack.Push((rootId, false));
+        public int Id { get; init; }
+        public bool Expanded { get; set; }
+        public List<int> Children { get; set; } = [];
+        public int NextChild { get; set; }
+        public Exception? PendingError { get; set; }
+        public RecursionUnwindContext? PendingUnwind { get; set; }
+    }
 
+    private (Exception? Error, RecursionUnwindContext? Unwind) DisposeGeneratorTree(int rootId)
+    {
+        if (!_generators.ContainsKey(rootId))
+            return (null, null);
+
+        var stack = new Stack<GeneratorDisposalFrame>();
+        var visited = new HashSet<int> { rootId };
+        stack.Push(new GeneratorDisposalFrame { Id = rootId });
         var state = GetThreadState();
+        Exception? rootError = null;
+        RecursionUnwindContext? rootUnwind = null;
+
         while (stack.Count > 0)
         {
-            var (generatorId, expanded) = stack.Pop();
-            if (!expanded && _generators.TryGetValue(generatorId, out var generatorState))
+            var frame = stack.Peek();
+            if (!frame.Expanded)
             {
-                var children = FindOwnedChildGenerators(generatorState, generatorId);
-                if (children.Count > 0)
-                {
-                    stack.Push((generatorId, true));
-                    for (var i = children.Count - 1; i >= 0; i--)
-                    {
-                        if (visited.Add(children[i]))
-                            stack.Push((children[i], false));
-                    }
-                    continue;
-                }
+                frame.Expanded = true;
+                if (_generators.TryGetValue(frame.Id, out var generatorState))
+                    frame.Children = FindOwnedChildGenerators(generatorState, frame.Id);
             }
 
+            if (frame.NextChild < frame.Children.Count)
+            {
+                var childId = frame.Children[frame.NextChild++];
+                if (visited.Add(childId))
+                    stack.Push(new GeneratorDisposalFrame { Id = childId });
+                continue;
+            }
+
+            stack.Pop();
+            var error = frame.PendingError;
+            var unwind = frame.PendingUnwind;
             state.RecursionUnwind = null;
-            DisposeGeneratorOne(generatorId, ref firstError, ref firstErrorUnwind);
+            DisposeGeneratorOne(frame.Id, ref error, ref unwind);
+            if (stack.Count == 0)
+            {
+                rootError = error;
+                rootUnwind = unwind;
+            }
+            else if (error is not null)
+            {
+                var parent = stack.Peek();
+                parent.PendingError = error;
+                parent.PendingUnwind = unwind;
+            }
         }
+
+        return (rootError, rootUnwind);
     }
 
     private List<int> FindOwnedChildGenerators(GeneratorState generatorState, int selfId)
@@ -298,13 +334,10 @@ public partial class VirtualMachine
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
-            if (firstError is null)
-            {
-                firstError = ex;
-                firstErrorUnwind = state.RecursionUnwind is { } context && ReferenceEquals(context.Error, ex)
-                    ? context
-                    : null;
-            }
+            firstError = ex;
+            firstErrorUnwind = state.RecursionUnwind is { } context && ReferenceEquals(context.Error, ex)
+                ? context
+                : null;
         }
         finally
         {
