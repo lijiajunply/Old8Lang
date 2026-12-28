@@ -258,7 +258,7 @@ public partial class VirtualMachine
                         throw new NameError(GetPosition(instruction), funcName);
                     }
 
-                    args = ArrangeArgumentsWithNamed(namedFunction, positionalArgs, namedArgNames, namedArgValues);
+                    args = ArrangeArgumentsWithNamed(namedFunction, positionalArgs, namedArgNames, namedArgValues, GetPosition(instruction));
                     args = NormalizeArguments(namedFunction, args, GetPosition(instruction),
                         namedClosureEnvironment, namedClosureConstantPool);
                     ValidateParameterTypes(namedFunction, args, instruction);
@@ -364,9 +364,7 @@ public partial class VirtualMachine
 
                     // 阻塞等待任务完成；同时链接任务自身的外部取消令牌与所在 async scope 令牌。
                     var waitToken = ignoreCancellation ? CancellationToken.None : StructuredCancellationToken;
-                    var result = waitToken.CanBeCanceled || taskValue.CancellationToken.CanBeCanceled
-                        ? taskValue.AwaitAsync(waitToken).GetAwaiter().GetResult()
-                        : taskValue.Await();
+                    var result = AwaitLanguageTask(taskValue, waitToken, ignoreCancellation, frame);
                     Stack.PushObject(UnwrapToVmValue(result));
                 }
                 else if (value is VMThreadLangValue vmThreadValue)

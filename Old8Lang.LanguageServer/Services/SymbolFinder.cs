@@ -208,6 +208,8 @@ public class SymbolFinder
 
         var references = new List<SourceLocation>();
         var targetName = targetSymbol.Name;
+        var shorthandResolver = BindingResolver.ForDocument(document, workspaceIndex);
+        var shorthandFile = shorthandResolver.FindFileByUri(document.Uri);
 
         for (int i = 0; i < document.Tokens.Count; i++)
         {
@@ -228,6 +230,14 @@ public class SymbolFinder
             }
 
             var isMemberAccess = i > 0 && document.Tokens[i - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot;
+
+            if (shorthandFile is not null && NamedArgumentShorthandBindings.Find(shorthandFile, i) is not null)
+            {
+                var value = NamedArgumentShorthandBindings.ResolveValue(shorthandResolver, shorthandFile, i);
+                if (value is not null && IsSameSymbol(value.Symbol, targetSymbol))
+                    references.Add(TokenToLocation(document.Uri, token));
+                continue;
+            }
 
             // 类成员（方法/属性/字段/枚举成员）
             if (targetSymbol.Kind is SymbolKind.Method or SymbolKind.Property or SymbolKind.Field or SymbolKind.EnumMember)

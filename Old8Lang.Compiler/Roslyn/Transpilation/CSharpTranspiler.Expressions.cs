@@ -38,13 +38,15 @@ public sealed partial class CSharpTranspiler
             case Operation operation:
                 return EmitOperation(operation);
             case CallExpression call:
+                // 裸调用语句的旧 AST 可能只在外层语句保存位置；保留真实调用点诊断。
+                var callPosition = call.Position.Line > 0 ? call.Position : _statementPosition;
                 if (Old8Lang.TypeSystem.TypeAliasRuntime.IsDistinctTypeName(call.Id.IdName))
-                    return EmitDistinctConstructor(call.Id.IdName, call.Arguments, call.Position);
+                    return EmitDistinctConstructor(call.Id.IdName, call.Arguments, callPosition);
                 return EmitObjectInitializer(
-                    EmitGlobalCall(call.Id.IdName, call.Arguments, call.NamedArguments, call.Position,
+                    EmitGlobalCall(call.Id.IdName, call.Arguments, call.NamedArguments, callPosition,
                         skipRequiredValidation: call.Initializers is { Count: > 0 }),
                     call.Initializers,
-                    call.Position);
+                    callPosition);
             case FunctionCallExpression functionCall:
                 if (functionCall.FunctionExpression is LangId callId)
                 {

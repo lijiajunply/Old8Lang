@@ -131,6 +131,11 @@ public partial class BytecodeVisitor
                     if (boundLocalIndex.HasValue)
                     {
                         Emit(OpCode.LoadLocal, exceptionVariableIndex);
+                        // Only user catch-all bindings retain the ordinary direct-await projection.
+                        if (clause.Types.Count == 0 && boundVariableName is not null &&
+                            !boundVariableName.StartsWith("__await_using_", StringComparison.Ordinal) &&
+                            boundVariableName != ExceptionTableEntry.AsyncScopeCatch)
+                            Emit(OpCode.CallNative, new object[] { 1, "__error_await_catch" });
                         Emit(OpCode.RefreshLocalBinding, boundLocalIndex.Value);
                         Emit(OpCode.StoreLocal, boundLocalIndex.Value);
                     }

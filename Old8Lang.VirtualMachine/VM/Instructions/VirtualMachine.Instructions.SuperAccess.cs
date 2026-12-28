@@ -230,7 +230,7 @@ public partial class VirtualMachine
                         argsWithThis[0] = bytecodeObj;
                         Array.Copy(positionalArgs, 0, argsWithThis, 1, positionalArgs.Length);
                         methodArgs = ArrangeArgumentsWithNamed(
-                            methodMetadata.Function, argsWithThis, callNamedNames, callNamedValues);
+                            methodMetadata.Function, argsWithThis, callNamedNames, callNamedValues, GetPosition(instruction));
                     }
                     else
                     {

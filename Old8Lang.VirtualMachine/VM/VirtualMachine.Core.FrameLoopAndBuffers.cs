@@ -1366,12 +1366,6 @@ partial class VirtualMachine
                     replacedException = true;
                 }
 
-                // 异常发生时，先执行所有 defer 块
-                if (frame.HasDeferredInstructions)
-                {
-                    ExecuteDefers(frame);
-                }
-
                 // 求值栈下溢：底层只会抛出 "Stack empty." 这类信息，完全不指向真实原因。
                 // 典型成因是把没有返回值的调用当作值使用（例如 "r <- f()" 而 f 无返回值），
                 // 此时调用没有向栈上压入任何值，后续消费该值的指令就会读到空栈。

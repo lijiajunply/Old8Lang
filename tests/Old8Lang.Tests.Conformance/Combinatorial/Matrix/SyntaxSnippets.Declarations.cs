@@ -14,9 +14,13 @@ internal static partial class SyntaxSnippets
             """, """
             PrintLine(add(1))
             PrintLine(add(b: 5, a: 1))
+            a <- 1
+            b <- 5
+            PrintLine(add(a:, b:))
             PrintLine(total(7, 8))
             """, """
             3
+            6
             6
             2
             """),

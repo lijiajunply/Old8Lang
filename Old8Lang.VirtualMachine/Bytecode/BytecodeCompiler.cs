@@ -215,6 +215,8 @@ public partial class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public Dictionary<string, string> CurrentTypeParameterMapping { get; set; } = new();
 
+    internal bool IsCurrentFunctionGenerator => _currentFunction?.IsGenerator ?? false;
+
     /// <summary>
     /// 获取当前正在编译的函数是否是异步函数
     /// </summary>

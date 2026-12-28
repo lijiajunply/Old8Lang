@@ -217,8 +217,8 @@ public partial class VirtualMachine
                 {
                     if (entry.CatchStart >= 0)
                     {
-                        // 执行当前帧的 defers（与 ExecuteFrameLoop catch 路径保持一致）
-                        if (frame.HasDeferredInstructions)
+                        // Preserve generator behavior; ordinary defers belong to frame exit.
+                        if (function.IsGenerator && frame.HasDeferredInstructions)
                             ExecuteDefers(frame);
 
                         // 已交给本帧 catch：此前探测执行的 finally 不会再由慢路径消费

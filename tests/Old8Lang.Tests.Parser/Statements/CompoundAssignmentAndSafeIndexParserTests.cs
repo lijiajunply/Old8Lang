@@ -312,7 +312,8 @@ public class CompoundAssignmentAndSafeIndexParserTests
     [InlineData("value?")]
     [InlineData("func f():Result<int, string> { return x? }")]
     [InlineData("func f():Result<int, string> { v <- flag ? x? : y }")]
-    [InlineData("async func f():Result<int, string> { v <- x? }")]
+    // S2 允许同步 Result 操作数；无括号 await 仍须拒绝。
+    [InlineData("async func f():Result<int, string> { v <- await x? }")]
     [InlineData("func f():Result<int, string> { defer { v <- x? } }")]
     [InlineData("func f():Result<int, string> { try { } finally { v <- x? } }")]
     [InlineData("func f():Result<int, string> { g <- () -> { v <- x? } }")]

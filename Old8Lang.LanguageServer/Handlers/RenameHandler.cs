@@ -35,6 +35,7 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
     public Task<WorkspaceEdit?> Handle(RenameParams request, CancellationToken cancellationToken)
     {
         var uri = request.TextDocument.Uri.ToString();
+        var pendingUris = _documentManager.GetPendingUpdateUris();
         var document = _documentManager.GetDocument(uri);
 
         if (document?.SymbolTable == null || document.Tokens == null)
@@ -50,6 +51,19 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         var line = request.Position.Line;
         var column = request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? _documentManager.WorkspaceIndex;
+
+        var shorthandResolver = BindingResolver.ForDocument(document, effectiveWorkspace);
+        var shorthandFile = shorthandResolver.FindFileByUri(uri);
+        var shorthandIndex = document.Tokens.FindIndex(token => token.Line - 1 == line &&
+            column >= token.Column && column < token.Column + token.Value.Length);
+        if (shorthandFile is not null && NamedArgumentShorthandBindings.Find(shorthandFile, shorthandIndex) is not null)
+        {
+            var value = NamedArgumentShorthandBindings.ResolveValue(shorthandResolver, shorthandFile, shorthandIndex);
+            var label = NamedArgumentShorthandBindings.ResolveLabel(document, effectiveWorkspace, shorthandIndex);
+            // 两个独立身份共享光标位置时先展开；同一合法绑定可同时改名并保留简写。
+            if (value is null || value.IsSpeculative || label is null || value.Identity != BindingResult.BuildIdentity(label))
+                return Task.FromResult<WorkspaceEdit?>(null);
+        }
 
         // 第三阶段新增符号位置：record 字段（含 with/对象初始化器/命名参数）与具名元组字段
         var structuralStatus = StructuralRenameService.TryPlan(
@@ -71,7 +85,7 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
             }
 
             return Task.FromResult<WorkspaceEdit?>(BuildVersionedWorkspaceEdit(
-                structuralLocations, request.NewName, document, uri));
+                structuralLocations, request.NewName, document, uri, renameLabel: true, pendingUris: pendingUris));
         }
 
         // 受限参数改名：仅当目标为非导出、无逃逸的顶层函数参数时允许；
@@ -94,7 +108,8 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
                         .ToList(),
                     StringComparer.Ordinal);
             return Task.FromResult<WorkspaceEdit?>(BuildVersionedWorkspaceEdit(
-                parameterLocations, request.NewName, document, uri));
+                parameterLocations, request.NewName, document, uri, renameLabel: true, target: parameterPlan.Parameter,
+                pendingUris: pendingUris));
         }
 
         var symbol = SymbolFinder.FindSymbolAtPosition(document, line, column, effectiveWorkspace);
@@ -112,14 +127,14 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         // import 别名 / 模块别名：仅在本文件内重命名本地绑定
         if (binding is { Kind: BindingKind.ImportAlias or BindingKind.ModuleAlias })
         {
-            return Task.FromResult(BuildAliasRename(resolver, currentFile!, binding, document, uri, request.NewName));
+            return Task.FromResult(BuildAliasRename(resolver, currentFile!, binding, document, uri, request.NewName, pendingUris));
         }
 
         // 顶层符号（本文件声明或经导入绑定到其他模块）：要求索引完整且所有引用可证明绑定到同一目标。
         if (binding != null && binding.Kind is BindingKind.TopLevel or BindingKind.ImportedExport
             or BindingKind.ModuleAliasMember or BindingKind.Speculative)
         {
-            return Task.FromResult(BuildBindingRename(resolver, binding, document, uri, request.NewName));
+            return Task.FromResult(BuildBindingRename(resolver, binding, document, uri, request.NewName, pendingUris));
         }
 
         if (symbol == null)
@@ -138,7 +153,7 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
             [uri] = references
         };
         return Task.FromResult<WorkspaceEdit?>(BuildVersionedWorkspaceEdit(
-            grouped, request.NewName, document, uri));
+            grouped, request.NewName, document, uri, target: symbol, pendingUris: pendingUris));
     }
 
     private WorkspaceEdit? BuildAliasRename(
@@ -147,7 +162,8 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         BindingResult binding,
         DocumentParseResult document,
         string uri,
-        string newName)
+        string newName,
+        IReadOnlySet<string> pendingUris)
     {
         if (string.Equals(binding.Symbol.Name, newName, StringComparison.Ordinal))
         {
@@ -173,7 +189,7 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         {
             [uri] = references
         };
-        return BuildVersionedWorkspaceEdit(grouped, newName, document, uri);
+        return BuildVersionedWorkspaceEdit(grouped, newName, document, uri, target: binding.Symbol, pendingUris: pendingUris);
     }
 
     private WorkspaceEdit? BuildBindingRename(
@@ -181,7 +197,8 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         BindingResult target,
         DocumentParseResult document,
         string uri,
-        string newName)
+        string newName,
+        IReadOnlySet<string> pendingUris)
     {
         if (target.IsSpeculative || !target.AllowsCrossFileRewrite)
         {
@@ -199,7 +216,7 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
             return null;
         }
 
-        return BuildVersionedWorkspaceEdit(grouped, newName, document, uri);
+        return BuildVersionedWorkspaceEdit(grouped, newName, document, uri, target: target.Symbol, pendingUris: pendingUris);
     }
 
     private static bool HasBindingRenameConflict(
@@ -302,26 +319,56 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         return false;
     }
 
-    private WorkspaceEdit BuildVersionedWorkspaceEdit(
+    private WorkspaceEdit? BuildVersionedWorkspaceEdit(
         Dictionary<string, List<SourceLocation>> grouped,
         string newName,
         DocumentParseResult currentDocument,
-        string currentUri)
+        string currentUri,
+        bool renameLabel = false,
+        SymbolInfo? target = null,
+        IReadOnlySet<string>? pendingUris = null)
     {
         var changes = new Dictionary<DocumentUri, IEnumerable<TextEdit>>();
         var documentChanges = new List<TextDocumentEdit>();
+        var resolver = BindingResolver.ForDocument(currentDocument, workspaceIndex ?? _documentManager.WorkspaceIndex);
 
         foreach (var (fileUri, locations) in grouped)
         {
             var edits = locations.Select(location => new TextEdit
             {
-                Range = new OmniSharp.Extensions.LanguageServer.Protocol.Models.Range
-                {
-                    Start = new Position(location.Line, location.Column),
-                    End = new Position(location.EndLine, location.EndColumn)
-                },
+                Range = new OmniSharp.Extensions.LanguageServer.Protocol.Models.Range(
+                    new Position(location.Line, location.Column), new Position(location.EndLine, location.EndColumn)),
                 NewText = newName
             }).ToList();
+            var file = resolver.FindFileByUri(fileUri);
+            var hasShorthand = file is not null && locations.Any(location =>
+                NamedArgumentShorthandBindings.Find(file, file.Tokens.FindIndex(token =>
+                    token.Line - 1 == location.Line && token.Column == location.Column)) is not null);
+            if (hasShorthand && file is not null)
+            {
+                if (file.HasError ||
+                    pendingUris?.Contains(fileUri) == true ||
+                    _documentManager.HasPendingUpdate(fileUri) ||
+                    file.DocumentVersion is { } snapshotVersion &&
+                    _documentManager.GetLatestDocumentVersion(fileUri) is { } latestVersion && snapshotVersion != latestVersion ||
+                    file.FilePath is { } path && File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly))
+                    return null;
+                var parsed = _documentManager.GetDocument(fileUri) ?? new DocumentParseResult
+                {
+                    Uri = file.Uri, Text = file.Text, Tokens = file.Tokens,
+                    Ast = file.Ast, SymbolTable = file.Symbols, RootScope = file.RootScope,
+                    Diagnostics = []
+                };
+                for (var i = 0; i < locations.Count; i++)
+                {
+                    if (!NamedArgumentShorthandBindings.TryExpandEdit(file, parsed,
+                            workspaceIndex ?? _documentManager.WorkspaceIndex, resolver, locations[i], newName,
+                            renameLabel, target, out var expanded))
+                        return null;
+                    if (expanded is not null)
+                        edits[i] = expanded;
+                }
+            }
 
             var documentUri = DocumentUri.From(fileUri);
             changes[documentUri] = edits;

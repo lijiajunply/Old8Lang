@@ -179,7 +179,7 @@ public partial class VirtualMachine
         // 命名参数按方法形参名重排并补默认值
         if (callNamedNames is { Length: > 0 } && callNamedValues is not null)
         {
-            args = ArrangeArgumentsWithNamed(staticMethod.Function, args, callNamedNames, callNamedValues);
+            args = ArrangeArgumentsWithNamed(staticMethod.Function, args, callNamedNames, callNamedValues, GetPosition(instruction));
         }
 
         // 补齐缺省实参后再检查参数类型；定义模块常量池/全局存储供非常量默认值求值。
@@ -477,7 +477,7 @@ public partial class VirtualMachine
             argsWithThis[0] = bytecodeObj;
             Array.Copy(args, 0, argsWithThis, 1, args.Length);
             methodArgs = ArrangeArgumentsWithNamed(
-                methodMetadata.Function, argsWithThis, callNamedNames, callNamedValues);
+                methodMetadata.Function, argsWithThis, callNamedNames, callNamedValues, GetPosition(instruction));
         }
         else
         {

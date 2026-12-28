@@ -15,6 +15,7 @@ public partial class BytecodeVisitor
     public Instruction? VisitInstance(Instance node)
     {
         MarkPosition(node);
+        var callPosition = _currentPosition;
         // Instance 是函数调用表达式 a(b, c)
         string funcName = node.Id.IdName;
         int positionalCount = node.Ids.Count;
@@ -103,7 +104,7 @@ public partial class BytecodeVisitor
                     var spreadNamedNames = namedCount > 0
                         ? [.. node.NamedArgs.Select(na => na.Name)]
                         : Array.Empty<string>();
-                    Emit(OpCode.CallSpread, new object[]
+                    EmitCallAt(callPosition, OpCode.CallSpread, new object[]
                     {
                         2, node.Ids.Count, namedCount, constructorName, spreadNamedNames,
                         -1, BuildSpreadFlags(node.Ids)
@@ -134,11 +135,11 @@ public partial class BytecodeVisitor
                     if (namedCount > 0)
                     {
                         var namedArgNames = node.NamedArgs.Select(na => na.Name).ToArray();
-                        Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName, namedArgNames });
+                        EmitCallAt(callPosition, OpCode.CallMethod, new object[] { totalArgCount, constructorName, namedArgNames });
                     }
                     else
                     {
-                        Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName });
+                        EmitCallAt(callPosition, OpCode.CallMethod, new object[] { totalArgCount, constructorName });
                     }
                 }
 
@@ -204,7 +205,7 @@ public partial class BytecodeVisitor
                     var spreadNamedNames = namedCount > 0
                         ? [.. node.NamedArgs.Select(na => na.Name)]
                         : Array.Empty<string>();
-                    Emit(OpCode.CallSpread, new object[]
+                    EmitCallAt(callPosition, OpCode.CallSpread, new object[]
                     {
                         2, node.Ids.Count, namedCount, funcName, spreadNamedNames,
                         -1, BuildSpreadFlags(node.Ids)
@@ -225,12 +226,12 @@ public partial class BytecodeVisitor
                         }
 
                         var namedArgNames = node.NamedArgs.Select(na => na.Name).ToArray();
-                        Emit(OpCode.CallMethod,
+                        EmitCallAt(callPosition, OpCode.CallMethod,
                             new object[] { positionalCount + namedCount + 1, funcName, namedArgNames });
                     }
                     else
                     {
-                        Emit(OpCode.CallMethod, new object[] { positionalCount + 1, funcName });
+                        EmitCallAt(callPosition, OpCode.CallMethod, new object[] { positionalCount + 1, funcName });
                     }
                 }
             }
@@ -274,7 +275,7 @@ public partial class BytecodeVisitor
 
                     // 3. 使用 CallDynamic 指令调用
                     int totalArgCount = positionalCount + namedCount;
-                    Emit(OpCode.CallDynamic, totalArgCount);
+                    EmitCallAt(callPosition, OpCode.CallDynamic, totalArgCount);
                 }
             }
             else if (resolvedOverloadIndex < 0 && _compiler.IsGenericFunction(funcName))
@@ -336,12 +337,12 @@ public partial class BytecodeVisitor
                     {
                         // 有命名参数: [positionalCount, namedCount, funcName, namedArgNames[]]
                         var namedArgNames = node.NamedArgs.Select(na => na.Name).ToArray();
-                        Emit(OpCode.CallNative, new object[] { positionalCount, namedCount, funcName, namedArgNames });
+                        EmitCallAt(callPosition, OpCode.CallNative, new object[] { positionalCount, namedCount, funcName, namedArgNames });
                     }
                     else
                     {
                         // 无命名参数: [argCount, funcName]
-                        Emit(OpCode.CallNative, new object[] { positionalCount, funcName });
+                        EmitCallAt(callPosition, OpCode.CallNative, new object[] { positionalCount, funcName });
                     }
                 }
                 // 检查是否是生成器函数（包括异步生成器）
@@ -353,22 +354,22 @@ public partial class BytecodeVisitor
                         var namedArgNames = node.NamedArgs.Select(na => na.Name).ToArray();
                         if (hasFunctionIndex)
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames, funcIndex });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames, funcIndex });
                         }
                         else
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames });
                         }
                     }
                     else
                     {
                         if (hasFunctionIndex)
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, funcName, funcIndex });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, funcName, funcIndex });
                         }
                         else
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, funcName });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, funcName });
                         }
                     }
                 }
@@ -379,17 +380,17 @@ public partial class BytecodeVisitor
                     {
                         // 有命名参数: [positionalCount, namedCount, funcName, namedArgNames[]]
                         var namedArgNames = node.NamedArgs.Select(na => na.Name).ToArray();
-                        Emit(OpCode.CallAsync, new object[] { positionalCount, namedCount, funcName, namedArgNames });
+                        EmitCallAt(callPosition, OpCode.CallAsync, new object[] { positionalCount, namedCount, funcName, namedArgNames });
                     }
                     else
                     {
                         if (hasFunctionIndex)
                         {
-                            Emit(OpCode.CallAsync, new object[] { positionalCount, funcName, funcIndex });
+                            EmitCallAt(callPosition, OpCode.CallAsync, new object[] { positionalCount, funcName, funcIndex });
                         }
                         else
                         {
-                            Emit(OpCode.CallAsync, new object[] { positionalCount, funcName });
+                            EmitCallAt(callPosition, OpCode.CallAsync, new object[] { positionalCount, funcName });
                         }
                     }
                 }
@@ -400,22 +401,22 @@ public partial class BytecodeVisitor
                         var namedArgNames = node.NamedArgs.Select(na => na.Name).ToArray();
                         if (hasFunctionIndex)
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames, funcIndex });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames, funcIndex });
                         }
                         else
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames });
                         }
                     }
                     else
                     {
                         if (hasFunctionIndex)
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, funcName, funcIndex });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, funcName, funcIndex });
                         }
                         else
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, funcName });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, funcName });
                         }
                     }
                 }

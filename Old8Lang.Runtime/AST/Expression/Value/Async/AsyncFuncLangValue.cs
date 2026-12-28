@@ -203,7 +203,9 @@ public class AsyncFuncLangValue : ImportInfo
                     // （避免经 CapturedScope.Clone() 继承外层同步函数的 CurrentFunctionReturnType）
                     executionManager.IsFunc = false;
                     var originalReturnType = executionManager.CurrentFunctionReturnType;
+                    var originalScopeBaseDepth = executionManager.CurrentFunctionScopeBaseDepth;
                     executionManager.CurrentFunctionReturnType = Id?.AssumptionType;
+                    executionManager.CurrentFunctionScopeBaseDepth = executionManager.Scopes.Count - 1;
 
                     try
                     {
@@ -213,6 +215,7 @@ public class AsyncFuncLangValue : ImportInfo
                     finally
                     {
                         executionManager.CurrentFunctionReturnType = originalReturnType;
+                        executionManager.CurrentFunctionScopeBaseDepth = originalScopeBaseDepth;
                     }
 
                     // 保存返回值（在清理之前）

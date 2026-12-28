@@ -43,7 +43,7 @@ public class VMUsingRetainedTests
     public void UsingWithDeferAndException_BothExecute()
     {
         // Arrange
-        // 注意：在虚拟机模式下，defer 在异常处理前执行（因为异常触发了函数的退出流程）
+        // 同帧 catch 后函数继续执行；函数退出时才执行 defer。
         var code = @"
             func test():void {
                 try {
@@ -67,9 +67,9 @@ public class VMUsingRetainedTests
         var lines = output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(3, lines.Length);
         Assert.Equal("Using channel", lines[0]);
-        // 虚拟机模式下，defer 在异常处理前执行
-        Assert.Equal("Defer cleanup", lines[1]);
-        Assert.Equal("Caught: Test exception", lines[2]);
+        // using 清理后进入同帧 catch，最后在函数退出时执行 defer。
+        Assert.Equal("Caught: Test exception", lines[1]);
+        Assert.Equal("Defer cleanup", lines[2]);
     }
 
     [Fact]

@@ -17,8 +17,9 @@ public static class ResultPropagationLowering
     public static IReadOnlyList<OldStatement> Lower(SetStatement assignment, ResultPropagationExpression propagation,
         string? targetReturnType, SourcePosition position, bool targetIsBuiltinResult = true)
     {
+        var pos = propagation.Position.Line > 0 ? propagation.Position : position;
         var targetArguments = ResultPropagationRuntime.ParseTargetTypeArguments(
-            targetReturnType, position, targetIsBuiltinResult);
+            targetReturnType, pos, targetIsBuiltinResult);
         if (assignment.Id is not { } target || target.IdName == "_" || assignment.LeftExpression is not null ||
             assignment.DestructuringPattern is not null)
         {
@@ -27,10 +28,9 @@ public static class ResultPropagationLowering
         }
 
         var id = Interlocked.Increment(ref _counter);
-        var tmpName = $"__result_propagation_value_{id}";
-        var isErrName = $"__result_propagation_is_err_{id}";
-        var errName = $"__result_propagation_err_{id}";
-        var pos = propagation.Position.Line > 0 ? propagation.Position : position;
+        var tmpName = $"<>__o8_result_propagation_value_{id}";
+        var isErrName = $"<>__o8_result_propagation_is_err_{id}";
+        var errName = $"<>__o8_result_propagation_err_{id}";
         var tmpId = new LangId(tmpName, position: pos);
         var isErrId = new LangId(isErrName, position: pos);
         var errId = new LangId(errName, position: pos);
@@ -42,8 +42,8 @@ public static class ResultPropagationLowering
             [new StructuralWildcardPattern(pos)], pos);
         var errWildcard = new StructuralUnionPattern("Result", "Err",
             [new StructuralWildcardPattern(pos)], pos);
-        var okBindingName = $"__result_propagation_ok_{id}";
-        var errBindingName = $"__result_propagation_err_value_{id}";
+        var okBindingName = $"<>__o8_result_propagation_ok_{id}";
+        var errBindingName = $"<>__o8_result_propagation_err_value_{id}";
         var errBindingPattern = new StructuralUnionPattern("Result", "Err",
             [new StructuralBindingPattern(errBindingName, pos)], pos);
         var okBindingPattern = new StructuralUnionPattern("Result", "Ok",

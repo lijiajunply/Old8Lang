@@ -113,6 +113,9 @@ public static class ReadOnlySemanticModelBuilder
                     continue;
                 }
 
+                var labelOccurrence = NamedArgumentShorthandBindings.LabelOccurrence(document, workspaceIndex, currentFile, i);
+                if (labelOccurrence is not null)
+                    occurrences.Add(labelOccurrence);
                 var occurrence = state.BuildOccurrence(i);
                 if (occurrence != null)
                 {
@@ -189,6 +192,8 @@ public static class ReadOnlySemanticModelBuilder
 
         var line = Math.Max(0, token.Line - 1);
         var column = token.Column;
+        if (NamedArgumentShorthandBindings.Find(file, index) is not null)
+            return true;
         if (IsNamedArgumentKey(tokens, index) &&
             !IsDeclarationAt(file, token.Value, line, column))
         {

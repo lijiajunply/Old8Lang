@@ -361,8 +361,9 @@ public sealed partial class CSharpTranspiler
         {
             case SetStatement set when set.Value is ResultPropagationExpression propagation:
             {
-                if (set.Id is { } targetId && FindLocal(targetId.IdName) is null &&
-                    (_plan.TopLevel.ContainsKey(targetId.IdName) ||
+                if (set.Id is { } targetId && FindLocalInCurrentFunction(targetId.IdName) is null &&
+                    (FindLocal(targetId.IdName) is not null ||
+                     _plan.TopLevel.ContainsKey(targetId.IdName) ||
                      _imports.Variables.ContainsKey(targetId.IdName) ||
                      _imports.ModuleAliases.ContainsKey(targetId.IdName)))
                 {

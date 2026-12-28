@@ -9,7 +9,7 @@ namespace Old8Lang.LangParser.Parsers;
 /// <summary>
 /// 函数解析器，负责解析函数声明、参数列表、Lambda
 /// </summary>
-public class FunctionParser(
+public partial class FunctionParser(
     ParserContext context,
     Func<StatementParser> statementParserFactory,
     Func<ExpressionParser> expressionParserFactory)
@@ -192,13 +192,15 @@ public class FunctionParser(
         var updatedFuncName = ParseFunctionSignatureTail(funcName, ref genericParameters, returnType);
 
         var stmtParser = statementParserFactory();
+        var isAsyncMember = Context.IsInsideClassBody || Context.IsInsideInterfaceBody;
         var savedAsyncFunctionScope = Context.EnterFunctionBody();
         var savedAsyncContext = Context.EnterAsyncFunctionBody();
         Context.EnterDeclaredScope();
         foreach (var parameter in parameters)
             Context.RecordDeclaredName(parameter.IdName);
         BlockStatement block;
-        Context.EnterResultPropagationFunction(false, "异步函数");
+        Context.EnterResultPropagationFunction(!isAsyncMember && !string.IsNullOrWhiteSpace(returnType),
+            isAsyncMember ? "类或接口的异步方法" : "未显式声明返回类型的异步函数");
         try
         {
             block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
@@ -759,108 +761,6 @@ public class FunctionParser(
     }
 
     /// <summary>
-    /// 解析参数列表（函数调用），支持命名参数
-    /// </summary>
-    /// <param name="positionalArgs">输出的位置参数列表</param>
-    /// <param name="namedArgs">输出的命名参数列表</param>
-    public void ParseArgList(out List<LangExpression> positionalArgs, out List<NamedArgument> namedArgs)
-    {
-        positionalArgs = [];
-        namedArgs = [];
-
-        if (CurrentToken.Type == LangTokenType.RightParen)
-        {
-            return;
-        }
-
-        var exprParser = expressionParserFactory();
-        bool hasSeenNamedArg = false;
-        bool hasSeenSpread = false;
-
-        while (true)
-        {
-            var startPosition = new SourcePosition(CurrentToken.Line, CurrentToken.Column);
-
-            if (CurrentToken.Type == LangTokenType.Ellipsis)
-            {
-                if (hasSeenSpread)
-                    throw new SyntaxError(startPosition, "调用实参展开只允许一个末尾展开");
-                if (hasSeenNamedArg)
-                    throw new SyntaxError(startPosition, "命名参数之后不能再使用实参展开");
-                Expect(LangTokenType.Ellipsis);
-                var spreadExpr = exprParser.ParseExpression();
-                positionalArgs.Add(new SpreadElementExpression(spreadExpr, startPosition));
-                hasSeenSpread = true;
-            }
-            // 检查是否是命名参数：identifier: expression
-            // 我们需要预读来判断是否是命名参数
-            else if (CurrentToken.Type == LangTokenType.Identifier)
-            {
-                var savedIndex = CurrentIndex;
-                var identifierName = CurrentToken.Value;
-                CurrentIndex++; // 移到下一个 token
-
-                // 检查下一个 token 是否是冒号
-                if (CurrentToken.Type == LangTokenType.Colon)
-                {
-                    // 这是一个命名参数
-                    hasSeenNamedArg = true;
-                    Expect(LangTokenType.Colon);
-                    var valueExpr = exprParser.ParseExpression();
-                    namedArgs.Add(new NamedArgument(identifierName, valueExpr, startPosition));
-                }
-                else
-                {
-                    // 不是命名参数，恢复位置并按普通表达式解析
-                    CurrentIndex = savedIndex;
-
-                    // 如果之前已经出现过命名参数，现在又出现位置参数，报错
-                    if (hasSeenNamedArg)
-                    {
-                        throw new SyntaxError(startPosition,
-                            "位置参数必须出现在所有命名参数之前");
-                    }
-                    if (hasSeenSpread)
-                    {
-                        throw new SyntaxError(startPosition,
-                            "调用实参展开后不能再跟位置参数");
-                    }
-
-                    var expr = exprParser.ParseExpression();
-                    positionalArgs.Add(expr);
-                }
-            }
-            else
-            {
-                // 不是标识符开头，按普通表达式解析
-                if (hasSeenNamedArg)
-                {
-                    throw new SyntaxError(startPosition,
-                        "位置参数必须出现在所有命名参数之前");
-                }
-                if (hasSeenSpread)
-                {
-                    throw new SyntaxError(startPosition,
-                        "调用实参展开后不能再跟位置参数");
-                }
-
-                var expr = exprParser.ParseExpression();
-                positionalArgs.Add(expr);
-            }
-
-            // 检查是否还有更多参数
-            if (CurrentToken.Type == LangTokenType.Comma)
-            {
-                Expect(LangTokenType.Comma);
-            }
-            else
-            {
-                break;
-            }
-        }
-    }
-
-    /// <summary>
     /// 解析参数列表（函数调用）- 向后兼容的方法
     /// </summary>
     public List<LangExpression> ParseArgList()
@@ -1230,7 +1130,7 @@ public class FunctionParser(
             // 使用 ParseArgList 解析参数列表（支持命名参数）
             if (CurrentToken.Type != LangTokenType.RightParen)
             {
-                ParseArgList(out var positionalArgs, out var namedArgs);
+                ParseArgList(out var positionalArgs, out var namedArgs, allowShorthand: false);
 
                 // 合并位置参数和命名参数
                 arguments = [];

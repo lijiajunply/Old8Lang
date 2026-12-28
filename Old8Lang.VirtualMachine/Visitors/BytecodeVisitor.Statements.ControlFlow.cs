@@ -457,8 +457,10 @@ public partial class BytecodeVisitor
         // 获取returnExpression字段（主构造函数参数）
         var returnExpression = GetPrimaryConstructorParameter<LangExpression>(node, "returnExpression");
 
-        // 在返回前执行所有 defer 块
-        Emit(OpCode.ExecuteDefers);
+        // Ordinary frame exit owns defer, after RHS evaluation and finally unwinding.
+        // Preserve the historical generator instruction path.
+        if (_compiler.IsCurrentFunctionGenerator)
+            Emit(OpCode.ExecuteDefers);
 
         // 裸 return 被解析为 void 字面量；按无返回值处理，不能落到 LoadNull，
         // 否则 await 结果会把 void 和语言 null 混为一谈（T13）。

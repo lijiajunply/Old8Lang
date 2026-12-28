@@ -16,6 +16,7 @@ public partial class BytecodeVisitor
     public Instruction? VisitFunctionCallExpression(FunctionCallExpression node)
     {
         MarkPosition(node);
+        var callPosition = _currentPosition;
         int positionalCount = node.Arguments.Count;
         int namedCount = node.NamedArguments.Count;
 
@@ -102,7 +103,7 @@ public partial class BytecodeVisitor
                     var spreadNamedNames = namedCount > 0
                         ? [.. node.NamedArguments.Select(na => na.Name)]
                         : Array.Empty<string>();
-                    Emit(OpCode.CallSpread, new object[]
+                    EmitCallAt(callPosition, OpCode.CallSpread, new object[]
                     {
                         2, node.Arguments.Count, namedCount, constructorName, spreadNamedNames,
                         -1, BuildSpreadFlags(node.Arguments)
@@ -133,11 +134,11 @@ public partial class BytecodeVisitor
                     if (namedCount > 0)
                     {
                         var namedArgNames = node.NamedArguments.Select(na => na.Name).ToArray();
-                        Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName, namedArgNames });
+                        EmitCallAt(callPosition, OpCode.CallMethod, new object[] { totalArgCount, constructorName, namedArgNames });
                     }
                     else
                     {
-                        Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName });
+                        EmitCallAt(callPosition, OpCode.CallMethod, new object[] { totalArgCount, constructorName });
                     }
                 }
 
@@ -198,7 +199,7 @@ public partial class BytecodeVisitor
                     }
 
                     // 3. 生成 CallDynamic 指令
-                    Emit(OpCode.CallDynamic, positionalCount);
+                    EmitCallAt(callPosition, OpCode.CallDynamic, positionalCount);
                 }
             }
             // 1. 检查是否是局部变量 holding a function (Lambda调用)
@@ -228,7 +229,7 @@ public partial class BytecodeVisitor
                     }
 
                     // 调用 CallDynamic
-                    Emit(OpCode.CallDynamic, positionalCount);
+                    EmitCallAt(callPosition, OpCode.CallDynamic, positionalCount);
                 }
             }
             else
@@ -296,11 +297,11 @@ public partial class BytecodeVisitor
                     var namedArgNames = node.NamedArguments.Select(na => na.Name).ToArray();
                     if (hasFunctionIndex)
                     {
-                        Emit(OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames, funcIndex });
+                        EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, namedCount, funcName, namedArgNames, funcIndex });
                     }
                     else
                     {
-                        Emit(isNative ? OpCode.CallNative : OpCode.Call,
+                        EmitCallAt(callPosition, isNative ? OpCode.CallNative : OpCode.Call,
                             new object[] { positionalCount, namedCount, funcName, namedArgNames });
                     }
                 }
@@ -311,22 +312,22 @@ public partial class BytecodeVisitor
                     {
                         if (hasFunctionIndex)
                         {
-                            Emit(OpCode.CallAsync, new object[] { positionalCount, funcName, funcIndex });
+                            EmitCallAt(callPosition, OpCode.CallAsync, new object[] { positionalCount, funcName, funcIndex });
                         }
                         else
                         {
-                            Emit(OpCode.CallAsync, new object[] { positionalCount, funcName });
+                            EmitCallAt(callPosition, OpCode.CallAsync, new object[] { positionalCount, funcName });
                         }
                     }
                     else
                     {
                         if (hasFunctionIndex)
                         {
-                            Emit(OpCode.Call, new object[] { positionalCount, funcName, funcIndex });
+                            EmitCallAt(callPosition, OpCode.Call, new object[] { positionalCount, funcName, funcIndex });
                         }
                         else
                         {
-                            Emit(isNative ? OpCode.CallNative : OpCode.Call,
+                            EmitCallAt(callPosition, isNative ? OpCode.CallNative : OpCode.Call,
                                 new object[] { positionalCount, funcName });
                         }
                     }

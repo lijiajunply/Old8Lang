@@ -206,7 +206,8 @@ internal static class ChangeSignatureRenamePlanner
                 continue;
             }
 
-            if (ChangeSignatureTokenHelpers.IsNamedArgumentOrDictKey(tokens, i))
+            if (ChangeSignatureTokenHelpers.IsNamedArgumentOrDictKey(tokens, i) &&
+                NamedArgumentShorthandBindings.Find(targetFile, i) is null)
             {
                 // 命名实参键与字典键单独按调用点处理，避免误当作参数引用。
                 continue;

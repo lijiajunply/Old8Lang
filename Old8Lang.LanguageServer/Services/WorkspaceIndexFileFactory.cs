@@ -25,7 +25,8 @@ internal static class WorkspaceIndexFileFactory
                 continue;
             }
 
-            if (!IsReferenceLikeToken(file.Tokens, i, includeMemberAccess))
+            if (NamedArgumentShorthandBindings.Find(file, i) is null &&
+                !IsReferenceLikeToken(file.Tokens, i, includeMemberAccess))
             {
                 continue;
             }

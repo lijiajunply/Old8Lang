@@ -231,6 +231,7 @@ internal sealed class SidecarState(
         }
 
         if (ReadOnlySemanticModelBuilder.IsNamedArgumentKey(_tokens, tokenIndex) &&
+            NamedArgumentShorthandBindings.Find(file, tokenIndex) is null &&
             !ReadOnlySemanticModelBuilder.IsDeclarationAt(file, token.Value, line, column))
         {
             return this.NonReference();

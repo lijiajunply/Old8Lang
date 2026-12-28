@@ -72,7 +72,9 @@ assignmentStatement = expression ( ":" type )? "<-" expression
                    | indexAssignment
                    | classMemberAssignment ;
 
-(* Result 后缀传播：仅在显式返回内置 Result<T,E> 的同步函数/方法右端末尾使用；
+(* Result 后缀传播：同步函数/方法；S2 源码候选（未实测）另允许显式返回内置 Result<T,E> 的具名普通异步函数。
+   await 操作数只接受 (await expression)?，直接 await expression? 拒绝；不隐式等待 Task。
+   仅在赋值右端末尾使用；
    目标必须是当前函数的单个局部变量，不能写 _、字段、索引、解构、全局或外层变量。
    与可空类型 T?、??、??<-、?.、?[、三元换行等按语境消歧 *)
 resultPropagationAssignment = identifier "<-" expression "?" ;
@@ -595,7 +597,9 @@ indexAccess = identifier "[" expression "]"
 (* 实参支持位置参数、命名参数 name: expression 与尾部展开 ...expression；
    展开可在命名实参之前，且每个展开实参只求值一次 *)
 argumentList = argument ( "," argument )* ;
-argument = [ identifier ":" ] expression | "..." expression ;
+(* S1 源码候选（未实测）：identifier ":" 后仅在下一个有效 token 为逗号或右括号时省略 expression；
+   等价 identifier ":" identifier；弃元 _ 不可读取；不允许尾逗号。 *)
+argument = identifier ":" [ expression ] | "..." expression | expression ;
 
 identifierList = identifier ( "," identifier )* ;
 

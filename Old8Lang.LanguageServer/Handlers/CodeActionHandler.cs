@@ -68,6 +68,7 @@ public class CodeActionHandler : ICodeActionHandler
     public Task<CommandOrCodeActionContainer?> Handle(CodeActionParams request, CancellationToken cancellationToken)
     {
         var uri = request.TextDocument.Uri.ToString();
+        var hadPendingUpdate = _documentManager.HasPendingUpdate(uri);
         var document = _documentManager.GetDocument(uri);
 
         if (document == null)
@@ -96,6 +97,9 @@ public class CodeActionHandler : ICodeActionHandler
 
         var lines = document.Text.Split('\n');
         var generated = new List<CodeAction>();
+        if (wantInline && !hadPendingUpdate && NamedArgumentShorthandExpansion.Create(document, request.Range.Start,
+                _documentManager, _workspaceIndex ?? _documentManager.WorkspaceIndex) is { } expansion)
+            generated.Add(expansion);
 
         if (wantQuickFix)
         {

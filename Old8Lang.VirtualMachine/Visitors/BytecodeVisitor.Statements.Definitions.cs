@@ -303,5 +303,9 @@ public partial class BytecodeVisitor
     /// <summary>
     /// 访问 FuncRunStatement 节点（字节码模式：委托给内部表达式）
     /// </summary>
-    public Instruction? VisitFuncRunStatement(FuncRunStatement node) => node.Expression?.Accept(this);
+    public Instruction? VisitFuncRunStatement(FuncRunStatement node)
+    {
+        MarkPosition(node);
+        return node.Expression?.Accept(this);
+    }
 }
