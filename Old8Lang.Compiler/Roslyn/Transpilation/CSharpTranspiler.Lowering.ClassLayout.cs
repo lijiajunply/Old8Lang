@@ -314,6 +314,9 @@ public sealed partial class CSharpTranspiler
         item.Methods.Any(static method =>
             method.Name.StartsWith(PropertyRuntime.InitSetterPrefix, StringComparison.Ordinal)));
 
+    /// <summary>构造是否进入初始化守卫；动态形态不区分类，一律进入。</summary>
+    private bool TracksInitialization(ClassDecl decl) => !_typedLowering || RequiresInitGuard(decl);
+
     private bool HasRequiredMembers(ClassDecl decl) => ClassChain(decl).Any(static item =>
         item.Fields.Any(static field =>
             field.Name.StartsWith(PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal)));

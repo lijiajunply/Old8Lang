@@ -32,6 +32,7 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine("{");
         writer.Indent();
         if (parent is null) writer.WriteLine($"internal {_moduleClassName} __module = null!;");
+        WriteInitializationDepth(writer, decl, parent);
         var instanceFields = decl.Fields.Where(static field => !field.IsStatic).ToList();
         var staticFields = decl.Fields.Where(static field => field.IsStatic).ToList();
         foreach (var field in instanceFields)
@@ -226,6 +227,17 @@ public sealed partial class CSharpTranspiler
 
         writer.Dedent();
         writer.WriteLine("}");
+    }
+
+    /// <summary>
+    /// 为构造时必须进入初始化守卫的类生成深度字段，放在继承链上第一个需要它的类，派生类继承。
+    /// 其余类不生成任何成员，沿用基类的弱表实现：宿主直接使用守卫或对象初始化器时，深度仍按实例准确记录。
+    /// </summary>
+    private void WriteInitializationDepth(CSharpSourceWriter writer, ClassDecl decl, ClassDecl? parent)
+    {
+        if (!TracksInitialization(decl) || parent is not null && TracksInitialization(parent)) return;
+        writer.WriteLine("private int __initDepth;");
+        writer.WriteLine("protected override int StoredInitializationDepth { get => __initDepth; set => __initDepth = value; }");
     }
 
     private static string IlAccessMemberName(bool isPrivate, bool isProtected) =>
@@ -468,7 +480,7 @@ public sealed partial class CSharpTranspiler
     private void WriteClassFactory(CSharpSourceWriter writer, ClassDecl decl)
     {
         WriteTypedConstructor(writer, decl);
-        var guarded = !_typedLowering || RequiresInitGuard(decl);
+        var guarded = TracksInitialization(decl);
         writer.WriteLine();
         writer.WriteLine(
             $"{ModuleMemberVisibility} object? {decl.FactoryName}(" +

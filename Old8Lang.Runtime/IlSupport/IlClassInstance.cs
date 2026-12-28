@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Old8Lang.AST;
 using Old8Lang.Error;
 
@@ -13,8 +14,31 @@ public enum IlMemberAccess
 
 public abstract class IlClassInstance
 {
+    private static readonly ConditionalWeakTable<IlClassInstance, StrongBox<int>> DetachedDepths = new();
+
     /// <summary>构造或对象初始化器的嵌套深度，供 init 属性写入约束使用。</summary>
-    internal int InitializationDepth;
+    internal int InitializationDepth
+    {
+        get => StoredInitializationDepth;
+        set => StoredInitializationDepth = value;
+    }
+
+    /// <summary>
+    /// 初始化深度的存储位置。访问级别必须只是 protected：产物可以与本程序集的友元同名，
+    /// 若含 internal，友元与非友元程序集要求的覆盖写法不同，同一份生成代码无法都通过编译。
+    /// 转译器只为构造时必须进入守卫的类生成存储字段；其余类和既有产物不覆盖本属性，深度按实例登记在弱表中，
+    /// 不占用实例空间，守卫结果相同，但每次进入守卫的开销更高。
+    /// </summary>
+    protected virtual int StoredInitializationDepth
+    {
+        get => DetachedDepths.TryGetValue(this, out var depth) ? depth.Value : 0;
+        set
+        {
+            // 清零不为从未进入初始化的实例新建登记；已有登记归零后保留，移除会丢失并发进入的计数。
+            if (value != 0 || DetachedDepths.TryGetValue(this, out _))
+                DetachedDepths.GetOrCreateValue(this).Value = value;
+        }
+    }
 
     public abstract string ClassName { get; }
     public override string ToString() => ClassName;

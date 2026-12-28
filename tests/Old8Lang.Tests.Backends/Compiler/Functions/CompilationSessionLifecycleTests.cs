@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler;
+using Old8Lang.Execution;
 using Old8Lang.Hosting;
 using Old8Lang.Runtime.IlSupport;
 
@@ -210,6 +211,29 @@ public class CompilationSessionLifecycleTests
             Assert.Equal(42, addMethod.Invoke(boxInstance, [2]));
         }
         return assemblyRef;
+    }
+
+    /// <summary>没有 init 访问器的实例把初始化深度登记在弱表中；守卫无论是否配平，登记都不能延长实例与程序集的生命周期。</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GuardedInstanceWithoutInitAccessor_ReleasesInstanceAndAssembly(bool balanced)
+    {
+        var (instanceRef, assemblyRef) = RunGuardedInstanceScenario(balanced);
+        AssertEventuallyUnloaded(instanceRef);
+        AssertEventuallyUnloaded(assemblyRef);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (WeakReference InstanceRef, WeakReference AssemblyRef) RunGuardedInstanceScenario(bool balanced)
+    {
+        var (instance, assemblyRef, _, _, _) = CompileAndExtractNativeObject(ClassBoxCode, "b");
+        PropertyInitGuard.Begin(instance);
+        if (balanced) PropertyInitGuard.End(instance);
+        Assert.Equal(!balanced, PropertyInitGuard.IsInitializing(instance));
+
+        RunSubsequentCompilations(2);
+        return (new WeakReference(instance), assemblyRef);
     }
 
     [Fact]

@@ -2,12 +2,16 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.Loader;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Compiler.Verification;
+using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.Contracts;
 using Old8Lang.Runtime.IlSupport;
+using Old8Lang.Runtime.Options;
 using Old8Lang.Tests.Shared.Processes;
 
 namespace Old8Lang.Tests.Backends.Compiler.Persistence;
@@ -470,6 +474,81 @@ public class CliDllCompilationTests : IDisposable
         var (runRc, runOut, runErr) = RunDotnet($"\"{dllPath}\"", outDir);
         Assert.True(runRc == 0, $"运行生成的 DLL 失败 (rc={runRc}):\nSTDOUT:\n{runOut}\nSTDERR:\n{runErr}");
         Assert.Contains("cli_dll=42", runOut);
+    }
+
+    /// <summary>
+    /// build-dll 的 --name 或输出文件名可以与 Old8Lang.Runtime 的友元程序集相同，此时产物能看到运行时的内部成员；
+    /// 生成的代码仍须通过编译，并保持 init 约束与宿主守卫。只使用公开接口，以便对照旧源码运行。
+    /// </summary>
+    [Theory]
+    [InlineData("Old8Lang.VirtualMachine", true)]
+    [InlineData("Old8Lang.VirtualMachine", false)]
+    [InlineData("OrdinaryName", true)]
+    [InlineData("OrdinaryName", false)]
+    public void CompileToDll_RuntimeFriendName_KeepsInitGuard(string assemblyName, bool typedLowering)
+    {
+        const string code = """
+            class Plain { public x:int <- 0 }
+            class Entity {
+                public id:int { get; init; }
+                func init(v:int) { this.id <- v }
+            }
+            class Child : Entity { public x:int <- 1 }
+            plain <- Plain() { x <- 4 }
+            child <- Child(5) { id <- 6 }
+            func overwrite():string {
+                try { child.id <- 9 } catch e { return "rejected:" + child.id.ToStr() }
+                return "written"
+            }
+            """;
+        var path = Path.Combine(_tempDir, assemblyName + ".dll");
+        var previous = IlCompilerOptions.TypedLoweringEnabled;
+        DllCompilationResult result;
+        try
+        {
+            IlCompilerOptions.TypedLoweringEnabled = typedLowering;
+            result = PersistedIlCompiler.CompileToDll(code, new DllCompilationOptions
+            {
+                OutputPath = path,
+                AssemblyName = assemblyName,
+                OutputKind = DllOutputKind.ClassLibrary,
+                CopyRuntimeDependencies = false,
+                UseDiskCache = false
+            }, new LangInterpreter());
+        }
+        finally
+        {
+            IlCompilerOptions.TypedLoweringEnabled = previous;
+        }
+
+        Assert.True(result.Success, result.ErrorMessage);
+        var context = new AssemblyLoadContext($"FriendName-{Guid.NewGuid():N}", isCollectible: true);
+        try
+        {
+            var assembly = context.LoadFromAssemblyPath(path);
+            Assert.Equal(assemblyName, assembly.GetName().Name);
+            var entry = assembly.GetType("Old8Program")!;
+            Assert.Equal("rejected:6", entry.GetMethod("overwrite")!.Invoke(null, null));
+
+            var interpreter = Assert.IsAssignableFrom<ILangInterpreter>(
+                entry.GetField("__persistedInterpreter", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null));
+            foreach (var name in (string[])["plain", "child"])
+            {
+                var instance = Assert.IsAssignableFrom<IlClassInstance>(
+                    Assert.IsType<NativeAnyLangValue>(interpreter.Manager.GetValue(new LangId(name))).GetNativeObject());
+                Assert.Same(assembly, instance.GetType().Assembly);
+                PropertyInitGuard.Begin(instance);
+                PropertyInitGuard.Begin(instance);
+                PropertyInitGuard.End(instance);
+                PropertyInitGuard.EnsureInitializing(instance, "id");
+                PropertyInitGuard.End(instance);
+                Assert.Throws<InvalidOperationError>(() => PropertyInitGuard.EnsureInitializing(instance, "id"));
+            }
+        }
+        finally
+        {
+            context.Unload();
+        }
     }
 
     private static (int ExitCode, string Stdout, string Stderr) RunDotnet(string arguments, string workingDirectory)

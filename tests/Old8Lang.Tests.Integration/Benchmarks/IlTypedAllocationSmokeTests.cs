@@ -40,6 +40,30 @@ public class IlTypedAllocationSmokeTests(ITestOutputHelper output)
         Assert.True(typed < budget, $"{name} 分配 {typed:N0} B，预算 {budget:N0} B");
     }
 
+    /// <summary>
+    /// 对象创建场景按方案 A2 的 40 B/对象核对整次执行的分配，不扣除固定开销；
+    /// 循环次数翻倍后的增量单独给出每个对象的大小，避免固定开销变化掩盖对象布局退化。
+    /// </summary>
+    [Fact]
+    public void ObjectCreateAndField_StaysWithinFortyBytesPerObject()
+    {
+        const string loop = "runPoints(10000)";
+        var scenario = CrossModeScenarioCatalog.GetCoreScenarios().Single(item => item.Name == "ObjectCreateAndField_10k");
+        Assert.Equal(2, scenario.SourceCode.Split(loop).Length);
+        var doubled = scenario with
+        {
+            SourceCode = scenario.SourceCode.Replace(loop, "runPoints(20000)", StringComparison.Ordinal),
+            ExpectedResult = 200_010_000L
+        };
+
+        var total = MeasureAllocation(scenario, typedLowering: true);
+        var perObject = (MeasureAllocation(doubled, typedLowering: true) - total) / 10_000.0;
+
+        output.WriteLine($"整次执行 {total:N0} B，每个对象 {perObject:F2} B");
+        Assert.True(total <= 40L * scenario.OperationsCount, $"整次执行分配 {total:N0} B，上限 400,000 B");
+        Assert.InRange(perObject, 1, 39);
+    }
+
     /// <summary>每次执行都核对结果；取多次执行的最小分配，排除一次性初始化，保留每次都发生的退化。</summary>
     private static long MeasureAllocation(CrossModeScenario scenario, bool typedLowering)
     {

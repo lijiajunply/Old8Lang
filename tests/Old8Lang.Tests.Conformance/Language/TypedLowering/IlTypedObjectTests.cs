@@ -247,7 +247,61 @@ public class IlTypedObjectTests
                 return p.x
             }
             PrintLine(f(Point()))
-            """, "7")
+            """, "7"),
+        ("init 访问器只在派生类声明", """
+            class Base { public a:int <- 1 }
+            class Child : Base {
+                public id:int { get; init; }
+                func init(v:int) { this.id <- v }
+            }
+            class Leaf : Child { public z:int <- 3 }
+            c <- Child(5)
+            PrintLine(c.id)
+            try { c.id <- 9 } catch e { PrintLine(TypeOf(e)) }
+            d <- Leaf(6) { id <- 8, a <- 2 }
+            PrintLine(d.id + d.a + d.z)
+            try { d.id <- 9 } catch e { PrintLine(TypeOf(e)) }
+            b <- Base() { a <- 4 }
+            PrintLine(b.a)
+            """, "5|InvalidOperationError|13|InvalidOperationError|4"),
+        ("没有 init 访问器的嵌套初始化器", """
+            class Node {
+                public v:int <- 0
+                public next:object <- null
+            }
+            n <- Node() { v <- 1, next <- Node() { v <- 2 } }
+            PrintLine(n.v)
+            PrintLine(n.next.v)
+            """, "1|2"),
+        ("逃逸到全局、虚分派与构造抛错", """
+            keep:object <- null
+            class Shape {
+                public x:int <- 0
+                func init(v:int) { this.x <- v }
+                public func area():int { return this.x }
+            }
+            class Square : Shape {
+                func init(v:int) { super.init(v) }
+                public func area():int { return this.x * this.x }
+            }
+            class Broken {
+                public x:int <- 0
+                func init() {
+                    this.x <- 7
+                    keep <- this
+                    throw ValueError("boom")
+                }
+            }
+            func make(v:int):int {
+                s:Shape <- Square(v)
+                keep <- s
+                return s.area()
+            }
+            PrintLine(make(3))
+            PrintLine(keep.x)
+            try { Broken() } catch e { PrintLine(TypeOf(e)) }
+            PrintLine(keep.x)
+            """, "9|3|ValueError|7")
     ];
 
     public static TheoryData<string, bool> CaseNames()
@@ -323,6 +377,66 @@ public class IlTypedObjectTests
         finally
         {
             directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>父类在其他模块声明 init 访问器：存储由父类产物提供，派生类继承同一约束。</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 跨模块父类的init约束保持不变(bool typedLowering)
+    {
+        var directory = Directory.CreateTempSubdirectory("o8-typed-");
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "base.old8"), """
+                class Entity {
+                    public id:int { get; init; }
+                    public func init(v:int) { this.id <- v }
+                }
+                """);
+            const string main = """
+                import { Entity } from "./base.old8"
+                class User : Entity { public age:int <- 1 }
+                u <- User(4) { id <- 6 }
+                PrintLine(u.id)
+                try { u.id <- 9 } catch e { PrintLine(TypeOf(e)) }
+                PrintLine(u.id)
+                """;
+
+            var output = TypedLoweringDifferential.WithTypedLowering(typedLowering, () =>
+                MigratedConformanceBridge.Il(main, Path.Combine(directory.FullName, "main.old8"), directory.FullName));
+
+            Assert.Equal("6|InvalidOperationError|6", Lines(output));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>特化形态只为有 init 访问器的继承链保存初始化深度，其余类不生成字段或覆盖；动态形态由根类统一保存。</summary>
+    [Theory]
+    [InlineData("class Point { public x:int <- 0 }", 0)]
+    [InlineData("class Base { public a:int <- 1 }\nclass Child : Base { public b:int <- 2 }", 0)]
+    [InlineData("record Pair(a:int, b:int) {}", 0)]
+    [InlineData("union State {\n    Idle\n    Done(n:int)\n}", 0)]
+    [InlineData("class Base { public a:int <- 1 }\nclass Child : Base { public id:int { get; init; } }\nclass Leaf : Child { public z:int <- 3 }", 1)]
+    [InlineData("mixin Stamp { public id:int { get; init; } }\nclass Stamped : Stamp { public x:int <- 0 }", 1)]
+    public void 初始化深度按需占用实例空间(string source, int typedStored)
+    {
+        AssertStored(typedLowering: true, typedStored);
+        AssertStored(typedLowering: false, 1);
+
+        void AssertStored(bool typedLowering, int stored)
+        {
+            var generated = TypedLoweringDifferential.WithTypedLowering(typedLowering,
+                () => TypedLoweringDifferential.GenerateSource(source));
+
+            Assert.Equal(stored, generated.Split("private int __initDepth;").Length - 1);
+            Assert.Equal(stored, generated.Split("InitializationDepth").Length - 1);
+            Assert.Equal(stored, generated.Split(
+                "protected override int StoredInitializationDepth { get => __initDepth; set => __initDepth = value; }").Length - 1);
         }
     }
 
