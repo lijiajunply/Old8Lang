@@ -116,3 +116,44 @@ W7、W8 确实等待约 10 分钟，不进入默认档；本次实际验证通�
 ### 尚未完成
 
 本次候选上未执行 `tools/dev_check.py`、Architecture / Integration、CLI DSL、其他测试项目、全量默认门禁、Linux/macOS 实际验收及 VS Code / 桌面 IDE 真实 GUI（授予/撤销信任、补全和悬停等）。异步输入读取异常、超过 5 秒的待处理响应、EOF 时正在运行的 completion/hover/DSL 请求亦未完整覆盖。GUI、全平台 T09 无残留及发布硬性 T01 的最终验收不能由本次 Windows 定向证据替代。温度不可用，本次计时仅为独立功能时窗用例，不是正式跨机性能结论。
+
+## 6. 早期跨平台补充证据
+
+以下为 12 月 25–26 日的独立记录。Windows 后续结果见[第 5 节](#5-windows-生命周期)。
+
+### 2026-12-25 收尾复核（macOS arm64，Release，基线 d9333acb）
+
+外部证据目录：`~/.local/state/t3-pilots/old8lang-il-vm-20261224/dsl-editor-closeout-1856/evidence`（详见其中 `README.md`）。所有实际 dotnet、npm 与本地 GUI 启动命令均经 `serial_gate_explicit_1856.py prep-dsl-editor-closeout-20261225-1856 <秒> ...` 同锁执行并清理。
+
+| 内容 | 命令 / 方式 | exit | 结果 |
+|---|---|---:|---|
+| 真实 LanguageServer Dsl 定向 | `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --filter "FullyQualifiedName~Dsl" --configuration Release` | 0 | 20/20 通过（`trx/language-server-dsl.trx`），含 T01 真实插件进程 `UntrustedProject_NeverStartsPlugin`、`TrustedProject_ReportsProblems_AndStopsWhenTrustIsRevoked` 与 T09 `Trust_ControlsPlugin_AndProcessesAreCleanedUp` |
+| Integration Dsl / Ide trust / Architecture 短测 | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "(FullyQualifiedName~Dsl\|FullyQualifiedName~IdeProjectTrustTests\|FullyQualifiedName~Architecture)&Category!=EnvironmentRequired" --configuration Release` | 0 | 104/104 通过（`trx/integration-dsl-ide-arch.trx`：Architecture 77、Dsl 21、IdeProjectTrust 3、附带匹配 3）；`Service_AsksOnce_AndGrantOrRevokeAppliesToRunningServer` 覆盖真实 LSP 的授予/撤销 |
+| Sonqelra 环境契约（无副作用） | `SONQELRA_HOME=/Users/luckyfish/Documents/Project/RiderProjects/Sonqelra dotnet test ... --settings tests/RunSettings/environment.runsettings --filter "FullyQualifiedName~SonqelraDslIntegrationTests" --configuration Release` | 0 | 7/7 通过（`trx/sonqelra-dsl-integration-env.trx`），含 `Analyze_ReportsErrorsWithoutWritingFiles`；Sonqelra 仓库只读复用，未修改 |
+| VS Code 既有测试脚本 | 临时副本执行 `npm test`（只读复用兄弟工作树已装 node_modules，无联网安装、未改全局 profile） | 0 | 全部既有测试通过（`logs/vscode-npm-test-2.log`）；首次尝试因临时副本缺 `tests/TestFiles/Integration/Ide` 路径失败，补只读符号链接后通过，非产品失败 |
+| 真实 Avalonia IDE 信任对话框（隔离 fixture） | `evidence/observe_ide.py` 启动真实 Old8Lang Studio，临时数据目录 | 0 | `screenshots/ide-window-6186.png` 显示信任对话框，列项目路径与 `test.editor@1.0.0 / Old8Lang.Tests.Shared.dll`；`loaded.txt`/`executed.txt` 均不存在，无 `--dsl-host`，退出后残留进程 0（`logs/ide-observe.log`）。代码 `confirmIsDefault: false` 使默认动作是“不信任”；截图中“信任”使用强调色，建议人工目视确认外观，未改代码 |
+| 真实 VS Code（隔离 profile，安装扩展副本） | `evidence/observe_vscode_regular.py`，独立 `--user-data-dir`/`--extensions-dir` | 0 | `screenshots/vscode-regular2-window-6256.png`、`vscode-regular3-window-6268.png` 显示 DSL 警告/错误波浪线；`loaded.txt` 存在、`executed.txt` 不存在；脚本清理 LanguageServer 与 `--dsl-host`，残留 0 |
+| 原云 Linux T09 / DSL 证据（只读核对） | 已有 GitHub Actions artifact `platform=linux-x86_64` | — | LanguageServer TRX 中 20 条 DSL 用例全部 Passed（含 T09 `Trust_ControlsPlugin_AndProcessesAreCleanedUp`），Integration 中 25 条 DSL/项目信任用例全部 Passed；未触发新云端运行 |
+
+**真实窗口人工验收缺口（未勾选）**：
+
+- 本进程 `AXIsProcessTrusted() == false`（屏幕捕获允许），无法真实点击“信任/不信任”、撤销信任或触发补全/悬停/高亮；自动断言未冒充肉眼验收。
+- VS Code 1.151.1 在本机全新隔离 profile 下（包括显式写 `security.workspace.trust.enabled: true`）会把 CLI 打开的 fixture 直接视为已信任：未出现信任对话框/受限模式，扩展加载插件并显示诊断。真实 VS Code 信任对话框与授予/撤销 UI 仍需人工复核。
+- 首次 Extension Development Host 观察中，脚本按 user-data-dir 清理时遗漏扩展派生的 LanguageServer 与其 `--dsl-host` 子进程（外部 SIGTERM/SIGKILL 编辑器进程树，非正常关闭路径）；已手工终止，随后 `ps` 无残留。正常窗口关闭/撤销信任的残留未据此宣判，需人工复核；若确认缺陷再另行授权处理。
+- 真实 GUI 中补全、悬停、高亮及真实 Sonqelra 插件包人工检查仍待做。复现 fixture 位于 `evidence/fixture/`（`ide/ws`、`vscode/ws`），脚本与命令见 `evidence/README.md`。
+
+### 2026-12-25 本轮没有执行
+
+- Windows（未找到原云 Windows 完整 TRX 或 T09 平台证据；`acceptance-all-1242/cloud-acceptance-1343/final-run.json` 的 `full` job 为 skipped；本机 macOS 不冒充跨平台）。
+- 真实编辑器窗口中的手工交互（信任授予/撤销、补全/悬停/高亮、Sonqelra）；Avalonia 信任对话框外观与 VS Code 诊断外观已保存实际截图，但未人工点击确认。
+- 完整 `python3 tools/dev_check.py` 与默认档全量测试（本轮按要求未跑重型全量/长性能，仍未执行）。
+
+### 2026-12-26 只读证据续核（未启动新测试）
+
+- 当前本地主线 `5cce800ee7c516032e049b9c427a33358f221cfa` 干净，包含原收尾基线 `d9333acb3927337f65d713350c6077b14dfdb1a0`。本工作树继续仅维护两份证据文档，未改产品代码。此前独审对应树 `c1dc070f46f96c0e92e8028f897bfaf2aa2b67c4`，原补丁及证据保留。
+- 已有 [GitHub Actions run 51788393609](https://github.com/lijiajunply/Old8Lang/actions/runs/51788393609)（提交 `5cce800ee7c516032e049b9c427a33358f221cfa`）的 Linux 默认档实际七项目共 11643/11643 通过。外部已下载证据 `cloud-special-resume-2055/platform-artifact-linux/tests/artifacts/51788393609-1/`（与前述 `dsl-editor-closeout-1856` 同级状态目录）独立解析如下；不是新的云运行，也不是 strict 或本轮候选的完整验收。
+  - `LanguageServer/results.trx`：952/952，`Services.Dsl` 20/20，含 T01、T09 `Trust_ControlsPlugin_AndProcessesAreCleanedUp`；SHA-256 `37f834d11d7e03953263a6aaea4468aa749ec2a588d57fa2d04c17a5f19ff8aa`。
+  - `Integration/results.trx`：657/657，其中 `Old8Lang.Tests.Integration.Dsl.` 21/21、`Old8Lang.Tests.Integration.Ide.IdeProjectTrustTests.` 3/3；SHA-256 `5dd353c13983d17de61991e1a1a8b7312325844d89b8813e23e43c6e8bd13d50`。
+  - 同一 run 的 Windows job failure：`platform-windows.log` 显示 `cp1252` 解码 UnicodeDecodeError 后 `check_layout.py` 访问空 stdout 引发 AttributeError，布局门禁终止（exit 2），未执行真实 Windows T09；macOS job cancelled。三平台清理仍未验收。
+- 原本机四份 TRX 独立重新解析：LanguageServer 20/20、Integration 104/104、Sonqelra 环境档 7/7；另有 `sonqelra-dsl-integration.trx` 0 项。该空 TRX 的 `logs/sonqelra-dsl-integration.log` 明确显示默认筛选组合排除 `Category=EnvironmentRequired`，没有匹配任何 Sonqelra 测试，exit 0 不构成通过。实际有效的 7 项来自带环境档 runsettings 的 `sonqelra-dsl-integration-env.trx`。
+- 当前 VS Code 已安装（1.151.1、arm64）；只读复核 `AXIsProcessTrusted() == false`。未修改系统访问权限、真实窗口、用户 profile，也未重启/启动编辑器或重复已通过的测试。此前真实隔离实例只证明窗口/诊断外观和观测脚本退出清理，不能冒充正常关闭与撤销信任时产品清理，更不能证明两编辑器 GUI 的信任、补全、悬停、高亮、Sonqelra 人工验收通过。仍需有现存权限的人工实际操作和集成云端 Windows 复验；保持未勾选项，不扩大权限或触发新运行。

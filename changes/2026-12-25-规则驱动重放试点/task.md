@@ -1,5 +1,7 @@
 # 规则驱动重放试点：执行清单
 
+> 2026-12-28 主线说明：下文保留 12 月 25 日方案阶段的授权与状态。后续重放用例已随 `d501caa06` 进入主线，见[试点证据测试](../../tests/Old8Lang.Tests.Conformance/Combinatorial/Directed/DirectedReplayPilotEvidenceTests.cs)。后续开发在 `master` 进行。
+
 状态：2026-12-25首审批准仅保存方案；等待Dot二审。除授权事实和文档写入外，下列工作均未完成，因此全部保持未勾选。当前没有提交或代码开发授权。
 
 ## 1. 审核和基线

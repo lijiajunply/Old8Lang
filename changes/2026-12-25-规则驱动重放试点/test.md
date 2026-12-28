@@ -1,5 +1,7 @@
 # 规则驱动重放试点：测试计划与未执行记录
 
+> 2026-12-28 主线说明：下文保留 12 月 25 日方案阶段的授权与状态。后续重放用例已随 `d501caa06` 进入主线，见[试点证据测试](../../tests/Old8Lang.Tests.Conformance/Combinatorial/Directed/DirectedReplayPilotEvidenceTests.cs)。后续开发在 `master` 进行。
+
 状态：仅测试计划。尚未开发、构建、运行测试、性能测试或正式门禁；没有通过率、耗时、覆盖增量、token或费用实测。任务清单见 [task.md](task.md)，具体序列见 [design.md](design.md)。
 
 ## 1. 本次文档保存的核验边界

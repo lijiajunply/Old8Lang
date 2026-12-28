@@ -1,5 +1,7 @@
 # 规则驱动重放试点：设计与证据边界
 
+> 2026-12-28 主线说明：下文保留 12 月 25 日方案阶段的授权与状态。后续重放用例已随 `d501caa06` 进入主线，见[试点证据测试](../../tests/Old8Lang.Tests.Conformance/Combinatorial/Directed/DirectedReplayPilotEvidenceTests.cs)。后续开发在 `master` 进行。
+
 状态：仅方案，待二审；本文没有代码实现或本轮测试通过结论。
 
 ## 1. 参考对象与现有入口

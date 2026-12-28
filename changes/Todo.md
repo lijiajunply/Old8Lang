@@ -8,6 +8,8 @@
 
 ## 开发方案索引
 
+- [八项开发任务的主线入口](2026-12-28-主线开发整合/task.md)
+- [规则驱动重放试点](2026-12-25-规则驱动重放试点/spec.md)
 - [下一轮语法与类型推断（S0–S3）](2026-12-27-S0-S3语法/spec.md) · [任务清单](2026-12-27-S0-S3语法/task.md)
 - [性能诊断与优化建议](2026-12-24-性能诊断与优化建议/spec.md) · [任务清单](2026-12-24-性能诊断与优化建议/task.md)
 - [解释器性能基线](2026-12-24-解释器性能基线/spec.md) · [任务清单](2026-12-24-解释器性能基线/task.md)
@@ -77,7 +79,6 @@
 
 ## 测试与门禁
 
-- [ ] **VM 编译阻断**（2026-12-28，主线 `8245fbb1c`）：`python3 tools/dev_check.py` 在增量编译时报告两处错误。[泛型访问](../Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.Generics.cs#L433) 调用 `EmitDotAccessBody` 缺少 `callPosition`（CS7036），[异步等待边界](../Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.AwaitBoundary.cs#L25) 中 `AwaitLanguageTask` 捕获异常范围过宽（CA1031）。修复后重跑自检。
 - [ ] **函数类型变量直接调用的静态参数检查待核**（2026-12-27，S0 静态阅读，未实测）：`StaticSemanticAnalyzer.Expressions.BuiltinCallResolution.cs` 的函数类型变量分支记录返回类型证据，但没有普通实参数量/类型验证。S0 只记录签名证据，不据此宣称错误实参合法，不调整 CMD-001/002/037；后续单独核验诊断阶段与动态契约。详见 `2026-12-27-S0-S3语法/test.md`。
 
 - [ ] **覆盖缺口 481 项**：清单见 `tests/Catalog/coverage-gaps.json`。这是合并候选基线：513 项中已按维护者确认撤销 32 项 Vector 误收成员（见 [test.md §6.16](2026-12-23-语言契约测试体系/test.md#616-误收成员撤销never_existed)），VM 按定向证据移除的 55 项未经完整门禁证明，已恢复且未再手动降低（见 [test.md §6.14](2026-12-23-语言契约测试体系/test.md#614-cmd-024-修复)）。剩余分布须由正式全量重新计算，严格档在此之前会失败。

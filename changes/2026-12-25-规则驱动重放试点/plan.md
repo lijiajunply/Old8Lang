@@ -1,5 +1,7 @@
 # 规则驱动重放试点：阶段与成本计划
 
+> 2026-12-28 主线说明：下文保留 12 月 25 日方案阶段的授权与状态。后续重放用例已随 `d501caa06` 进入主线，见[试点证据测试](../../tests/Old8Lang.Tests.Conformance/Combinatorial/Directed/DirectedReplayPilotEvidenceTests.cs)。后续开发在 `master` 进行。
+
 状态：已获准仅保存方案，等待Dot二审。本文件中的开发、测试、提交均未授权、未执行。
 
 ## 1. 顺序与授权边界
