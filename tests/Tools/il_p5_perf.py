@@ -337,13 +337,9 @@ def judge_steady(runs: list[dict[str, dict]]) -> list[dict]:
             if any(r > 1.1 for r in relative):
                 status = FAIL
         elif any(a > alloc_limit for a in allocations):
-            # A2 的“40 B/对象”未写明是否含整次执行的固定开销；P4 接受了约 2 KB。不替维护者放宽，也不隐藏。
-            excess = max(allocations) - alloc_limit
-            if gate == "A2" and excess <= KB4:
-                status = worst([status, NEEDS_DECISION])
-                note = f"超出 40 B × 10,000 共 {excess:.0f} B，须确认按每次执行的固定开销处理（P4 先例为 2,064 B）"
-            else:
-                status = FAIL
+            status = FAIL
+            if gate == "A2":
+                note = f"原始分配超出 40 B × 10,000 共 {max(allocations) - alloc_limit:.0f} B，不扣固定开销"
         results.append({"gate": gate, "scenario": name, "status": status, "ratios": [round(r, 4) for r in ratios],
                         "limit": limit, "comparator": column, "allocations": allocations,
                         "allocationLimit": "1.1 × csharp_object" if gate == "A3" else alloc_limit, "note": note})

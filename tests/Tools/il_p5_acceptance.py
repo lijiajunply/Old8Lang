@@ -459,7 +459,7 @@ def required_tests(rows: dict[str, list[dict]], required: dict[str, dict[str, in
 
 
 def classify_strict(errors: list[str], exit_code: int) -> tuple[str, list]:
-    """把既有登记项与真实失败分开。登记项不是通过：严格档要求它们归零，是否接受由维护者决定。"""
+    """把既有登记项与真实失败分开。登记项不是通过：严格档要求它们归零，有登记项即失败。"""
     counts, other = Counter(), []
     for error in errors:
         label = next((label for label, pattern in STRICT_KNOWN.items() if pattern.match(error)), None)
@@ -476,7 +476,7 @@ def classify_strict(errors: list[str], exit_code: int) -> tuple[str, list]:
     gaps = next((int(match[1]) for error in errors if (match := STRICT_KNOWN["既有覆盖缺口"].match(error))), 0)
     actual = {label: gaps if label == "既有覆盖缺口" else counts[label] for label in STRICT_BASELINE}
     changed = {label: (STRICT_BASELINE[label], n) for label, n in actual.items() if n != STRICT_BASELINE[label]}
-    return NEEDS_DECISION, [dict(counts), f"与基线数量不同（基线, 本次）: {changed}" if changed else "数量与基线相同"]
+    return FAIL, [dict(counts), f"与基线数量不同（基线, 本次）: {changed}" if changed else "数量与基线相同"]
 
 
 def main() -> int:

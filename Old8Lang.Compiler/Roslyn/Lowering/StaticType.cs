@@ -1,3 +1,7 @@
+using Old8Lang.AST.Expression;
+using Old8Lang.LangParser;
+using Old8Lang.Syntax;
+
 namespace Old8Lang.Compiler.Roslyn.Lowering;
 
 /// <summary>降级时可证明的静态类型种类；<see cref="Object"/> 表示只知道是动态值。</summary>
@@ -26,6 +30,25 @@ internal readonly record struct StaticType(StaticKind Kind, string? ClassName = 
     public static readonly StaticType Bool = new(StaticKind.Bool);
     public static readonly StaticType Char = new(StaticKind.Char);
     public static readonly StaticType String = new(StaticKind.String);
+
+    public static StaticType FromLiteral(ScalarLiteralExpression literal) => literal.Kind switch
+    {
+        LiteralKind.Int => StaticType.Int,
+        LiteralKind.Double => StaticType.Double,
+        LiteralKind.Bool => StaticType.Bool,
+        LiteralKind.String or LiteralKind.RawString => StaticType.String,
+        LiteralKind.Char => StaticType.Char,
+        LiteralKind.Null => StaticType.Null,
+        _ => StaticType.Object
+    };
+
+    public static StaticType Arithmetic(LangTokenType op, StaticType left, StaticType right)
+    {
+        if (op == LangTokenType.Plus && left == String && right == String) return String;
+        if (!left.IsNumeric || !right.IsNumeric) return Object;
+        if (op == LangTokenType.Percent) return left == Int && right == Int ? Int : Object;
+        return left == Int && right == Int ? Int : Double;
+    }
 
     public static StaticType Class(string csharpName) => new(StaticKind.Class, csharpName);
 

@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
+using Old8Lang.Compiler.Roslyn.Lowering;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
 
@@ -135,16 +136,7 @@ public static class VariableSlotPlanner
         switch (expression)
         {
             case ScalarLiteralExpression literal:
-                return literal.Kind switch
-                {
-                    LiteralKind.Int => "int",
-                    LiteralKind.Double => "double",
-                    LiteralKind.Bool => "bool",
-                    LiteralKind.String or LiteralKind.RawString => "string",
-                    LiteralKind.Char => "char",
-                    LiteralKind.Null => null,
-                    _ => null
-                };
+                return ScalarName(StaticType.FromLiteral(literal));
             case LangId id:
                 return env.TryGetValue(id.IdName, out var type) ? type : null;
             case Operation operation:
@@ -176,18 +168,20 @@ public static class VariableSlotPlanner
 
         return operation.Opera switch
         {
-            LangTokenType.Plus when left == "string" && rhs == "string" => "string",
             LangTokenType.Plus or LangTokenType.Minus or LangTokenType.Star
-                or LangTokenType.Slash or LangTokenType.Percent
-                when left is "int" or "double" && rhs is "int" or "double"
-                => left == "double" || rhs == "double" ? "double" : "int",
+                or LangTokenType.Slash or LangTokenType.Percent =>
+                ScalarName(StaticType.Arithmetic(operation.Opera, StaticType.FromClr(left), StaticType.FromClr(rhs))),
             LangTokenType.LessThan or LangTokenType.LessThanEquals
                 or LangTokenType.GreaterThan or LangTokenType.GreaterThanEquals
-                or LangTokenType.Equals or LangTokenType.NotEquals when left == rhs => "bool",
+                or LangTokenType.Equals or LangTokenType.NotEquals when left == rhs ||
+                    (StaticType.FromClr(left).IsNumeric && StaticType.FromClr(rhs).IsNumeric) => "bool",
             LangTokenType.And or LangTokenType.Or when left == "bool" && rhs == "bool" => "bool",
             _ => null
         };
     }
+
+    private static string? ScalarName(StaticType type) =>
+        type.IsScalar ? type.ClrText.TrimEnd('?') : null;
 
     private static string? NormalizeAnnotation(string? annotation)
     {

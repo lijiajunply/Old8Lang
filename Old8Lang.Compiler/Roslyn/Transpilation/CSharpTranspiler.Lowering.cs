@@ -30,7 +30,7 @@ public sealed partial class CSharpTranspiler
         switch (expression)
         {
             case ScalarLiteralExpression literal:
-                return new Lowered(EmitLiteral(literal), LiteralType(literal));
+                return new Lowered(EmitLiteral(literal), StaticType.FromLiteral(literal));
             case LangId id:
                 return LowerIdentifier(id);
             // 条件模式是 Operation 的子类，必须先交给模式发射。
@@ -74,17 +74,6 @@ public sealed partial class CSharpTranspiler
                     expression is StringTemplateValue ? StaticType.String : StaticType.Object);
         }
     }
-
-    private static StaticType LiteralType(ScalarLiteralExpression literal) => literal.Kind switch
-    {
-        LiteralKind.Int => StaticType.Int,
-        LiteralKind.Double => StaticType.Double,
-        LiteralKind.Bool => StaticType.Bool,
-        LiteralKind.String or LiteralKind.RawString => StaticType.String,
-        LiteralKind.Char => StaticType.Char,
-        LiteralKind.Null => StaticType.Null,
-        _ => StaticType.Object
-    };
 
     private Lowered LowerIdentifier(LangId id)
     {
@@ -231,15 +220,16 @@ public sealed partial class CSharpTranspiler
 
     private Lowered LowerAddition(Lowered left, Lowered right, LowerContext context)
     {
-        switch (left.Type.Kind, right.Type.Kind)
+        var result = StaticType.Arithmetic(LangTokenType.Plus, left.Type, right.Type);
+        switch (result.Kind)
         {
-            case (StaticKind.Int, StaticKind.Int):
+            case StaticKind.Int:
                 return new Lowered(CheckedInt("AddChecked", left.Code, right.Code), StaticType.Int);
-            case (StaticKind.String, StaticKind.String):
+            case StaticKind.String:
                 return new Lowered($"{FastOps}.Concat({left.Code}, {right.Code})", StaticType.String);
         }
 
-        if (left.Type.IsNumeric && right.Type.IsNumeric)
+        if (result == StaticType.Double)
         {
             return new Lowered(context.NativeDouble
                 ? $"({AsDouble(left)} + {AsDouble(right)})"
@@ -251,9 +241,10 @@ public sealed partial class CSharpTranspiler
 
     private Lowered LowerSubtraction(Lowered left, Lowered right)
     {
-        if (left.Type.Kind == StaticKind.Int && right.Type.Kind == StaticKind.Int)
+        var result = StaticType.Arithmetic(LangTokenType.Minus, left.Type, right.Type);
+        if (result == StaticType.Int)
             return new Lowered(CheckedInt("SubtractChecked", left.Code, right.Code), StaticType.Int);
-        if (!left.Type.IsNumeric || !right.Type.IsNumeric) return Dynamic("Sub", left, right, StaticType.Object);
+        if (result.IsObject) return Dynamic("Sub", left, right, StaticType.Object);
         // 动态形态中 int - double 不检查 NaN，double - x 检查。
         return new Lowered(left.Type.Kind == StaticKind.Int
             ? $"({AsDouble(left)} - {right.Code})"
@@ -262,16 +253,18 @@ public sealed partial class CSharpTranspiler
 
     private Lowered LowerMultiplication(Lowered left, Lowered right)
     {
-        if (left.Type.Kind == StaticKind.Int && right.Type.Kind == StaticKind.Int)
+        var result = StaticType.Arithmetic(LangTokenType.Star, left.Type, right.Type);
+        if (result == StaticType.Int)
             return new Lowered(CheckedInt("MultiplyChecked", left.Code, right.Code), StaticType.Int);
-        return left.Type.IsNumeric && right.Type.IsNumeric
+        return result == StaticType.Double
             ? new Lowered($"{FastOps}.MultiplyDouble({AsDouble(left)}, {AsDouble(right)})", StaticType.Double)
             : Dynamic("Mul", left, right, StaticType.Object);
     }
 
     private Lowered LowerDivision(Lowered left, Lowered right)
     {
-        if (left.Type.Kind == StaticKind.Int && right.Type.Kind == StaticKind.Int)
+        var result = StaticType.Arithmetic(LangTokenType.Slash, left.Type, right.Type);
+        if (result == StaticType.Int)
         {
             return new Lowered(IsSafeDivisor(right.Code)
                 ? $"({left.Code} / {right.Code})"
@@ -279,7 +272,7 @@ public sealed partial class CSharpTranspiler
                 StaticType.Int);
         }
 
-        return left.Type.IsNumeric && right.Type.IsNumeric
+        return result == StaticType.Double
             ? new Lowered($"{FastOps}.DivideDouble({AsDouble(left)}, {AsDouble(right)}, " +
                           $"{SourceArguments(_statementPosition)})", StaticType.Double)
             : Dynamic("Div", left, right, StaticType.Object);
@@ -287,7 +280,8 @@ public sealed partial class CSharpTranspiler
 
     private Lowered LowerRemainder(Lowered left, Lowered right)
     {
-        if (left.Type.Kind != StaticKind.Int || right.Type.Kind != StaticKind.Int)
+        var result = StaticType.Arithmetic(LangTokenType.Percent, left.Type, right.Type);
+        if (result != StaticType.Int)
             return Dynamic("Mod", left, right, StaticType.Object);
         return new Lowered(IsSafeDivisor(right.Code)
             ? $"({left.Code} % {right.Code})"

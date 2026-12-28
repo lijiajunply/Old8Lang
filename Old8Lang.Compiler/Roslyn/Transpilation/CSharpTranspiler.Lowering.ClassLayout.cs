@@ -176,7 +176,7 @@ public sealed partial class CSharpTranspiler
     private bool IsProvableInitializer(LangExpression value, StaticType type) => value switch
     {
         ScalarLiteralExpression { Kind: LiteralKind.Null } => type.Kind is StaticKind.String or StaticKind.Class,
-        ScalarLiteralExpression literal => LiteralType(literal) == type,
+        ScalarLiteralExpression literal => StaticType.FromLiteral(literal) == type,
         Operation { Left: null, Opera: LangTokenType.Minus, Right: ScalarLiteralExpression { Kind: LiteralKind.Int } }
             => type.Kind == StaticKind.Int,
         _ => type.Kind == StaticKind.Class && ExtractConstructorClass(value) is { } name &&

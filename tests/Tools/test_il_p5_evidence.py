@@ -540,9 +540,9 @@ class LayoutTests(unittest.TestCase):
         errors = ["严格档不允许 KnownFailure: X [Il] (f:1)"] * 434 + ["严格档不接受等待清洁基线的模式: Y [Vm] (f:2)"] * 396
         errors += ["严格档不接受待裁定用例: Z [Il] (f:3)"] * 10 + ["严格档存在 25 个覆盖缺口"]
         status, detail = acceptance.classify_strict(errors, 1)
-        self.assertEqual((NEEDS_DECISION, "数量与基线相同"), (status, detail[1]))
+        self.assertEqual((FAIL, "数量与基线相同"), (status, detail[1]))
         status, detail = acceptance.classify_strict(errors[1:], 1)
-        self.assertEqual(NEEDS_DECISION, status)
+        self.assertEqual(FAIL, status)
         self.assertIn("433", detail[1])
 
 

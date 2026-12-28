@@ -263,9 +263,11 @@ class PerformanceTests(unittest.TestCase):
                 self.assertEqual(FAIL, gates.pop(gate))
                 self.assertEqual({PASS}, set(gates.values()))
 
-    def test_a2_fixed_overhead_needs_a_decision(self):
-        self.build(lambda label: table({"ObjectCreateAndField_10k": {"alloc": 402_064}}) if label.startswith("steady") else None)
-        self.assertEqual(NEEDS_DECISION, self.gates()["A2"])
+    def test_a2_counts_raw_allocation_in_every_run(self):
+        for size, expected in ((400_000, PASS), (400_001, FAIL), (402_064, FAIL)):
+            with self.subTest(size=size):
+                self.build(lambda label: table({"ObjectCreateAndField_10k": {"alloc": size}}) if label == "steady-1" else None)
+                self.assertEqual(expected, self.gates()["A2"])
 
     def test_paired_gates_use_the_median_and_ten_percent(self):
         name = perf.PAIRED[0]
@@ -344,7 +346,7 @@ class AcceptanceTests(unittest.TestCase):
         known = ["严格档不允许 KnownFailure: X [Il] (f:1)", "严格档不接受等待清洁基线的模式: Y [Vm] (f:2)",
                  "严格档不接受待裁定用例: Z [Il] (f:3)", "严格档存在 25 个覆盖缺口"]
         status, detail = acceptance.classify_strict(known, 1)
-        self.assertEqual((NEEDS_DECISION, 4), (status, len(detail[0])))
+        self.assertEqual((FAIL, 4), (status, len(detail[0])))
         self.assertEqual(PASS, acceptance.classify_strict([], 0)[0])
         with self.assertRaises(acceptance.GateFailure):
             acceptance.classify_strict([*known, "执行失败: X [Il]"], 1)
