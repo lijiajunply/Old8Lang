@@ -93,7 +93,7 @@ public class LegacyAdvancedPerformanceBenchmark
         code.AppendLine("    result1 <- (a + b) * (c - (a / b)) + (b % c)");
         code.AppendLine("    ");
         code.AppendLine("    // 复杂条件表达式");
-        code.AppendLine("    result2 <- ((a > b) && (b > c)) || ((a + b + c) > 300)");
+        code.AppendLine("    result2 <- ((a > b) and (b > c)) or ((a + b + c) > 300)");
         code.AppendLine("    ");
         code.AppendLine("    // 多层嵌套函数调用");
         code.AppendLine("    func helper(x) { return x * x + x }");

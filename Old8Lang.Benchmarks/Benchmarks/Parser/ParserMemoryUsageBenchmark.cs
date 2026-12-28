@@ -82,12 +82,13 @@ public class ParserMemoryUsageBenchmark
                 temp_objects <- {}
                 i <- 0
                 while i < 1000 {
-                    temp_objects[i] <- {
-                        data: new Array(100),
-                        string_data: ""temp_string_"" + i,
-                        number_data: i * 3.14159,
-                        boolean_data: i % 2 == 0
+                    temp_object <- {
+                        ""data"": [0 for x in [0~<100]],
+                        ""string_data"": ""temp_string_"" + i,
+                        ""number_data"": i * 3.14159,
+                        ""boolean_data"": i % 2 == 0
                     }
+                    temp_objects.Add(temp_object)
                     i <- i + 1
                 }
                 return temp_objects
@@ -100,8 +101,8 @@ public class ParserMemoryUsageBenchmark
                 // 处理数据
                 sum <- 0
                 i <- 0
-                while i < temp.length {
-                    sum <- sum + temp[i].number_data
+                while i < temp.Count() {
+                    sum <- sum + temp[i][""number_data""]
                     i <- i + 1
                 }
 
@@ -114,31 +115,31 @@ public class ParserMemoryUsageBenchmark
             i <- 0
             while i < 50 {
                 iteration_sum <- process_and_discard()
-                results[i] <- iteration_sum
+                results.Add(iteration_sum)
                 i <- i + 1
             }
 
-            result <- {iterations: results.length, final_sum: results[results.length - 1]}
+            result <- {""iterations"": results.Count(), ""final_sum"": results[results.Count() - 1]}
         ";
 
         // 内存泄漏测试（检查是否正确释放）
         MemoryLeakTestCode = @"
             func create_nested_structure(depth) {
                 if depth <= 0 {
-                    return {value: depth, children: {}}
+                    return {""value"": depth, ""children"": {}}
                 }
 
                 children <- {}
                 i <- 0
                 while i < 3 {
-                    children[i] <- create_nested_structure(depth - 1)
+                    children.Add(create_nested_structure(depth - 1))
                     i <- i + 1
                 }
 
                 return {
-                    value: depth,
-                    children: children,
-                    data: new Array(50)
+                    ""value"": depth,
+                    ""children"": children,
+                    ""data"": [0 for x in [0~<50]]
                 }
             }
 
@@ -153,8 +154,8 @@ public class ParserMemoryUsageBenchmark
                 func traverse_recursive(node) {
                     visited_count <- visited_count + 1
                     i <- 0
-                    while i < node.children.length {
-                        traverse_recursive(node.children[i])
+                    while i < node[""children""].Count() {
+                        traverse_recursive(node[""children""][i])
                         i <- i + 1
                     }
                 }
@@ -167,7 +168,7 @@ public class ParserMemoryUsageBenchmark
             deep_structure <- build_deep_structure()
             visited_count <- traverse_structure(deep_structure)
 
-            result <- {structure_created: true, visited_nodes: visited_count}
+            result <- {""structure_created"": true, ""visited_nodes"": visited_count}
         ";
 
         // 大对象内存测试
@@ -239,19 +240,19 @@ public class ParserMemoryUsageBenchmark
                 while i < 10000 {
                     // 每次循环都创建新对象
                     temp_data <- {
-                        iteration: i,
-                        timestamp: i,
-                        payload: new Array(20),
-                        calculations: {
-                            square: i * i,
-                            cube: i * i * i,
-                            factorial: i <= 1 ? 1 : i * (i - 1)
+                        ""iteration"": i,
+                        ""timestamp"": i,
+                        ""payload"": [0 for x in [0~<20]],
+                        ""calculations"": {
+                            ""square"": i * i,
+                            ""cube"": i * i * i,
+                            ""factorial"": (i <= 1 ? 1 : i * (i - 1))
                         }
                     }
 
                     // 执行一些计算
-                    sum <- temp_data.calculations.square + temp_data.calculations.cube
-                    results[i] <- {input: i, sum: sum}
+                    sum <- temp_data[""calculations""][""square""] + temp_data[""calculations""][""cube""]
+                    results.Add({""input"": i, ""sum"": sum})
 
                     i <- i + 1
                 }
@@ -259,9 +260,9 @@ public class ParserMemoryUsageBenchmark
             }
 
             allocation_result <- frequent_allocation_test()
-            final_calculation <- allocation_result[allocation_result.length - 1]
+            final_calculation <- allocation_result[allocation_result.Count() - 1]
 
-            result <- {total_iterations: allocation_result.length, final_sum: final_calculation.sum}
+            result <- {""total_iterations"": allocation_result.Count(), ""final_sum"": final_calculation[""sum""]}
         ";
 
         // 字符串内存测试
@@ -580,63 +581,59 @@ public class ParserMemoryUsageBenchmark
     public void MemoryPoolingEffect()
     {
         var poolingCode = @"
-            func create_object_pool() {
-                pool <- {
-                    available: {},
-                    in_use: {},
-                    total_created: 0,
-                    max_size: 100
-                }
+            class ObjectPool {
+                public available:list <- {}
+                public in_use:dict <- {}
+                public total_created:int <- 0
+                public max_size:int <- 100
 
-                pool.acquire <- func() {
-                    if self.available.length > 0 {
-                        obj <- self.available[0]
-                        self.available <- self.available.slice(1)
-                        self.in_use[obj.id] <- obj
+                public func acquire() {
+                    if this.available.Count() > 0 {
+                        obj <- this.available[0]
+                        this.available <- this.available.Slice(1, this.available.Count())
+                        this.in_use.Add(obj[""id""], obj)
                         return obj
                     } else {
                         new_obj <- {
-                            id: self.total_created,
-                            data: 0,
-                            processed: false
+                            ""id"": this.total_created,
+                            ""data"": 0,
+                            ""processed"": false
                         }
-                        self.total_created <- self.total_created + 1
-                        self.in_use[new_obj.id] <- new_obj
+                        this.total_created <- this.total_created + 1
+                        this.in_use.Add(new_obj[""id""], new_obj)
                         return new_obj
                     }
                 }
 
-                pool.release <- func(obj) {
-                    if self.in_use[obj.id] != null {
-                        delete self.in_use[obj.id]
-                        self.available <- self.available.concat({obj})
+                public func release(obj) {
+                    if this.in_use.ContainsKey(obj[""id""]) {
+                        this.in_use.Remove(obj[""id""])
+                        this.available.Add(obj)
                     }
                 }
-
-                return pool
             }
 
             func test_with_pool() {
-                pool <- create_object_pool()
+                pool <- ObjectPool()
                 results <- {}
 
                 i <- 0
                 while i < 1000 {
-                    obj <- pool.acquire(pool)
-                    obj.data <- i * 2
-                    obj.processed <- true
-                    results[i] <- obj.data
+                    obj <- pool.acquire()
+                    obj[""data""] <- i * 2
+                    obj[""processed""] <- true
+                    results.Add(obj[""data""])
 
-                    pool.release(pool, obj)
+                    pool.release(obj)
                     i <- i + 1
                 }
 
                 return {
-                    total_processed: results.length,
-                    pool_stats: {
-                        total_created: pool.total_created,
-                        available_objects: pool.available.length,
-                        in_use_objects: pool.in_use.length
+                    ""total_processed"": results.Count(),
+                    ""pool_stats"": {
+                        ""total_created"": pool.total_created,
+                        ""available_objects"": pool.available.Count(),
+                        ""in_use_objects"": pool.in_use.Count()
                     }
                 }
             }
@@ -648,27 +645,28 @@ public class ParserMemoryUsageBenchmark
                 while i < 1000 {
                     // 每次都创建新对象
                     obj <- {
-                        id: i,
-                        data: i * 2,
-                        processed: true
+                        ""id"": i,
+                        ""data"": i * 2,
+                        ""processed"": true
                     }
-                    results[i] <- obj.data
+                    results.Add(obj[""data""])
                     i <- i + 1
                 }
 
                 return {
-                    total_processed: results.length,
-                    objects_created: results.length
+                    ""total_processed"": results.Count(),
+                    ""objects_created"": results.Count()
                 }
             }
 
             // 比较池化和非池化
             pooled_result <- test_with_pool()
             non_pooled_result <- test_without_pool()
+            pooled_created <- pooled_result[""pool_stats""][""total_created""]
 
             result <- {
-                pooled_efficiency: pooled_result.pool_stats.total_created < non_pooled_result.objects_created,
-                pool_reuse_ratio: 1 - (pooled_result.pool_stats.total_created / non_pooled_result.objects_created)
+                ""pooled_efficiency"": pooled_created < non_pooled_result[""objects_created""],
+                ""pool_reuse_ratio"": 1 - (pooled_created / non_pooled_result[""objects_created""])
             }
         ";
 

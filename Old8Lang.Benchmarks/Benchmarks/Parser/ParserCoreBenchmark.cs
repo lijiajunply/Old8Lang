@@ -163,8 +163,8 @@ public class ParserCoreBenchmark
         code.AppendLine("    result1 <- ((a + b) * c) - ((a - b) / c)");
         code.AppendLine("    result2 <- a + b * c - a / b + c % a");
         code.AppendLine("");
-        code.AppendLine("    result3 <- (a > b) && (b < c) || (a == c)");
-        code.AppendLine("    result4 <- (a < 10) || (b > 15) && (c != 30)");
+        code.AppendLine("    result3 <- (a > b) and (b < c) or (a == c)");
+        code.AppendLine("    result4 <- (a < 10) or (b > 15) and (c != 30)");
         code.AppendLine("");
         code.AppendLine("    result5 <- a > b ? a : b");
         code.AppendLine("    result6 <- a > b ? (b > c ? a : c) : b");
@@ -569,9 +569,7 @@ public class ParserCoreBenchmark
 
     #region Boundary Condition Tests
 
-    // T071: 极深嵌套表达式测试（50层）
-    [Benchmark(Description = "Parse Deeply Nested Expression (50 layers)")]
-    public BlockStatement ParseDeeplyNestedExpression()
+    private static string BuildDeeplyNestedExpressionCode()
     {
         // 生成 50 层嵌套的三元表达式
         var sb = new StringBuilder();
@@ -586,15 +584,10 @@ public class ParserCoreBenchmark
             sb.Append(" : 0)");
         }
 
-        var code = sb.ToString();
-        var tokens = LangTokenizer.Tokenize(code);
-        var parser = new LangParserClass(tokens, code);
-        return parser.ParseProgram();
+        return sb.ToString();
     }
 
-    // T072: 大量重复模式测试（10000个赋值语句）
-    [Benchmark(Description = "Parse Massive Assignments (10000 statements)")]
-    public BlockStatement ParseMassiveAssignments()
+    private static string BuildMassiveAssignmentsCode()
     {
         var sb = new StringBuilder();
         for (int i = 0; i < 10000; i++)
@@ -602,15 +595,10 @@ public class ParserCoreBenchmark
             sb.AppendLine($"var{i} <- {i}");
         }
 
-        var code = sb.ToString();
-        var tokens = LangTokenizer.Tokenize(code);
-        var parser = new LangParserClass(tokens, code);
-        return parser.ParseProgram();
+        return sb.ToString();
     }
 
-    // T073: 超大型文件测试（10000+行）
-    [Benchmark(Description = "Parse Extra Large File (10000+ lines)")]
-    public BlockStatement ParseExtraLargeFile()
+    private static string BuildExtraLargeFileCode()
     {
         var sb = new StringBuilder();
 
@@ -624,7 +612,34 @@ public class ParserCoreBenchmark
             sb.AppendLine($"}}");
         }
 
-        var code = sb.ToString();
+        return sb.ToString();
+    }
+
+    // T071: 极深嵌套表达式测试（50层）
+    [Benchmark(Description = "Parse Deeply Nested Expression (50 layers)")]
+    public BlockStatement ParseDeeplyNestedExpression()
+    {
+        var code = BuildDeeplyNestedExpressionCode();
+        var tokens = LangTokenizer.Tokenize(code);
+        var parser = new LangParserClass(tokens, code);
+        return parser.ParseProgram();
+    }
+
+    // T072: 大量重复模式测试（10000个赋值语句）
+    [Benchmark(Description = "Parse Massive Assignments (10000 statements)")]
+    public BlockStatement ParseMassiveAssignments()
+    {
+        var code = BuildMassiveAssignmentsCode();
+        var tokens = LangTokenizer.Tokenize(code);
+        var parser = new LangParserClass(tokens, code);
+        return parser.ParseProgram();
+    }
+
+    // T073: 超大型文件测试（10000+行）
+    [Benchmark(Description = "Parse Extra Large File (10000+ lines)")]
+    public BlockStatement ParseExtraLargeFile()
+    {
+        var code = BuildExtraLargeFileCode();
         var tokens = LangTokenizer.Tokenize(code);
         var parser = new LangParserClass(tokens, code);
         return parser.ParseProgram();

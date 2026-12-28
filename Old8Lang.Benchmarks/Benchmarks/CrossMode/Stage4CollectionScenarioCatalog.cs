@@ -7,6 +7,12 @@ public static class Stage4CollectionScenarioCatalog
     {
         if (Environment.GetEnvironmentVariable("OLD8_BENCH_STAGE4") != "1") yield break;
 
+        foreach (var scenario in BuildScenarios()) yield return scenario;
+    }
+
+    /// <summary>专项场景本体；与环境开关分离，供解析门禁无条件枚举。</summary>
+    internal static IEnumerable<CrossModeScenario> BuildScenarios()
+    {
         var list = CrossModeScenarioCatalog.GetListScenario();
         foreach (int n in new[] { 1_000, 5_000, 10_000, 20_000 })
         {

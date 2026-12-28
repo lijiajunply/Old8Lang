@@ -21,7 +21,7 @@ namespace Old8Lang.Benchmarks.Benchmarks.CrossMode;
 /// 3. 冷启动与预构建产物（CLI -f/-il/-vm、预编译 .o8b、持久化 IL .dll 编译摊销）；
 /// 4. 长时稳定负载内存曲线（含预热窗口、托管存活量、工作集、GC 次数与积压检查）。
 /// </summary>
-public static class Phase5WorkloadRunner
+public static partial class Phase5WorkloadRunner
 {
     public static int Run(string[] args)
     {
@@ -632,19 +632,19 @@ public static class Phase5WorkloadRunner
     {
         Console.WriteLine("=== [阶段 5.2] 并发扩展性测试（1/2/4/8 Workers, Strong & Weak Scaling）===");
 
-        var configs = new (string Mode, int Workers, int ItemsPerWorker)[]
-        {
+        ConcurrencyCase[] configs =
+        [
             // Strong Scaling: 固定总量 40,000 消息
-            ("Strong_40k", 1, 40_000),
-            ("Strong_40k", 2, 20_000),
-            ("Strong_40k", 4, 10_000),
-            ("Strong_40k", 8, 5_000),
+            new("Strong_40k", 1, 40_000),
+            new("Strong_40k", 2, 20_000),
+            new("Strong_40k", 4, 10_000),
+            new("Strong_40k", 8, 5_000),
             // Weak Scaling: 固定每工作者 10,000 消息
-            ("Weak_10kPerWorker", 1, 10_000),
-            ("Weak_10kPerWorker", 2, 10_000),
-            ("Weak_10kPerWorker", 4, 10_000),
-            ("Weak_10kPerWorker", 8, 10_000),
-        };
+            new("Weak_10kPerWorker", 1, 10_000),
+            new("Weak_10kPerWorker", 2, 10_000),
+            new("Weak_10kPerWorker", 4, 10_000),
+            new("Weak_10kPerWorker", 8, 10_000),
+        ];
 
         var sb = new StringBuilder();
         sb.AppendLine("# 阶段 5.2：VM 并发扩展性报告（Channel MPMC）");
@@ -658,65 +658,8 @@ public static class Phase5WorkloadRunner
         sb.AppendLine("| ScalingMode | Workers (P+C) | TotalMsgs | Batch P50 (ms) | Batch P95 (ms) | Batch P99 (ms) | Throughput (msg/s) | Median Process Alloc (B) | B/msg | Integrity |");
         sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|");
 
-        bool success = true;
-        foreach (var (mode, workers, itemsPerWorker) in configs)
-        {
-            long totalMsgs = (long)workers * itemsPerWorker;
-            Console.WriteLine($"  测试并发: {mode} | {workers}P+{workers}C | {totalMsgs:N0} msgs...");
-            try
-            {
-                var code = BuildChannelMpmcCode(workers, itemsPerWorker);
-                var ast = host.CreateInterpreter().Build(code);
-                var bc = host.CreateBytecodeCompiler().Compile(ast);
-
-                // Warmup
-                var warmVm = host.CreateVirtualMachine(bc);
-                warmVm.Execute();
-                long warmRes = CrossModeScenarioCatalog.ConvertToInt64(warmVm.GetGlobalVariable("result"));
-                if (warmRes != totalMsgs)
-                {
-                    throw new InvalidOperationException($"并发消息丢失: 期望 {totalMsgs}, 实际 {warmRes}");
-                }
-
-                const int rounds = 7;
-                var latencies = new double[rounds];
-                var totalAllocs = new long[rounds];
-
-                for (int r = 0; r < rounds; r++)
-                {
-                    var vm = host.CreateVirtualMachine(bc);
-                    long allocBefore = GC.GetTotalAllocatedBytes(precise: true);
-                    var sw = Stopwatch.StartNew();
-                    vm.Execute();
-                    sw.Stop();
-                    long allocAfter = GC.GetTotalAllocatedBytes(precise: true);
-
-                    long res = CrossModeScenarioCatalog.ConvertToInt64(vm.GetGlobalVariable("result"));
-                    if (res != totalMsgs)
-                    {
-                        throw new InvalidOperationException($"并发消息丢失: 期望 {totalMsgs}, 实际 {res}");
-                    }
-
-                    latencies[r] = sw.Elapsed.TotalMilliseconds;
-                    totalAllocs[r] = Math.Max(0, allocAfter - allocBefore);
-                }
-
-                Array.Sort(latencies);
-                Array.Sort(totalAllocs);
-                double p50 = Percentile(latencies, 0.50);
-                double p95 = Percentile(latencies, 0.95);
-                double p99 = Percentile(latencies, 0.99);
-                long medAlloc = totalAllocs[rounds / 2];
-                double throughput = totalMsgs / (p50 / 1000.0);
-
-                sb.AppendLine(CultureInfo.InvariantCulture, $"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {throughput:N0} | {medAlloc:N0} | {(double)medAlloc / totalMsgs:F1} | PASS ({totalMsgs}/{totalMsgs}) |");
-            }
-            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-            {
-                success = false;
-                sb.AppendLine($"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | - | - | - | - | - | - | FAIL: {ex.Message.Replace("|", "/")} |");
-            }
-        }
+        TextWriter errorLog = ExecutionOutput.Error;
+        bool success = RunConcurrencyCases(sb, configs, item => MeasureConcurrencyCase(host, item), errorLog);
 
         // 独立章节：单消息延迟诊断（带时间戳探针）
         sb.AppendLine();
@@ -730,98 +673,126 @@ public static class Phase5WorkloadRunner
         foreach (int workers in new[] { 1, 2, 4 })
         {
             const int perWorker = 2_000;
-            success &= RunSingleMessageLatencyProbe(sb, "ResourceManager.Channel", workers, perWorker);
+            success &= RunSingleMessageLatencyProbe(
+                sb, "ResourceManager.Channel", workers, perWorker, MeasureMessageLatency, errorLog);
         }
 
         var path = Path.Combine(outputDir, $"phase5_concurrency_{DateTime.Now:yyyyMMdd_HHmmss}.md");
-        File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
-        Console.WriteLine($"并发扩展性报告: {path}");
+        success &= TryWriteConcurrencyReport(() => File.WriteAllText(path, sb.ToString(), Encoding.UTF8), errorLog);
+        Phase5FailureLog.TryWriteLine(ExecutionOutput.Out, $"并发扩展性报告: {path}");
         return success;
     }
 
-    private static bool RunSingleMessageLatencyProbe(StringBuilder sb, string label, int workers, int itemsPerWorker)
+    /// <summary>单组整批测量（预热 1 次 + 独立运行 7 轮），返回报告表格行。</summary>
+    private static string MeasureConcurrencyCase(Old8Host host, ConcurrencyCase item)
+    {
+        var (mode, workers, _) = item;
+        long totalMsgs = item.TotalMessages;
+        var code = BuildChannelMpmcCode(item.Workers, item.ItemsPerWorker);
+        var ast = host.CreateInterpreter().Build(code);
+        var bc = host.CreateBytecodeCompiler().Compile(ast);
+
+        // Warmup
+        var warmVm = host.CreateVirtualMachine(bc);
+        warmVm.Execute();
+        long warmRes = CrossModeScenarioCatalog.ConvertToInt64(warmVm.GetGlobalVariable("result"));
+        if (warmRes != totalMsgs)
+        {
+            throw new MessageCountMismatchException(totalMsgs, warmRes);
+        }
+
+        const int rounds = 7;
+        var latencies = new double[rounds];
+        var totalAllocs = new long[rounds];
+
+        for (int r = 0; r < rounds; r++)
+        {
+            var vm = host.CreateVirtualMachine(bc);
+            long allocBefore = GC.GetTotalAllocatedBytes(precise: true);
+            var sw = Stopwatch.StartNew();
+            vm.Execute();
+            sw.Stop();
+            long allocAfter = GC.GetTotalAllocatedBytes(precise: true);
+
+            long res = CrossModeScenarioCatalog.ConvertToInt64(vm.GetGlobalVariable("result"));
+            if (res != totalMsgs)
+            {
+                throw new MessageCountMismatchException(totalMsgs, res);
+            }
+
+            latencies[r] = sw.Elapsed.TotalMilliseconds;
+            totalAllocs[r] = Math.Max(0, allocAfter - allocBefore);
+        }
+
+        Array.Sort(latencies);
+        Array.Sort(totalAllocs);
+        double p50 = Percentile(latencies, 0.50);
+        double p95 = Percentile(latencies, 0.95);
+        double p99 = Percentile(latencies, 0.99);
+        long medAlloc = totalAllocs[rounds / 2];
+        double throughput = totalMsgs / (p50 / 1000.0);
+
+        return string.Create(CultureInfo.InvariantCulture, $"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {throughput:N0} | {medAlloc:N0} | {(double)medAlloc / totalMsgs:F1} | PASS ({totalMsgs}/{totalMsgs}) |");
+    }
+
+    /// <summary>单消息端到端延迟测量；通道由调用方创建并释放。</summary>
+    private static MessageLatencySample MeasureMessageLatency(int channelId, int workers, int itemsPerWorker)
     {
         int totalMsgs = workers * itemsPerWorker;
-        int channelId = ResourceManager.CreateBoundedChannel(2048);
-        try
+        var latencyUs = new double[totalMsgs];
+        int writeIndex = -1;
+        int producerDone = 0;
+        double ticksToUs = 1_000_000.0 / Stopwatch.Frequency;
+
+        var swAll = Stopwatch.StartNew();
+        var producers = new Task[workers];
+        var consumers = new Task[workers];
+
+        for (int p = 0; p < workers; p++)
         {
-            var latencyUs = new double[totalMsgs];
-            int writeIndex = -1;
-            int producerDone = 0;
-            double ticksToUs = 1_000_000.0 / Stopwatch.Frequency;
-
-            var swAll = Stopwatch.StartNew();
-            var producers = new Task[workers];
-            var consumers = new Task[workers];
-
-            for (int p = 0; p < workers; p++)
+            producers[p] = Task.Run(() =>
             {
-                producers[p] = Task.Run(() =>
+                for (int i = 0; i < itemsPerWorker; i++)
                 {
-                    for (int i = 0; i < itemsPerWorker; i++)
-                    {
-                        ResourceManager.SendChannel(channelId, Stopwatch.GetTimestamp());
-                    }
+                    ResourceManager.SendChannel(channelId, Stopwatch.GetTimestamp());
+                }
 
-                    if (Interlocked.Increment(ref producerDone) == workers)
-                    {
-                        ResourceManager.CloseChannel(channelId);
-                    }
-                });
-            }
+                if (Interlocked.Increment(ref producerDone) == workers)
+                {
+                    ResourceManager.CloseChannel(channelId);
+                }
+            });
+        }
 
-            for (int c = 0; c < workers; c++)
+        for (int c = 0; c < workers; c++)
+        {
+            consumers[c] = Task.Run(() =>
             {
-                consumers[c] = Task.Run(() =>
+                while (true)
                 {
-                    while (true)
+                    var res = ResourceManager.TryReceiveChannel(channelId, 10);
+                    if (res.Success && res.Value is long sentTs)
                     {
-                        var res = ResourceManager.TryReceiveChannel(channelId, 10);
-                        if (res.Success && res.Value is long sentTs)
+                        long recvTs = Stopwatch.GetTimestamp();
+                        int idx = Interlocked.Increment(ref writeIndex);
+                        if (idx < totalMsgs)
                         {
-                            long recvTs = Stopwatch.GetTimestamp();
-                            int idx = Interlocked.Increment(ref writeIndex);
-                            if (idx < totalMsgs)
-                            {
-                                latencyUs[idx] = Math.Max(0, (recvTs - sentTs) * ticksToUs);
-                            }
-                        }
-                        else if (res.IsChannelClosed || Volatile.Read(ref producerDone) == workers)
-                        {
-                            if (res.IsChannelClosed) break;
+                            latencyUs[idx] = Math.Max(0, (recvTs - sentTs) * ticksToUs);
                         }
                     }
-                });
-            }
-
-            Task.WaitAll(producers);
-            Task.WaitAll(consumers);
-            swAll.Stop();
-
-            int actualCount = writeIndex + 1;
-            if (actualCount != totalMsgs)
-            {
-                sb.AppendLine($"| {label} | {workers}P+{workers}C | {actualCount:N0} | - | - | - | - | FAIL ({actualCount}/{totalMsgs}) |");
-                return false;
-            }
-
-            Array.Sort(latencyUs);
-            double p50 = Percentile(latencyUs, 0.50);
-            double p95 = Percentile(latencyUs, 0.95);
-            double p99 = Percentile(latencyUs, 0.99);
-            double probeThroughput = totalMsgs / swAll.Elapsed.TotalSeconds;
-            sb.AppendLine(CultureInfo.InvariantCulture, $"| {label} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {probeThroughput:N0} | PASS ({totalMsgs}/{totalMsgs}) |");
-            return true;
+                    else if (res.IsChannelClosed || Volatile.Read(ref producerDone) == workers)
+                    {
+                        if (res.IsChannelClosed) break;
+                    }
+                }
+            });
         }
-        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-        {
-            sb.AppendLine($"| {label} | {workers}P+{workers}C | 0 | - | - | - | - | FAIL: {ex.Message.Replace("|", "/")} |");
-            return false;
-        }
-        finally
-        {
-            ResourceManager.DisposeChannel(channelId);
-        }
+
+        Task.WaitAll(producers);
+        Task.WaitAll(consumers);
+        swAll.Stop();
+
+        return new MessageLatencySample(writeIndex + 1, latencyUs, swAll.Elapsed.TotalSeconds);
     }
 
     private static bool RunColdStartAndAmortization(Old8Host host, string outputDir)
