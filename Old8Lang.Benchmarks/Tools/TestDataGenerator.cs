@@ -15,12 +15,31 @@ public static class TestDataGenerator
     /// <param name="outputPath">输出文件路径</param>
     public static void GenerateTestScript(int lineCount, string outputPath)
     {
+        var code = BuildTestScript(
+            lineCount,
+            DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+
+        // 确保目录存在
+        var directory = Path.GetDirectoryName(outputPath);
+        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        // 写入文件（每次 AppendLine 恰好对应一行）
+        File.WriteAllText(outputPath, code);
+        Console.WriteLine($"生成测试脚本: {outputPath} ({code.Count(static c => c == '\n')} 行)");
+    }
+
+    /// <summary>生成测试脚本正文；只拼接字符串，不读写文件。</summary>
+    internal static string BuildTestScript(int lineCount, string generatedAt)
+    {
         var sb = new StringBuilder();
 
         // 文件头注释（约 10 行）
         sb.AppendLine("// Old8Lang 性能测试脚本");
         sb.AppendLine($"// 目标行数: {lineCount}");
-        sb.AppendLine("// 生成时间: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+        sb.AppendLine("// 生成时间: " + generatedAt);
         sb.AppendLine();
 
         int currentLine = 4;
@@ -29,7 +48,7 @@ public static class TestDataGenerator
         int varCount = lineCount / 10;
         for (int i = 0; i < varCount && currentLine < lineCount; i++)
         {
-            sb.AppendLine($"var variable_{i} = {i * 10};");
+            sb.AppendLine($"variable_{i} <- {i * 10}");
             currentLine++;
         }
 
@@ -218,16 +237,7 @@ public static class TestDataGenerator
             currentLine++;
         }
 
-        // 确保目录存在
-        var directory = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        // 写入文件
-        File.WriteAllText(outputPath, sb.ToString());
-        Console.WriteLine($"生成测试脚本: {outputPath} ({currentLine} 行)");
+        return sb.ToString();
     }
 
     /// <summary>
@@ -249,6 +259,20 @@ public static class TestDataGenerator
     /// <param name="seed">随机种子</param>
     /// <param name="outputPath">输出路径</param>
     public static void GenerateVmLargeScript(int lineCount, int seed, string outputPath)
+    {
+        var code = BuildVmLargeScript(lineCount, seed);
+
+        var directory = Path.GetDirectoryName(outputPath);
+        if (!string.IsNullOrWhiteSpace(directory) && !Directory.Exists(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        File.WriteAllText(outputPath, code);
+    }
+
+    /// <summary>生成 VM 大文件脚本正文；同一行数与 seed 恒得同一文本，不读写文件。</summary>
+    internal static string BuildVmLargeScript(int lineCount, int seed)
     {
         var random = new Random(seed);
         var sb = new StringBuilder();
@@ -309,12 +333,6 @@ public static class TestDataGenerator
         sb.AppendLine("    result <- result + len(data)");
         sb.AppendLine("}");
 
-        var directory = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrWhiteSpace(directory) && !Directory.Exists(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        File.WriteAllText(outputPath, sb.ToString());
+        return sb.ToString();
     }
 }

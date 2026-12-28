@@ -365,7 +365,7 @@ public class ParserLargeDataPerformanceBenchmark
                 sieve <- {}
                 i <- 0
                 while i <= n {
-                    sieve[i] <- true
+                    sieve.Add(true)
                     i <- i + 1
                 }
                 sieve[0] <- false
@@ -387,7 +387,7 @@ public class ParserLargeDataPerformanceBenchmark
                 i <- 0
                 while i <= n {
                     if sieve[i] {
-                        primes <- primes.concat({i})
+                        primes <- primes.Concat({i})
                     }
                     i <- i + 1
                 }
@@ -395,21 +395,21 @@ public class ParserLargeDataPerformanceBenchmark
             }
 
             func longest_common_subsequence(seq1, seq2) {
-                m <- seq1.length
-                n <- seq2.length
+                m <- seq1.Count()
+                n <- seq2.Count()
                 dp <- {}
 
                 i <- 0
                 while i <= m {
-                    dp[i] <- {}
+                    dp.Add({})
                     j <- 0
                     while j <= n {
-                        if i == 0 || j == 0 {
-                            dp[i][j] <- 0
-                        } else if seq1[i - 1] == seq2[j - 1] {
-                            dp[i][j] <- dp[i - 1][j - 1] + 1
+                        if i == 0 or j == 0 {
+                            dp[i].Add(0)
+                        } elif seq1[i - 1] == seq2[j - 1] {
+                            dp[i].Add(dp[i - 1][j - 1] + 1)
                         } else {
-                            dp[i][j] <- dp[i - 1][j] if dp[i - 1][j] > dp[i][j - 1] else dp[i][j - 1]
+                            dp[i].Add(dp[i - 1][j] > dp[i][j - 1] ? dp[i - 1][j] : dp[i][j - 1])
                         }
                         j <- j + 1
                     }
@@ -420,27 +420,27 @@ public class ParserLargeDataPerformanceBenchmark
             }
 
             func dijkstra_shortest_path(graph, start) {
-                distances <- {}
-                visited <- {}
+                distances:dict <- {}
+                visited:dict <- {}
                 nodes <- {}
 
                 // 初始化
-                for node, edges in graph {
+                for (node, edges) in graph {
                     distances[node] <- 999999  // 无穷大
                     visited[node] <- false
-                    nodes <- nodes.concat({node})
+                    nodes <- nodes.Concat({node})
                 }
                 distances[start] <- 0
 
                 i <- 0
-                while i < nodes.length {
+                while i < nodes.Count() {
                     min_distance <- 999999
                     min_node <- null
 
                     j <- 0
-                    while j < nodes.length {
+                    while j < nodes.Count() {
                         node <- nodes[j]
-                        if !visited[node] && distances[node] < min_distance {
+                        if not visited[node] and distances[node] < min_distance {
                             min_distance <- distances[node]
                             min_node <- node
                         }
@@ -453,8 +453,8 @@ public class ParserLargeDataPerformanceBenchmark
 
                     visited[min_node] <- true
 
-                    for neighbor, weight in graph[min_node] {
-                        if !visited[neighbor] {
+                    for (neighbor, weight) in graph[min_node] {
+                        if not visited[neighbor] {
                             alt <- distances[min_node] + weight
                             if alt < distances[neighbor] {
                                 distances[neighbor] <- alt
@@ -483,9 +483,9 @@ public class ParserLargeDataPerformanceBenchmark
             shortest_paths <- dijkstra_shortest_path(test_graph, ""A"")
 
             result <- {
-                prime_count: primes.length,
-                lcs_length: lcs_length,
-                shortest_path_a_to_d: shortest_paths[""D""]
+                ""prime_count"": primes.Count(),
+                ""lcs_length"": lcs_length,
+                ""shortest_path_a_to_d"": shortest_paths[""D""]
             }
         ";
     }
