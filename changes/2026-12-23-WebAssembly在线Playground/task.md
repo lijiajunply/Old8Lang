@@ -69,7 +69,7 @@ Worker：
 - [x] P2-13 R9 四个模块逐一调用，AES、RSA 给出可读提示
 - [x] P2-14 测试 `Csv`、`Vector`、`TemplateEngine`、`Scope`，通过的加入清单并更新 R9。`Vector` 未通过，其余已加入
 - [x] P2-15 发布脚本检查 Brotli 总量不超过 6 MB，超出则失败（A7）
-- [x] P2-16 在 Firefox 和 Safari 中各打开一次并记录问题（2026-12-28 复验：Safari 27.2 实际打开线上页并点击运行成功；Playwright Firefox 146.0.1 通过线上运行与 117/117 harness，见 [测试记录](test.md#2026-12-28-firefox--safari-复验)）
+- [x] P2-16 在 Firefox 和 Safari 中各手动打开一次，记录问题（2026-12-28 复验：Safari 27.2 真实窗口打开线上页并点击运行成功；Playwright Firefox 146.0.1 以 headed 窗口打开并运行线上页，另通过 117/117 harness，见 [测试记录](test.md#2026-12-28-firefox--safari-复验)）
 
 ## P3 页面
 
