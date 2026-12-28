@@ -140,6 +140,7 @@
 - [ ] **整数溢出**：`func f(a:int,b:int):int { return a + b }` 传入 `2147483647, 1`，解释器得 `2147483648`，VM 报 TYPE_ERROR。IL 已按 2026-12-23 裁定统一抛 OVERFLOW_ERROR，解释器和 VM 待跟进。`2 ^ 40` 与 `Sum()` 的溢出三端都未处理。
 - [ ] **派生类以不同参数类型声明同名方法**：基类 `score(x:int)`、派生类 `score(x:string)`，对派生实例调用 `score(1)`，IL 调用基类版本，解释器和 VM 报 TYPE_ERROR。
 - [ ] **函数名被重新赋值**：`func f(n:int):int { return 1 }` 后执行 `f <- (n:int) -> 2`，`f(0)` 在 IL 得 `2`，解释器和 VM 得 `1`。
+- [ ] **VM 回调入口未校验参数类型注解**：`CallFunctionObject`、`CallCallableReentrant`、可调用字段、运算符重载和属性访问器等路径直接调用函数，不走 `ValidateParameterTypes`。带注解形参的函数被 `Map` 等回调以错误类型调用时，函数体会按错误类型执行（例如标注 `flow: Flow` 的形参实际收到 list，可命中 `list` 的内置异步方法）。Playground 预检当前不把参数类型注解当作接收者证据；应统一校验 VM 回调入口并补跨模式测试。
 - [ ] **形参改写为其他类型**：`x:int` 形参执行 `x <- "s"`，IL 报 TYPE_ERROR，解释器和 VM 接受。
 - [ ] **`double` 局部变量接收整数**：`x:double <- 3` 后 `x / 2`，IL 得 `1.5`，解释器和 VM 得 `1`。
 - [ ] **`double` 除以或取余 0**：`1.5 / 0.0`、`7.5 % 0.0` 解释器和 IL 报除零，VM 得 `Infinity`、`NaN`。IL 取余的错误位置为 `0:0`。

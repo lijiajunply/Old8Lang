@@ -7,7 +7,7 @@
 ## 支持范围
 
 - 可导入 Math、Time、Regex、Csv、Scope、TemplateEngine 和 Crypto（哈希、HMAC、Base64）。
-- 首版仅支持同步程序。异步、线程、多文件导入、extern、native、文件系统、网络和 GUI 不可用。
+- 首版仅支持同步程序。异步、线程（含 `Thread.*` 与 `Sleep`）、多文件导入、extern、native、文件系统、网络和 GUI 不可用。
 - 源码上限为 UTF-8 的 100 KB。单次运行最多 30 秒，输出最多 1,048,576 个 UTF-16 代码单元。
 - 递归深度取决于可用栈空间。遇到 `RECURSION_ERROR` 时请检查终止条件或改用循环。即使程序捕获了该错误，结束后页面也会重新加载运行环境。
 

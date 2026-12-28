@@ -122,7 +122,7 @@ python3 tools/dev_check.py
 | `python3 tools/dev_check.py` | 0 | 布局门禁通过（0 条存量债务，134 个 >600 行文件在基线内）；全解决方案 Debug 增量编译 0 警告 0 错误；Architecture 79/79；相对 `d9333acb` 无影响契约的改动 |
 
 - **浏览器短测覆盖（A1–A10 可追溯部分）**：39 个同步语料逐字节一致与 13 个 async/线程语料执行前拒绝（A1/A2）；死循环期间定时器最长 27 ms，停止到再次运行完成 146 ms（A3）；运行时错误行列号与错误标注、输入逐行读取、模块与平台限制提示（A5、R3、R5、R9）；无限输出达到 1 MB 与 500 ms 超时后均可再次运行（A6）；主线程四脚本 `main.js`/`editor.js`/`session.js`/`share.js` 加载失败提示并重试恢复，及 `dotnet.js`/`dotnet.native`/`Old8Lang.Runtime`/`worker.js` 真实资源 503/加载失败重试（A8）；分享中文/换行/引号/emoji、打开不自动运行、输出 HTML 纯文本、损坏/超限/未知版本提示（A9）；8 个示例与页面交互测试。日志见 `playground-browser-chrome.log`；页面截图见 `playground-chrome.png`（截取时页面显示“正在加载运行环境…”，浏览器测试日志证明就绪后全部用例通过）。
-- **FIX-06**：上述四条命令均已运行并记录（通过）。**FIX-07**：独立审核仍未完成，保持未勾选。**FIX-09**：用户仍未确认，不代为接受；`design.md §4` 的同名成员已知限制（包括 `[1, 2].AsAsync(...[])` 展开写法漏判，以及 `catch` 可吞平台限制错误）保持不变。
+- **FIX-06**：上述四条命令均已运行并记录（通过）。**FIX-07**：独立审核仍未完成，保持未勾选。**FIX-09**：用户仍未确认，不代为接受；`design.md §4` 的同名成员已知限制（包括 `[1, 2].AsAsync(...[])` 展开写法漏判，以及 `catch` 可吞平台限制错误）保持不变。**（2026-12-28 后续复核已按用户决定拒绝漏检并改用接收者分析，且修复大小写与线程入口绕过；以文末最新节为准。）**
 - **SDK 10.0.100 CA1708 仍存在**：用临时目录 `global.json` 固定 `10.0.100`、隔离 `--artifacts-path` 构建 `Old8Lang.Runtime/Old8Lang.Runtime.csproj -c Release`，退出码 1，0 警告 **3 错误**，均 CA1708：`Execution/ClassSyntaxRuntimeFactory.cs(106,21)`、`Execution/RuntimeValues/GeneratorExecutionExtensions.cs(12,21)`、`AST/Expression/ValueFunctions/AnyValueFuncStatic.cs(12,21)`。CI 配置使用 SDK 10.0.100，此门禁仍会挡住 CI；本轮未关闭分析器、未弱化警告、未修改 Runtime 或其他后端绕过，仅报告。日志见 `ca1708-sdk10-runtime.log`。
 - **未验证/范围外**：Firefox/Safari 未配置、未安装、未验证（P2-16/P5 未做）；未运行重型全量默认测试档/长性能；A4 递归保护属 P4 未实现（当前深递归用例记录为运行时 `crashed` 后自动恢复，不是 `RECURSION_ERROR`）；P6 托管部署与正式云验收未做，需独立审核后另行授权。
 
@@ -148,7 +148,7 @@ python3 tools/dev_check.py
 - `main.js`/`index.html`：示例目录检查 `response.ok`、合法 JSON 数组、非空 `file`（安全 `.old8` 文件名）、`title` 与可选 `input` 字符串；HTTP 非 2xx、malformed、非数组、无效元素、空集合、示例读取失败均给出明确提示，核心编辑/运行仍可用，慢加载期间任意 `error` 事件不再永久禁用运行。失败注入在 `finally` 清理。
 - 测试/脚本：加载超时重试改为 fake worker 真断言成功；资源 503 用例补 `finally`；`playground_browser_test.py` 等待超时先 `kill`，再关闭站点与连接；`publish_playground.py` 先发布到同父目录暂存目录，体积检查通过后替换，失败保留旧产物，并递归统计 `_framework` 下 `.br`。
 
-**FIX-09 仍未确认**：新增 `KnownLimitation_Fix09_UserSameNameMember_IsStillAcceptedByPreflight` 仅锁定当前边界，不代表接受。实测：类方法声明 `AsAsync` 后函数参数调用 `items.AsAsync()` 预检仍放行（桌面 `Succeeded`）；`SetField` 写入 `AsAsync` 后同样放行（桌面 `Failed`，诊断非 `PLAYGROUND_UNSUPPORTED`）；类声明 `AsAsync` 后 `[1, 2].AsAsync(...[])` 预检仍放行（桌面 `Succeeded`）。未改编译器/VM，不宣称已修复。
+**FIX-09 仍未确认**：新增 `KnownLimitation_Fix09_UserSameNameMember_IsStillAcceptedByPreflight` 仅锁定当前边界，不代表接受。实测：类方法声明 `AsAsync` 后函数参数调用 `items.AsAsync()` 预检仍放行（桌面 `Succeeded`）；`SetField` 写入 `AsAsync` 后同样放行（桌面 `Failed`，诊断非 `PLAYGROUND_UNSUPPORTED`）；类声明 `AsAsync` 后 `[1, 2].AsAsync(...[])` 预检仍放行（桌面 `Succeeded`）。未改编译器/VM，不宣称已修复。**（已被 2026-12-28 后续复核取代。）**
 
 **未验证/保留阻塞**：SDK 10.0.100 的 3 处 CA1708 按授权要求未重跑、未绕过，CI 阻塞仍保留；FIX-07 独立审核未通过；FIX-09 用户未确认；P2-16 Firefox/Safari、P4 递归保护、P5 文档/全量签收、P6 托管部署与正式云验收未做；未跑全量默认测试档或重型性能。就绪页面截图见 `playground-chrome.png`，`screenshot.log` 记录 `ready_state={ready:true,status:"就绪"}`、隔离 profile 与随机端口，Chrome 与临时站点已清理。
 
