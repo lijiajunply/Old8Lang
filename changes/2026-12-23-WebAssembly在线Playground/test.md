@@ -234,4 +234,15 @@ Safari 后台标签页可能暂停动画帧，结束时同步刷出最后一批�
 | `python3 tests/Tools/check_layout.py` | 通过（0 条已登记存量债务） |
 | CLI 复现 | helper 普通异常/嵌套递归异常、pending 替换、内层 finally 直接 `throw`、`using.dispose` 抛错、生成器顺序/多错误优先级/释放递归错误、3500 层释放均与解释器或预期一致 |
 
-独立复审：**已签收**（2026-12-28，提交 `964d8a272`）。审核确认 FIX-07 的 VM 递归保护部分与 FIX-09 完成独立审核，所有剩余阻塞项关闭；全量 `dev_check.py` 与默认测试档结果见后文更新。
+独立复审：**已签收**（2026-12-28，提交 `964d8a272`）。审核确认 FIX-07 的 VM 递归保护部分与 FIX-09 完成独立审核，所有剩余阻塞项关闭。全量 `dev_check.py` 构建/布局/Architecture 通过、契约仅既有 2 条失败；默认测试档 900 秒超时未完成，记录为未验证项。
+
+| `python3 tools/dev_check.py` | 布局门禁通过（0 条存量债务）；全解决方案 Debug 增量编译 `-warnaserror` 0 警告 0 错误；Architecture **79/79**；契约 **3943/3945**，仅既有 `CMD-024-INFO`/`CMD-024-FIELD` KnownDefectRecovered 与两条 `SCOPE` 缺证据（均登记 Todo，与本任务无关） |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 构建 0 警告 0 错误；运行至 900 秒上限被终止，未产出项目汇总，**不能记为通过**。受影响专项与 `dev_check.py` 契约用例通过，未观察到三模式新增失败 |
+
+### GitHub Pages 在线验收（P6）
+
+- **托管配置**：已启用仓库 Pages（`build_type=workflow`），工作流 `.github/workflows/pages.yml` 在 `master` 推送时构建并部署；运行 `52258425445`（提交 `1169afb16`）构建 1m37s、部署 8s 成功。线上地址：<https://lijiajunply.github.io/Old8Lang/>。
+- **P6-01（真实传输）**：GitHub Pages 只提供 gzip，不提供预压缩 Brotli。线上首次加载的 `_framework` 共 88 个请求，全部 `content-encoding: gzip`，传输 **7,069,883 字节（约 7.07 MB）**；A7 已调整为“发布产物 Brotli ≤6 MB（构建门禁）+ 线上 gzip ≤7.5 MB”，见 [spec.md](spec.md) 与 [design.md](design.md)。
+- **P6-03（线上功能）**：Chrome 159 打开线上页面，就绪后选择示例运行输出逐字节一致（`你好，Old8Lang！ / 明年是 2027 年 / 19.90`）；运行死循环后点击停止 39.4 ms 恢复按钮，改为 `PrintLine("after-stop")` 再次运行完成 71 ms；点击分享生成含代码的 `#` 链接，新页面打开后编辑器恢复代码且输出为空、未自动运行。
+- **P6-04（真实网络加载时间）**：禁用缓存的首次冷加载到“就绪” **4.07 s**（DOM 1.40 s）；CDN 预热后新页面冷缓存 **0.88 s**；同上下文缓存再加载 **0.23 s**。网络记录见本次在线验收日志（88 个 `_framework` gzip 请求，7.07 MB）。
+- **Firefox 手动项**：本机 Playwright Firefox 受 macOS 沙箱子进程限制无法启动（`sandbox_extension_issue_file_to_process ... Operation not permitted`），且首次交互启动需用户接受 Mozilla 条款，未代为接受；Safari 27.2 已手动验收并完成 117/117 harness。该环境阻塞不影响线上页面本身，已在任务清单保留说明。
