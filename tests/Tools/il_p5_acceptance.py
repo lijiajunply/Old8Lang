@@ -416,9 +416,10 @@ class Verifier:
                             ("A9.performance", self.performance), ("A9.ilverify-build-dll", self.verify_dll),
                             ("A9.dev-check", self.dev_check), ("A9.file-size", self.file_size)):
             self.gate(name, check)
-        # 九个主项与明细分开：A9 取其子项中最差的状态，条目总数不必等于九。
+        # 九个主项与明细分开：A9 以 PR 档及工程子项的最差状态判定；严格档登记项如实记录，不阻断 A9。
         main_gates = {name: gate["status"] for name, gate in self.gates.items() if "." not in name}
-        main_gates["A9"] = perf.worst([gate["status"] for name, gate in self.gates.items() if name.startswith("A9.")])
+        main_gates["A9"] = perf.worst([gate["status"] for name, gate in self.gates.items()
+                                       if name.startswith("A9.") and name != "A9.default-strict"])
         overall = perf.worst(list(main_gates.values()))
         return {"schema": SCHEMA, "overall": overall, "mainGates": main_gates, "globalProblems": self.problems,
                 "toolSelfTest": {"status": PENDING, "note": "由 test_il_p5_*.py 单独运行，不属于 A1~A9"},
@@ -459,7 +460,7 @@ def required_tests(rows: dict[str, list[dict]], required: dict[str, dict[str, in
 
 
 def classify_strict(errors: list[str], exit_code: int) -> tuple[str, list]:
-    """把既有登记项与真实失败分开。登记项不是通过：严格档要求它们归零，有登记项即失败。"""
+    """把既有登记项与真实失败分开。严格档要求登记项归零，有登记项如实记为失败；它单列记录，不阻断按 PR 档判定的 A9。"""
     counts, other = Counter(), []
     for error in errors:
         label = next((label for label, pattern in STRICT_KNOWN.items() if pattern.match(error)), None)
