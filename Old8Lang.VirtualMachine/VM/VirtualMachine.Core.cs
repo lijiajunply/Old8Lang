@@ -159,6 +159,7 @@ public partial class VirtualMachine : IVirtualMachine
             ? new CallSiteProfileTable(jitPolicy.MaxTrackedCallSites)
             : null;
         _bytecodeFile = bytecodeFile ?? throw new ArgumentNullException(nameof(bytecodeFile));
+        _sharedTier1 = _tiers is not null && jitPolicy.SharesTier1 ? SharedTier1Cache.For(bytecodeFile) : null;
         _baseDirectory = baseDirectory ?? Directory.GetCurrentDirectory();
         _standardLibraries = standardLibraries;
         _dslPlugins = dslPlugins ?? DslPluginDirectory.Empty;

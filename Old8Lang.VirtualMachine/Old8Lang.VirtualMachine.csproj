@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- 仅供端到端对照构建：-p:O8VmJitDefault=Off|Adaptive 替换默认编译策略，正式构建不设置。
+  <!-- 仅供端到端对照构建：-p:O8VmJitDefault=Off|Adaptive|SharedOsr 替换默认编译策略，正式构建不设置。
        先无条件清空：命令行全局属性不受影响，同名环境变量则不能改变普通构建的默认策略。 -->
   <PropertyGroup>
     <O8VmJitDefault></O8VmJitDefault>
@@ -10,6 +10,9 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(O8VmJitDefault)' == 'Adaptive'">
     <DefineConstants>$(DefineConstants);O8_VM_JIT_ADAPTIVE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(O8VmJitDefault)' == 'SharedOsr'">
+    <DefineConstants>$(DefineConstants);O8_VM_JIT_SHARED_OSR</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

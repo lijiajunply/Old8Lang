@@ -5,9 +5,11 @@
 4 提交、摘要、DLL、参数或环境不一致。优先级 4、3、1、2、0。超时由外层返回 124。
 
 用法：gates.py --gates G1[,G2...] [--run <M1–M3 目录>] [--m4 <M4 目录>] [--soak <M5 目录>]...
-               [--root <仓库>] [--out verdict.json]
+               [--root <仓库>] [--out verdict.json] [--g4-arm adaptive|shared-osr]
       gates.py --compare 新:参照[,新:参照] --run <目录>     归因对照，与 G1 同一规则（5%），不构成门禁结论
 只列入 --gates 的门禁参与总结，其余标为未执行。--root 要求候选的实现与测量摘要等于该工作树。
+--g4-arm 默认 adaptive，旧调用不变；显式 shared-osr 时 G4/M4 改用 shared-osr 真实 arm 与显式 SharedOsr
+构建，G3 另按原规则验证 shared-osr，G7 另要求 shared-osr 固定与轮换长测。
 """
 from __future__ import annotations
 
@@ -15,16 +17,19 @@ import argparse
 import csv
 import json
 import math
+import re
 import statistics
 import sys
 from pathlib import Path
 
-from gate_identity import sha256, source_identity, verify_build
+from gate_identity import (
+    APP_DLL_NAME, VM_DLL_NAME, read_actual_policy, same_build_identity, sha256, source_identity, verify_build,
+)
 from gate_rules import (
-    COLD_SCENARIOS, DEFAULT_MINIMUM_PROCESSES, EXIT_INVALID, EXTERNAL_CPU_LIMIT, FAIL, GATES, INSUFFICIENT, INVALID,
-    M4_FORMATS, M4_LOADS, M4_MINIMUM_RUNS, METRICS, MINIMUM_PROCESSES, PASS, ROUNDS, SCENARIOS, SEQUENCE_LENGTH,
-    SOAK_ALLOCATION_NOISE, SOAK_MODES, SOAK_REQUIRED, SOAK_SAMPLES, SOAK_SECONDS, SOAK_TRACKED_LIMIT,
-    compare, comparisons, exit_code, required_arms)
+    COLD_SCENARIOS, DEFAULT_MINIMUM_PROCESSES, EXIT_INVALID, EXTERNAL_CPU_LIMIT, FAIL, G4_ARMS, G4_M4_ARMS, GATES,
+    INSUFFICIENT, INVALID, M4_FORMATS, M4_LOADS, M4_MINIMUM_RUNS, METRICS, MINIMUM_PROCESSES, PASS, ROUNDS, SCENARIOS,
+    SEQUENCE_LENGTH, SOAK_ALLOCATION_NOISE, SOAK_MODES, SOAK_POLICY_MARKERS, SOAK_REQUIRED, SOAK_SAMPLES, SOAK_SECONDS,
+    SOAK_TRACKED_LIMIT, compare, comparisons, exit_code, required_arms, soak_required)
 from gate_sampling import run_id
 
 COUNTERS = ("M1Jit", "M3Jit", "M3ConstructJit")
@@ -89,6 +94,14 @@ def check_run(folder: Path, verdict: Verdict, current: dict | None) -> dict | No
                     verdict.mismatches.append(f"{label} 的 {group} 摘要与当前工作树不符")
             if build["commit"] != current["commit"]:
                 verdict.mismatches.append(f"{label} 的提交 {build['commit']} 与当前 {current['commit']} 不符")
+        if label == "baseline" and current is not None:
+            baseline_source = Path(build.get("source", "")).resolve()
+            current_source = Path(current.get("root", "")).resolve()
+            if current.get("root") and baseline_source == current_source:
+                verdict.mismatches.append(f"{folder} 的 baseline 来自候选工作树，不能同候选自比")
+            candidate = run["builds"].get("candidate")
+            if isinstance(candidate, dict) and baseline_source == Path(candidate.get("source", "")).resolve():
+                verdict.mismatches.append(f"{folder} 的 baseline 与 candidate 使用同一源码目录")
     if run["parameters"].get("externalCpuLimit", 0) > EXTERNAL_CPU_LIMIT:
         verdict.mismatches.append(f"{folder} 采样时放宽了外部负载上限")
     verdict.runs.append({"folder": str(folder), "id": run["id"], "kind": run["kind"], "processes": run["processes"]})
@@ -136,8 +149,29 @@ def sample_problems(sample: dict, run: dict | None) -> tuple[list[str], list[str
         elif any(not isinstance(sample[f], list) or len(sample[f]) != rounds for f in COUNTERS) or \
                 not sample["M2JitBefore"] or not sample["M2JitAfter"]:
             problems.append("缺少逐轮编译次数")
-        elif arm.get("policy") in ("eager", "eager-host") and sample["M2JitAfter"]["Mode"] != "Eager":
-            mismatches.append(f"策略应为 Eager，实际 {sample['M2JitAfter']['Mode']}")
+        else:
+            if arm.get("policy") in ("eager", "eager-host") and sample["M2JitAfter"]["Mode"] != "Eager":
+                mismatches.append(f"策略应为 Eager，实际 {sample['M2JitAfter']['Mode']}")
+            if sample["Policy"] == "shared-osr" or arm.get("policy") == "shared-osr":
+                if arm.get("build") != "candidate" or sample["Policy"] != "shared-osr" or \
+                        arm.get("policy") != "shared-osr":
+                    mismatches.append(
+                        f"shared-osr 登记必须为 candidate/shared-osr，实际 {arm.get('build')}/{arm.get('policy')}"
+                        f"（样本 arm {sample['Policy']}）")
+                elif sample["M2JitAfter"].get("Mode") != "Adaptive":
+                    mismatches.append(f"shared-osr 实际模式应为 Adaptive，实际 {sample['M2JitAfter'].get('Mode')}")
+                elif any(counter.get("Mode") != "Adaptive"
+                         for field in COUNTERS for counter in sample[field]):
+                    mismatches.append("shared-osr 的逐轮编译计数实际模式不是 Adaptive")
+                diagnostics = sample.get("Diagnostics")
+                if not isinstance(diagnostics, str) or not diagnostics.startswith("Adaptive ") or \
+                        "policy=shared-osr" not in diagnostics or \
+                        "adopted=" not in diagnostics or "osr=" not in diagnostics:
+                    mismatches.append("shared-osr 样本缺少实际标记 policy=shared-osr 或 adopted=/osr=")
+                elif sample["Scenario"] == "SingleLongLoop_1M":
+                    osr = re.search(r"\bosr=(\d+)\b", diagnostics)
+                    if osr is None or int(osr.group(1)) < 1:
+                        mismatches.append("SingleLongLoop_1M 的 shared-osr 样本没有实际循环入口替换标记")
     return problems, mismatches
 
 
@@ -215,7 +249,7 @@ def judge_ratio(verdict: Verdict, samples: Samples, gate: str, rule: tuple, mini
     verdict.add(gate, title, status, detail, scenario=name, metric=metric, **result)
 
 
-def judge_counters(verdict: Verdict, samples: Samples, gate: str) -> None:
+def judge_counters(verdict: Verdict, samples: Samples, gate: str, g4_arm: str = "adaptive") -> None:
     """不依赖时钟的判据：观察模式的分配、冷脚本零编译、降级后不反复编译。"""
     def rows(name: str, arm: str) -> list[dict] | None:
         if (name, arm) in samples.bad:
@@ -231,10 +265,15 @@ def judge_counters(verdict: Verdict, samples: Samples, gate: str) -> None:
             new, old = (statistics.median(p.values()) for p in pair)
             verdict.check(gate, f"{name} 每次执行分配", new <= old, f"observe {new:.0f} B，off {old:.0f} B")
     elif gate == "G3":
+        arms = ("adaptive", "shared-osr") if g4_arm == "shared-osr" else ("adaptive",)
         for name in COLD_SCENARIOS:
-            if (found := rows(name, "adaptive")) is not None:
-                worst = max(c["Attempts"] + c["Delegates"] for row in found for c in row["M1Jit"])
-                verdict.check(gate, f"{name} 首次执行零编译", worst == 0, f"编译与委托执行次数最大 {worst}")
+            for arm in arms:
+                if (found := rows(name, arm)) is not None:
+                    worst = max(c["Attempts"] + c["Delegates"] for row in found for c in row["M1Jit"])
+                    title = f"{name} 首次执行零编译" if arm == "adaptive" else f"{name} {arm} 首次执行零编译"
+                    detail = f"编译与委托执行次数最大 {worst}" if arm == "adaptive" else \
+                        f"{arm} 编译与委托执行次数最大 {worst}"
+                    verdict.check(gate, title, worst == 0, detail)
     elif gate == "G6":
         for name in SCENARIOS:
             if (found := rows(name, "tier2")) is not None:
@@ -254,13 +293,59 @@ def compile_counts(samples: Samples) -> dict:
     return table
 
 
-def judge_m4(verdict: Verdict, folder: Path | None, current: dict | None) -> dict | None:
+def judge_m4(verdict: Verdict, folder: Path | None, current: dict | None,
+             g4_arm: str = "adaptive") -> dict | None:
+    candidate = G4_M4_ARMS[g4_arm]
     run = check_run(folder, verdict, current) if folder else None
     rows = read_json(folder / "m4-samples.json", verdict) if folder else None
     if folder is None:
         verdict.invalid.append("G4 缺少 M4 采样")
     if run and run["kind"] != "m4":
         verdict.invalid.append(f"{folder} 不是 M4 采样")
+    if run:
+        actual_hashes: dict[str, str | None] = {}
+        for arm in run["arms"]:
+            build = run["builds"].get(arm)
+            if not isinstance(build, dict):
+                verdict.mismatches.append(f"M4 缺少 {arm} 构建登记")
+                continue
+            dll = Path(build.get("dll", ""))
+            if dll.name != APP_DLL_NAME:
+                verdict.mismatches.append(f"M4 {arm} 构建不是 {APP_DLL_NAME} 命令行程（实际 {dll.name}）")
+            vm_dll = dll.parent / VM_DLL_NAME
+            try:
+                marker = read_actual_policy(vm_dll)
+            except (OSError, ValueError) as error:
+                verdict.mismatches.append(f"M4 {arm} 无法读取实际 {VM_DLL_NAME} 默认策略：{error}")
+                marker = None
+            if marker is not None and marker != arm:
+                verdict.mismatches.append(f"M4 {arm} 的 {VM_DLL_NAME} 实际默认策略是 {marker}，不是 {arm}")
+            if marker is not None and build.get("vmDefaultPolicy") != marker:
+                verdict.mismatches.append(f"M4 {arm} 登记的 vmDefaultPolicy 与实际 DLL {marker} 不符")
+            if build.get("defaultPolicy") != arm:
+                verdict.mismatches.append(
+                    f"M4 {arm} 构建未登记与实物一致的默认策略 {arm}：{build.get('defaultPolicy')}")
+            actual_hashes[arm] = build.get("dlls", {}).get(VM_DLL_NAME)
+        if any(hash_value is None for hash_value in actual_hashes.values()) or \
+                len(set(actual_hashes.values())) != len(actual_hashes):
+            verdict.mismatches.append("M4 各策略必须对应各自不同的 Old8Lang.VirtualMachine.dll 摘要")
+    if run and g4_arm == "shared-osr":
+        expected_arms = {
+            candidate: {"build": "SharedOsr", "policy": "SharedOsr"},
+            "Eager": {"build": "Eager", "policy": "Eager"},
+        }
+        for arm, wanted in expected_arms.items():
+            if run["arms"].get(arm) != wanted:
+                verdict.mismatches.append(f"M4 {arm} 的登记不是 {wanted}")
+        for label in ("SharedOsr", "Eager"):
+            if not isinstance(run["builds"].get(label), dict):
+                verdict.mismatches.append(f"M4 缺少 {label} 构建登记")
+        shared = run["builds"].get("SharedOsr")
+        if isinstance(shared, dict):
+            for other_label in ("Eager", "Adaptive"):
+                other = run["builds"].get(other_label)
+                if isinstance(other, dict) and same_build_identity(shared, other):
+                    verdict.mismatches.append(f"M4 SharedOsr 构建与 {other_label} 不是不同的 DLL 身份")
     table: dict[tuple, dict[int, float]] = {}
     bad: dict[tuple, str] = {}
     inputs: dict[tuple, set] = {}
@@ -285,8 +370,8 @@ def judge_m4(verdict: Verdict, folder: Path | None, current: dict | None) -> dic
         inputs.setdefault(key[:2], set()).add(row.get("InputSha256"))
     for load in M4_LOADS:
         for suffix in M4_FORMATS:
-            title = f"M4 {load} {suffix} Adaptive/Eager"
-            keys = [(load, suffix, arm) for arm in ("Adaptive", "Eager")]
+            title = f"M4 {load} {suffix} {candidate}/Eager"
+            keys = [(load, suffix, arm) for arm in (candidate, "Eager")]
             left, right = (table.get(key, {}) for key in keys)
             expected = set(range(max(run["processes"] if run else 0, M4_MINIMUM_RUNS)))
             reason = next((bad[key] for key in keys if key in bad), None)
@@ -307,7 +392,8 @@ def judge_m4(verdict: Verdict, folder: Path | None, current: dict | None) -> dic
     return run
 
 
-def judge_soak(verdict: Verdict, folders: list[Path], current: dict | None) -> list[tuple[Path, dict]]:
+def judge_soak(verdict: Verdict, folders: list[Path], current: dict | None,
+               required: tuple[str, ...] = SOAK_REQUIRED) -> list[tuple[Path, dict]]:
     environments = []
     # 只有登记、清单与数据都有效的长测才进入 usable，可作候选或对照。
     found: set[tuple[str, str]] = set()
@@ -326,7 +412,7 @@ def judge_soak(verdict: Verdict, folders: list[Path], current: dict | None) -> l
         found.add(key)
         problem = soak_problem(folder, key, receipt, run)
         # Eager 自身的生命周期结论只作参考，不计入 G7；它的逐次分配是候选的对照，缺失或无效会使候选无效。
-        gate = "G7" if key[0] in SOAK_REQUIRED else "参考"
+        gate = "G7" if key[0] in required else "参考"
         manifest = None if problem else read_json(folder / f"soak-{key[0]}-{key[1]}-manifest.json", verdict)
         if not problem and not isinstance(manifest, dict):
             problem = "没有完成清单"
@@ -338,7 +424,7 @@ def judge_soak(verdict: Verdict, folders: list[Path], current: dict | None) -> l
             continue
         judge_soak_rows(verdict, gate, key, folder)
         usable[key] = folder, run, manifest
-    for policy in SOAK_REQUIRED:
+    for policy in required:
         for mode in SOAK_MODES:
             if (policy, mode) not in found:
                 verdict.add("G7", f"M5 {policy}/{mode}", INVALID, "没有长测结果")
@@ -350,17 +436,18 @@ def soak_identity(folder: Path, key: tuple[str, str], run: dict, manifest: dict)
     """登记、清单、实际执行的策略与磁盘证据必须互相对应；返回不符项。"""
     policy, mode = key
     build = run["builds"].get("candidate", {})
+    marker = SOAK_POLICY_MARKERS.get(policy)
     expected = {
         "登记的类型": (run["kind"], "m5"), "登记的策略": (run["arms"], {policy: {"build": "candidate", "policy": policy}}),
         "登记的模式": (run["scenarios"], [mode]), "登记的进程数": (run["processes"], 1),
         "清单的采样标识": (manifest.get("RunId"), run["id"]), "清单的策略": (manifest.get("Policy"), policy),
         "清单的模式": (manifest.get("Mode"), mode),
+        "清单的实际策略标识": (manifest.get("PolicyMarker"), marker),
         "实际执行的程序集": (manifest.get("Assemblies"),
                       {n: h for n, h in build.get("dlls", {}).items() if n.endswith(".dll")}),
         "证据文件摘要": (manifest.get("Files"),
                    {p.name: sha256(p) for p in (folder / f"soak-{policy}-{mode}{s}.csv" for s in ("", "-segments", "-calls"))}),
-        "虚拟机的实际编译模式": ({s["jit_mode"] for s in soak_segments(folder, key)},
-                       {"Eager" if policy == SOAK_REFERENCE else "Adaptive"}),
+        "虚拟机的实际策略标识": ({s["jit_mode"] for s in soak_segments(folder, key)}, {marker}),
     }
     problems = [f"{name}不符" for name, (actual, wanted) in expected.items() if actual != wanted]
     return problems + [f"清单缺少{title}" for name, title in (("Machine", "机器标识"), ("Runtime", "运行时版本"))
@@ -561,6 +648,8 @@ def main() -> int:
     parser.add_argument("--soak", type=Path, action="append", default=[])
     parser.add_argument("--root", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--g4-arm", choices=G4_ARMS, default="adaptive",
+                        help="G4/M4 候选 arm；默认 adaptive，显式 shared-osr 才启用新专用 arm")
     args = parser.parse_args()
     gates = [gate for gate in args.gates.split(",") if gate]
     if set(gates) - set(GATES) or bool(gates) == bool(args.compare):
@@ -571,7 +660,7 @@ def main() -> int:
     environments: list[tuple[Path, dict]] = []
     counts: dict = {}
     pairs = [tuple(pair.split(":")) for pair in args.compare.split(",")] if args.compare else []
-    arms = {arm for pair in pairs for arm in pair} if pairs else required_arms(gates)
+    arms = {arm for pair in pairs for arm in pair} if pairs else required_arms(gates, args.g4_arm)
     if arms and args.run is None:
         verdict.invalid.append("缺少 M1–M3 采样")
     elif arms:
@@ -589,13 +678,13 @@ def main() -> int:
                 for metric in METRICS:
                     judge_ratio(verdict, samples, "对照", (name, metric, new, old, 0.05), DEFAULT_MINIMUM_PROCESSES)
         for gate in gates:
-            for rule in comparisons(gate):
+            for rule in comparisons(gate, args.g4_arm):
                 judge_ratio(verdict, samples, gate, rule, MINIMUM_PROCESSES.get(gate, DEFAULT_MINIMUM_PROCESSES))
-            judge_counters(verdict, samples, gate)
-    if "G4" in gates and (run := judge_m4(verdict, args.m4, current)):
+            judge_counters(verdict, samples, gate, args.g4_arm)
+    if "G4" in gates and (run := judge_m4(verdict, args.m4, current, args.g4_arm)):
         environments.append((args.m4, run["environment"]))
     if "G7" in gates:
-        environments += judge_soak(verdict, args.soak, current)
+        environments += judge_soak(verdict, args.soak, current, soak_required(args.g4_arm))
     check_environments(verdict, environments)
 
     code = exit_code([i["status"] for i in verdict.items if i["gate"] != "参考"], verdict.mismatches)

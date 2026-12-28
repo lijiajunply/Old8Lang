@@ -82,6 +82,8 @@ internal static class VmTieringSoakRunner
 
         public string Mode { get; set; } = "";
 
+        public string PolicyMarker { get; set; } = "";
+
         public int Vms { get; set; }
 
         public long HotCompiles { get; set; }
@@ -105,6 +107,7 @@ internal static class VmTieringSoakRunner
         var images = CompileInitialImages(hosts, scenarios);
         string[] specs = [.. scenarios.Zip(images, DescribeSpec)];
         BytecodeFile[] shared = [.. images.Select(VmTieringMeasurement.Deserialize)];
+        var expectedMarker = VmTieringPolicies.ExpectedPolicyMarker(policy);
 
         // 逐点落盘：中断或超时后仍能看到已完成的采样点，判定工具据此识别时长不足。
         Directory.CreateDirectory(output);
@@ -134,7 +137,7 @@ internal static class VmTieringSoakRunner
             RunPeriod();
 
             // 单槽缓存与线程静态状态允许保留最近一轮，再编译并执行一轮后统计更早的实例。
-            DisplaceCaches(hosts, shared, scenarios, policy, tallies);
+            DisplaceCaches(hosts, shared, scenarios, policy, expectedMarker, tallies);
 
             var natural = GC.GetTotalMemory(forceFullCollection: false);
             for (var pass = 0; pass < 3; pass++)
@@ -178,7 +181,7 @@ internal static class VmTieringSoakRunner
                 {
                     var pick = (int)(iterations % scenarios.Length);
                     var file = mode == "fixed" ? shared[pick] : VmTieringMeasurement.Deserialize(images[pick]);
-                    var (vm, tracked) = RunOnce(host, file, scenarios[pick], policy, tallies[pick]);
+                    var (vm, tracked) = RunOnce(host, file, scenarios[pick], policy, expectedMarker, tallies[pick]);
                     maxTracked = Math.Max(maxTracked, tracked);
                     if (weakVms.Count < 256)
                     {
@@ -193,7 +196,7 @@ internal static class VmTieringSoakRunner
         csv.Dispose();
         segments.Dispose();
         calls.Dispose();
-        WriteManifest(prefix, policy, mode);
+        WriteManifest(prefix, policy, mode, expectedMarker);
 
         // 前 10% 视为预热，其余样本对半比较强制 GC 后的存活量。
         double[] steady = [.. samples.Skip(SampleCount / 10).Select(static sample => (double)sample.SurvivingBytes)];
@@ -221,7 +224,7 @@ internal static class VmTieringSoakRunner
     /// 全部采样完成后才写清单：关联运行登记，记录实际加载目录的程序集、机器与运行时，以及证据文件摘要。
     /// 没有清单即视为未完成。
     /// </summary>
-    private static void WriteManifest(string prefix, string policy, string mode)
+    private static void WriteManifest(string prefix, string policy, string mode, string policyMarker)
     {
         var registration = Path.Combine(Path.GetDirectoryName(prefix)!, "run.json");
         string? runId = null;
@@ -237,6 +240,7 @@ internal static class VmTieringSoakRunner
             RunId = runId,
             Policy = policy,
             Mode = mode,
+            PolicyMarker = policyMarker,
             Machine = MachineDigest(),
             Runtime = RuntimeInformation.FrameworkDescription,
             Assemblies = HashFiles(Directory.GetFiles(AppContext.BaseDirectory, "Old8Lang*.dll")),
@@ -278,19 +282,21 @@ internal static class VmTieringSoakRunner
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void DisplaceCaches(
-        HostLedger hosts, BytecodeFile[] shared, VmTieringScenario[] scenarios, string policy, ScenarioTally[] tallies)
+        HostLedger hosts, BytecodeFile[] shared, VmTieringScenario[] scenarios, string policy, string expectedMarker,
+        ScenarioTally[] tallies)
     {
         var host = hosts.Create();
         CompileImages(host, scenarios);
         for (var pick = 0; pick < scenarios.Length; pick++)
         {
-            RunOnce(host, shared[pick], scenarios[pick], policy, tallies[pick]);
+            RunOnce(host, shared[pick], scenarios[pick], policy, expectedMarker, tallies[pick]);
         }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static (WeakReference Vm, int Tracked) RunOnce(
-        Old8Host host, BytecodeFile file, VmTieringScenario scenario, string policy, ScenarioTally tally)
+        Old8Host host, BytecodeFile file, VmTieringScenario scenario, string policy, string expectedMarker,
+        ScenarioTally tally)
     {
         var vm = VmTieringPolicies.Create(host, file, policy);
         vm.Execute();
@@ -300,8 +306,15 @@ internal static class VmTieringSoakRunner
         var before = vm.GetJitSnapshot();
         RunCalls(WarmCallsPerVm, CallsPerVm);
         var after = vm.GetJitSnapshot();
+        var actualMarker = VmTieringPolicies.PolicyMarker(vm);
+        if (actualMarker != expectedMarker)
+        {
+            throw new InvalidOperationException($"实际策略 {actualMarker} 与请求策略 {policy} 的标识 {expectedMarker} 不符。");
+        }
+
         tally.Vms++;
-        tally.Mode = after.Mode.ToString();
+        tally.Mode = actualMarker;
+        tally.PolicyMarker = actualMarker;
         tally.HotCompiles += after.CompileAttempts - before.CompileAttempts;
         tally.HotDelegates += after.DelegateExecutions - before.DelegateExecutions;
         return (new WeakReference(vm), after.Functions.Count);

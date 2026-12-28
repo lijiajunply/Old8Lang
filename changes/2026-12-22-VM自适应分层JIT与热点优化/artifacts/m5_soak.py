@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """M5 长时验证的单组采样：一种策略、一种字节码模式，记录构建身份、时长与真实退出码。
 
-用法：m5_soak.py --builds <builds.json> --out <目录> --policy adaptive|tier2|eager --mode fixed|rotating [--seconds 1800]
+用法：m5_soak.py --builds <builds.json> --out <目录> --policy adaptive|tier2|shared-osr|eager --mode fixed|rotating [--seconds 1800]
 每组使用独立输出目录并单独限时，互不影响。逐点写入的 CSV 在中断后仍然保留，由 gates.py 判为时长不足。
 """
 from __future__ import annotations

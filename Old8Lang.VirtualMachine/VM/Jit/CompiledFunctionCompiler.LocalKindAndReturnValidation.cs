@@ -82,6 +82,7 @@ public partial class VirtualMachine
                 Expression.Goto(done),
                 Expression.Label(slow),
                 BuildGenericLocalArithmetic(arithmetic, depth),
+                BuildRefreshConcurrencyFlag(),
                 BuildGuardStore(guard, depth + 1, self),
                 Expression.Label(done));
         }

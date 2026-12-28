@@ -64,6 +64,7 @@ public partial class VirtualMachine
         return VmValue.FromObject(AddSlow(a.ToObject(), b.ToObject(), ResolveOverflowPosition(instruction, position)));
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private VmValue CompiledAdd(Instruction instruction, VmValue a, VmValue b) => Add(a, b, instruction);
 
     private static SourcePosition ResolveOverflowPosition(Instruction? instruction, SourcePosition position) =>
@@ -130,6 +131,7 @@ public partial class VirtualMachine
         return VmValue.FromObject(SubSlow(a.ToObject(), b.ToObject(), ResolveOverflowPosition(instruction, position)));
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private VmValue CompiledSub(Instruction instruction, VmValue a, VmValue b) => Sub(a, b, instruction);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -180,6 +182,7 @@ public partial class VirtualMachine
         return VmValue.FromObject(MulSlow(a.ToObject(), b.ToObject(), ResolveOverflowPosition(instruction, position)));
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private VmValue CompiledMul(Instruction instruction, VmValue a, VmValue b) => Mul(a, b, instruction);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

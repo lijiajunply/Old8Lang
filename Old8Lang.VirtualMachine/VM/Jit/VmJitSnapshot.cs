@@ -29,7 +29,9 @@ internal sealed record VmJitSnapshot(
     int Specializations,
     IReadOnlyList<FunctionTierSnapshot> Functions,
     IReadOnlyList<CallSiteProfile> CallSites,
-    long DroppedCallSiteRecords)
+    long DroppedCallSiteRecords,
+    int SharedAdoptions,
+    int LoopEntries)
 {
     public FunctionTierSnapshot? Find(string name) => Functions.FirstOrDefault(function => function.Name == name);
 }

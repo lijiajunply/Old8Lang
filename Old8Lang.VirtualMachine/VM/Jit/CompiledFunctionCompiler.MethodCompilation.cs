@@ -18,6 +18,7 @@ public partial class VirtualMachine
         // 非空表示自适应构建：不读写共享缓存，直接调用目标按各自的分层状态分派。
         private readonly CompilationSession? _session;
         private readonly Dictionary<FunctionMetadata, CompiledFunction> _compiled = new();
+        private readonly List<CompiledFunction> _directTargets = [];
 
         private static readonly ConstantExpression TrueConst = Expression.Constant(true);
         private static readonly ConstantExpression FalseConst = Expression.Constant(false);
@@ -423,6 +424,7 @@ public partial class VirtualMachine
 
                 var body = CompileBody(function, instructions, compiled);
                 compiled.Body = body;
+                compiled.DirectTargets = [.. _directTargets];
                 return compiled;
             }
             catch (UnsupportedCompiledFunctionException)

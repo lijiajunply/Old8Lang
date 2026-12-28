@@ -6,8 +6,10 @@
 同一负载、同一序号的各组相邻执行，且逐序号轮换先后顺序。
 
 用法：isolated_recheck.py --builds <builds.json> --out <目录> --processes <N>
-      [--arms baseline,eager-host,...] [--filter 名称,名称] [--stable-warmup-calls N]
-组的写法为 名称[=构建:策略]。省略时 baseline 取 baseline 构建的 eager，其余取 candidate 构建的同名策略。
+      [--arms baseline,eager-host,eager,off,observe,adaptive,shared-osr,tier2] [--filter 名称,名称]
+      [--stable-warmup-calls N]
+组的写法为 名称[=构建:策略]。省略时 baseline 取 baseline 构建的 eager，其余取 candidate 构建的同名策略；
+显式 G4 测量用 shared-osr，门禁会核对其真实策略与 adopted=/osr= 标记。
 builds.json 由 gate_identity.py register 生成。
 """
 from __future__ import annotations

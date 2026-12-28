@@ -16,22 +16,9 @@ partial class VirtualMachine
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int TakeBranch(int target, int nextIp, ref int backEdgeQuota, FunctionTierState? observedTier)
     {
-        if (target < nextIp && backEdgeQuota > 0 && --backEdgeQuota == 0)
-        {
-            observedTier?.MarkBackEdgesReady();
-        }
-
-        return target;
-    }
-
-    /// <summary>离开帧或进入异常处理时，把尚未合并的回跳并入函数总数。</summary>
-    private void MergeBackEdges(FunctionTierState? observedTier, ref int granted, int remaining)
-    {
-        if (observedTier is not null && granted > 0)
-        {
-            observedTier.AddBackEdges(granted - remaining, _jitPolicy.BackEdgeThreshold);
-            granted = remaining;
-        }
+        return target < nextIp && backEdgeQuota > 0 && --backEdgeQuota == 0
+            ? OnBackEdgesExhausted(target, observedTier)
+            : target;
     }
 
     private void ExecuteFrameLoop(CallFrame frame, VmStack stack, FunctionTierState? observedTier)
@@ -1389,6 +1376,11 @@ partial class VirtualMachine
                     }
                     throw;
                 }
+            }
+
+            if (frame.IP < 0 && TryFinishInCompiledLoop(frame, stack, observedTier!))
+            {
+                return;
             }
         }
 

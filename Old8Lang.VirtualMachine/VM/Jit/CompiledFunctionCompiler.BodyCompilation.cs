@@ -99,6 +99,18 @@ public partial class VirtualMachine
             }
 
             var skipIndices = new HashSet<int>();
+            var loopEntry = _session?.LoopEntry ?? -1;
+            if (loopEntry >= 0)
+            {
+                // 求值栈非空的位置没有对应的栈局部变量可用，不能作为入口。
+                if (depth[loopEntry] != 0)
+                {
+                    throw new UnsupportedCompiledFunctionException();
+                }
+
+                Emit(Expression.Goto(_labels[loopEntry]));
+            }
+
             for (int i = 0; i < count; i++)
             {
                 if (depth[i] < 0 || skipIndices.Contains(i))
@@ -134,6 +146,11 @@ public partial class VirtualMachine
                 EmitInstruction(instructions, incomingJumps, i, d, instruction, target, skipIndices);
             }
 
+            if (skipIndices.Contains(loopEntry))
+            {
+                throw new UnsupportedCompiledFunctionException();
+            }
+
             Emit(Expression.Assign(_resultParam, DefaultVmValue));
             Emit(Expression.Label(_returnLabel, FalseConst));
 
@@ -151,6 +168,8 @@ public partial class VirtualMachine
                     _definingFileParam,
                     _resultParam
                 ]);
+            target.EmbedsOnlyMetadata =
+                _session is { SharesTier1: true } && EmbeddedConstantChecker.EmbedsOnlyMetadata(lambda);
             return lambda.Compile();
         }
     }

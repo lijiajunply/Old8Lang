@@ -135,6 +135,7 @@ public partial class VirtualMachine
         }
 
         state.CountEntry();
+        ApplySharedHeat(state);
         if (state.Tier == FunctionTier.Rejected)
         {
             return null;
@@ -147,8 +148,20 @@ public partial class VirtualMachine
             return promoted;
         }
 
+        state.AcceptsLoopEntry = _jitPolicy.ReplaceLoops && !_jitPolicy.ObserveOnly;
         observed = state;
         return null;
+    }
+
+    /// <summary>离开帧或进入异常处理时，把尚未合并的回跳并入函数总数。</summary>
+    private void MergeBackEdges(FunctionTierState? observedTier, ref int granted, int remaining)
+    {
+        if (observedTier is not null && granted > 0)
+        {
+            observedTier.AddBackEdges(granted - remaining, _jitPolicy.BackEdgeThreshold);
+            granted = remaining;
+            ShareHeat(observedTier);
+        }
     }
 
     /// <summary>
@@ -191,10 +204,16 @@ public partial class VirtualMachine
             return null;
         }
 
+        if (TryAdoptShared(tiers, state) is { } adopted)
+        {
+            return adopted;
+        }
+
         var session = new CompilationSession(_jitPolicy, tiers, state);
         var compiled = BuildTier(state, session, out var rejection, out var detail);
         if (compiled is null)
         {
+            ShareTier1(state, null);
             if (rejection == VmJitRejection.UnsupportedFunction)
             {
                 state.Reject(rejection);
@@ -211,6 +230,7 @@ public partial class VirtualMachine
         tiers.CompiledRoots++;
         _compileSuccesses++;
         _compiledInstructions += session.InstructionCount;
+        ShareTier1(state, compiled);
         return compiled;
     }
 
@@ -223,6 +243,7 @@ public partial class VirtualMachine
         var started = Stopwatch.GetTimestamp();
         _compileAttempts++;
         _jitBuilding = true;
+        _buildUsedExternalClass = false;
         try
         {
             _jitPolicy.BeforeBuild?.Invoke(state.Function);
@@ -380,5 +401,7 @@ public partial class VirtualMachine
                 state.ReadyAtEntry, state.Rejection, state.FailureDetail,
                 state.Specializations, state.Despecializations, state.GuardFailures))],
         _callSites is null ? [] : [.. _callSites.Sites],
-        _callSites?.Dropped ?? 0);
+        _callSites?.Dropped ?? 0,
+        _sharedAdoptions,
+        _loopEntries);
 }

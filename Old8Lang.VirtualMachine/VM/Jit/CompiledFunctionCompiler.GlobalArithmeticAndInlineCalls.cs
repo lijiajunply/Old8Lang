@@ -380,7 +380,7 @@ public partial class VirtualMachine
                 callArgs[0] = BuildLoadInstruction(index);
                 callArgs[1] = _definingFileParam;
                 callArgs[2] = _constantPoolParam;
-                callArgs[3] = Expression.Constant(directTarget, typeof(CompiledFunction));
+                callArgs[3] = BuildDirectTarget(directTarget);
                 for (int k = 0; k < argCount; k++)
                 {
                     callArgs[4 + k] = _stackLocals[funcSlot + k];
@@ -408,6 +408,25 @@ public partial class VirtualMachine
             }
 
             Emit(Expression.Assign(_stackLocals[funcSlot], Expression.Call(_vmParam, HInvokeByName[argCount], byNameArgs)));
+        }
+
+        /// <summary>可共享构建从 self 读取目标，使方法体不嵌入本虚拟机的分层状态。</summary>
+        private Expression BuildDirectTarget(CompiledFunction target)
+        {
+            if (_session is not { SharesTier1: true })
+            {
+                return Expression.Constant(target, typeof(CompiledFunction));
+            }
+
+            var slot = _directTargets.IndexOf(target);
+            if (slot < 0)
+            {
+                slot = _directTargets.Count;
+                _directTargets.Add(target);
+            }
+
+            return Expression.ArrayIndex(
+                Expression.Field(_selfParam, nameof(CompiledFunction.DirectTargets)), Expression.Constant(slot));
         }
 
         private void EmitReturn(int index, int depth)
