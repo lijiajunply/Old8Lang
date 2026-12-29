@@ -83,7 +83,7 @@ class Sandbox:
         tools.mkdir(parents=True)
         for name in ("cloud_acceptance.py", "cloud_acceptance_platform.py", "cloud_acceptance_process.py",
                      "cloud_acceptance_windows.py", "cloud_evidence.py", "cloud_evidence_platform.py",
-                     "reconcile_results.py"):
+                     "reconcile_results.py", "cloud_acceptance_special.py", "cloud_samples.py"):
             shutil.copyfile(TOOLS / name, tools / name)
         for name in ("run_tests.py", "check_layout.py"):
             shutil.copyfile(FAKE_GATE, tools / name)
@@ -381,7 +381,8 @@ class GateClassificationTests(unittest.TestCase):
     def test_everything_but_plain_product_files_needs_review(self):
         for path in ("Directory.Build.rsp", "MSBuild.rsp", "A/A.csproj.user", "A/A.ruleset", "A/A.projitems",
                      "dotnet-tools.json", "Directory.Packages.props", "NuGet.Config", "global.json", ".editorconfig",
-                     "A/packages.lock.json", "A/unknown", "tests/A/New.cs", "Tests/A/New.cs", "tools/a.md", ".github/a.md"):
+                     "A/packages.lock.json", "A/unknown", "Old8Lang.Benchmarks/Benchmarks/CrossMode/Phase5WorkloadRunner.cs",
+                     "Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeScenarioCatalog.cs", "tests/A/New.cs", "Tests/A/New.cs", "tools/a.md", ".github/a.md"):
             with self.subTest(path=path):
                 self.assertTrue(cloud_acceptance.is_gate_change(path, "000000", "100644"))
         for path in ("Old8Lang.Core/A.cs", "apps/Old8Lang.Ide/Main.axaml", "Docs/CHANGELOG.md"):
@@ -418,7 +419,7 @@ class RequestTests(SandboxCase):
             ("O8_CANDIDATE_BRANCH", f"acceptance/$(touch {marker})/{sha[:9]}", "候选分支必须形如"),
             ("O8_CANDIDATE_BRANCH", f"acceptance/x/{sha[:9]}; touch {marker}", "候选分支必须形如"),
             ("O8_CANDIDATE_BRANCH", "acceptance/x/0000000", "短 SHA"),
-            ("O8_PROFILE", "performance", "只支持 strict"),
+            ("O8_PROFILE", "unsupported", "不支持的云端验收档位"),
             ("O8_GATE_REVIEW_DIGEST", "yes", "gate_review_digest"),
             ("O8_GATE_REVIEW_DIGEST", "0" * 64, "不应提供"),
         ]:
@@ -693,8 +694,8 @@ class WorkflowPolicyTests(unittest.TestCase):
     def test_checkouts_and_actions(self):
         checkouts = re.findall(
             r"uses: actions/checkout@v4\n(?:\s+if: .+\n)?\s+with:\n((?:          .+\n)+)", self.text)
-        self.assertEqual(10, len(checkouts))
-        self.assertEqual(10, self.text.count("actions/checkout@"))
+        self.assertEqual(16, len(checkouts))
+        self.assertEqual(16, self.text.count("actions/checkout@"))
         for block in checkouts:
             self.assertRegex(block, r"^\s+fetch-depth: 0\n")
             self.assertIn("persist-credentials: false", block)
@@ -716,7 +717,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         diagnostic = "python -I trusted/tests/Tools/macos_sdca_diagnostic.py --candidate candidate --platform-evidence evidence --evidence sdca-diagnostic"
         self.assertEqual(1, commands.count(diagnostic))
         commands.remove(diagnostic)
-        self.assertEqual(15, len(commands))
+        self.assertEqual(18, len(commands))
         for command in commands:
             if command == "|":
                 continue
@@ -743,7 +744,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         for key in ("strict", "platform-linux", "platform-windows", "verify", "validate"):
             self.assertNotIn("macos_sdca_diagnostic.py", self.jobs[key])
             self.assertNotIn("sdca-diagnostic", self.jobs[key])
-        self.assertNotIn("continue-on-error:", macos[macos.index("      - name: Run candidate platform PR gate"):
+        self.assertNotIn("continue-on-error:", macos[macos.index("      - name: Run candidate platform gate"):
                                                        macos.index("      - name: Preserve evidence after interruption")])
 
     def test_trusted_selftest_paths_exist(self):
@@ -757,15 +758,16 @@ class WorkflowPolicyTests(unittest.TestCase):
 
     def test_verification_always_runs_after_required_jobs(self):
         verify = self.jobs["verify"]
-        self.assertIn("needs: [validate, strict, platform-linux, platform-windows, platform-macos]\n    if: always()", verify)
+        self.assertIn("needs: [validate, strict, platform-linux, platform-windows, platform-macos, performance, soak]\n    if: always()", verify)
         self.assertNotIn("path: candidate", verify)
-        self.assertEqual(4, self.code.count("continue-on-error: true"))
+        self.assertEqual(6, self.code.count("continue-on-error: true"))
         strict = self.jobs["strict"]
         self.assertTrue(strict.startswith("    needs: validate\n"))
         self.assertNotRegex(strict, r"\n    if:")
         for name in ("platform-linux", "platform-windows", "platform-macos"):
             job = self.jobs[name]
-            self.assertIn("if: inputs.profile == 'platform' && needs.validate.result == 'success'", job)
+            self.assertIn("needs.validate.result == 'success'", job)
+            self.assertIn('contains(fromJSON(', job)
             self.assertNotIn("matrix", job)
             self.assertIn("include-hidden-files: true", job)
             self.assertIn("if: always()", job)

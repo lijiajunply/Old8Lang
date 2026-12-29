@@ -80,6 +80,44 @@ class PlatformAcceptanceTests(unittest.TestCase):
         haystack = "\n".join(run.verdict.get("problems", [])) + run.verify.stderr
         self.assertIn(message, haystack)
 
+    def test_default_runs_only_linux_and_full_requires_special_evidence(self):
+        inputs = self.sandbox.platform_inputs("good")
+        inputs["O8_PROFILE"] = "default"
+        run = PlatformRun(self.sandbox, inputs, skip_roles=("windows", "macos")).execute().verify_platform()
+        self.assertEqual("accepted", run.verdict["decision"], run.verdict.get("problems"))
+        self.assertEqual(["linux"], run.verdict["identity"]["platforms"])
+        files = {"tests/Catalog/coverage-gaps.json": baseline_document([])}
+        inputs = self.sandbox.platform_inputs("strict-complete", files)
+        inputs["O8_PROFILE"] = "full"
+        inputs = h.approve_gate_review(self.sandbox, inputs)
+        run = PlatformRun(self.sandbox, inputs).execute().verify_platform()
+        self.assert_rejected(run, "performance 上游 RESULT")
+        self.assert_rejected(run, "soak 上游 RESULT")
+
+    def test_platform_strict_requires_complete_correct_evidence(self):
+        files = {"tests/Catalog/coverage-gaps.json": baseline_document([])}
+        inputs = self.sandbox.platform_inputs("strict-complete", files)
+        inputs["O8_PROFILE"] = "platform-strict"
+        inputs = h.approve_gate_review(self.sandbox, inputs)
+        run = PlatformRun(self.sandbox, inputs).execute().verify_platform()
+        self.assertEqual("accepted", run.verdict["decision"], run.verdict.get("problems"))
+        for role in ("linux", "windows", "macos"):
+            context = json.loads((run.workers[role]["evidence"] / "context.json").read_text())
+            self.assertEqual("platform-strict", context["identity"]["profile"])
+            self.assertEqual({"python_runtime": True}, context["environmentProbe"])
+
+    def test_platform_strict_rejects_registered_failure_and_deferred_case(self):
+        for scenario, files, fragment in (
+            ("known-failure", known_files(conformance=[KNOWN_ENTRY]), "KnownFailure"),
+            ("deferred", None, "延期"),
+        ):
+            inputs = self.sandbox.platform_inputs(scenario, files)
+            inputs["O8_PROFILE"] = "platform-strict"
+            if files:
+                inputs = h.approve_gate_review(self.sandbox, inputs)
+            run = PlatformRun(self.sandbox, inputs).execute().verify_platform()
+            self.assert_rejected(run, fragment)
+
     def test_three_platforms_accepted_with_bound_identity_and_artifacts(self):
         run = self.platform_run()
         self.assertEqual((0, 0, 0), (run.validate.returncode, run.workers["linux"]["gate"].returncode,
@@ -584,7 +622,7 @@ class PlatformAcceptanceTests(unittest.TestCase):
             ({"RUNNER_ARCH": "ARM64"}, "Linux X64"),
             ({"RUNNER_ENVIRONMENT": "self-hosted"}, "hosted runner"),
             ({"O8_CANDIDATE_SHA": inputs["O8_CANDIDATE_SHA"][:12]}, "candidate_sha"),
-            ({"O8_PROFILE": "performance"}, "只支持 strict/platform"),
+            ({"O8_PROFILE": "performance"}, "不接受 worker 角色"),
         ):
             with self.subTest(changes=changes):
                 with self.assertRaises(cloud_acceptance.AcceptanceError) as caught:
@@ -629,7 +667,9 @@ class PlatformWorkflowPolicyTests(unittest.TestCase):
         for job, runner in expected.items():
             body = self.jobs[job]
             self.assertIn(f"    runs-on: {runner}\n", body)
-            self.assertIn("    if: inputs.profile == 'platform' && needs.validate.result == 'success'", body)
+            self.assertIn('contains(fromJSON(', body)
+            self.assertIn('"platform-strict"', body)
+            self.assertIn("needs.validate.result == 'success'", body)
             self.assertNotIn("matrix", body)
             self.assertNotIn("${{ inputs.runner", body)
         self.assertNotIn("strategy:", self.text)
@@ -639,7 +679,7 @@ class PlatformWorkflowPolicyTests(unittest.TestCase):
         self.assertNotIn("path: candidate", verify)
         for line in ("path: evidence/linux", "path: evidence/windows", "path: evidence/macos"):
             self.assertEqual(1, verify.count(line))
-        self.assertIn("needs: [validate, strict, platform-linux, platform-windows, platform-macos]", verify)
+        self.assertIn("needs: [validate, strict, platform-linux, platform-windows, platform-macos, performance, soak]", verify)
         self.assertIn("if: always()", verify)
         self.assertNotIn("secrets.", self.text)
 

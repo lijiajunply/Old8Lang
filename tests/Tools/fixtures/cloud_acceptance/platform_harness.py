@@ -37,7 +37,7 @@ class PlatformSandbox(Sandbox):
         return inputs
 
     def worker_env(self, inputs: dict[str, str], role: str, **overrides: str) -> dict[str, str]:
-        env = self.github({**inputs, "O8_PROFILE": "platform"})
+        env = self.github(inputs)
         env["O8_WORKER_ROLE"] = role
         env.pop("PYTHONNET_PYDLL", None)
         if role == "linux":
@@ -82,7 +82,7 @@ class PlatformRun:
                  worker_env_overrides: dict[str, dict[str, str]] | None = None,
                  skip_roles: tuple[str, ...] = ()):
         self.sandbox = sandbox
-        self.inputs = {**inputs, "O8_PROFILE": "platform"}
+        self.inputs = dict(inputs)
         self.env_overrides = env_overrides or {}
         self.worker_env_overrides = worker_env_overrides or {}
         self.skip_roles = set(skip_roles)

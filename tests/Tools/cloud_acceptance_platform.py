@@ -4,6 +4,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+PLATFORM_PROFILES = frozenset({"default", "platform", "platform-strict", "full"})
+STRICT_PROFILES = frozenset({"strict", "platform-strict", "full"})
+
 ROLE_ORDER = ("linux", "windows", "macos")
 ROLE_SPECS = {
     "linux": {"runner_os": "Linux", "runner_arch": "X64", "platform": "linux-x86_64"},
@@ -21,6 +24,10 @@ DIGEST_RE = re.compile(r"[0-9a-f]{64}")
 
 class PlatformError(Exception):
     """平台角色、runner 或上游绑定不满足固定映射。"""
+
+
+def profile_roles(profile: str) -> tuple[str, ...]:
+    return ("linux",) if profile == "default" else ROLE_ORDER
 
 
 def role_spec(role: str) -> dict:
@@ -48,16 +55,18 @@ def resolve_worker_platform(role: str, runner_os: str, runner_arch: str) -> str:
 def artifact_name(profile: str, candidate: str, run_id: str, attempt: str, role: str | None = None) -> str:
     if profile == "strict":
         return f"cloud-acceptance-strict-linux-x64-{candidate}-{run_id}-{attempt}"
-    if profile == "platform" and role in ROLE_ORDER:
-        return f"cloud-acceptance-platform-{role}-{candidate}-{run_id}-{attempt}"
+    if profile in PLATFORM_PROFILES and role in ROLE_ORDER:
+        return f"cloud-acceptance-{profile}-{role}-{candidate}-{run_id}-{attempt}"
     raise PlatformError(f"无法生成 artifact 名称: {profile}/{role}")
 
 
 def test_run_id(profile: str, run_id: str, attempt: str, platform: str) -> str:
     if profile == "strict":
         return f"cloud-{run_id}-{attempt}-strict-linux-x64"
-    if profile == "platform":
-        return f"cloud-{run_id}-{attempt}-platform-{platform}"
+    if profile in PLATFORM_PROFILES:
+        return f"cloud-{run_id}-{attempt}-{profile}-{platform}"
+    if profile in {"performance", "soak"}:
+        return f"cloud-{run_id}-{attempt}-{profile}-linux-x64"
     raise PlatformError(f"未知档位: {profile}")
 
 
@@ -72,13 +81,13 @@ def platform_env(env: dict[str, str], role: str, field: str) -> str:
     return env.get(platform_env_key(role, field), "")
 
 
-def platform_plan_steps(candidate: Path, test_run_id_value: str) -> list[tuple[str, list[str]]]:
+def platform_plan_steps(candidate: Path, test_run_id_value: str, gate: str = "pr") -> list[tuple[str, list[str]]]:
     tools = "tests/Tools"
     steps = [("layout", [f"{tools}/check_layout.py"]), ("gate-self-test", [f"{tools}/run_tests.py", "--self-test"])]
     if (candidate / tools / "coverage_history.py").is_file():
         steps.append(("coverage-history", [f"{tools}/coverage_history.py"]))
     steps.append(("platform-gate", [f"{tools}/run_tests.py", "--profile", "default", "--configuration", "Release",
-                                   "--gate", "pr", "--run-id", test_run_id_value]))
+                                   "--gate", gate, "--run-id", test_run_id_value]))
     return steps
 
 
@@ -106,7 +115,7 @@ def check_upstream_platform(env: dict[str, str]) -> list[str]:
         problems.append(
             f"validate 属于 attempt {env.get('O8_VALIDATE_ATTEMPT') or '缺失'}，当前为 {attempt or '缺失'}；请重跑全部 job")
     seen: dict[str, dict[str, str]] = {"ARTIFACT_ID": {}, "ARTIFACT_DIGEST": {}, "MANIFEST_SHA256": {}}
-    for role in ROLE_ORDER:
+    for role in profile_roles(env.get("O8_PROFILE", "platform")):
         result = platform_env(env, role, "RESULT")
         if result != "success":
             problems.append(f"上游 platform-{role} 结论为 {result or '缺失'}，不是 success")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GitHub 云端专项验收（Linux strict / 三平台 default+PR）的受信任编排脚本。
+"""GitHub 云端专项验收的受信任编排脚本，兼容原 Linux strict / 三平台 default+PR。
 
 始终从受信任工作流 SHA 的检出目录以 `python -I` 运行，不得从候选检出中运行。
 
@@ -54,7 +54,7 @@ REPOSITORY_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9._-]
 BRANCH_RE = re.compile(r"acceptance/[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9_-])){0,63}/([0-9a-f]{7,40})")
 # 默认都算门禁改动，只豁免下列目录之外的普通源码与文档。MSBuild 会自动加载 Directory.Build.rsp、
 # *.csproj.user 等多种文件，按名称列举门禁文件必有遗漏，且遗漏即放行。
-GATE_PREFIXES = (".github/", "tests/", "tools/", ".config/")
+GATE_PREFIXES = (".github/", "tests/", "tools/", ".config/", "old8lang.benchmarks/")
 EXEMPT_SUFFIXES = (".cs", ".axaml", ".md")
 REGULAR_MODES = {"000000", "100644", "100755"}  # 000000 表示新增或删除的一侧
 
@@ -90,7 +90,7 @@ class Request:
             "candidateBranch": self.branch, "candidateSha": self.candidate, "baselineSha": self.baseline,
             "profile": self.profile, "platform": self.platform, "testRunId": self.test_run_id,
         }
-        if self.profile == "platform":
+        if self.profile in platform_rules.PLATFORM_PROFILES:
             data.update(platformRole=self.role, runnerOs=self.runner_os, runnerArch=self.runner_arch)
         return data
 
@@ -172,7 +172,7 @@ def load_request(env: dict[str, str], *, context: str = "worker") -> Request:
         (env.get("RUNNER_ENVIRONMENT") == "github-hosted", "只允许 GitHub 标准 hosted runner"),
         (bool(re.fullmatch(r"[1-9][0-9]{0,19}", run_id)), "run id 无效"),
         (bool(re.fullmatch(r"[1-9][0-9]{0,5}", attempt)), "run attempt 无效"),
-        (profile in {"strict", "platform"}, "只支持 strict/platform 档位"),
+        (profile in {"default", "strict", "platform", "platform-strict", "performance", "soak", "full"}, "不支持的云端验收档位"),
         (branch_match is not None and not any(part.endswith(".lock") for part in branch.split("/")),
          "候选分支必须形如 acceptance/<任务>/<短SHA>"),
         (bool(SHA_RE.fullmatch(candidate)), "candidate_sha 必须是 40 位小写完整 SHA"),
@@ -183,13 +183,13 @@ def load_request(env: dict[str, str], *, context: str = "worker") -> Request:
     ]
     role = env.get("O8_WORKER_ROLE", "")
     platform_id, runner_os, runner_arch = PLATFORM, "Linux", "X64"
-    if profile == "strict":
+    if profile in {"strict", "performance", "soak"} or context == "special":
         checks.append((role == "", "strict 档不接受 worker 角色"))
         checks.append((env.get("RUNNER_OS") == "Linux" and env.get("RUNNER_ARCH") == "X64",
                        "首版只支持 Linux x64 runner"))
-    elif profile == "platform":
+    elif profile in platform_rules.PLATFORM_PROFILES:
         if context == "worker":
-            if role not in platform_rules.ROLE_ORDER:
+            if role not in platform_rules.profile_roles(profile):
                 checks.append((False, "platform 档必须由固定 worker 角色触发"))
             else:
                 try:
@@ -209,7 +209,7 @@ def load_request(env: dict[str, str], *, context: str = "worker") -> Request:
     if problems:
         raise AcceptanceError("；".join(problems))
     return Request(repository, run_id, attempt, workflow_sha, branch, candidate, baseline, profile,
-                   review, role if profile == "platform" else "", platform_id, runner_os, runner_arch)
+                   review, role if profile in platform_rules.PLATFORM_PROFILES else "", platform_id, runner_os, runner_arch)
 
 
 def check_branch_head(request: Request) -> None:
@@ -304,8 +304,9 @@ def python_library() -> str:
 
 
 def plan_steps(candidate: Path, request: Request) -> list[tuple[str, list[str]]]:
-    if request.profile == "platform":
-        return platform_rules.platform_plan_steps(candidate, request.test_run_id)
+    if request.profile in platform_rules.PLATFORM_PROFILES:
+        return platform_rules.platform_plan_steps(candidate, request.test_run_id,
+            "strict" if request.profile in platform_rules.STRICT_PROFILES else "pr")
     tools = "tests/Tools"
     steps = [("layout", [f"{tools}/check_layout.py"]), ("gate-self-test", [f"{tools}/run_tests.py", "--self-test"])]
     if (candidate / tools / "coverage_history.py").is_file():
@@ -406,6 +407,8 @@ def command_run(args: argparse.Namespace) -> int:
             env = child_environment(source_env, role="linux", profile="strict", python_library_path=python_library())
         else:
             env = child_environment(source_env, role=request.role, profile="platform")
+        if request.profile in platform_rules.STRICT_PROFILES:
+            env["PYTHONNET_PYDLL"] = python_library()
     except ValueError as exc:
         raise AcceptanceError(str(exc)) from exc
     probe = environment_probe(env)
@@ -471,11 +474,13 @@ def command_collect(args: argparse.Namespace) -> int:
 
 def command_worker_context(_: argparse.Namespace) -> int:
     request = load_request(dict(os.environ))
-    if request.profile != "platform":
+    if request.profile not in platform_rules.PLATFORM_PROFILES:
         raise AcceptanceError("worker-context 仅用于 platform 档")
     source_env = dict(os.environ)
     try:
         env = child_environment(source_env, role=request.role, profile="platform")
+        if request.profile in platform_rules.STRICT_PROFILES:
+            env["PYTHONNET_PYDLL"] = python_library()
     except ValueError as exc:
         raise AcceptanceError(str(exc)) from exc
     probe = environment_probe(env)
@@ -483,7 +488,7 @@ def command_worker_context(_: argparse.Namespace) -> int:
         f"runner_os={request.runner_os}", f"runner_arch={request.runner_arch}",
         f"platform={request.platform}", f"attempt={request.attempt}",
         f"python_runtime={1 if probe['python_runtime'] else 0}",
-        f"artifact_name={platform_rules.artifact_name('platform', request.candidate, request.run_id, request.attempt, request.role)}",
+        f"artifact_name={platform_rules.artifact_name(request.profile, request.candidate, request.run_id, request.attempt, request.role)}",
     ]))
     print(json.dumps({"role": request.role, "runnerOs": request.runner_os, "runnerArch": request.runner_arch,
                       "platform": request.platform, "environmentProbe": probe}, ensure_ascii=True, indent=2))
@@ -504,23 +509,25 @@ def command_gate_diff(args: argparse.Namespace) -> int:
 def command_preflight(_: argparse.Namespace) -> int:
     request, review = resolve(dict(os.environ), context="preflight")
     lag = baseline_lag(request)
-    if request.profile == "platform":
+    if request.profile in platform_rules.PLATFORM_PROFILES:
         names = {role: platform_rules.artifact_name(
-            "platform", request.candidate, request.run_id, request.attempt, role)
-            for role in platform_rules.ROLE_ORDER}
+            request.profile, request.candidate, request.run_id, request.attempt, role)
+            for role in platform_rules.profile_roles(request.profile)}
         append_github_file("GITHUB_OUTPUT", "\n".join([
             f"candidate_sha={request.candidate}", f"attempt={request.attempt}",
-            *(f"artifact_name_platform_{role}={names[role]}" for role in platform_rules.ROLE_ORDER),
+            *(f"artifact_name_platform_{role}={names[role]}" for role in platform_rules.profile_roles(request.profile)),
         ]))
         summary = {
             "identity": {"repository": request.repository, "workflow": WORKFLOW, "workflowRef": TRUSTED_REF,
                          "workflowSha": request.workflow_sha, "runId": request.run_id, "runAttempt": request.attempt,
                          "candidateBranch": request.branch, "candidateSha": request.candidate,
-                         "baselineSha": request.baseline, "profile": "platform"},
-            "platformRoles": list(platform_rules.ROLE_ORDER), "artifactNames": names,
+                         "baselineSha": request.baseline, "profile": request.profile},
+            "platformRoles": list(platform_rules.profile_roles(request.profile)), "artifactNames": names,
             "gateReview": review, "baselineLag": lag,
         }
         print(json.dumps(summary, ensure_ascii=True, indent=2))
+    elif request.profile in {"performance", "soak"}:
+        append_github_file("GITHUB_OUTPUT", f"candidate_sha={request.candidate}\nattempt={request.attempt}")
     else:
         append_github_file("GITHUB_OUTPUT", "\n".join([
             f"candidate_sha={request.candidate}", f"attempt={request.attempt}",
@@ -540,7 +547,10 @@ def command_verify(args: argparse.Namespace) -> int:
     verdict: dict = {"schemaVersion": 1, "decision": "rejected", "verifiedAt": utc_now(), "problems": []}
     problems: list[str] = verdict["problems"]
     profile_hint = env.get("O8_PROFILE", "strict")
-    if profile_hint == "platform":
+    if profile_hint in {"performance", "soak"}:
+        import cloud_acceptance_special
+        return cloud_acceptance_special.command_verify(args)
+    if profile_hint in platform_rules.PLATFORM_PROFILES:
         import cloud_evidence_platform
         problems.extend(cloud_evidence_platform.check_upstream_platform(env))
     else:
@@ -549,13 +559,13 @@ def command_verify(args: argparse.Namespace) -> int:
     request = None
     try:
         request = load_request(env, context="verify")
-        if request.profile == "platform":
+        if request.profile in platform_rules.PLATFORM_PROFILES:
             verdict["identity"] = {
                 "repository": request.repository, "workflow": WORKFLOW, "workflowRef": TRUSTED_REF,
                 "workflowSha": request.workflow_sha, "runId": request.run_id, "runAttempt": request.attempt,
                 "candidateBranch": request.branch, "candidateSha": request.candidate,
-                "baselineSha": request.baseline, "profile": "platform",
-                "platforms": list(platform_rules.ROLE_ORDER)}
+                "baselineSha": request.baseline, "profile": request.profile,
+                "platforms": list(platform_rules.profile_roles(request.profile))}
         else:
             verdict["identity"] = request.identity()
         # 核验时重新读取分支头：运行期间候选更新则旧结果失效。
@@ -566,7 +576,7 @@ def command_verify(args: argparse.Namespace) -> int:
     except (AcceptanceError, platform_rules.PlatformError) as exc:
         problems.append(str(exc))
     if request is not None and "gateReview" in verdict:
-        if request.profile == "platform":
+        if request.profile in platform_rules.PLATFORM_PROFILES:
             if cloud_evidence_platform is None:
                 import cloud_evidence_platform
             found, facts = cloud_evidence_platform.verify_platform_evidence(
@@ -580,12 +590,19 @@ def command_verify(args: argparse.Namespace) -> int:
                 env.get("O8_MANIFEST_SHA256", ""), TRUSTED)
             verdict["facts"] = facts
         problems.extend(found)
+    if request is not None and request.profile == "full" and "gateReview" in verdict:
+        import cloud_acceptance_special
+        found, facts = cloud_acceptance_special.verify_stages(
+            Path(args.special_evidence).resolve(), request, verdict["gateReview"], env)
+        problems.extend(found)
+        verdict["specials"] = facts
     verdict["artifact"] = {key: clean(env.get(name, "")) for key, name in (
         ("id", "O8_ARTIFACT_ID"), ("name", "O8_ARTIFACT_NAME"), ("digest", "O8_ARTIFACT_DIGEST"))}
-    if profile_hint == "platform" or (request is not None and request.profile == "platform"):
+    if profile_hint in platform_rules.PLATFORM_PROFILES or (request is not None and request.profile in platform_rules.PLATFORM_PROFILES):
         verdict["scope"] = {
-            "covers": "指定候选 SHA 在 Linux x64、Windows x64、macOS（实际架构记录于平台证据）的 default/PR 七项目门禁",
-            "notCovered": ["strict 门禁", "性能", "长稳", "合并后的提交"], "authorizesMerge": False,
+            "covers": f"指定候选 SHA 的 {request.profile if request else profile_hint} 七项目门禁（平台见 identity）",
+            "notCovered": (["性能", "长稳"] if profile_hint == "platform-strict" else
+                           [] if profile_hint == "full" else ["strict 门禁", "性能", "长稳"]) + ["本机精确性能裁决", "原方案专用验收", "合并后的提交"], "authorizesMerge": False,
         }
     else:
         verdict["scope"] = {
@@ -626,6 +643,7 @@ def main(argv: list[str] | None = None) -> int:
     verify = commands.add_parser("verify")
     verify.add_argument("--evidence", required=True)
     verify.add_argument("--verdict", required=True)
+    verify.add_argument("--special-evidence", default="special-evidence")
     args = parser.parse_args(argv)
     handler = {"gate-diff": command_gate_diff, "preflight": command_preflight,
                "worker-context": command_worker_context, "run": command_run,

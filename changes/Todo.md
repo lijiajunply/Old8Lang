@@ -97,6 +97,8 @@
 
 ## 测试与门禁
 
+- [ ] **统一测试 runner 未拒绝 testhost 在全 Passed 后退出 1**：`run_tests.py` 接受带 TRX 的子项目退出 1，整轮结论主要由结果行和失败列表决定；如果宿主在所有用例 Passed 后异常退出，可能仍给出整轮 0。2026-12-29 云端专项独立审核按控制流确认；本专项核验器已单独拒绝这种证据，未改共享 runner。后续须为共享入口补进程退出码与 TRX 终态一致性回归。
+
 [语言契约专项](2026-12-23-语言契约测试体系/task.md)已清零[覆盖缺口基线](../tests/Catalog/coverage-gaps.json)（0 项），VM 等待项已转为精确 KnownDefect 登记；夜间全量矩阵入口见 `.github/workflows/contract-nightly.yml`。严格档与云端统计见[验证记录](2026-12-23-语言契约测试体系/test.md#8-2026-12-29-收口vm-等待项元数据缺口与夜间入口)。
 
 - [ ] **函数类型变量直接调用的静态参数检查待核**（S0，已复核现状）：`StaticSemanticAnalyzer.Expressions.BuiltinCallResolution.cs` 的函数类型变量分支记录返回类型证据，但没有普通实参数量/类型验证；错误实参 `square("bad")` 与返回值冲突三模式均在运行期报 `TYPE_ERROR`，实参数量错误见上方多模式差异。S0 不改写动态契约、CMD-001/002/037 保持原登记；后续单独补静态诊断并统一动态错误码阶段。详见[语法验证记录](2026-12-27-S0-S3语法/test.md)。

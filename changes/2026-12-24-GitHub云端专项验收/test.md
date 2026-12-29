@@ -81,3 +81,58 @@
 | 合并 | 快进合入 `master`（`ed58f2891`），提交 `ed58f28` 与云端验收候选完全一致 |
 
 说明：Linux strict 仍按任务边界不在此范围（已登记缺陷不通过严格档）；full、长稳与性能专项仍未执行。
+
+## 2026-12-29：剩余档位补齐与独立审核
+
+本轮在主工作树 `master` 开发，开始时本地与远端均为 `56a9c7cb15c0a983aaf94f6748b775136451d994`，工作区干净。修改仅限本专项工作流、核验/测试脚本与本 change 文档，未修改产品程序集、基准源码、原性能阈值或项目 AGENTS.md。
+
+### 本地实际验证
+
+| 命令 | 实际结果 |
+|---|---|
+| `python3 -I tests/Tools/test_cloud_acceptance.py` | 33 项通过；保留原 Linux strict 端到端、输入、历史、摘要、取消和伪造反例 |
+| `python3 -I tests/Tools/cloud_acceptance_platform_test.py` | 28 项通过；新增 Linux-only default、三平台 strict 正例、strict 登记失败/环境延期拒绝、full 缺少专项证据拒绝 |
+| `python3 -I tests/Tools/cloud_acceptance_special_test.py` | 22 项通过；原始 median/P95/分配复算、A/A 噪声、临界结果、输入元数据变化、完整十一组并发、原 30 分钟/阈值、Final 终态形状、旧报告/旧 TRX、缺样本、子进程非零退出、TRX Counters、上游失败/取消/跳过/attempt、摘要与身份篡改 |
+| `python3 tools/dev_check.py` | 通过：布局、全解决方案构建 0 warning / 0 error、Architecture 79 通过 / 0 失败 / 0 跳过；本次不影响语言契约，工具未选择契约运行 |
+| `actionlint 1.7.12 -shellcheck= .github/workflows/cloud-acceptance.yml` | 0 条诊断；工具从上游 GitHub release 下载到忽略的 scratch 目录，未改项目依赖 |
+| `git diff --check` | 通过 |
+
+这些是本地合成与静态证据，不能替代新入口的原生 GitHub 运行。未在本机启动完整七项目回归或正式性能/长稳；只执行仓库要求的开发自检、Python 核验测试与工作流检查。本轮没有申请共享测试锁；旧运行的本机持锁分钟数缺少可复算原始记录，不补造迁移前数据。
+
+### 独立审核及修订
+
+用户明确授权一个只读子代理审核。首轮发现五项阻断，均保留真实发现并修订，不把首轮结果写成通过：
+
+1. 真实 runner 的 Final GC 快照可沿用最后一条 Steady 的工作量；原新核验器误判停滞。现允许最后一条同工作量，内部停滞仍拒绝。
+2. 并发报告只有标题也可通过。现要求原八组 Strong/Weak 与三组单消息延迟，核对 worker、消息数、有限数值、分位数和完整性；缺组、重复及错计数拒绝。
+3. 旧性能样本重封后可通过，TRX 也未核对时间。现将原始性能报告、Performance TRX、生命周期 TRX 与并发报告绑定对应 step 时间窗。
+4. 基准 `.cs` 被普通产品源码豁免。现将 `Old8Lang.Benchmarks/` 整体纳入门禁审核，并拒绝 A/B 场景输入元数据变化。
+5. Performance 项目全部 Passed 后，testhost 非零退出仍可能被共享 runner 接受。新专项核验器明确要求各项目 exitCode=0、TRX Completed、Counters 与原始行一致；共享 runner 问题登记到 changes/Todo.md，未顺带修改。
+
+full 结论范围同时明确排除本机精确性能裁决与原方案专用验收。最终只读复核通过，无剩余实质阻断；审核者实际复跑专项 22 项、门禁分类/工作流策略 7 项、平台工作流策略 2 项与 diff 检查，全部通过。受审 11 个 Python/YAML 文件摘要为 `ada12f0bb9e440fdcd4ae1340c855f5f6832eb00529c2a770018a6a8dcd2add3`（按路径排序依次散列 `路径 + NUL + 内容 + NUL`）；冻结暂存检查另移除新测试文件一处行尾空格，审核者确认无行为变化并复算上述新摘要，22 项专项测试复跑通过。后续代码变化须重新核对。此结论仅为代码与本地证据审核。
+
+### 旧公开候选的新增 strict 运行
+
+已调度 [52434212380](https://github.com/lijiajunply/Old8Lang/actions/runs/52434212380)，从公开 master `56a9c7cb15c0a983aaf94f6748b775136451d994` 运行旧 strict 入口。候选仍为公开分支 `acceptance/contract-closeout/ed58f28` 的 `ed58f2891cede94aa7cd8aaa7ccd49cf6312ae1b`，基线 `bc0f074a807611c67dbb9a8b8d1012c56abd5866`，原审核摘要 `a7519d0675c0161c8e684885fa2884913d78a5366821d71caebc1e1a36b44979`。该运行不能证明本轮未发布的新代码。
+
+run 创建于 `2026-12-29T02:35:12Z`；validate 于 `02:35:20Z` 启动、`02:38:06Z` 完成；strict 于 `02:38:13Z` 启动、`03:04:04Z` 完成；verify 于 `03:04:25Z` 启动、`03:04:40Z` 完成。首次排队 8 秒，validate → strict 间隔 7 秒；strict job 25 分 51 秒，其中七项目及后置门禁步骤实际运行 24 分 41.713 秒；整体约 29 分 28 秒。
+
+七项目共 **13076 个 xUnit Passed，0 Failed，0 Skipped**（Parser 1493、Conformance 6429、Runtime 464、Backends 2254、Libraries 297、LanguageServer 1012、Integration 1127），但逐模式原始契约记录为 **13488 Passed、869 KnownFailure、24 Undecided**，环境延期 0、缺失 0、重复 0。严格契约报告列出 893 个错误，`strict-gate` 返回 1，verify 为 `rejected`；summary.json 的 xUnit 全绿不能替代 strict 的语义结论。原有缺陷与待裁定问题仍由所属任务处理，本专项没有修改产品行为或降低验收标准。
+
+| 证据 | 已核对身份与摘要 |
+|---|---|
+| strict job | 162202336745，failure；保留现场与上传均 success |
+| verify job | 162213738527，failure；独立核验拒绝且 verdict 已上传 |
+| strict artifact | 18109727940；ZIP SHA-256 `fa76d62ee45e47be8ff7f4d8da2e9228f56ae842a0c19483bd8ce426800b12fb`，与 GitHub API 的 digest 一致 |
+| verdict artifact | 18108229620；ZIP SHA-256 `1e545369aad5a7882a5c34a80c3d445361c6da02849748870add4f270f10c784`，与 API digest 一致 |
+| 逐文件清单 | SHA-256 `d1454ebc553bdeed7cc435e6ba68f00c5e2a790b9253f68b13d20cd34e86ad0d`；29 个文件全部按 size/hash 复核一致，收集问题为空，且与 verdict 绑定一致 |
+
+原始 ZIP、解压证据在忽略目录 `tests/artifacts/cloud-closeout/52434212380/`。该失败及重试记录保留，不触发付费资源或自动合并。
+
+### 仍不能宣称完成的项目
+
+- 新入口公开前的具体 SHA、门禁摘要与授权，以及真实 default/strict/platform-strict/performance/soak/full 证据。
+- 正式 A/A、固定公开提交 A/B、原方案要求的本机精测对照；合成数字不作为性能结果。
+- 云端取消/超时后的原生证据保留、分支漂移等实际平台行为（已有本地反例，但不充作原生证明）。
+- 迁移前后同类任务锁分钟数对比的完整原始计时。
+- 连续三次可追溯且门禁完整的运行条件；未满足前不启用 AGENTS.md 中的云端优先提醒。

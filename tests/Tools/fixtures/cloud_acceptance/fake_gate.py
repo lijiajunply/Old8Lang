@@ -240,6 +240,8 @@ def main() -> int:
         return 1
 
     inventory_cases = [case_entry("SYN-A")]
+    if SCENARIO == "strict-complete":
+        inventory_cases = [case_entry("SYN-A"), case_entry("SYN-B"), case_entry("API-A")]
     deferred = set()
     environment_report: dict[str, list[str]] = {}
     rows: list[dict] = []
@@ -299,6 +301,8 @@ def main() -> int:
             rows.append(evidence_row("SYN-A", mode, "Undecided", open_question=None))
         else:
             rows.append(evidence_row("SYN-A", mode, "Passed"))
+    if SCENARIO == "strict-complete":
+        rows.extend(evidence_row(case_id, mode, "Passed") for case_id in ("SYN-B", "API-A") for mode in MODES)
     for row in rows:
         row["runId"], row["catalogVersion"] = run_id, version
 
@@ -312,6 +316,11 @@ def main() -> int:
         ("Old8Lang.Tests.Conformance.Area.BoundaryTests",
          'Old8Lang.Tests.Conformance.Area.BoundaryTests.Second(caseId: "SYN-A")', "Passed", ""),
     ]
+    if SCENARIO == "strict-complete":
+        conformance_tests.extend(
+            ("Old8Lang.Tests.Conformance.Area.BoundaryTests",
+             f'Old8Lang.Tests.Conformance.Area.BoundaryTests.Complete(caseId: "{case_id}")', "Passed", "")
+            for case_id in ("SYN-B", "API-A"))
     projects: dict[str, dict] = {}
     for project in PROJECTS:
         class_name = f"Old8Lang.Tests.{project}.{'Architecture' if project == 'Integration' else 'Area'}.BoundaryTests"

@@ -84,3 +84,19 @@ python3 tests/Tools/cloud_acceptance.py gate-diff --baseline <基线SHA> --candi
 完整回归、跨平台和长稳优先使用仓库专用 CI。先检查公开授权，再按任务选择档位并核对 SHA 和证据。本地只做必要验证和精测。云端阻塞时报告原因，避免自动启动长时间本机回归。不得擅自推送、合并或启用付费 runner。
 
 AGENTS.md 仅保留通用规则和入口，具体阶段与进度留在本 change。
+
+## 2026-12-29：剩余档位的本地实现约定
+
+以下为尚未发布的新实现；此前真实云端运行不证明这些入口可用。
+
+- `default`：仅 Linux 七项目 default/PR；`platform` 继续使用三平台 default/PR。Linux 结束后最多启动两个附加平台，platform/PR 的 Linux 失败不妨碍收集另两方证据。
+- `platform-strict`：三平台七项目 default/strict，逐平台提供真实 libpython，拒绝环境延期、已登记失败、待裁定结果及缺口。Linux 失败即阻止附加平台，最终 verify 仍执行并拒绝。
+- `performance`：Linux 七项目 Performance/strict（允许没有该分类的项目为空，但整轮不得零发现），之后在同一 runner 的三个独立检出目录分别构建 A、A、B。先做 A/A 的 ABBA、BAAB 八组，再做 A/B 的同样八组；每组固定预热 10 次、测量 21 次。不得删场景或修改 OperationsCount、Category、OperationUnit、ExpectedResult 后继续当作同负载比较。
+- `soak`：串行执行生命周期类（明确使用 extended runsettings，覆盖这些类的普通与 Performance 用例）、阶段 5 原 1/2/4/8 worker 的八组 Strong/Weak 并发、三组单消息延迟及原 30 分钟长稳，每 60 秒分段采样。保留原 max(5 MB, 10%) 存活量增长与资源阈值 16，允许最后的 Final GC 快照沿用最后一批工作量。
+- `full`：Linux strict → Windows/macOS strict → Performance/strict 与 A/A、A/B → 生命周期、并发、长稳 → 最终独立 verify。任何上游失败停止后续昂贵阶段；各专项仍可单独运行，只对该专项作结论。
+
+性能与长稳 worker 由工作流 SHA 中的 `cloud_acceptance_special.py` 编排，最终 runner 用同一受信任脚本和 `cloud_samples.py` 重新读取原始样本、TRX 和逐文件摘要。性能项目子进程必须退出 0，TRX 必须 Completed，Counters 与原始行逐一对齐；原始性能报告、性能 TRX、生命周期 TRX 和并发报告须位于对应真实 step 时间窗内。并发报告须包含固定十一组及正确消息数/完整性，只有标题不构成证据。异常、超时、取消和缺少证据均拒绝，已产生的日志/结果仍尝试上传。
+
+新增工具对 median、P95 和分配采用 **10% 云端筛查带**：A/A 最大配对偏差达到 5%，或 A/B 结果与筛查边界的距离不大于 A/A 偏差时，记为 `local-review` 并拒绝放行。此规则只是新工具的保守分流，不替换任何原方案的输入、阈值或本机精确裁决。吞吐、分配、GC 和全部配对样本随证据保留。即使 full 云端筛查通过，其范围也明确排除本机精确裁决、原方案专用验收和合并后的提交。
+
+`Old8Lang.Benchmarks/` 自此整体纳入门禁审核范围：修改基准输入、时长、采样或阈值不得再按普通产品 `.cs` 豁免。其余权限、完整 SHA、分支漂移、attempt、artifact 与候选独立审核规则不变。IL 第五轮继续沿用原验收和正式配置，不使用本专项的筛查结果代替；VM 自适应优化仍暂停。

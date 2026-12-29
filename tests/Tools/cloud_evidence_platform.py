@@ -359,6 +359,8 @@ class PlatformVerifier(base.Verifier):
                  *, env: dict[str, str], role: str, python_runtime_available: bool,
                  shared_data: SharedCandidateData | None = None):
         super().__init__(evidence, request, review, manifest_sha256, trusted)
+        self.strict = request.profile in rules.STRICT_PROFILES
+        self.gate = "strict" if self.strict else "pr"
         self.env = env
         self.role = role
         self.python_runtime_available = python_runtime_available
@@ -473,7 +475,7 @@ class PlatformVerifier(base.Verifier):
             "layout": ["python", "tests/Tools/check_layout.py"],
             "gate-self-test": ["python", runner, "--self-test"],
             "platform-gate": ["python", runner, "--profile", "default", "--configuration", "Release",
-                              "--gate", "pr", "--run-id", self.request.test_run_id],
+                              "--gate", self.gate, "--run-id", self.request.test_run_id],
         }
         required = ["layout", "gate-self-test", "platform-gate"]
         history_tool = "tests/Tools/coverage_history.py"
@@ -513,7 +515,7 @@ class PlatformVerifier(base.Verifier):
     def check_plan(self) -> None:
         plan = self.load("run/run-plan.json")
         for key, value in {
-            "runId": self.request.test_run_id, "projectId": "All", "profile": "default", "gate": "pr",
+            "runId": self.request.test_run_id, "projectId": "All", "profile": "default", "gate": self.gate,
             "configuration": "Release", "platform": self.request.platform, "projects": PROJECTS,
             "environment": [],
             "gitHead": self.request.candidate, "gitStatus": [], "catalogVersion": self.all_catalog_version,
@@ -576,7 +578,7 @@ class PlatformVerifier(base.Verifier):
     def check_results(self) -> None:
         summary = self.load("run/summary.json")
         for key, value in {
-            "runId": self.request.test_run_id, "profile": "default", "gate": "pr",
+            "runId": self.request.test_run_id, "profile": "default", "gate": self.gate,
             "platform": self.request.platform, "failures": [], "knownDefectRecovered": [],
             "emptyProjects": [], "infrastructureErrors": [], "skippedFailures": [],
         }.items():
@@ -633,6 +635,8 @@ class PlatformVerifier(base.Verifier):
                     raise base.EvidenceError(f"{project} executionId 缺失或重复: {test_name}")
                 execution_ids.add(execution_id)
                 if outcome == "Failed":
+                    if self.strict:
+                        self.problems.append(f"strict 不接受失败: {project}/{test_name}")
                     if project == "Conformance":
                         self.problems.append(f"Conformance TRX 含失败行: {test_name}")
                         continue
@@ -727,10 +731,13 @@ class PlatformVerifier(base.Verifier):
         conformance_report.environment_available = availability
         try:
             plan, case_ids, deferred, environment_report, plan_errors = conformance_report.build_plan(
-                inventory, False, self.request.test_run_id, version)
+                inventory, self.strict, self.request.test_run_id, version)
         finally:
             conformance_report.environment_available = original
         self.plan, self.deferred, self.environment_report = plan, deferred, environment_report
+        if self.strict:
+            self.expect(not deferred, "strict 不接受环境延期")
+            self.expect(self.python_runtime_available, "strict 必须提供 python_runtime")
         self.problems.extend(plan_errors)
         for case_id, tags in environment_report.items():
             self.expect(set(tags) <= {"python_runtime"} and not self.python_runtime_available,
@@ -758,7 +765,7 @@ class PlatformVerifier(base.Verifier):
                 self.problems.append(
                     f"环境延期用例不应有执行证据: {row.get('caseId')} [{row.get('mode')}]")
         errors, stats = conformance_report.reconcile_evidence(
-            rows, plan, self.request.test_run_id, version, False, deferred,
+            rows, plan, self.request.test_run_id, version, self.strict, deferred,
             self.catalog_entry_ids, self.conformance_entries)
         self.problems.extend(errors)
         trx_summary, trx_errors = conformance_report.parse_trx(
@@ -814,7 +821,7 @@ class PlatformVerifier(base.Verifier):
             self.deferred, self.request.test_run_id)
         for label, actual, expected in (
             ("runId", coverage["runId"], self.request.test_run_id),
-            ("strict", coverage["strict"], False),
+            ("strict", coverage["strict"], self.strict),
             ("errors", coverage["errors"], []),
             ("catalogVersion", coverage["catalogVersion"], self.contract_catalog_version),
             ("TRX 总数", coverage["trx"]["total"], conformance_counts.get("total")),
@@ -849,7 +856,7 @@ class PlatformVerifier(base.Verifier):
             + scenario_coverage.validate_ebnf(self.syntax_catalog, self.ebnf_rules)
             + scenario_coverage.validate_dimensions(
                 self.syntax_catalog, self.api_catalog, self.inventory, self.dimension_ledger)
-            + scenario_coverage.check_gaps(recomputed, self.gap_baseline, False)
+            + scenario_coverage.check_gaps(recomputed, self.gap_baseline, self.strict)
             + scenario_coverage.disproved_exemptions(recomputed, self.syntax_catalog, self.api_catalog)
         ):
             self.problems.append(f"场景覆盖门禁: {error}")
@@ -880,13 +887,13 @@ def verify_platform_evidence(
     facts: dict = {"platforms": {}, "artifacts": {}}
     if not evidence.is_dir() or evidence.is_symlink():
         return ["缺少平台证据根目录"], facts
-    expected_names = {role for role in rules.ROLE_ORDER}
+    expected_names = set(rules.profile_roles(request.profile))
     unexpected = sorted(entry.name for entry in evidence.iterdir() if entry.name not in expected_names)
     if unexpected:
         problems.append(f"平台证据根目录含未绑定条目: {unexpected}")
     attempt = env.get("GITHUB_RUN_ATTEMPT", "")
     shared_data = load_shared_candidate_data(trusted, request.baseline, request.candidate)
-    for role in rules.ROLE_ORDER:
+    for role in rules.profile_roles(request.profile):
         runner_os = rules.platform_env(env, role, "RUNNER_OS")
         runner_arch = rules.platform_env(env, role, "RUNNER_ARCH")
         platform_output = rules.platform_env(env, role, "PLATFORM")
@@ -900,7 +907,7 @@ def verify_platform_evidence(
         if rules.platform_env(env, role, "ATTEMPT") != attempt:
             problems.append(f"platform-{role}: attempt 与当前 run 不一致")
         expected_name = rules.artifact_name(
-            "platform", request.candidate, request.run_id, request.attempt, role)
+            request.profile, request.candidate, request.run_id, request.attempt, role)
         if artifact["name"] != expected_name:
             problems.append(f"platform-{role}: artifact 名称不符")
         try:
