@@ -636,3 +636,9 @@ A5 的四个探针问题都由矩阵独立发现，由 `MatrixDomainTests.Matrix
 
 在 Release 构建上以三个独立进程、固定种子 20261225 重放五条既有路径（`REPLAY-024-01`、`REPLAY-105-01`、`REPLAY-036-01`、`REPLAY-CLOSURE-01`、`CMD-025-REPLAY`），筛选
 `FullyQualifiedName~Replay024ConformanceTests|...|FullyQualifiedName~AdjudicatedOperatorTests`，三进程各 54 条测试通过；提取五条用例 × 四模式各得 20 行证据，共 60 条模式结果，全部 `Passed` 且三轮状态完全一致（无跳过、无待裁定、无环境缺失）。证据文件见 `tests/artifacts/replay-pilot/run1.jsonl`、`run2.jsonl`、`run3.jsonl`。独立预期与确定性生成由 `DirectedReplayPilotEvidenceTests` 的 manifest 自测覆盖；二次审核与费用/预算记录仍需外部验收确认。
+
+
+### 8.5 云端三平台验收与合入后干净提交门禁
+
+- 候选 `ed58f2891cede94aa7cd8aaa7ccd49cf6312ae1b`（分支 `acceptance/contract-closeout/ed58f28`，基线 `bc0f074a807611c67dbb9a8b8d1012c56abd5866`）经 GitHub `cloud-acceptance.yml` platform 档运行 [52421122539](https://github.com/lijiajunply/Old8Lang/actions/runs/52421122539)：validate、platform-linux、platform-windows、platform-macos、verify 全部 success；`verdict.json` 为 `accepted`，problems 为空。首次运行 `52415140798` 暴露两个测试稳定性问题，已仅修改测试修复（`LanguageServerLifetimeTests` 取消断言改查 token、Linux `VmRecursionTests` 栈预算）后通过。
+- 候选已快进合入并推送到 `master`（`ed58f2891`）。合入后干净提交本地完整默认档门禁 `20261229T014609Z-c36f35cc`：Parser 1493、Conformance 6428、Runtime 464、Backends 2254、Libraries 297、LanguageServer 1012、Integration 1127，共 **13,075 / 13,075 通过**，零跳过、零失败；覆盖报告 PASS，缺口 0，基线为空。GitHub push 门禁由该提交自动触发（[run 52427441444](https://github.com/lijiajunply/Old8Lang/actions/runs/52427441444)）：gate 在 21 分 9 秒内 success，full 按事件跳过。

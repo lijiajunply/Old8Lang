@@ -84,7 +84,7 @@
 
 - [x] P7-01 `MODE_SUPPORT` 每行绑定用例，未绑定的行报错
 - [x] P7-02 更新 `TESTING_GUIDE`
-- [ ] P7-03 macOS 默认 PR 档已有通过记录。按[云端验收计划](../2026-12-24-GitHub云端专项验收/plan.md)在同一候选上补齐三平台回归。**本地已通过；云端三平台运行需 GitHub 授权与调度（外部阻塞）。**
+- [x] P7-03 macOS 默认 PR 档已有通过记录。按[云端验收计划](../2026-12-24-GitHub云端专项验收/plan.md)在同一候选上补齐三平台回归：候选 `ed58f28` 的 [cloud-acceptance run 52421122539](https://github.com/lijiajunply/Old8Lang/actions/runs/52421122539) 三平台 default/PR 与 verify 全部通过（`verdict.json` accepted）。
 - [x] P7-04 逐条验收 A1–A9：本地 A1–A7、A9 已有自测与产物（见 test.md §8），A8 本机默认档约 9 分 48 秒；CI 中位数与跨平台结果见 P7-03 云端验收。
 - [x] P7-05 按根因整理 [缺陷清单](defects.md)，供修复任务使用
 
@@ -96,7 +96,7 @@
 - [x] P8-04 为缺陷表中 5 行补契约用例，登记为 CMD-097 至 CMD-101
 - [x] P8-04a 裁定缺陷表中其余 3 行并修复，登记为 CMD-103 至 CMD-105，待独立审核。见 [test.md §6.11](test.md#611-三项裁定的实现)
 - [x] P8-05 补齐 P5-01 中的 12 个官方模块场景：Terminal `BeepWindow`/`ReadKey` 各 3 个维度、`HttpWebClient.ToString` 4 个维度、MySQL/PostgreSQL 空连接串边界各 1 个；按[门禁规则](../../Docs/TESTING_GUIDE.md#3-清单已知缺陷与门禁)使用正式产物收缩基线。
-- [ ] P8-06 候选云端验收通过并合入后，在干净提交上运行完整门禁。**本地工作树已通过完整默认档门禁；云端验收与干净提交合并需外部流水线，暂未执行。**
+- [x] P8-06 候选云端验收通过并合入后，在干净提交上运行完整门禁：候选 `ed58f28` 快进合入 `master`；干净提交本地默认档 `20261229T014609Z-c36f35cc` 13,075 / 13,075 通过，GitHub push 门禁 run 52427441444 通过（21 分 9 秒），见 test.md §8.5。
 
 ## P9 已并入子任务与历史阶段记录
 

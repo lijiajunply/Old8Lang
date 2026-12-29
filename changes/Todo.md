@@ -101,7 +101,6 @@
 
 - [ ] **函数类型变量直接调用的静态参数检查待核**（S0，已复核现状）：`StaticSemanticAnalyzer.Expressions.BuiltinCallResolution.cs` 的函数类型变量分支记录返回类型证据，但没有普通实参数量/类型验证；错误实参 `square("bad")` 与返回值冲突三模式均在运行期报 `TYPE_ERROR`，实参数量错误见上方多模式差异。S0 不改写动态契约、CMD-001/002/037 保持原登记；后续单独补静态诊断并统一动态错误码阶段。详见[语法验证记录](2026-12-27-S0-S3语法/test.md)。
 - [ ] **复核早期发现的 42 个场景与 API 的关联**：独立复审按源码比对得出，例如 `API-GLB-039:normal` 关联的 `API-GLB-007-N1` 只调用了 `CyclicBarrierAwaitTimeout`。P1-07 已更正接收者登记，仍需逐项核实调用，修正残留关联或补用例。
-- [ ] **`LanguageServerLifetimeTests.EmptyOrIdleEof_CancelsPendingWorkAndDisposesOnce(initialized: False)` 偶发 15 秒超时**：2026-12-28 默认档全量 `20261228T105735Z-be1f42ac` 与外部重负载并发时在 `canceled.Task.WaitAsync(Limit)` 超时；隔离运行与最终默认档 `20261228T112024Z-790def19` 均通过，疑似取消回调在线程池高压下延迟。
 - [ ] **`VMTaskStaticApiTests.TaskCompleted_WaitAll_WaitAny_WorkInVM` 偶发顺序失败**：2026-12-28 并行筛选运行 Backends 异步/任务用例时 `firstIndex` 得 1（期望 0），隔离重跑通过；该用例依赖 `Task.Delay(10)` 与 `Task.Delay(80)` 的调度先后，应改用受控同步点。
 - [ ] **VM 值表示分配冒烟用例在并行直跑下偶发越过 64 KB 阈值**
   - **来源**：本轮全七项目直接复跑时 `VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation` 单次测得 66824 B（阈值 < 64 KB）；单测重跑与 Backends 全项目重跑 1749 用例全绿。

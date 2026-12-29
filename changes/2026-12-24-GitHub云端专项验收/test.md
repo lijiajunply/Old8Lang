@@ -67,3 +67,17 @@
 - 跨平台 strict、专用长稳、full 与正式性能 A/A、A/B 尚未实现或验证；现有普通回归/夜间稳定性结果不替代这些专项。
 
 未运行完整的 `tools/dev_check.py`：本次没有 `.cs` 改动，且任务限定不跑 dotnet 全量。
+
+## 2026-12-29：三平台 default/PR 真实云端运行
+
+候选分支 `acceptance/contract-closeout/ed58f28`，候选 `ed58f2891cede94aa7cd8aaa7ccd49cf6312ae1b`，基线 `bc0f074a807611c67dbb9a8b8d1012c56abd5866`，门禁审核摘要 `a7519d0675c0161c8e684885fa2884913d78a5366821d71caebc1e1a36b44979`。
+
+| 项 | 结果 |
+|---|---|
+| 首次运行 | [52415140798](https://github.com/lijiajunply/Old8Lang/actions/runs/52415140798)：validate 通过，三平台 worker 均因 `LanguageServerLifetimeTests.EmptyOrIdleEof_CancelsPendingWorkAndDisposesOnce(initialized: False)` 取消回调竞态超时失败，Linux 另有 `VmRecursionTests.RecursiveCallsAreGuarded` 深层生成器栈预算不足；verify 拒绝 |
+| 修订 | 仅修改测试：`LanguageServerLifetimeTests` 直接断言生命周期 token 已取消，去掉线程池异步回调时序依赖；`VmRecursionTests` 在 Linux 子线程使用 12 MB 栈预算 |
+| 最终运行 | [52421122539](https://github.com/lijiajunply/Old8Lang/actions/runs/52421122539)：validate、platform-linux、platform-windows、platform-macos、verify 全部 success，`verdict.json` 为 `accepted`，problems 为空；耗时：Linux 约 28 分、Windows 约 41 分、macOS 约 37 分 |
+| 证据 | 三平台 artifact 与 `cloud-acceptance-verdict-52421122539-1` 已下载核对；Linux/macOS/Windows 七项目 default/PR 全部通过且零跳过 |
+| 合并 | 快进合入 `master`（`ed58f2891`），提交 `ed58f28` 与云端验收候选完全一致 |
+
+说明：Linux strict 仍按任务边界不在此范围（已登记缺陷不通过严格档）；full、长稳与性能专项仍未执行。
