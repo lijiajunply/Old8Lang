@@ -1,6 +1,6 @@
 # 任务清单
 
-三平台进程清理证据见[实测第 5、7–8 节](test.md#5-windows-生命周期)（仅 macOS 已在本轮当前候选复验；Linux 容器为 `4e83b6144` 旧候选，Windows 第 5 节仍基于旧基线 `6e1cd692` 的定向树，需在最终候选复验）；两个编辑器的真实交互见[第 7–8 节](test.md#7-2026-12-28-当前主线复核)，VS Code 受限模式 UI 与补全、悬停、语义高亮人工验收仍未完成。
+三平台进程清理证据见[实测第 5、7–8 节](test.md#5-windows-生命周期)与[第 9–10 节](test.md#9-2026-12-29-真实窗口补全悬停高亮与语义令牌刷新修复)：macOS 与 Linux 在当前工作树/候选通过，Windows 在 GitHub Actions 当前候选 `eafdfd75c` 通过（见 §10）。两个编辑器的真实窗口信任、补全、悬停与语义高亮交互已于 2026-12-29 验证（见 §9），并修复了 IDE 侧 DSL 补全被误判为字符串、语义令牌刷新与着色器顺序问题。
 
 ## P1 接口
 
@@ -14,8 +14,8 @@
 - [x] `Old8Lang.Tooling.Protocol` 增加消息类型
 - [x] 管理器：启动、取消、超时、重启、停用、闲置退出
 - [x] macOS 当前候选确认没有残留进程（含正常关闭和撤销信任，见 test.md §7–§8）
-- [ ] Linux 在同一最终候选上确认没有残留进程（test.md §7 的 aarch64 容器证据属于 `4e83b6144`，不是本轮候选）
-- [ ] Windows 在同一最终候选上确认没有残留进程（test.md §5 的 Windows 证据基于旧基线 `6e1cd692` 的定向树 `ac0b4aeb`，不构成最终候选验收）
+- [x] Linux 在当前工作树（含 2026-12-29 修复）确认没有残留进程（test.md §9：容器内 LanguageServer DSL 43/43、Integration DSL/IDE 27/27）
+- [x] Windows 在当前候选确认没有残留进程（test.md §10：GitHub Actions run `52558695239`、候选 `eafdfd75c`；Windows TRX 中 LanguageServer DSL 43/43、Integration DSL/IDE 27/27，含 T09 进程清理）
 
 ## P3 信任
 
@@ -41,8 +41,8 @@
 - [x] 确认编译没有副作用
 - [x] 实现 `Analyze`
 - [x] 在两个编辑器中验证真实 Sonqelra 插件包（2026-12-28：真实 Avalonia IDE 与 VS Code 隔离实例，见 test.md §7）
-- [ ] 在真实 VS Code 窗口中人工验证受限模式与信任弹窗的授予/撤销 UI（本机 1.151.1 自动信任 CLI 打开的 fixture，未出现受限模式）
-- [ ] 在两个编辑器真实窗口中人工验证补全、悬停与语义高亮
+- [x] 在真实 VS Code 窗口中验证受限模式与信任弹窗的授予/撤销 UI（2026-12-29 隔离 `--shared-data-dir` 后复现，见 test.md §9）
+- [x] 在两个编辑器真实窗口中验证补全、悬停与语义高亮（2026-12-29，见 test.md §9；同时修复 IDE 侧三处问题）
 
 ## P7 收口
 

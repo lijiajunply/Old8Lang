@@ -6,10 +6,12 @@
 
 | 专项 | 当前进度 | 下一步 |
 |---|---|---|
+| [语言能力增强与语法/API 演进（W1–W6）](2026-12-29-语言能力增强与语法API演进/task.md) | 总方案已定稿（W1 `<-?`、W2 类 `async func`、W3 API 现代化、W4 `Set`/`Bytes`、W5 `or` 模式与形参解构、W6 工程库/`@test`/异步底座），待开始实施 | 确认后按 M1（W1 `<-?` 重构）起跑 |
+| [VM 性能优化达到原生 0.75 倍](2026-12-29-VM性能优化达到原生0.75倍/task.md) | 方案已定稿（D1 `VmList` 对标 `List<int>`、D2 无写屏障标量对象、D3 `ILGenerator` 提前至 P1 均已确认），基线 `d78c710b` | 按 P0–P5 推进，首步执行 P0 差分护栏与热路径止血 |
 | [Todo 遗留问题修复](2026-12-29-Todo遗留问题修复/task.md) | 方案已写：90 条按根因分为 10 个工作包，附 16 项待裁定推荐结论 | 维护者确认裁定 R1–R16；并行开展单点修复与门禁稳定性（P1） |
 | [语言契约测试体系](2026-12-23-语言契约测试体系/task.md) | 默认 PR 档 13,075 条全部通过，扩展档全量矩阵与随机对比通过，覆盖缺口基线清零，VM 等待项已转为精确 KnownDefect，夜间全量矩阵入口已合入；严格档仍受既有已知缺陷与待裁定契约阻断 | 修复严格档既有缺陷与待裁定行为，补齐三平台 strict 与云端耗时验收 |
 | [GitHub 云端专项验收](2026-12-24-GitHub云端专项验收/task.md) | 三平台 default/PR 与单独 30 分钟长稳均为 `accepted`；full 被 Linux strict 的 869 KnownFailure / 24 Undecided 阻断；性能云端筛查与本机控制组均为 `local-review`；连续三次完整通过条件未满足，项目提醒未启用 | 在所属专项修复严格档缺陷后重跑 full；低负载环境按原方案复测性能；继续累计可追溯的完整通过运行 |
-| [DSL 编辑器集成](2026-12-23-DSL编辑器集成/task.md) | macOS 自动化与真实窗口插件诊断通过 | 在同一最终候选复验 Windows、Linux 进程清理；人工核验 VS Code 受限模式/信任弹窗及两个编辑器的补全、悬停、语义高亮 |
+| [DSL 编辑器集成](2026-12-23-DSL编辑器集成/task.md) | macOS/Linux 自动化与两编辑器真实窗口信任、补全、悬停、语义高亮通过（2026-12-29 修复 IDE 三处问题，见 test.md §9） | 在同一最终候选复验 Windows 进程清理 |
 | [性能诊断与优化建议](2026-12-24-性能诊断与优化建议/task.md) | 已有静态诊断收集器和 IL 提示规则（35 项测试），解释器性能基线设计与计时边界已并入 | 补 P0/P1 对照与信息不足提示，实现 VM 规则与 CLI 入口，完成解释器性能基线 P0–P4 |
 
 2026-12-29 归档包括 [VM 自适应分层 JIT 与热点优化](../archive/2026-12-22-VM自适应分层JIT与热点优化/task.md)（最终保持默认 Eager，Adaptive、`shared-osr` 与 Tier 2 关闭）、[IL 与 VM 覆盖率](../archive/2026-12-23-IL与VM覆盖率/task.md) 和 [S0–S3 语法与类型推断](../archive/2026-12-27-S0-S3语法/task.md)。
@@ -113,6 +115,8 @@
 
 ## 测试与门禁
 
+- [ ] **Windows 上 `IdeExecutionSessionTests` 临时目录清理报文件占用**：2026-12-29 GitHub Actions run `52558695239` Windows 默认档唯一 Integration 失败为 `IdeExecutionSessionTests.MainViewModel_UntitledDirtyTab_AbortsRunAndDebugWithoutCrashing`，`Directory.Delete(dir, recursive: true)` 抛 `IOException`（临时目录被另一进程占用，可能与后台监视器/任务释放时机有关）；非 DSL 编辑器问题。
+- [ ] **`DirectedReplayPilotEvidenceTests` 依赖未入库的契约设计文档**：2026-12-29 GitHub Actions 三平台默认档均因缺少 `changes/2026-12-23-语言契约测试体系/design.md` 导致 `PilotManifest_RepeatableAndReferencesExactlyFiveExistingCases` 失败；需在仓库中保留该文件或让测试对缺失给出明确基线登记。非 DSL 编辑器问题。
 - [ ] **统一测试 runner 未拒绝 testhost 在全 Passed 后退出 1**：`run_tests.py` 接受带 TRX 的子项目退出 1，整轮结论主要由结果行和失败列表决定；如果宿主在所有用例 Passed 后异常退出，可能仍给出整轮 0。2026-12-29 云端专项独立审核按控制流确认；本专项核验器已单独拒绝这种证据，未改共享 runner。后续须为共享入口补进程退出码与 TRX 终态一致性回归。
 
 [语言契约专项](2026-12-23-语言契约测试体系/task.md)已清零[覆盖缺口基线](../tests/Catalog/coverage-gaps.json)（0 项），VM 等待项已转为精确 KnownDefect 登记；夜间全量矩阵入口见 `.github/workflows/contract-nightly.yml`。严格档与云端统计见[验证记录](2026-12-23-语言契约测试体系/test.md#8-2026-12-29-收口vm-等待项元数据缺口与夜间入口)。

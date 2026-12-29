@@ -35,4 +35,27 @@ public class IdeUnicodePrefixTests
         Assert.True(Old8EditContext.IsInCommentOrString(block, 5));
         Assert.False(Old8EditContext.IsInCommentOrString(block, block.Length));
     }
+
+    [Fact]
+    public void DslBodyAllowsPluginCompletionWhileRawStringsStaySuppressed()
+    {
+        const string dsl = "piece <- dsl edit \"\"\"\nok bad\n\"\"\"\n";
+        Assert.False(Old8EditContext.IsInCommentOrString(dsl, dsl.IndexOf("ok", StringComparison.Ordinal)));
+        Assert.False(Old8EditContext.IsInCommentOrString(dsl, dsl.IndexOf("bad", StringComparison.Ordinal)));
+        Assert.False(Old8EditContext.IsInCommentOrString(dsl, dsl.Length));
+        Assert.True(Old8EditContext.IsInDslBody(dsl, dsl.IndexOf("ok", StringComparison.Ordinal)));
+        Assert.True(Old8EditContext.IsInDslBody(dsl, dsl.IndexOf("bad", StringComparison.Ordinal) + 3));
+        Assert.False(Old8EditContext.IsInDslBody(dsl, dsl.Length));
+
+        const string crlf = "piece <- dsl edit \"\"\"\r\n值\r\n\"\"\"\r\n";
+        Assert.False(Old8EditContext.IsInCommentOrString(crlf, crlf.IndexOf("值", StringComparison.Ordinal)));
+
+        const string raw = "text <- \"\"\"\nraw value\n\"\"\"\n";
+        Assert.True(Old8EditContext.IsInCommentOrString(raw, raw.IndexOf("value", StringComparison.Ordinal)));
+        Assert.False(Old8EditContext.IsInDslBody(raw, raw.IndexOf("value", StringComparison.Ordinal)));
+        Assert.False(Old8EditContext.IsInCommentOrString(raw, raw.Length));
+
+        const string unterminated = "piece <- dsl edit \"\"\"\nok";
+        Assert.True(Old8EditContext.IsInCommentOrString(unterminated, unterminated.Length));
+    }
 }

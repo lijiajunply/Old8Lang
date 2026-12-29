@@ -107,6 +107,8 @@ partial class MainWindow
         var version = document.Version;
         var prefix = Old8EditContext.GetIdentifierPrefix(document.Text, caretOffset);
         var memberAccess = Old8EditContext.IsAfterMemberAccessDot(document.Text, caretOffset);
+        // DSL 正文内只显示插件补全，不混入 Old8Lang 本地片段。
+        var allowSnippets = includeSnippets && !Old8EditContext.IsInDslBody(document.Text, caretOffset);
 
         if (_completionWindow is { } staleWindow &&
             !ReferenceEquals(staleWindow.TextArea.Document, document))
@@ -171,15 +173,15 @@ partial class MainWindow
             return;
         }
 
-        var items = CompletionCandidatePolicy.Filter(completion.Items, includeSnippets);
-        if (items.Count == 0 && !includeSnippets)
+        var items = CompletionCandidatePolicy.Filter(completion.Items, allowSnippets);
+        if (items.Count == 0 && !allowSnippets)
         {
             _completionWasIncomplete = false;
             _completionWindow?.Close();
             return;
         }
 
-        if (items.Count == 0 && includeSnippets && (memberAccess || _snippets.Count == 0))
+        if (items.Count == 0 && allowSnippets && (memberAccess || _snippets.Count == 0))
         {
             _completionWasIncomplete = false;
             _completionWindow?.Close();
@@ -221,7 +223,7 @@ partial class MainWindow
         _completionHistory.SetScope(_vm.WorkspaceRootDirectory);
 
         var orderedItems = CompletionItemOrdering.Order(items);
-        if (includeSnippets && !memberAccess)
+        if (allowSnippets && !memberAccess)
         {
             orderedItems = CompletionCandidatePolicy.RemoveLocalSnippetDuplicates(
                 orderedItems,
@@ -260,7 +262,7 @@ partial class MainWindow
                 documentation: CompletionItemOrdering.ReadDocumentationText(item)));
         }
 
-        if (includeSnippets && !memberAccess)
+        if (allowSnippets && !memberAccess)
         {
             foreach (var snip in _snippets)
             {
