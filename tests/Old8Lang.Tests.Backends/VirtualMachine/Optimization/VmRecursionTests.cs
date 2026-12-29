@@ -34,9 +34,11 @@ public class VmRecursionTests
             return;
         }
 
-        // Debug 帧较大，显式使用桌面主线程的栈预算，避免测试运行器的小栈提前限制正常递归。
+        // Debug 帧较大，显式使用桌面主线程的栈预算，避免测试运行器的小栈提前限制正常递归；
+        // Linux 运行时每帧栈占用略高，给深层生成器链留出余量。
+        var stackSize = OperatingSystem.IsLinux() ? 12 * 1024 * 1024 : 8 * 1024 * 1024;
         Exception? failure = null;
-        var worker = new Thread(() => failure = Record.Exception(VerifyPolicies), 8 * 1024 * 1024);
+        var worker = new Thread(() => failure = Record.Exception(VerifyPolicies), stackSize);
         worker.Start();
         worker.Join();
         if (failure is not null) Assert.Fail(failure.ToString());

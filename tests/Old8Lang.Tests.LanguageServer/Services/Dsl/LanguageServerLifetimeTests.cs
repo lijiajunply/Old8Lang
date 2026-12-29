@@ -35,25 +35,22 @@ public sealed class LanguageServerLifetimeTests
     [InlineData(true)]
     public async Task EmptyOrIdleEof_CancelsPendingWorkAndDisposesOnce(bool initialized)
     {
-        var canceled = Signal();
         var never = Signal();
         var disposed = 0;
+        CancellationToken observed = default;
         var running = LanguageServerLifetime.RunAsync(async token =>
         {
-            using var registration = token.Register(() => canceled.TrySetResult());
+            observed = token;
             if (!initialized)
             {
                 await never.Task.WaitAsync(token);
             }
-            else
-            {
-                // 初始化已完成后，取消证明由退出等待持有的同一个 token 发出。
-                token.Register(() => canceled.TrySetResult());
-            }
+            // 初始化已完成后，退出等待持有同一个 token，由生命周期结束时的取消证明。
         }, never.Task, Task.CompletedTask, () => disposed++, TimeSpan.Zero);
 
         await running.WaitAsync(Limit);
-        await canceled.Task.WaitAsync(Limit);
+        // 不依赖线程池异步回调的时序；RunAsync 完成前必须已取消初始化/退出等待持有的 token。
+        Assert.True(observed.IsCancellationRequested);
         Assert.Equal(1, disposed);
         Assert.False(never.Task.IsCompleted);
     }
