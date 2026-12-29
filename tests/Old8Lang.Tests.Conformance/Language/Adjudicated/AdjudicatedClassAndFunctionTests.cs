@@ -14,7 +14,7 @@ public class AdjudicatedClassAndFunctionTests
             p <- Pair<int, string>()
             PrintLine(p is Pair)
             """, "true")
-            .AwaitVm("CMD-014"),
+            .KnownDefect("CMD-014", ExecutionMode.Vm),
 
         Contract.Ok("CMD-015-OVERLOAD", "SYN-OOP-002:override_dispatch", """
             class A {
@@ -31,7 +31,7 @@ public class AdjudicatedClassAndFunctionTests
             string
             """)
             .KnownDefect("CMD-015", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-015"),
+            .KnownDefect("CMD-015", ExecutionMode.Vm),
 
         Contract.Ok("CMD-021-ASYNC", "SYN-ERR-004:normal", """
             class C {
@@ -41,7 +41,7 @@ public class AdjudicatedClassAndFunctionTests
             PrintLine(await c.load())
             """, "5")
             .KnownDefect("CMD-021", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .AwaitVm("CMD-021"),
+            .KnownDefect("CMD-021", ExecutionMode.Vm),
 
         Contract.Error("CMD-022-PRIVATE", "SYN-OOP-001:private_access_negative", """
             class C {
@@ -55,7 +55,7 @@ public class AdjudicatedClassAndFunctionTests
             """, code: "ACCESS_VIOLATION_ERROR", line: 5)
             .KnownDefect("CMD-054", ExecutionMode.Interpreter)
             .KnownDefect("CMD-022", ExecutionMode.Il)
-            .AwaitVm("CMD-022"),
+            .KnownDefect("CMD-022", ExecutionMode.Vm),
 
         Contract.Ok("CMD-040-INTERFACE", "SYN-OOP-003:normal", """
             interface Shape {
@@ -79,7 +79,7 @@ public class AdjudicatedClassAndFunctionTests
             PrintLine(C.s)
             """, "4")
             .KnownDefect("CMD-044", ExecutionMode.Il)
-            .AwaitVm("CMD-030"),
+            .KnownDefect("CMD-030", ExecutionMode.Vm),
 
         Contract.Ok("CMD-045-MIXIN", "SYN-OOP-004:instance_field_isolation", """
             func mk() {
@@ -91,7 +91,7 @@ public class AdjudicatedClassAndFunctionTests
             class C : M { }
             PrintLine(C().v)
             """, "5")
-            .AwaitVm("CMD-030"),
+            .KnownDefect("CMD-030", ExecutionMode.Vm),
 
         Contract.Ok("CMD-046-NAMED", "SYN-OOP-005:explicit_instantiation", """
             class Box<T> {
@@ -100,7 +100,7 @@ public class AdjudicatedClassAndFunctionTests
             }
             PrintLine(Box<int>(v: 3).v)
             """, "3")
-            .AwaitVm("CMD-046"),
+            .KnownDefect("CMD-046", ExecutionMode.Vm),
 
         Contract.Error("CMD-047-ENUM", "SYN-OOP-007:auto_and_explicit_values", """
             enum C { A }
@@ -109,7 +109,7 @@ public class AdjudicatedClassAndFunctionTests
             .StageIn(ExecutionMode.Il, ExecutionStage.Compile, "Docs/MODE_SUPPORT.md#il-模式")
             .KnownDefect("CMD-038", ExecutionMode.Interpreter)
             .KnownDefect("CMD-047", ExecutionMode.Il)
-            .AwaitVm("CMD-047"),
+            .KnownDefect("CMD-047", ExecutionMode.Vm),
 
         Contract.Ok("CMD-016-REBIND", "SYN-FN-001:normal", """
             func f(n:int):int { return 1 }
@@ -117,7 +117,7 @@ public class AdjudicatedClassAndFunctionTests
             PrintLine(f(0))
             """, "2")
             .KnownDefect("CMD-016", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-016"),
+            .KnownDefect("CMD-016", ExecutionMode.Vm),
 
         Contract.Ok("CMD-017-LOCAL", "SYN-CTL-001:global_vs_local", """
             x <- 1
@@ -132,7 +132,7 @@ public class AdjudicatedClassAndFunctionTests
             1
             """)
             .KnownDefect("CMD-017", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-017"),
+            .KnownDefect("CMD-017", ExecutionMode.Vm),
 
         // 推导式中的 lambda 每轮各自捕获，与 for 循环一致。
         Contract.Ok("CMD-019-LIST", "SYN-PAT-003:normal", """
@@ -146,7 +146,7 @@ public class AdjudicatedClassAndFunctionTests
             3
             """)
             .KnownDefect("CMD-019", ExecutionMode.Il)
-            .AwaitVm("CMD-019"),
+            .KnownDefect("CMD-019", ExecutionMode.Vm),
 
         Contract.Ok("CMD-019-DICT", "SYN-COL-009:normal", """
             fs <- {i: () -> i for i in [1, 2, 3]}
@@ -232,7 +232,7 @@ public class AdjudicatedClassAndFunctionTests
             7
             """)
             .KnownDefect("CMD-074", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-074"),
+            .KnownDefect("CMD-074", ExecutionMode.Vm),
 
         Contract.Undecided("CMD-085-LOCAL-CLASS", "SYN-OOP-001:normal", """
             func f() {

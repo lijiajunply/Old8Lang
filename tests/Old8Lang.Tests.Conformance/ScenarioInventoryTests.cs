@@ -102,7 +102,7 @@ public class ScenarioInventoryTests
                             m => m.ToString(),
                             m => AssertionPlan.ForExpectation(caseDef.GetExpectationFor(m)).ToArray()),
                         KnownDefectLink = caseDef.KnownDefectLink,
-                        DefectIds = [.. caseDef.DefectsByMode.Values.Concat(caseDef.AwaitingByMode.Values).Distinct().Order(StringComparer.Ordinal)],
+                        DefectIds = [.. caseDef.DefectsByMode.Values.Distinct().Order(StringComparer.Ordinal)],
                         OpenQuestion = caseDef.OpenQuestion,
                         Policy = caseDef.Policy.ToString(),
                         EnvironmentDependencies = caseDef.EnvironmentDependencies

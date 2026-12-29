@@ -176,6 +176,7 @@ CI：
 | 工作流 | 触发 | 内容 |
 |--------|------|------|
 | `.github/workflows/conformance-gate.yml` | PR、push、手动；每周 Windows/macOS 完整档 | `run_tests.py --profile default --gate pr` + 契约报告 |
+| `.github/workflows/contract-nightly.yml` | 每日夜间、手动 | `run_tests.py --profile extended --gate pr`（全量矩阵 + 随机程序对比），上传证据与缩小后的失败程序 |
 | `.github/workflows/ci-cd.yml` | tag | 严格默认档 + CLI 真实启动验收 |
 | `.github/workflows/performance-regression.yml` | nightly、手动 | 生命周期间歇/边界 + 基准 cross-mode/phase5/soak（PR 只跑默认档中的 PerformanceSmoke） |
 | `.github/workflows/codeql.yml` | PR、push 到 master、每周一 04:23（北京时间）、手动 | C#（.NET 10 手动构建）与 GitHub Actions 安全分析，结果上传 Code scanning |
@@ -244,7 +245,7 @@ public class NameofContractTests
 | `.Also(场景, …)` | 同一段程序还覆盖的其他场景，每一项都须由输出证明 |
 | `.ThroughCli("-D", "FLAG")` | 在独立进程中经命令行执行，可附加参数；可能终止进程的程序也用它 |
 | `.KnownDefect("CMD-027", ExecutionMode.Il)` | 登记已知缺陷，见 [§4.4](#44-登记已知缺陷)。各模式违反原因不同时可多次调用 |
-| `.AwaitVm("CMD-027")`、`Contract.Undecided(…)` | 暂不能下结论的两种情况，见 [§4.5](#45-等待-vm-基线与待裁定) |
+| `Contract.Undecided(…)` | 正确行为待裁定，只记录现状，见 [§4.5](#45-待裁定) |
 
 需要操作界面（点击按钮、检查窗口文字）时，用 `GuiStep` 写操作与断言，并以 `GuiScenario.Verify` 作为 `CustomVerifier`，
 示例见 `Api/GuiAsyncAndWindowCrossModeTests.cs`。
@@ -351,17 +352,15 @@ python3 tests/Tools/known_defects.py <证据目录> --write
 
 工具只处理用例中已经声明归属的失败。已有条目的失败表现变化时它会停下，确认原因后再加 `--accept-changes`。
 
-### 4.5 等待 VM 基线与待裁定
+### 4.5 待裁定
 
-两者都照常执行并留下证据，但**不算覆盖**：对应场景仍是缺口或单独计数，严格档失败。
+待裁定用例照常执行并留下证据，但**不算覆盖**，严格档失败。
 
 | 写法 | 用途 | 门禁 |
 |------|------|------|
-| `.AwaitVm("CMD-001")` | VM 违反契约，但 VM 分层任务尚未合入，失败表现还会变，暂不能登记 | 只有 VM 和字节码往返可以使用。其他模式仍须通过；报告列出已经通过、可以转正的模式 |
-| `.AwaitRoundTrip("CMD-084")` | 只有字节码往返违反 | 同上，VM 直接执行仍须通过 |
 | `Contract.Undecided(编号, 场景, 源码, 问题, 当前输出)` | 正确行为待维护者决定，只记录现状；其他模式的表现用 `.ObservedIn` 声明 | 输出变化即失败 |
 
-VM 分层任务合入后，把 `AwaitVm`、`AwaitRoundTrip` 改为 `KnownDefect` 并登记，然后删除这两个方法。
+VM 分层任务已合入，VM 与字节码往返违反契约的用例现在直接使用 `KnownDefect` 登记到 `known-defects.json`；原等待基线入口已删除。
 
 ### 4.6 矩阵与随机对比
 

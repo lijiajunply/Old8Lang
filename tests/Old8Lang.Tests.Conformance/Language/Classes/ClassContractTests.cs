@@ -31,7 +31,7 @@ public class ClassContractTests
             s <- Sq()
             """, code: "TYPE_ERROR", line: 4)
             .KnownDefect("CMD-060", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .AwaitVm("CMD-060"),
+            .KnownDefect("CMD-060", ExecutionMode.Vm),
 
         Contract.Ok("SYN-OOP-003-CE1", "SYN-OOP-003:missing_implementation_negative", """
             interface S { func area():int }

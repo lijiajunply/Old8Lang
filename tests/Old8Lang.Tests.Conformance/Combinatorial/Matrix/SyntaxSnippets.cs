@@ -40,6 +40,9 @@ internal sealed record SyntaxSnippet(string FeatureId, string Prelude, string Bo
     /// <summary>规定该限制的文档位置；有值时为不允许的语境生成负例。</summary>
     public string? ScopeAnchor { get; init; }
 
+    /// <summary>片段含 await，defer 语境按语法规定必须报 SYNTAX_ERROR。</summary>
+    public bool RejectsDeferred { get; init; }
+
     /// <summary>不允许的语境报的错误码。</summary>
     public string ForbiddenCode => Scope == SnippetScope.SyncOnly ? "CONTRACT_DECLARATION_ERROR" : "SYNTAX_ERROR";
 

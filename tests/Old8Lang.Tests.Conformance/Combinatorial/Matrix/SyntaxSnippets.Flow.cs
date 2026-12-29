@@ -158,7 +158,12 @@ internal static partial class SyntaxSnippets
             """, """
             loaded <- await load(4)
             PrintLine(loaded)
-            """, "4"),
+            """, "4")
+        {
+            RejectsDeferred = true,
+            ScopeReason = "defer 块内不允许 await，语法规定在解析期报 SYNTAX_ERROR",
+            ScopeAnchor = "Docs/MODE_SUPPORT.md#8-异步编程"
+        },
 
         new("SYN-ERR-005", """
             async func stream() {

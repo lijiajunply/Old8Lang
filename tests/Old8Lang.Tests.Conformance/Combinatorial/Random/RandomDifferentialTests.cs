@@ -41,6 +41,11 @@ public class RandomDifferentialTests
         Assert.Equal("ZERO_DIVISION_ERROR\n", Output(new Guard([new Print(Op("divide", new IntLiteral(1), new IntLiteral(0)))])));
         Assert.Equal("true\n", Output(new Print(new Operation("or_and", "", ValueType.Bool,
             [new BoolLiteral(true), new BoolLiteral(false), new BoolLiteral(false)]))));
+        // 负索引按语言语义指向尾部元素，越界才报 INDEX_ERROR。
+        Assert.Equal("2\n", Output(new Print(Op("index",
+            new ListLiteral([new IntLiteral(1), new IntLiteral(2)]), new IntLiteral(-1)))));
+        Assert.Equal("INDEX_ERROR\n", Output(new Guard([new Print(Op("index",
+            new ListLiteral([new IntLiteral(1)]), new IntLiteral(-2)))])));
         // 块内声明的变量在块外不可见；未捕获的错误使程序无效。
         Assert.Null(Output(new Guard([new Assign("v", new IntLiteral(1), false)]), new Print(new Variable("v", ValueType.Int))));
         Assert.Null(Output(new Print(Op("divide", new IntLiteral(1), new IntLiteral(0)))));

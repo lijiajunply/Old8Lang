@@ -316,8 +316,7 @@ public class ApiCollectionsContractTests
             8
             rejected
             """)
-            .Also("API-INS-254:empty_or_null_negative")
-            .AwaitVm("CMD-093"),
+            .Also("API-INS-254:empty_or_null_negative"),
 
         Contract.Ok("API-INS-255-C2", "API-INS-255:boundary", """
             one <- ("abcd", "abcd")
@@ -332,8 +331,7 @@ public class ApiCollectionsContractTests
             4
             rejected
             """)
-            .Also("API-INS-255:empty_or_null_negative")
-            .AwaitVm("CMD-093"),
+            .Also("API-INS-255:empty_or_null_negative"),
 
         Contract.Ok("API-INS-256-C2", "API-INS-256:boundary", """
             one <- ("abcd", "abcd")
@@ -348,8 +346,7 @@ public class ApiCollectionsContractTests
             4
             rejected
             """)
-            .Also("API-INS-256:empty_or_null_negative")
-            .AwaitVm("CMD-093"),
+            .Also("API-INS-256:empty_or_null_negative"),
 
         Contract.Ok("API-INS-257-C2", "API-INS-257:boundary", """
             one <- ("abcd", "abcd")
@@ -365,7 +362,7 @@ public class ApiCollectionsContractTests
             rejected
             """)
             .Also("API-INS-257:empty_or_null_negative")
-            .AwaitVm("CMD-093")
+
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

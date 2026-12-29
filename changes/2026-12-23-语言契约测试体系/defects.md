@@ -109,4 +109,6 @@
 | CMD-101 | 选择性导入的宿主函数使用命名实参 | — | — | 1 | 1 |
 | CMD-102 | 异步按钮抛出字符串，未捕获时的行号 | 2 | 1 | — | — |
 
-待裁定：CMD-056（启动前 `Thread.Cancel()`）、CMD-057（`Assert.Throws` 吞掉断言失败）、CMD-085（函数体内声明类）。
+待裁定：CMD-056（启动前 `Thread.Cancel()`）、CMD-057（`Assert.Throws` 吞掉断言失败）、CMD-085（函数体内声明类）、CMD-106（`ShowValues` 转储输出格式）、CMD-107（按方法调用 `TaskScheduler.Default()`）。
+
+2026-12-29 扩展档首次全量运行新登记 8 个根因：CMD-108 至 CMD-115（IL/解释器/VM 及模块预编译指令，详见 [验证 §8.3](test.md#83-扩展档全量矩阵与随机对比) 与 `tests/Catalog/known-defects.json`）。

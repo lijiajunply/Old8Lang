@@ -148,7 +148,7 @@ public class ApiHandleAndReflectionContractTests
             0
             2
             """)
-            .AwaitVm("CMD-095"),
+            .KnownDefect("CMD-095", ExecutionMode.Vm),
 
         // 参数个数不符一律拒绝；错误码是否为语言级错误由 ApiArgumentMatrix 另行约束。
         Contract.Ok("API-GLB-017-C4", "API-GLB-017:invalid_args_negative", """

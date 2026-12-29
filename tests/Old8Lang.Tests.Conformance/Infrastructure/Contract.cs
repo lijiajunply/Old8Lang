@@ -60,10 +60,6 @@ public sealed partial record ConformanceCase
 
     public IReadOnlyList<ExecutionMode> KnownDefectModes => [.. DefectsByMode.Keys];
 
-    /// <summary>等待清洁基线的模式及对应缺陷编号，见 <see cref="AwaitVm"/>。</summary>
-    public IReadOnlyDictionary<ExecutionMode, string> AwaitingByMode { get; private init; } =
-        new Dictionary<ExecutionMode, string>();
-
     /// <summary>追加在脚本路径之后的命令行参数，只对独立进程执行有效。</summary>
     public IReadOnlyList<string> CliArguments { get; private init; } = [];
 
@@ -117,23 +113,6 @@ public sealed partial record ConformanceCase
 
         return this with { KnownDefectLink = KnownDefectLink ?? defectId, DefectsByMode = defects };
     }
-
-    /// <summary>
-    /// VM 与字节码往返违反契约，但 VM 分层任务尚未合入，失败表现还会变化，暂不能登记到 known-defects.json。
-    /// 两种模式照常执行并留下证据，但不影响用例结论；对应场景仍计为缺口，严格档失败。
-    /// VM 合入后改为 <see cref="KnownDefect"/>，并删除本方法。
-    /// </summary>
-    public ConformanceCase AwaitVm(string defectId) => Await(defectId, ExecutionMode.Vm, ExecutionMode.VmRoundTrip);
-
-    /// <summary>同 <see cref="AwaitVm"/>，但只有字节码往返违反契约，VM 直接执行仍须通过。</summary>
-    public ConformanceCase AwaitRoundTrip(string defectId) => Await(defectId, ExecutionMode.VmRoundTrip);
-
-    private ConformanceCase Await(string defectId, params ExecutionMode[] modes) => this with
-    {
-        AwaitingByMode = new Dictionary<ExecutionMode, string>(modes.ToDictionary(m => m, _ => defectId))
-    };
-
-    public bool IsAwaitingIn(ExecutionMode mode) => AwaitingByMode.ContainsKey(mode);
 
     internal static ConformanceCase CreateUndecided(ConformanceCase caseDef, string question) =>
         caseDef with { OpenQuestion = question };
@@ -218,11 +197,6 @@ internal static partial class ContractRules
             ValidateKnownDefect(caseDef, errors);
         }
 
-        if (caseDef.AwaitingByMode.Count > 0)
-        {
-            ValidateAwaiting(caseDef, errors);
-        }
-
         if (!caseDef.IsContract)
         {
             return;
@@ -300,21 +274,6 @@ internal static partial class ContractRules
         if (caseDef.Policy == ExecutionPolicy.StagedGate)
         {
             errors.Add($"用例 '{id}' 不能同时使用逐级门禁和已知缺陷：前一级失败会使后续模式没有证据。");
-        }
-    }
-
-    private static void ValidateAwaiting(ConformanceCase caseDef, List<string> errors)
-    {
-        var id = caseDef.CaseId;
-        if (!caseDef.AwaitingByMode.Values.All(DefectIdPattern().IsMatch))
-        {
-            errors.Add($"用例 '{id}' 的缺陷编号格式应为 CMD-001。");
-        }
-
-        if (!caseDef.IsContract || caseDef.AwaitingByMode.Keys.Except(caseDef.GetTargetModes()).Any() ||
-            caseDef.AwaitingByMode.Keys.Any(caseDef.IsKnownDefectIn) || caseDef.Policy == ExecutionPolicy.StagedGate)
-        {
-            errors.Add($"用例 '{id}' 的 AwaitVm / AwaitRoundTrip 只用于 Contract 用例中实际执行、未登记缺陷的模式，且不能与逐级门禁同用。");
         }
     }
 

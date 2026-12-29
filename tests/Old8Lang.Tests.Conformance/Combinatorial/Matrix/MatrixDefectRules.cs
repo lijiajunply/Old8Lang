@@ -11,8 +11,8 @@ internal sealed record MatrixDefectRule(string DefectId, string Mode, params str
 }
 
 /// <summary>
-/// 按根因登记矩阵缺陷。解释器与 IL 用 KnownDefect，失败表现另须登记在 known-defects.json；
-/// VM 与字节码往返等待清洁基线。规则多写会因“缺陷已修复”失败，少写会因用例失败而暴露。
+/// 按根因登记矩阵缺陷。四种模式都使用 KnownDefect，失败表现另须登记在 known-defects.json；
+/// 规则多写会因“缺陷已修复”失败，少写会因用例失败而暴露。
 /// </summary>
 internal static class MatrixDefectRules
 {
@@ -21,7 +21,11 @@ internal static class MatrixDefectRules
     public static ConformanceCase Apply(
         ConformanceCase caseDef, IReadOnlyList<MatrixDefectRule> rules, params string[] tuple)
     {
-        foreach (var (name, mode) in new[] { (ByInterpreter, ExecutionMode.Interpreter), (ByIl, ExecutionMode.Il) })
+        foreach (var (name, mode) in new[]
+                 {
+                     (ByInterpreter, ExecutionMode.Interpreter), (ByIl, ExecutionMode.Il),
+                     (ByVm, ExecutionMode.Vm), (ByRoundTrip, ExecutionMode.VmRoundTrip)
+                 })
         {
             if (Find(name) is { } defect)
             {
@@ -29,9 +33,7 @@ internal static class MatrixDefectRules
             }
         }
 
-        return Find(ByVm) is { } vm ? caseDef.AwaitVm(vm)
-            : Find(ByRoundTrip) is { } roundTrip ? caseDef.AwaitRoundTrip(roundTrip)
-            : caseDef;
+        return caseDef;
 
         string? Find(string mode) => rules.FirstOrDefault(rule => rule.Mode == mode && rule.Matches(tuple))?.DefectId;
     }

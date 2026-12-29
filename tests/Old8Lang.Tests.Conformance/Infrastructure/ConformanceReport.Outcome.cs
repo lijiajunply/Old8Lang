@@ -12,10 +12,7 @@ public sealed partial record ConformanceReport
 
     // 按模式登记缺陷时，未列出的模式必须通过，否则整条用例判为失败。
     private bool IsDefectScoped => Case.KnownDefectModes.Count > 0;
-    private bool PassesWhereJudged =>
-        ModeResults.All(r => r.Passed || Case.IsAwaitingIn(r.Mode)) &&
-        Discrepancies.All(d => Case.IsAwaitingIn(d.LeftMode) || Case.IsAwaitingIn(d.RightMode));
-    private bool IsAllowedToFail(ExecutionMode mode) => Case.IsKnownDefectIn(mode) || Case.IsAwaitingIn(mode);
+    private bool IsAllowedToFail(ExecutionMode mode) => Case.IsKnownDefectIn(mode);
     private bool HasRecoveredDefectMode => ModeResults.Any(r => r.Passed && Case.IsKnownDefectIn(r.Mode));
     private bool FailsOnlyInDefectModes =>
         ModeResults.All(r => r.Passed || IsAllowedToFail(r.Mode)) &&
@@ -33,7 +30,6 @@ public sealed partial record ConformanceReport
         : IsKnownDefectRecovered ? ConformanceOutcome.KnownDefectRecovered
         : IsKnownFailure ? ConformanceOutcome.KnownFailure
         : HasCleanupFailure ? ConformanceOutcome.Failed
-        : Case.AwaitingByMode.Count > 0 && PassesWhereJudged ? ConformanceOutcome.AwaitingBaseline
         : RawPassed ? (Case.OpenQuestion is null ? ConformanceOutcome.Passed : ConformanceOutcome.Undecided)
         : ConformanceOutcome.Failed;
 }

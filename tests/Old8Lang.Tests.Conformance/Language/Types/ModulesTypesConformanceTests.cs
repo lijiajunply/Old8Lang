@@ -163,7 +163,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-004-N1",
             FeatureIds = ["SYN-MOD-004"],
-            ScenarioIds = ["SYN-MOD-004:normal_when_env_ready", "SYN-MOD-004:il_explicit_rejection"],
+            ScenarioIds = ["SYN-MOD-004:normal_when_env_ready", "SYN-MOD-004:il_explicit_rejection", "SYN-MOD-004:env_dependency_python_js"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 extern "pymodule:math" {

@@ -249,7 +249,9 @@ internal static class ProgramEvaluator
                     }
 
                     var (items, position) = ((ImmutableArray<int>)Get(0), Int(1));
-                    return position >= 0 && position < items.Length ? items[position] : throw new LanguageError("INDEX_ERROR");
+                    // 数组/列表索引支持负索引：-1 指向最后一个元素（MODE_SUPPORT §3）。
+                    var resolved = position < 0 ? position + items.Length : position;
+                    return resolved >= 0 && resolved < items.Length ? items[resolved] : throw new LanguageError("INDEX_ERROR");
                 default: throw new InvalidOperationException($"未知运算: {operation.Name}");
             }
         }

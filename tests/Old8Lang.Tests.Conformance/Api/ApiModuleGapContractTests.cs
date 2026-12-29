@@ -174,7 +174,11 @@ public class ApiModuleGapContractTests
             }
             select Case(item.Item1, part.Item1, part.Item2, part.Item3, part.Item4),
         Negative(289, "Database", "Database.CreateMySqlConnection()", "Database.CreateMySqlConnection(\"none=1\")"),
-        Negative(291, "Database", "Database.CreatePostgresConnection()", "Database.CreatePostgresConnection(\"none=1\")")
+        Negative(291, "Database", "Database.CreatePostgresConnection()", "Database.CreatePostgresConnection(\"none=1\")"),
+        Contract.Ok("API-MOD-289-boundary", "API-MOD-289:boundary",
+            "import Database\nc <- Database.CreateMySqlConnection(\"\")\nPrintLine(c != null)", "true"),
+        Contract.Ok("API-MOD-291-boundary", "API-MOD-291:boundary",
+            "import Database\nc <- Database.CreatePostgresConnection(\"\")\nPrintLine(c != null)", "true")
     ];
 
     private static ConformanceCase Model(int id, string train, string smallRows, string body, string output) =>

@@ -77,7 +77,6 @@ public static class EvidenceRecorder
                         $"[{discrepancy.LeftMode} vs {discrepancy.RightMode}] ({discrepancy.Dimension}): {discrepancy.Detail}")
                     .ToArray(),
                 knownDefectLink = report.Case.DefectLinkFor(modeResult.Mode),
-                awaitingDefect = report.Case.AwaitingByMode.GetValueOrDefault(modeResult.Mode),
                 openQuestion = report.Case.OpenQuestion,
                 policy = report.Case.Policy.ToString(),
                 catalogVersion = CatalogVersion,
@@ -153,11 +152,6 @@ public static class EvidenceRecorder
         if (modeResult.Execution.Status == ExecutionStatus.Blocked)
         {
             return ConformanceOutcome.Blocked;
-        }
-
-        if (report.Case.IsAwaitingIn(modeResult.Mode))
-        {
-            return ConformanceOutcome.AwaitingBaseline;
         }
 
         if (report.Case.DefectLinkFor(modeResult.Mode) is not null)

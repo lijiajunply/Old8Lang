@@ -422,19 +422,19 @@ public class ApiDatabaseModuleConformanceTests
     }
 
     /// <summary>
-    /// 外部服务器连接在本机不可执行：MySQL/PostgreSQL 需要真实服务与连接串。
-    /// ORM 增删改与 QueryById/QueryAll 是宿主专用入口，语言侧由 API-MOD-DB005-N1 验证可捕获诊断。
+    /// 外部服务器连接的正常、别名与空连接串边界由 <see cref="ApiModuleGapContractTests"/> 覆盖；
+    /// 真实服务器往返由环境档验证。ORM 增删改与 QueryById/QueryAll 是宿主专用入口，
+    /// 语言侧由 API-MOD-DB005-N1 验证可捕获诊断。
     /// </summary>
     [Fact]
-    public void ExternalServerAndOrmEntityEntries_AreDeclaredUnexecuted()
+    public void ServerConnectionBoundaryCases_AreRegisteredInGapSuite()
     {
-        var declared = new Dictionary<string, string>
+        foreach (var id in new[] { 289, 291 })
         {
-            ["API-MOD-289"] = "CreateMySqlConnection：需要外部 MySQL 服务与连接串。",
-            ["API-MOD-291"] = "CreatePostgresConnection：需要外部 PostgreSQL 服务与连接串。"
-        };
-        Assert.Equal(2, declared.Count);
-        Assert.DoesNotContain(Cases, c => c.ApiIds.Any(declared.ContainsKey));
+            var scenario = $"API-MOD-{id}:boundary";
+            Assert.Contains(ApiModuleGapContractTests.Cases,
+                c => c.ApiIds.Contains($"API-MOD-{id}") && c.ScenarioIds.Contains(scenario));
+        }
     }
 
     [Fact]

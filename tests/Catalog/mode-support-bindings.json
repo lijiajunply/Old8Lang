@@ -267,7 +267,6 @@
       "在生成器内调用扩展方法": ["CMD-078"],
       "在异步函数内调用内置类型的扩展方法": ["CMD-081"],
       "在类方法内调用泛型函数": ["CMD-080"],
-      "部分内置方法的回调参数（如元组的 `Sum`、`Min`）": ["CMD-093"],
       "函数外的 `yield`": ["CMD-063"],
       "模块内未导入的函数与入口函数同名": ["CMD-089"],
       "模块函数内的生成器": ["CMD-082"],
@@ -281,14 +280,12 @@
       "列表推导式的循环变量与外层变量同名": ["CMD-097"],
       "`using` 释放大写的 `Dispose()`": ["CMD-004"],
       "`using` 块内首次声明的变量": ["CMD-018"],
-      "`defer` 与 `finally` 的顺序": ["CMD-006"],
       "生成器内的 `defer`": ["CMD-005"],
       "生成器内的 `using`": ["CMD-073"],
-      "`dispose()` 有返回值时，函数返回后继续运算": ["CMD-042"],
       "`spawn(f).Retry(n)`": ["CMD-041"],
       "启动前 `Cancel()`，再 `Start()`": ["CMD-056-CANCEL"],
       "无限递归": ["CMD-023"],
-      "`Assert.Throws(() -> { Assert.True(false) })`": ["CMD-057", "CMD-057-THROWS"],
+      "`Assert.Throws(() -> { Assert.True(false) })`": ["CMD-057-THROWS"],
       "`TestRunner.RunTest` 失败结果的 `r[\"errorMessage\"].Contains(\"x\")`": ["CMD-048"],
       "类型值方法、数组 `Set` 等参数个数不符，`Task.Delay(-5)`，或等待 `Task.FromException(\"x\")`": ["CMD-086"],
       "`int(null)`、`GetEnv(null)`、`Exec(null)` 等": ["CMD-087"],
@@ -305,7 +302,17 @@
       "内置函数报错的行号": ["CMD-049"],
       "使用未声明的变量、列表字面量元素类型不符": ["CMD-055"],
       "异步按钮抛出字符串，未捕获时的行号": ["CMD-102"],
-      "函数体内声明类": ["CMD-085-LOCAL-CLASS"]
+      "异步函数内联合类型变量赋值": ["CMD-113"],
+      "生成器内 `select` 的发送分支": ["CMD-112"],
+      "推导式的元素为函数调用": ["CMD-114"],
+      "模块函数内使用 `Task`": ["CMD-111"],
+      "导入模块中的预编译指令": ["CMD-115"],
+      "`del` 在 `defer`、实例方法、静态方法内": ["CMD-108"],
+      "`finally` 内循环的 `continue`/`break`": ["CMD-109"],
+      "`finally` 内嵌套 `try`/`finally`": ["CMD-110"],
+      "函数体内声明类": ["CMD-085-LOCAL-CLASS"],
+      "`ShowValues` 的转储输出格式": ["CMD-106-SHOWVALUES", "CMD-106-SHOWVALUES-EMPTY"],
+      "按方法调用属性 `TaskScheduler.Default()`": ["CMD-107-TASKSCHEDULER"]
     }
   }
 }

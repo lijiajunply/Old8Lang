@@ -1,0 +1,52 @@
+name: Contract nightly
+
+# 夜间全量契约：扩展档运行全部矩阵组合与随机程序对比，失败时保留缩小后的程序。
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'O8_RANDOM_SEED start seed'
+        type: string
+        default: '20261228'
+      count:
+        description: 'O8_RANDOM_COUNT generated programs'
+        type: string
+        default: '300'
+  schedule:
+    - cron: '0 18 * * *' # 02:00 Asia/Shanghai
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.100'
+  O8_CONFORMANCE_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  extended:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 覆盖登记须与完整历史比较，浅克隆会使门禁失败
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run extended matrix and random differential gate
+        env:
+          O8_RANDOM_SEED: ${{ github.event.inputs.seed || '20261228' }}
+          O8_RANDOM_COUNT: ${{ github.event.inputs.count || '300' }}
+        run: python tests/Tools/run_tests.py --profile extended --configuration Release --gate pr --run-id "${O8_CONFORMANCE_RUN_ID}"
+      - name: Upload nightly evidence and shrunk programs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contract-nightly-evidence
+          path: |
+            tests/artifacts/${{ env.O8_CONFORMANCE_RUN_ID }}/**
+            tests/artifacts/random/**
+            conformance-artifacts/**

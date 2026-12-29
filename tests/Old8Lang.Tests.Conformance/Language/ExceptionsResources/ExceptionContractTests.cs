@@ -120,13 +120,12 @@ public class ExceptionContractTests
             y <- x++
             """, code: "INVALID_OPERATION_ERROR", line: 3)
             .KnownDefect("CMD-092", ExecutionMode.Il)
-            .AwaitVm("CMD-058"),
+            .KnownDefect("CMD-058", ExecutionMode.Vm),
 
         Contract.Ok("CMD-093-NEGATE", "SYN-FN-002:higher_order_pass_return", """
             t <- (4, 5)
             PrintLine(t.Min((x) -> -x))
             """, "-5")
-            .AwaitVm("CMD-093")
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

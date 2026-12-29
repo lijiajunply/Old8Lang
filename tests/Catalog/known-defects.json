@@ -5,6 +5,786 @@
   "skippedEntries": [],
   "conformanceEntries": [
     {
+      "defectId": "CMD-001",
+      "caseId": "CMD-001-LAMBDA",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "CMD-001-LAMBDA",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-class-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-class-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-class-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-class-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-distinct-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-distinct-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-distinct-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-distinct-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-int-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-int-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-int-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-int-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-list-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-list-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-list-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-list-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-literal-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-literal-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-literal-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-literal-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-nullable-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-nullable-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-nullable-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-nullable-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-refined-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-refined-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-refined-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-refined-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-string-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-string-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-string-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-string-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-union-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-union-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-union-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-001",
+      "caseId": "MTX-lambda-union-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "CMD-002-LAMBDA",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "CMD-002-LAMBDA",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "CMD-002-NAMED",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "CMD-002-NAMED",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-class-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-class-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-class-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-class-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-distinct-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-distinct-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-distinct-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-distinct-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-int-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-int-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-int-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-int-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-list-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-list-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-list-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-list-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-literal-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-literal-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-literal-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-literal-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-nullable-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-nullable-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-nullable-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-nullable-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-refined-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-refined-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-refined-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-refined-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-string-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-string-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-string-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-string-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-union-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-union-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-union-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
+      "defectId": "CMD-002",
+      "caseId": "MTX-dynamic_call-union-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n\"，实际: \"\""
+      ]
+    },
+    {
       "defectId": "CMD-003",
       "caseId": "CMD-003-ARRAY",
       "mode": "Il",
@@ -186,8 +966,48 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-class-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-class-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-class-R",
       "mode": "Il",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'n'"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-class-R",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'n'"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-class-R",
+      "mode": "VmRoundTrip",
       "stage": "Execute",
       "assertionId": "status",
       "failureContains": [
@@ -206,6 +1026,26 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-distinct-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-distinct-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-distinct-R",
       "mode": "Il",
       "stage": "Execute",
@@ -216,8 +1056,88 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-distinct-R",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'Value'"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-distinct-R",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'Value'"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-int-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-int-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-int-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-int-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-list-L",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-list-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-list-L",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -236,8 +1156,48 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-list-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n[1]\\n\"，实际: \"[\"x\"]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-list-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n[1]\\n\"，实际: \"[\"x\"]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-literal-L",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-literal-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-literal-L",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -256,8 +1216,48 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-literal-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\non\\n\"，实际: \"broken\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-literal-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\non\\n\"，实际: \"broken\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-nullable-L",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-nullable-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-nullable-L",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -276,8 +1276,48 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-nullable-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-nullable-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-refined-L",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-refined-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-refined-L",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -296,8 +1336,48 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-refined-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"200\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-refined-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"200\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-string-L",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-string-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-string-L",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -316,6 +1396,26 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-string-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\na\\n\"，实际: \"5\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-string-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\na\\n\"，实际: \"5\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-union-L",
       "mode": "Il",
       "stage": "Observe",
@@ -326,8 +1426,48 @@
     },
     {
       "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-union-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-union-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-003",
       "caseId": "MTX-object_destructure-union-R",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"true\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-union-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"true\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-003",
+      "caseId": "MTX-object_destructure-union-R",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -676,6 +1816,26 @@
     },
     {
       "defectId": "CMD-005",
+      "caseId": "CMD-005-BREAK",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1\\ndeferred\\nend\\n\"，实际: \"deferred\\n1\\nend\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-005",
+      "caseId": "CMD-005-BREAK",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1\\ndeferred\\nend\\n\"，实际: \"deferred\\n1\\nend\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-005",
       "caseId": "CMD-005-COMPLETE",
       "mode": "Il",
       "stage": "Compile",
@@ -692,6 +1852,26 @@
       "assertionId": "stdout",
       "failureContains": [
         "stdout 不匹配。预期: \"1\\n2\\ndeferred\\nend\\n\"，实际: \"1\\n2\\nend\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-005",
+      "caseId": "CMD-005-COMPLETE",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1\\n2\\ndeferred\\nend\\n\"，实际: \"deferred\\n1\\n2\\nend\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-005",
+      "caseId": "CMD-005-COMPLETE",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1\\n2\\ndeferred\\nend\\n\"，实际: \"deferred\\n1\\n2\\nend\\n\""
       ]
     },
     {
@@ -795,6 +1975,26 @@
       ]
     },
     {
+      "defectId": "CMD-008",
+      "caseId": "CMD-008-PARAM",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-008",
+      "caseId": "CMD-008-PARAM",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
       "defectId": "CMD-009",
       "caseId": "CMD-009-LOCAL",
       "mode": "Interpreter",
@@ -806,8 +2006,48 @@
     },
     {
       "defectId": "CMD-009",
+      "caseId": "CMD-009-LOCAL",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1.5\\n\"，实际: \"1\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-009",
+      "caseId": "CMD-009-LOCAL",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1.5\\n\"，实际: \"1\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-009",
       "caseId": "CMD-009-PARAM",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1.5\\n\"，实际: \"1\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-009",
+      "caseId": "CMD-009-PARAM",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1.5\\n\"，实际: \"1\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-009",
+      "caseId": "CMD-009-PARAM",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -1095,6 +2335,266 @@
       ]
     },
     {
+      "defectId": "CMD-012",
+      "caseId": "CMD-012-PROPERTY",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "CMD-012-PROPERTY",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-class-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-class-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-class-R",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'n'"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-class-R",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'n'"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-int-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-int-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-int-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-int-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-list-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-list-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-list-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n[1]\\n\"，实际: \"[\"x\"]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-list-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n[1]\\n\"，实际: \"[\"x\"]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-nullable-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-nullable-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-nullable-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-nullable-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-string-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-string-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-string-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\na\\n\"，实际: \"5\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-string-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\na\\n\"，实际: \"5\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-union-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-union-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-union-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"true\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-012",
+      "caseId": "MTX-property-union-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"true\\n\""
+      ]
+    },
+    {
       "defectId": "CMD-013",
       "caseId": "CMD-013-FIELD",
       "mode": "Interpreter",
@@ -1245,9 +2745,49 @@
       ]
     },
     {
+      "defectId": "CMD-014",
+      "caseId": "CMD-014-GENERIC",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-014",
+      "caseId": "CMD-014-GENERIC",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
       "defectId": "CMD-015",
       "caseId": "CMD-015-OVERLOAD",
       "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): 类型不匹配: 期望 string，但得到 int。参数 'x' 类型不匹配"
+      ]
+    },
+    {
+      "defectId": "CMD-015",
+      "caseId": "CMD-015-OVERLOAD",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): 类型不匹配: 期望 string，但得到 int。参数 'x' 类型不匹配"
+      ]
+    },
+    {
+      "defectId": "CMD-015",
+      "caseId": "CMD-015-OVERLOAD",
+      "mode": "VmRoundTrip",
       "stage": "Execute",
       "assertionId": "status",
       "failureContains": [
@@ -1265,6 +2805,26 @@
       ]
     },
     {
+      "defectId": "CMD-016",
+      "caseId": "CMD-016-REBIND",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"2\\n\"，实际: \"1\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-016",
+      "caseId": "CMD-016-REBIND",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"2\\n\"，实际: \"1\\n\""
+      ]
+    },
+    {
       "defectId": "CMD-017",
       "caseId": "CMD-017-LOCAL",
       "mode": "Interpreter",
@@ -1275,9 +2835,49 @@
       ]
     },
     {
+      "defectId": "CMD-017",
+      "caseId": "CMD-017-LOCAL",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"7\\n1\\n\"，实际: \"7\\n7\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-017",
+      "caseId": "CMD-017-LOCAL",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"7\\n1\\n\"，实际: \"7\\n7\\n\""
+      ]
+    },
+    {
       "defectId": "CMD-018",
       "caseId": "CMD-018-SCOPE",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-018",
+      "caseId": "CMD-018-SCOPE",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-018",
+      "caseId": "CMD-018-SCOPE",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -1305,6 +2905,26 @@
       ]
     },
     {
+      "defectId": "CMD-019",
+      "caseId": "CMD-019-LIST",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1\\n2\\n3\\n\"，实际: \"3\\n3\\n3\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-019",
+      "caseId": "CMD-019-LIST",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"1\\n2\\n3\\n\"，实际: \"3\\n3\\n3\\n\""
+      ]
+    },
+    {
       "defectId": "CMD-021",
       "caseId": "CMD-021-ASYNC",
       "mode": "Il",
@@ -1325,9 +2945,49 @@
       ]
     },
     {
+      "defectId": "CMD-021",
+      "caseId": "CMD-021-ASYNC",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: MethodNotFoundError (Code=METHOD_NOT_FOUND_ERROR): 类 'C' 中未找到方法 'load'"
+      ]
+    },
+    {
+      "defectId": "CMD-021",
+      "caseId": "CMD-021-ASYNC",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: MethodNotFoundError (Code=METHOD_NOT_FOUND_ERROR): 类 'C' 中未找到方法 'load'"
+      ]
+    },
+    {
       "defectId": "CMD-022",
       "caseId": "CMD-022-PRIVATE",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-022",
+      "caseId": "CMD-022-PRIVATE",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-022",
+      "caseId": "CMD-022-PRIVATE",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -1366,6 +3026,26 @@
     },
     {
       "defectId": "CMD-026",
+      "caseId": "CMD-026-POW",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-026",
+      "caseId": "CMD-026-POW",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-026",
       "caseId": "CMD-026-SUM",
       "mode": "Il",
       "stage": "Observe",
@@ -1385,6 +3065,86 @@
       ]
     },
     {
+      "defectId": "CMD-026",
+      "caseId": "CMD-026-SUM",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-026",
+      "caseId": "CMD-026-SUM",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-DBL-DBL",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-DBL-DBL",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-DBL-INT",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-DBL-INT",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-INT-DBL",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-INT-DBL",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
       "defectId": "CMD-027",
       "caseId": "CMD-027-MOD-DBL-DBL",
       "mode": "Il",
@@ -1392,6 +3152,26 @@
       "assertionId": "error.line",
       "failureContains": [
         "错误行号不匹配。预期行号: 2，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-MOD-DBL-DBL",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-MOD-DBL-DBL",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
       ]
     },
     {
@@ -1415,6 +3195,26 @@
       ]
     },
     {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-NEG-ZERO",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-027",
+      "caseId": "CMD-027-NEG-ZERO",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
       "defectId": "CMD-028",
       "caseId": "CMD-028-AND-OR",
       "mode": "Il",
@@ -1428,6 +3228,26 @@
       "defectId": "CMD-028",
       "caseId": "CMD-028-AND-OR",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-AND-OR",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-AND-OR",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -1448,6 +3268,26 @@
       "defectId": "CMD-028",
       "caseId": "CMD-028-IF",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"then\\n\"，实际: \"else\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-IF",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"then\\n\"，实际: \"else\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-IF",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -1476,6 +3316,26 @@
     },
     {
       "defectId": "CMD-028",
+      "caseId": "CMD-028-PREDICATE",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: PreconditionError (Code=PRECONDITION_ERROR): 函数/类型 'f' 第 1 条契约失败（requires 前置条件）：x > 0 or x == 0 and x < 0"
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-PREDICATE",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: PreconditionError (Code=PRECONDITION_ERROR): 函数/类型 'f' 第 1 条契约失败（requires 前置条件）：x > 0 or x == 0 and x < 0"
+      ]
+    },
+    {
+      "defectId": "CMD-028",
       "caseId": "CMD-028-SHORT",
       "mode": "Il",
       "stage": "Observe",
@@ -1488,6 +3348,26 @@
       "defectId": "CMD-028",
       "caseId": "CMD-028-SHORT",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"called\\ntrue\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-SHORT",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"called\\ntrue\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-SHORT",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -1516,6 +3396,26 @@
     },
     {
       "defectId": "CMD-028",
+      "caseId": "CMD-028-WHERE",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"caught\\n\"，实际: \"other\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-WHERE",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"caught\\n\"，实际: \"other\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
       "caseId": "CMD-028-XOR-AND",
       "mode": "Il",
       "stage": "Observe",
@@ -1528,6 +3428,26 @@
       "defectId": "CMD-028",
       "caseId": "CMD-028-XOR-AND",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-XOR-AND",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-XOR-AND",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -1556,6 +3476,26 @@
     },
     {
       "defectId": "CMD-028",
+      "caseId": "CMD-028-XOR-OR",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "CMD-028-XOR-OR",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
       "caseId": "SYN-OP-003-P1",
       "mode": "Il",
       "stage": "Observe",
@@ -1575,6 +3515,26 @@
       ]
     },
     {
+      "defectId": "CMD-028",
+      "caseId": "SYN-OP-003-P1",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-028",
+      "caseId": "SYN-OP-003-P1",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"false\\n\""
+      ]
+    },
+    {
       "defectId": "CMD-029",
       "caseId": "CMD-029-ADD",
       "mode": "Il",
@@ -1592,6 +3552,26 @@
       "assertionId": "status",
       "failureContains": [
         "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 不支持类型 'TaskLangValue' 和 'IntLangValue' 的加法操作"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-ADD",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 无法对类型 Task 和 Int 执行加法:"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-ADD",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 无法对类型 Task 和 Int 执行加法:"
       ]
     },
     {
@@ -1608,6 +3588,26 @@
       "defectId": "CMD-029",
       "caseId": "CMD-029-COALESCE",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"7\\n\"，实际: \"null\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-COALESCE",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"7\\n\"，实际: \"null\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-COALESCE",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -1636,6 +3636,26 @@
     },
     {
       "defectId": "CMD-029",
+      "caseId": "CMD-029-EQ",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): await 只能用于 Task 或 VMThreadLangValue 类型，实际类型为 Bool"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-EQ",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): await 只能用于 Task 或 VMThreadLangValue 类型，实际类型为 Bool"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
       "caseId": "CMD-029-INDEX",
       "mode": "Il",
       "stage": "Execute",
@@ -1656,6 +3676,26 @@
     },
     {
       "defectId": "CMD-029",
+      "caseId": "CMD-029-INDEX",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): 无法对类型 Task 执行索引访问"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-INDEX",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): 无法对类型 Task 执行索引访问"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
       "caseId": "CMD-029-LT",
       "mode": "Il",
       "stage": "Execute",
@@ -1668,6 +3708,26 @@
       "defectId": "CMD-029",
       "caseId": "CMD-029-LT",
       "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 不支持Less操作"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-LT",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 不支持Less操作"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-LT",
+      "mode": "VmRoundTrip",
       "stage": "Execute",
       "assertionId": "status",
       "failureContains": [
@@ -1696,6 +3756,26 @@
     },
     {
       "defectId": "CMD-029",
+      "caseId": "CMD-029-MEMBER",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): 无法对类型 Task 执行索引访问"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-MEMBER",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): 无法对类型 Task 执行索引访问"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
       "caseId": "CMD-029-POW",
       "mode": "Il",
       "stage": "Execute",
@@ -1712,6 +3792,26 @@
       "assertionId": "status",
       "failureContains": [
         "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 不支持类型 'TaskLangValue' 和 'IntLangValue' 的幂运算"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-POW",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 无法对类型 Task 和 Int 执行幂运算:"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-POW",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 无法对类型 Task 和 Int 执行幂运算:"
       ]
     },
     {
@@ -1732,6 +3832,186 @@
       "assertionId": "status",
       "failureContains": [
         "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 三元条件表达式的条件必须是Bool类型"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-TERNARY",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): await 只能用于 Task 或 VMThreadLangValue 类型，实际类型为 String"
+      ]
+    },
+    {
+      "defectId": "CMD-029",
+      "caseId": "CMD-029-TERNARY",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): await 只能用于 Task 或 VMThreadLangValue 类型，实际类型为 String"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "CMD-044-STATIC",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: Operation"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "CMD-044-STATIC",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: Operation"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "CMD-045-MIXIN",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "CMD-045-MIXIN",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-class-L",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但发生 HostException（严禁将超时/崩溃/未识别宿主异常视为预期语言错误）: 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-class-L",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但发生 HostException（严禁将超时/崩溃/未识别宿主异常视为预期语言错误）: 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-class-R",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-class-R",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-class-V",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-class-V",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-distinct-L",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但发生 HostException（严禁将超时/崩溃/未识别宿主异常视为预期语言错误）: 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-distinct-L",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但发生 HostException（严禁将超时/崩溃/未识别宿主异常视为预期语言错误）: 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-distinct-R",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-distinct-R",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-distinct-V",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
+      ]
+    },
+    {
+      "defectId": "CMD-030",
+      "caseId": "MTX-static_field-distinct-V",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 虚拟机模式不支持非常量默认参数表达式: CallExpression"
       ]
     },
     {
@@ -1766,6 +4046,26 @@
     },
     {
       "defectId": "CMD-032",
+      "caseId": "CMD-032-DBL",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-032",
+      "caseId": "CMD-032-DBL",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-032",
       "caseId": "CMD-032-INT",
       "mode": "Il",
       "stage": "Execute",
@@ -1784,6 +4084,28 @@
       "failureContains": [
         "错误码不匹配。预期: ZERO_DIVISION_ERROR，实际: OVERFLOW_ERROR",
         "错误行号不匹配。预期行号: 2，实际行号: 1"
+      ]
+    },
+    {
+      "defectId": "CMD-032",
+      "caseId": "CMD-032-INT",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "error.code",
+      "failureContains": [
+        "错误码不匹配。预期: ZERO_DIVISION_ERROR，实际: OVERFLOW_ERROR",
+        "错误行号不匹配。预期行号: 2，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-032",
+      "caseId": "CMD-032-INT",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "error.code",
+      "failureContains": [
+        "错误码不匹配。预期: ZERO_DIVISION_ERROR，实际: OVERFLOW_ERROR",
+        "错误行号不匹配。预期行号: 2，实际行号: <none>"
       ]
     },
     {
@@ -2747,6 +5069,46 @@
       ]
     },
     {
+      "defectId": "CMD-039",
+      "caseId": "CMD-039-FIELD",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的常量类型: System.Collections.Generic.List`1[System.Object]"
+      ]
+    },
+    {
+      "defectId": "CMD-039",
+      "caseId": "MTX-static_field-list-L",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但发生 HostException（严禁将超时/崩溃/未识别宿主异常视为预期语言错误）: 不支持的常量类型: System.Collections.Generic.List`1[System.Object]"
+      ]
+    },
+    {
+      "defectId": "CMD-039",
+      "caseId": "MTX-static_field-list-R",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的常量类型: System.Collections.Generic.List`1[System.Object]"
+      ]
+    },
+    {
+      "defectId": "CMD-039",
+      "caseId": "MTX-static_field-list-V",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的常量类型: System.Collections.Generic.List`1[System.Object]"
+      ]
+    },
+    {
       "defectId": "CMD-040",
       "caseId": "CMD-040-INTERFACE",
       "mode": "Il",
@@ -2767,6 +5129,26 @@
       ]
     },
     {
+      "defectId": "CMD-043",
+      "caseId": "CMD-043-ENUM",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 无法对类型 Int 和 Int 执行除法"
+      ]
+    },
+    {
+      "defectId": "CMD-043",
+      "caseId": "CMD-043-ENUM",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 无法对类型 Int 和 Int 执行除法"
+      ]
+    },
+    {
       "defectId": "CMD-044",
       "caseId": "CMD-044-STATIC",
       "mode": "Il",
@@ -2777,6 +5159,26 @@
       ]
     },
     {
+      "defectId": "CMD-046",
+      "caseId": "CMD-046-NAMED",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: ArgumentError (Code=ARGUMENT_ERROR): 参数错误：函数 Box$int.init 的参数 'v' 未提供值且没有默认值"
+      ]
+    },
+    {
+      "defectId": "CMD-046",
+      "caseId": "CMD-046-NAMED",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: ArgumentError (Code=ARGUMENT_ERROR): 参数错误：函数 Box$int.init 的参数 'v' 未提供值且没有默认值"
+      ]
+    },
+    {
       "defectId": "CMD-047",
       "caseId": "CMD-047-ENUM",
       "mode": "Il",
@@ -2784,6 +5186,46 @@
       "assertionId": "error.code",
       "failureContains": [
         "错误码不匹配。预期: NAME_ERROR，实际: ATTRIBUTE_ERROR"
+      ]
+    },
+    {
+      "defectId": "CMD-047",
+      "caseId": "CMD-047-ENUM",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "error.line",
+      "failureContains": [
+        "错误行号不匹配。预期行号: 2，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-047",
+      "caseId": "CMD-047-ENUM",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "error.line",
+      "failureContains": [
+        "错误行号不匹配。预期行号: 2，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-048",
+      "caseId": "CMD-048-RESULT",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): Contains 方法调用失败: 实例和参数必须是 string 类型"
+      ]
+    },
+    {
+      "defectId": "CMD-048",
+      "caseId": "CMD-048-RESULT",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): Contains 方法调用失败: 实例和参数必须是 string 类型"
       ]
     },
     {
@@ -2930,6 +5372,26 @@
     },
     {
       "defectId": "CMD-058",
+      "caseId": "CMD-092-POSTFIX",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "error.line",
+      "failureContains": [
+        "错误行号不匹配。预期行号: 3，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-058",
+      "caseId": "CMD-092-POSTFIX",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "error.line",
+      "failureContains": [
+        "错误行号不匹配。预期行号: 3，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-058",
       "caseId": "MTX-array_destructure-int-L",
       "mode": "Il",
       "stage": "Execute",
@@ -2980,6 +5442,26 @@
     },
     {
       "defectId": "CMD-058",
+      "caseId": "SYN-COL-010-CE2",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "error.line",
+      "failureContains": [
+        "错误行号不匹配。预期行号: 2，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-058",
+      "caseId": "SYN-COL-010-CE2",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "error.line",
+      "failureContains": [
+        "错误行号不匹配。预期行号: 2，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-058",
       "caseId": "SYN-CTL-003-CE2",
       "mode": "Il",
       "stage": "Execute",
@@ -2996,6 +5478,26 @@
       "assertionId": "error.line",
       "failureContains": [
         "错误行号不匹配。预期行号: 2，实际行号: <none>"
+      ]
+    },
+    {
+      "defectId": "CMD-058",
+      "caseId": "SYN-PAT-001-CE2",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "error.line",
+      "failureContains": [
+        "错误行号不匹配。预期行号: 2，实际行号: 3"
+      ]
+    },
+    {
+      "defectId": "CMD-058",
+      "caseId": "SYN-PAT-001-CE2",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "error.line",
+      "failureContains": [
+        "错误行号不匹配。预期行号: 2，实际行号: 3"
       ]
     },
     {
@@ -3022,6 +5524,26 @@
       "defectId": "CMD-060",
       "caseId": "CMD-060-MISSING",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-060",
+      "caseId": "CMD-060-MISSING",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-060",
+      "caseId": "CMD-060-MISSING",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -3059,6 +5581,26 @@
       ]
     },
     {
+      "defectId": "CMD-062",
+      "caseId": "CMD-062-CONDITION",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-062",
+      "caseId": "CMD-062-CONDITION",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
       "defectId": "CMD-063",
       "caseId": "CMD-063-YIELD",
       "mode": "Il",
@@ -3073,6 +5615,26 @@
       "defectId": "CMD-063",
       "caseId": "CMD-063-YIELD",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-063",
+      "caseId": "CMD-063-YIELD",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-063",
+      "caseId": "CMD-063-YIELD",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -3291,8 +5853,48 @@
     },
     {
       "defectId": "CMD-068",
+      "caseId": "MTX-element-class-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-class-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
       "caseId": "MTX-element-class-R",
       "mode": "Il",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'n'"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-class-R",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'n'"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-class-R",
+      "mode": "VmRoundTrip",
       "stage": "Execute",
       "assertionId": "status",
       "failureContains": [
@@ -3311,8 +5913,48 @@
     },
     {
       "defectId": "CMD-068",
+      "caseId": "MTX-element-distinct-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-distinct-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
       "caseId": "MTX-element-distinct-R",
       "mode": "Il",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'Value'"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-distinct-R",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: AttributeError (Code=ATTRIBUTE_ERROR): 类型 'Int' 没有属性 'Value'"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-distinct-R",
+      "mode": "VmRoundTrip",
       "stage": "Execute",
       "assertionId": "status",
       "failureContains": [
@@ -3331,8 +5973,48 @@
     },
     {
       "defectId": "CMD-068",
+      "caseId": "MTX-element-int-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-int-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
       "caseId": "MTX-element-int-R",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-int-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-int-R",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3361,6 +6043,26 @@
     },
     {
       "defectId": "CMD-068",
+      "caseId": "MTX-element-list-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-list-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
       "caseId": "MTX-element-list-R",
       "mode": "Il",
       "stage": "Observe",
@@ -3373,6 +6075,26 @@
       "defectId": "CMD-068",
       "caseId": "MTX-element-list-R",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n[1]\\n\"，实际: \"[\"x\"]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-list-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n[1]\\n\"，实际: \"[\"x\"]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-list-R",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3393,6 +6115,26 @@
       "defectId": "CMD-068",
       "caseId": "MTX-element-literal-L",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-literal-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-literal-L",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -3413,6 +6155,26 @@
       "defectId": "CMD-068",
       "caseId": "MTX-element-literal-R",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\non\\n\"，实际: \"broken\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-literal-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\non\\n\"，实际: \"broken\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-literal-R",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3431,8 +6193,48 @@
     },
     {
       "defectId": "CMD-068",
+      "caseId": "MTX-element-nullable-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-nullable-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
       "caseId": "MTX-element-nullable-R",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-nullable-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"x\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-nullable-R",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3461,6 +6263,26 @@
     },
     {
       "defectId": "CMD-068",
+      "caseId": "MTX-element-refined-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-refined-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
       "caseId": "MTX-element-refined-R",
       "mode": "Il",
       "stage": "Observe",
@@ -3473,6 +6295,26 @@
       "defectId": "CMD-068",
       "caseId": "MTX-element-refined-R",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"200\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-refined-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"200\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-refined-R",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3501,6 +6343,26 @@
     },
     {
       "defectId": "CMD-068",
+      "caseId": "MTX-element-string-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-string-L",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
       "caseId": "MTX-element-string-R",
       "mode": "Il",
       "stage": "Observe",
@@ -3513,6 +6375,26 @@
       "defectId": "CMD-068",
       "caseId": "MTX-element-string-R",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\na\\n\"，实际: \"5\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-string-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\na\\n\"，实际: \"5\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-string-R",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3533,6 +6415,26 @@
       "defectId": "CMD-068",
       "caseId": "MTX-element-union-L",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-union-L",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "status",
+      "failureContains": [
+        "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-union-L",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "status",
       "failureContains": [
@@ -3557,6 +6459,26 @@
       "assertionId": "stdout",
       "failureContains": [
         "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"1\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-union-R",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"true\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-068",
+      "caseId": "MTX-element-union-R",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"TYPE_ERROR\\n1\\n\"，实际: \"true\\n\""
       ]
     },
     {
@@ -3590,6 +6512,26 @@
       ]
     },
     {
+      "defectId": "CMD-071",
+      "caseId": "MTX-default_value-nullable-V",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: ArgumentError (Code=ARGUMENT_ERROR): 参数错误：函数 f 的参数 'p' 未提供值且没有默认值"
+      ]
+    },
+    {
+      "defectId": "CMD-071",
+      "caseId": "MTX-default_value-nullable-V",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: ArgumentError (Code=ARGUMENT_ERROR): 参数错误：函数 f 的参数 'p' 未提供值且没有默认值"
+      ]
+    },
+    {
       "defectId": "CMD-073",
       "caseId": "CTX-SYN-ERR-002-generator",
       "mode": "Interpreter",
@@ -3603,6 +6545,26 @@
       "defectId": "CMD-074",
       "caseId": "CMD-074-PARAMS",
       "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: ArgumentError (Code=ARGUMENT_ERROR): 参数错误：函数 'add' 至少需要 2 个参数，但实际提供了 1 个参数"
+      ]
+    },
+    {
+      "defectId": "CMD-074",
+      "caseId": "CMD-074-PARAMS",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: ArgumentError (Code=ARGUMENT_ERROR): 参数错误：函数 'add' 至少需要 2 个参数，但实际提供了 1 个参数"
+      ]
+    },
+    {
+      "defectId": "CMD-074",
+      "caseId": "CMD-074-PARAMS",
+      "mode": "VmRoundTrip",
       "stage": "Execute",
       "assertionId": "status",
       "failureContains": [
@@ -3740,6 +6702,316 @@
       ]
     },
     {
+      "defectId": "CMD-079",
+      "caseId": "CTX-SYN-MOD-002-module",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: NameError (Code=NAME_ERROR): 名称 'Pow' 未定义"
+      ]
+    },
+    {
+      "defectId": "CMD-080",
+      "caseId": "CTX-SYN-FN-005-method",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: InvalidOperationException (Code=<none>): 找不到泛型类或泛型函数定义：same"
+      ]
+    },
+    {
+      "defectId": "CMD-080",
+      "caseId": "CTX-SYN-FN-005-method",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: InvalidOperationException (Code=<none>): 找不到泛型类或泛型函数定义：same"
+      ]
+    },
+    {
+      "defectId": "CMD-080",
+      "caseId": "CTX-SYN-FN-005-static_method",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: InvalidOperationException (Code=<none>): 找不到泛型类或泛型函数定义：same"
+      ]
+    },
+    {
+      "defectId": "CMD-080",
+      "caseId": "CTX-SYN-FN-005-static_method",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: InvalidOperationException (Code=<none>): 找不到泛型类或泛型函数定义：same"
+      ]
+    },
+    {
+      "defectId": "CMD-081",
+      "caseId": "CTX-SYN-FN-006-async_function",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: MethodNotFoundError (Code=METHOD_NOT_FOUND_ERROR): 类 'int' 中未找到方法 'Doubled'"
+      ]
+    },
+    {
+      "defectId": "CMD-081",
+      "caseId": "CTX-SYN-FN-006-async_function",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: MethodNotFoundError (Code=METHOD_NOT_FOUND_ERROR): 类 'int' 中未找到方法 'Doubled'"
+      ]
+    },
+    {
+      "defectId": "CMD-082",
+      "caseId": "CTX-SYN-ERR-005-module",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: ArgumentOutOfRangeException (Code=<none>): 常量池索引越界: 0 (Parameter 'index')"
+      ]
+    },
+    {
+      "defectId": "CMD-082",
+      "caseId": "CTX-SYN-ERR-005-module",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: ArgumentOutOfRangeException (Code=<none>): 常量池索引越界: 0 (Parameter 'index')"
+      ]
+    },
+    {
+      "defectId": "CMD-082",
+      "caseId": "CTX-SYN-PAT-006-module",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: ArgumentOutOfRangeException (Code=<none>): 常量池索引越界: 0 (Parameter 'index')"
+      ]
+    },
+    {
+      "defectId": "CMD-082",
+      "caseId": "CTX-SYN-PAT-006-module",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: ArgumentOutOfRangeException (Code=<none>): 常量池索引越界: 0 (Parameter 'index')"
+      ]
+    },
+    {
+      "defectId": "CMD-083",
+      "caseId": "CTX-SYN-ERR-002-module",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"in\\nclosed\\n\"，实际: \"in\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-083",
+      "caseId": "CTX-SYN-ERR-002-module",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"in\\nclosed\\n\"，实际: \"in\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-async_function",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-comprehension",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-default_argument",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-defer",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-finally",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-function",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-generator",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-lambda",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-loop",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-method",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-module",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: NameError (Code=NAME_ERROR): 名称 'Pow' 未定义"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-nested_closure",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-static_method",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-switch_branch",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-top",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-try",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "CTX-SYN-MOD-002-using",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
+      "defectId": "CMD-084",
+      "caseId": "SYN-MOD-004-CN1",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Compile）: NotSupportedException (Code=<none>): 不支持的操作数类型: System.Int32[], OpCode: LoadExtern"
+      ]
+    },
+    {
       "defectId": "CMD-086",
       "caseId": "API-GLB-003-C1",
       "mode": "Interpreter",
@@ -3791,7 +7063,57 @@
     },
     {
       "defectId": "CMD-086",
+      "caseId": "ARG-API-INS-137-Get-Missing",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: TargetParameterCountException (Code=<none>): Parameter count mismatch."
+      ]
+    },
+    {
+      "defectId": "CMD-086",
       "caseId": "ARG-API-INS-138-Set-Missing",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: TargetParameterCountException (Code=<none>): Parameter count mismatch."
+      ]
+    },
+    {
+      "defectId": "CMD-086",
+      "caseId": "ARG-API-INS-139-Slice-Missing",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: TargetParameterCountException (Code=<none>): Parameter count mismatch."
+      ]
+    },
+    {
+      "defectId": "CMD-086",
+      "caseId": "ARG-API-INS-216-Get-Missing",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: TargetParameterCountException (Code=<none>): Parameter count mismatch."
+      ]
+    },
+    {
+      "defectId": "CMD-086",
+      "caseId": "ARG-API-INS-218-Slice-Extra",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 HostException（阶段 Execute）: TargetParameterCountException (Code=<none>): Parameter count mismatch."
+      ]
+    },
+    {
+      "defectId": "CMD-086",
+      "caseId": "ARG-API-INS-218-Slice-Missing",
       "mode": "Interpreter",
       "stage": "Execute",
       "assertionId": "status",
@@ -3921,8 +7243,48 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-009-AtomicIntCreate-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-009-AtomicIntCreate-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-016-AtomicIntDispose-Null",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-016-AtomicIntDispose-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-016-AtomicIntDispose-Null",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3941,8 +7303,48 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-020-DisposeCancellationTokenSource-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-020-DisposeCancellationTokenSource-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-028-ChannelDispose-Null",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-028-ChannelDispose-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-028-ChannelDispose-Null",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3961,8 +7363,48 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-029-Sleep-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-029-Sleep-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-032-CountDownLatchCreate-Null",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-032-CountDownLatchCreate-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-032-CountDownLatchCreate-Null",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -3981,8 +7423,48 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-037-CountDownLatchDispose-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-037-CountDownLatchDispose-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-043-CyclicBarrierDispose-Null",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-043-CyclicBarrierDispose-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-043-CyclicBarrierDispose-Null",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -4001,8 +7483,48 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-048-MutexDispose-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-048-MutexDispose-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-056-ReadWriteLockDispose-Null",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-056-ReadWriteLockDispose-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-056-ReadWriteLockDispose-Null",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -4021,8 +7543,48 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-061-SemaphoreDispose-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-061-SemaphoreDispose-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-063-Exec-Null",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-063-Exec-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-063-Exec-Null",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -4041,6 +7603,26 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-063-Exec-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-063-Exec-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-064-GetEnv-Null",
       "mode": "Il",
       "stage": "Observe",
@@ -4061,6 +7643,26 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-064-GetEnv-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-064-GetEnv-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-064-GetEnv-WrongType",
       "mode": "Il",
       "stage": "Observe",
@@ -4073,6 +7675,26 @@
       "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-064-GetEnv-WrongType",
       "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-064-GetEnv-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-064-GetEnv-WrongType",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -4111,8 +7733,48 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-107-int-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-107-int-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-108-double-Null",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-108-double-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-108-double-Null",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -4131,8 +7793,488 @@
     },
     {
       "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-109-char-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-GLB-109-char-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
       "caseId": "ARG-API-GLB-111-Len-Null",
       "mode": "Il",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-015-TakeWhile-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-015-TakeWhile-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-015-TakeWhile-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-015-TakeWhile-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-016-SkipWhile-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-016-SkipWhile-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-016-SkipWhile-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-016-SkipWhile-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-018-Partition-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-018-Partition-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-018-Partition-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-018-Partition-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-020-FlatMap-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-020-FlatMap-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-020-FlatMap-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-020-FlatMap-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-026-FindAll-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-026-FindAll-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-026-FindAll-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-026-FindAll-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-032-TakeWhileIndexed-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-032-TakeWhileIndexed-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-032-TakeWhileIndexed-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-032-TakeWhileIndexed-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-033-SkipWhileIndexed-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-033-SkipWhileIndexed-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-033-SkipWhileIndexed-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-033-SkipWhileIndexed-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-076-SortWith-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-076-SortWith-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-076-SortWith-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-076-SortWith-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-128-Map-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-128-Map-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-128-Map-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-128-Map-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-129-Filter-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-129-Filter-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-129-Filter-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-129-Filter-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-130-ForEach-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-130-ForEach-Null",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-130-ForEach-WrongType",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-130-ForEach-WrongType",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-432-SetItem-Null",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"true\\n\"，实际: \"accepted\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-087",
+      "caseId": "ARG-API-INS-432-SetItem-Null",
+      "mode": "VmRoundTrip",
       "stage": "Observe",
       "assertionId": "stdout",
       "failureContains": [
@@ -4231,6 +8373,46 @@
       ]
     },
     {
+      "defectId": "CMD-094",
+      "caseId": "CMD-094-LITERAL-INDEX",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"8\\n\"，实际: \"[8]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-094",
+      "caseId": "CMD-094-LITERAL-INDEX",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"8\\n\"，实际: \"[8]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-095",
+      "caseId": "CMD-095-COUNT",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"0\\n2\\n\"，实际: \"1\\n3\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-095",
+      "caseId": "CMD-095-COUNT",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"0\\n2\\n\"，实际: \"1\\n3\\n\""
+      ]
+    },
+    {
       "defectId": "CMD-096",
       "caseId": "CMD-096-DEFINE",
       "mode": "Interpreter",
@@ -4238,6 +8420,26 @@
       "assertionId": "status",
       "failureContains": [
         "预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 调用全局函数 Compiler 时发生错误: Compiler 函数在 C# 转译模式下不可用"
+      ]
+    },
+    {
+      "defectId": "CMD-097",
+      "caseId": "CMD-097-SHADOW",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"6\\n10\\n9\\n\"，实际: \"6\\n3\\n4\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-097",
+      "caseId": "CMD-097-SHADOW",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"6\\n10\\n9\\n\"，实际: \"6\\n3\\n4\\n\""
       ]
     },
     {
@@ -4261,6 +8463,26 @@
       ]
     },
     {
+      "defectId": "CMD-099",
+      "caseId": "CMD-099-TUPLE",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"[1,2,3,4,5,6,7,8]\\n\"，实际: \"[1,[2,[3,[4,[5,[6,[7,8]]]]]]]\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-099",
+      "caseId": "CMD-099-TUPLE",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"[1,2,3,4,5,6,7,8]\\n\"，实际: \"[1,[2,[3,[4,[5,[6,[7,8]]]]]]]\\n\""
+      ]
+    },
+    {
       "defectId": "CMD-100",
       "caseId": "CMD-100-KEEP",
       "mode": "Interpreter",
@@ -4278,6 +8500,26 @@
       "assertionId": "status",
       "failureContains": [
         "预期预期语言错误，但实际执行成功（未拒绝）。"
+      ]
+    },
+    {
+      "defectId": "CMD-101",
+      "caseId": "CMD-101-NAMED",
+      "mode": "Vm",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: NameError (Code=NAME_ERROR): 名称 'MsgPackToJson' 未定义"
+      ]
+    },
+    {
+      "defectId": "CMD-101",
+      "caseId": "CMD-101-NAMED",
+      "mode": "VmRoundTrip",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: NameError (Code=NAME_ERROR): 名称 'MsgPackToJson' 未定义"
       ]
     },
     {
@@ -4308,6 +8550,156 @@
       "assertionId": "error.line",
       "failureContains": [
         "错误行号不匹配。预期行号: 26，实际行号: 25"
+      ]
+    },
+    {
+      "defectId": "CMD-108",
+      "caseId": "CTX-SYN-CTL-002-defer",
+      "mode": "Il",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Compile）: CompilerException (Code=COMPILER_ERROR): ROSLYN_R1_UNSUPPORTED: 局部变量 'v' 未规划删除守卫"
+      ]
+    },
+    {
+      "defectId": "CMD-108",
+      "caseId": "CTX-SYN-CTL-002-method",
+      "mode": "Il",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Compile）: CompilerException (Code=COMPILER_ERROR): ROSLYN_R1_UNSUPPORTED: 局部变量 'v' 未规划删除守卫"
+      ]
+    },
+    {
+      "defectId": "CMD-108",
+      "caseId": "CTX-SYN-CTL-002-static_method",
+      "mode": "Il",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Compile）: CompilerException (Code=COMPILER_ERROR): ROSLYN_R1_UNSUPPORTED: 局部变量 'v' 未规划删除守卫"
+      ]
+    },
+    {
+      "defectId": "CMD-109",
+      "caseId": "CTX-SYN-CTL-007-finally",
+      "mode": "Il",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: Old8Exception (Code=RUNTIME_ERROR): Continue"
+      ]
+    },
+    {
+      "defectId": "CMD-110",
+      "caseId": "CTX-SYN-ERR-001-finally",
+      "mode": "Il",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: CompilerException (Code=COMPILER_ERROR): IL_VERIFICATION_FAILED: Old8Lang.Compiler.Roslyn.Generated."
+      ]
+    },
+    {
+      "defectId": "CMD-111",
+      "caseId": "CTX-SYN-ERR-004-module",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: NameError (Code=NAME_ERROR): 名称 'Task' 未定义"
+      ]
+    },
+    {
+      "defectId": "CMD-111",
+      "caseId": "CTX-SYN-ERR-005-module",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: NameError (Code=NAME_ERROR): 名称 'Task' 未定义"
+      ]
+    },
+    {
+      "defectId": "CMD-112",
+      "caseId": "CTX-SYN-ERR-006-generator",
+      "mode": "Interpreter",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"sent\\n7\\nitem\\n\"，实际: \"7\\nitem\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-113",
+      "caseId": "CTX-SYN-MOD-005-async_function",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: TypeError (Code=TYPE_ERROR): 类型不匹配: 期望 int|string，但得到 string。变量 'b' 赋值类型不匹配"
+      ]
+    },
+    {
+      "defectId": "CMD-114",
+      "caseId": "CTX-SYN-PAT-005-comprehension",
+      "mode": "Vm",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"[20, 30]\\n1\\n\"，实际: \"[20, 30]\\n0\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-114",
+      "caseId": "CTX-SYN-PAT-005-comprehension",
+      "mode": "VmRoundTrip",
+      "stage": "Observe",
+      "assertionId": "stdout",
+      "failureContains": [
+        "stdout 不匹配。预期: \"[20, 30]\\n1\\n\"，实际: \"[20, 30]\\n0\\n\""
+      ]
+    },
+    {
+      "defectId": "CMD-115",
+      "caseId": "CTX-SYN-LEX-008-module",
+      "mode": "Il",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Compile）: SyntaxError (Code=SYNTAX_ERROR): 语法错误：无法识别的字符 '#'。建议检查是否输入了无效字符或特殊字符。"
+      ]
+    },
+    {
+      "defectId": "CMD-115",
+      "caseId": "CTX-SYN-LEX-008-module",
+      "mode": "Interpreter",
+      "stage": "Execute",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Execute）: SyntaxError (Code=SYNTAX_ERROR): 语法错误：无法识别的字符 '#'。建议检查是否输入了无效字符或特殊字符。"
+      ]
+    },
+    {
+      "defectId": "CMD-115",
+      "caseId": "CTX-SYN-LEX-008-module",
+      "mode": "Vm",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Compile）: SyntaxError (Code=SYNTAX_ERROR): 语法错误：无法识别的字符 '#'。建议检查是否输入了无效字符或特殊字符。"
+      ]
+    },
+    {
+      "defectId": "CMD-115",
+      "caseId": "CTX-SYN-LEX-008-module",
+      "mode": "VmRoundTrip",
+      "stage": "Compile",
+      "assertionId": "status",
+      "failureContains": [
+        "预期成功，但实际状态为 LanguageError（阶段 Compile）: SyntaxError (Code=SYNTAX_ERROR): 语法错误：无法识别的字符 '#'。建议检查是否输入了无效字符或特殊字符。"
       ]
     }
   ]

@@ -27753,7 +27753,9 @@
         "arg_validation_negative"
       ],
       "excludedDimensions": {},
-      "note": "进程级 CLI 参数，见 Docs/CLI_GUIDE.md。"
+      "note": "进程级 CLI 参数，见 Docs/CLI_GUIDE.md。",
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "命令行入口，参数为命令行开关与路径，不是语言侧函数调用实参；由 CliContract 覆盖。"
     },
     {
       "id": "API-CLI-002",
@@ -27783,7 +27785,9 @@
         "arg_validation_negative"
       ],
       "excludedDimensions": {},
-      "note": "进程级字节码构建，见 Docs/CLI_GUIDE.md。"
+      "note": "进程级字节码构建，见 Docs/CLI_GUIDE.md。",
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "命令行入口，参数为命令行开关与路径，不是语言侧函数调用实参；由 CliContract 覆盖。"
     },
     {
       "id": "API-CLI-003",
@@ -27813,7 +27817,9 @@
         "arg_validation_negative"
       ],
       "excludedDimensions": {},
-      "note": "进程级调试/性能工具，见 Docs/DEVELOPER_TOOLS.md。"
+      "note": "进程级调试/性能工具，见 Docs/DEVELOPER_TOOLS.md。",
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "命令行入口，参数为命令行开关与路径，不是语言侧函数调用实参；由 CliContract 覆盖。"
     },
     {
       "id": "API-CLI-004",
@@ -27843,7 +27849,9 @@
         "arg_validation_negative"
       ],
       "excludedDimensions": {},
-      "note": "进程级项目/包管理，见 Docs/CLI_GUIDE.md。"
+      "note": "进程级项目/包管理，见 Docs/CLI_GUIDE.md。",
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "命令行入口，参数为命令行开关与路径，不是语言侧函数调用实参；由 CliContract 覆盖。"
     },
     {
       "id": "API-GLB-132",
@@ -28886,7 +28894,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "function factory, int attempts, int delay, function shouldRetry, object? token = null",
+          "return": "Task",
+          "minParams": 4,
+          "maxParams": 5
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Async/TaskAdvancedRuntime.cs#TaskAdvancedRuntime.RetryFromLangCallables"
     },
     {
       "id": "API-INS-427",
@@ -28940,7 +28960,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "",
+          "return": "DateTime",
+          "minParams": 0,
+          "maxParams": 0
+        }
+      ],
+      "memberKind": "property_or_method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "既支持属性访问也支持零参调用。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeDateTimeStatic.Now"
     },
     {
       "id": "API-STC-066",
@@ -28967,7 +28999,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "",
+          "return": "DateTime",
+          "minParams": 0,
+          "maxParams": 0
+        }
+      ],
+      "memberKind": "property_or_method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "既支持属性访问也支持零参调用。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeDateTimeStatic.UtcNow"
     },
     {
       "id": "API-STC-067",
@@ -28994,7 +29038,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "",
+          "return": "DateTime",
+          "minParams": 0,
+          "maxParams": 0
+        }
+      ],
+      "memberKind": "property_or_method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "既支持属性访问也支持零参调用。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeDateTimeStatic.Today"
     },
     {
       "id": "API-STC-068",
@@ -29021,7 +29077,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "string text, string? mode = null",
+          "return": "DateTime",
+          "minParams": 1,
+          "maxParams": 2
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.ParseDateTime"
     },
     {
       "id": "API-STC-069",
@@ -29048,7 +29116,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "string text, string? mode = null",
+          "return": "Tuple",
+          "minParams": 1,
+          "maxParams": 2
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.TryParseDateTime"
     },
     {
       "id": "API-STC-070",
@@ -29075,7 +29155,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "object value",
+          "return": "void",
+          "minParams": 1,
+          "maxParams": 1
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeDateTimeStatic.SetClock"
     },
     {
       "id": "API-STC-071",
@@ -29102,7 +29194,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "",
+          "return": "void",
+          "minParams": 0,
+          "maxParams": 0
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeDateTimeStatic.ClearClock"
     },
     {
       "id": "API-INS-428",
@@ -29161,7 +29265,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "number value",
+          "return": "TimeSpan",
+          "minParams": 1,
+          "maxParams": 1
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeTimeSpanStatic.FromTicks"
     },
     {
       "id": "API-STC-073",
@@ -29188,7 +29304,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "number value",
+          "return": "TimeSpan",
+          "minParams": 1,
+          "maxParams": 1
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeTimeSpanStatic.FromMilliseconds"
     },
     {
       "id": "API-STC-074",
@@ -29215,7 +29343,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "number value",
+          "return": "TimeSpan",
+          "minParams": 1,
+          "maxParams": 1
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeTimeSpanStatic.FromSeconds"
     },
     {
       "id": "API-STC-075",
@@ -29242,7 +29382,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "number value",
+          "return": "TimeSpan",
+          "minParams": 1,
+          "maxParams": 1
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeTimeSpanStatic.FromMinutes"
     },
     {
       "id": "API-STC-076",
@@ -29269,7 +29421,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "number value",
+          "return": "TimeSpan",
+          "minParams": 1,
+          "maxParams": 1
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeTimeSpanStatic.FromHours"
     },
     {
       "id": "API-STC-077",
@@ -29296,7 +29460,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "number value",
+          "return": "TimeSpan",
+          "minParams": 1,
+          "maxParams": 1
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs#TimeValueRuntime.InvokeTimeSpanStatic.FromDays"
     },
     {
       "id": "API-INS-429",
@@ -29767,7 +29943,19 @@
         "invalid_args_negative",
         "return_value_and_type"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "function action",
+          "return": "Result",
+          "minParams": 1,
+          "maxParams": 1
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/Execution/ResultPrelude.cs#Result.Capture"
     },
     {
       "id": "API-STC-079",
@@ -29795,7 +29983,19 @@
         "invalid_args_negative",
         "error_behavior"
       ],
-      "excludedDimensions": {}
+      "excludedDimensions": {},
+      "overloads": [
+        {
+          "params": "string testName, object cases, function testAction",
+          "return": "void",
+          "minParams": 3,
+          "maxParams": 3
+        }
+      ],
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterNote": "参数元数据按实现签名与共享命名参数表核对。",
+      "parameterSource": "Old8Lang.Runtime/AST/Expression/StaticValues/TestRunnerClassLangValue.cs#TestRunnerClassLangValue.Each"
     },
     {
       "id": "API-INS-444",

@@ -16,7 +16,9 @@ internal static class ApiMatrixDefects
     [
         new("CMD-086", ByInterpreter, "Extra", "TypeValue", "!IsPrimitive"),
         new("CMD-086", ByInterpreter, "Missing", "TypeValue,ValueType", "*"),
-        new("CMD-086", ByInterpreter, "Missing", "Array", "Set"),
+        new("CMD-086", ByInterpreter, "Missing", "Array", "Set,Get,Slice"),
+        new("CMD-086", ByInterpreter, "Missing", "Tuple", "Get,Slice"),
+        new("CMD-086", ByInterpreter, "Extra", "Tuple", "Slice"),
         new("CMD-086", ByInterpreter, "Missing,Extra", "List", "Slice"),
         new("CMD-087", ByInterpreter, "Null,WrongType", "Global", "GetEnv"),
         new("CMD-088", ByInterpreter, "Missing", "Dictionary", "GetValue"),

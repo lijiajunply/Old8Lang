@@ -529,6 +529,14 @@ public class ApiTaskStaticClassConformanceTests
                 errorCode: "METHOD_NOT_FOUND_ERROR",
                 messageContains: ["未找到方法 'Run'"])
         },
+        Contract.Undecided("CMD-107-TASKSCHEDULER", "API-STC-014:invalid_args_negative", """
+            TaskScheduler.Default()
+            PrintLine("accepted")
+            """, "TaskScheduler.Default 是属性，文档没有约定按方法调用时的行为；三种模式分别报错、编译失败与接受，应如何处理？", "accepted")
+            .ObservedIn(ExecutionMode.Interpreter, ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute, errorCode: "ATTRIBUTE_ERROR", expectedLine: 1))
+            .ObservedIn(ExecutionMode.Il, ModeExpectation.ExpectError(
+                stage: ExecutionStage.Compile, errorCode: "COMPILER_ERROR", expectedLine: 1)),
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

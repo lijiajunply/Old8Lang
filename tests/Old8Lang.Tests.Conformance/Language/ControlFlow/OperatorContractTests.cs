@@ -45,7 +45,7 @@ public class OperatorContractTests
             """, code: "TYPE_ERROR", line: 3)
             .KnownDefect("CMD-062", ExecutionMode.Interpreter)
             .KnownDefect("CMD-058", ExecutionMode.Il)
-            .AwaitVm("CMD-062"),
+            .KnownDefect("CMD-062", ExecutionMode.Vm),
 
         Contract.Error("SYN-OP-006-CE1", "SYN-OP-006:negative", """
             PrintLine("start")

@@ -90,6 +90,11 @@ internal static class SyntaxContextMatrix
             return false;
         }
 
+        if (snippet.RejectsDeferred && context.Shape == ContextShape.Deferred)
+        {
+            return false;
+        }
+
         return (snippet.Scope, context.Shape) switch
         {
             (SnippetScope.Anywhere, _) => true,

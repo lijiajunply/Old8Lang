@@ -102,7 +102,7 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 | `Input` / `input` | `prompt?` | 带提示地读一行 |
 | `Error` / `error` | `values...` | 输出到错误流 |
 | `Clear` / `clear` | — | 清屏 |
-| `ShowValues` / `showValues` | — | 转储当前全部变量（调试用） |
+| `ShowValues` / `showValues` | — | 转储当前全部变量（调试用，返回 `void`；转储输出格式待裁定，见 `MODE_SUPPORT`） |
 
 ### 2.2 类型与转换
 
@@ -275,8 +275,8 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `GetCurrentThreadId` | — | 当前线程 ID |
 | `GetProcessorCount` | — | CPU 核心数 |
 | `GetEnv` / `getEnv` | `key` | 读环境变量 |
-| `Exec` / `exec` | `code` | 把字符串作为 Old8Lang 代码动态解析并执行（仅解释模式；解释模式下非字符串实参报 `TypeError`） |
-| `Compiler` / `compiler` | `code?` | 把字符串编译为 IL 动态方法并登记其中函数（仅解释模式） |
+| `Exec` / `exec` | `code` | 把字符串作为 Old8Lang 代码动态解析并执行（仅解释模式；解释模式下非字符串实参报 `TypeError`），成功返回 `void` |
+| `Compiler` / `compiler` | `code?` | 把字符串编译为 IL 动态方法并登记其中函数（仅解释模式），返回 `void` |
 | `Assert` / `assert` | `actual, expected` | 断言相等 |
 
 > `Assert(actual, expected)` 在三种执行模式下都执行检查：失败抛 `AssertionError`，语言层 `try/catch` 能捕获；
@@ -940,6 +940,8 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 
 `Title(title)` · `ReadAscii() -> int` · `ReadKey() -> string` · `Beep()` · `BeepWindow(tone, duration)`
 
+> `ReadKey()` 需要真实交互控制台；输入被重定向时抛可捕获的 `RUNTIME_ERROR`。`BeepWindow(tone, duration)` 仅在 Windows 平台发声，其他平台抛可捕获的 `RUNTIME_ERROR`；非法音调或时长名在发出蜂鸣前报 `ARGUMENT_ERROR`。
+
 ### 4.8 ColorfulTerminal（4 个）
 
 `PrintColorful(context, color)` · `PrintLineColorful(context, color)` ·
@@ -1064,6 +1066,7 @@ Database.ExecuteNonQuery(conn, "INSERT INTO users (Name) VALUES (@name)", {"name
 n <- Database.ExecuteScalar(conn, "SELECT COUNT(*) FROM users WHERE Name = @name", {"name": "alice"})
 ```
 
+- `CreateMySqlConnection(connectionString)` / `CreatePostgresConnection(connectionString)` 只构造连接包装对象，不立即连接或校验连接串（空字符串也可构造，返回非空对象）；建立连接在 `OpenConnection` 时进行，非法连接串或无法连接在此时报错。
 - `ExecuteQuery` / `ExecuteNonQuery` / `ExecuteScalar` 的 `parameters` 可以传**语言字典**：
   绑定层把键统一转成字符串后交给 Dapper 做命名参数绑定，嵌套字典/列表递归规范化。
   注意 `ExecuteQuery` 返回的行是 `DapperRow`（只显式实现 `IDictionary<string, object>`）；
@@ -1178,6 +1181,8 @@ response <- await client.GetAsync("items")
 - 消息处理函数出错后停止接收，`IsConnected` 变为 `false`，并依次通知错误和断开处理函数；没有错误处理函数时，`DisposeAsync` 报告该错误。
 
 `SendBinaryAsync(data)` 的 `data` 为 `0..255` 的整数列表或数组。`HttpWebClient.UploadFilesAsync(url, filePaths, parameterName?, additionalFields?)` 的 `filePaths` 为非空的字符串列表或数组，按顺序上传；`additionalFields` 为键和值都是字符串的字典。元素类型不符时报 `ARGUMENT_ERROR`，不做隐式转换。
+
+`HttpWebClient` 未重写 `ToString()`，沿用宿主 `object.ToString()`：返回类型全名（`Old8Lang.NetLib.HttpWebClient`），三模式一致；传实参报 `ARGUMENT_ERROR`。
 
 ### 4.12 Gui
 

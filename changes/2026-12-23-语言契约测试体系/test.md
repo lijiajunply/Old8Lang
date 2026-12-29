@@ -591,3 +591,48 @@ A5 的四个探针问题都由矩阵独立发现，由 `MatrixDomainTests.Matrix
 | 语法 | 1 | extern 的 Python / JavaScript 环境依赖 |
 
 默认档中的 `REPLAY-024-01`、`REPLAY-105-01`、`REPLAY-036-01`、`REPLAY-CLOSURE-01` 和复用的 `CMD-025-REPLAY` 均有四种执行方式的通过记录。全量组合、跨平台和重放试点的独立验收仍按[任务清单](task.md)跟踪。
+
+## 8. 2026-12-29 收口：VM 等待项、元数据、缺口与夜间入口
+
+2026-12-29 在主线工作树完成 P3-02b、P4-04/P4-05、P5-01/P5-02/P5-04、P8-05 与 P6-04 的本地开发；产品代码零改动。
+
+### 8.1 改动与证据
+
+- **P3-02b**：复测 77 处 `AwaitVm`/`AwaitRoundTrip` 与矩阵规则生成的 202 个等待用例：9 个用例（`API-INS-254..257-C2`、`CMD-006-ORDER`、`CMD-042-USING`、`CMD-093-NEGATE`、`SYN-ERR-007-CN2`、`CTX-SYN-ERR-002-comprehension`）VM 与往返均已通过，恢复普通断言；其余 193 个用例的 VM/往返共 417 行失败登记入 `known-defects.json`（`conformanceEntries` 430 → 847），`MatrixDefectRules` 的 `ByVm`/`ByRoundTrip` 改用 `KnownDefect`。已删除 `Contract.AwaitVm`、`Contract.AwaitRoundTrip`、`AwaitingByMode` 与文档中的等待基线入口；已修复的 CMD-006/042/093 从缺陷表与 Todo 清理，CMD-057 改为 `ObservedIn` 待裁定。等待基线在最终证据中为 0。
+- **P4-04/P4-05**：API 清单 927 项中 907 项有参数个数，20 项标记 property/adjudication/not_applicable 并写明原因；补齐 16 个静态类入口的 `overloads`/来源与 4 个 CLI 条目的说明，新增 `EveryEntry_HasParameterCountsOrExplainedDisposition` 与 `RemainingStaticClasses_HaveCompleteMetadata`；API 适用场景缺口为 0。
+- **P5-01/P5-02**：关闭 23 个 API 场景缺口（元组聚合恢复断言；`Compiler`/`Exec` 返回值与非法实参；`ShowValues`、`TaskScheduler.Default` 以 CMD-106/CMD-107 `Contract.Undecided` 记录现状待裁定）。Python extern 场景关联 `SYN-MOD-004-N1`，环境档 Jint 探针新增 Old8Lang JavaScript extern 真实执行。
+- **P8-05**：补齐 12 个官方模块场景：Terminal `BeepWindow`/`ReadKey` 各 normal、import、boundary；`HttpWebClient.ToString` 四个维度；MySQL/PostgreSQL 空连接串边界。平台/交互控制台行为写入 `API_REFERENCE`，`MODE_SUPPORT` 与 bindings 同步。
+- **P5-04**：正式默认档产物运行 `conformance_report.py --write-gaps`，`coverage-gaps.json` 由 24 项收缩为 0。
+- **P6-04**：新增 `.github/workflows/contract-nightly.yml`，夜间与手动按 `extended` 档运行并上传证据与缩小程序。
+
+### 8.2 默认档全量门禁
+
+运行 `20261228T180427Z-e0968c7e`（macOS arm64，Release，`run_tests.py --profile default --gate pr --no-build`）：
+
+| 检查 | 结果 |
+|---|---|
+| 布局与历史校验 | 通过；缺口基线 893 → 0 |
+| 七项目测试 | 13,075 / 13,075 通过，零跳过；Parser 1493、Conformance 6428、Runtime 464、Backends 2254、Libraries 297、LanguageServer 1012、Integration 1127 |
+| Conformance 报告 | 6428/6428 通过，`PASS: 全部门禁通过`；门禁自检 R-COVERAGE / R-DIMENSION / R-BASELINE / R-HISTORY / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-STAGE 反例全部检出 |
+| 场景覆盖 | 适用 3893，已覆盖 3878（99.61%），仅缺陷 9，待裁定 4，缺环境 2，缺口 0，不适用 152；语法 441 项（437/99.09%），API 3452 项（3441/99.68%） |
+| 证据与基线 | Conformance 证据 14,378 行（计划 3823 用例 / 14357 模式）；KnownFailure 869、Undecided 24、KnownDefectRecovered 0；`coverage-gaps.json` 为空 |
+| 门禁耗时（本机） | 18:04:27–18:14:15，约 9 分 48 秒（含构建外全流程；A8 云端中位数未重测） |
+| A9 代码范围 | `git diff --name-only` 无 `Old8Lang.*`、`libs/`、`apps/` 产品代码改动；仅 Docs/tests/tools/Catalog/changes/.github |
+| `dev_check.py`（Release，--features 覆盖新增/修改特性） | 通过：布局、零警告构建、Architecture 79 条、受影响契约 3377 条通过（已知缺陷 416、待裁定 6、缺环境 1），见日志记录；完整门禁以默认档上表为准 |
+
+### 8.3 扩展档全量矩阵与随机对比
+
+首次全量扩展运行 `20261228T172924Z-0eb74a8c`（`--profile extended --project Conformance`，`O8_RANDOM_SEED=20261228`、`O8_RANDOM_COUNT=300`）共 8040 条：8022 通过、18 失败；全部按根因归类后处理：
+
+- 5 条 API 矩阵解释器对 `Array`/`Tuple` 的 `Get`/`Slice` 错误实参抛出宿主 `TargetParameterCountException`：归入 CMD-086，扩展 `ApiMatrixDefects` 规则并登记 5 行 KnownFailure。
+- 1 条模块函数内的异步生成器在 VM 抛出 `常量池索引越界`：归入 CMD-082，扩展规则并登记 2 行（VM + 往返）。
+- 8 个全量组合新根因登记为 CMD-108 至 CMD-115：IL 的 `del` 在 `defer`/方法/静态方法编译失败、`finally` 内循环 `continue`/`break` 报错、`finally` 内嵌套 `try`/`finally` IL 校验失败；解释器的模块 `Task` 未定义、生成器 `select` 发送分支输出缺失、异步函数联合类型变量误报 `TYPE_ERROR`；VM 推导式元素为函数调用时结果为空；导入模块中的预编译指令未被处理（三模式）。已写入 `known-defects.json`（847 → 869 行）、`MODE_SUPPORT`、`design.md` 与 `Todo`。
+- `CTX-SYN-ERR-004-defer` 为语法明确禁止的组合（`defer` 内 `await` 解析期报 `SYNTAX_ERROR`）：矩阵改为生成负例（`RejectsDeferred`），不再作为成功用例。
+- 随机对比 `20261263`、`20261420` 的失败来自 `ProgramEvaluator` 把负索引当作越界；按 `MODE_SUPPORT` 数组/列表负索引语义修正求值器并补充自测。
+
+复跑扩展矩阵筛选（`SyntaxContextMatrixTests`、`ApiArgumentMatrixTests`、`RandomDifferentialTests`）2519 条全部通过；更新默认档指纹为 433 后，全量扩展复跑 `20261228T175422Z-d17e8251` 共 8040 / 8040 通过，无跳过、无未登记失败、无缺陷恢复，运行时长 17:54:06–18:02:12。
+
+### 8.4 P9 规则驱动重放 60 模式证据复核
+
+在 Release 构建上以三个独立进程、固定种子 20261225 重放五条既有路径（`REPLAY-024-01`、`REPLAY-105-01`、`REPLAY-036-01`、`REPLAY-CLOSURE-01`、`CMD-025-REPLAY`），筛选
+`FullyQualifiedName~Replay024ConformanceTests|...|FullyQualifiedName~AdjudicatedOperatorTests`，三进程各 54 条测试通过；提取五条用例 × 四模式各得 20 行证据，共 60 条模式结果，全部 `Passed` 且三轮状态完全一致（无跳过、无待裁定、无环境缺失）。证据文件见 `tests/artifacts/replay-pilot/run1.jsonl`、`run2.jsonl`、`run3.jsonl`。独立预期与确定性生成由 `DirectedReplayPilotEvidenceTests` 的 manifest 自测覆盖；二次审核与费用/预算记录仍需外部验收确认。

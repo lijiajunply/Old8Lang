@@ -20,7 +20,7 @@ public class PatternContractTests
                 case 1 -> "a"
             })
             """, code: "INVALID_OPERATION_ERROR", line: 2)
-            .AwaitVm("CMD-058"),
+            .KnownDefect("CMD-058", ExecutionMode.Vm),
 
         Contract.Ok("SYN-PAT-001-CN1", "SYN-PAT-001:binding_scope_isolation", """
             v <- "outer"
@@ -127,7 +127,7 @@ public class PatternContractTests
             yield 1
             """, code: "SYNTAX_ERROR", line: 2, stage: ExecutionStage.Parse)
             .KnownDefect("CMD-063", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .AwaitVm("CMD-063")
+            .KnownDefect("CMD-063", ExecutionMode.Vm)
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

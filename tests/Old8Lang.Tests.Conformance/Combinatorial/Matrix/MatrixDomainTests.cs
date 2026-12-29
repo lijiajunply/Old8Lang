@@ -11,7 +11,11 @@ public class MatrixDomainTests
     {
         Assert.Equal(CatalogRegistry.Default.FeatureIds.Order(StringComparer.Ordinal),
             SyntaxSnippets.All.Select(s => s.FeatureId).Order(StringComparer.Ordinal));
-        Assert.All(SyntaxSnippets.All, s => Assert.Equal(s.Scope == SnippetScope.Anywhere, s.ScopeReason is null));
+        Assert.All(SyntaxSnippets.All, s =>
+        {
+            Assert.Equal(s.Scope == SnippetScope.Anywhere && !s.RejectsDeferred, s.ScopeReason is null);
+            if (s.RejectsDeferred) Assert.NotNull(s.ScopeAnchor);
+        });
     }
 
     [Fact]
@@ -51,8 +55,6 @@ public class MatrixDomainTests
 
         Assert.Contains("func ctxUse(value <- ctxRun())", Case("default_argument").SourceCode);
         Assert.Contains("[ctxRun().GetOrNull() for ctxItem in [1]]", Case("comprehension").SourceCode);
-        Assert.False(Case("default_argument").IsAwaitingIn(ExecutionMode.Vm));
-        Assert.False(Case("default_argument").IsAwaitingIn(ExecutionMode.VmRoundTrip));
 
         foreach (var (contextName, expectedLine) in new[]
                  {
@@ -139,6 +141,6 @@ public class MatrixDomainTests
     {
         var caseDef = TypeConstraintMatrixTests.Cases.Concat(SyntaxContextMatrixTests.Cases).Single(c => c.CaseId == caseId);
 
-        Assert.Equal(defectId, caseDef.DefectLinkFor(mode) ?? caseDef.AwaitingByMode.GetValueOrDefault(mode));
+        Assert.Equal(defectId, caseDef.DefectLinkFor(mode));
     }
 }

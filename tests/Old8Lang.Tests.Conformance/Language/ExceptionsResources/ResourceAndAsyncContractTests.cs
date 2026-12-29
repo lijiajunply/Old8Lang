@@ -100,8 +100,7 @@ public class ResourceAndAsyncContractTests
             finally
             defer
             true
-            """)
-            .AwaitVm("CMD-006"),
+            """),
 
         Contract.Ok("SYN-ERR-007-CN3", "SYN-ERR-007:cleanup", """
             func read():Result<int, string> { return Result<int, string>.Err("neg") }

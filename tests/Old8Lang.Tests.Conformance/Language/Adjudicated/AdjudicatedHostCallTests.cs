@@ -22,7 +22,7 @@ public class AdjudicatedHostCallTests
             10
             9
             """)
-            .AwaitVm("CMD-097"),
+            .KnownDefect("CMD-097", ExecutionMode.Vm),
 
         Contract.Ok("CMD-098-IF", "SYN-CTL-003:normal", """
             func f(g) { return g() }
@@ -38,7 +38,7 @@ public class AdjudicatedHostCallTests
             PrintLine(Serialization.MsgPackToJson((1, 2, 3, 4, 5, 6, 7, 8)))
             """, "[1,2,3,4,5,6,7,8]")
             .KnownDefect("CMD-099", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .AwaitVm("CMD-099"),
+            .KnownDefect("CMD-099", ExecutionMode.Vm),
 
         Contract.Ok("CMD-100-KEEP", "API-MOD-328:normal", """
             import Net
@@ -71,7 +71,7 @@ public class AdjudicatedHostCallTests
             1
             1
             """)
-            .AwaitVm("CMD-101")
+            .KnownDefect("CMD-101", ExecutionMode.Vm)
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

@@ -159,6 +159,29 @@ public class EnvironmentContractTests
 
         var engine = new Engine();
         Assert.Equal(42d, engine.Evaluate("const n = 6; n * 7").AsNumber());
+
+        // 语言侧 JavaScript extern 走同一 Jint 托管执行环境。
+        var directory = Directory.CreateTempSubdirectory("o8env-js-");
+        try
+        {
+            var module = Path.Combine(directory.FullName, "utils.js");
+            File.WriteAllText(module, "function twice(x) { return x * 2; }");
+            var script = Path.Combine(directory.FullName, "probe.old8");
+            File.WriteAllText(script,
+                $"extern \"js:{module.Replace("\\", "\\\\")}\" {{ func twice(x:double):double }}\nPrintLine(twice(2.0))\n");
+            var outcome = RunProcess(
+                "dotnet",
+                [FindAppAssembly(), "-f", script],
+                input: null,
+                directory.FullName,
+                ProcessTimeout);
+            Assert.Equal(0, outcome.ExitCode);
+            Assert.Contains("4", outcome.StdOut);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     [Fact]

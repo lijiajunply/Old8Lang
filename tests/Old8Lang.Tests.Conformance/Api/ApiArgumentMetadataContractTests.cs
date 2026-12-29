@@ -86,6 +86,72 @@ public class ApiArgumentMetadataContractTests
         Assert.Equal("", Report(problems));
     }
 
+    /// <summary>全部清单条目要么给出参数个数，要么明确说明不是可调用入口及其原因。</summary>
+    [Fact]
+    public void EveryEntry_HasParameterCountsOrExplainedDisposition()
+    {
+        var problems = new List<string>();
+        foreach (var entry in Entries)
+        {
+            var min = Number(entry, "minParams");
+            var max = Number(entry, "maxParams");
+            if (min is not null && max is not null)
+            {
+                if (min < 0 || (max != -1 && max < min))
+                {
+                    problems.Add($"{Describe(entry)}: 参数个数范围非法 {min}..{max}");
+                }
+
+                continue;
+            }
+
+            var disposition = Text(entry, "parameterDisposition");
+            if (disposition is not ("property" or "adjudication" or "not_applicable"))
+            {
+                problems.Add($"{Describe(entry)}: 缺少参数个数且未说明非调用形态");
+            }
+            else if (Text(entry, "parameterNote") is not { Length: >= 12 })
+            {
+                problems.Add($"{Describe(entry)}: {disposition} 须写明原因");
+            }
+        }
+
+        Assert.Equal("", Report(problems));
+    }
+
+    /// <summary>补充复核的静态类入口（API-STC-064 起）：参数个数与重载声明完整。</summary>
+    [Fact]
+    public void RemainingStaticClasses_HaveCompleteMetadata()
+    {
+        var problems = new List<string>();
+        var entries = Entries.Where(e =>
+            Text(e, "callForm") == "StaticClass" && string.CompareOrdinal(Id(e), "API-STC-064") >= 0).ToArray();
+        Assert.Equal(16, entries.Length);
+        foreach (var entry in entries)
+        {
+            if (Text(entry, "parameterDisposition") != "confirmed" ||
+                Text(entry, "memberKind") is not ("method" or "property_or_method") ||
+                string.IsNullOrWhiteSpace(Text(entry, "parameterSource")) ||
+                Number(entry, "minParams") is null || Number(entry, "maxParams") is null)
+            {
+                problems.Add($"{Describe(entry)}: 缺少 confirmed 参数元数据");
+                continue;
+            }
+
+            var overloads = entry.GetProperty("overloads").EnumerateArray().ToArray();
+            var min = Number(entry, "minParams");
+            var max = Number(entry, "maxParams");
+            if (overloads.Length == 0 || overloads.Min(o => Number(o, "minParams")) != min ||
+                overloads.Max(o => Number(o, "maxParams")) != max ||
+                overloads.Any(o => (Number(o, "minParams"), Number(o, "maxParams")) != Count(o)))
+            {
+                problems.Add($"{Describe(entry)}: 参数个数 {min}..{max} 与重载不一致");
+            }
+        }
+
+        Assert.Equal("", Report(problems));
+    }
+
     [Fact]
     public void LazySequence_MatchesOperationCatalog()
     {
@@ -116,11 +182,15 @@ public class ApiArgumentMetadataContractTests
         Assert.Equal("", Report(problems));
     }
 
-    /// <summary>补充元数据不得改变既有 API 矩阵的编号、顺序、内容与默认档抽样；指纹取自补充前的清单。</summary>
+    /// <summary>
+    /// 补充元数据不得改变既有 API 矩阵的编号、顺序与内容；默认档抽样因 VM 缺陷由等待基线转为
+    /// KnownDefect 而增加 15 条（413 → 428），扩展档首批发现并登记的 CMD-086 组合再增加 5 条
+    /// （428 → 433），全量内容指纹保持不变。
+    /// </summary>
     [Fact]
     public void ExistingMatrix_KeepsItsCasesAndSample()
     {
-        Assert.Equal("1038:77FC983509B6 413:CA2B0B1B5D2D", $"{Fingerprint(ApiArgumentMatrix.All)} {Fingerprint(ApiArgumentMatrixTests.Cases)}");
+        Assert.Equal("1038:77FC983509B6 433:A8F16325F892", $"{Fingerprint(ApiArgumentMatrix.All)} {Fingerprint(ApiArgumentMatrixTests.Cases)}");
     }
 
     [Fact]

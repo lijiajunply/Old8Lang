@@ -89,7 +89,93 @@ public class ApiTerminalModuleConformanceTests
                 PrintLine("arity=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "arity=3\n")
-        }
+        },
+
+        Contract.Ok("API-MOD-035-N1", "API-MOD-035:normal", """
+            import Terminal
+            func Accepted(action) {
+                try {
+                    action()
+                    return true
+                } catch e {
+                    return e.ErrorCode == "RUNTIME_ERROR"
+                }
+            }
+            PrintLine(Accepted(() -> { Terminal.BeepWindow("C", "SIXTEENTH") }))
+            """, "true"),
+
+        Contract.Ok("API-MOD-035-I1", "API-MOD-035:import_alias_and_selective", """
+            import Terminal as T
+            import { BeepWindow } from Terminal
+            func Accepted(action) {
+                try {
+                    action()
+                    return true
+                } catch e {
+                    return e.ErrorCode == "RUNTIME_ERROR"
+                }
+            }
+            PrintLine(Accepted(() -> { T.BeepWindow("C", "SIXTEENTH") }))
+            PrintLine(Accepted(() -> { BeepWindow("C", "SIXTEENTH") }))
+            """, """
+            true
+            true
+            """),
+
+        Contract.Ok("API-MOD-035-B1", "API-MOD-035:boundary", """
+            import Terminal
+            try {
+                Terminal.BeepWindow("", "SIXTEENTH")
+                PrintLine("accepted")
+            } catch e {
+                PrintLine("tone=" + e.ErrorCode)
+            }
+            try {
+                Terminal.BeepWindow("C", "")
+                PrintLine("accepted")
+            } catch e {
+                PrintLine("duration=" + e.ErrorCode)
+            }
+            """, """
+            tone=ARGUMENT_ERROR
+            duration=ARGUMENT_ERROR
+            """),
+
+        (Contract.Ok("API-MOD-037-N1", "API-MOD-037:normal", """
+            import Terminal
+            try {
+                k <- Terminal.ReadKey()
+                PrintLine("key=" + k)
+            } catch e {
+                PrintLine("error=" + e.ErrorCode)
+            }
+            """, "error=RUNTIME_ERROR") with
+        {
+            StandardInput = ""
+        }).ThroughCli().Also("API-MOD-037:boundary"),
+
+        (Contract.Ok("API-MOD-037-I1", "API-MOD-037:import_alias_and_selective", """
+            import Terminal as T
+            import { ReadKey } from Terminal
+            try {
+                T.ReadKey()
+                PrintLine("accepted")
+            } catch e {
+                PrintLine("alias=" + e.ErrorCode)
+            }
+            try {
+                ReadKey()
+                PrintLine("accepted")
+            } catch e {
+                PrintLine("selective=" + e.ErrorCode)
+            }
+            """, """
+            alias=RUNTIME_ERROR
+            selective=RUNTIME_ERROR
+            """) with
+        {
+            StandardInput = ""
+        }).ThroughCli()
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
@@ -103,19 +189,14 @@ public class ApiTerminalModuleConformanceTests
     }
 
     /// <summary>
-    /// ReadKey 需要未重定向的真实控制台（Console.ReadKey 拒绝重定向输入）；
-    /// BeepWindow 标注 SupportedOSPlatform("windows")，在 macOS/Linux 抛 PlatformNotSupportedException。
+    /// ReadKey 在重定向输入下、BeepWindow 在非 Windows 平台都会抛出可被语言 try/catch 捕获的
+    /// RUNTIME_ERROR；BeepWindow 在支持的平台成功或被宿主包装的错误都在上面用例的允许集合内。
     /// </summary>
     [Fact]
-    public void InteractiveAndWindowsOnlyEntries_AreDeclaredUnexecuted()
+    public void PlatformDependentEntries_HaveCatchableContract()
     {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-MOD-035"] = "BeepWindow(tone, duration)：Windows 专用，非 Windows 平台抛 PlatformNotSupportedException。",
-            ["API-MOD-037"] = "ReadKey()：要求真实交互控制台，重定向 stdin 时宿主抛 InvalidOperationException。"
-        };
-        Assert.Equal(2, declared.Count);
-        Assert.DoesNotContain(Cases, c => c.ApiIds.Any(declared.ContainsKey));
+        Assert.Contains(Cases, c => c.ApiIds.Contains("API-MOD-035"));
+        Assert.Contains(Cases, c => c.ApiIds.Contains("API-MOD-037"));
     }
 
     [Fact]

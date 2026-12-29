@@ -10,6 +10,8 @@
 
 ## 语言行为：多个模式
 
+- [ ] **导入模块中的预编译指令未被处理**（CMD-115）。
+
 - [ ] **整数幂与集合求和溢出**（CMD-026）：`2 ^ 40` 与 `[2147483647, 1].Sum()` 应报 `OVERFLOW_ERROR`，须补齐三模式的溢出检查。
 - [ ] **浮点除零**（CMD-027、CMD-032）：`7 / 0.0`、`7.5 % 0.0`、`0.0 ^ -1` 应统一报 `ZERO_DIVISION_ERROR`。复核 VM 返回 `Infinity` 或 `NaN`、IL 取余定位到 `0:0` 的情况。
 - [ ] **逻辑运算符优先级**（CMD-028）：改为 `and` 高于 `xor` 高于 `or`，同步修改语法文档 §4.1 和 EBNF。
@@ -43,6 +45,10 @@
 
 ## 语言行为：解释器
 
+- [ ] **模块函数内使用 `Task` 报 `NAME_ERROR`**（CMD-111）。
+- [ ] **生成器内 `select` 的发送分支输出缺失**（CMD-112）。
+- [ ] **异步函数内联合类型变量赋值误报 `TYPE_ERROR`**（CMD-113）。
+
 - [ ] **生成器内的具名局部函数读不到外层形参**（2026-12-28）：遍历 `gen(2)`，其中 `func gen(n:int) { func add(x:int) { return n + x } yield add(1) }`，解释器在读取 `n` 时报 `NAME_ERROR`，IL 和 VM 均输出 `3`。改用 `add <- (x:int) -> { return n + x }` 后三模式均输出 `3`。
 - [ ] **`using` 不调用大写的 `Dispose()`**（CMD-004）。
 - [ ] **`using` 释放时读不到全局变量，异常也被吞掉**：`dispose()` 内访问模块变量会失败，但没有任何提示，释放动作因此中断；直接调用 `r.dispose()` 正常。IL 能读到变量，但同样吞掉 `dispose()` 抛出的异常，VM 会上报。须先确定释放异常的正确行为。
@@ -51,6 +57,10 @@
 - [ ] **经模块别名读变量得到旧值**（CMD-091）：`a.bump()` 修改模块变量后，`a.count` 仍为导入时的值，`a.get()` 正确。
 
 ## 语言行为：IL
+
+- [ ] **`del` 在 `defer`、实例方法、静态方法内编译失败**（CMD-108）。
+- [ ] **`finally` 内循环的 `continue`/`break` 报 `RUNTIME_ERROR`**（CMD-109）。
+- [ ] **`finally` 内嵌套 `try`/`finally` 触发 IL 校验失败**（CMD-110）。
 
 - [ ] **不能调用接口类型形参的方法**（CMD-040）：`func f(x:Shape):int { return x.area() }` 在编译期报 METHOD_NOT_FOUND_ERROR，接口方法有无默认实现都一样。接口类型的变量、字段、返回值和列表元素正常。
 - [ ] **`spawn(f).Retry(n)` 不重试**（CMD-041）：首次失败后直接抛出。现有用例只覆盖首次即成功的函数。
@@ -70,14 +80,14 @@
 
 ## 语言行为：虚拟机
 
+- [ ] **推导式的元素为函数调用时结果为空**（CMD-114）。
+
 - [ ] **私有方法访问判定过宽**（CMD-022）：`ExecuteBytecodeInstanceMethodCall` 把“任一活跃帧的首个实参是同类实例”当作类内调用，因此首参恰为该类实例的普通函数会被放行。
 - [ ] **函数值的形参注解未校验**（CMD-001、CMD-002）：`CallDynamic` 只校验附着了声明签名的函数值，lambda 自身的注解没有检查。
 - [ ] **静态字段与 mixin 字段的默认值为非常量表达式**（CMD-030、CMD-044）：VM 的 `EvaluateConstantExpression` 仍只接受常量，字段初始化尚未改用运行期初始化函数。
-- [ ] **`defer` 早于 `finally` 执行**（CMD-006）。
 - [ ] **列表推导式的循环变量覆盖外层同名变量**（CMD-097）：函数内的局部变量同样受影响。
 - [ ] **lambda 直接返回含外层变量的数组时报 `NAME_ERROR`**：函数内 `p <- 1`，`q <- () -> [p, 2]`，调用 `q()` 时找不到 `p`；解释器和 IL 正常。
 - [ ] **选择性导入的宿主函数不支持命名实参**（CMD-101）：写成 `模块.函数(名称: 值)` 时正常。
-- [ ] **用户类 `dispose()` 的返回值残留在操作数栈上**（CMD-042）：函数内 `using a <- R() { ... }` 后返回，`"r " + f().ToStr()` 的左操作数变成空值并报 INVALID_OPERATION_ERROR。先把 `f()` 赋给变量再拼接则正常，内置资源也正常。
 - [ ] **`is Pair` 对泛型实例为假**（CMD-014）。
 - [ ] **`/`、`%` 不接受枚举作右操作数**（CMD-043）：`7 + C.D`、`C.D % 2` 正常。
 - [ ] **泛型类构造不支持命名参数**（CMD-046）：`Box<int>(v: 3)` 报缺少参数，`Box(v: 3)` 编译失败。
@@ -87,7 +97,7 @@
 
 ## 测试与门禁
 
-[语言契约专项](2026-12-23-语言契约测试体系/task.md)统一跟踪 [24 个覆盖缺口](../tests/Catalog/coverage-gaps.json)、VM 等待项转正及夜间全量矩阵。严格档统计见[验证记录](2026-12-23-语言契约测试体系/test.md#7-主线整合后的门禁核对)。
+[语言契约专项](2026-12-23-语言契约测试体系/task.md)已清零[覆盖缺口基线](../tests/Catalog/coverage-gaps.json)（0 项），VM 等待项已转为精确 KnownDefect 登记；夜间全量矩阵入口见 `.github/workflows/contract-nightly.yml`。严格档与云端统计见[验证记录](2026-12-23-语言契约测试体系/test.md#8-2026-12-29-收口vm-等待项元数据缺口与夜间入口)。
 
 - [ ] **函数类型变量直接调用的静态参数检查待核**（S0，已复核现状）：`StaticSemanticAnalyzer.Expressions.BuiltinCallResolution.cs` 的函数类型变量分支记录返回类型证据，但没有普通实参数量/类型验证；错误实参 `square("bad")` 与返回值冲突三模式均在运行期报 `TYPE_ERROR`，实参数量错误见上方多模式差异。S0 不改写动态契约、CMD-001/002/037 保持原登记；后续单独补静态诊断并统一动态错误码阶段。详见[语法验证记录](2026-12-27-S0-S3语法/test.md)。
 - [ ] **复核早期发现的 42 个场景与 API 的关联**：独立复审按源码比对得出，例如 `API-GLB-039:normal` 关联的 `API-GLB-007-N1` 只调用了 `CyclicBarrierAwaitTimeout`。P1-07 已更正接收者登记，仍需逐项核实调用，修正残留关联或补用例。
@@ -107,9 +117,8 @@
 - [ ] **`x <- "s"` 后 `x++` 得到 `s1`**：按 `x + 1` 处理。是否允许须裁定。
 - [ ] **lambda 块体内的 `yield`**：解释器不当作生成器，IL 和 VM 可以。C# 不允许，Python 允许，须裁定。
 - [ ] **对没有的扩展方法、没有重载的运算符，错误码不一致**：解释器和 IL 报 `ATTRIBUTE_ERROR`、`INVALID_OPERATION_ERROR`，VM 报 `METHOD_NOT_FOUND_ERROR`、`UNSUPPORTED_OPERATION_ERROR`。
-- [ ] **`ShowValues`、`Exec`、`Compiler`、`TaskScheduler.Default` 的契约不完整**：补齐返回值、输出格式和非法调用的预期，逐项核对[场景清单](../tests/Catalog/coverage-gaps.json)。
+- [ ] **`ShowValues` 与 `TaskScheduler.Default` 的契约待裁定**（CMD-106、CMD-107）：用例 `CMD-106-SHOWVALUES`、`CMD-106-SHOWVALUES-EMPTY`、`CMD-107-TASKSCHEDULER` 记录现状，待维护者决定后改为断言。
   - `ShowValues`：文档写“转储当前全部变量”，没有规定格式。解释器只在 Debug 构建输出类型名，Release、IL 和 VM 都没有输出。
-  - `Exec`、`Compiler`：没有写明返回值。
   - `TaskScheduler.Default`：是属性，没有说明按方法调用时应如何处理。三种模式分别为 `ATTRIBUTE_ERROR`、编译失败、接受。
 - [ ] **`FileHeaderDirective` 节点没有任何代码构造它**：可以删除。
 

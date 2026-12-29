@@ -138,10 +138,6 @@ public class ContractEntryTests
         { "列出违反的模式", OkCase with { KnownDefectLink = "CMD-900" } },
         { "未执行的缺陷模式", OkCase.WithoutRoundTrip(Reason).KnownDefect("CMD-900", ExecutionMode.VmRoundTrip) },
         { "逐级门禁", OkCase.KnownDefect("CMD-900", ExecutionMode.Vm).Staged() },
-        { "缺陷编号", OkCase.AwaitVm("Todo") },
-        { "未登记缺陷的模式", OkCase.KnownDefect("CMD-900", ExecutionMode.Vm).AwaitVm("CMD-900") },
-        { "未登记缺陷的模式", OkCase.WithoutRoundTrip(Reason).AwaitRoundTrip("CMD-900") },
-        { "未登记缺陷的模式", OkCase.AwaitVm("CMD-900").Staged() },
         { "写明问题", Contract.Undecided("SELF", "SYN-OP-001:normal", Source, "？", "1") },
         { "不能同时登记缺陷", OpenCase.KnownDefect("CMD-900", ExecutionMode.Il) }
     };
@@ -254,28 +250,6 @@ public class ContractEntryTests
         // VM 登记为 CMD-901，IL 没有登记。
         var problem = Assert.Single(Registry(defectId: "CMD-901").Validate(report));
         Assert.Contains("CMD-900", problem);
-    }
-
-    [Theory]
-    [InlineData("1\n")]
-    [InlineData("2\n")]
-    public void AwaitVm_NeitherPassesNorHidesOtherModes(string vmOutput)
-    {
-        var caseDef = OkCase.AwaitVm("CMD-900");
-
-        // 等待中的模式无论结果如何，用例都不算通过。
-        var waiting = Runner(mode => Printed(mode, caseDef.IsAwaitingIn(mode) ? vmOutput : "1\n"), out var adapters).Run(caseDef);
-        Assert.Equal(ConformanceOutcome.AwaitingBaseline, waiting.Outcome);
-        Assert.All(adapters.Values, adapter => Assert.Equal(1, adapter.Calls));
-        ConformanceAssert.Pass(waiting, Registry());
-
-        var broken = Runner(mode => Printed(mode, mode == ExecutionMode.Il ? "2\n" : "1\n"), out _).Run(caseDef);
-        Assert.Equal(ConformanceOutcome.Failed, broken.Outcome);
-
-        // 只等待往返时，VM 直接执行仍须通过。
-        var roundTripOnly = Runner(mode => Printed(mode, mode == ExecutionMode.Vm ? "2\n" : "1\n"), out _)
-            .Run(OkCase.AwaitRoundTrip("CMD-900"));
-        Assert.Equal(ConformanceOutcome.Failed, roundTripOnly.Outcome);
     }
 
     [Fact]

@@ -683,11 +683,6 @@ public sealed partial record ConformanceReport
             sb.AppendLine($"KnownDefect: {Case.KnownDefectLink} (Status: {(RawPassed ? "UNEXPECTED_PASS" : "KNOWN_FAILURE")})");
         }
 
-        foreach (var (mode, defectId) in Case.AwaitingByMode)
-        {
-            sb.AppendLine($"Awaiting: {defectId} [{mode}]（等待清洁基线，不影响结论）");
-        }
-
         if (Case.OpenQuestion is not null)
         {
             sb.AppendLine($"Undecided: {Case.OpenQuestion}");

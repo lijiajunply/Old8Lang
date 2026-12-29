@@ -13,7 +13,7 @@ public class AdjudicatedTypeTests
             f("s")
             """, code: "TYPE_ERROR", line: 3)
             .KnownDefect("CMD-037", ExecutionMode.Il)
-            .AwaitVm("CMD-001"),
+            .KnownDefect("CMD-001", ExecutionMode.Vm),
 
         Contract.Error("CMD-002-LAMBDA", "SYN-FN-002:higher_order_pass_return", """
             func apply(fn, v) {
@@ -24,7 +24,7 @@ public class AdjudicatedTypeTests
             apply(f, "s")
             """, code: "TYPE_ERROR", line: 2)
             .KnownDefect("CMD-037", ExecutionMode.Il)
-            .AwaitVm("CMD-002"),
+            .KnownDefect("CMD-002", ExecutionMode.Vm),
 
         Contract.Error("CMD-002-NAMED", "SYN-FN-002:higher_order_pass_return", """
             func apply(fn, v) {
@@ -37,7 +37,7 @@ public class AdjudicatedTypeTests
             apply(g, "s")
             """, code: "TYPE_ERROR", line: 2)
             .KnownDefect("CMD-037", ExecutionMode.Il)
-            .AwaitVm("CMD-002"),
+            .KnownDefect("CMD-002", ExecutionMode.Vm),
 
         // 解构写入与直接赋值受同样约束，被拒绝时目标保持原值。
         Contract.Error("CMD-003-TUPLE", "SYN-MOD-012:boundary", """
@@ -100,14 +100,14 @@ public class AdjudicatedTypeTests
             f(1)
             """, code: "TYPE_ERROR", line: 3)
             .KnownDefect("CMD-008", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-008"),
+            .KnownDefect("CMD-008", ExecutionMode.Vm),
 
         Contract.Ok("CMD-009-LOCAL", "SYN-MOD-005:normal", """
             x:double <- 3
             PrintLine(x / 2)
             """, "1.5")
             .KnownDefect("CMD-009", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-009"),
+            .KnownDefect("CMD-009", ExecutionMode.Vm),
 
         Contract.Ok("CMD-009-PARAM", "SYN-MOD-005:normal", """
             func half(x:double) {
@@ -116,7 +116,7 @@ public class AdjudicatedTypeTests
             PrintLine(half(3))
             """, "1.5")
             .KnownDefect("CMD-009", ExecutionMode.Interpreter)
-            .AwaitVm("CMD-009"),
+            .KnownDefect("CMD-009", ExecutionMode.Vm),
 
         Contract.Error("CMD-010-FIELD", "SYN-OP-009:effect_and_side_effect", """
             class P {
@@ -161,7 +161,7 @@ public class AdjudicatedTypeTests
             c.n <- "x"
             """, code: "TYPE_ERROR", line: 5)
             .KnownDefect("CMD-037", ExecutionMode.Il)
-            .AwaitVm("CMD-012"),
+            .KnownDefect("CMD-012", ExecutionMode.Vm),
 
         Contract.Error("CMD-013-FIELD", "SYN-MOD-005:generic_collection_element_check", """
             class C {
@@ -185,7 +185,7 @@ public class AdjudicatedTypeTests
             }
             PrintLine(C().items)
             """, "[1]")
-            .AwaitRoundTrip("CMD-039"),
+            .KnownDefect("CMD-039", ExecutionMode.VmRoundTrip),
 
         Contract.Ok("CMD-050-ALIAS", "SYN-MOD-008:normal", """
             type Number <- int

@@ -52,7 +52,7 @@ public sealed class OriginalSdcaCase
         var modes = ((IEnumerable)targetModes.Invoke(definition, null)).Cast<object>().Select(v => v.ToString()).ToArray();
         Require(modes.SequenceEqual(new[] { "Interpreter", "Il", "Vm", "VmRoundTrip" }), "target modes changed");
         Require((string)Property(Property(definition, "CommonExpectation"), "ExpectedStdout") == "MlModelHandle\ntrue\n", "oracle changed");
-        foreach (var member in new[] { "ModeOverrides", "EnvironmentDependencies", "DefectsByMode", "AwaitingByMode" })
+        foreach (var member in new[] { "ModeOverrides", "EnvironmentDependencies", "DefectsByMode" })
             Require(!((IEnumerable)Property(definition, member)).Cast<object>().Any(), "unexpected override/waiver: " + member);
         foreach (var member in new[] { "KnownDefectLink", "OpenQuestion", "RoundTripExemption" })
             Require(Property(definition, member) == null, "unexpected waiver: " + member);

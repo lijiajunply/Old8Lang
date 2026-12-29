@@ -78,7 +78,7 @@ public class AdjudicatedResourceTests
             end
             """)
             .KnownDefect("CMD-005", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .AwaitVm("CMD-005"),
+            .KnownDefect("CMD-005", ExecutionMode.Vm),
 
         Contract.Ok("CMD-005-BREAK", "SYN-PAT-006:early_break_finally_using_cleanup", """
             func gen() {
@@ -97,7 +97,7 @@ public class AdjudicatedResourceTests
             end
             """)
             .KnownDefect("CMD-005", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .AwaitVm("CMD-005"),
+            .KnownDefect("CMD-005", ExecutionMode.Vm),
 
         Contract.Ok("CMD-006-ORDER", "SYN-ERR-003:runs_on_return_and_throw", """
             func f() {
@@ -115,8 +115,7 @@ public class AdjudicatedResourceTests
             finally
             defer
             1
-            """)
-            .AwaitVm("CMD-006"),
+            """),
 
         Contract.Error("CMD-018-SCOPE", "SYN-ERR-002:negative", """
             class R {
@@ -131,7 +130,7 @@ public class AdjudicatedResourceTests
             .StageIn(ExecutionMode.Il, ExecutionStage.Compile, StageDifference)
             .KnownDefect("CMD-018", ExecutionMode.Interpreter)
             .KnownDefect("CMD-055", ExecutionMode.Il)
-            .AwaitVm("CMD-018"),
+            .KnownDefect("CMD-018", ExecutionMode.Vm),
 
         Contract.Error("CMD-055-SCOPE", "SYN-CTL-003:branch_scope_isolation", """
             if true {
@@ -190,14 +189,13 @@ public class AdjudicatedResourceTests
                 using a <- R() { return 5 }
             }
             PrintLine("r " + f().ToStr())
-            """, "r 5")
-            .AwaitVm("CMD-042"),
+            """, "r 5"),
 
         Contract.Ok("CMD-048-RESULT", "API-STC-042:error_behavior", """
             r <- TestRunner.RunTest("t", () -> { throw "x y" })
             PrintLine(r["errorMessage"].Contains("x"))
             """, "true")
-            .AwaitVm("CMD-048"),
+            .KnownDefect("CMD-048", ExecutionMode.Vm),
 
         Contract.Undecided("CMD-056-CANCEL", "API-INS-212:boundary", """
             t <- spawn(() -> { PrintLine("ran") })
@@ -209,7 +207,8 @@ public class AdjudicatedResourceTests
             Assert.Throws(() -> { Assert.True(false) })
             PrintLine("passed")
             """, "Assert.Throws 的回调中断言失败，应视为抛出异常还是原样上报？", "passed")
-            .AwaitVm("CMD-057")
+            .ObservedIn(ExecutionMode.Vm, ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute, errorCode: "ASSERTION_ERROR", expectedLine: 1))
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

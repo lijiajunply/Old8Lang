@@ -38,7 +38,7 @@ public class TypeAliasContractTests
                         "Docs/MODE_SUPPORT.md#il-模式", "INVALID_OPERATION_ERROR", expectedLine: 1)
                 }
             })
-            .AwaitRoundTrip("CMD-084"),
+            .KnownDefect("CMD-084", ExecutionMode.VmRoundTrip),
 
         Contract.Ok("SYN-MOD-008-CN1", "SYN-MOD-008:normal", """
             type UserId <- int
