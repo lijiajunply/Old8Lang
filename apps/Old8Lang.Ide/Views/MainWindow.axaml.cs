@@ -191,7 +191,6 @@ public partial class MainWindow : Window
         _completionTimer.Tick += OnCompletionTimerTick;
         _signatureRefreshTimer.Tick += OnSignatureRefreshTimerTick;
         _decorationRefreshTimer.Tick += OnDecorationRefreshTimerTick;
-        CodeEditor.TextArea.TextView.LineTransformers.Add(_semanticTokenColorizer);
         CodeEditor.TextArea.TextView.PointerPressed += OnEditorPointerPressed;
         ConfigureMargin();
         _editorContextMenu = new ContextMenu();
@@ -208,6 +207,8 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => _vm?.MaskSensitiveForms();
 
         InstallTextMate();
+        // 语义令牌必须排在 TextMate 语法着色之后，否则会被后者的前景色覆盖。
+        CodeEditor.TextArea.TextView.LineTransformers.Add(_semanticTokenColorizer);
     }
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)

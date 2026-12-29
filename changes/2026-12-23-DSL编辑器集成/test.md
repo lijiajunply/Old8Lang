@@ -196,3 +196,38 @@ W7、W8 确实等待约 10 分钟，不进入默认档；本次实际验证通�
 原 7 项既有失败已清理：移除 CMD-049 过时 IL 登记（CMD-024-INFO/FIELD IL 已恢复）、将两条 SCOPE 契约场景纳入默认档、修复 VM 模块桥接错误列号、统一基准脚本 oracle 行尾并更新登记。最终标准默认档结果见 [Playground test.md § A10 收口](../../archive/2026-12-23-WebAssembly在线Playground/test.md#2026-12-28-a10-收口)。
 
 **仍未完成（task.md 保持未勾选）**：Windows 与 Linux 未在同一最终候选上重新验证三平台清理（§5 Windows 为旧基线 `6e1cd692` 的定向树，§7 Linux 为 `4e83b6144` 容器）；VS Code 真实受限模式/信任弹窗授予与撤销 UI、以及两个真实编辑器窗口的补全、悬停、语义高亮人工验收未完成。
+
+## 9. 2026-12-29 真实窗口补全、悬停、高亮与语义令牌刷新修复
+
+当前工作树基于 `d78c710b5`，包含本轮 IDE 修复；macOS 27.3.1 arm64，Release。
+
+### 真实窗口验证发现并修复的问题
+
+1. **IDE 在 DSL 正文内不发送补全请求**：`Old8EditContext.IsInCommentOrString` 把 `dsl edit """…"""` 当成普通字符串，IDE 在调用语言服务器前直接抑制补全。现在识别完整原文 DSL 块正文为插件编辑区（`IsInDslBody`），并让 IDE 手动补全在 DSL 正文内不合并 Old8Lang 本地片段；未闭合块和普通原始字符串仍按字符串处理。新增 `IdeUnicodePrefixTests.DslBodyAllowsPluginCompletionWhileRawStringsStaySuppressed`。
+2. **IDE 在信任授予或插件就绪后不刷新语义令牌**：`LspClient` 未声明 `workspace.semanticTokens.refreshSupport`，也不处理服务器发起的 `workspace/semanticTokens/refresh` 请求，导致首次打开时没有 DSL 高亮，撤销信任时也可能残留旧高亮。现在 `LspClient` 声明刷新能力、回应服务器请求并触发 `SemanticTokensRefreshRequested`，`MainViewModel` 收到后重新获取活动文档装饰；`IdeProjectTrustTests` 增加断言：授予后出现 `keyword` 语义令牌，撤销后消失并触发刷新通知。服务器请求处理拆到 `LspClient.IncomingMessages.cs` 以保持 `LspClient.cs` 不膨胀。
+3. **IDE 语义令牌着色被 TextMate 覆盖**：`SemanticTokenColorizer` 原先在 `InstallTextMate()` 之前加入 `LineTransformers`，后加入的 TextMate 着色器覆盖前景色，`bad` 仍是字符串色。现在把语义令牌着色器加到 TextMate 之后，真实窗口中 `bad` 显示 `#569CD6` 关键字色。
+
+### 真实窗口实测
+
+fixture 为 `piece <- dsl edit """\nok bad\n"""\n`，插件为 `EditorDslPluginFactory`（`Old8Lang.Tests.Shared.dll`），正文 `bad` 返回警告 `v1: 不允许 bad`、补全 `at-1-3`、悬停 `hover 1:1`、高亮 `keyword`。
+
+| 检查 | 操作与结果 |
+|---|---|
+| Avalonia IDE 信任 | 信任前无 `loaded.txt`/`executed.txt`/`--dsl-host`；对话框列出 `test.editor@1.0.0 / Old8Lang.Tests.Shared.dll`；点击“信任”后 `trusted-projects.json` 写入 true、`loaded.txt` 出现、`executed.txt` 不存在、无 `Execute` |
+| Avalonia IDE 四功能 | 问题面板 `main.old8:2` 显示 `v1: 不允许 bad`；`bad` 为语义关键字色 `#569CD6`；正文空前缀补全只显示插件项 `at-1-3 main.old8`（不再出现本地 `func`/`class` 等片段）；悬停 `ok` 显示 `hover 1:1`；关闭窗口后无 IDE / LanguageServer / `--dsl-host` 残留 |
+| VS Code 受限模式与授予 | 使用 `--user-data-dir`、`--extensions-dir`、`--shared-data-dir` 隔离（本机共享存储把 `/` 记为可信导致此前 CLI fixture 自动继承信任；单独隔离 shared-data-dir 后正常弹出 “Do you trust the authors…”，选“No” 进入 Restricted Mode）。未信任时无 `loaded.txt`/`--dsl-host`，打开 `main.old8` 只启动 `--stdio` 语言服务器；点击 Trust 后 `loaded.txt` 出现、`--dsl-host` 启动、`bad` 出现警告波浪线与语义关键字色（紫色）、补全首项为 `at-1-3 main.old8`、悬停显示 `hover 1:1` |
+| VS Code 撤销信任 | Workspace Trust 页点击 “Don't Trust” 后恢复 Restricted Mode，扩展宿主退出，旧 `--dsl-host` 结束且未再次加载；关闭隔离窗口后 `--stdio` 语言服务器退出，无残留 |
+| 隔离环境清理 | 验证结束后结束隔离 VS Code 并删除 `/tmp/o8v-*`；未改动本机正常 VS Code profile 的信任状态 |
+
+### 本轮命令结果
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 严格构建 | `dotnet build Old8Lang.slnx --configuration Release -warnaserror --nologo -v q` | 0 警告、0 错误 |
+| Integration 定向 | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Release --no-build --filter "FullyQualifiedName~IdeProjectTrustTests\|FullyQualifiedName~IdeUnicodePrefixTests\|FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"` | 85/85 通过（Architecture 79 + IDE 信任 3 + Unicode/DSL 上下文 3） |
+| LanguageServer DSL 定向（macOS） | `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --configuration Release --no-build --filter "FullyQualifiedName~Dsl"` | 43/43 通过 |
+| VS Code 测试 | `node node_modules/typescript/lib/tsc.js -p ./ && node test/run-tests.js` | 全部通过（含受限模式工具解析、扩展契约、LSP/DAP E2E） |
+| Linux 容器当前工作树 | 独立 worktree（`d78c710b5` + 本轮补丁），`docker run --rm --cpus 3 -v <worktree>:/src -w /src mcr.microsoft.com/dotnet/sdk:10.0`：LanguageServer `FullyQualifiedName~Dsl` + Integration `Dsl\|IdeProjectTrustTests\|IdeUnicodePrefixTests` | 43/43、27/27 通过；含 T01/T09 进程清理 |
+| 布局门禁 | `python3 tests/Tools/check_layout.py` | `d78c710b5` 删除 archive 文件留下的 2 条无关断链（`Docs/DEVELOPER_TOOLS.md:461`、`Docs/PERFORMANCE_GUIDE.md:149`）已改为无链接的归档说明；门禁通过 |
+
+**仍未完成**：Windows 未在同一最终候选上复验进程清理（本机为 macOS，无 Windows runner），`task.md` 对应项保持未勾选。Linux 证据对应当前工作树而非已提交的 `d78c710b5`。

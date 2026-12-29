@@ -60,6 +60,17 @@ partial class MainViewModel
             });
         };
 
+        _lspClient.SemanticTokensRefreshRequested += () =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (ActiveTab is { IsOld8File: true } tab)
+                {
+                    _ = RefreshDocumentDecorationsAsync(tab);
+                }
+            });
+        };
+
         _lspClient.TraceMessage += msg => AppendBuildLog(msg);
         _lspClient.ServerErrorReceived += err => AppendBuildLog($"[LSP stderr] {err}");
         _lspClient.ServerExited += () => Dispatcher.UIThread.Post(() => LspStatusText = "LSP: 已退出（可点击重启）");

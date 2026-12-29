@@ -10,7 +10,7 @@ namespace Old8Lang.Ide.Core.Lsp;
 /// 面向 <c>Old8Lang.LanguageServer</c> 的原生 stdio JSON-RPC 2.0 客户端。
 /// 完整覆盖 E01–E12 语言能力、<c>old8lang/ast</c> 与 <c>old8lang/updateDebugSnapshot</c>。
 /// </summary>
-public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposable
+public sealed partial class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = ToolingProtocolConstants.JsonOptions;
 
@@ -33,6 +33,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public event Action<LspPublishDiagnosticsParams>? DiagnosticsReceived;
     public event Action<LspProjectInspectionProgress>? ProjectInspectionProgressReceived;
+    public event Action? SemanticTokensRefreshRequested;
     public event Action<string>? TraceMessage;
     public event Action<string>? ServerErrorReceived;
     public event Action? ServerExited;
@@ -72,7 +73,8 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 {
                     workspaceFolders = true,
                     symbol = new { },
-                    workspaceEdit = new { documentChanges = true }
+                    workspaceEdit = new { documentChanges = true },
+                    semanticTokens = new { refreshSupport = true }
                 },
                 textDocument = new
                 {
@@ -1316,61 +1318,6 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         catch (OperationCanceledException caughtException) { Trace.TraceWarning("{0}", caughtException); }
         catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             ServerErrorReceived?.Invoke($"LSP 读取循环异常：{ex.Message}");
-        }
-    }
-
-    private void HandleIncomingMessage(JsonElement root)
-    {
-        if (root.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.Number &&
-            !root.TryGetProperty("method", out _))
-        {
-            var id = idEl.GetInt32();
-            if (_pending.TryRemove(id, out var tcs))
-            {
-                if (root.TryGetProperty("error", out var err))
-                {
-                    var msg = err.TryGetProperty("message", out var m) ? m.GetString() : err.GetRawText();
-                    tcs.TrySetException(new InvalidOperationException($"LSP Error: {msg}"));
-                }
-                else if (root.TryGetProperty("result", out var res))
-                {
-                    tcs.TrySetResult(res.Clone());
-                }
-                else
-                {
-                    tcs.TrySetResult(default);
-                }
-            }
-
-            return;
-        }
-
-        if (root.TryGetProperty("method", out var methodEl))
-        {
-            var method = methodEl.GetString();
-            if (TraceEnabled) TraceMessage?.Invoke($"[LSP <-] {method}");
-
-            if (method == "textDocument/publishDiagnostics" && root.TryGetProperty("params", out var p))
-            {
-                var diagParams = p.Deserialize<LspPublishDiagnosticsParams>(JsonOptions);
-                if (diagParams is not null)
-                {
-                    DiagnosticsReceived?.Invoke(diagParams with { Uri = DocumentPathConverter.NormalizeServerUri(diagParams.Uri) });
-                }
-            }
-            else if (method == "old8lang/inspectProject/progress" && root.TryGetProperty("params", out var progressParams))
-            {
-                var progress = progressParams.Deserialize<LspProjectInspectionProgress>(JsonOptions);
-                if (progress is not null)
-                {
-                    ProjectInspectionProgressReceived?.Invoke(progress);
-                }
-            }
-            else if (method == "window/logMessage" && root.TryGetProperty("params", out var lp) &&
-                     lp.TryGetProperty("message", out var lm))
-            {
-                TraceMessage?.Invoke($"[LSP log] {lm.GetString()}");
-            }
         }
     }
 

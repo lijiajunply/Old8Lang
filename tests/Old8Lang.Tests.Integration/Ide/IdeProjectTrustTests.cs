@@ -63,6 +63,8 @@ public sealed class IdeProjectTrustTests : IDisposable
         await using var lsp = new LspClient(new ToolPathsResolver());
         var reported = new SemaphoreSlim(0);
         var cleared = new SemaphoreSlim(0);
+        var semanticRefresh = new SemaphoreSlim(0);
+        lsp.SemanticTokensRefreshRequested += () => semanticRefresh.Release();
         lsp.DiagnosticsReceived += diagnostics =>
         {
             if (LspClient.FromDocumentUri(diagnostics.Uri).EndsWith("main.old8", StringComparison.Ordinal))
@@ -86,15 +88,25 @@ public sealed class IdeProjectTrustTests : IDisposable
         host.Answer = true;
         await service.ChangeAsync();
         Assert.True(await reported.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.True(await semanticRefresh.WaitAsync(TimeSpan.FromSeconds(30)));
         Assert.True(File.Exists(Path.Combine(package, EditorDslPluginFactory.LoadedFile)));
+        Assert.Contains(await lsp.RequestSemanticTokensAsync(file), token =>
+            token.Line == 1 && token.Character == 0 && token.Length == 3 && token.TypeName == "keyword");
 
         while (cleared.Wait(0))
+        {
+        }
+
+        while (semanticRefresh.Wait(0))
         {
         }
 
         host.Answer = false;
         await service.ChangeAsync();
         Assert.True(await cleared.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.True(await semanticRefresh.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.DoesNotContain(await lsp.RequestSemanticTokensAsync(file), token =>
+            token.Line == 1 && token.Character == 0 && token.Length == 3 && token.TypeName == "keyword");
         Assert.False(new ProjectTrustStore(SettingsPath).Get(_project.Path));
         Assert.False(File.Exists(Path.Combine(package, EditorDslPluginFactory.ExecutedFile)));
         Assert.Equal(3, host.Asked.Count);
