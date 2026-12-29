@@ -21,6 +21,8 @@ public sealed partial class CSharpTranspiler
     /// <summary>在可执行语句之前插入一次行覆盖计数</summary>
     private void EmitCoverageHit(CSharpSourceWriter writer, OldStatement statement)
     {
+        // 返回类型试生成的文本会被丢弃，不占用运行期编号。
+        if (_trialSignature is not null) return;
         if (_coverage?.FindLine(statement) is { } line)
         {
             writer.WriteLine($"global::Old8Lang.Runtime.IlSupport.IlCoverage.Hit({IlCoverage.Register(line)});");

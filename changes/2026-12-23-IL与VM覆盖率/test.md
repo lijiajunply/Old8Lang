@@ -69,9 +69,33 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 
 ## 5. 合入 VM 与 IL 性能改动后
 
-- **VM 分层 JIT**：确认新的函数编译器遇到 `CoverageHit` 时仍放弃编译或内联。
-- **IL 强类型特化**：新的语句发射路径如果不经过 `EmitStatement`，需要插入同样的计数，或在 `CoverageCollector.Current` 不为空时关闭特化。
-- 两者都由 `CoverageCliTests` 和 `CompiledCoverageTests` 把关，合入后先运行这两组。
+2026-12-29 按最终代码核对两条优化路径，并补回归用例：
+
+| 对象 | 核对结果 | 证据 |
+|---|---|---|
+| VM 函数编译 | `CompiledFunctionCompiler.ComputeStackDepths` 与 `EmitInstruction` 遇到 `CoverageHit` 都抛 `UnsupportedCompiledFunctionException`；`BuildTier` 捕获后，`TryPromote` 以 `VmJitRejection.UnsupportedFunction` 将函数标记为 `Rejected`，`TryGetCompiledFunction` 缓存空结果 | `CompiledFunctionCompiler.GuardPatternsAndStackDepths.cs`、`CompiledFunctionCompiler.InstructionEmission.cs`、`VirtualMachine.Tiering.cs` |
+| VM 循环替换 | `IsPureLocalLoop` 的白名单不含 `CoverageHit`，OSR 替换直接放弃 | `VirtualMachine.Tiering.LoopEntry.cs` |
+| VM 内联 | `CanInlineFunction` 的白名单不含 `CoverageHit` 而返回 false；`BuildInlineFunctionCore` 的 default 同样抛 `UnsupportedCompiledFunctionException`，所有内联入口都经过前者 | `CompiledFunctionCompiler.LocalStoreAndComparisons.cs`、`CompiledFunctionCompiler.InlineFieldAndMethodResolution.cs` |
+| IL 语句发射 | 强类型路径 `EmitStatement` → `EmitLoweredStatement` → `EmitStatementCore`，`EmitCoverageHit` 在 `switch` 前执行，与动态路径相同；返回类型试生成 `TryProveReturn` 丢弃输出，`EmitCoverageHit` 在 `_trialSignature` 非空时跳过，试生成不再占用编号 | `CSharpTranspiler.cs`、`CSharpTranspiler.Lowering.Statements.cs`、`CSharpTranspiler.Coverage.cs` |
+| IL 简单 lambda | `TryGetSimpleDirectLambda` 在 `CoverageCollector.Current` 不为空时返回 false，改走普通语句路径，保留函数体计数 | `CSharpTranspiler.TypedSlots.cs` |
+
+新增的 `CompiledCoverageTests` 用例：
+
+| 用例 | 断言 |
+|---|---|
+| `IlTypedLowering_RecordsSameCoverageAsDynamic` | 同一脚本在 `EnableTypedLowering` 开/关下的行与次数逐项相同（含标量、类/属性、循环、直接 lambda） |
+| `VmJit_RejectsCoverageHit_WithoutLosingCounts` | 分层 JIT + 循环替换下 `Spin` 被以 `UnsupportedFunction` 拒绝，`CompileSuccesses`、`DelegateExecutions`、`LoopEntries` 均为 0，计数仍为 15/3/15/3/3 |
+| `VmJit_DoesNotInlineCalleeContainingCoverageHit` | `Run` 成功编译为 Tier1，含 `CoverageHit` 的 `Leaf` 被拒绝且进入 6 次，确认未被内联 |
+
+当前结果（2026-12-29，macOS，Release）：
+
+```text
+dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~Coverage" → 8/8 通过（CompiledCoverageTests 7 + IlPerformanceHintRuleTests 1）
+dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Coverage" → 17/17 通过
+python3 tools/dev_check.py → 通过（布局、Debug -warnaserror 零警告、Architecture 79/79、Conformance 4010/4010）
+```
+
+上面两组 Coverage 用例包含 `CoverageCliTests` 的 11 项与 `CompiledCoverageTests` 的 7 项。
 
 ## 6. 主线回归
 

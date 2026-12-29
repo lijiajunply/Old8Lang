@@ -1,6 +1,6 @@
 # 任务清单
 
-覆盖率功能已实现。两项性能改动合入后已有[默认档回归记录](test.md#6-主线回归)，还需按 §5 核对优化路径。
+覆盖率功能已实现。两项性能改动合入后已有[默认档回归记录](test.md#6-主线回归)，并已按 §5 核对优化路径、补齐核验记录与回归用例。
 
 ## 前置
 
@@ -35,5 +35,5 @@
 - [x] 差异清单
 - [x] `Docs/CLI_GUIDE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md`
 - [x] 主线已留存开发自检与七项目默认档通过记录，含 CoverageCliTests 11 项、CompiledCoverageTests 4 项。
-- [ ] 核对 VM 编译和内联遇到 `CoverageHit` 的处理，以及 IL 特化语句是否保持相同计数，补齐[核验记录](test.md#5-合入-vm-与-il-性能改动后)。
+- [x] 核对 VM 编译和内联遇到 `CoverageHit` 的处理，以及 IL 特化语句是否保持相同计数，补齐[核验记录](test.md#5-合入-vm-与-il-性能改动后)。
 - [x] 实测结果写回 [test.md](test.md)
