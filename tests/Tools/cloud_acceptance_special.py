@@ -276,7 +276,7 @@ def run(args):
             cloud.write_json(evidence / "execution.json", execution)
             if code:
                 break
-        if stage == "performance":
+        if stage == "performance" and code == 0:
             problems = []
             cloud.copy_tree(candidate / "tests" / "artifacts" / (request.test_run_id + "-performance"),
                             evidence / "performance-tests", problems)
@@ -289,6 +289,10 @@ def run(args):
         execution["status"] = "finished" if code != 124 else "timeout"
     except cloud.Interrupted:
         execution["status"], code = "interrupted", 130
+    except Exception as exc:  # 保留分析/格式错误的真实失败终态，不能沿用最后一个子进程的 0。
+        execution["status"], code = "error", 2
+        execution["error"] = cloud.clean(f"{type(exc).__name__}: {exc}", 2000)
+        print(f"专项失败: {execution['error']}", file=sys.stderr)
     finally:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         signal.signal(signal.SIGTERM, signal.SIG_IGN)

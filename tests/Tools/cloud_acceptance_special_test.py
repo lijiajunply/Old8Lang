@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import copy
 import csv
+import json
 import os
+import signal
 import sys
 import tempfile
 import unittest
@@ -42,6 +44,17 @@ def paired(sha=A, elapsed=10.):
 
 
 class PerformanceSamplesTests(unittest.TestCase):
+    def test_native_clean_marker_is_accepted_and_other_status_is_rejected(self):
+        for status in ("", "(clean)"):
+            document = report()
+            document["Environment"]["GitStatusShort"] = status
+            self.assertEqual(1, len(samples.metrics(document, A)))
+        for status in ("unknown", " M product.cs", "?? generated.cs", "(clean)\n M product.cs", " (clean) ", None):
+            document = report()
+            document["Environment"]["GitStatusShort"] = status
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, "工作树有改动"):
+                samples.metrics(document, A)
+
     def test_calibration_then_comparison_uses_raw_samples(self):
         aa = samples.compare(paired(), A, A)
         self.assertEqual("accepted", aa["decision"])
@@ -207,6 +220,91 @@ class ConcurrencyEvidenceTests(unittest.TestCase):
                     special.check_soak_report(directory, path)
 
 
+class SpecialRunFailureTests(unittest.TestCase):
+    def run_special(self, stage, step_code, analysis_error, make_artifacts=False):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        request = cloud.Request("example/repo", "71", "1", "c" * 40,
+                                "acceptance/cloud/bbbbbbb", B, A, stage, "")
+        review = {"files": [], "digest": "0" * 64}
+        evidence = root / "evidence"
+        if make_artifacts:
+            artifacts = root / "candidate" / "tests" / "artifacts" / f"{request.test_run_id}-performance"
+            artifacts.mkdir(parents=True)
+            (artifacts / "fixture.txt").write_text("fixture\n")
+        calls = []
+
+        def checkout_state(path):
+            return {"head": B if path.name == "candidate" else A, "shallow": False, "trackedChanges": []}
+
+        args = type("Args", (), {
+            "stage": stage, "candidate": str(root / "candidate"), "baseline_a": str(root / "a"),
+            "baseline_aa": str(root / "aa"), "evidence": str(evidence), "timeout_minutes": 30})()
+        original_read_text = Path.read_text
+
+        def read_text(path, *args, **kwargs):
+            if str(path) == "/proc/cpuinfo":
+                return "model name\t: Fixture CPU\n"
+            return original_read_text(path, *args, **kwargs)
+
+        def copy_tree(source, target, problems):
+            calls.append(source)
+            if source.is_symlink() or not source.is_dir():
+                problems.append(f"缺少产物目录: {target.name}")
+                return
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "fixture.txt").write_text("fixture\n")
+
+        originals = {signum: signal.getsignal(signum) for signum in (signal.SIGINT, signal.SIGTERM)}
+        try:
+            with mock.patch.dict(os.environ, {}, clear=True), \
+                 mock.patch.object(Path, "read_text", read_text), \
+                 mock.patch.object(special.cloud, "resolve", return_value=(request, review)), \
+                 mock.patch.object(special.cloud, "child_environment", return_value={"PATH": "/bin"}), \
+                 mock.patch.object(special.cloud, "python_library", return_value="/tmp/libpython.so"), \
+                 mock.patch.object(special.cloud, "describe_environment", return_value={"runnerOs": "Linux"}), \
+                 mock.patch.object(special.cloud, "checkout_state", side_effect=checkout_state), \
+                 mock.patch.object(special.cloud, "run_step", return_value=step_code), \
+                 mock.patch.object(special.cloud, "copy_tree", side_effect=copy_tree), \
+                 mock.patch.object(special, "performance_result", side_effect=analysis_error):
+                code = special.run(args)
+        finally:
+            for signum, handler in originals.items():
+                signal.signal(signum, handler)
+        return code, evidence, calls
+
+    def test_analysis_exception_is_recorded_as_error_terminal_state(self):
+        code, evidence, calls = self.run_special(
+            "performance", 0, ValueError("fixture analysis failure"), make_artifacts=True)
+        self.assertEqual(2, code)
+        execution = json.loads((evidence / "execution.json").read_text())
+        self.assertEqual("error", execution["status"])
+        self.assertEqual(2, execution["exitCode"])
+        self.assertIn("ValueError: fixture analysis failure", execution["error"])
+        manifest = json.loads((evidence / "manifest.json").read_text())
+        self.assertEqual("complete", manifest["status"])
+        self.assertIn("execution.json", {item["path"] for item in manifest["files"]})
+        self.assertEqual(1, len(calls))
+        self.assertTrue((evidence / "performance-tests" / "fixture.txt").is_file())
+
+    def test_timeout_and_step_failure_keep_their_status(self):
+        code, evidence, calls = self.run_special("performance", 124, RuntimeError("unused"))
+        self.assertEqual(124, code)
+        execution = json.loads((evidence / "execution.json").read_text())
+        self.assertEqual("timeout", execution["status"])
+        self.assertEqual(124, execution["exitCode"])
+        self.assertEqual([], calls)
+        self.assertFalse((evidence / "performance-tests").exists())
+        code, evidence, calls = self.run_special("performance", 1, RuntimeError("unused"))
+        self.assertEqual(1, code)
+        execution = json.loads((evidence / "execution.json").read_text())
+        self.assertEqual("finished", execution["status"])
+        self.assertEqual(1, execution["exitCode"])
+        self.assertEqual([], calls)
+        self.assertFalse((evidence / "performance-tests").exists())
+
+
 class SpecialEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -281,6 +379,15 @@ class SpecialEvidenceTests(unittest.TestCase):
         errors, facts = self.verify()
         self.assertEqual([], errors)
         self.assertEqual("accepted", facts["analysis"]["decision"])
+
+    def test_error_terminal_state_is_rejected(self):
+        execution = special.read(self.evidence / "execution.json")
+        execution.update(status="error", exitCode=2, error="ValueError: fixture")
+        cloud.write_json(self.evidence / "execution.json", execution)
+        self.reseal()
+        problems = " ".join(self.verify()[0])
+        self.assertIn("专项状态", problems)
+        self.assertIn("专项退出码", problems)
 
     def test_upstream_failure_cancel_skip_and_attempt_mismatch_rejected(self):
         for value in ("failure", "cancelled", "skipped", ""):

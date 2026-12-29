@@ -32,7 +32,9 @@ def metrics(report: dict, sha: str) -> dict:
         raise ValueError("性能报告提交与请求不符")
     if report["Environment"].get("Configuration") != "Release":
         raise ValueError("性能报告必须是 Release 构建")
-    if report["Environment"]["GitStatusShort"].strip():
+    # 既有 CrossModeBaselineRunner.RunProcessCapture 把空 stdout 正式写为 "(clean)"。
+    # 同时保留空字符串格式；未知值、真实改动及混入文本均拒绝。
+    if report["Environment"]["GitStatusShort"] not in ("", "(clean)"):
         raise ValueError("性能报告工作树有改动")
     if report["WarmupIterations"] != WARMUP or report["MeasureIterations"] != ROUNDS:
         raise ValueError("性能预热或轮数不符")
