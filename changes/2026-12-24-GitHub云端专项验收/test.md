@@ -161,3 +161,82 @@ full 的 Linux artifact 18110964802（API digest `9e1cfc29ecc073df633cc015947795
 ### 本机对照补测准备
 
 用户回复不知道旧锁和历史记录位置，要求直接测试。已准备独立只读检出的公开 A、A、B，并在检出目录外固定 SDK 10.0.100（本机原默认 SDK 为 11.0.100），三个检出均无改动。云端队列清空后才启动本机 A/A、A/B 控制组，预热10、测量21、顺序 ABBA/BAAB；记录本次显式控制锁的实际持有分钟数、CPU 负载与原始样本。此补测不冒充遗失的历史共享锁计时，不改原 IL 第五轮正式配置，也不替代其专用验收。准备阶段尚未执行本机性能样本或申请该控制锁。
+
+## 2026-12-29：原生负例结算、单独长稳与性能核验修复
+
+### 原生分支漂移与硬超时负例
+
+| 运行 | 实证 |
+|---|---|
+| [漂移 52441093179](https://github.com/lijiajunply/Old8Lang/actions/runs/52441093179) | 工作流 `e288c4b43`，候选分支 `acceptance/cloud-drift/56a9c7c`、候选 `56a9c7cb15c0a983aaf94f6748b775136451d994`、基线 `ed58f289`。`platform-linux` 于 03:35:18–03:56:32 执行成功，`execution.json` 为 `finished/0`，29 个文件清单完整、无收集问题，清单 SHA-256 `a91540460428e75f3dbee1a3092ae0287d89858609b192e59c08bf119157d0c1`；worker artifact 18112342229（digest `bd9fa85f…`, 与 API 一致）。worker 执行完后分支头已被快进到 `e288c4b43`，verify 于 03:56:38–03:56:50 只以分支头漂移一条拒绝（期望 `56a9c7c`，实际 `e288c4b43`）；verdict artifact 18112278045（digest `3008c32d…`）。候选执行结果不能跨分支头使用。 |
+| [硬超时 52443875649](https://github.com/lijiajunply/Old8Lang/actions/runs/52443875649) | 工作流与候选均为 `4f9afd33c797dd8a8cfb24ecdba7537b4eb45177`、基线 `e288c4b43`、`profile=default`、`timeout_probe=true`。validate 03:49:12–03:51:52 成功；`platform-linux` 03:51:58 启动，候选 `platform-gate` 步骤 03:52:48.615 开始后因 1 分钟 job 限时在 03:53:14 被取消，发生在候选执行阶段而非准备阶段。兜底 collect 与 upload 均成功，保留 6 个 salvaged 文件、清单 SHA-256 `65e9b0bf38484a27b3f011b140fa464ab9e15d41ba3c1f89b85d738993f19f71`，明确记录缺少 `run`、`conformance`；artifact 18113021886（digest `4758ac20…`）。verify 03:53:21–03:53:35 以 17 条问题拒绝（cancelled、清单 salvaged、执行状态 running、缺少证据与探针不参与放行）；verdict artifact 18111769606（digest `8b9189c7…`）。该结果只证明硬超时拒绝与现场保留，不计入验收通过。 |
+
+### 单独长稳运行 52440541106
+
+[52440541106](https://github.com/lijiajunply/Old8Lang/actions/runs/52440541106) 从受信任工作流 `e288c4b43` 执行，候选 `ed58f289`、基线 `bc0f074a`、`profile=soak`。validate 于 03:48:19–03:51:53 成功，soak job 03:51:59–04:24:03 成功，verify 04:24:09–04:24:20 成功，`verdict.json` 为 `accepted`、problems 为空。
+
+实际步骤：build-b 03:52:19–03:53:27，build-lifecycle 03:53:27–03:53:49，生命周期 03:53:49–03:53:55（14 项测试全部通过），并发 03:53:55–03:53:57（固定十一组：Strong 1/2/4/8、Weak 1/2/4/8、ResourceManager.Channel 1/2/4，消息数与完整性核对通过），30 分钟长稳 03:53:57–04:23:59（1800 秒、31 个分段样本；`liveGrowthMb=-0.025` ≤ 5 MB，`resourceGrowth=0` ≤ 16）。12 个证据文件清单完整、SHA-256 `fe8cf29990b733b80640d2c4201484f56b7367243dee712235e62775db2f11fd`；artifact 18113872550（ZIP SHA-256 `6eae21f9c4121512bc8090d185ea7641b023b6f3ba7a3cf494bed6511971d6b2`），verdict artifact 18114875691（`6afa3b1b5572bf0a53c5b97d7878726081dcd3a177d41751f32f726d542dea90`），均与 API digest 一致。证据环境记录 `dotnet=11.0.101`（setup-dotnet 安装 10.0.100 后宿主镜像中的最新 SDK 仍被解析）。
+
+### 性能运行 52440012328 失败原因与修复
+
+[52440012328](https://github.com/lijiajunply/Old8Lang/actions/runs/52440012328) 的 validate 通过；performance job 完成 516 个性能用例（Parser 4、Conformance 75、Runtime 49、Backends 264、Libraries 11、LanguageServer 34、Integration 79）以及 16 组 A/A、A/B 原始采样，全部子步骤退出 0。受信任复算暴露两个工具缺陷，已保留原始失败证据：
+
+1. 既有 `CrossModeBaselineRunner` 将干净工作树写为 `Environment.GitStatusShort="(clean)"`，原核验器只接受空字符串，错误拒绝全部原生报告（`ValueError: 性能报告工作树有改动`）。现仅接受精确 `""` 或 `"(clean)"`，其余值仍拒绝。
+2. 复算异常未被 `run()` 记录为失败终态，`execution.json` 遗留 `status=running` 与最后子步骤的 `exitCode=0`。现在异常写入 `status=error`、`exitCode=2` 与错误摘要；仅当步骤链正常退出时才要求性能产物目录，超时保留 `timeout/124`、步骤失败保留原非零退出码。回归测试直接 mock 驱动 `run()` 覆盖分析异常、超时与步骤失败，并验证 verify 拒绝 error 终态。
+
+使用修复后的 `cloud_samples.py` 对原运行原始样本离线复算（不改写原运行结论），`reanalysis-with-clean-marker-fix.json`：总体 `local-review`；A/A 与 A/B 各 89 个场景指标均为 79 个 `local-review`、10 个 `accepted`（分配 89 项全部 accepted；中位数 A/A 43 项、A/B 42 项 accepted；P95 A/A、A/B 各 11 项 accepted，78 项超噪）。A/A 最大配对偏差为 P95 118.4%、中位数 98.6%，因此云端筛查保守转入本机精测裁决，而不是放行或判回归。516 项性能用例计数与离线复算一致。
+
+独立只读审核先后指出：缺少失败终态回归测试，以及超时/步骤失败测试未真正模拟缺少产物目录。已补充 26 项专项测试并让 copy_tree mock 与真实缺目录行为一致，最终复审通过。提交 `053fd51a82e4c2e84801b0b71cb0a7a84af5546e` 仅含上述 3 个受信任工具/测试文件，门禁摘要 `c493b3008a1dca76e444369ac8e7fcfc94aa2efb0e0cd320b57c832082249d0d`，受审文件摘要 `29ae84c08a1481fa260c488c210fd0d0d273200e004637c8daf39c7ee25a2db1`；经用户明确授权后已推送到远端 `master`，并以新工作流重跑性能档（52449355399）。
+
+### 三平台 default/PR 运行 52440538750
+
+[52440538750](https://github.com/lijiajunply/Old8Lang/actions/runs/52440538750) 从工作流 `e288c4b43` 执行，候选 `e288c4b43`、基线 `56a9c7cb`、`profile=platform`。validate 03:40:47–03:43:03 成功；三个 worker 均成功：Linux 平台门禁 03:44:06–04:10:34、Windows 04:12:14–04:43:54、macOS 04:16:53–04:47:58；verify 04:48:16–04:49:05 成功，`verdict.json` 为 `accepted`、problems 为空。三平台证据均为 29 文件完整清单、收集问题为空，逐文件摘要核对一致：
+
+| 平台 | 实际角色/镜像 | 清单 SHA-256 | artifact ID / digest |
+|---|---|---|---|
+| Linux | `linux-x86_64`，Ubuntu 26（20261214.36.1） | `6826d52a2f28260111619d758e9f71e67d4932318b8b238840407d8d92e4c415` | 18112138942 / `sha256:f99ded94…` |
+| Windows | `win32-amd64`，Windows 2025（20261213.340.1） | `a337f8d583fa3e6ff11d700e80281c95f84e631af25901f8a406d6ce54efbc6a` | 18114218674 / `sha256:5e28e2c3…` |
+| macOS | `darwin-arm64`，macOS 26（20261215.0569.1） | `74424770c663a45cd99d9110659cbbd7e2a5e62bec2b8a3261e6ac909bfe5abe` | 18115068936 / `sha256:69c06514…` |
+
+verdict artifact 18115612495（ZIP SHA-256 `7e975cbd03375d0fb89096cc791bd1fc0018270091a603a5cb569363dedf2304`）。证据环境记录三端 `dotnet=11.0.101`。
+
+### 性能重跑 52449355399
+
+[52449355399](https://github.com/lijiajunply/Old8Lang/actions/runs/52449355399) 使用受信任工作流 `053fd51a8`、候选 `ed58f289`、基线 `bc0f074a`、`profile=performance`。validate 04:31:43–04:34:48 成功；performance job 04:34:55–04:54:08 正常完成全部 20 个步骤并写出分析（`execution.json`：`status=finished`、`exitCode=1`、无异常），verify 04:54:13–04:54:27 按预期拒绝。
+
+- 性能用例 516 项仍全部通过并独立复算；`performance-gate` 04:35:28–04:41:31，三次构建 04:41:31–04:43:21，16 组 A/A、A/B 采样 04:43:21–04:54:03 全部退出 0。
+- 受信任复算 `analysis.json` 为 `local-review`：A/A、A/B 各 89 个场景指标中 70 个 `local-review`、19 个 `accepted`；中位数 58 项 accepted / 31 项超噪，P95 19 项 accepted / 70 项超噪（最大 710.2%，`CollectionList_10k/VM/ConstructAndExecute`；中位数最大 109.7%），分配 89 项全部 accepted。`performanceTests` 计数与前次一致。
+- verify 仅以三条拒绝：上游 performance job 结果非 success（因分析结论为 local-review 而返回 1）、专项退出码期望 0 实际 1、专项结论期望 `accepted` 实际 `local-review`；未出现格式、摘要、身份或时间窗错误。
+- 证据 71 个文件清单完整，SHA-256 `c5dd688bf5d9ad55f066b19030af055532d9d0c9922f0885b1647fa54568c315`；artifact 18114593890（ZIP SHA-256 `2a2f3a8fbbd6b7edf506081744a65b33e47c063cdbec0889f2a076c8f3f30cca`），verdict artifact 18116321504（`4747c4c3adeb6627697c3ed50c07794029aaf4077dc1000ee1bfb9d2092c1b4e`）。该运行证明核验修复在原生 runner 生效；云端筛查保守分流，最终性能结论仍由接下来的本机控制组精测给出。
+
+
+### 本机 A/A、A/B 控制组补测
+
+用户回复不知道旧共享锁路径和历史记录，要求直接补测。云端队列全部完成并核对后，于 `tests/artifacts/cloud-closeout/local-calibration/` 执行独立检出控制组：基线 `bc0f074a` 两份独立检出 a/aa、候选 `ed58f289` 检出 b，均无工作树改动；检出目录上层固定 `global.json` 为 SDK 10.0.100（`dotnet --version` 实核 10.0.100），实际报告记录 .NET 10.0.0、Release、Arm64、10 核 Apple M4（Darwin 27.3.0）。构建与采样子进程完整继承受信任环境过滤，三次 Release 构建 0 warning。预热 10、测量 21、顺序 `ABBABAAB`（ABBA、BAAB）；16 份原始报告的 `GitStatusShort` 均为精确 `"(clean)"`，`HasFailures=false`、`FailedMetricCount=0`，全部子步骤退出 0。
+
+| 项目 | 实测 |
+|---|---|
+| 运行窗口 | 开始 05:14:44Z，结束 05:22:29Z，总 7 分 45 秒；云端运行在前后两次 `cloud_idle()` 检查中均为 completed，无云端并发 |
+| 显式控制锁 | 路径 `local-calibration/exclusive.lock`（本次自建控制锁，不冒充遗失的历史共享锁）；05:15:33.684Z 获取，05:22:29.941Z 释放，实际持有 **6.938 分钟** |
+| CPU 负载 | 48 个每 10 秒采样，1 分钟 load 最小 2.28 / 中位 3.02 / 最大 6.48（10 核，采样期间系统桌面等进程仍有活动） |
+| A/A 判定 | `local-review`：89 个场景指标中 61 个 local-review、28 个 accepted；中位数 72 accepted / 17 超噪（最大 12.8%），P95 31 accepted / 58 超噪（最大 251.0%），分配 88 accepted / 1 超噪（11.7%） |
+| A/B 判定 | `local-review`：89 个场景指标中 62 个 local-review、27 个 accepted；中位数 71 accepted / 18 超噪，P95 30 accepted / 59 超噪，分配 88 accepted / 1 超噪；无 `rejected` 指标，但超噪指标不能当作可靠性能结论 |
+
+结论：本地控制组完成了独立的 A/A 和 A/B 采样，但由于该主机运行噪声超过 5% 筛查阈值，多数指标仍为 `local-review`，不能宣称性能已通过精确裁决，也没有把噪声指标判为回归或放行。原始 16 份报告、A/A 与 A/B 复算 JSON、CPU 负载采样（`context.json`）和控制锁计时均保留在忽略目录；若需正式精确裁决，须在无其他系统负载时按原方案重新采样并由维护者裁决。此补测不冒充遗失的历史共享锁计时，不改写 IL 第五轮正式配置，也不替代其专用验收。
+
+## 2026-12-29 最终验收摘要
+
+| 运行或补测 | 预期 | 实际与核对 |
+|---|---|---|
+| Linux strict 52434212380（旧公开阶段） | 严格门禁 | 13076 xUnit 通过，但 869 KnownFailure / 24 Undecided，strict/verify 拒绝；29 文件一致 |
+| full 52440010181（工作流/候选 `e288c4b43`） | 全部顺序阶段 | Linux strict 同样拒绝，后续 Windows/macOS strict、性能、长稳按依赖跳过；verify 拒绝；29 文件一致 |
+| 三平台 default/PR 52440538750（`e288c4b43`） | accepted | Linux/Windows/macOS 三端各 13075 xUnit 通过、零失败零跳过；verify accepted；三份 29 文件清单一致 |
+| soak 52440541106（`ed58f289`） | accepted | 30 分钟 / 31 样本 / 14 生命周期 / 固定十一组并发通过；verify accepted；12 文件一致 |
+| performance 52440012328（修复前） | 复算 | 516 用例与 16 组采样完整，但错误拒绝原生 `(clean)` 标记且失败终态未落盘；证据保留，工具修复并独审 |
+| performance 52449355399（工作流 `053fd51a8`） | 复算筛查 | 516 用例与 16 组采样正常；受信任复算 `local-review`，verify 按非 accepted 拒绝；71 文件一致 |
+| 取消 52440642953 | 拒绝并保留现场 | worker cancelled，7 个 salvaged 文件，verify 拒绝 |
+| 漂移 52441093179 | 拒绝 | worker 完整通过 29 文件后，verify 以分支头漂移拒绝 |
+| 硬超时 52443875649 | 拒绝并保留现场 | 候选 `platform-gate` 执行阶段 1 分钟 job 超时，6 个 salvaged 文件，verify 拒绝；探针不参与放行 |
+| 本机 A/A、A/B 控制组 | 精确裁决对照 | SDK 10.0.100、16 组原始报告；控制锁 6.938 分钟，负载中位 3.02；A/A 61/89、A/B 62/89 为 local-review，无 rejected |
+
+仍未满足的验收条件：Linux strict 的既有语义缺陷与待裁定契约（不在本专项修复）、因此 full 未执行昂贵的 Windows/macOS strict/性能/长稳顺序阶段；性能云端与本机控制组均因噪声未形成 accepted 结论；迁移前历史共享锁计时无原始记录；云端环境实际记录 `dotnet=11.0.101`（若要求严格固定 10.0.100 需单独收紧并重跑）；尚无可核验 Dot 原生回传证据。连续三次可追溯且完整通过的运行条件未满足，项目提醒未启用，`AGENTS.md` 未改动。
