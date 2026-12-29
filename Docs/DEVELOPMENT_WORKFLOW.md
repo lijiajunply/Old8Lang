@@ -64,7 +64,8 @@ Old8Lang 一个特性要同时落进三种执行模式。**先写契约用例，
    每完成一级就运行该特性的契约用例，报告会指出停在哪一级：
 
    ```bash
-   python3 tools/dev_check.py --features SYN-OP-013
+   python3 tools/dev_check.py --tier small --features SYN-OP-013 --no-examples  # 迭代期快速验证
+   python3 tools/dev_check.py --tier small --features SYN-OP-013                # 完成后：相关契约 + Docs/examples 三模式运行
    ```
 
    IL 的类型注解要求见 [MODE_SUPPORT](./MODE_SUPPORT.md#il-模式)。
@@ -73,7 +74,7 @@ Old8Lang 一个特性要同时落进三种执行模式。**先写契约用例，
    - 全部通过后去掉 `.Staged()`，此后每次回归都收集全部模式的结果。
    - 解析细节（AST 形状、位置）补到 Parser 项目，单个后端的机制补到 Backends 项目。
    - 在 `Combinatorial/Matrix/SyntaxSnippets.*.cs` 补一个最小片段，矩阵会把它放进各种语境（函数、闭包、循环、异步等）。
-   - 更新 `MODE_SUPPORT`（新行须在 `tests/Catalog/mode-support-bindings.json` 绑定用例）与 CHANGELOG，运行 `python3 tools/dev_check.py` 和默认档门禁，记录测试报告。
+   - 更新 `MODE_SUPPORT`（新行须在 `tests/Catalog/mode-support-bindings.json` 绑定用例）与 CHANGELOG，按改动级别运行 `python3 tools/dev_check.py --tier <small|standard|full>`，记录测试报告。
 
 > 临时复现可以写到 `tests/artifacts/scratch/`，用 CLI 的 `-s`、`-f`、`-il`、`-vm` 运行，但不能代替契约用例。
 > 多文件契约放 `tests/TestFiles/Conformance/` 并登记 manifest；不再向 `TestFiles/Backends/` 散放孤立 `.old8`。
@@ -339,13 +340,27 @@ CHANGELOG 的收录范围与写法见 [AGENTS.md 的 CHANGELOG 规则](../AGENTS
 
 ---
 
-## 11. 本地门禁与 Git Hooks
+## 11. 本地分级门禁与 Git Hooks
+
+按改动级别选择对应自检档位（完整矩阵见 [AGENTS.md](../AGENTS.md#ai-分级验证矩阵何时跑什么)）：
 
 ```bash
-# 开发门禁：布局检查 + 增量编译（零新增警告）+ Architecture 边界测试 + 受影响特性的契约用例
+# L0 纯文档/配置：仅布局与文档断链检查（~2s，pre-commit 钩子同款）
+python3 tools/dev_check.py --tier fast
+
+# L1 小功能 / 局部修复：布局 + 零警告增量编译 + 仅相关测试 + Docs/examples 全文本三模式运行
+python3 tools/dev_check.py --tier small --features SYN-OP-013
+python3 tools/dev_check.py --tier small --project Backends --filter TestName
+
+# L2 中等改动 / 跨后端新特性（默认档）：+ Architecture 边界测试 + 受影响契约 + Docs/examples 三模式运行
 python3 tools/dev_check.py
-python3 tools/dev_check.py --features SYN-OP-013   # 开发中只运行指定特性的契约用例
 python3 tools/dev_check.py --rider   # 额外对 git diff 变更 .cs 运行 jb inspectcode
+
+# L3 大改动 / 公共运行时 / 合入验收：七项目默认档（Release / pr）+ Docs/examples 三模式运行
+python3 tools/dev_check.py --tier full
+
+# 单独运行 Docs/examples 全文本三模式冒烟（-f / -vm / -il）
+python3 tools/run_examples.py
 
 # 启用版本化的提交前检查与提交信息校验
 git config core.hooksPath .githooks

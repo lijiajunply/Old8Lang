@@ -217,10 +217,9 @@ def main() -> int:
     # 覆盖登记的历史校验，以及门禁工具的单元测试：秒级，构建前就能发现绕过，也不受 --skip-conformance-report 影响。
     if args.profile == "default" and not args.projects:
         for script in ("coverage_history.py", "test_coverage_history.py", "test_contract_rules.py", "test_affected_contracts.py",
-                       "test_known_defects.py", "test_mode_support.py", "test_pending_outcomes.py", "mode_support.py",
-                       # 云端工具依赖 POSIX 进程组，P5 证据锁依赖 fcntl。
-                       *(("test_cloud_acceptance.py", "test_il_p5_entries.py", "test_il_p5_evidence.py",
-                          "test_il_p5_formal.py", "test_il_p5_tools.py") if os.name == "posix" else ())):
+                       "test_dev_workflow.py", "test_known_defects.py", "test_mode_support.py", "test_pending_outcomes.py", "mode_support.py",
+                       # 云端工具依赖 POSIX 进程组。
+                       *(("test_cloud_acceptance.py",) if os.name == "posix" else ())):
             if subprocess.run([sys.executable, str(TESTS / "Tools" / script)], cwd=REPO).returncode != 0:
                 print(f"{script} 未通过，终止测试运行。", file=sys.stderr)
                 return 2

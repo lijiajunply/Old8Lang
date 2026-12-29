@@ -7,14 +7,17 @@ description: Old8Lang 仓库的改代码流程。新增或修改语言语法、A
 
 这是本仓库改代码时的执行清单。**权威说明在 `AGENTS.md` 与 `Docs/`**；本技能只固化顺序、命令和检查点，两者冲突时以 `AGENTS.md` / `Docs/` 为准。
 
-## 0. 先给任务分类
+## 0. 先给任务分类与定级（何时跑什么）
 
-| 任务 | 走哪条路 |
-|------|----------|
-| 新增 / 修改语言语法 | §1，先写契约用例，再逐级实现 |
-| 修单个后端的 bug | §2，先复现再动 |
-| 改模块装配、作用域派生 | §2 + §3 的 Architecture 测试 |
-| 只改文档 / 配置 | 改完在回复里给出测试结论，不建 change |
+先确定任务类型和改动级别，**按级别只跑对应命令**，不要把小功能当大改动反复跑全量七项目默认档：
+
+| 级别 / 任务 | 走哪条路 | 必跑验收命令 |
+|------|----------|--------------|
+| **L0 纯文档 / 配置** | 改完在回复里给测试结论，不建 change | `python3 tools/dev_check.py --tier fast` |
+| **L1 小功能 / 局部修复** | 单点 Bug（§2）或小型 API/语法改动 | `python3 tools/dev_check.py --tier small --features <ID>` 或 `--tier small --project <项目> --filter <名>`（仅跑相关测试 + `Docs/examples` 全文本三模式运行） |
+| **L2 中等改动 / 跨后端新特性** | 新增完整语法（§1）、改模块装配/作用域派生（§3） | `python3 tools/dev_check.py`（布局 + 零警告编译 + Architecture + 受影响契约 + `Docs/examples` 三模式运行） |
+| **L3 大改动 / 公共基础设施 / 合入前** | 改 Core/Runtime 公共层、跨多模块重构、合入验收 | `python3 tools/dev_check.py --tier full`（七项目默认档 + `Docs/examples` 三模式运行） |
+| **L4 夜间 / 性能 / 三平台 / 发版** | 扩展矩阵、性能/30m 长稳、Tag 发布 | 交给 GitHub Actions（`contract-nightly.yml`、`performance-regression.yml`、`cloud-acceptance.yml`、`release.yml`） |
 
 动手前按 `AGENTS.md` 末尾的索引定位到**具体文档的具体章节**再读，不要通读整个 `Docs/`。
 
@@ -79,7 +82,8 @@ dotnet run                 # 确认后写入
 每完成一级就运行该特性的契约用例，失败报告会指出停在哪一级，后面各级标为 Blocked：
 
 ```bash
-python3 tools/dev_check.py --features SYN-OP-013
+python3 tools/dev_check.py --tier small --features SYN-OP-013 --no-examples  # 迭代期最快反馈
+python3 tools/dev_check.py --tier small --features SYN-OP-013                # 特性完成后：相关契约 + Docs/examples 三模式运行
 ```
 
 - IL 模式建议写全类型注解：赋给变量的 lambda 须标注形参类型；其余位置可省略，省略后走动态分派，性能较低。
@@ -91,7 +95,7 @@ python3 tools/dev_check.py --features SYN-OP-013
 - 去掉 `.Staged()`；解析细节补到 Parser 项目，后端机制补到 Backends 项目。
 - 三模式支持有差异时，更新 `Docs/MODE_SUPPORT.md`（该表是唯一权威，逐行实测）。
 - `Docs/CHANGELOG.md` **只写语法/API 变化**，一两句话说明使用者看到的变化；不写实现细节、测试数量、文件路径。
-- 运行 `python3 tools/dev_check.py`（按改动自动选择特性）和默认档门禁。断言耗时/分配的用例按 §5 分档。
+- 按 §0 的任务级别收尾：小功能跑 `python3 tools/dev_check.py --tier small --features <ID>`（相关契约 + `Docs/examples` 三模式运行）；跨后端新特性跑 `python3 tools/dev_check.py`；大改动或涉及公共运行时跑 `python3 tools/dev_check.py --tier full`。断言耗时/分配的用例按 §5 分档。
 
 ## 2. 修单后端 bug / 改后端行为
 
@@ -142,7 +146,19 @@ dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -
 ## 5. 测试命令与分档
 
 ```bash
-# 默认档（七项目，自动排除 Performance/EnvironmentRequired，包含 PerformanceSmoke）
+# L1 小功能 / 局部修复：相关测试 + Docs/examples 全文本三模式运行
+python3 tools/dev_check.py --tier small --features SYN-OP-013
+python3 tools/dev_check.py --tier small --project Backends --filter TestName
+
+# 单独运行 Docs/examples 全文本三模式冒烟（-f / -vm / -il）
+python3 tools/run_examples.py
+
+# L2 中等改动 / 跨后端新特性（标准档）
+python3 tools/dev_check.py
+
+# L3 大改动 / 合入前完整门禁（七项目默认档 + Docs/examples 三模式运行）
+python3 tools/dev_check.py --tier full
+# 等价直接调用七项目默认档（自动排除 Performance/EnvironmentRequired，包含 PerformanceSmoke）
 python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
 
 # 性能档
@@ -177,5 +193,9 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 
 ## 8. 收尾
 
-逐条过 `references/checklists.md`。最少确认：`dotnet build Old8Lang.slnx` 通过；契约用例在四种执行方式下通过；
-`python3 tools/dev_check.py` 通过；xUnit 默认档通过；文档与 CHANGELOG 已同步；测试报告已落到 change 的 `test.md`。
+逐条过 `references/checklists.md`。按任务级别完成对应命令：
+- **L0**：`python3 tools/dev_check.py --tier fast`；
+- **L1（小功能/局部修复）**：`python3 tools/dev_check.py --tier small --features <ID>`（或 `--project ... --filter ...`），确认相关测试与 `Docs/examples` 全文本三模式运行全部通过；
+- **L2（中等改动）**：`python3 tools/dev_check.py` 通过（含 Architecture、受影响契约、`Docs/examples`）；
+- **L3（大改动/公共层）**：`python3 tools/dev_check.py --tier full` 通过；
+以及文档与 CHANGELOG 已同步、长期任务的测试报告已落到 change 的 `test.md`。

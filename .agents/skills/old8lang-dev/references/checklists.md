@@ -12,7 +12,7 @@
 - [ ] 生成文件 `Old8Lang.Runtime/AST/Visitor/Generated/IVisitor.generated.cs` 的 diff 只含预期节点，没有手改痕迹
 - [ ] 解析器已改（`Old8Lang.Syntax/LangParser/Parsers/`）
 - [ ] `dotnet build Old8Lang.slnx` 通过
-- [ ] `python3 tools/dev_check.py --features <特性>` 依次通过语法、解释、IL、VM、字节码往返
+- [ ] `python3 tools/dev_check.py --tier small --features <特性>` 依次通过语法、解释、IL、VM、字节码往返及 `Docs/examples` 全文本运行
 - [ ] 已去掉 `.Staged()`；关闭往返的用例写明了理由
 - [ ] `Docs/Old8Lang.ebnf` 与 `Docs/Old8Lang_Grammar.md` 已同步
 - [ ] `Docs/MODE_SUPPORT.md` 的支持矩阵/已知限制已按实测更新，新行已在 `tests/Catalog/mode-support-bindings.json` 绑定
@@ -59,9 +59,9 @@
 
 | 命令 | 结果 | 备注 |
 |------|------|------|
-| `dotnet build Old8Lang.slnx` | 通过 / 失败 | |
-| `python3 tools/dev_check.py` | | 受影响特性与契约用例数 |
-| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | | 七项目默认档 |
+| `python3 tools/dev_check.py --tier small ...` | 通过 / 失败 | L1：相关测试 + Docs/examples 三模式运行 |
+| `python3 tools/dev_check.py` | | L2：布局 + 编译 + Architecture + 受影响契约 + examples |
+| `python3 tools/dev_check.py --tier full` | | L3：七项目默认档（Release/pr）+ examples |
 
 ## 失败项
 - 用例：

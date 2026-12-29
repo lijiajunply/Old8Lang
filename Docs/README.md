@@ -109,9 +109,11 @@ Old8Lang 既是探索语言设计、编译器与运行时技术的实验平台�
 
 ```bash
 dotnet run --project apps/Old8Lang.App -- -f Docs/examples/examples.old8
+python3 tools/run_examples.py   # 一键以 -f/-vm/-il 三模式运行全部官方示例
 ```
 
 其余示例按主题拆分在 `Docs/examples/` 下（语言基础、函数与类、进阶语法、预编译指令、
-全局 API、集合实例方法、值 API、标准库、扩展库、测试静态类），均可用 `-f` 运行。
+全局 API、集合实例方法、值 API、标准库、扩展库、测试静态类），均可用 `-f` 运行，
+三模式兼容矩阵见 `Docs/examples/examples.old8` 与 `tools/run_examples.py`。
 
 更多命令请参考 [CLI 指南](./CLI_GUIDE.md)。

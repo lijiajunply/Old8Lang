@@ -7,8 +7,14 @@
 // ============================================================
 // Old8Lang 示例总览
 //
-// 所有示例均为可直接运行的 .old8 文件，统一用解释模式运行：
-//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/<文件名>
+// 所有示例均为可直接运行的 .old8 文件：
+//   单文件运行：dotnet run --project apps/Old8Lang.App -- -f Docs/examples/<文件名>
+//   全文本三模式冒烟：python3 tools/run_examples.py
+//
+// 三种执行模式兼容现状（以 tools/run_examples.py 实测为准）：
+//   -f   解释模式（11/11 全部通过）
+//   -vm  虚拟机模式（10/11 通过；api-globals.old8 含 Exec 动态注入变量）
+//   -il  IL 模式（9/11 通过；api-globals.old8 含 Exec、api-testing.old8 含 Mock.CreateMock）
 //
 // 文件目录：
 //   language-basics.old8             词法、字面量、数据类型、表达式、模式匹配、控制流、语句、类型系统

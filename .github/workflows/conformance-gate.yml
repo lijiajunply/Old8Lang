@@ -41,6 +41,8 @@ jobs:
           python-version: '3.12'
       - name: Run seven-project default gate (layout + build + tests + reconcile + conformance report)
         run: python tests/Tools/run_tests.py --profile default --configuration Release --gate pr --run-id "${O8_CONFORMANCE_RUN_ID}"
+      - name: Run Docs/examples full-text smoke (f/vm/il)
+        run: python tools/run_examples.py --configuration Release --no-build
       - name: Upload conformance evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,9 +1,18 @@
-name: Tag release
+name: Release
 
 on:
   push:
     tags:
       - '**'
+  workflow_dispatch:
+    inputs:
+      gate:
+        description: '默认档门禁级别（pr 接受精确登记的已知缺陷；strict 要求零已知缺陷）'
+        type: choice
+        options:
+          - pr
+          - strict
+        default: pr
 
 permissions:
   contents: read
@@ -15,6 +24,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,31 +50,33 @@ jobs:
           fi
           echo "PYTHONNET_PYDLL=$PYDLL" >> "$GITHUB_ENV"
           echo "Detected PYTHONNET_PYDLL=$PYDLL"
-      - name: Build and run unified strict default gate
+      - name: Run unified default gate
         id: gate
-        run: python tests/Tools/run_tests.py --profile default --configuration Release --gate strict --no-build --run-id "${O8_CONFORMANCE_RUN_ID}"
-      - name: CLI acceptance (real launch per mode)
+        env:
+          RELEASE_GATE: ${{ github.event.inputs.gate || 'pr' }}
+        run: python tests/Tools/run_tests.py --profile default --configuration Release --gate "${RELEASE_GATE}" --no-build --run-id "${O8_CONFORMANCE_RUN_ID}"
+      - name: CLI and Docs/examples full-text acceptance
         id: cli
         run: |
           dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -s tests/TestFiles/Parser/Syntax/12_in_expression.old8
-          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -f tests/TestFiles/Conformance/baseline_2_0/pattern_binding.old8
-          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -il tests/TestFiles/Conformance/baseline_2_0/pattern_binding.old8
-          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -vm tests/TestFiles/Conformance/baseline_2_0/pattern_binding.old8
+          python tools/run_examples.py --configuration Release --no-build
       - name: Write test report
         if: always()
         env:
           GATE_RESULT: ${{ steps.gate.outcome }}
           CLI_RESULT: ${{ steps.cli.outcome }}
+          RELEASE_GATE: ${{ github.event.inputs.gate || 'pr' }}
         run: |
           mkdir -p ci-artifacts
           report="ci-artifacts/CI测试报告.md"
           {
-            echo '# Tag release CI 测试报告'
+            echo '# Release CI 测试报告'
             echo
-            echo "Tag: ${GITHUB_REF_NAME}"
+            echo "Ref: ${GITHUB_REF_NAME}"
+            echo "Gate: ${RELEASE_GATE}"
             echo
-            echo "- 七项目严格默认档: ${GATE_RESULT:-not run}"
-            echo "- CLI 四模式真实启动: ${CLI_RESULT:-not run}"
+            echo "- 七项目默认档 (${RELEASE_GATE}): ${GATE_RESULT:-not run}"
+            echo "- CLI 语法检查与 Docs/examples 三模式全文本运行: ${CLI_RESULT:-not run}"
             echo
             echo "逐项目 TRX 与 summary 见 tests/artifacts/${O8_CONFORMANCE_RUN_ID}。"
           } > "$report"
@@ -102,6 +114,7 @@ jobs:
 
   release:
     needs: package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -196,7 +196,7 @@ def judge(cases: list[dict], evidence: list[dict], run_id: str) -> tuple[list[st
 
 
 def run(repo: Path, configuration: str, environment: dict[str, str], base: str | None = None,
-        features: set[str] | None = None) -> int:
+        features: set[str] | None = None, *, skip_unmapped: bool = False) -> int:
     """运行受影响的契约用例；要求解决方案已构建。返回进程退出码。"""
     catalogs = [json.loads((repo / relative).read_text(encoding="utf-8")) for relative in CATALOGS]
     try:
@@ -213,6 +213,12 @@ def run(repo: Path, configuration: str, environment: dict[str, str], base: str |
         if impact.unmapped:
             print(f"已指定特性；{len(impact.unmapped)} 个文件无法对应到特性，其影响须由完整门禁验证。")
             impact.unmapped = []
+    elif skip_unmapped and impact.unmapped:
+        print(
+            f"小功能档：跳过 {len(impact.unmapped)} 个未映射文件的全量契约回退"
+            "（建议配合 --features 或 --project/--filter 覆盖相关测试，合入大改动前再跑标准/完整档）。"
+        )
+        impact.unmapped = []
     if not impact:
         print(f"相对 {base[:9]} 没有影响契约的改动，不运行契约用例。")
         return 0

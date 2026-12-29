@@ -24,6 +24,16 @@ Old8Lang 是一门用 C#（.NET 10.0）实现的**动态类型**编程语言，�
 # 构建
 dotnet build Old8Lang.slnx
 
+# 分级开发自检（AI 按任务级别选档，不要一律跑全量）
+python3 tools/dev_check.py --tier fast                                        # L0 纯文档/配置（布局 + 断链）
+python3 tools/dev_check.py --tier small --features <ID>                       # L1 小功能：布局 + 零警告编译 + 相关契约 + Docs/examples 三模式运行
+python3 tools/dev_check.py --tier small --project Backends --filter <Name>    # L1 局部修复：布局 + 零警告编译 + 定向单测 + Docs/examples 三模式运行
+python3 tools/dev_check.py                                                    # L2 中等改动/跨后端新特性（标准档：+ Architecture + 受影响契约 + examples）
+python3 tools/dev_check.py --tier full                                        # L3 大改动/公共运行时/合入前（七项目默认档 + Docs/examples 三模式运行）
+
+# 单独运行全文本官方示例（Docs/examples/*.old8 × -f/-vm/-il）
+python3 tools/run_examples.py
+
 # 单元测试（七项目默认档，自动排除 Performance/EnvironmentRequired）
 python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
 
@@ -38,6 +48,16 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 
 # 加 -d 或 --log-level debug 打开调试输出
 ```
+
+### AI 分级验证矩阵（何时跑什么）
+
+| 级别 | 适用任务 | 必跑命令 | 说明 |
+|------|----------|----------|------|
+| **L0 文档/配置** | 纯文档、注释、非代码配置 | `python3 tools/dev_check.py --tier fast` | 布局门禁 + 文档断链，~2s |
+| **L1 小功能/局部修复** | 单点 Bug、小 API/小语法、单后端微调 | `python3 tools/dev_check.py --tier small --features <ID>` 或 `--tier small --project <项目> --filter <名>` | 布局 + 零警告编译 + **仅相关测试** + **`Docs/examples` 全文本三模式运行**，不触发全量契约回退 |
+| **L2 中等改动** | 跨三后端新特性、改模块装配/作用域派生、新增 AST 节点 | `python3 tools/dev_check.py`（默认 `--tier standard`） | 布局 + 零警告编译 + Architecture 边界 + 受影响契约 + `Docs/examples` 三模式运行 |
+| **L3 大改动/合入验收** | 改 Core/Runtime 公共基础设施、大规模重构、合入主线验收 | `python3 tools/dev_check.py --tier full` | 七项目默认档（Release / `--gate pr`）+ `Docs/examples` 三模式运行 |
+| **L4 夜间/专项/发版** | 扩展矩阵、性能/长稳、三平台专项验收、Tag 发布 | 交给 GitHub Actions（见 [TESTING_GUIDE §3](Docs/TESTING_GUIDE.md#3-清单已知缺陷与门禁)） | 本地不要求 AI 手跑 |
 
 全量 CLI 命令（性能监控参数、包管理 init/install/pack/publish/sign/cert 等）见 [Docs/CLI_GUIDE.md](Docs/CLI_GUIDE.md)。
 
@@ -73,12 +93,12 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
    新增代码必须零新增构建警告；新增 `.cs` 文件不得超过 **600 行**（推荐 ≤ 600 / 存量 ≥ 800 行文件只减不增）；
    测试文件禁止 `Skip`（`.editorconfig` 中 `xUnit1004 = error` 编译期拦截），禁止私自 `Console.SetOut/SetError`
    与弱断言（仅 `NotNull`/`True`/`False` 或无断言）。
-13. **每次改动后必跑自检**：`python3 tools/dev_check.py`（布局门禁 + 增量编译零新增警告 + Architecture 边界测试 + 受影响特性的契约用例）。
+13. **每次改动后按级别跑自检**：按上方「AI 分级验证矩阵」执行 `python3 tools/dev_check.py --tier <fast|small|standard|full>`。小功能/局部修复跑 `--tier small`（相关测试 + `Docs/examples` 全文本三模式运行），中等改动跑默认 `standard`，大改动或改公共基础设施跑 `--tier full`（可选 `--rider`）。
 14. **语法关键字必须正式登记**：新增或修改合法语法词必须纳入统一的词法关键字定义与 Token 分类。禁止在 Parser 中以普通 Identifier 加字符串比较、字符串 switch 或局部单词表替代关键字登记。上下文关键字也必须有统一登记和明确的关键字身份，按语境识别并保留既有同名标识符兼容，不得以“上下文关键字”为由跳过登记。仅用于拒绝非法拼写并提示正确写法的诊断检查不属于合法语法词，无需登记为关键字，但不得借此扩展有效语法分派。完整要求见 [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范)。
 
 关键字类别以已确认的语言设计为准。`record`、`required` 是正式保留关键字，必须使用保留词登记和专用 Token，不保留普通同名标识符用法；`init` 的旧类初始化方法及属性访问器按既定语境分别处理。不得将所有新增语法词一律实现为上下文关键字，详细规则见 DEVELOPMENT_WORKFLOW §4.2。
 
-以上规则的完整说明见 [Docs/TESTING_GUIDE.md](Docs/TESTING_GUIDE.md)；快速自检命令为 `python3 tools/dev_check.py`（可选 `--rider`）。
+以上规则的完整说明见 [Docs/TESTING_GUIDE.md](Docs/TESTING_GUIDE.md)；分级自检命令为 `python3 tools/dev_check.py --tier <fast|small|standard|full>`（可选 `--rider`）。
 
 ## CHANGELOG 规则
 

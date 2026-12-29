@@ -5,8 +5,11 @@
 #!description Old8Lang 内置静态类 API 示例：Assert、TestRunner、Mock（无需 import）
 
 // ============================================================
-// 使用说明：解释模式运行：
+// 使用说明：解释模式 / VM 模式运行：
 //   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/api-testing.old8
+// 模式兼容说明：
+//   -f / -vm 支持
+//   -il 不支持：本文件演示 Mock.CreateMock，IL 模式明确不支持动态 Mock 对象。
 // Assert / TestRunner / Mock / TaskScheduler 是内置静态类，直接写 类名.方法(...)。
 // ============================================================
 

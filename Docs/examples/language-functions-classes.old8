@@ -5,8 +5,9 @@
 #!description Old8Lang 函数、泛型、装饰器、类、接口、mixin、运算符重载、扩展方法、属性、record 与枚举
 
 // ============================================================
-// 使用说明：解释模式运行：
+// 使用说明：三模式均可运行（-f / -vm / -il）：
 //   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/language-functions-classes.old8
+//   python3 tools/run_examples.py --filter language-functions-classes
 // ============================================================
 
 // ============================================================
@@ -130,7 +131,7 @@ demoLambdaGreet("Old8Lang")
 // ============================================================
 
 func DemoLogDecorator(targetFunc) {
-    wrapper <- (a, b) -> {
+    wrapper <- (a:int, b:int) -> {
         PrintLine("[decorator] before")
         result <- targetFunc(a, b)
         PrintLine("[decorator] after")
@@ -146,9 +147,9 @@ func DemoDecoratedAdd(a:int, b:int):int {
 
 // 带参数的装饰器（柯里化：先接收装饰器参数，再接收目标函数）
 func DemoCacheDecorator(timeout) {
-    return (targetFunc) -> {
+    return (targetFunc:any) -> {
         cache <- Dict()
-        wrapper <- (n) -> {
+        wrapper <- (n:int) -> {
             key <- n.ToStr()
             if cache.ContainsKey(key) {
                 return cache[key]
@@ -168,7 +169,7 @@ func DemoExpensive(n:int):int {
 
 // 多个装饰器：从下到上依次应用
 func DemoDoubleDecorator(targetFunc) {
-    return (x) -> {
+    return (x:int) -> {
         result <- targetFunc(x)
         return result * 2
     }

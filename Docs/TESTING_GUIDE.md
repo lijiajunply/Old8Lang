@@ -45,7 +45,8 @@ python3 tests/Tools/run_tests.py --profile environment --environment mqtt,mysql,
 - `--gate`：`pr` 接受精确登记的历史缺陷；`strict` 要求全部正确预期通过。
 - 返回码：0 门禁接受；1 未登记失败 / 缺陷表现变化 / strict 失败 / 存在 Skipped；2 计划、发现、布局门禁或基础设施错误；3 必需环境缺失。
 - 开跑前自动执行 `check_layout.py`；默认档/严格档结束自动后置 `reconcile_results.py` 与 `conformance_report.py`。
-- 本地快速自检：`python3 tools/dev_check.py`（布局 + 增量编译 + Architecture 边界测试 + 受影响特性的契约用例，可选 `--rider`）。
+- 本地分级自检：`python3 tools/dev_check.py --tier <fast|small|standard|full>`（L1 小功能 `--tier small` 仅跑相关测试 + `Docs/examples` 全文本三模式运行；默认 `standard` 跑布局 + 增量编译 + Architecture + 受影响契约 + `Docs/examples`；`--tier full` 跑七项目默认档 + `Docs/examples`；可选 `--rider`）。
+- 全文本官方示例运行：`python3 tools/run_examples.py`（对 `Docs/examples/*.old8` 执行 `-f` / `-vm` / `-il` 三模式端到端冒烟，核对退出码、末尾 `*-ok` 标记及已标注不兼容项）。
 - 运行产物在 `tests/artifacts/<runId>/`：`run-plan.json`、各项目 TRX、`console.log`、`summary.json`。
 
 直接跑单个项目用于定位（`--filter` 与 runsettings 的 `TestCaseFilter` 是 AND 关系）：
@@ -171,15 +172,17 @@ dotnet run --project apps/Old8Lang.App -- -vm <file.old8>   # VM
 对账：`python3 tests/Tools/reconcile_results.py --run-dir tests/artifacts/<runId>` 校验七项目计划、
 TRX 与 summary 的计数和终态一致。
 
-CI：
+CI（`.github/workflows/` 共 7 个职责清晰的工作流，全部定时/跨平台/长稳任务归 CI 异步执行）：
 
 | 工作流 | 触发 | 内容 |
 |--------|------|------|
-| `.github/workflows/conformance-gate.yml` | PR、push、手动；每周 Windows/macOS 完整档 | `run_tests.py --profile default --gate pr` + 契约报告 |
-| `.github/workflows/contract-nightly.yml` | 每日夜间、手动 | `run_tests.py --profile extended --gate pr`（全量矩阵 + 随机程序对比），上传证据与缩小后的失败程序 |
-| `.github/workflows/ci-cd.yml` | tag | 严格默认档 + CLI 真实启动验收 |
-| `.github/workflows/performance-regression.yml` | nightly、手动 | 生命周期间歇/边界 + 基准 cross-mode/phase5/soak（PR 只跑默认档中的 PerformanceSmoke） |
+| `.github/workflows/conformance-gate.yml` | PR、push 到 master、每周日 02:00（北京时间）、手动 | Linux 七项目默认档（`--gate pr`）+ 契约报告 + `Docs/examples` 三模式全文本运行；周日/手动追加 Windows 与 macOS 默认档 |
 | `.github/workflows/codeql.yml` | PR、push 到 master、每周一 04:23（北京时间）、手动 | C#（.NET 10 手动构建）与 GitHub Actions 安全分析，结果上传 Code scanning |
+| `.github/workflows/pages.yml` | push 到 master、手动 | 发布 WebAssembly Playground 到 GitHub Pages |
+| `.github/workflows/contract-nightly.yml` | 每日 02:00（北京时间）、手动 | `run_tests.py --profile extended --gate pr`（全量矩阵 + 随机程序对比），上传证据与缩小后的失败程序 |
+| `.github/workflows/performance-regression.yml` | 每日 03:00（北京时间）、手动 | 生命周期间歇/边界 + 基准 cross-mode/phase5/30 分钟 soak（PR 只跑默认档中的 PerformanceSmoke） |
+| `.github/workflows/release.yml` | 打 tag、手动（可选 `pr`/`strict` 门禁） | 默认档门禁 + CLI 语法检查与 `Docs/examples` 三模式运行 + 4 平台打包，tag 推送时自动发布 GitHub Release |
+| `.github/workflows/cloud-acceptance.yml` | 手动（`acceptance/<任务>/<短SHA>` 分支） | 候选分支受信任/独立核验专项验收（支持 `default`/`strict`/`platform`/`platform-strict`/`performance`/`soak`/`full` 七档） |
 
 CodeQL 使用默认安全查询集，独立于功能测试运行；首次接入先审查历史告警，再按需配置新增高危/严重问题的合并保护。
 工作流本身不修改分支保护规则。公开仓库可使用 Code scanning；私有仓库需确认所属组织已启用 GitHub Code Security。
@@ -292,12 +295,14 @@ new CliContract("API-CLI-002-C2",
 | 语法解析细节 | 显式 AST/位置断言（不得只断言 `NotNull`） | `tests/Old8Lang.Tests.Parser/` |
 | 后端机制/现场 | 只在对应后端项目验证 | `tests/Old8Lang.Tests.Backends/` |
 
-必跑检查：开发中运行 `python3 tools/dev_check.py`，它按改动找出受影响的特性并运行相应契约用例；提交前运行
-`python3 tests/Tools/run_tests.py --profile default --gate pr`。清单悬空、零发现、Skip 或未声明差异均失败。
+必跑检查按改动级别选择（详见 [AGENTS.md](../AGENTS.md#ai-分级验证矩阵何时跑什么)）：
+- **小功能 / 局部修复**：`python3 tools/dev_check.py --tier small --features <ID>` 或 `--tier small --project <项目> --filter <名>`（仅跑相关测试 + `Docs/examples` 全文本三模式运行，不因未映射文件回退到全量契约）。
+- **中等改动 / 新增跨后端特性**：`python3 tools/dev_check.py`（含 Architecture、受影响契约、`Docs/examples` 全文本运行）。
+- **大改动 / 公共运行时 / 合入验收**：`python3 tools/dev_check.py --tier full`（等价 `run_tests.py --profile default --configuration Release --gate pr` + `Docs/examples` 全文本运行）。清单悬空、零发现、Skip 或未声明差异均失败。
 
-`dev_check.py` 根据改动的契约文件、清单条目、EBNF 规则、共享文件和 API 实现文件确定特性。其他语言实现（如某个后端的
-通用代码）和测试框架无法对应到具体特性，会运行全部契约用例；开发中可用 `--features SYN-OP-013,SYN-OP-010` 只运行指定特性。
-命令行契约和共享文件的真实 CLI 重放在 App 改动时运行，后者在文件桥接改动时也会运行。自检不能代替完整门禁。
+`dev_check.py` 标准档根据改动的契约文件、清单条目、EBNF 规则、共享文件和 API 实现文件确定特性。其他语言实现（如某个后端的
+通用代码）和测试框架无法对应到具体特性，标准档会运行全部契约用例；小功能开发用 `--tier small` 配合 `--features` 或 `--project/--filter` 避免误触发全量契约。
+命令行契约和共享文件的真实 CLI 重放在 App 改动时运行，后者在文件桥接改动时也会运行。自检小功能档不能代替大改动合入前的完整门禁。
 
 另有两项自动对账：
 
