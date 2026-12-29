@@ -38,6 +38,11 @@ on:
         type: boolean
         required: false
         default: false
+      timeout_probe:
+        description: '仅 default 原生硬超时负例：Linux job 限时 1 分钟，结果不得用于验收放行'
+        type: boolean
+        required: false
+        default: false
       gate_review_digest:
         description: '门禁改动经独立审核后填写的 gate-diff 摘要；无门禁改动时留空'
         type: string
@@ -62,6 +67,7 @@ env:
   O8_BASELINE_SHA: ${{ inputs.baseline_sha }}
   O8_PROFILE: ${{ inputs.profile }}
   O8_GATE_REVIEW_DIGEST: ${{ inputs.gate_review_digest }}
+  O8_TIMEOUT_PROBE: ${{ inputs.timeout_probe }}
 
 jobs:
   # 只运行受信任代码：核验脚本自测、输入与身份、历史关系、门禁改动审核。失败时不启动候选 worker。
@@ -151,7 +157,7 @@ jobs:
     needs: validate
     if: contains(fromJSON('["default","platform","platform-strict","full"]'), inputs.profile) && needs.validate.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: ${{ inputs.timeout_probe && 1 || 110 }}
     env:
       O8_WORKER_ROLE: linux
     outputs:

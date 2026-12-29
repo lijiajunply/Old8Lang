@@ -136,3 +136,28 @@ run 创建于 `2026-12-29T02:35:12Z`；validate 于 `02:35:20Z` 启动、`02:38:
 - 云端取消/超时后的原生证据保留、分支漂移等实际平台行为（已有本地反例，但不充作原生证明）。
 - 迁移前后同类任务锁分钟数对比的完整原始计时。
 - 连续三次可追溯且门禁完整的运行条件；未满足前不启用 AGENTS.md 中的云端优先提醒。
+
+## 2026-12-29：授权公开后的原生专项
+
+用户明确回复“授权公开推送并继续云端验收”。已原子推送提交 `e288c4b436c7c1dffd45f26e8af57a2bb0857f15` 到远端 master 与 `acceptance/cloud-closeout/e288c4b43`，两引用完整 SHA 一致；公开范围为冻结清单的 17 文件，11 项门禁文件摘要 `27d9a3b58ab21dd101a1a0360d30a1e823eabc115d0900e941be8843e4d1b1a1`。本节下表六个运行均从该受信任工作流 SHA 调度，不直接执行候选自带的工作流。
+
+| 运行 | 当前实证 |
+|---|---|
+| [full 52440010181](https://github.com/lijiajunply/Old8Lang/actions/runs/52440010181) | 原生完成并拒绝：候选/工作流均为 e288c4b43；Linux default/strict 七项目 13076 xUnit 通过、0 失败，逐模式契约仍 869 KnownFailure / 24 Undecided；后续 Windows/macOS strict、性能、长稳按依赖跳过，verify 拒绝。29 文件摘要一致，收集问题为空 |
+| [platform 52440538750](https://github.com/lijiajunply/Old8Lang/actions/runs/52440538750) | e288c4b43 三平台 default/PR，接续 full 排队后执行，最终证据待核对 |
+| [performance 52440012328](https://github.com/lijiajunply/Old8Lang/actions/runs/52440012328) | 用两个既有公开提交 bc0f074a（A）与 ed58f289（B），从 e288c4b43 工作流执行性能严格档与 A/A → A/B；最终证据待核对 |
+| [soak 52440541106](https://github.com/lijiajunply/Old8Lang/actions/runs/52440541106) | 同一公开 B，在 performance 后按 SHA 串行排队；最终证据待核对 |
+| [取消 52440642953](https://github.com/lijiajunply/Old8Lang/actions/runs/52440642953) | 使用既有公开 56a9c7c、独立分支 acceptance/cloud-cancel/56a9c7c。真实候选执行阶段请求取消，job=cancelled；兜底 collect 与 upload 均 success，保留 7 个 salvaged 文件，逐文件摘要一致，verify=rejected |
+| [漂移 52441093179](https://github.com/lijiajunply/Old8Lang/actions/runs/52441093179) | 使用既有公开 56a9c7c、独立分支 acceptance/cloud-drift/56a9c7c。确认 worker 的候选执行 step 于 03:35:35Z 开始后，使用 expected_sha 租约将负例分支快进到 e288c4b43；主候选分支未变。最终拒绝证据待核对；未捕获 API 精确服务器更新时间，不伪造该时间点 |
+
+取消现场的 execution.status 仍为 running，缺少最终 exitCode，表明 GitHub 中断未让 Python 正常完成 finally；兜底按设计写出 salvaged 清单，明确列出尚不存在的 conformance 目录。它不能用于放行，但证实真实 GitHub 信号路径下仍可保存已有 context、执行计划、日志和部分运行计划。取消 worker job 162223908536；现场 artifact 18109983841，API ZIP digest `16bb84435c3d74308100480e4d7d1b2437a33dce4dd0d46464d05c5c40d89cb7`；拒绝 verdict artifact 18111577394，API digest `81b2318ae6fb2eebb632eb3979355995953acc0984bfa4d898efe360b0425036`。
+
+full 的 Linux artifact 18110964802（API digest `9e1cfc29ecc073df633cc015947795d61849850e74901d50a529273d91e2b4e3`），拒绝 verdict artifact 18111328117（API digest `bc23936bef98488d8a14de000e17818b6ff68cdde3bdf174d90c5ced1a8e2d97`）。不能把 Linux xUnit 全绿或已跳过的下游阶段解释成 full 通过。
+
+### 原生硬超时负例补充
+
+为验证真实 job 硬超时而不耗用正常 110 分钟预算，新增默认关闭的 timeout_probe。仅允许 default；身份绑定目的，probe 即使全绿也强制拒绝。正常档预算与旧 strict 身份不变。4 个代码/工作流文件独立只读审核通过，摘要 `9ed95d0cf37fd6b8f5a35dc3b320f42e6858a24e4767a217946148eae1b275f1`，按此前路径+NUL+内容+NUL算法。35 项旧 strict 工具、29 项平台工具回归通过，定向请求/策略 11 项与全绿探针拒绝 1 项通过，actionlint 和开发自检通过（0 构建警告，Architecture 79 通过）。原生结果待补，不计入连续通过次数。
+
+### 本机对照补测准备
+
+用户回复不知道旧锁和历史记录位置，要求直接测试。已准备独立只读检出的公开 A、A、B，并在检出目录外固定 SDK 10.0.100（本机原默认 SDK 为 11.0.100），三个检出均无改动。云端队列清空后才启动本机 A/A、A/B 控制组，预热10、测量21、顺序 ABBA/BAAB；记录本次显式控制锁的实际持有分钟数、CPU 负载与原始样本。此补测不冒充遗失的历史共享锁计时，不改原 IL 第五轮正式配置，也不替代其专用验收。准备阶段尚未执行本机性能样本或申请该控制锁。

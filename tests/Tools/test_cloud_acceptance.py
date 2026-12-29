@@ -420,12 +420,26 @@ class RequestTests(SandboxCase):
             ("O8_CANDIDATE_BRANCH", f"acceptance/x/{sha[:9]}; touch {marker}", "候选分支必须形如"),
             ("O8_CANDIDATE_BRANCH", "acceptance/x/0000000", "短 SHA"),
             ("O8_PROFILE", "unsupported", "不支持的云端验收档位"),
+            ("O8_TIMEOUT_PROBE", "yes", "timeout_probe 必须是 true/false"),
+            ("O8_TIMEOUT_PROBE", "true", "timeout_probe 仅允许 default"),
             ("O8_GATE_REVIEW_DIGEST", "yes", "gate_review_digest"),
             ("O8_GATE_REVIEW_DIGEST", "0" * 64, "不应提供"),
         ]:
             with self.subTest(name=name, value=value):
                 self.assert_blocked(message, {**good, name: value})
         self.assertFalse(marker.exists())
+
+    def test_native_timeout_probe_is_default_only_and_binds_identity(self):
+        inputs = self.sandbox.candidate()
+        for profile in ("strict", "platform", "platform-strict", "performance", "soak", "full"):
+            env = self.sandbox.github({**inputs, "O8_PROFILE": profile, "O8_TIMEOUT_PROBE": "true"})
+            with self.subTest(profile=profile), self.assertRaisesRegex(cloud_acceptance.AcceptanceError, "仅允许 default"):
+                cloud_acceptance.load_request(env, context="preflight")
+        request = cloud_acceptance.load_request(self.sandbox.github(
+            {**inputs, "O8_PROFILE": "default", "O8_TIMEOUT_PROBE": "true"}), context="preflight")
+        self.assertEqual(True, request.identity()["timeoutProbe"])
+        normal = cloud_acceptance.load_request(self.sandbox.github(inputs), context="preflight")
+        self.assertNotIn("timeoutProbe", normal.identity())
 
     def test_untrusted_trigger(self):
         good = self.sandbox.candidate()
@@ -690,6 +704,12 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertEqual({"ubuntu-latest", "windows-latest", "macos-latest"}, runners)
         self.assertNotRegex(self.code, r"runs-on: \$\{\{")
         self.assertNotRegex(self.code, r"secrets\.|github\.token|GITHUB_TOKEN|id-token|environment:")
+
+    def test_timeout_probe_changes_only_linux_job_budget(self):
+        self.assertRegex(self.code, r"timeout_probe:\n(?:        .+\n)*?        type: boolean\n        required: false\n        default: false")
+        self.assertIn("timeout-minutes: ${{ inputs.timeout_probe && 1 || 110 }}", self.jobs["platform-linux"])
+        for name in ("strict", "platform-windows", "platform-macos"):
+            self.assertIn("timeout-minutes: 110", self.jobs[name])
 
     def test_checkouts_and_actions(self):
         checkouts = re.findall(

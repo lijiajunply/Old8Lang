@@ -94,6 +94,15 @@ class PlatformAcceptanceTests(unittest.TestCase):
         self.assert_rejected(run, "performance 上游 RESULT")
         self.assert_rejected(run, "soak 上游 RESULT")
 
+    def test_timeout_probe_never_accepts_even_complete_green_evidence(self):
+        inputs = self.sandbox.platform_inputs("good")
+        inputs.update(O8_PROFILE="default", O8_TIMEOUT_PROBE="true")
+        run = PlatformRun(self.sandbox, inputs, skip_roles=("windows", "macos")).execute().verify_platform()
+        self.assertEqual(0, run.workers["linux"]["gate"].returncode)
+        self.assert_rejected(run, "原生超时探针仅核验拒绝路径")
+        self.assertEqual(True, run.verdict["identity"]["timeoutProbe"])
+        self.assertEqual("default 原生硬超时负例", run.verdict["scope"]["covers"])
+
     def test_platform_strict_requires_complete_correct_evidence(self):
         files = {"tests/Catalog/coverage-gaps.json": baseline_document([])}
         inputs = self.sandbox.platform_inputs("strict-complete", files)

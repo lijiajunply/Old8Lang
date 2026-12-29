@@ -78,6 +78,7 @@ class Request:
     platform: str = PLATFORM
     runner_os: str = "Linux"
     runner_arch: str = "X64"
+    timeout_probe: bool = False
 
     @property
     def test_run_id(self) -> str:
@@ -92,6 +93,8 @@ class Request:
         }
         if self.profile in platform_rules.PLATFORM_PROFILES:
             data.update(platformRole=self.role, runnerOs=self.runner_os, runnerArch=self.runner_arch)
+        if self.timeout_probe:
+            data["timeoutProbe"] = True
         return data
 
     def for_worker(self, role: str, runner_os: str, runner_arch: str) -> "Request":
@@ -161,6 +164,7 @@ def load_request(env: dict[str, str], *, context: str = "worker") -> Request:
     branch, candidate = env.get("O8_CANDIDATE_BRANCH", ""), env.get("O8_CANDIDATE_SHA", "")
     baseline, profile = env.get("O8_BASELINE_SHA", ""), env.get("O8_PROFILE", "")
     review = env.get("O8_GATE_REVIEW_DIGEST", "")
+    timeout_probe = env.get("O8_TIMEOUT_PROBE", "false")
     branch_match = BRANCH_RE.fullmatch(branch)
     checks = [
         (env.get("GITHUB_SERVER_URL") == "https://github.com", "只支持 github.com"),
@@ -173,6 +177,8 @@ def load_request(env: dict[str, str], *, context: str = "worker") -> Request:
         (bool(re.fullmatch(r"[1-9][0-9]{0,19}", run_id)), "run id 无效"),
         (bool(re.fullmatch(r"[1-9][0-9]{0,5}", attempt)), "run attempt 无效"),
         (profile in {"default", "strict", "platform", "platform-strict", "performance", "soak", "full"}, "不支持的云端验收档位"),
+        (timeout_probe in {"true", "false"}, "timeout_probe 必须是 true/false"),
+        (timeout_probe != "true" or profile == "default", "timeout_probe 仅允许 default 原生超时负例"),
         (branch_match is not None and not any(part.endswith(".lock") for part in branch.split("/")),
          "候选分支必须形如 acceptance/<任务>/<短SHA>"),
         (bool(SHA_RE.fullmatch(candidate)), "candidate_sha 必须是 40 位小写完整 SHA"),
@@ -209,7 +215,8 @@ def load_request(env: dict[str, str], *, context: str = "worker") -> Request:
     if problems:
         raise AcceptanceError("；".join(problems))
     return Request(repository, run_id, attempt, workflow_sha, branch, candidate, baseline, profile,
-                   review, role if profile in platform_rules.PLATFORM_PROFILES else "", platform_id, runner_os, runner_arch)
+                   review, role if profile in platform_rules.PLATFORM_PROFILES else "", platform_id, runner_os, runner_arch,
+                   timeout_probe=timeout_probe == "true")
 
 
 def check_branch_head(request: Request) -> None:
@@ -525,6 +532,8 @@ def command_preflight(_: argparse.Namespace) -> int:
             "platformRoles": list(platform_rules.profile_roles(request.profile)), "artifactNames": names,
             "gateReview": review, "baselineLag": lag,
         }
+        if request.timeout_probe:
+            summary["timeoutProbe"] = True
         print(json.dumps(summary, ensure_ascii=True, indent=2))
     elif request.profile in {"performance", "soak"}:
         append_github_file("GITHUB_OUTPUT", f"candidate_sha={request.candidate}\nattempt={request.attempt}")
@@ -609,6 +618,11 @@ def command_verify(args: argparse.Namespace) -> int:
             "covers": "指定候选 SHA 的 Linux x64 strict 门禁",
             "notCovered": ["Windows/macOS", "性能", "长稳", "合并后的提交"], "authorizesMerge": False,
         }
+    if request is not None and request.timeout_probe:
+        verdict["identity"]["timeoutProbe"] = True
+        problems.append("原生超时探针仅核验拒绝路径，不参与验收放行")
+        verdict["scope"] = {"covers": "default 原生硬超时负例", "notCovered": ["完整验收", "性能", "长稳"],
+                            "authorizesMerge": False}
     verdict["problems"] = [clean(item) for item in problems]
     verdict["decision"] = "rejected" if problems else "accepted"
     write_json(Path(args.verdict), verdict)
