@@ -1,49 +1,69 @@
+<div align="center">
+
+<img src="./apps/Old8Lang.Ide/Assets/Icons/file-old8.svg" width="84" height="84" alt="Old8Lang" />
+
 # Old8Lang
 
-Old8Lang 是一门基于 .NET 10 实现的现代多模式编程语言，集动态脚本的灵活性、IL 编译的高性能与自定义虚拟机的可分发、可调试能力于一体。
+**基于 .NET 10 的现代多模式编程语言与跨平台开发套件**
 
-> 为西安建筑科技大学（“老八校”之一）而生的编程语言项目。
+<sub>为西安建筑科技大学（“老八校”之一）而生的开源编程语言项目</sub>
 
-## 核心特性
+<p>
+  <img src="https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 10.0" />
+  <img src="https://img.shields.io/badge/version-1.0.0-4F6EF7?style=flat-square" alt="Version 1.0.0" />
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-2EA043?style=flat-square" alt="Platform" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
+</p>
 
-- **三种执行模式**
-  - **解释模式（`-f`）**：直接执行 AST，启动最快，动态特性最完整（支持运算符重载、Python/JS/C# 互操作等），适合日常脚本与快速原型。
-  - **IL 模式（`-il` / `-c`）**：编译为 .NET IL 执行，运行性能最高，提供静态类型检查与异步状态机非阻塞挂起，适合性能敏感场景。
-  - **虚拟机模式（`-vm`）**：编译为自定义字节码由 VM 执行，支持字节码序列化（`-compile` / `-execute`）、跨平台分发与标准 DAP 调试。
-- **现代语言能力**：函数、闭包与写回、高阶函数、类/继承/接口/Mixin、枚举、泛型函数与泛型类（含 `where` 约束）、可空/联合/交叉类型、函数装饰器、扩展方法、模式匹配（`match`）、LINQ 查询、列表推导式、步长与字符范围（`[1~10:2]`、`['A'~'Z']`）。
-- **异步与并发**：`async` / `await`、异步生成器（`yield`）与 `async for-in`、`Task` API、`spawn` 线程、`Channel`、`select`、`Mutex`、`Semaphore`、`AtomicInt`、`ReadWriteLock`、`CountDownLatch`、`CyclicBarrier` 等并发原语。
-- **内置标准库与扩展库**：`Math`、`OS`、`File`、`Terminal`、`Time`、`String`、`Collection`、`Crypto`、`Csv`、`Json`、`Regex`、`Vector`、`Net`、`Database`、`MachineLearning` 等模块。
-- **包管理与项目系统**：基于 `o8package.json` 的项目级隔离与全局包模式，统一对接 `Old8Lang.PackageManager.Server`（支持 `init` / `install` / `restore` / `remove` / `list` / `search` / `registry` / `pack` / `sign` / `verify` / `publish`）。
-- **开发工具链**：内置 Language Server（`Old8Lang.LanguageServer`）、虚拟机 DAP 调试器（`Old8Lang.App --dap`）与 VS Code 扩展（`vscode-old8lang/`）。
+<p>
+  <a href="./Docs/GETTING_STARTED.md">快速上手</a> ·
+  <a href="./Docs/README.md">文档中心</a> ·
+  <a href="./Docs/DEVELOPER_TOOLS.md#old8langide-桌面编辑器">桌面 IDE</a> ·
+  <a href="./Docs/PLAYGROUND.md">浏览器 Playground</a> ·
+  <a href="./Docs/CHANGELOG.md">更新日志</a>
+</p>
 
-## 环境要求
+</div>
 
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/)
+---
 
-## 快速开始
+## ✨ 核心亮点
 
-### 构建与运行
+- **三种执行模式**：支持解释模式（`-f`）、经 Roslyn 编译为 .NET 程序集的 IL 模式（`-il`）与可序列化分发的自定义虚拟机模式（`-vm`）。
+- **原生桌面 IDE**：基于 Avalonia 打造的 `Old8Lang.Ide`，提供补全悬浮、实时诊断、断点调试、测试面板与项目配置表单。
+- **浏览器 Playground**：基于 WebAssembly 在浏览器中直接运行与通过链接分享 `.old8` 代码，免配置体验。
+- **现代语言体验**：支持闭包写回、泛型、`record`、模式匹配（`switch`）、函数规约、`async/await`、并发原语与原文嵌入 DSL。
+- **开箱即用生态**：内置标准库及 GUI、网络、数据库、机器学习等扩展库，配套包管理、LSP 服务与 VS Code 扩展。
+
+## 🧩 应用与工具
+
+| 组件 | 位置 | 说明 |
+| --- | --- | --- |
+| **CLI 工具** | [`apps/Old8Lang.App`](./apps/Old8Lang.App) | 多模式运行、语法检查、字节码编译、DAP 调试与包管理 |
+| **桌面 IDE** | [`apps/Old8Lang.Ide`](./apps/Old8Lang.Ide) | 基于 Avalonia 的跨平台桌面开发环境 |
+| **浏览器 Playground** | [`apps/Old8Lang.Playground`](./apps/Old8Lang.Playground) | 基于 WebAssembly 的在线单文件代码运行与分享站点 |
+| **VS Code 扩展与 LSP** | [`vscode-old8lang`](./vscode-old8lang) | 语法高亮、语义补全、重构与实时诊断服务 |
+
+## 🚀 快速体验
+
+> 需要安装 [.NET 10.0 SDK](https://dotnet.microsoft.com/)。
 
 ```bash
-# 构建解决方案
+# 克隆并构建解决方案
+git clone https://github.com/lijiajunply/Old8Lang.git
+cd Old8Lang
 dotnet build Old8Lang.slnx
 
-# 查看版本与帮助
-dotnet run --project apps/Old8Lang.App -- --version
-dotnet run --project apps/Old8Lang.App -- --help
+# 运行官方示例脚本
+dotnet run --project apps/Old8Lang.App -- -f Docs/examples/examples.old8
 
-# 以三种模式运行脚本
-dotnet run --project apps/Old8Lang.App -- -f  example.old8   # 解释模式
-dotnet run --project apps/Old8Lang.App -- -il example.old8   # IL 模式
-dotnet run --project apps/Old8Lang.App -- -vm example.old8   # 虚拟机模式
-dotnet run --project apps/Old8Lang.App -- -s  example.old8   # 语法检查
-
-# 编译并执行字节码
-dotnet run --project apps/Old8Lang.App -- -compile example.old8 example.o8c
-dotnet run --project apps/Old8Lang.App -- -execute example.o8c
+# 启动桌面 IDE
+dotnet run --project apps/Old8Lang.Ide
 ```
 
-### 语法示例
+更多三模式运行、字节码编译、包管理、浏览器 Playground 与 VS Code 扩展说明，请查看 **[快速上手指南](./Docs/GETTING_STARTED.md)**。
+
+## 💻 语法一览
 
 ```old8
 import "Math"
@@ -61,41 +81,18 @@ PrintLine($"fib(10) = {fib(10)}, squares = {squares}")
 PrintLine($"sqrt(16) = {Math.Sqrt(16)}")
 ```
 
-### 包管理
+## 📚 文档导航
 
-```bash
-# 初始化项目
-old8lang init myproject
-cd myproject
+| 主题 | 文档 |
+| --- | --- |
+| 新手入门 | [快速上手](./Docs/GETTING_STARTED.md) · [常见问题](./Docs/FAQ.md) · [完整文档中心](./Docs/README.md) |
+| 语言与标准库 | [语法参考](./Docs/Old8Lang_Grammar.md) · [EBNF 规范](./Docs/Old8Lang.ebnf) · [语言特性](./Docs/LANGUAGE_FEATURES.md) · [API 参考](./Docs/API_REFERENCE.md) |
+| 执行模式与工具 | [模式支持矩阵](./Docs/MODE_SUPPORT.md) · [CLI 与包管理](./Docs/CLI_GUIDE.md) · [开发工具（IDE / LSP / 调试）](./Docs/DEVELOPER_TOOLS.md) · [浏览器 Playground](./Docs/PLAYGROUND.md) |
+| 架构与演进 | [架构设计](./Docs/ARCHITECTURE.md) · [开发流程](./Docs/DEVELOPMENT_WORKFLOW.md) · [更新日志](./Docs/CHANGELOG.md) |
 
-# 配置包仓库并搜索、安装、发布
-old8lang registry set https://your-registry.example.com
-old8lang search math
-old8lang install demo_math
-old8lang list
-old8lang publish
-```
+## 📄 开源协议
 
-## 文档导航
-
-- [完整文档索引](./Docs/README.md)
-- [语法参考](./Docs/Old8Lang_Grammar.md) · [EBNF 规范](./Docs/Old8Lang.ebnf)
-- [三种模式支持矩阵与已知限制](./Docs/MODE_SUPPORT.md)
-- [标准库与内置 API 参考](./Docs/API_REFERENCE.md)
-- [命令行与包管理指南](./Docs/CLI_GUIDE.md)
-- [架构设计](./Docs/ARCHITECTURE.md)
-- [开发者工具（LSP / DAP / VS Code）](./Docs/DEVELOPER_TOOLS.md)
-- [更新记录（CHANGELOG）](./Docs/CHANGELOG.md)
-
-## 1.0.0 已知边界
-
-- **IL 模式**：函数参数与返回值需显式类型注解；`int` 映射 CLR 32 位 `unchecked Int32`；不支持用户定义运算符重载与同步生成器（`yield`）。
-- **外部互操作（`extern`）**：Python / JavaScript / C# DLL 互操作仅在解释模式完整支持；IL 与虚拟机模式支持原生 C 库（P/Invoke）。
-- **工具链**：字节码反汇编器与 VM Profiler 暂未开放命令行入口；详细支持矩阵见 [Docs/MODE_SUPPORT.md](./Docs/MODE_SUPPORT.md)。
-
-## 开发人员与许可
+本项目基于 [MIT License](./LICENSE) 开源。
 
 - 开发人员：LuckyFish
-- 许可证：[MIT License](./LICENSE)
-
-本项目归 LuckyFish 和西安建筑科技大学 iOS 众创空间俱乐部所有。
+- 归属：LuckyFish 与西安建筑科技大学 iOS 众创空间俱乐部

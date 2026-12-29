@@ -42,6 +42,8 @@ Old8Lang 既是探索语言设计、编译器与运行时技术的实验平台�
 
 ### 🚀 入门指南
 
+- **[快速上手 (GETTING_STARTED.md)](./GETTING_STARTED.md)**
+  - 环境准备、构建与三模式运行、桌面 IDE / Playground 启动、语言能力概览与包管理入门。
 - **[语言特性 (LANGUAGE_FEATURES.md)](./LANGUAGE_FEATURES.md)**
   - 模式匹配、高级控制流、并发模型、函数规约与类型不变量、运算符重载、高级类型系统、互操作性。
 - **[CLI 指南 (CLI_GUIDE.md)](./CLI_GUIDE.md)**

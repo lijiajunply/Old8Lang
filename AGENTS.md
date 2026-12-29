@@ -228,6 +228,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 
 | 你要做的事 | 读哪里 | 重点 |
 |---|---|---|
+| 环境搭建、三模式运行、包管理入门 | [GETTING_STARTED](Docs/GETTING_STARTED.md) | 面向新用户的快速上手、工具入口与核心能力概览 |
 | 加/改语法、加 AST 节点 | [DEVELOPMENT_WORKFLOW §1–§2](Docs/DEVELOPMENT_WORKFLOW.md#1-新功能新语法添加流程) | 四级测试顺序、节点规范、重生成 `IVisitor` |
 | 新增或修改关键字、上下文关键字 | [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范) | 统一词法登记、Token 身份、禁止 Parser 手工字符串识别、同名兼容与测试 |
 | 判断代码该放哪个程序集 | [DEVELOPMENT_WORKFLOW §4.1](Docs/DEVELOPMENT_WORKFLOW.md#41-程序集边界与宿主模块迁移后) | 程序集对照表与跨层约束 |
