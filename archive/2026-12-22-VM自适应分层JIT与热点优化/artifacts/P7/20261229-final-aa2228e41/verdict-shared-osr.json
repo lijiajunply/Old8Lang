@@ -1,0 +1,8469 @@
+{
+ "scope": "G1–G7 全部",
+ "exit": 1,
+ "gates": {
+  "G1": "不通过",
+  "G2": "不通过",
+  "G3": "通过",
+  "G4": "不通过",
+  "G5": "证据不足",
+  "G6": "不通过",
+  "G7": "通过"
+ },
+ "counts": {
+  "G1": {
+   "通过": 59,
+   "不通过": 19,
+   "证据不足": 6,
+   "数据无效": 0
+  },
+  "G2": {
+   "通过": 32,
+   "不通过": 3,
+   "证据不足": 7,
+   "数据无效": 0
+  },
+  "G3": {
+   "通过": 18,
+   "不通过": 0,
+   "证据不足": 0,
+   "数据无效": 0
+  },
+  "G4": {
+   "通过": 20,
+   "不通过": 34,
+   "证据不足": 0,
+   "数据无效": 0
+  },
+  "G5": {
+   "通过": 6,
+   "不通过": 0,
+   "证据不足": 2,
+   "数据无效": 0
+  },
+  "G6": {
+   "通过": 35,
+   "不通过": 3,
+   "证据不足": 4,
+   "数据无效": 0
+  },
+  "G7": {
+   "通过": 54,
+   "不通过": 0,
+   "证据不足": 0,
+   "数据无效": 0
+  },
+  "参考": {
+   "通过": 10,
+   "不通过": 0,
+   "证据不足": 0,
+   "数据无效": 0
+  }
+ },
+ "exceeded": {
+  "G1": "19/84",
+  "G1 M1": "1/21",
+  "G1 M2": "9/21",
+  "G1 M3": "5/21",
+  "G1 M3c": "4/21",
+  "G2": "3/21",
+  "G2 M2": "3/21",
+  "G3": "0/12",
+  "G3 M1": "0/12",
+  "G4": "34/54",
+  "G4 M2": "0/3",
+  "G4 M1": "0/1",
+  "G4 M3": "14/21",
+  "G4 M3c": "14/21",
+  "G5": "0/8",
+  "G5 M2": "0/8",
+  "G6": "2/21",
+  "G6 M2": "2/21",
+  "G4 M4": "6/8"
+ },
+ "runs": [
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/m1-m3",
+   "id": "3880df6c1c0d0bc48ff9976caff029a6fcbf528a6c3eb565a5601521027a76e2",
+   "kind": "m1-m3",
+   "processes": 10
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/m4",
+   "id": "965c02f0f1564387bc64ca0f438387743892f5c96d52c77d4b18b62184af34ec",
+   "kind": "m4",
+   "processes": 15
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/soak-adaptive-fixed",
+   "id": "48e45138aac4d96abf9516d4112fb885e92de2f43e82599a2075db0a67a85450",
+   "kind": "m5",
+   "processes": 1
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/soak-adaptive-rotating",
+   "id": "9550ac636ad26339aefdd5003cd2be23d020764a9a2188baf5d2ab2542799307",
+   "kind": "m5",
+   "processes": 1
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/soak-tier2-fixed",
+   "id": "92121cd6e668dcda8e4625f5a45056e4b47ea448f1a8de43c569534d1ad29fa8",
+   "kind": "m5",
+   "processes": 1
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/soak-tier2-rotating",
+   "id": "a11b8fdfae634b0857f1a94d963aac2f647710f87fe7ea7462e821336203b3c8",
+   "kind": "m5",
+   "processes": 1
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/soak-shared-osr-fixed",
+   "id": "c435594389f6ff8315c2591a88ffcf2a1b9ebca4133250678084928a9377d8fe",
+   "kind": "m5",
+   "processes": 1
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/soak-shared-osr-rotating",
+   "id": "f69309074df10bccf1ea2eacab1c516d45330ee13d27806f83ca9207b7492dc9",
+   "kind": "m5",
+   "processes": 1
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/soak-eager-fixed",
+   "id": "037435ed2b623eaebb81bcdb5c051b288cadb2ae86676d8bd8f9d3b33e54c7c4",
+   "kind": "m5",
+   "processes": 1
+  },
+  {
+   "folder": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-22-VM自适应分层JIT与热点优化/artifacts/P7/20261229-final-aa2228e41/soak-eager-rotating",
+   "id": "9e744b37cbb77b422fba57f625d5911da85bb25d662591f6f46548f3dea6a33e",
+   "kind": "m5",
+   "processes": 1
+  }
+ ],
+ "items": [
+  {
+   "gate": "G1",
+   "name": "ArithmeticLoop_10 M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "4.2774/5.7705 ms，-25.9%（门槛 +5.0%），配对区间 -27.9%～-24.1%，离散 4%/5%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 4.27745,
+   "reference": 5.77045,
+   "ratio": 0.7412680120267916,
+   "allowed": 1.05,
+   "interval": [
+    0.7210821210382422,
+    0.7594487366882439
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7428746372031416,
+   "n": 10,
+   "spread": [
+    0.040374522203649336,
+    0.046322210572832215
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ArithmeticLoop_10 M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0005/0.0005 ms，+15.0%（门槛 +1086.1%），配对区间 +13.3%～+16.7%，离散 3%/3%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.000529296875,
+   "reference": 0.0004603515625,
+   "ratio": 1.1497666525243955,
+   "allowed": 11.86126431904964,
+   "interval": [
+    1.1330561330561333,
+    1.166737198476513
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.1467499572646935,
+   "n": 10,
+   "spread": [
+    0.02841328413284127,
+    0.03394145099703004
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ArithmeticLoop_10 M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0010/0.0009 ms，+5.3%（门槛 +526.3%），配对区间 +0.0%～+11.1%，离散 10%/11%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.001,
+   "reference": 0.00095,
+   "ratio": 1.0526315789473684,
+   "allowed": 6.2631578947368425,
+   "interval": [
+    1.0,
+    1.1111111111111112
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0555555555555556,
+   "n": 10,
+   "spread": [
+    0.10000000000000005,
+    0.10526315789473689
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ArithmeticLoop_10 M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0103/0.0102 ms，+1.0%（门槛 +49.0%），配对区间 +0.0%～+5.0%，离散 3%/7%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0103,
+   "reference": 0.0102,
+   "ratio": 1.0098039215686274,
+   "allowed": 1.4901960784313726,
+   "interval": [
+    1.0,
+    1.05
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0147058823529411,
+   "n": 10,
+   "spread": [
+    0.029126213592233,
+    0.06862745098039208
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ArithmeticLoop_50k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "4.4193/5.8853 ms，-24.9%（门槛 +5.0%），配对区间 -27.3%～-23.7%，离散 4%/4%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 4.4193,
+   "reference": 5.88525,
+   "ratio": 0.7509111762456989,
+   "allowed": 1.05,
+   "interval": [
+    0.7269072301967039,
+    0.7633668427330039
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7459828255762178,
+   "n": 10,
+   "spread": [
+    0.03756250989975796,
+    0.03716069835605966
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ArithmeticLoop_50k M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.1188/0.4849 ms，-75.5%（门槛 +5.0%），配对区间 -76.2%～-75.3%，离散 3%/1%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.11879999999999999,
+   "reference": 0.48495,
+   "ratio": 0.24497370862975562,
+   "allowed": 1.05,
+   "interval": [
+    0.2384536082474227,
+    0.2468905472636816
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.24541237113402065,
+   "n": 10,
+   "spread": [
+    0.03114478114478122,
+    0.00556758428703986
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ArithmeticLoop_50k M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.1200/0.1169 ms，+2.7%（门槛 +5.0%），配对区间 +0.5%～+3.7%，离散 4%/5%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.12,
+   "reference": 0.1169,
+   "ratio": 1.0265183917878529,
+   "allowed": 1.05,
+   "interval": [
+    1.005008347245409,
+    1.03713298791019
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0260589931248614,
+   "n": 10,
+   "spread": [
+    0.039166666666666634,
+    0.054747647562018845
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ArithmeticLoop_50k M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.1299/0.1271 ms，+2.2%（门槛 +5.0%），配对区间 +0.4%～+3.4%，离散 4%/5%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.12990000000000002,
+   "reference": 0.12714999999999999,
+   "ratio": 1.0216279984270549,
+   "allowed": 1.05,
+   "interval": [
+    1.0038167938931297,
+    1.0338050314465408
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0209009812379042,
+   "n": 10,
+   "spread": [
+    0.0369515011547344,
+    0.05269366889500599
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "FunctionCall_8Args_30k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "7.4590/20.9755 ms，-64.4%（门槛 +5.0%），配对区间 -65.0%～-63.4%，离散 3%/3%，n=10",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 7.459,
+   "reference": 20.975450000000002,
+   "ratio": 0.3556061967681265,
+   "allowed": 1.05,
+   "interval": [
+    0.3500429758380288,
+    0.36617077743419935
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.3571986432969945,
+   "n": 10,
+   "spread": [
+    0.03192116905751432,
+    0.033434324412587084
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "FunctionCall_8Args_30k M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "1.0581/0.8613 ms，+22.9%（门槛 +5.0%），配对区间 -53.0%～+23.5%，离散 74%/1%，n=10，区间跨越门槛",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 1.0581,
+   "reference": 0.8612500000000001,
+   "ratio": 1.2285631349782293,
+   "allowed": 1.05,
+   "interval": [
+    0.4700407213496219,
+    1.2352667674067186
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.2269533419580898,
+   "n": 10,
+   "spread": [
+    0.7404782156695963,
+    0.012075471698113165
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "FunctionCall_8Args_30k M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.4021/1.1925 ms，-66.3%（门槛 +5.0%），配对区间 -67.8%～-66.1%，离散 1%/6%，n=10",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.4021,
+   "reference": 1.19255,
+   "ratio": 0.33717663829608824,
+   "allowed": 1.05,
+   "interval": [
+    0.32234110507824976,
+    0.3387355448636785
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.33692688285779626,
+   "n": 10,
+   "spread": [
+    0.011439940313354869,
+    0.06163263594817819
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "FunctionCall_8Args_30k M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.4114/0.6719 ms，-38.8%（门槛 +5.0%），配对区间 -39.1%～-37.8%，离散 1%/3%，n=10",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.41145,
+   "reference": 0.6718500000000001,
+   "ratio": 0.6124134851529358,
+   "allowed": 1.05,
+   "interval": [
+    0.608907960935188,
+    0.621825876662636
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.6136763091668451,
+   "n": 10,
+   "spread": [
+    0.013853445133065944,
+    0.028577807546327296
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ObjectFieldAndMethod_20k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "7.5474/9.2007 ms，-18.0%（门槛 +5.0%），配对区间 -19.9%～-16.5%，离散 3%/4%，n=10",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 7.5474499999999995,
+   "reference": 9.200700000000001,
+   "ratio": 0.8203125849120174,
+   "allowed": 1.05,
+   "interval": [
+    0.8012485666963945,
+    0.8353693691733658
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8173485918966525,
+   "n": 10,
+   "spread": [
+    0.03427647748577325,
+    0.04324670948949535
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ObjectFieldAndMethod_20k M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.5315/0.4959 ms，+7.2%（门槛 +5.0%），配对区间 +3.5%～+60.1%，离散 42%/34%，n=10，区间跨越门槛",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 0.53155,
+   "reference": 0.4959,
+   "ratio": 1.0718894938495664,
+   "allowed": 1.05,
+   "interval": [
+    1.0348219555380682,
+    1.6008583690987126
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.1019467541799455,
+   "n": 10,
+   "spread": [
+    0.42385476436835673,
+    0.3428110506150432
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ObjectFieldAndMethod_20k M3 eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.5477/0.5075 ms，+7.9%（门槛 +5.0%），配对区间 +4.3%～+49.9%，离散 39%/36%，n=10，区间跨越门槛",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": false,
+   "new": 0.5477000000000001,
+   "reference": 0.50755,
+   "ratio": 1.0791055068466164,
+   "allowed": 1.05,
+   "interval": [
+    1.0432027649769584,
+    1.4993219419582313
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.092218730968343,
+   "n": 10,
+   "spread": [
+    0.3905422676647799,
+    0.358191311200867
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ObjectFieldAndMethod_20k M3c eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.5551/0.5181 ms，+7.1%（门槛 +5.0%），配对区间 +4.6%～+53.2%，离散 39%/34%，n=10，区间跨越门槛",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": false,
+   "new": 0.55505,
+   "reference": 0.51815,
+   "ratio": 1.0712148991604749,
+   "allowed": 1.05,
+   "interval": [
+    1.045722994856163,
+    1.5324309080654257
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0730514006743261,
+   "n": 10,
+   "spread": [
+    0.3860913431222413,
+    0.3381260252822542
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "PolymorphicDispatch_10k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "10.5764/21.7679 ms，-51.4%（门槛 +5.0%），配对区间 -52.2%～-50.4%，离散 3%/4%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.5764,
+   "reference": 21.76795,
+   "ratio": 0.4858702817674609,
+   "allowed": 1.05,
+   "interval": [
+    0.47818792715404823,
+    0.49589297178896485
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.490757221647769,
+   "n": 10,
+   "spread": [
+    0.030927347679739772,
+    0.04131762522424023
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "PolymorphicDispatch_10k M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.6720/1.7664 ms，-62.0%（门槛 +5.0%），配对区间 -63.7%～-61.6%，离散 2%/8%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.67195,
+   "reference": 1.76635,
+   "ratio": 0.38041724460044724,
+   "allowed": 1.05,
+   "interval": [
+    0.36278215790042123,
+    0.38396624472573837
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.3805249802123073,
+   "n": 10,
+   "spread": [
+    0.018156112806012335,
+    0.07818382540266645
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "PolymorphicDispatch_10k M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.6812/1.8582 ms，-63.3%（门槛 +5.0%），配对区间 -63.9%～-61.4%，离散 2%/9%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.68115,
+   "reference": 1.85825,
+   "ratio": 0.36655455401587517,
+   "allowed": 1.05,
+   "interval": [
+    0.3614477040816327,
+    0.38611142248626834
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.36731443441219547,
+   "n": 10,
+   "spread": [
+    0.018938559788592692,
+    0.08664065653168306
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "PolymorphicDispatch_10k M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.6915/1.7798 ms，-61.1%（门槛 +5.0%），配对区间 -63.3%～-60.6%，离散 2%/10%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.69155,
+   "reference": 1.7797999999999998,
+   "ratio": 0.3885548938082931,
+   "allowed": 1.05,
+   "interval": [
+    0.36693400429836975,
+    0.3939650310208686
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.3883202997712074,
+   "n": 10,
+   "spread": [
+    0.020533583978020374,
+    0.09748286324306102
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SmallCalls_10 M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "7.9275/10.0968 ms，-21.5%（门槛 +5.0%），配对区间 -24.4%～-20.3%，离散 4%/4%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 7.9275,
+   "reference": 10.09685,
+   "ratio": 0.7851458623233979,
+   "allowed": 1.05,
+   "interval": [
+    0.7557044211105327,
+    0.7973326597625663
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7778697078499999,
+   "n": 10,
+   "spread": [
+    0.03625354777672657,
+    0.03874475702818201
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SmallCalls_10 M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0010/0.0010 ms，+4.3%（门槛 +498.2%），配对区间 +2.1%～+8.3%，离散 8%/9%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0010462890625000001,
+   "reference": 0.001003515625,
+   "ratio": 1.042623588945115,
+   "allowed": 5.9824834565978975,
+   "interval": [
+    1.0214641625143732,
+    1.0826380611839492
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.050008287499148,
+   "n": 10,
+   "spread": [
+    0.07840209072241912,
+    0.08913974309069689
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SmallCalls_10 M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0017/0.0018 ms，-2.8%（门槛 +277.8%），配对区间 -5.6%～+5.9%，离散 11%/11%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0017499999999999998,
+   "reference": 0.0018,
+   "ratio": 0.9722222222222221,
+   "allowed": 3.777777777777778,
+   "interval": [
+    0.9444444444444444,
+    1.0588235294117647
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0,
+   "n": 10,
+   "spread": [
+    0.11428571428571435,
+    0.11111111111111116
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SmallCalls_10 M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0116/0.0115 ms，+0.4%（门槛 +43.3%），配对区间 -0.9%～+3.5%，离散 5%/4%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0116,
+   "reference": 0.01155,
+   "ratio": 1.0043290043290043,
+   "allowed": 1.432900432900433,
+   "interval": [
+    0.9913793103448276,
+    1.0347826086956522
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.021592442645074,
+   "n": 10,
+   "spread": [
+    0.051724137931034475,
+    0.04329004329004333
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SmallCalls_40 M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "7.9226/9.9846 ms，-20.7%（门槛 +5.0%），配对区间 -22.5%～-20.5%，离散 4%/4%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 7.92265,
+   "reference": 9.984649999999998,
+   "ratio": 0.7934829963994733,
+   "allowed": 1.05,
+   "interval": [
+    0.7746645926502043,
+    0.7946129638752878
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7843312948842394,
+   "n": 10,
+   "spread": [
+    0.03631360718951362,
+    0.041073047127340466
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SmallCalls_40 M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0023/0.0022 ms，+2.7%（门槛 +222.8%），配对区间 +0.2%～+15.0%，离散 15%/33%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.002304296875,
+   "reference": 0.00224453125,
+   "ratio": 1.0266272189349113,
+   "allowed": 3.227636616776888,
+   "interval": [
+    1.0017379214459508,
+    1.1498829039812646
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0401582062229058,
+   "n": 10,
+   "spread": [
+    0.1512120698423461,
+    0.3275321963104769
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SmallCalls_40 M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0029/0.0030 ms，-3.3%（门槛 +166.7%），配对区间 -9.4%～+7.4%，离散 17%/27%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0029,
+   "reference": 0.003,
+   "ratio": 0.9666666666666666,
+   "allowed": 2.666666666666667,
+   "interval": [
+    0.9062499999999999,
+    1.074074074074074
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0017281105990783,
+   "n": 10,
+   "spread": [
+    0.1724137931034483,
+    0.26666666666666666
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SmallCalls_40 M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.0130/0.0128 ms，+1.6%（门槛 +39.1%），配对区间 +0.0%～+3.9%，离散 7%/6%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.013,
+   "reference": 0.012799999999999999,
+   "ratio": 1.015625,
+   "allowed": 1.390625,
+   "interval": [
+    1.0,
+    1.0393700787401574
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0,
+   "n": 10,
+   "spread": [
+    0.06923076923076922,
+    0.06250000000000003
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_1Types M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "8.8862/10.4573 ms，-15.0%（门槛 +5.0%），配对区间 -17.9%～-13.9%，离散 3%/4%，n=10",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 8.886199999999999,
+   "reference": 10.45735,
+   "ratio": 0.8497563914376012,
+   "allowed": 1.05,
+   "interval": [
+    0.8207405589587246,
+    0.8612246865959499
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8462870622355846,
+   "n": 10,
+   "spread": [
+    0.031014381850509865,
+    0.03736128177788835
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_1Types M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.8398/0.4653 ms，+80.5%（门槛 +5.0%），配对区间 -3.2%～+134.6%，离散 75%/97%，n=10，区间跨越门槛",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 0.83985,
+   "reference": 0.46530000000000005,
+   "ratio": 1.804964539007092,
+   "allowed": 1.05,
+   "interval": [
+    0.9684797768479777,
+    2.345511186632682
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0789397920366668,
+   "n": 10,
+   "spread": [
+    0.7545395011013872,
+    0.9701267999140338
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_1Types M3 eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.5195/0.4658 ms，+11.5%（门槛 +5.0%），配对区间 -33.1%～+42.1%，离散 62%/93%，n=10，区间跨越门槛",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": false,
+   "new": 0.5195000000000001,
+   "reference": 0.4658,
+   "ratio": 1.1152855302705025,
+   "allowed": 1.05,
+   "interval": [
+    0.6691967109424416,
+    1.4214046822742474
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9525258661784788,
+   "n": 10,
+   "spread": [
+    0.6202117420596728,
+    0.9287247745813654
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_1Types M3c eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.5321/0.4851 ms，+9.7%（门槛 +5.0%），配对区间 -32.6%～+40.4%，离散 60%/89%，n=10，区间跨越门槛",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": false,
+   "new": 0.53205,
+   "reference": 0.48510000000000003,
+   "ratio": 1.0967841682127397,
+   "allowed": 1.05,
+   "interval": [
+    0.6742942420097002,
+    1.4040893193435569
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9611317978175362,
+   "n": 10,
+   "spread": [
+    0.5997556620618363,
+    0.89136260564832
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_2Types M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "10.0181/12.8052 ms，-21.8%（门槛 +5.0%），配对区间 -22.4%～-18.6%，离散 3%/4%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.0181,
+   "reference": 12.8052,
+   "ratio": 0.7823462343422986,
+   "allowed": 1.05,
+   "interval": [
+    0.7761518502068773,
+    0.8137682959070043
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7936438708449293,
+   "n": 10,
+   "spread": [
+    0.03023527415378158,
+    0.03518102021053946
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_2Types M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.3501/0.8801 ms，-60.2%（门槛 +5.0%），配对区间 -60.5%～-41.5%，离散 156%/34%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.3501,
+   "reference": 0.88015,
+   "ratio": 0.3977731068567858,
+   "allowed": 1.05,
+   "interval": [
+    0.3947576545023161,
+    0.5847542627883652
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.39823121100966563,
+   "n": 10,
+   "spread": [
+    1.5615538417594972,
+    0.3449412032039994
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_2Types M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.3649/0.8876 ms，-58.9%（门槛 +5.0%），配对区间 -59.5%～-40.4%，离散 67%/32%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.36485,
+   "reference": 0.8876,
+   "ratio": 0.4110522757999099,
+   "allowed": 1.05,
+   "interval": [
+    0.40470090230589284,
+    0.5961507095090524
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.4159840395920802,
+   "n": 10,
+   "spread": [
+    0.6728792654515554,
+    0.3221045515998198
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_2Types M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.3787/0.9062 ms，-58.2%（门槛 +5.0%），配对区间 -59.0%～-41.4%，离散 65%/30%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.37865000000000004,
+   "reference": 0.9062,
+   "ratio": 0.4178437431030678,
+   "allowed": 1.05,
+   "interval": [
+    0.4101387523216432,
+    0.5856190918952425
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.42326858021912195,
+   "n": 10,
+   "spread": [
+    0.6454509441436684,
+    0.2996027367027146
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_4Types M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "13.3334/17.9279 ms，-25.6%（门槛 +5.0%），配对区间 -26.7%～-24.7%，离散 3%/5%，n=10",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 13.33345,
+   "reference": 17.9279,
+   "ratio": 0.7437262590710567,
+   "allowed": 1.05,
+   "interval": [
+    0.7333167866302639,
+    0.7531509427620744
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7469035208389683,
+   "n": 10,
+   "spread": [
+    0.027727257386497863,
+    0.04565509624663235
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_4Types M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "1.0452/0.8079 ms，+29.4%（门槛 +5.0%），配对区间 +5.7%～+49.1%，离散 32%/37%，n=10",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": true,
+   "new": 1.0452,
+   "reference": 0.80795,
+   "ratio": 1.2936444086886565,
+   "allowed": 1.05,
+   "interval": [
+    1.0574111494116247,
+    1.4913780818013396
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.220787653815812,
+   "n": 10,
+   "spread": [
+    0.3189820130118639,
+    0.3658642242713039
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_4Types M3 eager-host/baseline",
+   "status": "证据不足",
+   "detail": "0.7883/0.8340 ms，-5.5%（门槛 +5.0%），配对区间 -28.8%～+8.4%，离散 48%/35%，n=10",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.78825,
+   "reference": 0.83405,
+   "ratio": 0.9450872249865117,
+   "allowed": 1.05,
+   "interval": [
+    0.71234640140433,
+    1.0837472406181015
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8869714622098808,
+   "n": 10,
+   "spread": [
+    0.48284173802727565,
+    0.3506983993765362
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_4Types M3c eager-host/baseline",
+   "status": "证据不足",
+   "detail": "0.7970/0.8496 ms，-6.2%（门槛 +5.0%），配对区间 -29.5%～+8.9%，离散 47%/34%，n=10",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.7969999999999999,
+   "reference": 0.84955,
+   "ratio": 0.9381437231475486,
+   "allowed": 1.05,
+   "interval": [
+    0.7051856962170863,
+    1.0886544258701014
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8829629599825533,
+   "n": 10,
+   "spread": [
+    0.47490589711417813,
+    0.342769701606733
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_5Types M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "27.3135/33.3303 ms，-18.1%（门槛 +5.0%），配对区间 -22.8%～-15.4%，离散 10%/6%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 27.31355,
+   "reference": 33.3303,
+   "ratio": 0.8194810727776227,
+   "allowed": 1.05,
+   "interval": [
+    0.7716406054144177,
+    0.8459821160655344
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8152596332742796,
+   "n": 10,
+   "spread": [
+    0.10289398485367145,
+    0.06125057380221598
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_5Types M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "4.3262/4.5842 ms，-5.6%（门槛 +5.0%），配对区间 -9.3%～-4.3%，离散 7%/4%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 4.32625,
+   "reference": 4.58415,
+   "ratio": 0.943740933433679,
+   "allowed": 1.05,
+   "interval": [
+    0.9071704915149916,
+    0.9567616483104157
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9401929656136286,
+   "n": 10,
+   "spread": [
+    0.06976018491765387,
+    0.04210158917138412
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_5Types M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "4.3446/4.5932 ms，-5.4%（门槛 +5.0%），配对区间 -8.4%～-3.0%，离散 5%/5%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 4.3446,
+   "reference": 4.593249999999999,
+   "ratio": 0.9458662167310729,
+   "allowed": 1.05,
+   "interval": [
+    0.9162512881990451,
+    0.9700793945889198
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.941575630812388,
+   "n": 10,
+   "spread": [
+    0.05054550476453524,
+    0.04637239427420674
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_5Types M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "4.4471/4.6147 ms，-3.6%（门槛 +5.0%），配对区间 -5.7%～-1.9%，离散 4%/5%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 4.4471,
+   "reference": 4.61465,
+   "ratio": 0.9636917209322483,
+   "allowed": 1.05,
+   "interval": [
+    0.9431183448045021,
+    0.9809327100771823
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9627609170183835,
+   "n": 10,
+   "spread": [
+    0.04270198556362568,
+    0.047500893892277816
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_8Types M1 eager-host/baseline",
+   "status": "不通过",
+   "detail": "46.2428/41.3037 ms，+12.0%（门槛 +5.0%），配对区间 -7.8%～+18.2%，离散 17%/33%，n=10，区间跨越门槛",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M1",
+   "exceeded": true,
+   "stable": false,
+   "new": 46.24275,
+   "reference": 41.3037,
+   "ratio": 1.1195788755002578,
+   "allowed": 1.05,
+   "interval": [
+    0.9219189952351314,
+    1.1824142444056849
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0741631209320937,
+   "n": 10,
+   "spread": [
+    0.17415270501862454,
+    0.33277406140369986
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_8Types M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "10.1835/10.8401 ms，-6.1%（门槛 +5.0%），配对区间 -8.6%～-4.6%，离散 5%/4%，n=10",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.1835,
+   "reference": 10.8401,
+   "ratio": 0.9394286030571675,
+   "allowed": 1.05,
+   "interval": [
+    0.91406264185202,
+    0.9543999251076578
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.944551312286852,
+   "n": 10,
+   "spread": [
+    0.04562282123042166,
+    0.04425235929557856
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_8Types M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "10.2915/10.8577 ms，-5.2%（门槛 +5.0%），配对区间 -6.9%～-2.8%，离散 4%/4%，n=10",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.2915,
+   "reference": 10.857700000000001,
+   "ratio": 0.9478526759811008,
+   "allowed": 1.05,
+   "interval": [
+    0.9313349630605195,
+    0.9720810544082789
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9479135445837679,
+   "n": 10,
+   "spread": [
+    0.03681679055531262,
+    0.036269191449386035
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_8Types M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "10.2638/10.8957 ms，-5.8%（门槛 +5.0%），配对区间 -7.6%～-3.2%，离散 4%/3%，n=10",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.26385,
+   "reference": 10.89575,
+   "ratio": 0.9420049101713971,
+   "allowed": 1.05,
+   "interval": [
+    0.9242452957899011,
+    0.9680533485197805
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9451935322087642,
+   "n": 10,
+   "spread": [
+    0.036584712364268655,
+    0.0347566711791295
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_16Types M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "51.2669/68.9802 ms，-25.7%（门槛 +5.0%），配对区间 -35.9%～-21.5%，离散 17%/24%，n=10",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 51.2669,
+   "reference": 68.98025,
+   "ratio": 0.7432112814899917,
+   "allowed": 1.05,
+   "interval": [
+    0.641071393913516,
+    0.7851776949477801
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7151389746219183,
+   "n": 10,
+   "spread": [
+    0.16635294897877587,
+    0.24378717096560254
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_16Types M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "15.4321/16.0706 ms，-4.0%（门槛 +5.0%），配对区间 -5.2%～-3.1%，离散 3%/3%，n=10",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 15.432099999999998,
+   "reference": 16.0706,
+   "ratio": 0.960269062760569,
+   "allowed": 1.05,
+   "interval": [
+    0.9476865399248953,
+    0.9686087125558879
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9624209611277631,
+   "n": 10,
+   "spread": [
+    0.029263677658905734,
+    0.0339564173086257
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_16Types M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "15.6452/16.4237 ms，-4.7%（门槛 +5.0%），配对区间 -6.9%～-3.5%，离散 4%/4%，n=10",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 15.645150000000001,
+   "reference": 16.4237,
+   "ratio": 0.9525959436667742,
+   "allowed": 1.05,
+   "interval": [
+    0.9312810705185696,
+    0.9653725143180198
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9491323775456335,
+   "n": 10,
+   "spread": [
+    0.039379616047145675,
+    0.04375384353099497
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Polymorphic_16Types M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "15.6624/16.3575 ms，-4.2%（门槛 +5.0%），配对区间 -6.1%～-2.9%，离散 4%/4%，n=10",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 15.6624,
+   "reference": 16.35755,
+   "ratio": 0.9575028045153461,
+   "allowed": 1.05,
+   "interval": [
+    0.9392800372889053,
+    0.971243174902233
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9487802262505842,
+   "n": 10,
+   "spread": [
+    0.04005133312902237,
+    0.04283037496446604
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Monomorphic_StaticInline M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "9.2688/12.2202 ms，-24.2%（门槛 +5.0%），配对区间 -26.2%～-22.3%，离散 3%/3%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 9.26875,
+   "reference": 12.22015,
+   "ratio": 0.758480869711092,
+   "allowed": 1.05,
+   "interval": [
+    0.7380650200136678,
+    0.7769165161549267
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7626228229531451,
+   "n": 10,
+   "spread": [
+    0.02855832771409319,
+    0.03056427294263996
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Monomorphic_StaticInline M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.5586/0.4390 ms，+27.3%（门槛 +5.0%），配对区间 +24.8%～+97.4%，离散 70%/69%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": true,
+   "new": 0.5586,
+   "reference": 0.43895,
+   "ratio": 1.2725822986672741,
+   "allowed": 1.05,
+   "interval": [
+    1.2479301857238754,
+    1.9735449735449737
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.2750873837707193,
+   "n": 10,
+   "spread": [
+    0.7030075187969925,
+    0.6875498348331245
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Monomorphic_StaticInline M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.1810/0.2882 ms，-37.2%（门槛 +5.0%），配对区间 -57.3%～-33.0%，离散 5%/108%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.181,
+   "reference": 0.2882,
+   "ratio": 0.6280360860513532,
+   "allowed": 1.05,
+   "interval": [
+    0.42657992565055763,
+    0.66996699669967
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.6316701793998427,
+   "n": 10,
+   "spread": [
+    0.045856353591160234,
+    1.0766828591256072
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "Monomorphic_StaticInline M3c eager-host/baseline",
+   "status": "证据不足",
+   "detail": "0.1928/0.2863 ms，-32.6%（门槛 +5.0%），配对区间 -37.3%～+14.4%，离散 5%/97%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.1928,
+   "reference": 0.28625,
+   "ratio": 0.6735371179039301,
+   "allowed": 1.05,
+   "interval": [
+    0.6273395721925134,
+    1.1435406698564594
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.6799625545641873,
+   "n": 10,
+   "spread": [
+    0.045643153526970966,
+    0.9662882096069869
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ObjectCreateAndField_10k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "10.2306/12.7738 ms，-19.9%（门槛 +5.0%），配对区间 -21.1%～-17.8%，离散 3%/3%，n=10",
+   "scenario": "ObjectCreateAndField_10k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.230599999999999,
+   "reference": 12.773800000000001,
+   "ratio": 0.8009049773755654,
+   "allowed": 1.05,
+   "interval": [
+    0.7888205112062453,
+    0.8218353166679977
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7953128298261722,
+   "n": 10,
+   "spread": [
+    0.031542627020898203,
+    0.03328688409087352
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ObjectCreateAndField_10k M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.4850/1.1732 ms，-58.7%（门槛 +5.0%），配对区间 -66.2%～-14.3%，离散 172%/78%，n=10",
+   "scenario": "ObjectCreateAndField_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.48505,
+   "reference": 1.1731500000000001,
+   "ratio": 0.4134594894088564,
+   "allowed": 1.05,
+   "interval": [
+    0.33824659448131333,
+    0.8570891312523504
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.4099581423335236,
+   "n": 10,
+   "spread": [
+    1.7210596845686013,
+    0.7792694881302474
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ObjectCreateAndField_10k M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.4882/1.1776 ms，-58.5%（门槛 +5.0%），配对区间 -66.0%～-12.3%，离散 162%/78%，n=10",
+   "scenario": "ObjectCreateAndField_10k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.48819999999999997,
+   "reference": 1.1776,
+   "ratio": 0.4145720108695652,
+   "allowed": 1.05,
+   "interval": [
+    0.33959138597459965,
+    0.8771324863883847
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.41715545309053004,
+   "n": 10,
+   "spread": [
+    1.6185989348627614,
+    0.7801460597826086
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ObjectCreateAndField_10k M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.5005/1.1916 ms，-58.0%（门槛 +5.0%），配对区间 -65.4%～-13.1%，离散 160%/77%，n=10",
+   "scenario": "ObjectCreateAndField_10k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.5005,
+   "reference": 1.1916,
+   "ratio": 0.4200234978180597,
+   "allowed": 1.05,
+   "interval": [
+    0.34645615473993574,
+    0.8686455741201565
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.42489724593632716,
+   "n": 10,
+   "spread": [
+    1.6039960039960044,
+    0.7693856998992952
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "CollectionList_10k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "8.3461/10.6676 ms，-21.8%（门槛 +5.0%），配对区间 -22.9%～-18.8%，离散 3%/3%，n=10",
+   "scenario": "CollectionList_10k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 8.3461,
+   "reference": 10.6676,
+   "ratio": 0.7823784168885223,
+   "allowed": 1.05,
+   "interval": [
+    0.7707257648877852,
+    0.8118012661394292
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7901012164407971,
+   "n": 10,
+   "spread": [
+    0.029738440708834142,
+    0.028581874086017468
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "CollectionList_10k M2 eager-host/baseline",
+   "status": "证据不足",
+   "detail": "0.1526/0.1527 ms，-0.1%（门槛 +5.0%），配对区间 -1.0%～+7.4%，离散 65%/5%，n=10",
+   "scenario": "CollectionList_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.15255000000000002,
+   "reference": 0.1527,
+   "ratio": 0.9990176817288803,
+   "allowed": 1.05,
+   "interval": [
+    0.9899448589036652,
+    1.0738166170142338
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0089077529490655,
+   "n": 10,
+   "spread": [
+    0.6545394952474597,
+    0.049115913555992
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "CollectionList_10k M3 eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.1568/0.1487 ms，+5.5%（门槛 +5.0%），配对区间 +2.0%～+9.2%，离散 7%/6%，n=10，区间跨越门槛",
+   "scenario": "CollectionList_10k",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": false,
+   "new": 0.15685,
+   "reference": 0.1487,
+   "ratio": 1.0548083389374578,
+   "allowed": 1.05,
+   "interval": [
+    1.0201207243460764,
+    1.0922558922558925
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0493382110903686,
+   "n": 10,
+   "spread": [
+    0.07140580172138979,
+    0.05716207128446542
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "CollectionList_10k M3c eager-host/baseline",
+   "status": "证据不足",
+   "detail": "0.1658/0.1605 ms，+3.3%（门槛 +5.0%），配对区间 +2.3%～+6.6%，离散 6%/4%，n=10",
+   "scenario": "CollectionList_10k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.1658,
+   "reference": 0.16055,
+   "ratio": 1.0327000934288384,
+   "allowed": 1.05,
+   "interval": [
+    1.0233990147783252,
+    1.0664615384615386
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0329885863272235,
+   "n": 10,
+   "spread": [
+    0.059107358262967445,
+    0.04297726564933036
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SingleLongLoop_1M M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "10.1681/11.6610 ms，-12.8%（门槛 +5.0%），配对区间 -15.4%～-11.2%，离散 4%/3%，n=10",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.168050000000001,
+   "reference": 11.661000000000001,
+   "ratio": 0.8719706714689992,
+   "allowed": 1.05,
+   "interval": [
+    0.8461623969627526,
+    0.8877451192589065
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8748867901672129,
+   "n": 10,
+   "spread": [
+    0.035227993568088284,
+    0.02988594460166378
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SingleLongLoop_1M M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "2.2946/2.1700 ms，+5.7%（门槛 +5.0%），配对区间 +0.1%～+9.0%，离散 5%/5%，n=10，区间跨越门槛",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 2.29455,
+   "reference": 2.16995,
+   "ratio": 1.057420677895804,
+   "allowed": 1.05,
+   "interval": [
+    1.001084157744952,
+    1.0899718837863168
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0426847067500047,
+   "n": 10,
+   "spread": [
+    0.05273365147850341,
+    0.04930989193299394
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SingleLongLoop_1M M3 eager-host/baseline",
+   "status": "不通过",
+   "detail": "2.3034/2.1692 ms，+6.2%（门槛 +5.0%），配对区间 +0.7%～+9.9%，离散 7%/4%，n=10，区间跨越门槛",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": false,
+   "new": 2.3034,
+   "reference": 2.16925,
+   "ratio": 1.0618416503399792,
+   "allowed": 1.05,
+   "interval": [
+    1.0065508143026114,
+    1.0994330162597814
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.051275732607723,
+   "n": 10,
+   "spread": [
+    0.0669011027177215,
+    0.038169874380546163
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "SingleLongLoop_1M M3c eager-host/baseline",
+   "status": "不通过",
+   "detail": "2.3205/2.1827 ms，+6.3%（门槛 +5.0%），配对区间 +1.0%～+9.5%，离散 7%/4%，n=10，区间跨越门槛",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": false,
+   "new": 2.32045,
+   "reference": 2.1827,
+   "ratio": 1.0631099097448116,
+   "allowed": 1.05,
+   "interval": [
+    1.010480191534535,
+    1.0946046858956409
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0523179523767268,
+   "n": 10,
+   "spread": [
+    0.06809024111702487,
+    0.03926329775049256
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ClosureWriteBack_10k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "4.6669/4.8422 ms，-3.6%（门槛 +5.0%），配对区间 -5.1%～-2.0%，离散 5%/3%，n=10",
+   "scenario": "ClosureWriteBack_10k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 4.6669,
+   "reference": 4.84225,
+   "ratio": 0.963787495482472,
+   "allowed": 1.05,
+   "interval": [
+    0.9492204262623373,
+    0.9800108727470414
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9632467172973637,
+   "n": 10,
+   "spread": [
+    0.04579056761447647,
+    0.03357943104961524
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ClosureWriteBack_10k M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "1.2039/1.1034 ms，+9.1%（门槛 +5.0%），配对区间 +5.2%～+11.8%，离散 6%/5%，n=10",
+   "scenario": "ClosureWriteBack_10k",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": true,
+   "new": 1.2039499999999999,
+   "reference": 1.1034000000000002,
+   "ratio": 1.091127424324814,
+   "allowed": 1.05,
+   "interval": [
+    1.0522269353128315,
+    1.1179039301310043
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0913386594640893,
+   "n": 10,
+   "spread": [
+    0.06121516674280502,
+    0.05283668660503898
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ClosureWriteBack_10k M3 eager-host/baseline",
+   "status": "不通过",
+   "detail": "1.2124/1.1229 ms，+8.0%（门槛 +5.0%），配对区间 +5.4%～+12.2%，离散 6%/4%，n=10",
+   "scenario": "ClosureWriteBack_10k",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 1.2124000000000001,
+   "reference": 1.1228500000000001,
+   "ratio": 1.0797524157278355,
+   "allowed": 1.05,
+   "interval": [
+    1.054239944279993,
+    1.1224271585137664
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.078485588245961,
+   "n": 10,
+   "spread": [
+    0.0641702408446058,
+    0.03651422718974052
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ClosureWriteBack_10k M3c eager-host/baseline",
+   "status": "不通过",
+   "detail": "1.2211/1.1309 ms，+8.0%（门槛 +5.0%），配对区间 +5.2%～+11.8%，离散 6%/4%，n=10",
+   "scenario": "ClosureWriteBack_10k",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 1.2210999999999999,
+   "reference": 1.13095,
+   "ratio": 1.079711746761572,
+   "allowed": 1.05,
+   "interval": [
+    1.0515206341001118,
+    1.1176834113180896
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0799450161621396,
+   "n": 10,
+   "spread": [
+    0.05847186962574721,
+    0.03713692028825327
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ExceptionDense_1k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "2.7033/3.6715 ms，-26.4%（门槛 +5.0%），配对区间 -27.4%～-25.9%，离散 3%/3%，n=10",
+   "scenario": "ExceptionDense_1k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 2.7033,
+   "reference": 3.67145,
+   "ratio": 0.7363030955072246,
+   "allowed": 1.05,
+   "interval": [
+    0.7263791158618468,
+    0.7406930909887223
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7360176691089908,
+   "n": 10,
+   "spread": [
+    0.03251581400510482,
+    0.02742785547944267
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ExceptionDense_1k M2 eager-host/baseline",
+   "status": "通过",
+   "detail": "1.3194/2.4797 ms，-46.8%（门槛 +5.0%），配对区间 -48.0%～-25.7%，离散 42%/7%，n=10",
+   "scenario": "ExceptionDense_1k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.3194,
+   "reference": 2.4797000000000002,
+   "ratio": 0.5320804936080976,
+   "allowed": 1.05,
+   "interval": [
+    0.5195718036760251,
+    0.7429107674731732
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.5392489546250763,
+   "n": 10,
+   "spread": [
+    0.42193421252084284,
+    0.07271040851715929
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ExceptionDense_1k M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "1.2383/2.4769 ms，-50.0%（门槛 +5.0%），配对区间 -50.4%～-28.0%，离散 47%/11%，n=10",
+   "scenario": "ExceptionDense_1k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.2383000000000002,
+   "reference": 2.47695,
+   "ratio": 0.4999293485940371,
+   "allowed": 1.05,
+   "interval": [
+    0.4959437751004016,
+    0.7201979486770164
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.51608479689937,
+   "n": 10,
+   "spread": [
+    0.4694339013163206,
+    0.11429378873210992
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ExceptionDense_1k M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "1.2910/2.4671 ms，-47.7%（门槛 +5.0%），配对区间 -49.0%～-27.5%，离散 42%/8%，n=10",
+   "scenario": "ExceptionDense_1k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.29095,
+   "reference": 2.4671,
+   "ratio": 0.5232661829678571,
+   "allowed": 1.05,
+   "interval": [
+    0.5103059581320452,
+    0.7249349088724214
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.531985144676107,
+   "n": 10,
+   "spread": [
+    0.42325419264882447,
+    0.07705403104859945
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "FunctionFanOut_12x600 M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "58.3882/79.0907 ms，-26.2%（门槛 +5.0%），配对区间 -27.1%～-25.6%，离散 3%/2%，n=10",
+   "scenario": "FunctionFanOut_12x600",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 58.3882,
+   "reference": 79.09065000000001,
+   "ratio": 0.7382440275810097,
+   "allowed": 1.05,
+   "interval": [
+    0.7292771755539076,
+    0.7440111715727384
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7337612083612588,
+   "n": 10,
+   "spread": [
+    0.02514720440088921,
+    0.02124397763831754
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "FunctionFanOut_12x600 M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "0.3924/0.3279 ms，+19.7%（门槛 +5.0%），配对区间 +16.1%～+22.0%，离散 12%/20%，n=10",
+   "scenario": "FunctionFanOut_12x600",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": true,
+   "new": 0.39239999999999997,
+   "reference": 0.32794999999999996,
+   "ratio": 1.1965238603445647,
+   "allowed": 1.05,
+   "interval": [
+    1.16066154754873,
+    1.2204234122042341
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.1861285905372794,
+   "n": 10,
+   "spread": [
+    0.11901121304791035,
+    0.19881079432840384
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "FunctionFanOut_12x600 M3 eager-host/baseline",
+   "status": "证据不足",
+   "detail": "0.3456/0.3366 ms，+2.7%（门槛 +5.0%），配对区间 -5.1%～+7.0%，离散 16%/23%，n=10",
+   "scenario": "FunctionFanOut_12x600",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.3456,
+   "reference": 0.3366,
+   "ratio": 1.0267379679144386,
+   "allowed": 1.05,
+   "interval": [
+    0.9492273730684326,
+    1.0695494405805868
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0315673740237226,
+   "n": 10,
+   "spread": [
+    0.15769675925925922,
+    0.2272727272727273
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "FunctionFanOut_12x600 M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.3429/0.3420 ms，+0.3%（门槛 +5.0%），配对区间 -10.0%～+3.2%，离散 17%/22%，n=10",
+   "scenario": "FunctionFanOut_12x600",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.3429,
+   "reference": 0.34199999999999997,
+   "ratio": 1.0026315789473685,
+   "allowed": 1.05,
+   "interval": [
+    0.9002932551319648,
+    1.0315288518738845
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.000461206206357,
+   "n": 10,
+   "spread": [
+    0.17235345581802272,
+    0.2154970760233918
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ReceiverPhases_9k M1 eager-host/baseline",
+   "status": "通过",
+   "detail": "13.5584/17.0988 ms，-20.7%（门槛 +5.0%），配对区间 -22.1%～-18.6%，离散 4%/3%，n=10",
+   "scenario": "ReceiverPhases_9k",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 13.558399999999999,
+   "reference": 17.0988,
+   "ratio": 0.7929445341193533,
+   "allowed": 1.05,
+   "interval": [
+    0.7792241253110818,
+    0.8136044788210092
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7929059394014368,
+   "n": 10,
+   "spread": [
+    0.037725690346943584,
+    0.032546143589023774
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ReceiverPhases_9k M2 eager-host/baseline",
+   "status": "不通过",
+   "detail": "1.0390/0.8938 ms，+16.2%（门槛 +5.0%），配对区间 +4.1%～+37.9%，离散 26%/61%，n=10，区间跨越门槛",
+   "scenario": "ReceiverPhases_9k",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 1.0390000000000001,
+   "reference": 0.8937999999999999,
+   "ratio": 1.1624524502125757,
+   "allowed": 1.05,
+   "interval": [
+    1.0411790682269817,
+    1.3785296031229668
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.164345599450348,
+   "n": 10,
+   "spread": [
+    0.256689124157844,
+    0.6132244349966436
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ReceiverPhases_9k M3 eager-host/baseline",
+   "status": "通过",
+   "detail": "0.6810/0.9269 ms，-26.5%（门槛 +5.0%），配对区间 -41.1%～-10.8%，离散 50%/61%，n=10",
+   "scenario": "ReceiverPhases_9k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.681,
+   "reference": 0.9269499999999999,
+   "ratio": 0.7346674577916825,
+   "allowed": 1.05,
+   "interval": [
+    0.5893704182837429,
+    0.8917197452229298
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7349605611193724,
+   "n": 10,
+   "spread": [
+    0.5013215859030836,
+    0.6127622849128864
+   ]
+  },
+  {
+   "gate": "G1",
+   "name": "ReceiverPhases_9k M3c eager-host/baseline",
+   "status": "通过",
+   "detail": "0.6944/0.9149 ms，-24.1%（门槛 +5.0%），配对区间 -39.4%～-6.8%，离散 50%/60%，n=10",
+   "scenario": "ReceiverPhases_9k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.69435,
+   "reference": 0.9149,
+   "ratio": 0.7589354027762597,
+   "allowed": 1.05,
+   "interval": [
+    0.606231679513625,
+    0.931641636457794
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7571557273548069,
+   "n": 10,
+   "spread": [
+    0.5017642399366314,
+    0.5970051371734616
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "ArithmeticLoop_10 M2 observe/off",
+   "status": "通过",
+   "detail": "0.0019/0.0019 ms，+1.9%（门槛 +266.8%），配对区间 -0.4%～+5.4%，离散 6%/4%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.00191015625,
+   "reference": 0.00187421875,
+   "ratio": 1.0191746561067112,
+   "allowed": 3.6677782409337225,
+   "interval": [
+    0.9958847736625515,
+    1.0538720538720538
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0209367591762146,
+   "n": 10,
+   "spread": [
+    0.0638036809815951,
+    0.044601917465610735
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "ArithmeticLoop_50k M2 observe/off",
+   "status": "通过",
+   "detail": "1.0238/1.0252 ms，-0.1%（门槛 +5.0%），配对区间 -3.9%～+2.1%，离散 5%/6%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.0237500000000002,
+   "reference": 1.0252,
+   "ratio": 0.9985856418259854,
+   "allowed": 1.05,
+   "interval": [
+    0.961352657004831,
+    1.0214067278287462
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9992007326142442,
+   "n": 10,
+   "spread": [
+    0.04874236874236868,
+    0.05833008193523223
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "FunctionCall_8Args_30k M2 observe/off",
+   "status": "证据不足",
+   "detail": "8.9456/8.6305 ms，+3.7%（门槛 +5.0%），配对区间 +0.9%～+5.5%，离散 6%/4%，n=10",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 8.945599999999999,
+   "reference": 8.630500000000001,
+   "ratio": 1.0365100515613228,
+   "allowed": 1.05,
+   "interval": [
+    1.0088270666454877,
+    1.055250879921421
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0341437242395006,
+   "n": 10,
+   "spread": [
+    0.059582364514398085,
+    0.03528184925554728
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "ObjectFieldAndMethod_20k M2 observe/off",
+   "status": "通过",
+   "detail": "3.8342/3.7747 ms，+1.6%（门槛 +5.0%），配对区间 -2.7%～+4.7%，离散 5%/7%，n=10",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 3.83415,
+   "reference": 3.7747,
+   "ratio": 1.0157495959943836,
+   "allowed": 1.05,
+   "interval": [
+    0.9731935623740658,
+    1.0473629895171364
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0058508462358342,
+   "n": 10,
+   "spread": [
+    0.05101521849692897,
+    0.07423106472037519
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "PolymorphicDispatch_10k M2 observe/off",
+   "status": "证据不足",
+   "detail": "4.2026/4.0161 ms，+4.6%（门槛 +5.0%），配对区间 -2.8%～+9.8%，离散 15%/9%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 4.2026,
+   "reference": 4.0161,
+   "ratio": 1.0464380867010286,
+   "allowed": 1.05,
+   "interval": [
+    0.9724608944701476,
+    1.0976144109055503
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0266088890534923,
+   "n": 10,
+   "spread": [
+    0.14764669490315524,
+    0.0874978212693907
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "SmallCalls_10 M2 observe/off",
+   "status": "通过",
+   "detail": "0.0154/0.0146 ms，+5.2%（门槛 +34.2%），配对区间 +2.0%～+7.1%，离散 4%/4%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.015362500000000001,
+   "reference": 0.01460625,
+   "ratio": 1.051775780915704,
+   "allowed": 1.342319212665811,
+   "interval": [
+    1.0198731501057083,
+    1.0707158351409978
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0438954604042066,
+   "n": 10,
+   "spread": [
+    0.036208299430431204,
+    0.04492939666238772
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "SmallCalls_40 M2 observe/off",
+   "status": "证据不足",
+   "detail": "0.0561/0.0545 ms，+2.8%（门槛 +5.0%），配对区间 +0.8%～+6.1%，离散 5%/3%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.0560625,
+   "reference": 0.0545125,
+   "ratio": 1.0284338454482918,
+   "allowed": 1.05,
+   "interval": [
+    1.0083025830258303,
+    1.0609470229723394
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0223375436263917,
+   "n": 10,
+   "spread": [
+    0.04593088071348943,
+    0.030726897500573315
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_1Types M2 observe/off",
+   "status": "证据不足",
+   "detail": "2.1119/2.0471 ms，+3.2%（门槛 +5.0%），配对区间 +0.3%～+5.2%，离散 4%/5%，n=10",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 2.11185,
+   "reference": 2.0471,
+   "ratio": 1.0316301108885741,
+   "allowed": 1.05,
+   "interval": [
+    1.0034479455990806,
+    1.051896798381925
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0243813080097623,
+   "n": 10,
+   "spread": [
+    0.0356085896252102,
+    0.04870304332958815
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_2Types M2 observe/off",
+   "status": "证据不足",
+   "detail": "2.2513/2.1551 ms，+4.5%（门槛 +5.0%），配对区间 +1.2%～+7.3%，离散 5%/4%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 2.2512999999999996,
+   "reference": 2.15505,
+   "ratio": 1.0446625368320919,
+   "allowed": 1.05,
+   "interval": [
+    1.0117395458888838,
+    1.0731153917392109
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0520628757830122,
+   "n": 10,
+   "spread": [
+    0.05059299071647498,
+    0.04074151411800195
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_4Types M2 observe/off",
+   "status": "不通过",
+   "detail": "2.3548/2.1986 ms，+7.1%（门槛 +5.0%），配对区间 +3.3%～+12.7%，离散 10%/6%，n=10，区间跨越门槛",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 2.3548,
+   "reference": 2.19855,
+   "ratio": 1.0710695685792908,
+   "allowed": 1.05,
+   "interval": [
+    1.0333153735632186,
+    1.1269649334945586
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0815708550317802,
+   "n": 10,
+   "spread": [
+    0.10217428231696965,
+    0.06094926201359983
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_5Types M2 observe/off",
+   "status": "通过",
+   "detail": "6.1286/6.0104 ms，+2.0%（门槛 +5.0%），配对区间 +0.7%～+4.0%，离散 2%/4%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 6.128550000000001,
+   "reference": 6.010350000000001,
+   "ratio": 1.0196660760188674,
+   "allowed": 1.05,
+   "interval": [
+    1.007263281547294,
+    1.0398741696367317
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0225062614243616,
+   "n": 10,
+   "spread": [
+    0.023415000285548705,
+    0.03838378796575901
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_8Types M2 observe/off",
+   "status": "通过",
+   "detail": "11.8566/11.7568 ms，+0.8%（门槛 +5.0%），配对区间 -0.3%～+3.0%，离散 4%/4%，n=10",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 11.8566,
+   "reference": 11.756799999999998,
+   "ratio": 1.0084887044093633,
+   "allowed": 1.05,
+   "interval": [
+    0.9966676065725052,
+    1.0296465222348916
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0095750392285505,
+   "n": 10,
+   "spread": [
+    0.035161850783529854,
+    0.037731355470876436
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_16Types M2 observe/off",
+   "status": "通过",
+   "detail": "16.9091/16.9488 ms，-0.2%（门槛 +5.0%），配对区间 -1.8%～+1.1%，离散 4%/4%，n=10",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 16.909100000000002,
+   "reference": 16.94875,
+   "ratio": 0.997660594439118,
+   "allowed": 1.05,
+   "interval": [
+    0.9823205061233966,
+    1.0112476404602455
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9976006132728141,
+   "n": 10,
+   "spread": [
+    0.03651879757053913,
+    0.03705878014602846
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "Monomorphic_StaticInline M2 observe/off",
+   "status": "证据不足",
+   "detail": "2.2069/2.1236 ms，+3.9%（门槛 +5.0%），配对区间 -0.8%～+6.8%，离散 9%/7%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 2.20695,
+   "reference": 2.1236499999999996,
+   "ratio": 1.0392249193605352,
+   "allowed": 1.05,
+   "interval": [
+    0.991662110442865,
+    1.067605904697793
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.043907906771266,
+   "n": 10,
+   "spread": [
+    0.08890097192958615,
+    0.06686600899394907
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "ObjectCreateAndField_10k M2 observe/off",
+   "status": "通过",
+   "detail": "17.8882/18.0469 ms，-0.9%（门槛 +5.0%），配对区间 -2.6%～+2.7%，离散 6%/5%，n=10",
+   "scenario": "ObjectCreateAndField_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 17.88825,
+   "reference": 18.0469,
+   "ratio": 0.99120901650699,
+   "allowed": 1.05,
+   "interval": [
+    0.9744313046717096,
+    1.0272405248540686
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0003309496648165,
+   "n": 10,
+   "spread": [
+    0.055153522563694206,
+    0.05408685148141779
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "CollectionList_10k M2 observe/off",
+   "status": "通过",
+   "detail": "1.0989/1.1266 ms，-2.5%（门槛 +5.0%），配对区间 -5.3%～-0.6%，离散 3%/5%，n=10",
+   "scenario": "CollectionList_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.0989,
+   "reference": 1.1265999999999998,
+   "ratio": 0.9754127463163502,
+   "allowed": 1.05,
+   "interval": [
+    0.9471054445210199,
+    0.9940503019922474
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9706083079987224,
+   "n": 10,
+   "spread": [
+    0.027300027300027323,
+    0.050417184448783924
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "SingleLongLoop_1M M2 observe/off",
+   "status": "通过",
+   "detail": "17.2029/18.6181 ms，-7.6%（门槛 +5.0%），配对区间 -10.0%～-4.9%，离散 6%/16%，n=10",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 17.2029,
+   "reference": 18.61815,
+   "ratio": 0.9239854657954738,
+   "allowed": 1.05,
+   "interval": [
+    0.8997356210208266,
+    0.9513714371630473
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9257673971392216,
+   "n": 10,
+   "spread": [
+    0.060542117898726336,
+    0.16464578918958114
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "ClosureWriteBack_10k M2 observe/off",
+   "status": "通过",
+   "detail": "2.1085/2.1046 ms，+0.2%（门槛 +5.0%），配对区间 -3.4%～+4.9%，离散 15%/14%，n=10",
+   "scenario": "ClosureWriteBack_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 2.1085000000000003,
+   "reference": 2.1046,
+   "ratio": 1.0018530837213724,
+   "allowed": 1.05,
+   "interval": [
+    0.9657158656283119,
+    1.0490380313199106
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0007348927363267,
+   "n": 10,
+   "spread": [
+    0.1541380128053117,
+    0.14439798536539003
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "ExceptionDense_1k M2 observe/off",
+   "status": "不通过",
+   "detail": "1.6511/1.3531 ms，+22.0%（门槛 +5.0%），配对区间 -31.2%～+43.4%，离散 56%/44%，n=10，区间跨越门槛",
+   "scenario": "ExceptionDense_1k",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 1.65115,
+   "reference": 1.3531499999999999,
+   "ratio": 1.2202268780253482,
+   "allowed": 1.05,
+   "interval": [
+    0.6883857395925598,
+    1.4343571213489912
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.059762418704851,
+   "n": 10,
+   "spread": [
+    0.5564000847893892,
+    0.4411188707829879
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "FunctionFanOut_12x600 M2 observe/off",
+   "status": "不通过",
+   "detail": "2.2715/2.1608 ms，+5.1%（门槛 +5.0%），配对区间 -0.5%～+7.4%，离散 14%/10%，n=10，区间跨越门槛",
+   "scenario": "FunctionFanOut_12x600",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 2.27155,
+   "reference": 2.16085,
+   "ratio": 1.0512298401092164,
+   "allowed": 1.05,
+   "interval": [
+    0.995498199279712,
+    1.0739549839228297
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.051783332549014,
+   "n": 10,
+   "spread": [
+    0.14131320023772323,
+    0.10070111298794457
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "ReceiverPhases_9k M2 observe/off",
+   "status": "证据不足",
+   "detail": "2.1347/2.0545 ms，+3.9%（门槛 +5.0%），配对区间 +0.7%～+7.4%，离散 5%/4%，n=10",
+   "scenario": "ReceiverPhases_9k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 2.13475,
+   "reference": 2.05455,
+   "ratio": 1.0390353118687792,
+   "allowed": 1.05,
+   "interval": [
+    1.0074913561275451,
+    1.0736667155496895
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.041923967730119,
+   "n": 10,
+   "spread": [
+    0.05298044267478637,
+    0.0404468131707673
+   ]
+  },
+  {
+   "gate": "G2",
+   "name": "ArithmeticLoop_10 每次执行分配",
+   "status": "通过",
+   "detail": "observe 512 B，off 512 B"
+  },
+  {
+   "gate": "G2",
+   "name": "ArithmeticLoop_50k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 536 B，off 536 B"
+  },
+  {
+   "gate": "G2",
+   "name": "FunctionCall_8Args_30k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 536 B，off 536 B"
+  },
+  {
+   "gate": "G2",
+   "name": "ObjectFieldAndMethod_20k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 1680 B，off 1880 B"
+  },
+  {
+   "gate": "G2",
+   "name": "PolymorphicDispatch_10k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 242704 B，off 242704 B"
+  },
+  {
+   "gate": "G2",
+   "name": "SmallCalls_10 每次执行分配",
+   "status": "通过",
+   "detail": "observe 512 B，off 512 B"
+  },
+  {
+   "gate": "G2",
+   "name": "SmallCalls_40 每次执行分配",
+   "status": "通过",
+   "detail": "observe 512 B，off 512 B"
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_1Types 每次执行分配",
+   "status": "通过",
+   "detail": "observe 1184 B，off 1184 B"
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_2Types 每次执行分配",
+   "status": "通过",
+   "detail": "observe 1280 B，off 1280 B"
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_4Types 每次执行分配",
+   "status": "通过",
+   "detail": "observe 1472 B，off 1472 B"
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_5Types 每次执行分配",
+   "status": "通过",
+   "detail": "observe 4467344 B，off 4467344 B"
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_8Types 每次执行分配",
+   "status": "通过",
+   "detail": "observe 11167824 B，off 11167824 B"
+  },
+  {
+   "gate": "G2",
+   "name": "Polymorphic_16Types 每次执行分配",
+   "status": "通过",
+   "detail": "observe 16752576 B，off 16752576 B"
+  },
+  {
+   "gate": "G2",
+   "name": "Monomorphic_StaticInline 每次执行分配",
+   "status": "通过",
+   "detail": "observe 1280 B，off 1280 B"
+  },
+  {
+   "gate": "G2",
+   "name": "ObjectCreateAndField_10k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 10645544 B，off 10645544 B"
+  },
+  {
+   "gate": "G2",
+   "name": "CollectionList_10k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 405032 B，off 405032 B"
+  },
+  {
+   "gate": "G2",
+   "name": "SingleLongLoop_1M 每次执行分配",
+   "status": "通过",
+   "detail": "observe 536 B，off 536 B"
+  },
+  {
+   "gate": "G2",
+   "name": "ClosureWriteBack_10k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 912 B，off 912 B"
+  },
+  {
+   "gate": "G2",
+   "name": "ExceptionDense_1k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 1300512 B，off 1300512 B"
+  },
+  {
+   "gate": "G2",
+   "name": "FunctionFanOut_12x600 每次执行分配",
+   "status": "通过",
+   "detail": "observe 536 B，off 536 B"
+  },
+  {
+   "gate": "G2",
+   "name": "ReceiverPhases_9k 每次执行分配",
+   "status": "通过",
+   "detail": "observe 1376 B，off 1376 B"
+  },
+  {
+   "gate": "G3",
+   "name": "ArithmeticLoop_10 M1 adaptive/off",
+   "status": "通过",
+   "detail": "0.0042/0.0038 ms，+9.2%（门槛 +131.6%），配对区间 +5.3%～+10.8%，离散 7%/5%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.00415,
+   "reference": 0.0038,
+   "ratio": 1.0921052631578947,
+   "allowed": 2.3157894736842106,
+   "interval": [
+    1.0526315789473684,
+    1.1081081081081081
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.1052631578947367,
+   "n": 10,
+   "spread": [
+    0.07228915662650601,
+    0.05263157894736833
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "ArithmeticLoop_10 M1 adaptive/eager",
+   "status": "通过",
+   "detail": "0.0042/4.3370 ms，-99.9%（门槛 -50.0%），配对区间 -99.9%～-99.9%，离散 7%/3%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.00415,
+   "reference": 4.337,
+   "ratio": 0.0009568826377680425,
+   "allowed": 0.5,
+   "interval": [
+    0.000939418935019705,
+    0.0009851765298875066
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.0009623511443613187,
+   "n": 10,
+   "spread": [
+    0.07228915662650601,
+    0.03384828222273457
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_10 M1 adaptive/off",
+   "status": "通过",
+   "detail": "0.0171/0.0161 ms，+6.5%（门槛 +31.1%），配对区间 +1.8%～+8.7%，离散 10%/6%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.01715,
+   "reference": 0.0161,
+   "ratio": 1.0652173913043477,
+   "allowed": 1.31055900621118,
+   "interval": [
+    1.018292682926829,
+    1.0875
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0703703703703704,
+   "n": 10,
+   "spread": [
+    0.0991253644314869,
+    0.055900621118012514
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_10 M1 adaptive/eager",
+   "status": "通过",
+   "detail": "0.0171/7.8798 ms，-99.8%（门槛 -50.0%），配对区间 -99.8%～-99.8%，离散 10%/4%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.01715,
+   "reference": 7.879849999999999,
+   "ratio": 0.0021764373687316384,
+   "allowed": 0.5,
+   "interval": [
+    0.0021408961539430274,
+    0.0022125631693330886
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.002183430568977421,
+   "n": 10,
+   "spread": [
+    0.0991253644314869,
+    0.043274935436588176
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_40 M1 adaptive/off",
+   "status": "通过",
+   "detail": "0.0563/0.0535 ms，+5.3%（门槛 +10.0%），配对区间 +2.8%～+7.0%，离散 4%/4%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.05635,
+   "reference": 0.0535,
+   "ratio": 1.0532710280373832,
+   "allowed": 1.1,
+   "interval": [
+    1.0280898876404494,
+    1.0700757575757576
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0485076315285682,
+   "n": 10,
+   "spread": [
+    0.0372670807453417,
+    0.04485981308411214
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_40 M1 adaptive/eager",
+   "status": "通过",
+   "detail": "0.0563/7.8452 ms，-99.3%（门槛 -50.0%），配对区间 -99.3%～-99.3%，离散 4%/4%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.05635,
+   "reference": 7.84515,
+   "ratio": 0.007182781718641453,
+   "allowed": 0.5,
+   "interval": [
+    0.007107311631171892,
+    0.007244797209791375
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.007170046725372832,
+   "n": 10,
+   "spread": [
+    0.0372670807453417,
+    0.0433261314315214
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "ArithmeticLoop_10 M1 shared-osr/off",
+   "status": "通过",
+   "detail": "0.0042/0.0038 ms，+10.5%（门槛 +131.6%），配对区间 +7.7%～+15.8%，离散 7%/5%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0042,
+   "reference": 0.0038,
+   "ratio": 1.1052631578947367,
+   "allowed": 2.3157894736842106,
+   "interval": [
+    1.0769230769230769,
+    1.1578947368421053
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.1066856330014225,
+   "n": 10,
+   "spread": [
+    0.07142857142857141,
+    0.05263157894736833
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "ArithmeticLoop_10 M1 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.0042/4.3370 ms，-99.9%（门槛 -50.0%），配对区间 -99.9%～-99.9%，离散 7%/3%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0042,
+   "reference": 4.337,
+   "ratio": 0.0009684113442471754,
+   "allowed": 0.5,
+   "interval": [
+    0.000942723781931894,
+    0.0010038051217405514
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.0009858231234920823,
+   "n": 10,
+   "spread": [
+    0.07142857142857141,
+    0.03384828222273457
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_10 M1 shared-osr/off",
+   "status": "通过",
+   "detail": "0.0176/0.0161 ms，+9.3%（门槛 +31.1%），配对区间 +7.3%～+10.8%，离散 3%/6%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0176,
+   "reference": 0.0161,
+   "ratio": 1.093167701863354,
+   "allowed": 1.31055900621118,
+   "interval": [
+    1.0727272727272728,
+    1.10828025477707
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.092606707317073,
+   "n": 10,
+   "spread": [
+    0.03409090909090908,
+    0.055900621118012514
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_10 M1 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.0176/7.8798 ms，-99.8%（门槛 -50.0%），配对区间 -99.8%～-99.8%，离散 3%/4%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0176,
+   "reference": 7.879849999999999,
+   "ratio": 0.0022335450547916525,
+   "allowed": 0.5,
+   "interval": [
+    0.0021994507729861676,
+    0.00230494855715371
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.0022380503318991368,
+   "n": 10,
+   "spread": [
+    0.03409090909090908,
+    0.043274935436588176
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_40 M1 shared-osr/off",
+   "status": "通过",
+   "detail": "0.0568/0.0535 ms，+6.3%（门槛 +10.0%），配对区间 +4.1%～+7.5%，离散 3%/4%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.05685,
+   "reference": 0.0535,
+   "ratio": 1.0626168224299066,
+   "allowed": 1.1,
+   "interval": [
+    1.0409683426443204,
+    1.0749063670411985
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0631903345390974,
+   "n": 10,
+   "spread": [
+    0.028144239226033495,
+    0.04485981308411214
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_40 M1 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.0568/7.8452 ms，-99.3%（门槛 -50.0%），配对区间 -99.3%～-99.3%，离散 3%/4%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.05685,
+   "reference": 7.84515,
+   "ratio": 0.007246515362994971,
+   "allowed": 0.5,
+   "interval": [
+    0.007117616099847122,
+    0.007373023709079719
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.007217211840338452,
+   "n": 10,
+   "spread": [
+    0.028144239226033495,
+    0.0433261314315214
+   ]
+  },
+  {
+   "gate": "G3",
+   "name": "ArithmeticLoop_10 首次执行零编译",
+   "status": "通过",
+   "detail": "编译与委托执行次数最大 0"
+  },
+  {
+   "gate": "G3",
+   "name": "ArithmeticLoop_10 shared-osr 首次执行零编译",
+   "status": "通过",
+   "detail": "shared-osr 编译与委托执行次数最大 0"
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_10 首次执行零编译",
+   "status": "通过",
+   "detail": "编译与委托执行次数最大 0"
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_10 shared-osr 首次执行零编译",
+   "status": "通过",
+   "detail": "shared-osr 编译与委托执行次数最大 0"
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_40 首次执行零编译",
+   "status": "通过",
+   "detail": "编译与委托执行次数最大 0"
+  },
+  {
+   "gate": "G3",
+   "name": "SmallCalls_40 shared-osr 首次执行零编译",
+   "status": "通过",
+   "detail": "shared-osr 编译与委托执行次数最大 0"
+  },
+  {
+   "gate": "G4",
+   "name": "ArithmeticLoop_50k M2 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.1189/0.1183 ms，+0.5%（门槛 +10.0%），配对区间 -0.9%～+4.6%，离散 9%/4%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.1189,
+   "reference": 0.118275,
+   "ratio": 1.005284295075037,
+   "allowed": 1.1,
+   "interval": [
+    0.9912170639899622,
+    1.0456053067993365
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0076264089760971,
+   "n": 10,
+   "spread": [
+    0.08704793944491156,
+    0.04185161699429293
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "FunctionCall_8Args_30k M2 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.3985/1.0574 ms，-62.3%（门槛 +10.0%），配对区间 -63.6%～-0.4%，离散 3%/70%，n=10",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.39849999999999997,
+   "reference": 1.05735,
+   "ratio": 0.37688561025204514,
+   "allowed": 1.1,
+   "interval": [
+    0.36392037847005265,
+    0.9955179282868525
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.37759587444401843,
+   "n": 10,
+   "spread": [
+    0.02659974905897114,
+    0.6993899843949497
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ObjectFieldAndMethod_20k M2 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.3492/0.5334 ms，-34.5%（门槛 +10.0%），配对区间 -39.7%～-2.0%，离散 7%/46%，n=10",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.34924999999999995,
+   "reference": 0.53345,
+   "ratio": 0.654700534258131,
+   "allowed": 1.1,
+   "interval": [
+    0.6026208304969367,
+    0.9802371541501976
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.6562924383632751,
+   "n": 10,
+   "spread": [
+    0.07015032211882613,
+    0.45552535382884995
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "SingleLongLoop_1M M1 shared-osr/eager",
+   "status": "通过",
+   "detail": "8.6165/10.1111 ms，-14.8%（门槛 +10.0%），配对区间 -15.7%～-14.0%，离散 3%/2%，n=10",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M1",
+   "exceeded": false,
+   "stable": true,
+   "new": 8.6165,
+   "reference": 10.1111,
+   "ratio": 0.8521822551453353,
+   "allowed": 1.1,
+   "interval": [
+    0.8427162959959654,
+    0.8601791044776119
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8535238577748301,
+   "n": 10,
+   "spread": [
+    0.027946381941623643,
+    0.021174748543679737
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ArithmeticLoop_10 M3 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.0037/0.0010 ms，+270.0%（门槛 +500.0%），配对区间 +260.0%～+270.0%，离散 5%/0%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.0037,
+   "reference": 0.001,
+   "ratio": 3.7,
+   "allowed": 6.0,
+   "interval": [
+    3.5999999999999996,
+    3.7
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 3.7,
+   "n": 10,
+   "spread": [
+    0.05405405405405408,
+    0.0
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ArithmeticLoop_50k M3 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.1217/0.1198 ms，+1.5%（门槛 +10.0%），配对区间 +0.5%～+4.8%，离散 4%/3%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.12165000000000001,
+   "reference": 0.1198,
+   "ratio": 1.0154424040066778,
+   "allowed": 1.1,
+   "interval": [
+    1.0050041701417847,
+    1.0481927710843375
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.016046137339056,
+   "n": 10,
+   "spread": [
+    0.036169338265515834,
+    0.033388981636060126
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "FunctionCall_8Args_30k M3 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.4050/0.4017 ms，+0.8%（门槛 +10.0%），配对区间 +0.0%～+1.6%，离散 2%/2%，n=10",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.405,
+   "reference": 0.40175,
+   "ratio": 1.0080896079651525,
+   "allowed": 1.1,
+   "interval": [
+    1.0,
+    1.016052169551041
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.006092461702195,
+   "n": 10,
+   "spread": [
+    0.018518518518518535,
+    0.016677037958929643
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ObjectFieldAndMethod_20k M3 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.3541/0.5366 ms，-34.0%（门槛 +10.0%），配对区间 -38.8%～-2.7%，离散 6%/42%，n=10",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.35409999999999997,
+   "reference": 0.53665,
+   "ratio": 0.659834156340259,
+   "allowed": 1.1,
+   "interval": [
+    0.612297623148467,
+    0.9729286300246103
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.6616283865271138,
+   "n": 10,
+   "spread": [
+    0.059022874894097646,
+    0.4218764557905525
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "PolymorphicDispatch_10k M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "4.7424/0.6798 ms，+597.7%（门槛 +10.0%），配对区间 +280.4%～+749.5%，离散 79%/108%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 4.74235,
+   "reference": 0.6797500000000001,
+   "ratio": 6.976609047443913,
+   "allowed": 1.1,
+   "interval": [
+    3.8040570336616195,
+    8.49511162994309
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 6.963779633027998,
+   "n": 10,
+   "spread": [
+    0.7924973905342287,
+    1.0845163663111435
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "SmallCalls_10 M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "0.0176/0.0018 ms，+877.8%（门槛 +277.8%），配对区间 +831.6%～+883.3%，离散 1%/11%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 0.0176,
+   "reference": 0.0018,
+   "ratio": 9.777777777777779,
+   "allowed": 3.777777777777778,
+   "interval": [
+    9.31578947368421,
+    9.833333333333334
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 9.722222222222223,
+   "n": 10,
+   "spread": [
+    0.011363636363636295,
+    0.11111111111111116
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "SmallCalls_40 M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "0.0597/0.0030 ms，+1890.0%（门槛 +166.7%），配对区间 +1753.1%～+1934.5%，离散 3%/20%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 0.0597,
+   "reference": 0.003,
+   "ratio": 19.900000000000002,
+   "allowed": 2.666666666666667,
+   "interval": [
+    18.53125,
+    20.344827586206897
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 19.983333333333334,
+   "n": 10,
+   "spread": [
+    0.02512562814070354,
+    0.2000000000000001
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_1Types M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "3.0054/0.5593 ms，+437.4%（门槛 +10.0%），配对区间 +358.5%～+741.8%，离散 3%/56%，n=10",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 3.0054,
+   "reference": 0.5593,
+   "ratio": 5.373502592526372,
+   "allowed": 1.1,
+   "interval": [
+    4.584613068352906,
+    8.41795665634675
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 5.383333917357175,
+   "n": 10,
+   "spread": [
+    0.030611565848140045,
+    0.5555158233506168
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_2Types M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "3.5367/0.3662 ms，+865.7%（门槛 +10.0%），配对区间 +756.8%～+880.3%，离散 12%/66%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 3.5367,
+   "reference": 0.36624999999999996,
+   "ratio": 9.65651877133106,
+   "allowed": 1.1,
+   "interval": [
+    8.567648663393344,
+    9.803449219819326
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 9.622084705389591,
+   "n": 10,
+   "spread": [
+    0.12449458534792324,
+    0.6591126279863484
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_4Types M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "4.6791/0.7957 ms，+488.1%（门槛 +10.0%），配对区间 +296.3%～+799.2%，离散 141%/28%，n=10",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 4.67915,
+   "reference": 0.7957000000000001,
+   "ratio": 5.880545431695362,
+   "allowed": 1.1,
+   "interval": [
+    3.9629221732745963,
+    8.991630231105558
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 5.838165292155786,
+   "n": 10,
+   "spread": [
+    1.4059818556789159,
+    0.2779942189267311
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_5Types M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "6.1334/4.3646 ms，+40.5%（门槛 +10.0%），配对区间 +38.0%～+43.0%，离散 2%/2%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 6.13335,
+   "reference": 4.3646,
+   "ratio": 1.4052490491683085,
+   "allowed": 1.1,
+   "interval": [
+    1.3801862062731627,
+    1.4298312440843088
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.4063416590825724,
+   "n": 10,
+   "spread": [
+    0.022809720625759155,
+    0.024927828437886736
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_8Types M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "12.0088/10.2961 ms，+16.6%（门槛 +10.0%），配对区间 +15.3%～+17.7%，离散 2%/3%，n=10",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 12.0088,
+   "reference": 10.2961,
+   "ratio": 1.166344538223211,
+   "allowed": 1.1,
+   "interval": [
+    1.1533840686085144,
+    1.1774171539961014
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.167185508203584,
+   "n": 10,
+   "spread": [
+    0.017412231030577673,
+    0.025951573896912328
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_16Types M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "17.2924/15.6266 ms，+10.7%（门槛 +10.0%），配对区间 +9.2%～+12.9%，离散 3%/3%，n=10，区间跨越门槛",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": false,
+   "new": 17.2924,
+   "reference": 15.6266,
+   "ratio": 1.106600284130905,
+   "allowed": 1.1,
+   "interval": [
+    1.092125471656375,
+    1.1292318657465903
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.099869715416544,
+   "n": 10,
+   "spread": [
+    0.026653327473340815,
+    0.03413410466768205
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Monomorphic_StaticInline M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "6.0614/0.1788 ms，+3291.0%（门槛 +10.0%），配对区间 +2865.4%～+4512.7%，离散 57%/30%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 6.06135,
+   "reference": 0.17875000000000002,
+   "ratio": 33.90965034965035,
+   "allowed": 1.1,
+   "interval": [
+    29.65434782608696,
+    46.126546681664784
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 38.43110158112492,
+   "n": 10,
+   "spread": [
+    0.5728591815354664,
+    0.2953846153846154
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ObjectCreateAndField_10k M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "12.0478/0.4735 ms，+2444.7%（门槛 +10.0%），配对区间 +2372.6%～+2501.6%，离散 14%/6%，n=10",
+   "scenario": "ObjectCreateAndField_10k",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 12.04775,
+   "reference": 0.47345000000000004,
+   "ratio": 25.44672087865667,
+   "allowed": 1.1,
+   "interval": [
+    24.726058835802213,
+    26.016035920461835
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 25.81598804647716,
+   "n": 10,
+   "spread": [
+    0.13928741881264126,
+    0.06294223254831553
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "CollectionList_10k M3 shared-osr/eager",
+   "status": "通过",
+   "detail": "0.1586/0.1548 ms，+2.4%（门槛 +10.0%），配对区间 -0.7%～+6.3%，离散 8%/3%，n=10",
+   "scenario": "CollectionList_10k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.15860000000000002,
+   "reference": 0.15485,
+   "ratio": 1.0242169841782371,
+   "allowed": 1.1,
+   "interval": [
+    0.9929712460063899,
+    1.0629870129870131
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.030202069656827,
+   "n": 10,
+   "spread": [
+    0.07566204287515751,
+    0.03035195350339044
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "SingleLongLoop_1M M3 shared-osr/eager",
+   "status": "通过",
+   "detail": "2.2913/2.3300 ms，-1.7%（门槛 +10.0%），配对区间 -4.9%～+5.7%，离散 6%/6%，n=10",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 2.29135,
+   "reference": 2.33005,
+   "ratio": 0.983390914358061,
+   "allowed": 1.1,
+   "interval": [
+    0.9505678884873515,
+    1.056614829839982
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9876982216184846,
+   "n": 10,
+   "spread": [
+    0.06018286163178918,
+    0.061114568356902155
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ClosureWriteBack_10k M3 shared-osr/eager",
+   "status": "通过",
+   "detail": "1.1898/1.2168 ms，-2.2%（门槛 +10.0%），配对区间 -6.9%～+1.1%，离散 5%/32%，n=10",
+   "scenario": "ClosureWriteBack_10k",
+   "metric": "M3",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.1898499999999999,
+   "reference": 1.2168,
+   "ratio": 0.977851742274819,
+   "allowed": 1.1,
+   "interval": [
+    0.9307168602322787,
+    1.0108023418817516
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9856316743507227,
+   "n": 10,
+   "spread": [
+    0.053620204227423696,
+    0.31730769230769235
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ExceptionDense_1k M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "1.9497/1.5617 ms，+24.8%（门槛 +10.0%），配对区间 +10.1%～+60.6%，离散 44%/34%，n=10",
+   "scenario": "ExceptionDense_1k",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 1.9497,
+   "reference": 1.5616500000000002,
+   "ratio": 1.2484871770243011,
+   "allowed": 1.1,
+   "interval": [
+    1.1012506424533148,
+    1.6062214239059438
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.2946989102467998,
+   "n": 10,
+   "spread": [
+    0.4376570754475047,
+    0.34079339160503297
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "FunctionFanOut_12x600 M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "3.2050/0.3465 ms，+825.1%（门槛 +10.0%），配对区间 +517.7%～+1151.1%，离散 85%/8%，n=10",
+   "scenario": "FunctionFanOut_12x600",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 3.20495,
+   "reference": 0.34645000000000004,
+   "ratio": 9.250829845576561,
+   "allowed": 1.1,
+   "interval": [
+    6.176978818283166,
+    12.510976314269207
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 9.016196356466308,
+   "n": 10,
+   "spread": [
+    0.8503408789528697,
+    0.08370616250541194
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ReceiverPhases_9k M3 shared-osr/eager",
+   "status": "不通过",
+   "detail": "5.8462/0.6899 ms，+747.4%（门槛 +10.0%），配对区间 +400.6%～+1542.4%，离散 44%/50%，n=10",
+   "scenario": "ReceiverPhases_9k",
+   "metric": "M3",
+   "exceeded": true,
+   "stable": true,
+   "new": 5.8462499999999995,
+   "reference": 0.6899,
+   "ratio": 8.474054210755181,
+   "allowed": 1.1,
+   "interval": [
+    5.005907780979827,
+    16.423922114047286
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 8.547302134707659,
+   "n": 10,
+   "spread": [
+    0.43764806499893094,
+    0.500507319901435
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ArithmeticLoop_10 M3c shared-osr/eager",
+   "status": "通过",
+   "detail": "0.0135/0.0105 ms，+29.0%（门槛 +47.6%），配对区间 +27.4%～+37.4%，离散 8%/8%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.01355,
+   "reference": 0.0105,
+   "ratio": 1.2904761904761903,
+   "allowed": 1.4761904761904763,
+   "interval": [
+    1.2735849056603774,
+    1.3737373737373735
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.2970627503337784,
+   "n": 10,
+   "spread": [
+    0.0811808118081181,
+    0.07619047619047606
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ArithmeticLoop_50k M3c shared-osr/eager",
+   "status": "通过",
+   "detail": "0.1329/0.1298 ms，+2.3%（门槛 +10.0%），配对区间 +0.7%～+4.7%，离散 3%/3%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.13285000000000002,
+   "reference": 0.1298,
+   "ratio": 1.0234976887519263,
+   "allowed": 1.1,
+   "interval": [
+    1.0069071373752878,
+    1.0474308300395256
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0218390804597701,
+   "n": 10,
+   "spread": [
+    0.03312006021829141,
+    0.03081664098613254
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "FunctionCall_8Args_30k M3c shared-osr/eager",
+   "status": "通过",
+   "detail": "0.4148/0.4126 ms，+0.5%（门槛 +10.0%），配对区间 +0.2%～+0.8%，离散 2%/1%，n=10",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.4148,
+   "reference": 0.41259999999999997,
+   "ratio": 1.005332040717402,
+   "allowed": 1.1,
+   "interval": [
+    1.0021919142717972,
+    1.0082344393315572
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0054728658380645,
+   "n": 10,
+   "spread": [
+    0.019768563162970203,
+    0.01405719825496856
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ObjectFieldAndMethod_20k M3c shared-osr/eager",
+   "status": "通过",
+   "detail": "0.3661/0.5478 ms，-33.2%（门槛 +10.0%），配对区间 -37.8%～-2.2%，离散 6%/41%，n=10",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.36615,
+   "reference": 0.5478000000000001,
+   "ratio": 0.6684008762322015,
+   "allowed": 1.1,
+   "interval": [
+    0.6219243169862548,
+    0.9784324039978959
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.6734209159609096,
+   "n": 10,
+   "spread": [
+    0.05899221630479314,
+    0.41438481197517346
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "PolymorphicDispatch_10k M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "4.3818/0.6927 ms，+532.5%（门槛 +10.0%），配对区间 +276.3%～+725.9%，离散 87%/107%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 4.3818,
+   "reference": 0.69275,
+   "ratio": 6.325225550342837,
+   "allowed": 1.1,
+   "interval": [
+    3.7632299927901944,
+    8.258988683569688
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 6.35755836983109,
+   "n": 10,
+   "spread": [
+    0.8655347117622895,
+    1.06863948033201
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "SmallCalls_10 M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "0.0282/0.0117 ms，+141.0%（门槛 +42.7%），配对区间 +132.8%～+145.2%，离散 3%/7%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 0.0282,
+   "reference": 0.0117,
+   "ratio": 2.41025641025641,
+   "allowed": 1.4273504273504274,
+   "interval": [
+    2.3277310924369745,
+    2.4521739130434783
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 2.42491895078102,
+   "n": 10,
+   "spread": [
+    0.03191489361702133,
+    0.06837606837606841
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "SmallCalls_40 M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "0.0701/0.0130 ms，+436.8%（门槛 +38.3%），配对区间 +426.5%～+444.6%，离散 3%/8%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 0.07005,
+   "reference": 0.013049999999999999,
+   "ratio": 5.367816091954023,
+   "allowed": 1.3831417624521074,
+   "interval": [
+    5.265151515151516,
+    5.446153846153846
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 5.4022607163828535,
+   "n": 10,
+   "spread": [
+    0.028551034975017868,
+    0.0766283524904214
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_1Types M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "3.0241/0.5718 ms，+428.9%（门槛 +10.0%），配对区间 +351.9%～+717.7%，离散 3%/55%，n=10",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 3.0241,
+   "reference": 0.5718,
+   "ratio": 5.288737320741518,
+   "allowed": 1.1,
+   "interval": [
+    4.519000443590123,
+    8.177027027027027
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 5.284772995019049,
+   "n": 10,
+   "spread": [
+    0.027677656162163913,
+    0.5479188527457153
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_2Types M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "3.5455/0.3800 ms，+833.2%（门槛 +10.0%），配对区间 +734.0%～+847.8%，离散 12%/63%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 3.54555,
+   "reference": 0.37995,
+   "ratio": 9.331622581918673,
+   "allowed": 1.1,
+   "interval": [
+    8.340380549682875,
+    9.477866666666666
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 9.354293828993217,
+   "n": 10,
+   "spread": [
+    0.12071469870682967,
+    0.6269245953414924
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_4Types M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "4.7640/0.8050 ms，+491.8%（门槛 +10.0%），配对区间 +297.1%～+781.7%，离散 138%/27%，n=10",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 4.763999999999999,
+   "reference": 0.8049999999999999,
+   "ratio": 5.918012422360248,
+   "allowed": 1.1,
+   "interval": [
+    3.9710603112840466,
+    8.816843927776404
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 5.88562003580045,
+   "n": 10,
+   "spread": [
+    1.3805205709487829,
+    0.27416149068322987
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_5Types M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "6.3430/4.4871 ms，+41.4%（门槛 +10.0%），配对区间 +38.9%～+42.6%，离散 2%/3%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 6.343,
+   "reference": 4.4871,
+   "ratio": 1.413607898197054,
+   "allowed": 1.1,
+   "interval": [
+    1.388663338879645,
+    1.4256285228594436
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.4143926419814463,
+   "n": 10,
+   "spread": [
+    0.02303326501655363,
+    0.029061086224955953
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_8Types M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "12.0291/10.2727 ms，+17.1%（门槛 +10.0%），配对区间 +15.8%～+18.1%，离散 2%/2%，n=10",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 12.0291,
+   "reference": 10.2727,
+   "ratio": 1.170977445072863,
+   "allowed": 1.1,
+   "interval": [
+    1.1581564922946688,
+    1.1805778020861821
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.174608822752938,
+   "n": 10,
+   "spread": [
+    0.015171542343151127,
+    0.02107527719100138
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Polymorphic_16Types M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "17.3291/15.6084 ms，+11.0%（门槛 +10.0%），配对区间 +8.8%～+13.3%，离散 3%/4%，n=10，区间跨越门槛",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": false,
+   "new": 17.329050000000002,
+   "reference": 15.6084,
+   "ratio": 1.1102387176135928,
+   "allowed": 1.1,
+   "interval": [
+    1.088282352348317,
+    1.133402891638098
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.1080966995407144,
+   "n": 10,
+   "spread": [
+    0.02615838721684121,
+    0.03921606314548576
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "Monomorphic_StaticInline M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "6.0682/0.1907 ms，+3082.1%（门槛 +10.0%），配对区间 +2694.3%～+4364.0%，离散 82%/28%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 6.0682,
+   "reference": 0.1907,
+   "ratio": 31.82066072364971,
+   "allowed": 1.1,
+   "interval": [
+    27.942783505154637,
+    44.640063424947144
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 35.850264787183036,
+   "n": 10,
+   "spread": [
+    0.8190402425760522,
+    0.275301520713162
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ObjectCreateAndField_10k M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "12.0035/0.4849 ms，+2375.2%（门槛 +10.0%），配对区间 +2316.3%～+2438.4%，离散 18%/5%，n=10",
+   "scenario": "ObjectCreateAndField_10k",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 12.00345,
+   "reference": 0.48495,
+   "ratio": 24.75193318898856,
+   "allowed": 1.1,
+   "interval": [
+    24.16305021698698,
+    25.38389433319131
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 24.741182704813237,
+   "n": 10,
+   "spread": [
+    0.18114791997300764,
+    0.05196412001237241
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "CollectionList_10k M3c shared-osr/eager",
+   "status": "通过",
+   "detail": "0.1696/0.1658 ms，+2.3%（门槛 +10.0%），配对区间 +1.2%～+4.9%，离散 5%/3%，n=10",
+   "scenario": "CollectionList_10k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.1696,
+   "reference": 0.1658,
+   "ratio": 1.02291917973462,
+   "allowed": 1.1,
+   "interval": [
+    1.012062726176116,
+    1.049434187016081
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0283966942872915,
+   "n": 10,
+   "spread": [
+    0.05424528301886784,
+    0.028950542822677918
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "SingleLongLoop_1M M3c shared-osr/eager",
+   "status": "通过",
+   "detail": "2.3224/2.3296 ms，-0.3%（门槛 +10.0%），配对区间 -4.8%～+5.6%，离散 6%/6%，n=10",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 2.32245,
+   "reference": 2.3296,
+   "ratio": 0.9969308035714285,
+   "allowed": 1.1,
+   "interval": [
+    0.951710945802338,
+    1.0559830790693487
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9945213186839046,
+   "n": 10,
+   "spread": [
+    0.064931430170725,
+    0.05747767857142844
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ClosureWriteBack_10k M3c shared-osr/eager",
+   "status": "通过",
+   "detail": "1.2031/1.2202 ms，-1.4%（门槛 +10.0%），配对区间 -5.5%～+1.0%，离散 4%/31%，n=10",
+   "scenario": "ClosureWriteBack_10k",
+   "metric": "M3c",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.2031,
+   "reference": 1.22015,
+   "ratio": 0.9860263082407901,
+   "allowed": 1.1,
+   "interval": [
+    0.9447155772461797,
+    1.0097868458157087
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.989046979525215,
+   "n": 10,
+   "spread": [
+    0.042556728451500214,
+    0.30561816170143014
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ExceptionDense_1k M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "1.9291/1.5876 ms，+21.5%（门槛 +10.0%），配对区间 +9.0%～+54.5%，离散 44%/32%，n=10，区间跨越门槛",
+   "scenario": "ExceptionDense_1k",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": false,
+   "new": 1.9290500000000002,
+   "reference": 1.58755,
+   "ratio": 1.2151113350760607,
+   "allowed": 1.1,
+   "interval": [
+    1.0897501274859767,
+    1.5451205877655327
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.2829257426950633,
+   "n": 10,
+   "spread": [
+    0.4401130089940644,
+    0.32295045825328333
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "FunctionFanOut_12x600 M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "3.2771/0.3422 ms，+857.8%（门槛 +10.0%），配对区间 +577.1%～+1173.2%，离散 80%/6%，n=10",
+   "scenario": "FunctionFanOut_12x600",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 3.27715,
+   "reference": 0.34215,
+   "ratio": 9.578109016513224,
+   "allowed": 1.1,
+   "interval": [
+    6.771010248901903,
+    12.731714452896432
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 9.344524027786933,
+   "n": 10,
+   "spread": [
+    0.8036861297163695,
+    0.05786935554581319
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "ReceiverPhases_9k M3c shared-osr/eager",
+   "status": "不通过",
+   "detail": "5.8146/0.6977 ms，+733.4%（门槛 +10.0%），配对区间 +395.7%～+1467.2%，离散 44%/52%，n=10",
+   "scenario": "ReceiverPhases_9k",
+   "metric": "M3c",
+   "exceeded": true,
+   "stable": true,
+   "new": 5.8146,
+   "reference": 0.6977,
+   "ratio": 8.333954421671207,
+   "allowed": 1.1,
+   "interval": [
+    4.956571265840808,
+    15.67248322147651
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 8.379114261951777,
+   "n": 10,
+   "spread": [
+    0.44233481236886457,
+    0.5197076107209403
+   ]
+  },
+  {
+   "gate": "G5",
+   "name": "PolymorphicDispatch_10k M2 adaptive/off",
+   "status": "通过",
+   "detail": "1.1953/4.0161 ms，-70.2%（门槛 +10.0%），配对区间 -74.0%～-57.7%，离散 77%/9%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.1953,
+   "reference": 4.0161,
+   "ratio": 0.2976270511192451,
+   "allowed": 1.1,
+   "interval": [
+    0.26045874030011507,
+    0.4233961138995179
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.3032966864745482,
+   "n": 10,
+   "spread": [
+    0.7715217936919601,
+    0.0874978212693907
+   ]
+  },
+  {
+   "gate": "G5",
+   "name": "Polymorphic_2Types M2 adaptive/off",
+   "status": "通过",
+   "detail": "0.3715/2.1551 ms，-82.8%（门槛 +10.0%），配对区间 -83.1%～-82.0%，离散 7%/4%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.37145,
+   "reference": 2.15505,
+   "ratio": 0.17236259019512307,
+   "allowed": 1.1,
+   "interval": [
+    0.169372913140923,
+    0.18019811365467556
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.17241307142659842,
+   "n": 10,
+   "spread": [
+    0.0681114551083591,
+    0.04074151411800195
+   ]
+  },
+  {
+   "gate": "G5",
+   "name": "Polymorphic_4Types M2 adaptive/off",
+   "status": "通过",
+   "detail": "0.5570/2.1986 ms，-74.7%（门槛 +10.0%），配对区间 -82.3%～-58.4%，离散 97%/6%，n=10",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.5569999999999999,
+   "reference": 2.19855,
+   "ratio": 0.25334879807145616,
+   "allowed": 1.1,
+   "interval": [
+    0.17671981776765378,
+    0.41554418103448276
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.2580337395943725,
+   "n": 10,
+   "spread": [
+    0.9673249551166966,
+    0.06094926201359983
+   ]
+  },
+  {
+   "gate": "G5",
+   "name": "Polymorphic_5Types M2 adaptive/off",
+   "status": "通过",
+   "detail": "4.3612/6.0104 ms，-27.4%（门槛 +10.0%），配对区间 -28.2%～-25.5%，离散 5%/4%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 4.3612,
+   "reference": 6.010350000000001,
+   "ratio": 0.725614980824744,
+   "allowed": 1.1,
+   "interval": [
+    0.7181307156640657,
+    0.7453384292119588
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.7276524385920751,
+   "n": 10,
+   "spread": [
+    0.05163716408327985,
+    0.03838378796575901
+   ]
+  },
+  {
+   "gate": "G5",
+   "name": "Polymorphic_8Types M2 adaptive/off",
+   "status": "通过",
+   "detail": "10.3479/11.7568 ms，-12.0%（门槛 +10.0%），配对区间 -13.5%～-10.8%，离散 4%/4%，n=10",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.3479,
+   "reference": 11.756799999999998,
+   "ratio": 0.8801629695155144,
+   "allowed": 1.1,
+   "interval": [
+    0.8650217333527662,
+    0.8915171784737003
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8862064509414125,
+   "n": 10,
+   "spread": [
+    0.04052029880458835,
+    0.037731355470876436
+   ]
+  },
+  {
+   "gate": "G5",
+   "name": "Polymorphic_16Types M2 adaptive/off",
+   "status": "通过",
+   "detail": "15.7630/16.9488 ms，-7.0%（门槛 +10.0%），配对区间 -9.5%～-4.7%，离散 6%/4%，n=10",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 15.763,
+   "reference": 16.94875,
+   "ratio": 0.9300390884283501,
+   "allowed": 1.1,
+   "interval": [
+    0.9052700042188159,
+    0.9528644332622399
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9287659766611209,
+   "n": 10,
+   "spread": [
+    0.06353486011546038,
+    0.03705878014602846
+   ]
+  },
+  {
+   "gate": "G5",
+   "name": "Polymorphic_1Types M2 adaptive/eager",
+   "status": "证据不足",
+   "detail": "0.3742/0.8695 ms，-57.0%（门槛 +5.0%），配对区间 -61.0%～+8.1%，离散 2%/72%，n=10",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.3742,
+   "reference": 0.8694999999999999,
+   "ratio": 0.4303622771707878,
+   "allowed": 1.05,
+   "interval": [
+    0.3895846378626592,
+    1.0810577752227652
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.4299638282083069,
+   "n": 10,
+   "spread": [
+    0.018973810796365717,
+    0.7158136860264521
+   ]
+  },
+  {
+   "gate": "G5",
+   "name": "Monomorphic_StaticInline M2 adaptive/eager",
+   "status": "证据不足",
+   "detail": "0.5559/0.5568 ms，-0.2%（门槛 +5.0%），配对区间 -3.3%～+208.8%，离散 4%/79%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.5559000000000001,
+   "reference": 0.5567500000000001,
+   "ratio": 0.998473282442748,
+   "allowed": 1.05,
+   "interval": [
+    0.9667194928684629,
+    3.088431590656285
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.01706331731568,
+   "n": 10,
+   "spread": [
+    0.03579780536067623,
+    0.7930848675348001
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_1Types M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.1341/0.3742 ms，-64.2%（门槛 -10.0%），配对区间 -64.6%～-44.4%，离散 58%/2%，n=10",
+   "scenario": "Polymorphic_1Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.1341,
+   "reference": 0.3742,
+   "ratio": 0.3583645109567077,
+   "allowed": 0.9,
+   "interval": [
+    0.3536166842661035,
+    0.5561034115138593
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.356732278635162,
+   "n": 10,
+   "spread": [
+    0.5846383296047726,
+    0.018973810796365717
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "ArithmeticLoop_10 M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.0006/0.0006 ms，+0.1%（门槛 +890.1%），配对区间 -1.5%～+0.4%，离散 3%/4%，n=10",
+   "scenario": "ArithmeticLoop_10",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.000562109375,
+   "reference": 0.00056171875,
+   "ratio": 1.0006954102920722,
+   "allowed": 9.90125173852573,
+   "interval": [
+    0.9847222222222224,
+    1.0041899441340782
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.998608210877844,
+   "n": 10,
+   "spread": [
+    0.025017373175816485,
+    0.04450625869262877
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "ArithmeticLoop_50k M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.1187/0.1193 ms，-0.5%（门槛 +5.0%），配对区间 -2.2%～+2.5%，离散 3%/3%，n=10",
+   "scenario": "ArithmeticLoop_50k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.11865,
+   "reference": 0.1193,
+   "ratio": 0.9945515507124896,
+   "allowed": 1.05,
+   "interval": [
+    0.9783152627189324,
+    1.0253654342218401
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9943477772295741,
+   "n": 10,
+   "spread": [
+    0.029077117572692747,
+    0.03352891869237208
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "FunctionCall_8Args_30k M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.3997/0.4001 ms，-0.1%（门槛 +5.0%），配对区间 -0.8%～+0.0%，离散 3%/1%，n=10",
+   "scenario": "FunctionCall_8Args_30k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.3997,
+   "reference": 0.40005,
+   "ratio": 0.9991251093613298,
+   "allowed": 1.05,
+   "interval": [
+    0.9923267326732672,
+    1.0002494387627838
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9982453879585983,
+   "n": 10,
+   "spread": [
+    0.026519889917438075,
+    0.01449818772653425
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "ObjectFieldAndMethod_20k M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.3524/0.3471 ms，+1.5%（门槛 +5.0%），配对区间 -2.8%～+3.1%，离散 4%/8%，n=10",
+   "scenario": "ObjectFieldAndMethod_20k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.3524,
+   "reference": 0.34709999999999996,
+   "ratio": 1.0152693748199366,
+   "allowed": 1.05,
+   "interval": [
+    0.9715585893060296,
+    1.030849825378347
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0122992856601472,
+   "n": 10,
+   "spread": [
+    0.03575482406356413,
+    0.07749927974647071
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "PolymorphicDispatch_10k M2 tier2/adaptive",
+   "status": "证据不足",
+   "detail": "1.1502/1.1953 ms，-3.8%（门槛 +5.0%），配对区间 -36.8%～+10.2%，离散 74%/77%，n=10",
+   "scenario": "PolymorphicDispatch_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 1.15025,
+   "reference": 1.1953,
+   "ratio": 0.962310716974818,
+   "allowed": 1.05,
+   "interval": [
+    0.6324882740604405,
+    1.101936602755564
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.8388814163738646,
+   "n": 10,
+   "spread": [
+    0.7351445337970007,
+    0.7715217936919601
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "SmallCalls_10 M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.0011/0.0011 ms，+0.4%（门槛 +436.6%），配对区间 -0.3%～+1.7%，离散 2%/3%，n=10",
+   "scenario": "SmallCalls_10",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.00115,
+   "reference": 0.0011453125,
+   "ratio": 1.0040927694406547,
+   "allowed": 5.365620736698499,
+   "interval": [
+    0.997275204359673,
+    1.0166204986149585
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0027027027027027,
+   "n": 10,
+   "spread": [
+    0.02445652173913038,
+    0.030013642564802094
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "SmallCalls_40 M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.0029/0.0029 ms，+0.2%（门槛 +174.4%），配对区间 -1.2%～+2.0%，离散 2%/3%，n=10",
+   "scenario": "SmallCalls_40",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.00287265625,
+   "reference": 0.00286640625,
+   "ratio": 1.0021804306350506,
+   "allowed": 2.7443445080403377,
+   "interval": [
+    0.9880272108843537,
+    1.0195323246217332
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0039348359690443,
+   "n": 10,
+   "spread": [
+    0.02284471036170781,
+    0.027800490596892852
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_2Types M2 tier2/adaptive",
+   "status": "不通过",
+   "detail": "0.4192/0.3715 ms，+12.9%（门槛 +5.0%），配对区间 +9.4%～+14.8%，离散 78%/7%，n=10",
+   "scenario": "Polymorphic_2Types",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": true,
+   "new": 0.4192,
+   "reference": 0.37145,
+   "ratio": 1.1285502759456185,
+   "allowed": 1.05,
+   "interval": [
+    1.0938979484481852,
+    1.147718066432622
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.1263283075705606,
+   "n": 10,
+   "spread": [
+    0.776956106870229,
+    0.0681114551083591
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_4Types M2 tier2/adaptive",
+   "status": "证据不足",
+   "detail": "0.4931/0.5570 ms，-11.5%（门槛 +5.0%），配对区间 -42.5%～+81.8%，离散 163%/97%，n=10",
+   "scenario": "Polymorphic_4Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.4931,
+   "reference": 0.5569999999999999,
+   "ratio": 0.8852782764811491,
+   "allowed": 1.05,
+   "interval": [
+    0.5753405420586997,
+    1.8182044887780546
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0107010336535913,
+   "n": 10,
+   "spread": [
+    1.6337456905293046,
+    0.9673249551166966
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_5Types M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "4.3780/4.3612 ms，+0.4%（门槛 +5.0%），配对区间 -0.7%～+2.1%，离散 5%/5%，n=10",
+   "scenario": "Polymorphic_5Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 4.378,
+   "reference": 4.3612,
+   "ratio": 1.0038521507841878,
+   "allowed": 1.05,
+   "interval": [
+    0.9931161083065628,
+    1.021416154826747
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0015688476621039,
+   "n": 10,
+   "spread": [
+    0.05276381909547736,
+    0.05163716408327985
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_8Types M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "10.3366/10.3479 ms，-0.1%（门槛 +5.0%），配对区间 -2.4%～+1.7%，离散 5%/4%，n=10",
+   "scenario": "Polymorphic_8Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 10.3366,
+   "reference": 10.3479,
+   "ratio": 0.9989079909933418,
+   "allowed": 1.05,
+   "interval": [
+    0.9764442916093536,
+    1.0165679206919027
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9996438862541988,
+   "n": 10,
+   "spread": [
+    0.04733664841437223,
+    0.04052029880458835
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_16Types M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "15.5668/15.7630 ms，-1.2%（门槛 +5.0%），配对区间 -3.5%～+2.3%，离散 5%/6%，n=10",
+   "scenario": "Polymorphic_16Types",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 15.566849999999999,
+   "reference": 15.763,
+   "ratio": 0.987556302734251,
+   "allowed": 1.05,
+   "interval": [
+    0.9653615862416294,
+    1.0227047464013075
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9902679642416026,
+   "n": 10,
+   "spread": [
+    0.049573291963370944,
+    0.06353486011546038
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "Monomorphic_StaticInline M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.5525/0.5559 ms，-0.6%（门槛 +5.0%），配对区间 -75.8%～+1.2%，离散 78%/4%，n=10",
+   "scenario": "Monomorphic_StaticInline",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.5525,
+   "reference": 0.5559000000000001,
+   "ratio": 0.9938837920489295,
+   "allowed": 1.05,
+   "interval": [
+    0.24214635917922644,
+    1.0122486288848263
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9812807393985137,
+   "n": 10,
+   "spread": [
+    0.7838009049773755,
+    0.03579780536067623
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "ObjectCreateAndField_10k M2 tier2/adaptive",
+   "status": "不通过",
+   "detail": "0.8828/0.7181 ms，+22.9%（门槛 +5.0%），配对区间 -43.1%～+87.5%，离散 52%/65%，n=10，区间跨越门槛",
+   "scenario": "ObjectCreateAndField_10k",
+   "metric": "M2",
+   "exceeded": true,
+   "stable": false,
+   "new": 0.8828,
+   "reference": 0.7181,
+   "ratio": 1.2293552430023675,
+   "allowed": 1.05,
+   "interval": [
+    0.5692173533900152,
+    1.8745225362872424
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.3092899300568144,
+   "n": 10,
+   "spread": [
+    0.5243543271409153,
+    0.6455925358585156
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "CollectionList_10k M2 tier2/adaptive",
+   "status": "证据不足",
+   "detail": "0.1646/0.1589 ms，+3.6%（门槛 +5.0%），配对区间 -4.1%～+8.6%，离散 9%/13%，n=10",
+   "scenario": "CollectionList_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.16460000000000002,
+   "reference": 0.15892499999999998,
+   "ratio": 1.0357086676105083,
+   "allowed": 1.05,
+   "interval": [
+    0.9593023255813954,
+    1.086084142394822
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0213147606662574,
+   "n": 10,
+   "spread": [
+    0.08657351154313493,
+    0.12616013843007717
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "SingleLongLoop_1M M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "2.2830/2.2767 ms，+0.3%（门槛 +5.0%），配对区间 -2.3%～+2.4%，离散 5%/4%，n=10",
+   "scenario": "SingleLongLoop_1M",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 2.283,
+   "reference": 2.27675,
+   "ratio": 1.0027451411002526,
+   "allowed": 1.05,
+   "interval": [
+    0.9771204373126432,
+    1.024447135872247
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.006768589527358,
+   "n": 10,
+   "spread": [
+    0.04730617608409991,
+    0.03948610958603276
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "ClosureWriteBack_10k M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "1.1929/1.1849 ms，+0.7%（门槛 +5.0%），配对区间 -1.9%～+1.4%，离散 5%/5%，n=10",
+   "scenario": "ClosureWriteBack_10k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 1.1929,
+   "reference": 1.1849,
+   "ratio": 1.0067516246096717,
+   "allowed": 1.05,
+   "interval": [
+    0.9806783665204185,
+    1.0144478844169247
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.0004093575749191,
+   "n": 10,
+   "spread": [
+    0.05222566853885491,
+    0.04954004557346609
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "ExceptionDense_1k M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "3.0657/3.0767 ms，-0.4%（门槛 +5.0%），配对区间 -1.0%～+0.3%，离散 2%/3%，n=10",
+   "scenario": "ExceptionDense_1k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 3.0657,
+   "reference": 3.0766999999999998,
+   "ratio": 0.9964247407937077,
+   "allowed": 1.05,
+   "interval": [
+    0.9900411976514095,
+    1.0026519119958095
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9992142636339032,
+   "n": 10,
+   "spread": [
+    0.023713996803340107,
+    0.028147040660447816
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "FunctionFanOut_12x600 M2 tier2/adaptive",
+   "status": "通过",
+   "detail": "0.3035/0.3046 ms，-0.4%（门槛 +5.0%），配对区间 -3.1%～+0.7%，离散 4%/26%，n=10",
+   "scenario": "FunctionFanOut_12x600",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": true,
+   "new": 0.3035,
+   "reference": 0.3046,
+   "ratio": 0.9963887065003283,
+   "allowed": 1.05,
+   "interval": [
+    0.9692996482251359,
+    1.0072416063199472
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 0.9968717068349845,
+   "n": 10,
+   "spread": [
+    0.036902800658978725,
+    0.2646093237032174
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "ReceiverPhases_9k M2 tier2/adaptive",
+   "status": "证据不足",
+   "detail": "0.3800/0.3681 ms，+3.2%（门槛 +5.0%），配对区间 -53.5%～+6.5%，离散 85%/125%，n=10",
+   "scenario": "ReceiverPhases_9k",
+   "metric": "M2",
+   "exceeded": false,
+   "stable": false,
+   "new": 0.37995,
+   "reference": 0.36815,
+   "ratio": 1.0320521526551678,
+   "allowed": 1.05,
+   "interval": [
+    0.4648404060168766,
+    1.064895947426068
+   ],
+   "coverage": 0.978515625,
+   "pairedMedian": 1.015489812541905,
+   "n": 10,
+   "spread": [
+    0.8540597447032504,
+    1.2503055819638733
+   ]
+  },
+  {
+   "gate": "G6",
+   "name": "ArithmeticLoop_10 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "ArithmeticLoop_50k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "FunctionCall_8Args_30k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "ObjectFieldAndMethod_20k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "PolymorphicDispatch_10k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "SmallCalls_10 稳定段不再编译",
+   "status": "不通过",
+   "detail": "稳定段内编译次数最大 1"
+  },
+  {
+   "gate": "G6",
+   "name": "SmallCalls_40 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_1Types 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_2Types 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_4Types 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_5Types 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_8Types 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "Polymorphic_16Types 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "Monomorphic_StaticInline 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "ObjectCreateAndField_10k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "CollectionList_10k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "SingleLongLoop_1M 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "ClosureWriteBack_10k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "ExceptionDense_1k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "FunctionFanOut_12x600 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G6",
+   "name": "ReceiverPhases_9k 稳定段不再编译",
+   "status": "通过",
+   "detail": "稳定段内编译次数最大 0"
+  },
+  {
+   "gate": "G4",
+   "name": "M4 短脚本 10 次循环 .old8 SharedOsr/Eager",
+   "status": "通过",
+   "detail": "176.2/199.1 ms，-11.5%，配对区间 -13.2%～-9.9%，n=15",
+   "metric": "M4",
+   "exceeded": false,
+   "stable": true,
+   "new": 176.17395799607038,
+   "reference": 199.09650000045076,
+   "ratio": 0.8848671774524993,
+   "allowed": 1.1,
+   "interval": [
+    0.8678845001097557,
+    0.9014179374140052
+   ],
+   "coverage": 0.96484375,
+   "pairedMedian": 0.8844116730076739,
+   "n": 15,
+   "spread": [
+    0.04439173123070739,
+    0.07264044323296381
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "M4 短脚本 10 次循环 .o8c SharedOsr/Eager",
+   "status": "通过",
+   "detail": "81.5/105.8 ms，-22.9%，配对区间 -24.0%～-21.7%，n=15",
+   "metric": "M4",
+   "exceeded": false,
+   "stable": true,
+   "new": 81.54612500220537,
+   "reference": 105.83116600173526,
+   "ratio": 0.7705303464280863,
+   "allowed": 1.1,
+   "interval": [
+    0.760024071512587,
+    0.7827893225911045
+   ],
+   "coverage": 0.96484375,
+   "pairedMedian": 0.7674881627114358,
+   "n": 15,
+   "spread": [
+    0.03499094528065692,
+    0.03794919916775732
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "M4 循环 5 万次 .old8 SharedOsr/Eager",
+   "status": "不通过",
+   "detail": "240.9/198.3 ms，+21.5%，配对区间 +17.8%～+21.8%，n=15",
+   "metric": "M4",
+   "exceeded": true,
+   "stable": true,
+   "new": 240.88750000373693,
+   "reference": 198.27466699643992,
+   "ratio": 1.2149181922875811,
+   "allowed": 1.1,
+   "interval": [
+    1.177610516470723,
+    1.217908705920589
+   ],
+   "coverage": 0.96484375,
+   "pairedMedian": 1.2025259174321654,
+   "n": 15,
+   "spread": [
+    0.05046407969626081,
+    0.030901370776981366
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "M4 循环 5 万次 .o8c SharedOsr/Eager",
+   "status": "不通过",
+   "detail": "142.8/107.2 ms，+33.2%，配对区间 +32.7%～+38.8%，n=15",
+   "metric": "M4",
+   "exceeded": true,
+   "stable": true,
+   "new": 142.7987499992014,
+   "reference": 107.2297909995541,
+   "ratio": 1.3317078086983793,
+   "allowed": 1.1,
+   "interval": [
+    1.3272436297287733,
+    1.388360283193595
+   ],
+   "coverage": 0.96484375,
+   "pairedMedian": 1.3500846370609163,
+   "n": 15,
+   "spread": [
+    0.052713164508714896,
+    0.030194892385105226
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "M4 单次长循环 96 万次 .old8 SharedOsr/Eager",
+   "status": "不通过",
+   "detail": "244.0/201.8 ms，+20.9%，配对区间 +17.6%～+20.8%，n=15",
+   "metric": "M4",
+   "exceeded": true,
+   "stable": true,
+   "new": 243.96920800063526,
+   "reference": 201.82970800669864,
+   "ratio": 1.2087874000815482,
+   "allowed": 1.1,
+   "interval": [
+    1.1757575922103893,
+    1.2076239571495186
+   ],
+   "coverage": 0.96484375,
+   "pairedMedian": 1.1915805276482596,
+   "n": 15,
+   "spread": [
+    0.04571410094366943,
+    0.03663133670626456
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "M4 单次长循环 96 万次 .o8c SharedOsr/Eager",
+   "status": "不通过",
+   "detail": "150.1/108.9 ms，+37.8%，配对区间 +33.1%～+38.9%，n=15",
+   "metric": "M4",
+   "exceeded": true,
+   "stable": true,
+   "new": 150.1147500021034,
+   "reference": 108.94137500145007,
+   "ratio": 1.3779406584514404,
+   "allowed": 1.1,
+   "interval": [
+    1.330920562514576,
+    1.3886140161620826
+   ],
+   "coverage": 0.96484375,
+   "pairedMedian": 1.366096676318768,
+   "n": 15,
+   "spread": [
+    0.08434353052105192,
+    0.029741152085205728
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "M4 小函数 2 万次调用 .old8 SharedOsr/Eager",
+   "status": "不通过",
+   "detail": "254.8/205.3 ms，+24.1%，配对区间 +20.0%～+25.4%，n=15",
+   "metric": "M4",
+   "exceeded": true,
+   "stable": true,
+   "new": 254.84333400527248,
+   "reference": 205.28212500357768,
+   "ratio": 1.2414297348141299,
+   "allowed": 1.1,
+   "interval": [
+    1.2003384834467727,
+    1.2541237761347241
+   ],
+   "coverage": 0.96484375,
+   "pairedMedian": 1.2272914135807087,
+   "n": 15,
+   "spread": [
+    0.05083221050476977,
+    0.06643641767817014
+   ]
+  },
+  {
+   "gate": "G4",
+   "name": "M4 小函数 2 万次调用 .o8c SharedOsr/Eager",
+   "status": "不通过",
+   "detail": "152.8/108.8 ms，+40.4%，配对区间 +39.0%～+47.0%，n=15",
+   "metric": "M4",
+   "exceeded": true,
+   "stable": true,
+   "new": 152.79079200263368,
+   "reference": 108.78850000153761,
+   "ratio": 1.4044755833610552,
+   "allowed": 1.1,
+   "interval": [
+    1.389711404181363,
+    1.4701933077230351
+   ],
+   "coverage": 0.96484375,
+   "pairedMedian": 1.4126122721937355,
+   "n": 15,
+   "spread": [
+    0.07964212268470384,
+    0.038590549486631306
+   ]
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed 滞留虚拟机",
+   "status": "通过",
+   "detail": "最多 0"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed 滞留宿主",
+   "status": "通过",
+   "detail": "宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed 状态量",
+   "status": "通过",
+   "detail": "单 VM 最多跟踪 5 个函数"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed 存活量",
+   "status": "通过",
+   "detail": "前半 1758 KiB，后半 1766 KiB"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed 每轮分配",
+   "status": "通过",
+   "detail": "前半 13467276 B，后半 13467277 B"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating 滞留虚拟机",
+   "status": "通过",
+   "detail": "最多 0"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating 滞留宿主",
+   "status": "通过",
+   "detail": "宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating 状态量",
+   "status": "通过",
+   "detail": "单 VM 最多跟踪 5 个函数"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating 存活量",
+   "status": "通过",
+   "detail": "前半 1765 KiB，后半 1767 KiB"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating 每轮分配",
+   "status": "通过",
+   "detail": "前半 13484873 B，后半 13484873 B"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed 滞留虚拟机",
+   "status": "通过",
+   "detail": "最多 0"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed 滞留宿主",
+   "status": "通过",
+   "detail": "宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed 状态量",
+   "status": "通过",
+   "detail": "单 VM 最多跟踪 5 个函数"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed 存活量",
+   "status": "通过",
+   "detail": "前半 1774 KiB，后半 1775 KiB"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed 每轮分配",
+   "status": "通过",
+   "detail": "前半 13470709 B，后半 13471402 B"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating 滞留虚拟机",
+   "status": "通过",
+   "detail": "最多 0"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating 滞留宿主",
+   "status": "通过",
+   "detail": "宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating 状态量",
+   "status": "通过",
+   "detail": "单 VM 最多跟踪 5 个函数"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating 存活量",
+   "status": "通过",
+   "detail": "前半 1774 KiB，后半 1774 KiB"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating 每轮分配",
+   "status": "通过",
+   "detail": "前半 13489599 B，后半 13489268 B"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed 滞留虚拟机",
+   "status": "通过",
+   "detail": "最多 0"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed 滞留宿主",
+   "status": "通过",
+   "detail": "宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed 状态量",
+   "status": "通过",
+   "detail": "单 VM 最多跟踪 5 个函数"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed 存活量",
+   "status": "通过",
+   "detail": "前半 1826 KiB，后半 1834 KiB"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed 每轮分配",
+   "status": "通过",
+   "detail": "前半 13387702 B，后半 13387685 B"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating 滞留虚拟机",
+   "status": "通过",
+   "detail": "最多 0"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating 滞留宿主",
+   "status": "通过",
+   "detail": "宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating 状态量",
+   "status": "通过",
+   "detail": "单 VM 最多跟踪 5 个函数"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating 存活量",
+   "status": "通过",
+   "detail": "前半 1830 KiB，后半 1835 KiB"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating 每轮分配",
+   "status": "通过",
+   "detail": "前半 13486009 B，后半 13495306 B"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/fixed 滞留虚拟机",
+   "status": "通过",
+   "detail": "最多 0"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/fixed 滞留宿主",
+   "status": "通过",
+   "detail": "宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/fixed 状态量",
+   "status": "通过",
+   "detail": "单 VM 最多跟踪 0 个函数"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/fixed 存活量",
+   "status": "通过",
+   "detail": "前半 1877 KiB，后半 1884 KiB"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/fixed 每轮分配",
+   "status": "通过",
+   "detail": "前半 13385640 B，后半 13385318 B"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/rotating 滞留虚拟机",
+   "status": "通过",
+   "detail": "最多 0"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/rotating 滞留宿主",
+   "status": "通过",
+   "detail": "宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/rotating 状态量",
+   "status": "通过",
+   "detail": "单 VM 最多跟踪 0 个函数"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/rotating 存活量",
+   "status": "通过",
+   "detail": "前半 1877 KiB，后半 1885 KiB"
+  },
+  {
+   "gate": "参考",
+   "name": "M5 eager/rotating 每轮分配",
+   "status": "通过",
+   "detail": "前半 13544541 B，后半 13544372 B"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed ArithmeticLoop_10 逐次新增分配",
+   "status": "通过",
+   "detail": "518860 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed SmallCalls_10 逐次新增分配",
+   "status": "通过",
+   "detail": "518860 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed ExceptionDense_1k 逐次新增分配",
+   "status": "通过",
+   "detail": "518860 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 518860 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/fixed ReceiverPhases_9k 逐次新增分配",
+   "status": "通过",
+   "detail": "518860 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 4670258860 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating ArithmeticLoop_10 逐次新增分配",
+   "status": "通过",
+   "detail": "516880 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating SmallCalls_10 逐次新增分配",
+   "status": "通过",
+   "detail": "516880 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating ExceptionDense_1k 逐次新增分配",
+   "status": "通过",
+   "detail": "516880 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 516880 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 adaptive/rotating ReceiverPhases_9k 逐次新增分配",
+   "status": "通过",
+   "detail": "516880 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 4652436880 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed ArithmeticLoop_10 逐次新增分配",
+   "status": "通过",
+   "detail": "475860 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed SmallCalls_10 逐次新增分配",
+   "status": "通过",
+   "detail": "475860 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed ExceptionDense_1k 逐次新增分配",
+   "status": "通过",
+   "detail": "475860 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 475860 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/fixed ReceiverPhases_9k 逐次新增分配",
+   "status": "通过",
+   "detail": "475840 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 4283035840 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating ArithmeticLoop_10 逐次新增分配",
+   "status": "通过",
+   "detail": "479300 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating SmallCalls_10 逐次新增分配",
+   "status": "通过",
+   "detail": "479300 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating ExceptionDense_1k 逐次新增分配",
+   "status": "通过",
+   "detail": "479300 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 479300 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 tier2/rotating ReceiverPhases_9k 逐次新增分配",
+   "status": "通过",
+   "detail": "479300 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 4314179300 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed ArithmeticLoop_10 逐次新增分配",
+   "status": "通过",
+   "detail": "722460 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed SmallCalls_10 逐次新增分配",
+   "status": "通过",
+   "detail": "722460 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed ExceptionDense_1k 逐次新增分配",
+   "status": "通过",
+   "detail": "722460 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 722460 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/fixed ReceiverPhases_9k 逐次新增分配",
+   "status": "通过",
+   "detail": "722440 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 6502682440 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating ArithmeticLoop_10 逐次新增分配",
+   "status": "通过",
+   "detail": "435580 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating SmallCalls_10 逐次新增分配",
+   "status": "通过",
+   "detail": "435580 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating ExceptionDense_1k 逐次新增分配",
+   "status": "通过",
+   "detail": "435580 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 435580 次"
+  },
+  {
+   "gate": "G7",
+   "name": "M5 shared-osr/rotating ReceiverPhases_9k 逐次新增分配",
+   "status": "通过",
+   "detail": "435560 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 3920475560 次"
+  }
+ ],
+ "invalid": [],
+ "mismatches": [],
+ "compileCounts": {
+  "ArithmeticLoop_10": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "ArithmeticLoop_50k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 1.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "FunctionCall_8Args_30k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 27953.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 27953.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 27953.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 27953.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 27953.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 27953.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 27953.0
+    }
+   }
+  },
+  "ObjectFieldAndMethod_20k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 17953.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 17953.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 17953.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 17953.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 17953.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 17953.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 17953.0
+    }
+   }
+  },
+  "PolymorphicDispatch_10k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 20002.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 20002.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 20002.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 20002.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 20002.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 20002.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 13859.0
+    },
+    "M3Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 13859.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 13859.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 13859.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 20000.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 20000.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 13859.0
+    },
+    "M3Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 13859.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 13859.0
+    }
+   }
+  },
+  "SmallCalls_10": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 12.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 12.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 12.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 12.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 12.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 12.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "SmallCalls_40": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 42.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 42.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 42.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 42.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 42.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 42.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "Polymorphic_1Types": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9600.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9600.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    }
+   }
+  },
+  "Polymorphic_2Types": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 5506.0
+    },
+    "M3Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 5506.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 5506.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 5506.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9600.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9600.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 5506.0
+    },
+    "M3Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 5506.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 5506.0
+    }
+   }
+  },
+  "Polymorphic_4Types": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 5.0,
+     "Successes": 5.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 5.0,
+     "Successes": 5.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 1412.0
+    },
+    "M3Jit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 1412.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 1412.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 1412.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9600.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9600.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 1412.0
+    },
+    "M3Jit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 1412.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 1412.0
+    }
+   }
+  },
+  "Polymorphic_5Types": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 6.0,
+     "Successes": 6.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 6.0,
+     "Successes": 6.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "Polymorphic_8Types": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 9.0,
+     "Successes": 9.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 9.0,
+     "Successes": 9.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "Polymorphic_16Types": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 17.0,
+     "Successes": 17.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 17.0,
+     "Successes": 17.0,
+     "Delegates": 9602.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9602.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "Monomorphic_StaticInline": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9600.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9600.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7553.0
+    }
+   }
+  },
+  "ObjectCreateAndField_10k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 15906.0
+    },
+    "M3Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 15906.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 15906.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 15906.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 20000.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 20000.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 15906.0
+    },
+    "M3Jit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 15906.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 2.0,
+     "Successes": 2.0,
+     "Delegates": 15906.0
+    }
+   }
+  },
+  "CollectionList_10k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "SingleLongLoop_1M": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 2.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 2.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 1.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 1.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "ClosureWriteBack_10k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 1.0,
+     "Delegates": 10000.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 10000.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 10000.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 1.0,
+     "Delegates": 10000.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 10000.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 10000.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7953.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7953.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7953.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7953.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 10000.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 10000.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7953.0
+    },
+    "M3Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7953.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7953.0
+    }
+   }
+  },
+  "ExceptionDense_1k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 2.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "FunctionFanOut_12x600": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7202.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 7202.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 7202.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 1.0,
+     "Successes": 1.0,
+     "Delegates": 7202.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 7202.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 7202.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   }
+  },
+  "ReceiverPhases_9k": {
+   "baseline": {
+    "M1Jit": "不适用",
+    "M3Jit": "不适用",
+    "M3ConstructJit": "不适用"
+   },
+   "eager-host": {
+    "M1Jit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 9002.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9002.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9002.0
+    }
+   },
+   "eager": {
+    "M1Jit": {
+     "Attempts": 4.0,
+     "Successes": 4.0,
+     "Delegates": 9002.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9002.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9002.0
+    }
+   },
+   "off": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "observe": {
+    "M1Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 0.0
+    }
+   },
+   "adaptive": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 2859.0
+    },
+    "M3Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 2859.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 2859.0
+    }
+   },
+   "shared-osr": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 2859.0
+    },
+    "M3Jit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9000.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 0.0,
+     "Successes": 0.0,
+     "Delegates": 9000.0
+    }
+   },
+   "tier2": {
+    "M1Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 2859.0
+    },
+    "M3Jit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 2859.0
+    },
+    "M3ConstructJit": {
+     "Attempts": 3.0,
+     "Successes": 3.0,
+     "Delegates": 2859.0
+    }
+   }
+  }
+ },
+ "current": {
+  "implementation": "a1a4b575f2a3c5acc11cae3ac43b6223b146747428e9eacfe707a2d4129ce7ff",
+  "measurement": "5837a11cacd5174597b966bb1f7ebc83b8be9a1bd9f3d1a20b1ec5518bc880ac",
+  "tools": "0b2ef0e4565c039e59735087e07f5d7c981f4405212d0e2081762b1ccf72f9b9",
+  "tests": "ce95fa3a0322e29248fc6d40c0a7d2dedac2c741866ba82eb11501f357c672fd",
+  "docs": "809824e03a3373e220eb77d10d00e7be8160ca316cdcf2059f3e91fbf5e70749"
+ }
+}

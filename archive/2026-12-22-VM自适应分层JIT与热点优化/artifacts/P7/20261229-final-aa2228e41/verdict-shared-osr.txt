@@ -1,0 +1,313 @@
+G1 通过 ArithmeticLoop_10 M1 eager-host/baseline：4.2774/5.7705 ms，-25.9%（门槛 +5.0%），配对区间 -27.9%～-24.1%，离散 4%/5%，n=10
+G1 通过 ArithmeticLoop_10 M2 eager-host/baseline：0.0005/0.0005 ms，+15.0%（门槛 +1086.1%），配对区间 +13.3%～+16.7%，离散 3%/3%，n=10
+G1 通过 ArithmeticLoop_10 M3 eager-host/baseline：0.0010/0.0009 ms，+5.3%（门槛 +526.3%），配对区间 +0.0%～+11.1%，离散 10%/11%，n=10
+G1 通过 ArithmeticLoop_10 M3c eager-host/baseline：0.0103/0.0102 ms，+1.0%（门槛 +49.0%），配对区间 +0.0%～+5.0%，离散 3%/7%，n=10
+G1 通过 ArithmeticLoop_50k M1 eager-host/baseline：4.4193/5.8853 ms，-24.9%（门槛 +5.0%），配对区间 -27.3%～-23.7%，离散 4%/4%，n=10
+G1 通过 ArithmeticLoop_50k M2 eager-host/baseline：0.1188/0.4849 ms，-75.5%（门槛 +5.0%），配对区间 -76.2%～-75.3%，离散 3%/1%，n=10
+G1 通过 ArithmeticLoop_50k M3 eager-host/baseline：0.1200/0.1169 ms，+2.7%（门槛 +5.0%），配对区间 +0.5%～+3.7%，离散 4%/5%，n=10
+G1 通过 ArithmeticLoop_50k M3c eager-host/baseline：0.1299/0.1271 ms，+2.2%（门槛 +5.0%），配对区间 +0.4%～+3.4%，离散 4%/5%，n=10
+G1 通过 FunctionCall_8Args_30k M1 eager-host/baseline：7.4590/20.9755 ms，-64.4%（门槛 +5.0%），配对区间 -65.0%～-63.4%，离散 3%/3%，n=10
+G1 不通过 FunctionCall_8Args_30k M2 eager-host/baseline：1.0581/0.8613 ms，+22.9%（门槛 +5.0%），配对区间 -53.0%～+23.5%，离散 74%/1%，n=10，区间跨越门槛
+G1 通过 FunctionCall_8Args_30k M3 eager-host/baseline：0.4021/1.1925 ms，-66.3%（门槛 +5.0%），配对区间 -67.8%～-66.1%，离散 1%/6%，n=10
+G1 通过 FunctionCall_8Args_30k M3c eager-host/baseline：0.4114/0.6719 ms，-38.8%（门槛 +5.0%），配对区间 -39.1%～-37.8%，离散 1%/3%，n=10
+G1 通过 ObjectFieldAndMethod_20k M1 eager-host/baseline：7.5474/9.2007 ms，-18.0%（门槛 +5.0%），配对区间 -19.9%～-16.5%，离散 3%/4%，n=10
+G1 不通过 ObjectFieldAndMethod_20k M2 eager-host/baseline：0.5315/0.4959 ms，+7.2%（门槛 +5.0%），配对区间 +3.5%～+60.1%，离散 42%/34%，n=10，区间跨越门槛
+G1 不通过 ObjectFieldAndMethod_20k M3 eager-host/baseline：0.5477/0.5075 ms，+7.9%（门槛 +5.0%），配对区间 +4.3%～+49.9%，离散 39%/36%，n=10，区间跨越门槛
+G1 不通过 ObjectFieldAndMethod_20k M3c eager-host/baseline：0.5551/0.5181 ms，+7.1%（门槛 +5.0%），配对区间 +4.6%～+53.2%，离散 39%/34%，n=10，区间跨越门槛
+G1 通过 PolymorphicDispatch_10k M1 eager-host/baseline：10.5764/21.7679 ms，-51.4%（门槛 +5.0%），配对区间 -52.2%～-50.4%，离散 3%/4%，n=10
+G1 通过 PolymorphicDispatch_10k M2 eager-host/baseline：0.6720/1.7664 ms，-62.0%（门槛 +5.0%），配对区间 -63.7%～-61.6%，离散 2%/8%，n=10
+G1 通过 PolymorphicDispatch_10k M3 eager-host/baseline：0.6812/1.8582 ms，-63.3%（门槛 +5.0%），配对区间 -63.9%～-61.4%，离散 2%/9%，n=10
+G1 通过 PolymorphicDispatch_10k M3c eager-host/baseline：0.6915/1.7798 ms，-61.1%（门槛 +5.0%），配对区间 -63.3%～-60.6%，离散 2%/10%，n=10
+G1 通过 SmallCalls_10 M1 eager-host/baseline：7.9275/10.0968 ms，-21.5%（门槛 +5.0%），配对区间 -24.4%～-20.3%，离散 4%/4%，n=10
+G1 通过 SmallCalls_10 M2 eager-host/baseline：0.0010/0.0010 ms，+4.3%（门槛 +498.2%），配对区间 +2.1%～+8.3%，离散 8%/9%，n=10
+G1 通过 SmallCalls_10 M3 eager-host/baseline：0.0017/0.0018 ms，-2.8%（门槛 +277.8%），配对区间 -5.6%～+5.9%，离散 11%/11%，n=10
+G1 通过 SmallCalls_10 M3c eager-host/baseline：0.0116/0.0115 ms，+0.4%（门槛 +43.3%），配对区间 -0.9%～+3.5%，离散 5%/4%，n=10
+G1 通过 SmallCalls_40 M1 eager-host/baseline：7.9226/9.9846 ms，-20.7%（门槛 +5.0%），配对区间 -22.5%～-20.5%，离散 4%/4%，n=10
+G1 通过 SmallCalls_40 M2 eager-host/baseline：0.0023/0.0022 ms，+2.7%（门槛 +222.8%），配对区间 +0.2%～+15.0%，离散 15%/33%，n=10
+G1 通过 SmallCalls_40 M3 eager-host/baseline：0.0029/0.0030 ms，-3.3%（门槛 +166.7%），配对区间 -9.4%～+7.4%，离散 17%/27%，n=10
+G1 通过 SmallCalls_40 M3c eager-host/baseline：0.0130/0.0128 ms，+1.6%（门槛 +39.1%），配对区间 +0.0%～+3.9%，离散 7%/6%，n=10
+G1 通过 Polymorphic_1Types M1 eager-host/baseline：8.8862/10.4573 ms，-15.0%（门槛 +5.0%），配对区间 -17.9%～-13.9%，离散 3%/4%，n=10
+G1 不通过 Polymorphic_1Types M2 eager-host/baseline：0.8398/0.4653 ms，+80.5%（门槛 +5.0%），配对区间 -3.2%～+134.6%，离散 75%/97%，n=10，区间跨越门槛
+G1 不通过 Polymorphic_1Types M3 eager-host/baseline：0.5195/0.4658 ms，+11.5%（门槛 +5.0%），配对区间 -33.1%～+42.1%，离散 62%/93%，n=10，区间跨越门槛
+G1 不通过 Polymorphic_1Types M3c eager-host/baseline：0.5321/0.4851 ms，+9.7%（门槛 +5.0%），配对区间 -32.6%～+40.4%，离散 60%/89%，n=10，区间跨越门槛
+G1 通过 Polymorphic_2Types M1 eager-host/baseline：10.0181/12.8052 ms，-21.8%（门槛 +5.0%），配对区间 -22.4%～-18.6%，离散 3%/4%，n=10
+G1 通过 Polymorphic_2Types M2 eager-host/baseline：0.3501/0.8801 ms，-60.2%（门槛 +5.0%），配对区间 -60.5%～-41.5%，离散 156%/34%，n=10
+G1 通过 Polymorphic_2Types M3 eager-host/baseline：0.3649/0.8876 ms，-58.9%（门槛 +5.0%），配对区间 -59.5%～-40.4%，离散 67%/32%，n=10
+G1 通过 Polymorphic_2Types M3c eager-host/baseline：0.3787/0.9062 ms，-58.2%（门槛 +5.0%），配对区间 -59.0%～-41.4%，离散 65%/30%，n=10
+G1 通过 Polymorphic_4Types M1 eager-host/baseline：13.3334/17.9279 ms，-25.6%（门槛 +5.0%），配对区间 -26.7%～-24.7%，离散 3%/5%，n=10
+G1 不通过 Polymorphic_4Types M2 eager-host/baseline：1.0452/0.8079 ms，+29.4%（门槛 +5.0%），配对区间 +5.7%～+49.1%，离散 32%/37%，n=10
+G1 证据不足 Polymorphic_4Types M3 eager-host/baseline：0.7883/0.8340 ms，-5.5%（门槛 +5.0%），配对区间 -28.8%～+8.4%，离散 48%/35%，n=10
+G1 证据不足 Polymorphic_4Types M3c eager-host/baseline：0.7970/0.8496 ms，-6.2%（门槛 +5.0%），配对区间 -29.5%～+8.9%，离散 47%/34%，n=10
+G1 通过 Polymorphic_5Types M1 eager-host/baseline：27.3135/33.3303 ms，-18.1%（门槛 +5.0%），配对区间 -22.8%～-15.4%，离散 10%/6%，n=10
+G1 通过 Polymorphic_5Types M2 eager-host/baseline：4.3262/4.5842 ms，-5.6%（门槛 +5.0%），配对区间 -9.3%～-4.3%，离散 7%/4%，n=10
+G1 通过 Polymorphic_5Types M3 eager-host/baseline：4.3446/4.5932 ms，-5.4%（门槛 +5.0%），配对区间 -8.4%～-3.0%，离散 5%/5%，n=10
+G1 通过 Polymorphic_5Types M3c eager-host/baseline：4.4471/4.6147 ms，-3.6%（门槛 +5.0%），配对区间 -5.7%～-1.9%，离散 4%/5%，n=10
+G1 不通过 Polymorphic_8Types M1 eager-host/baseline：46.2428/41.3037 ms，+12.0%（门槛 +5.0%），配对区间 -7.8%～+18.2%，离散 17%/33%，n=10，区间跨越门槛
+G1 通过 Polymorphic_8Types M2 eager-host/baseline：10.1835/10.8401 ms，-6.1%（门槛 +5.0%），配对区间 -8.6%～-4.6%，离散 5%/4%，n=10
+G1 通过 Polymorphic_8Types M3 eager-host/baseline：10.2915/10.8577 ms，-5.2%（门槛 +5.0%），配对区间 -6.9%～-2.8%，离散 4%/4%，n=10
+G1 通过 Polymorphic_8Types M3c eager-host/baseline：10.2638/10.8957 ms，-5.8%（门槛 +5.0%），配对区间 -7.6%～-3.2%，离散 4%/3%，n=10
+G1 通过 Polymorphic_16Types M1 eager-host/baseline：51.2669/68.9802 ms，-25.7%（门槛 +5.0%），配对区间 -35.9%～-21.5%，离散 17%/24%，n=10
+G1 通过 Polymorphic_16Types M2 eager-host/baseline：15.4321/16.0706 ms，-4.0%（门槛 +5.0%），配对区间 -5.2%～-3.1%，离散 3%/3%，n=10
+G1 通过 Polymorphic_16Types M3 eager-host/baseline：15.6452/16.4237 ms，-4.7%（门槛 +5.0%），配对区间 -6.9%～-3.5%，离散 4%/4%，n=10
+G1 通过 Polymorphic_16Types M3c eager-host/baseline：15.6624/16.3575 ms，-4.2%（门槛 +5.0%），配对区间 -6.1%～-2.9%，离散 4%/4%，n=10
+G1 通过 Monomorphic_StaticInline M1 eager-host/baseline：9.2688/12.2202 ms，-24.2%（门槛 +5.0%），配对区间 -26.2%～-22.3%，离散 3%/3%，n=10
+G1 不通过 Monomorphic_StaticInline M2 eager-host/baseline：0.5586/0.4390 ms，+27.3%（门槛 +5.0%），配对区间 +24.8%～+97.4%，离散 70%/69%，n=10
+G1 通过 Monomorphic_StaticInline M3 eager-host/baseline：0.1810/0.2882 ms，-37.2%（门槛 +5.0%），配对区间 -57.3%～-33.0%，离散 5%/108%，n=10
+G1 证据不足 Monomorphic_StaticInline M3c eager-host/baseline：0.1928/0.2863 ms，-32.6%（门槛 +5.0%），配对区间 -37.3%～+14.4%，离散 5%/97%，n=10
+G1 通过 ObjectCreateAndField_10k M1 eager-host/baseline：10.2306/12.7738 ms，-19.9%（门槛 +5.0%），配对区间 -21.1%～-17.8%，离散 3%/3%，n=10
+G1 通过 ObjectCreateAndField_10k M2 eager-host/baseline：0.4850/1.1732 ms，-58.7%（门槛 +5.0%），配对区间 -66.2%～-14.3%，离散 172%/78%，n=10
+G1 通过 ObjectCreateAndField_10k M3 eager-host/baseline：0.4882/1.1776 ms，-58.5%（门槛 +5.0%），配对区间 -66.0%～-12.3%，离散 162%/78%，n=10
+G1 通过 ObjectCreateAndField_10k M3c eager-host/baseline：0.5005/1.1916 ms，-58.0%（门槛 +5.0%），配对区间 -65.4%～-13.1%，离散 160%/77%，n=10
+G1 通过 CollectionList_10k M1 eager-host/baseline：8.3461/10.6676 ms，-21.8%（门槛 +5.0%），配对区间 -22.9%～-18.8%，离散 3%/3%，n=10
+G1 证据不足 CollectionList_10k M2 eager-host/baseline：0.1526/0.1527 ms，-0.1%（门槛 +5.0%），配对区间 -1.0%～+7.4%，离散 65%/5%，n=10
+G1 不通过 CollectionList_10k M3 eager-host/baseline：0.1568/0.1487 ms，+5.5%（门槛 +5.0%），配对区间 +2.0%～+9.2%，离散 7%/6%，n=10，区间跨越门槛
+G1 证据不足 CollectionList_10k M3c eager-host/baseline：0.1658/0.1605 ms，+3.3%（门槛 +5.0%），配对区间 +2.3%～+6.6%，离散 6%/4%，n=10
+G1 通过 SingleLongLoop_1M M1 eager-host/baseline：10.1681/11.6610 ms，-12.8%（门槛 +5.0%），配对区间 -15.4%～-11.2%，离散 4%/3%，n=10
+G1 不通过 SingleLongLoop_1M M2 eager-host/baseline：2.2946/2.1700 ms，+5.7%（门槛 +5.0%），配对区间 +0.1%～+9.0%，离散 5%/5%，n=10，区间跨越门槛
+G1 不通过 SingleLongLoop_1M M3 eager-host/baseline：2.3034/2.1692 ms，+6.2%（门槛 +5.0%），配对区间 +0.7%～+9.9%，离散 7%/4%，n=10，区间跨越门槛
+G1 不通过 SingleLongLoop_1M M3c eager-host/baseline：2.3205/2.1827 ms，+6.3%（门槛 +5.0%），配对区间 +1.0%～+9.5%，离散 7%/4%，n=10，区间跨越门槛
+G1 通过 ClosureWriteBack_10k M1 eager-host/baseline：4.6669/4.8422 ms，-3.6%（门槛 +5.0%），配对区间 -5.1%～-2.0%，离散 5%/3%，n=10
+G1 不通过 ClosureWriteBack_10k M2 eager-host/baseline：1.2039/1.1034 ms，+9.1%（门槛 +5.0%），配对区间 +5.2%～+11.8%，离散 6%/5%，n=10
+G1 不通过 ClosureWriteBack_10k M3 eager-host/baseline：1.2124/1.1229 ms，+8.0%（门槛 +5.0%），配对区间 +5.4%～+12.2%，离散 6%/4%，n=10
+G1 不通过 ClosureWriteBack_10k M3c eager-host/baseline：1.2211/1.1309 ms，+8.0%（门槛 +5.0%），配对区间 +5.2%～+11.8%，离散 6%/4%，n=10
+G1 通过 ExceptionDense_1k M1 eager-host/baseline：2.7033/3.6715 ms，-26.4%（门槛 +5.0%），配对区间 -27.4%～-25.9%，离散 3%/3%，n=10
+G1 通过 ExceptionDense_1k M2 eager-host/baseline：1.3194/2.4797 ms，-46.8%（门槛 +5.0%），配对区间 -48.0%～-25.7%，离散 42%/7%，n=10
+G1 通过 ExceptionDense_1k M3 eager-host/baseline：1.2383/2.4769 ms，-50.0%（门槛 +5.0%），配对区间 -50.4%～-28.0%，离散 47%/11%，n=10
+G1 通过 ExceptionDense_1k M3c eager-host/baseline：1.2910/2.4671 ms，-47.7%（门槛 +5.0%），配对区间 -49.0%～-27.5%，离散 42%/8%，n=10
+G1 通过 FunctionFanOut_12x600 M1 eager-host/baseline：58.3882/79.0907 ms，-26.2%（门槛 +5.0%），配对区间 -27.1%～-25.6%，离散 3%/2%，n=10
+G1 不通过 FunctionFanOut_12x600 M2 eager-host/baseline：0.3924/0.3279 ms，+19.7%（门槛 +5.0%），配对区间 +16.1%～+22.0%，离散 12%/20%，n=10
+G1 证据不足 FunctionFanOut_12x600 M3 eager-host/baseline：0.3456/0.3366 ms，+2.7%（门槛 +5.0%），配对区间 -5.1%～+7.0%，离散 16%/23%，n=10
+G1 通过 FunctionFanOut_12x600 M3c eager-host/baseline：0.3429/0.3420 ms，+0.3%（门槛 +5.0%），配对区间 -10.0%～+3.2%，离散 17%/22%，n=10
+G1 通过 ReceiverPhases_9k M1 eager-host/baseline：13.5584/17.0988 ms，-20.7%（门槛 +5.0%），配对区间 -22.1%～-18.6%，离散 4%/3%，n=10
+G1 不通过 ReceiverPhases_9k M2 eager-host/baseline：1.0390/0.8938 ms，+16.2%（门槛 +5.0%），配对区间 +4.1%～+37.9%，离散 26%/61%，n=10，区间跨越门槛
+G1 通过 ReceiverPhases_9k M3 eager-host/baseline：0.6810/0.9269 ms，-26.5%（门槛 +5.0%），配对区间 -41.1%～-10.8%，离散 50%/61%，n=10
+G1 通过 ReceiverPhases_9k M3c eager-host/baseline：0.6944/0.9149 ms，-24.1%（门槛 +5.0%），配对区间 -39.4%～-6.8%，离散 50%/60%，n=10
+G2 通过 ArithmeticLoop_10 M2 observe/off：0.0019/0.0019 ms，+1.9%（门槛 +266.8%），配对区间 -0.4%～+5.4%，离散 6%/4%，n=10
+G2 通过 ArithmeticLoop_50k M2 observe/off：1.0238/1.0252 ms，-0.1%（门槛 +5.0%），配对区间 -3.9%～+2.1%，离散 5%/6%，n=10
+G2 证据不足 FunctionCall_8Args_30k M2 observe/off：8.9456/8.6305 ms，+3.7%（门槛 +5.0%），配对区间 +0.9%～+5.5%，离散 6%/4%，n=10
+G2 通过 ObjectFieldAndMethod_20k M2 observe/off：3.8342/3.7747 ms，+1.6%（门槛 +5.0%），配对区间 -2.7%～+4.7%，离散 5%/7%，n=10
+G2 证据不足 PolymorphicDispatch_10k M2 observe/off：4.2026/4.0161 ms，+4.6%（门槛 +5.0%），配对区间 -2.8%～+9.8%，离散 15%/9%，n=10
+G2 通过 SmallCalls_10 M2 observe/off：0.0154/0.0146 ms，+5.2%（门槛 +34.2%），配对区间 +2.0%～+7.1%，离散 4%/4%，n=10
+G2 证据不足 SmallCalls_40 M2 observe/off：0.0561/0.0545 ms，+2.8%（门槛 +5.0%），配对区间 +0.8%～+6.1%，离散 5%/3%，n=10
+G2 证据不足 Polymorphic_1Types M2 observe/off：2.1119/2.0471 ms，+3.2%（门槛 +5.0%），配对区间 +0.3%～+5.2%，离散 4%/5%，n=10
+G2 证据不足 Polymorphic_2Types M2 observe/off：2.2513/2.1551 ms，+4.5%（门槛 +5.0%），配对区间 +1.2%～+7.3%，离散 5%/4%，n=10
+G2 不通过 Polymorphic_4Types M2 observe/off：2.3548/2.1986 ms，+7.1%（门槛 +5.0%），配对区间 +3.3%～+12.7%，离散 10%/6%，n=10，区间跨越门槛
+G2 通过 Polymorphic_5Types M2 observe/off：6.1286/6.0104 ms，+2.0%（门槛 +5.0%），配对区间 +0.7%～+4.0%，离散 2%/4%，n=10
+G2 通过 Polymorphic_8Types M2 observe/off：11.8566/11.7568 ms，+0.8%（门槛 +5.0%），配对区间 -0.3%～+3.0%，离散 4%/4%，n=10
+G2 通过 Polymorphic_16Types M2 observe/off：16.9091/16.9488 ms，-0.2%（门槛 +5.0%），配对区间 -1.8%～+1.1%，离散 4%/4%，n=10
+G2 证据不足 Monomorphic_StaticInline M2 observe/off：2.2069/2.1236 ms，+3.9%（门槛 +5.0%），配对区间 -0.8%～+6.8%，离散 9%/7%，n=10
+G2 通过 ObjectCreateAndField_10k M2 observe/off：17.8882/18.0469 ms，-0.9%（门槛 +5.0%），配对区间 -2.6%～+2.7%，离散 6%/5%，n=10
+G2 通过 CollectionList_10k M2 observe/off：1.0989/1.1266 ms，-2.5%（门槛 +5.0%），配对区间 -5.3%～-0.6%，离散 3%/5%，n=10
+G2 通过 SingleLongLoop_1M M2 observe/off：17.2029/18.6181 ms，-7.6%（门槛 +5.0%），配对区间 -10.0%～-4.9%，离散 6%/16%，n=10
+G2 通过 ClosureWriteBack_10k M2 observe/off：2.1085/2.1046 ms，+0.2%（门槛 +5.0%），配对区间 -3.4%～+4.9%，离散 15%/14%，n=10
+G2 不通过 ExceptionDense_1k M2 observe/off：1.6511/1.3531 ms，+22.0%（门槛 +5.0%），配对区间 -31.2%～+43.4%，离散 56%/44%，n=10，区间跨越门槛
+G2 不通过 FunctionFanOut_12x600 M2 observe/off：2.2715/2.1608 ms，+5.1%（门槛 +5.0%），配对区间 -0.5%～+7.4%，离散 14%/10%，n=10，区间跨越门槛
+G2 证据不足 ReceiverPhases_9k M2 observe/off：2.1347/2.0545 ms，+3.9%（门槛 +5.0%），配对区间 +0.7%～+7.4%，离散 5%/4%，n=10
+G2 通过 ArithmeticLoop_10 每次执行分配：observe 512 B，off 512 B
+G2 通过 ArithmeticLoop_50k 每次执行分配：observe 536 B，off 536 B
+G2 通过 FunctionCall_8Args_30k 每次执行分配：observe 536 B，off 536 B
+G2 通过 ObjectFieldAndMethod_20k 每次执行分配：observe 1680 B，off 1880 B
+G2 通过 PolymorphicDispatch_10k 每次执行分配：observe 242704 B，off 242704 B
+G2 通过 SmallCalls_10 每次执行分配：observe 512 B，off 512 B
+G2 通过 SmallCalls_40 每次执行分配：observe 512 B，off 512 B
+G2 通过 Polymorphic_1Types 每次执行分配：observe 1184 B，off 1184 B
+G2 通过 Polymorphic_2Types 每次执行分配：observe 1280 B，off 1280 B
+G2 通过 Polymorphic_4Types 每次执行分配：observe 1472 B，off 1472 B
+G2 通过 Polymorphic_5Types 每次执行分配：observe 4467344 B，off 4467344 B
+G2 通过 Polymorphic_8Types 每次执行分配：observe 11167824 B，off 11167824 B
+G2 通过 Polymorphic_16Types 每次执行分配：observe 16752576 B，off 16752576 B
+G2 通过 Monomorphic_StaticInline 每次执行分配：observe 1280 B，off 1280 B
+G2 通过 ObjectCreateAndField_10k 每次执行分配：observe 10645544 B，off 10645544 B
+G2 通过 CollectionList_10k 每次执行分配：observe 405032 B，off 405032 B
+G2 通过 SingleLongLoop_1M 每次执行分配：observe 536 B，off 536 B
+G2 通过 ClosureWriteBack_10k 每次执行分配：observe 912 B，off 912 B
+G2 通过 ExceptionDense_1k 每次执行分配：observe 1300512 B，off 1300512 B
+G2 通过 FunctionFanOut_12x600 每次执行分配：observe 536 B，off 536 B
+G2 通过 ReceiverPhases_9k 每次执行分配：observe 1376 B，off 1376 B
+G3 通过 ArithmeticLoop_10 M1 adaptive/off：0.0042/0.0038 ms，+9.2%（门槛 +131.6%），配对区间 +5.3%～+10.8%，离散 7%/5%，n=10
+G3 通过 ArithmeticLoop_10 M1 adaptive/eager：0.0042/4.3370 ms，-99.9%（门槛 -50.0%），配对区间 -99.9%～-99.9%，离散 7%/3%，n=10
+G3 通过 SmallCalls_10 M1 adaptive/off：0.0171/0.0161 ms，+6.5%（门槛 +31.1%），配对区间 +1.8%～+8.7%，离散 10%/6%，n=10
+G3 通过 SmallCalls_10 M1 adaptive/eager：0.0171/7.8798 ms，-99.8%（门槛 -50.0%），配对区间 -99.8%～-99.8%，离散 10%/4%，n=10
+G3 通过 SmallCalls_40 M1 adaptive/off：0.0563/0.0535 ms，+5.3%（门槛 +10.0%），配对区间 +2.8%～+7.0%，离散 4%/4%，n=10
+G3 通过 SmallCalls_40 M1 adaptive/eager：0.0563/7.8452 ms，-99.3%（门槛 -50.0%），配对区间 -99.3%～-99.3%，离散 4%/4%，n=10
+G3 通过 ArithmeticLoop_10 M1 shared-osr/off：0.0042/0.0038 ms，+10.5%（门槛 +131.6%），配对区间 +7.7%～+15.8%，离散 7%/5%，n=10
+G3 通过 ArithmeticLoop_10 M1 shared-osr/eager：0.0042/4.3370 ms，-99.9%（门槛 -50.0%），配对区间 -99.9%～-99.9%，离散 7%/3%，n=10
+G3 通过 SmallCalls_10 M1 shared-osr/off：0.0176/0.0161 ms，+9.3%（门槛 +31.1%），配对区间 +7.3%～+10.8%，离散 3%/6%，n=10
+G3 通过 SmallCalls_10 M1 shared-osr/eager：0.0176/7.8798 ms，-99.8%（门槛 -50.0%），配对区间 -99.8%～-99.8%，离散 3%/4%，n=10
+G3 通过 SmallCalls_40 M1 shared-osr/off：0.0568/0.0535 ms，+6.3%（门槛 +10.0%），配对区间 +4.1%～+7.5%，离散 3%/4%，n=10
+G3 通过 SmallCalls_40 M1 shared-osr/eager：0.0568/7.8452 ms，-99.3%（门槛 -50.0%），配对区间 -99.3%～-99.3%，离散 3%/4%，n=10
+G3 通过 ArithmeticLoop_10 首次执行零编译：编译与委托执行次数最大 0
+G3 通过 ArithmeticLoop_10 shared-osr 首次执行零编译：shared-osr 编译与委托执行次数最大 0
+G3 通过 SmallCalls_10 首次执行零编译：编译与委托执行次数最大 0
+G3 通过 SmallCalls_10 shared-osr 首次执行零编译：shared-osr 编译与委托执行次数最大 0
+G3 通过 SmallCalls_40 首次执行零编译：编译与委托执行次数最大 0
+G3 通过 SmallCalls_40 shared-osr 首次执行零编译：shared-osr 编译与委托执行次数最大 0
+G4 通过 ArithmeticLoop_50k M2 shared-osr/eager：0.1189/0.1183 ms，+0.5%（门槛 +10.0%），配对区间 -0.9%～+4.6%，离散 9%/4%，n=10
+G4 通过 FunctionCall_8Args_30k M2 shared-osr/eager：0.3985/1.0574 ms，-62.3%（门槛 +10.0%），配对区间 -63.6%～-0.4%，离散 3%/70%，n=10
+G4 通过 ObjectFieldAndMethod_20k M2 shared-osr/eager：0.3492/0.5334 ms，-34.5%（门槛 +10.0%），配对区间 -39.7%～-2.0%，离散 7%/46%，n=10
+G4 通过 SingleLongLoop_1M M1 shared-osr/eager：8.6165/10.1111 ms，-14.8%（门槛 +10.0%），配对区间 -15.7%～-14.0%，离散 3%/2%，n=10
+G4 通过 ArithmeticLoop_10 M3 shared-osr/eager：0.0037/0.0010 ms，+270.0%（门槛 +500.0%），配对区间 +260.0%～+270.0%，离散 5%/0%，n=10
+G4 通过 ArithmeticLoop_50k M3 shared-osr/eager：0.1217/0.1198 ms，+1.5%（门槛 +10.0%），配对区间 +0.5%～+4.8%，离散 4%/3%，n=10
+G4 通过 FunctionCall_8Args_30k M3 shared-osr/eager：0.4050/0.4017 ms，+0.8%（门槛 +10.0%），配对区间 +0.0%～+1.6%，离散 2%/2%，n=10
+G4 通过 ObjectFieldAndMethod_20k M3 shared-osr/eager：0.3541/0.5366 ms，-34.0%（门槛 +10.0%），配对区间 -38.8%～-2.7%，离散 6%/42%，n=10
+G4 不通过 PolymorphicDispatch_10k M3 shared-osr/eager：4.7424/0.6798 ms，+597.7%（门槛 +10.0%），配对区间 +280.4%～+749.5%，离散 79%/108%，n=10
+G4 不通过 SmallCalls_10 M3 shared-osr/eager：0.0176/0.0018 ms，+877.8%（门槛 +277.8%），配对区间 +831.6%～+883.3%，离散 1%/11%，n=10
+G4 不通过 SmallCalls_40 M3 shared-osr/eager：0.0597/0.0030 ms，+1890.0%（门槛 +166.7%），配对区间 +1753.1%～+1934.5%，离散 3%/20%，n=10
+G4 不通过 Polymorphic_1Types M3 shared-osr/eager：3.0054/0.5593 ms，+437.4%（门槛 +10.0%），配对区间 +358.5%～+741.8%，离散 3%/56%，n=10
+G4 不通过 Polymorphic_2Types M3 shared-osr/eager：3.5367/0.3662 ms，+865.7%（门槛 +10.0%），配对区间 +756.8%～+880.3%，离散 12%/66%，n=10
+G4 不通过 Polymorphic_4Types M3 shared-osr/eager：4.6791/0.7957 ms，+488.1%（门槛 +10.0%），配对区间 +296.3%～+799.2%，离散 141%/28%，n=10
+G4 不通过 Polymorphic_5Types M3 shared-osr/eager：6.1334/4.3646 ms，+40.5%（门槛 +10.0%），配对区间 +38.0%～+43.0%，离散 2%/2%，n=10
+G4 不通过 Polymorphic_8Types M3 shared-osr/eager：12.0088/10.2961 ms，+16.6%（门槛 +10.0%），配对区间 +15.3%～+17.7%，离散 2%/3%，n=10
+G4 不通过 Polymorphic_16Types M3 shared-osr/eager：17.2924/15.6266 ms，+10.7%（门槛 +10.0%），配对区间 +9.2%～+12.9%，离散 3%/3%，n=10，区间跨越门槛
+G4 不通过 Monomorphic_StaticInline M3 shared-osr/eager：6.0614/0.1788 ms，+3291.0%（门槛 +10.0%），配对区间 +2865.4%～+4512.7%，离散 57%/30%，n=10
+G4 不通过 ObjectCreateAndField_10k M3 shared-osr/eager：12.0478/0.4735 ms，+2444.7%（门槛 +10.0%），配对区间 +2372.6%～+2501.6%，离散 14%/6%，n=10
+G4 通过 CollectionList_10k M3 shared-osr/eager：0.1586/0.1548 ms，+2.4%（门槛 +10.0%），配对区间 -0.7%～+6.3%，离散 8%/3%，n=10
+G4 通过 SingleLongLoop_1M M3 shared-osr/eager：2.2913/2.3300 ms，-1.7%（门槛 +10.0%），配对区间 -4.9%～+5.7%，离散 6%/6%，n=10
+G4 通过 ClosureWriteBack_10k M3 shared-osr/eager：1.1898/1.2168 ms，-2.2%（门槛 +10.0%），配对区间 -6.9%～+1.1%，离散 5%/32%，n=10
+G4 不通过 ExceptionDense_1k M3 shared-osr/eager：1.9497/1.5617 ms，+24.8%（门槛 +10.0%），配对区间 +10.1%～+60.6%，离散 44%/34%，n=10
+G4 不通过 FunctionFanOut_12x600 M3 shared-osr/eager：3.2050/0.3465 ms，+825.1%（门槛 +10.0%），配对区间 +517.7%～+1151.1%，离散 85%/8%，n=10
+G4 不通过 ReceiverPhases_9k M3 shared-osr/eager：5.8462/0.6899 ms，+747.4%（门槛 +10.0%），配对区间 +400.6%～+1542.4%，离散 44%/50%，n=10
+G4 通过 ArithmeticLoop_10 M3c shared-osr/eager：0.0135/0.0105 ms，+29.0%（门槛 +47.6%），配对区间 +27.4%～+37.4%，离散 8%/8%，n=10
+G4 通过 ArithmeticLoop_50k M3c shared-osr/eager：0.1329/0.1298 ms，+2.3%（门槛 +10.0%），配对区间 +0.7%～+4.7%，离散 3%/3%，n=10
+G4 通过 FunctionCall_8Args_30k M3c shared-osr/eager：0.4148/0.4126 ms，+0.5%（门槛 +10.0%），配对区间 +0.2%～+0.8%，离散 2%/1%，n=10
+G4 通过 ObjectFieldAndMethod_20k M3c shared-osr/eager：0.3661/0.5478 ms，-33.2%（门槛 +10.0%），配对区间 -37.8%～-2.2%，离散 6%/41%，n=10
+G4 不通过 PolymorphicDispatch_10k M3c shared-osr/eager：4.3818/0.6927 ms，+532.5%（门槛 +10.0%），配对区间 +276.3%～+725.9%，离散 87%/107%，n=10
+G4 不通过 SmallCalls_10 M3c shared-osr/eager：0.0282/0.0117 ms，+141.0%（门槛 +42.7%），配对区间 +132.8%～+145.2%，离散 3%/7%，n=10
+G4 不通过 SmallCalls_40 M3c shared-osr/eager：0.0701/0.0130 ms，+436.8%（门槛 +38.3%），配对区间 +426.5%～+444.6%，离散 3%/8%，n=10
+G4 不通过 Polymorphic_1Types M3c shared-osr/eager：3.0241/0.5718 ms，+428.9%（门槛 +10.0%），配对区间 +351.9%～+717.7%，离散 3%/55%，n=10
+G4 不通过 Polymorphic_2Types M3c shared-osr/eager：3.5455/0.3800 ms，+833.2%（门槛 +10.0%），配对区间 +734.0%～+847.8%，离散 12%/63%，n=10
+G4 不通过 Polymorphic_4Types M3c shared-osr/eager：4.7640/0.8050 ms，+491.8%（门槛 +10.0%），配对区间 +297.1%～+781.7%，离散 138%/27%，n=10
+G4 不通过 Polymorphic_5Types M3c shared-osr/eager：6.3430/4.4871 ms，+41.4%（门槛 +10.0%），配对区间 +38.9%～+42.6%，离散 2%/3%，n=10
+G4 不通过 Polymorphic_8Types M3c shared-osr/eager：12.0291/10.2727 ms，+17.1%（门槛 +10.0%），配对区间 +15.8%～+18.1%，离散 2%/2%，n=10
+G4 不通过 Polymorphic_16Types M3c shared-osr/eager：17.3291/15.6084 ms，+11.0%（门槛 +10.0%），配对区间 +8.8%～+13.3%，离散 3%/4%，n=10，区间跨越门槛
+G4 不通过 Monomorphic_StaticInline M3c shared-osr/eager：6.0682/0.1907 ms，+3082.1%（门槛 +10.0%），配对区间 +2694.3%～+4364.0%，离散 82%/28%，n=10
+G4 不通过 ObjectCreateAndField_10k M3c shared-osr/eager：12.0035/0.4849 ms，+2375.2%（门槛 +10.0%），配对区间 +2316.3%～+2438.4%，离散 18%/5%，n=10
+G4 通过 CollectionList_10k M3c shared-osr/eager：0.1696/0.1658 ms，+2.3%（门槛 +10.0%），配对区间 +1.2%～+4.9%，离散 5%/3%，n=10
+G4 通过 SingleLongLoop_1M M3c shared-osr/eager：2.3224/2.3296 ms，-0.3%（门槛 +10.0%），配对区间 -4.8%～+5.6%，离散 6%/6%，n=10
+G4 通过 ClosureWriteBack_10k M3c shared-osr/eager：1.2031/1.2202 ms，-1.4%（门槛 +10.0%），配对区间 -5.5%～+1.0%，离散 4%/31%，n=10
+G4 不通过 ExceptionDense_1k M3c shared-osr/eager：1.9291/1.5876 ms，+21.5%（门槛 +10.0%），配对区间 +9.0%～+54.5%，离散 44%/32%，n=10，区间跨越门槛
+G4 不通过 FunctionFanOut_12x600 M3c shared-osr/eager：3.2771/0.3422 ms，+857.8%（门槛 +10.0%），配对区间 +577.1%～+1173.2%，离散 80%/6%，n=10
+G4 不通过 ReceiverPhases_9k M3c shared-osr/eager：5.8146/0.6977 ms，+733.4%（门槛 +10.0%），配对区间 +395.7%～+1467.2%，离散 44%/52%，n=10
+G5 通过 PolymorphicDispatch_10k M2 adaptive/off：1.1953/4.0161 ms，-70.2%（门槛 +10.0%），配对区间 -74.0%～-57.7%，离散 77%/9%，n=10
+G5 通过 Polymorphic_2Types M2 adaptive/off：0.3715/2.1551 ms，-82.8%（门槛 +10.0%），配对区间 -83.1%～-82.0%，离散 7%/4%，n=10
+G5 通过 Polymorphic_4Types M2 adaptive/off：0.5570/2.1986 ms，-74.7%（门槛 +10.0%），配对区间 -82.3%～-58.4%，离散 97%/6%，n=10
+G5 通过 Polymorphic_5Types M2 adaptive/off：4.3612/6.0104 ms，-27.4%（门槛 +10.0%），配对区间 -28.2%～-25.5%，离散 5%/4%，n=10
+G5 通过 Polymorphic_8Types M2 adaptive/off：10.3479/11.7568 ms，-12.0%（门槛 +10.0%），配对区间 -13.5%～-10.8%，离散 4%/4%，n=10
+G5 通过 Polymorphic_16Types M2 adaptive/off：15.7630/16.9488 ms，-7.0%（门槛 +10.0%），配对区间 -9.5%～-4.7%，离散 6%/4%，n=10
+G5 证据不足 Polymorphic_1Types M2 adaptive/eager：0.3742/0.8695 ms，-57.0%（门槛 +5.0%），配对区间 -61.0%～+8.1%，离散 2%/72%，n=10
+G5 证据不足 Monomorphic_StaticInline M2 adaptive/eager：0.5559/0.5568 ms，-0.2%（门槛 +5.0%），配对区间 -3.3%～+208.8%，离散 4%/79%，n=10
+G6 通过 Polymorphic_1Types M2 tier2/adaptive：0.1341/0.3742 ms，-64.2%（门槛 -10.0%），配对区间 -64.6%～-44.4%，离散 58%/2%，n=10
+G6 通过 ArithmeticLoop_10 M2 tier2/adaptive：0.0006/0.0006 ms，+0.1%（门槛 +890.1%），配对区间 -1.5%～+0.4%，离散 3%/4%，n=10
+G6 通过 ArithmeticLoop_50k M2 tier2/adaptive：0.1187/0.1193 ms，-0.5%（门槛 +5.0%），配对区间 -2.2%～+2.5%，离散 3%/3%，n=10
+G6 通过 FunctionCall_8Args_30k M2 tier2/adaptive：0.3997/0.4001 ms，-0.1%（门槛 +5.0%），配对区间 -0.8%～+0.0%，离散 3%/1%，n=10
+G6 通过 ObjectFieldAndMethod_20k M2 tier2/adaptive：0.3524/0.3471 ms，+1.5%（门槛 +5.0%），配对区间 -2.8%～+3.1%，离散 4%/8%，n=10
+G6 证据不足 PolymorphicDispatch_10k M2 tier2/adaptive：1.1502/1.1953 ms，-3.8%（门槛 +5.0%），配对区间 -36.8%～+10.2%，离散 74%/77%，n=10
+G6 通过 SmallCalls_10 M2 tier2/adaptive：0.0011/0.0011 ms，+0.4%（门槛 +436.6%），配对区间 -0.3%～+1.7%，离散 2%/3%，n=10
+G6 通过 SmallCalls_40 M2 tier2/adaptive：0.0029/0.0029 ms，+0.2%（门槛 +174.4%），配对区间 -1.2%～+2.0%，离散 2%/3%，n=10
+G6 不通过 Polymorphic_2Types M2 tier2/adaptive：0.4192/0.3715 ms，+12.9%（门槛 +5.0%），配对区间 +9.4%～+14.8%，离散 78%/7%，n=10
+G6 证据不足 Polymorphic_4Types M2 tier2/adaptive：0.4931/0.5570 ms，-11.5%（门槛 +5.0%），配对区间 -42.5%～+81.8%，离散 163%/97%，n=10
+G6 通过 Polymorphic_5Types M2 tier2/adaptive：4.3780/4.3612 ms，+0.4%（门槛 +5.0%），配对区间 -0.7%～+2.1%，离散 5%/5%，n=10
+G6 通过 Polymorphic_8Types M2 tier2/adaptive：10.3366/10.3479 ms，-0.1%（门槛 +5.0%），配对区间 -2.4%～+1.7%，离散 5%/4%，n=10
+G6 通过 Polymorphic_16Types M2 tier2/adaptive：15.5668/15.7630 ms，-1.2%（门槛 +5.0%），配对区间 -3.5%～+2.3%，离散 5%/6%，n=10
+G6 通过 Monomorphic_StaticInline M2 tier2/adaptive：0.5525/0.5559 ms，-0.6%（门槛 +5.0%），配对区间 -75.8%～+1.2%，离散 78%/4%，n=10
+G6 不通过 ObjectCreateAndField_10k M2 tier2/adaptive：0.8828/0.7181 ms，+22.9%（门槛 +5.0%），配对区间 -43.1%～+87.5%，离散 52%/65%，n=10，区间跨越门槛
+G6 证据不足 CollectionList_10k M2 tier2/adaptive：0.1646/0.1589 ms，+3.6%（门槛 +5.0%），配对区间 -4.1%～+8.6%，离散 9%/13%，n=10
+G6 通过 SingleLongLoop_1M M2 tier2/adaptive：2.2830/2.2767 ms，+0.3%（门槛 +5.0%），配对区间 -2.3%～+2.4%，离散 5%/4%，n=10
+G6 通过 ClosureWriteBack_10k M2 tier2/adaptive：1.1929/1.1849 ms，+0.7%（门槛 +5.0%），配对区间 -1.9%～+1.4%，离散 5%/5%，n=10
+G6 通过 ExceptionDense_1k M2 tier2/adaptive：3.0657/3.0767 ms，-0.4%（门槛 +5.0%），配对区间 -1.0%～+0.3%，离散 2%/3%，n=10
+G6 通过 FunctionFanOut_12x600 M2 tier2/adaptive：0.3035/0.3046 ms，-0.4%（门槛 +5.0%），配对区间 -3.1%～+0.7%，离散 4%/26%，n=10
+G6 证据不足 ReceiverPhases_9k M2 tier2/adaptive：0.3800/0.3681 ms，+3.2%（门槛 +5.0%），配对区间 -53.5%～+6.5%，离散 85%/125%，n=10
+G6 通过 ArithmeticLoop_10 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 ArithmeticLoop_50k 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 FunctionCall_8Args_30k 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 ObjectFieldAndMethod_20k 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 PolymorphicDispatch_10k 稳定段不再编译：稳定段内编译次数最大 0
+G6 不通过 SmallCalls_10 稳定段不再编译：稳定段内编译次数最大 1
+G6 通过 SmallCalls_40 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 Polymorphic_1Types 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 Polymorphic_2Types 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 Polymorphic_4Types 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 Polymorphic_5Types 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 Polymorphic_8Types 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 Polymorphic_16Types 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 Monomorphic_StaticInline 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 ObjectCreateAndField_10k 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 CollectionList_10k 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 SingleLongLoop_1M 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 ClosureWriteBack_10k 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 ExceptionDense_1k 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 FunctionFanOut_12x600 稳定段不再编译：稳定段内编译次数最大 0
+G6 通过 ReceiverPhases_9k 稳定段不再编译：稳定段内编译次数最大 0
+G4 通过 M4 短脚本 10 次循环 .old8 SharedOsr/Eager：176.2/199.1 ms，-11.5%，配对区间 -13.2%～-9.9%，n=15
+G4 通过 M4 短脚本 10 次循环 .o8c SharedOsr/Eager：81.5/105.8 ms，-22.9%，配对区间 -24.0%～-21.7%，n=15
+G4 不通过 M4 循环 5 万次 .old8 SharedOsr/Eager：240.9/198.3 ms，+21.5%，配对区间 +17.8%～+21.8%，n=15
+G4 不通过 M4 循环 5 万次 .o8c SharedOsr/Eager：142.8/107.2 ms，+33.2%，配对区间 +32.7%～+38.8%，n=15
+G4 不通过 M4 单次长循环 96 万次 .old8 SharedOsr/Eager：244.0/201.8 ms，+20.9%，配对区间 +17.6%～+20.8%，n=15
+G4 不通过 M4 单次长循环 96 万次 .o8c SharedOsr/Eager：150.1/108.9 ms，+37.8%，配对区间 +33.1%～+38.9%，n=15
+G4 不通过 M4 小函数 2 万次调用 .old8 SharedOsr/Eager：254.8/205.3 ms，+24.1%，配对区间 +20.0%～+25.4%，n=15
+G4 不通过 M4 小函数 2 万次调用 .o8c SharedOsr/Eager：152.8/108.8 ms，+40.4%，配对区间 +39.0%～+47.0%，n=15
+G7 通过 M5 adaptive/fixed 滞留虚拟机：最多 0
+G7 通过 M5 adaptive/fixed 滞留宿主：宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主
+G7 通过 M5 adaptive/fixed 状态量：单 VM 最多跟踪 5 个函数
+G7 通过 M5 adaptive/fixed 存活量：前半 1758 KiB，后半 1766 KiB
+G7 通过 M5 adaptive/fixed 每轮分配：前半 13467276 B，后半 13467277 B
+G7 通过 M5 adaptive/rotating 滞留虚拟机：最多 0
+G7 通过 M5 adaptive/rotating 滞留宿主：宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主
+G7 通过 M5 adaptive/rotating 状态量：单 VM 最多跟踪 5 个函数
+G7 通过 M5 adaptive/rotating 存活量：前半 1765 KiB，后半 1767 KiB
+G7 通过 M5 adaptive/rotating 每轮分配：前半 13484873 B，后半 13484873 B
+G7 通过 M5 tier2/fixed 滞留虚拟机：最多 0
+G7 通过 M5 tier2/fixed 滞留宿主：宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主
+G7 通过 M5 tier2/fixed 状态量：单 VM 最多跟踪 5 个函数
+G7 通过 M5 tier2/fixed 存活量：前半 1774 KiB，后半 1775 KiB
+G7 通过 M5 tier2/fixed 每轮分配：前半 13470709 B，后半 13471402 B
+G7 通过 M5 tier2/rotating 滞留虚拟机：最多 0
+G7 通过 M5 tier2/rotating 滞留宿主：宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主
+G7 通过 M5 tier2/rotating 状态量：单 VM 最多跟踪 5 个函数
+G7 通过 M5 tier2/rotating 存活量：前半 1774 KiB，后半 1774 KiB
+G7 通过 M5 tier2/rotating 每轮分配：前半 13489599 B，后半 13489268 B
+G7 通过 M5 shared-osr/fixed 滞留虚拟机：最多 0
+G7 通过 M5 shared-osr/fixed 滞留宿主：宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主
+G7 通过 M5 shared-osr/fixed 状态量：单 VM 最多跟踪 5 个函数
+G7 通过 M5 shared-osr/fixed 存活量：前半 1826 KiB，后半 1834 KiB
+G7 通过 M5 shared-osr/fixed 每轮分配：前半 13387702 B，后半 13387685 B
+G7 通过 M5 shared-osr/rotating 滞留虚拟机：最多 0
+G7 通过 M5 shared-osr/rotating 滞留宿主：宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主
+G7 通过 M5 shared-osr/rotating 状态量：单 VM 最多跟踪 5 个函数
+G7 通过 M5 shared-osr/rotating 存活量：前半 1830 KiB，后半 1835 KiB
+G7 通过 M5 shared-osr/rotating 每轮分配：前半 13486009 B，后半 13495306 B
+参考 通过 M5 eager/fixed 滞留虚拟机：最多 0
+参考 通过 M5 eager/fixed 滞留宿主：宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主
+参考 通过 M5 eager/fixed 状态量：单 VM 最多跟踪 0 个函数
+参考 通过 M5 eager/fixed 存活量：前半 1877 KiB，后半 1884 KiB
+参考 通过 M5 eager/fixed 每轮分配：前半 13385640 B，后半 13385318 B
+参考 通过 M5 eager/rotating 滞留虚拟机：最多 0
+参考 通过 M5 eager/rotating 滞留宿主：宿主 0、模块目录 0、DSL 目录 0；已检查 120 个，不含最后 1 个顶替宿主
+参考 通过 M5 eager/rotating 状态量：单 VM 最多跟踪 0 个函数
+参考 通过 M5 eager/rotating 存活量：前半 1877 KiB，后半 1885 KiB
+参考 通过 M5 eager/rotating 每轮分配：前半 13544541 B，后半 13544372 B
+G7 通过 M5 adaptive/fixed ArithmeticLoop_10 逐次新增分配：518860 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 adaptive/fixed SmallCalls_10 逐次新增分配：518860 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 adaptive/fixed ExceptionDense_1k 逐次新增分配：518860 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 518860 次
+G7 通过 M5 adaptive/fixed ReceiverPhases_9k 逐次新增分配：518860 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 4670258860 次
+G7 通过 M5 adaptive/rotating ArithmeticLoop_10 逐次新增分配：516880 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 adaptive/rotating SmallCalls_10 逐次新增分配：516880 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 adaptive/rotating ExceptionDense_1k 逐次新增分配：516880 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 516880 次
+G7 通过 M5 adaptive/rotating ReceiverPhases_9k 逐次新增分配：516880 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 4652436880 次
+G7 通过 M5 tier2/fixed ArithmeticLoop_10 逐次新增分配：475860 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 tier2/fixed SmallCalls_10 逐次新增分配：475860 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 tier2/fixed ExceptionDense_1k 逐次新增分配：475860 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 475860 次
+G7 通过 M5 tier2/fixed ReceiverPhases_9k 逐次新增分配：475840 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 4283035840 次
+G7 通过 M5 tier2/rotating ArithmeticLoop_10 逐次新增分配：479300 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 tier2/rotating SmallCalls_10 逐次新增分配：479300 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 tier2/rotating ExceptionDense_1k 逐次新增分配：479300 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 479300 次
+G7 通过 M5 tier2/rotating ReceiverPhases_9k 逐次新增分配：479300 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 4314179300 次
+G7 通过 M5 shared-osr/fixed ArithmeticLoop_10 逐次新增分配：722460 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 shared-osr/fixed SmallCalls_10 逐次新增分配：722460 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 shared-osr/fixed ExceptionDense_1k 逐次新增分配：722460 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 722460 次
+G7 通过 M5 shared-osr/fixed ReceiverPhases_9k 逐次新增分配：722440 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 6502682440 次
+G7 通过 M5 shared-osr/rotating ArithmeticLoop_10 逐次新增分配：435580 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 shared-osr/rotating SmallCalls_10 逐次新增分配：435580 次热调用中 0 次多于对照；单次绝对分配 512～512 B，Eager 512～512 B（含入口包装与返回值装箱）；热窗口委托执行 0 次
+G7 通过 M5 shared-osr/rotating ExceptionDense_1k 逐次新增分配：435580 次热调用中 0 次多于对照；单次绝对分配 1300512～1300512 B，Eager 1300512～1300512 B（含入口包装与返回值装箱）；热窗口委托执行 435580 次
+G7 通过 M5 shared-osr/rotating ReceiverPhases_9k 逐次新增分配：435560 次热调用中 0 次多于对照；单次绝对分配 840～840 B，Eager 840～840 B（含入口包装与返回值装箱）；热窗口委托执行 3920475560 次
+{"scope": "G1–G7 全部", "exit": 1, "gates": {"G1": "不通过", "G2": "不通过", "G3": "通过", "G4": "不通过", "G5": "证据不足", "G6": "不通过", "G7": "通过"}, "counts": {"G1": {"通过": 59, "不通过": 19, "证据不足": 6, "数据无效": 0}, "G2": {"通过": 32, "不通过": 3, "证据不足": 7, "数据无效": 0}, "G3": {"通过": 18, "不通过": 0, "证据不足": 0, "数据无效": 0}, "G4": {"通过": 20, "不通过": 34, "证据不足": 0, "数据无效": 0}, "G5": {"通过": 6, "不通过": 0, "证据不足": 2, "数据无效": 0}, "G6": {"通过": 35, "不通过": 3, "证据不足": 4, "数据无效": 0}, "G7": {"通过": 54, "不通过": 0, "证据不足": 0, "数据无效": 0}, "参考": {"通过": 10, "不通过": 0, "证据不足": 0, "数据无效": 0}}, "exceeded": {"G1": "19/84", "G1 M1": "1/21", "G1 M2": "9/21", "G1 M3": "5/21", "G1 M3c": "4/21", "G2": "3/21", "G2 M2": "3/21", "G3": "0/12", "G3 M1": "0/12", "G4": "34/54", "G4 M2": "0/3", "G4 M1": "0/1", "G4 M3": "14/21", "G4 M3c": "14/21", "G5": "0/8", "G5 M2": "0/8", "G6": "2/21", "G6 M2": "2/21", "G4 M4": "6/8"}}

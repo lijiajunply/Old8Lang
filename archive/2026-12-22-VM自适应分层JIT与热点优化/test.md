@@ -234,7 +234,7 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --vm-tier
 | `dotnet test tests/Old8Lang.Tests.Backends/... --settings tests/RunSettings/performance.runsettings --filter 'FullyQualifiedName~VmTierLifecycleTests|FullyQualifiedName~VmArithmeticConcurrencyRefreshTests'` | 26 项通过，0 失败、0 跳过 |
 | `python3 changes/.../artifacts/test_gate_tools.py -v` | 65 项通过 |
 | `python3 tests/Tools/check_layout.py` | 通过，0 条存量债务 |
-| `python3 tools/dev_check.py` | 布局、构建、Architecture 79 项通过；契约阶段 3945 项中 2 项失败（`CMD-024-INFO`、`CMD-024-FIELD` 已通过 IL/VM/VM 往返仍登记 CMD-049）及 `SYN-ERR-007-S2-CANCELLATION`/`CHILD-FAULT` 缺执行证据，均为本任务无关的既有门禁问题，已登记到 [Todo](../Todo.md) |
+| `python3 tools/dev_check.py` | 布局、构建、Architecture 79 项通过；契约阶段 3945 项中 2 项失败（`CMD-024-INFO`、`CMD-024-FIELD` 已通过 IL/VM/VM 往返仍登记 CMD-049）及 `SYN-ERR-007-S2-CANCELLATION`/`CHILD-FAULT` 缺执行证据，均为本任务无关的既有门禁问题，已登记到 [Todo](../../changes/Todo.md) |
 
 本机短测（Apple M4，Release，每场景每策略 5 个独立进程，取进程中位数的中位数；仅作诊断，不作 G1 正式判定）：
 
@@ -270,3 +270,84 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --vm-tier
 - 恢复本轮此前未提交的 Eager 热路径优化与 P7 短测记录（[artifacts/P7/20261228-head-g1-short](artifacts/P7/20261228-head-g1-short)），正式 G1–G7 仍未复测。
 
 修复后本机复测 `add1` 30,000 次 `ExecuteFrame` 调用（带 `try/catch` 阻止 JIT 编译）的 `-vm` 的 `VM Execution Time` 约 **90～103 ms**（中位数约 95 ms；复审前同场景 313 ms）；临时关闭守卫探测的对照组同为约 90 ms，确认剩余为 VM 解释循环固有开销。`VmRecursionTests` Release 用时约 **10 s**（复审前 22 s）。`dotnet build Old8Lang.slnx -c Release -warnaserror` 通过。正式 G1/G7 与性能档仍按本节前述待办保留。
+
+### 7.11 2026-12-29 最终全量验收（aa2228e41：默认档、性能档、G1–G7、M4 与 30 分钟长测）
+
+在冻结主线提交 `aa2228e41`（Apple M4、macOS、.NET 10.0.0、Release）上完成了全部构建、测试档位、门禁工具自测，以及独立进程 M1–M3、M4 端到端和 8 组 30 分钟 M5 长测。构建登记、原始样本与判定文件位于 [artifacts/P7/20261229-final-aa2228e41](artifacts/P7/20261229-final-aa2228e41/builds.json)；旧基线来自提交 `335615e97570ccffee19c5a33b0788b32f4fd893` 的独立 detached worktree（仅叠加 `Old8Lang.Benchmarks/` 测量适配文件），全部 6 份构建产物通过 `gate_identity.py verify`（`baseline=Absent`、`candidate/Eager=Eager`、`Off`/`Adaptive`/`SharedOsr` 各自真实 metadata 与 VM DLL 摘要均互不相同）。
+
+#### 构建与测试档位
+
+| 检查项 | 命令 | 结果 |
+|---|---|---|
+| 全解决方案 Release 构建 | `dotnet build Old8Lang.slnx -c Release -warnaserror --nologo -v q` | 通过，0 警告、0 错误 |
+| 开发自检 | `python3 tools/dev_check.py` | 通过：布局 0 债务，Debug 构建 0 警告，Architecture 79/79 通过 |
+| 门禁工具自测 | `python3 changes/.../artifacts/test_gate_tools.py -v` | 65/65 通过 |
+| 默认档七项目（Release） | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 13,078/13,078 通过（Parser 1493、Conformance 6428、Runtime 464、Backends 2257、Libraries 297、LanguageServer 1012、Integration 1127），0 失败、0 跳过 |
+| 性能档（Release / strict） | `python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate strict` | 516/516 通过（Parser 4、Conformance 75、Runtime 49、Backends 264、Libraries 11、LanguageServer 34、Integration 79），0 失败、0 跳过 |
+
+#### 正式采样规模
+
+- **M1–M3**：`isolated_recheck.py --processes 10 --arms baseline,eager-host,eager,off,observe,adaptive,shared-osr,tier2 --limit 60`（21 负载 × 8 策略 × 10 独立进程 = 1,680 有效样本，累计因外部负载超限作废 24 次，等待空闲 598 秒）。
+- **M4 端到端**：`m4_end_to_end.py --arms Off,Adaptive,Eager,SharedOsr --runs 15 --limit 60`（4 负载 × 2 格式 × 4 策略 × 15 独立进程 = 480 有效样本，累计作废 0 次）。
+- **M5 长测（G7）**：`m5_soak.py --seconds 1800`，串行完成 `eager`、`adaptive`、`shared-osr`、`tier2` 各 `fixed` 与 `rotating` 共 8 组（总计 4 小时），每组 60 个采样点、0 异常退出。
+
+#### M4 端到端中位数（ms，括号为四分位距，n=15）
+
+| 负载 | Off | Adaptive | Eager | SharedOsr |
+|---|---:|---:|---:|---:|
+| 短脚本 10 次循环 `.old8` | 175.5 (4.0) | 174.6 (4.3) | 199.1 (2.4) | 176.2 (4.4) |
+| 短脚本 10 次循环 `.o8c` | 81.4 (1.0) | 81.4 (1.6) | 105.8 (2.0) | 81.5 (2.0) |
+| 循环 5 万次 `.old8` | 225.3 (7.8) | 224.4 (6.3) | 198.3 (4.6) | 240.9 (8.6) |
+| 循环 5 万次 `.o8c` | 137.7 (7.5) | 124.4 (6.0) | 107.2 (1.1) | 142.8 (6.6) |
+| 单次长循环 96 万次 `.old8` | 279.7 (9.4) | 266.4 (7.9) | 201.8 (3.6) | 244.0 (9.4) |
+| 单次长循环 96 万次 `.o8c` | 178.6 (8.3) | 172.3 (6.3) | 108.9 (1.7) | 150.1 (6.3) |
+| 小函数 2 万次调用 `.old8` | 250.1 (8.6) | 246.8 (8.9) | 205.3 (3.6) | 254.8 (9.0) |
+| 小函数 2 万次调用 `.o8c` | 154.2 (7.8) | 157.8 (7.3) | 108.8 (2.3) | 152.8 (7.2) |
+
+#### M2 晋级峰值与盈亏平衡探针（n=10 进程中位数，ms）
+
+| 场景 | Off M2 | Eager M2 | Adaptive M2 / seq[1]峰值 / 相对 Off 盈亏平衡 | SharedOsr M2 / seq[1]峰值 / 相对 Off 盈亏平衡 |
+|---|---:|---:|---|---|
+| `ArithmeticLoop_50k` | 1.0252 | 0.1183 | 0.1193 / 3.6409@1 / 第 2 次调用 | 0.1189 / 3.5561@1 / 第 2 次调用 |
+| `FunctionCall_8Args_30k` | 8.6305 | 1.0574 | 0.4001 / 5.8100@1 / 第 2 次调用 | 0.3985 / 5.7828@1 / 第 2 次调用 |
+| `ObjectFieldAndMethod_20k` | 3.7747 | 0.5334 | 0.3471 / 6.4888@1 / 第 2 次调用 | 0.3492 / 6.4919@1 / 第 2 次调用 |
+| `SingleLongLoop_1M` | 18.6181 | 2.3156 | 2.2767 / 9.5523@1 / 第 2 次调用 | 2.3205 / 9.3103@1 / 第 2 次调用 |
+| `SmallCalls_40` | 0.0545 | 0.0021 | 0.0029 / 0.0600@10 / >40 次调用（累计 2.374 vs 2.272 ms） | 0.0030 / 0.0601@26 / >40 次调用（累计 2.387 vs 2.272 ms） |
+
+#### G7 长测汇总（8 组 × 30 分钟，全部通过）
+
+| 策略 / 模式 | VM 数量 | 存活前半 → 后半（差值） | 滞留 VM | 滞留宿主/目录/DSL | 热窗口编译 | 逐次新增分配（相对 Eager） |
+|---|---:|---|---:|---|---:|---|
+| `eager / fixed`（参考） | 140,471 | 1877 → 1884 KiB（+8 KiB） | 0 | 0/0/0 | 0 | 参照基线 |
+| `eager / rotating`（参考） | 93,590 | 1877 → 1885 KiB（+8 KiB） | 0 | 0/0/0 | 0 | 参照基线 |
+| `adaptive / fixed` | 103,532 | 1758 → 1766 KiB（+8 KiB） | 0 | 0/0/0 | 0 | 0 次新增 |
+| `adaptive / rotating` | 103,136 | 1765 → 1767 KiB（+2 KiB） | 0 | 0/0/0 | 0 | 0 次新增 |
+| `shared-osr / fixed` | 144,251 | 1826 → 1834 KiB（+8 KiB） | 0 | 0/0/0 | 0 | 0 次新增 |
+| `shared-osr / rotating` | 86,875 | 1830 → 1835 KiB（+5 KiB） | 0 | 0/0/0 | 0 | 0 次新增 |
+| `tier2 / fixed` | 94,931 | 1774 → 1775 KiB（+1 KiB） | 0 | 0/0/0 | 0 | 0 次新增 |
+| `tier2 / rotating` | 95,620 | 1774 → 1774 KiB（+1 KiB） | 0 | 0/0/0 | 0 | 0 次新增 |
+
+#### 正式 G1–G7 判定结果
+
+两次完整判定（[verdict-adaptive.json](artifacts/P7/20261229-final-aa2228e41/verdict-adaptive.json) 与 [verdict-shared-osr.json](artifacts/P7/20261229-final-aa2228e41/verdict-shared-osr.json)）均满足 **0 数据无效、0 身份不符**，退出码均为 `1`（存在明确不通过项）：
+
+| 门禁 | `--g4-arm adaptive` | `--g4-arm shared-osr` | 关键事实与依据 |
+|---|---|---|---|
+| G1 | **不通过**（59 通过 / 19 不通过 / 6 证据不足） | **不通过**（同左） | M1 仅 1/21 超限（`Polymorphic_8Types` +12.0%）；M2 9/21、M3 5/21、M3c 4/21 超限，稳定超限含 `FunctionFanOut_12x600` M2（+19.7%）、`ClosureWriteBack_10k` M2/M3/M3c（+8.0%～+9.1%）、`Monomorphic_StaticInline` M2（+27.3%）、`Polymorphic_4Types` M2（+29.4%），另有多项受进程档位波动影响 |
+| G2 | **不通过**（32 通过 / 3 不通过 / 7 证据不足） | **不通过**（同左） | 21 项托管分配全部通过（0 新增分配）；耗时 3/21 超限（`Polymorphic_4Types` +7.1%、`ExceptionDense_1k` +22.0%、`FunctionFanOut_12x600` +5.1%），且区间均跨越门槛 |
+| G3 | **通过**（9/9 通过） | **通过**（18/18 通过） | 三个冷短脚本在 `adaptive` 与 `shared-osr` 下首次执行均严格零编译，10 次循环 M1 为 0.0042 ms（较 Eager 4.3370 ms 减少 99.9%），相对 Off 增幅全部在门槛内 |
+| G4 | **不通过**（7 通过 / 47 不通过） | **不通过**（20 通过 / 34 不通过） | 三个 M2 稳定段均通过。`shared-osr` 显著改善单次长循环与核心跨 VM 复用：`SingleLongLoop_1M` M1 从 +90.3% 转为 **-14.8%（通过）**、M3 从 +652.0% 转为 **-1.7%（通过）**，`ArithmeticLoop_50k`/`FunctionCall_8Args_30k`/`ObjectFieldAndMethod_20k`/`CollectionList_10k`/`ClosureWriteBack_10k` 的 M3/M3c 全部通过；但多态、对象创建、扇出、小函数等 14/21 个 M3/M3c 负载及 6/8 个 M4 端到端项仍超限 |
+| G5 | **证据不足**（6 通过 / 0 不通过 / 2 证据不足） | **证据不足**（同左） | 0 项不通过；多态 2–16 类型相对 Off 全部通过；单态 `Polymorphic_1Types`（-57.0%，区间 -61.0%～+8.1%）与 `Monomorphic_StaticInline`（-0.2%，区间 -3.3%～+208.8%）因 Eager 进程间档位离散较大（72%/79%）记为证据不足 |
+| G6 | **不通过**（35 通过 / 3 不通过 / 4 证据不足） | **不通过**（同左） | `Polymorphic_2Types` M2 慢 12.9%（稳定超限）、`ObjectCreateAndField_10k` M2 慢 22.9%，且 `SmallCalls_10` 稳定段出现 1 次编译 |
+| G7 | **通过**（36/36 通过 + 10/10 Eager 参考） | **通过**（54/54 通过 + 10/10 Eager 参考） | 全部 8 组 30 分钟长测零滞留、零热窗口编译、零逐调用新增分配、堆存活差值 ≤ 8 KiB |
+
+#### 最终发布结论
+
+**维持默认策略为 `Eager`，`Adaptive`、`shared-osr` 与 `Tier 2` 保持内部实验开关并默认关闭。**
+
+- 正确性、架构边界、内存与生命周期（默认档 13,078 项、性能档 516 项、Architecture 79 项、G3 18/18、G7 54/54）均已完整证明达标。
+- 阻止切换默认策略的真实原因已由正式数据固化：
+  1. `G1` 在当前 Eager 热路径上仍有稳定超限项（如 `FunctionFanOut_12x600` M2 +19.7%、`ClosureWriteBack_10k` +8%～9%）。
+  2. `G4` 即使引入 `shared-osr`，对非单循环/含调用或短函数跨 VM 复用（14/21 M3/M3c）及一次性 CLI 端到端长耗时负载（6/8 M4）仍明显落后于 Eager。
+  3. `G6` 证明 Tier 2 在双类型与对象创建场景下仍有额外开销，不适合开启。
+- 本阶段任务按计划完成验收闭环；后续若要推进默认切换，需另立专项优先解决 G1 公共热路径开销与跨进程/跨实例编译复用边界。

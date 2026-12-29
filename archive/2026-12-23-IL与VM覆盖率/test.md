@@ -99,4 +99,4 @@ python3 tools/dev_check.py → 通过（布局、Debug -warnaserror 零警告、
 
 ## 6. 主线回归
 
-2026-12-28 复核 macOS 默认 PR 档 `20261228T112024Z-790def19` 的 TRX。Integration 中 `CoverageCliTests` 11/11，Backends 中 `CompiledCoverageTests` 4/4，七项目合计 13,007/13,007。同期自检见[主线验证记录](../2026-12-23-DSL编辑器集成/test.md#8-2026-12-28-审核修复与当前主线复验)。仍需核对 §5 所列优化路径，未据此推断关闭覆盖率时的分配量。
+2026-12-28 复核 macOS 默认 PR 档 `20261228T112024Z-790def19` 的 TRX。Integration 中 `CoverageCliTests` 11/11，Backends 中 `CompiledCoverageTests` 4/4，七项目合计 13,007/13,007。同期自检见[主线验证记录](../../changes/2026-12-23-DSL编辑器集成/test.md#8-2026-12-28-审核修复与当前主线复验)。仍需核对 §5 所列优化路径，未据此推断关闭覆盖率时的分配量。

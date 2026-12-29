@@ -326,7 +326,7 @@ C4、C6、C7 会改变用户代码的结果，修复时必须写入 `CHANGELOG`�
 
 | 任务 | 位置 | 进度 |
 |---|---|---|
-| [VM 自适应分层 JIT](../2026-12-22-VM自适应分层JIT与热点优化/task.md) | 主工作区，未提交 | 正在修改 VM 和 `Backends` 测试 |
+| [VM 自适应分层 JIT](../../archive/2026-12-22-VM自适应分层JIT与热点优化/task.md) | 主工作区，未提交 | 正在修改 VM 和 `Backends` 测试 |
 | [IL 强类型特化](../../archive/2026-12-23-IL强类型特化达到原生性能/plan.md) | 分支 `feat/il-typed-lowering` | P0 已提交，P1 进行中 |
 | [官方模块缺陷修复](../../archive/2026-12-23-官方模块缺陷修复/task.md) | 分支 `fix/official-module-defects` | 修改中，未提交 |
 
