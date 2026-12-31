@@ -15,12 +15,18 @@ public sealed partial class CSharpTranspiler
     {
         if (!isPrivate && !isProtected) return true;
         if (_currentClassName is null) return false;
-        if (_currentClassName == owner.Name) return true;
+        var currentDisplayName = _classes.TryGetValue(_currentClassName, out var currentDecl)
+            ? currentDecl.Name
+            : _currentClassName;
+        if (currentDisplayName == owner.Name) return true;
         if (!isProtected) return false;
         var current = _currentClassName;
-        while (_classes.TryGetValue(current, out var decl) && decl.ParentName is { } parent)
+        for (var guard = 0; guard < 64 && _classes.TryGetValue(current, out var decl) &&
+                            decl.ParentName is { } parent; guard++)
         {
-            if (parent == owner.Name) return true;
+            var parentName = _classes.TryGetValue(parent, out var parentDecl) ? parentDecl.Name : parent;
+            if (parentName == owner.Name) return true;
+            if (parent == current) break;
             current = parent;
         }
 
@@ -31,6 +37,37 @@ public sealed partial class CSharpTranspiler
     /// mixin 成员会展开到使用它的类中生成，此时当前类不是隐藏存储的声明者。只有属性访问器经 this 访问
     /// 同一声明里该属性自己的隐藏存储才放行；按声明来源比对，使用类、派生类与外部代码仍受 private 约束。
     /// </summary>
+    private string CallerClassNameExpression() =>
+        _currentClassName is null ? "null" : CSharpLiteralEncoder.String(_currentClassName);
+
+    private string CallerClassChainExpression()
+    {
+        if (_currentClassName is null) return "null";
+        var names = new List<string>();
+        var current = _currentClassName;
+        for (var guard = 0; guard < 64 && !string.IsNullOrEmpty(current); guard++)
+        {
+            string displayName;
+            string? parentName;
+            if (_classes.TryGetValue(current, out var decl))
+            {
+                displayName = decl.Name;
+                parentName = decl.ParentName;
+            }
+            else
+            {
+                displayName = current;
+                parentName = null;
+            }
+
+            if (!names.Contains(displayName, StringComparer.Ordinal)) names.Add(displayName);
+            if (string.IsNullOrEmpty(parentName) || parentName == current) break;
+            current = parentName;
+        }
+
+        return "new string[] { " + string.Join(", ", names.Select(static name => CSharpLiteralEncoder.String(name))) + " }";
+    }
+
     private bool IsOwnPropertyStorage(Operation operation, ClassFieldDecl field)
     {
         if (operation.Left is not ThisExpression ||
@@ -57,6 +94,8 @@ public sealed partial class CSharpTranspiler
         if (operation.Opera != LangTokenType.Dot) return;
         string? className = ResolveKnownReceiverClass(operation.Left);
         if (className is null || !_classes.TryGetValue(className, out var classDecl)) return;
+        // 接口类型形参/变量的成员调用按运行期接收者分派；接口本身不生成具体方法体。
+        if (classDecl.IsInterface) return;
         string memberName;
         var isMethod = false;
         if (operation.Right is LangId member)
@@ -249,11 +288,96 @@ public sealed partial class CSharpTranspiler
             foreach (var field in decl.OwnFields.Where(static field => field.IsStatic))
             {
                 writer.WriteLine($"{ModuleMemberVisibility} object? {StaticFieldName(decl, field)};");
+                if (IsDeferredStaticField(decl, field))
+                    writer.WriteLine($"private bool {StaticFieldInitFlagName(decl, field)};");
                 any = true;
             }
         }
 
         if (any) writer.WriteLine();
+    }
+
+    /// <summary>延迟初始化的静态字段访问器（模块类成员方法，不放在 Execute 内）。</summary>
+    private void EmitDeferredStaticFieldAccessors(CSharpSourceWriter writer)
+    {
+        var savedPrefix = _globalPrefix;
+        var savedClass = _currentClassName;
+        var savedThis = _thisExpression;
+        _globalPrefix = string.Empty;
+        _currentClassName = null;
+        _thisExpression = "this";
+        try
+        {
+            foreach (var decl in _classOrder)
+            {
+                if ((!decl.IsClass && !decl.IsMixin) || decl.IsExternal) continue;
+                var fields = decl.OwnFields.Where(field => field.IsStatic && IsDeferredStaticField(decl, field)).ToList();
+                if (fields.Count == 0) continue;
+                _currentClassName = decl.Name;
+                var genericMark = PushGenericParameters(ClassGenericParameters(decl));
+                try
+                {
+                    foreach (var field in fields)
+                    {
+                        var fieldName = StaticFieldName(decl, field);
+                        var initFlag = StaticFieldInitFlagName(decl, field);
+                        _statementPosition = field.Position;
+                        PushScope();
+                        try
+                        {
+                            var value = EmitExpression(field.Value);
+                            var runtimeAnnotation = RuntimeAnnotation(field.Annotation);
+                            if (runtimeAnnotation is not null &&
+                                field.Value is not ScalarLiteralExpression { IsImplicitFieldDefault: true })
+                                value = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
+                                        $"{value}, {CSharpLiteralEncoder.String(runtimeAnnotation)}, " +
+                                        $"{CSharpLiteralEncoder.String(field.Name)}, {PositionExpression(field.Position)})";
+                            var valueVariable = "__static_value_" + _localCounter++;
+                            writer.WriteLine();
+                            writer.WriteLine($"private object? {StaticFieldGetterName(decl, field)}()");
+                            writer.WriteLine("{");
+                            writer.Indent();
+                            writer.WriteLine($"if (!{initFlag})");
+                            writer.WriteLine("{");
+                            writer.Indent();
+                            writer.WriteLine($"object? {valueVariable} = {value};");
+                            EmitPendingFunctions(writer);
+                            EmitPendingDirectLambdas(writer);
+                            writer.WriteLine($"{fieldName} = {valueVariable};");
+                            writer.WriteLine($"{initFlag} = true;");
+                            writer.Dedent();
+                            writer.WriteLine("}");
+                            writer.WriteLine($"return {fieldName};");
+                            writer.Dedent();
+                            writer.WriteLine("}");
+                        }
+                        finally
+                        {
+                            PopScope();
+                        }
+
+                        writer.WriteLine();
+                        writer.WriteLine($"private void {StaticFieldSetterName(decl, field)}(object? value)");
+                        writer.WriteLine("{");
+                        writer.Indent();
+                        writer.WriteLine($"{initFlag} = true;");
+                        writer.WriteLine($"{fieldName} = value;");
+                        writer.Dedent();
+                        writer.WriteLine("}");
+                    }
+                }
+                finally
+                {
+                    PopGenericParameters(genericMark);
+                }
+            }
+        }
+        finally
+        {
+            _globalPrefix = savedPrefix;
+            _currentClassName = savedClass;
+            _thisExpression = savedThis;
+        }
     }
 
     private void EmitStaticFieldInitializers(CSharpSourceWriter writer)
@@ -270,10 +394,27 @@ public sealed partial class CSharpTranspiler
             {
                 if ((!decl.IsClass && !decl.IsMixin) || decl.IsExternal) continue;
                 _currentClassName = decl.Name;
-                foreach (var field in decl.OwnFields.Where(static field => field.IsStatic))
+                var genericMark = PushGenericParameters(ClassGenericParameters(decl));
+                try
                 {
-                    _statementPosition = field.Position;
-                    writer.WriteLine($"{StaticFieldName(decl, field)} = {EmitExpression(field.Value)};");
+                    foreach (var field in decl.OwnFields.Where(static field => field.IsStatic))
+                    {
+                        if (IsDeferredStaticField(decl, field)) continue;
+                        _statementPosition = field.Position;
+                        var value = EmitExpression(field.Value);
+                        var runtimeAnnotation = RuntimeAnnotation(field.Annotation);
+                        if (runtimeAnnotation is not null &&
+                            field.Value is not ScalarLiteralExpression { IsImplicitFieldDefault: true })
+                            value = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
+                                    $"{value}, {CSharpLiteralEncoder.String(runtimeAnnotation)}, " +
+                                    $"{CSharpLiteralEncoder.String(field.Name)}, {PositionExpression(field.Position)})";
+                        writer.WriteLine($"{StaticFieldName(decl, field)} = {value};");
+                    }
+
+                }
+                finally
+                {
+                    PopGenericParameters(genericMark);
                 }
             }
         }

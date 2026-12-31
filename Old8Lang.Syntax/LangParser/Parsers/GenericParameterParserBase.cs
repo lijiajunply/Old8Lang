@@ -130,6 +130,8 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
         }
 
         Expect(LangTokenType.GreaterThan);
+        if (parameters.Count == 0)
+            throw CreateSyntaxError("语法错误：泛型参数列表不能为空。");
         ValidateGenericDefaults(parameters);
         return parameters;
     }

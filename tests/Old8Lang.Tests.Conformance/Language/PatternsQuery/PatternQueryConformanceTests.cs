@@ -568,8 +568,9 @@ public class PatternQueryConformanceTests
                 // IL 在编译期做名称解析。
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
-                    messageContains: ["未声明"],
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
+                    messageContains: ["undefinedVar"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },

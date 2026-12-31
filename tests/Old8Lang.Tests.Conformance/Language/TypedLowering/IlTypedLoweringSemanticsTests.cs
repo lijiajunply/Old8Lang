@@ -90,10 +90,10 @@ public class IlTypedLoweringSemanticsTests
             func f(a:int, b:int):int { return a / b }
             PrintLine(f(1, 0))
             """, "!ZERO_DIVISION_ERROR"),
-        new("浮点除零", """
+        Same("浮点除零", """
             func f(a:double, b:double):double { return a / b }
             PrintLine(f(1.5, 0.0))
-            """, "!ZERO_DIVISION_ERROR", "!ZERO_DIVISION_ERROR", "Infinity"),
+            """, "!ZERO_DIVISION_ERROR"),
 
         // 字符串：修复前 bool 目标编译失败，string 目标把 null 拼成空串。
         Same("字符串比较赋给 bool", """
@@ -133,22 +133,22 @@ public class IlTypedLoweringSemanticsTests
             """, "!INVALID_OPERATION_ERROR"),
 
         // 返回值：注解不足以证明返回类型。
-        new("int 函数返回 null", """
+        Same("int 函数返回 null", """
             func f(x:int):int { return null }
             PrintLine(f(1))
-            """, "!TYPE_ERROR", "null", "!TYPE_ERROR"),
+            """, "!TYPE_ERROR"),
         new("int 函数落空", """
             func f(x:int):int { if x > 5 { return 1 } }
             PrintLine(f(1))
             """, "", "0", ""),
-        new("int 函数返回小数", """
+        Same("int 函数返回小数", """
             func f(x:double):int { return x }
             PrintLine(f(3.7))
-            """, "3.7", "3", "!TYPE_ERROR"),
-        new("double 函数返回整数", """
+            """, "!TYPE_ERROR"),
+        Same("double 函数返回整数", """
             func f():double { return 3 }
             PrintLine(TypeOf(f()))
-            """, "Double", "Int", "Int"),
+            """, "Double"),
         Same("类返回 null", """
             class Counter { public n:int <- 1 }
             func f():Counter { return null }
@@ -177,10 +177,10 @@ public class IlTypedLoweringSemanticsTests
             func f(x:string):object { return x }
             PrintLine(f(null))
             """, "null"),
-        new("double 形参接收整数", """
+        Same("double 形参接收整数", """
             func f(x:double):object { return x }
             PrintLine(f(3) / 2)
-            """, "1", "1.5", "1"),
+            """, "1.5"),
         Same("类形参可改写为其他类型", """
             class Counter { public n:int <- 1 }
             func f(a:Counter):object {
@@ -188,7 +188,7 @@ public class IlTypedLoweringSemanticsTests
                 return a
             }
             PrintLine(f(Counter()))
-            """, "5"),
+            """, "!TYPE_ERROR"),
         Same("类局部变量拒绝其他类型", """
             class Counter { public n:int <- 1 }
             func f():object {
@@ -211,7 +211,7 @@ public class IlTypedLoweringSemanticsTests
             func f(n:int):int { return 1 }
             f <- (n:int) -> 2
             PrintLine(f(0))
-            """, "1", "2", "1"),
+            """, "2", "2", "2"),
 
         // 对象字段与方法。
         Same("字段写入 null", """
@@ -237,7 +237,7 @@ public class IlTypedLoweringSemanticsTests
         Same("字段初值类型不符", """
             class Point { public x:int <- "abc" }
             PrintLine(Point().x)
-            """, "abc"),
+            """, "!TYPE_ERROR"),
         Same("无初值字段为 null", """
             class Point {
                 public x:int
@@ -253,7 +253,7 @@ public class IlTypedLoweringSemanticsTests
             PrintLine(TypeOf(p.x))
             p.x <- 3
             PrintLine(p.x / 2)
-            """, "Int|1"),
+            """, "Double|1.5"),
         Same("类字段写入 null", """
             class Inner { public n:int <- 1 }
             class Outer { public inner:Inner <- Inner() }
@@ -289,7 +289,7 @@ public class IlTypedLoweringSemanticsTests
             class Named : Shape { public func score(x:string):int { return 9 } }
             func g(s:Shape):object { return s.score(1) }
             PrintLine(g(Named()))
-            """, "!TYPE_ERROR", "1", "!TYPE_ERROR"),
+            """, "1", "1", "1"),
         Same("覆盖方法改变返回类型", """
             class Shape { public func score(x:int):int { return x } }
             class Named : Shape { public func score(x:int):string { return "d" } }
@@ -321,14 +321,14 @@ public class IlTypedLoweringSemanticsTests
             """, "OverflowError", "OverflowError", "OverflowError"),
 
         // 集合与顶层变量。
-        Same("list<int> 接受字符串元素", """
+        Same("list<int> 拒绝字符串元素", """
             func f():object {
                 a:list<int> <- {1, 2}
                 a.Add("x")
                 return a
             }
             PrintLine(f())
-            """, "[1, 2, \"x\"]"),
+            """, "!TYPE_ERROR"),
         Same("Add 返回被添加的元素", """
             items:list <- {1}
             PrintLine(items.Add(7))

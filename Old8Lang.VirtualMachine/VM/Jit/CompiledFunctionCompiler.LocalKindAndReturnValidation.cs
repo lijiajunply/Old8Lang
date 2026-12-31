@@ -241,6 +241,22 @@ public partial class VirtualMachine
             return Expression.Block(stmts);
         }
 
+        private bool IsCurrentFunctionNested() =>
+            _currentFunction is not null &&
+            !string.Equals(_currentFunction.Name, "<main>", StringComparison.Ordinal);
+
+        private Expression BuildGlobalStoreTracking(ParameterExpression slotLocal, int index)
+        {
+            var instruction = _currentInstructions[index];
+            return Expression.Block(
+                Expression.Assign(Expression.Field(slotLocal, GlobalSlotLastStoreLineField),
+                    Expression.Constant(instruction.LineNumber ?? 0)),
+                Expression.Assign(Expression.Field(slotLocal, GlobalSlotLastStoreColumnField),
+                    Expression.Constant(instruction.ColumnNumber ?? 0)),
+                Expression.Assign(Expression.Field(slotLocal, GlobalSlotLastStoreFromNestedField),
+                    Expression.Constant(IsCurrentFunctionNested())));
+        }
+
         private Expression BuildStoreGlobalInline(int index, int valueSlot)
         {
             var slow = Expression.Label("storeGlobalSlow");
@@ -275,6 +291,7 @@ public partial class VirtualMachine
                 stmts.Add(Expression.Assign(cacheLocal, resolveSlot));
                 stmts.Add(Expression.Label(cacheHit));
                 stmts.Add(BuildGlobalSlotWrite(cacheLocal, _stackLocals[valueSlot]));
+                stmts.Add(BuildGlobalStoreTracking(cacheLocal, index));
             }
             else
             {
@@ -286,6 +303,7 @@ public partial class VirtualMachine
                         Expression.NotEqual(Expression.Field(slotLocal, GlobalSlotOwnerField), _ownerIdLocal)),
                     Expression.Goto(slow)));
                 stmts.Add(BuildGlobalSlotWrite(slotLocal, _stackLocals[valueSlot]));
+                stmts.Add(BuildGlobalStoreTracking(slotLocal, index));
             }
 
             // 本文件全局重新赋值后，原先的模块导入别名不再成立。
@@ -305,7 +323,8 @@ public partial class VirtualMachine
                 HStoreGlobal,
                 BuildLoadInstruction(index),
                 _closureEnvParam,
-                _stackLocals[valueSlot]));
+                _stackLocals[valueSlot],
+                Expression.Constant(IsCurrentFunctionNested())));
             if (useCache && cacheLocal is not null)
             {
                 stmts.Add(BuildCacheResolvedGlobalSlotIfValid(BuildLoadInstruction(index), cacheLocal));
@@ -336,7 +355,8 @@ public partial class VirtualMachine
                     BuildLoadInstruction(guard.AssertIndex),
                     _closureEnvParam,
                     _stackLocals[valueSlot],
-                    _definingFileParam);
+                    _definingFileParam,
+                    Expression.Constant(IsCurrentFunctionNested()));
 
             if (fastCheck is null)
             {

@@ -271,7 +271,7 @@ public class SafetyGateTests : IDisposable
     }
 
     [Fact]
-    public async Task ExtractFunction_NonTopLevelSymbolReference_IsDisabledWithScopeReason()
+    public async Task ExtractFunction_LocalClassDeclaration_IsDisabledForParseError()
     {
         var uri = "file:///nested-class.old8";
         var manager = new DocumentManager();
@@ -288,7 +288,7 @@ public class SafetyGateTests : IDisposable
         Assert.NotNull(action);
         Assert.Null(action.Edit);
         Assert.NotNull(action.Disabled);
-        Assert.Contains("嵌套作用域", action.Disabled!.Reason);
+        Assert.Contains("解析错误", action.Disabled!.Reason);
     }
 
     private (DocumentManager Manager, WorkspaceIndex Index, string LeftUri, string RightUri) CreateWorkspace(

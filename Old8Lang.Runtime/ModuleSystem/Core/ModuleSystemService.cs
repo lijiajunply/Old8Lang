@@ -173,7 +173,8 @@ public partial class ModuleSystemService
         // 结果反而是"符号不存在"（旧实现就是这么失败的）。
         if (manager.LoadedModuleExports.TryGetValue(absolutePath, out var knownExports))
         {
-            var cachedResult = RegisterKnownModuleSymbols(absolutePath, knownExports, manager, options, result, effectiveModuleName);
+            manager.LoadedModuleProviders.TryGetValue(absolutePath, out var knownProvider);
+            var cachedResult = RegisterKnownModuleSymbols(absolutePath, knownExports, knownProvider, manager, options, result, effectiveModuleName);
             if (cachedResult is not null)
             {
                 return cachedResult;
@@ -236,10 +237,18 @@ public partial class ModuleSystemService
                 result.ExtractedSymbols = symbols;
                 manager.LoadedModuleExports[absolutePath] =
                     ExtractSymbolsFromNewImportInfos(newImportInfos, moduleManager);
+                manager.LoadedModuleProviders[absolutePath] = moduleManager;
 
                 // 类/混合/接口不灌入调用方全局导入表：只按可见本地名登记到作用域，
                 // 避免不同模块同名类互相冲突或泄漏原名；函数仍按解释器既有调用表登记。
-                MergeSelectiveModuleImportInfos(manager, moduleManager.ImportInfos);
+                IEnumerable<ImportInfo> infosToMerge = moduleManager.ImportInfos;
+                if (options.ImportSpecifiers is { Count: > 0 } importedNames)
+                {
+                    var requested = new HashSet<string>(importedNames, StringComparer.Ordinal);
+                    infosToMerge = moduleManager.ImportInfos.Where(info =>
+                        GetImportFunctionName(info) is not { } functionName || requested.Contains(functionName));
+                }
+                MergeSelectiveModuleImportInfos(manager, infosToMerge);
                 var parentScope = manager.Scopes[^1];
                 if (options.SymbolAliases is { Count: > 0 })
                 {
@@ -248,6 +257,10 @@ public partial class ModuleSystemService
                         var name = options.SymbolAliases.GetValueOrDefault(originalName, originalName);
                         parentScope[name] = UnwrapConstant(value);
                         manager.MarkImportedSymbol(name);
+                        if (manager.IsModuleScope && IsSharedModuleVariable(value))
+                        {
+                            manager.LinkSharedBinding(name, moduleManager, originalName);
+                        }
                     }
                 }
                 else
@@ -256,6 +269,10 @@ public partial class ModuleSystemService
                     {
                         parentScope[name] = UnwrapConstant(value);
                         manager.MarkImportedSymbol(name);
+                        if (manager.IsModuleScope && IsSharedModuleVariable(value))
+                        {
+                            manager.LinkSharedBinding(name, moduleManager, name);
+                        }
                     }
                 }
 
@@ -273,11 +290,13 @@ public partial class ModuleSystemService
 
                 // 提取符号创建模块对象
                 var symbols = _symbolExtractor.ExtractSymbols(moduleManager);
-                var moduleObj = UnifiedModule.FromSymbols(effectiveModuleName, symbols, default, moduleManager);
+                var moduleObj = UnifiedModule.FromSymbols(effectiveModuleName, symbols, default, moduleManager,
+                    moduleManager);
                 _symbolRegistry.RegisterModule(manager, options.ModuleAlias, moduleObj);
                 result.ModuleObject = moduleObj;
                 result.IsSuccess = true;
                 manager.LoadedModuleExports[absolutePath] = symbols;
+                manager.LoadedModuleProviders[absolutePath] = moduleManager;
             }
             else
             {
@@ -297,12 +316,14 @@ public partial class ModuleSystemService
 
                 // 提取符号创建模块对象
                 var symbols = _symbolExtractor.ExtractSymbols(moduleManager);
-                var moduleObj = UnifiedModule.FromSymbols(effectiveModuleName, symbols, default, moduleManager);
+                var moduleObj = UnifiedModule.FromSymbols(effectiveModuleName, symbols, default, moduleManager,
+                    moduleManager);
                 _symbolRegistry.RegisterModule(manager, effectiveModuleName, moduleObj);
-                RegisterPlainImportSymbols(manager, symbols);
+                RegisterPlainImportSymbols(manager, symbols, moduleManager);
                 result.ModuleObject = moduleObj;
                 result.IsSuccess = true;
                 manager.LoadedModuleExports[absolutePath] = symbols;
+                manager.LoadedModuleProviders[absolutePath] = moduleManager;
             }
         }
         finally
@@ -320,6 +341,7 @@ public partial class ModuleSystemService
     private ModuleImportResult? RegisterKnownModuleSymbols(
         string absolutePath,
         Dictionary<string, LangValueType> knownExports,
+        VariateManager? knownProvider,
         VariateManager manager,
         ImportOptions options,
         ModuleImportResult result,
@@ -357,7 +379,8 @@ public partial class ModuleSystemService
         if (options.ModuleAlias is not null)
         {
             // import "module" as alias：重建模块对象
-            var moduleObj = UnifiedModule.FromSymbols(moduleName, symbols, default, manager);
+            var provider = knownProvider ?? manager;
+            var moduleObj = UnifiedModule.FromSymbols(moduleName, symbols, default, provider, knownProvider);
             _symbolRegistry.RegisterModule(manager, options.ModuleAlias, moduleObj);
             result.ModuleObject = moduleObj;
         }
@@ -370,14 +393,19 @@ public partial class ModuleSystemService
                 var name = options.SymbolAliases?.GetValueOrDefault(originalName) ?? originalName;
                 currentScope[name] = UnwrapConstant(value);
                 manager.MarkImportedSymbol(name);
+                if (manager.IsModuleScope && knownProvider is not null && IsSharedModuleVariable(value))
+                {
+                    manager.LinkSharedBinding(name, knownProvider, originalName);
+                }
             }
         }
         else
         {
             // import "module"：重建模块对象，并将导出符号注入当前作用域
-            var moduleObj = UnifiedModule.FromSymbols(moduleName, symbols, default, manager);
+            var provider = knownProvider ?? manager;
+            var moduleObj = UnifiedModule.FromSymbols(moduleName, symbols, default, provider, knownProvider);
             _symbolRegistry.RegisterModule(manager, moduleName, moduleObj);
-            RegisterPlainImportSymbols(manager, symbols);
+            RegisterPlainImportSymbols(manager, symbols, knownProvider);
             result.ModuleObject = moduleObj;
         }
 
@@ -485,7 +513,10 @@ public partial class ModuleSystemService
         manager.AddClassAndFunc(template);
     }
 
-    private static void RegisterPlainImportSymbols(VariateManager manager, Dictionary<string, LangValueType> symbols)
+    private static void RegisterPlainImportSymbols(
+        VariateManager manager,
+        Dictionary<string, LangValueType> symbols,
+        VariateManager? provider = null)
     {
         var currentScope = manager.Scopes[^1];
         foreach (var (symbolName, symbolValue) in symbols)
@@ -494,12 +525,19 @@ public partial class ModuleSystemService
             // 跨模块同名顶层变量按导入顺序后者覆盖。模块别名成员与选择性导入仍按各自模块快照解析。
             currentScope[symbolName] = symbolValue;
             manager.MarkImportedSymbol(symbolName);
+            if (manager.IsModuleScope && provider is not null && IsSharedModuleVariable(symbolValue))
+            {
+                manager.LinkSharedBinding(symbolName, provider, symbolName);
+            }
             if (symbolValue is ImportInfo importInfo && !manager.ImportInfos.Contains(importInfo))
             {
                 manager.AddClassAndFunc(importInfo);
             }
         }
     }
+
+    private static bool IsSharedModuleVariable(LangValueType value) =>
+        value is not (ImportInfo or IModuleObject) && !SymbolExtractor.IsPresetBuiltinStatic(value);
 
     /// <summary>
     /// 获取解析器
@@ -526,16 +564,35 @@ public partial class ModuleSystemService
     /// </summary>
     private static VariateManager CreateIsolatedModuleManager(VariateManager callerManager, string moduleAbsolutePath)
     {
-        return new VariateManager
+        var manager = new VariateManager
         {
             LangInfo = callerManager.LangInfo,
             StandardLibraries = callerManager.StandardLibraries,
+            DslPlugins = callerManager.DslPlugins,
             Extensions = callerManager.Extensions,
             Path = moduleAbsolutePath,
             Interpreter = callerManager.Interpreter,
             ImportStack = callerManager.ImportStack,
-            LoadedModuleExports = callerManager.LoadedModuleExports
+            LoadedModuleExports = callerManager.LoadedModuleExports,
+            LoadedModuleProviders = callerManager.LoadedModuleProviders,
+            IsModuleScope = true
         };
+        // 模块作用域独立，但静态内建类（Task/Thread/Assert 等）与主脚本一致可见（CMD-111）。
+        manager.Set(new LangId("Task"), Old8Lang.AST.Expression.StaticValues.TaskClassLangValue.GetInstance());
+        manager.Set(new LangId("DateTime"), Old8Lang.AST.Expression.Value.DateTimeClassLangValue.GetInstance());
+        manager.Set(new LangId("TimeSpan"), Old8Lang.AST.Expression.Value.TimeSpanClassLangValue.GetInstance());
+        manager.Set(new LangId("Thread"), Old8Lang.AST.Expression.StaticValues.ThreadClassLangValue.GetInstance());
+        manager.Set(new LangId("TaskScheduler"),
+            Old8Lang.AST.Expression.StaticValues.TaskSchedulerClassLangValue.GetInstance());
+        manager.Set(new LangId("CancellationTokenSource"),
+            Old8Lang.AST.Expression.StaticValues.CancellationTokenSourceConstructor.GetInstance());
+        manager.Set(new LangId("TaskCompletionSource"),
+            Old8Lang.AST.Expression.StaticValues.TaskCompletionSourceConstructor.GetInstance());
+        manager.Set(new LangId("Assert"), Old8Lang.AST.Expression.StaticValues.AssertClassLangValue.GetInstance());
+        manager.Set(new LangId("TestRunner"),
+            Old8Lang.AST.Expression.StaticValues.TestRunnerClassLangValue.GetInstance());
+        manager.Set(new LangId("Mock"), Old8Lang.AST.Expression.StaticValues.MockLibClassLangValue.GetInstance());
+        return manager;
     }
 
     /// <summary>
@@ -562,7 +619,12 @@ public partial class ModuleSystemService
         {
             var importInfo = importInfos[i];
 
-            // 只处理 FuncLangValue
+            // 只处理 FuncLangValue；原生方法（Method 非空）不需要捕获作用域，重新包装会丢掉方法签名。
+            if (importInfo is FuncLangValue { Method: not null })
+            {
+                continue;
+            }
+
             if (importInfo is FuncLangValue func && (bindUnboundFunctions || func.GetCapturedScope() is not null))
             {
                 // 创建新的函数副本，使用当前的完整作用域
@@ -677,8 +739,8 @@ public partial class ModuleSystemService
             var currentScope = manager.Scopes[^1];
             foreach (var (name, value) in currentScope)
             {
-                // 跳过模块对象
-                if (value is IModuleObject)
+                // 跳过模块对象与隔离模块预置的内建静态类
+                if (value is IModuleObject || SymbolExtractor.IsPresetBuiltinStatic(value))
                 {
                     continue;
                 }
@@ -710,88 +772,4 @@ public partial class ModuleSystemService
 
         return symbols;
     }
-}
-
-/// <summary>
-/// 导入选项
-/// </summary>
-[Serializable]
-public class ImportOptions
-{
-    /// <summary>
-    /// 是否使用 from 子句
-    /// </summary>
-    public bool IsFromClause { get; set; }
-
-    /// <summary>
-    /// 模块别名
-    /// </summary>
-    public string? ModuleAlias { get; set; }
-
-    /// <summary>
-    /// 导入指定符（命名导入）- 原始名称列表
-    /// </summary>
-    public List<string>? ImportSpecifiers { get; set; }
-
-    /// <summary>
-    /// 符号别名映射（原始名称 -> 别名）
-    /// </summary>
-    public Dictionary<string, string>? SymbolAliases { get; set; }
-
-    /// <summary>
-    /// 是否懒���载
-    /// </summary>
-    public bool IsLazy { get; set; }
-
-    /// <summary>
-    /// 是否选择性导入
-    /// </summary>
-    public bool IsSelective { get; set; }
-}
-
-/// <summary>
-/// 模块导入结果
-/// </summary>
-[Serializable]
-public class ModuleImportResult
-{
-    /// <summary>
-    /// 模块名称
-    /// </summary>
-    public string ModuleName { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 是否成功
-    /// </summary>
-    public bool IsSuccess { get; set; }
-
-    /// <summary>
-    /// 错误信息
-    /// </summary>
-    public Exception? Error { get; set; }
-
-    /// <summary>
-    /// 解析结果
-    /// </summary>
-    public ModuleResolutionResult? ResolutionResult { get; set; }
-
-    /// <summary>
-    /// 加载的代码块
-    /// </summary>
-    public BlockStatement? Block { get; set; }
-
-    /// <summary>
-    /// 是否来自缓存
-    /// </summary>
-    public bool IsFromCache { get; set; }
-
-    /// <summary>
-    /// 提取的符号
-    /// </summary>
-    public Dictionary<string, LangValueType>? ExtractedSymbols { get; set; }
-
-    /// <summary>
-    /// 模块对象
-    /// </summary>
-    public LangValueType? ModuleObject { get; set; }
 }

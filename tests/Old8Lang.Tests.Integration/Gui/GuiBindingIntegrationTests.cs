@@ -192,7 +192,7 @@ public class GuiBindingIntegrationTests
             Assert.Equal(1, d.Session!.RenderCount);
         };
 
-        var error = Assert.Throws<Old8Lang.Runtime.IlSupport.LangThrownException>(() => RunScript(script, desktop));
+        var error = Assert.Throws<Old8Lang.Error.Enhanced.LangErrorException>(() => RunScript(script, desktop));
 
         Assert.Contains("cb boom", error.Message);
         Assert.NotNull(desktop.Session);

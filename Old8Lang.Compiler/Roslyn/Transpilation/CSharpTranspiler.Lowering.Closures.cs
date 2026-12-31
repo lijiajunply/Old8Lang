@@ -64,7 +64,7 @@ public sealed partial class CSharpTranspiler
             }
 
             var slot = DeclareLocal(null, parameter.IdName, parameter.AssumptionType);
-            var annotation = NormalizeAnnotation(parameter.AssumptionType);
+            var annotation = RuntimeAnnotation(NormalizeAnnotation(parameter.AssumptionType));
             if (annotation is not null)
             {
                 slot = slot with { AnnotationName = null, AnnotationText = annotation, ClassType = null };

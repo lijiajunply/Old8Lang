@@ -70,7 +70,8 @@ public class MigratedPhaseDifferenceConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
                     messageContains: ["result"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
@@ -99,8 +100,9 @@ public class MigratedPhaseDifferenceConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
-                    messageContains: ["未声明", "base"],
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
+                    messageContains: ["base"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },
@@ -158,8 +160,9 @@ public class MigratedPhaseDifferenceConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
-                    messageContains: ["未声明", "y"],
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
+                    messageContains: ["y"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },
@@ -191,8 +194,9 @@ public class MigratedPhaseDifferenceConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
-                    messageContains: ["未声明"],
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
+                    messageContains: ["z"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },

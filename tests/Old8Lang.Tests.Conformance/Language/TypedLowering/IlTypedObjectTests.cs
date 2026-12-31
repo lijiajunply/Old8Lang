@@ -190,9 +190,9 @@ public class IlTypedObjectTests
             }
             class Second : First { public func f(x:int):int { return 5 } }
             func g(m:First):object { return m.f(1) }
-            PrintLine(g(First()))
+            try { PrintLine(g(First())) } catch e { PrintLine(e.ErrorCode) }
             PrintLine(g(Second()))
-            """, "null|5"),
+            """, "TYPE_ERROR|5"),
         ("覆盖版本报告自己的形参名", """
             class Shape { public func go(x:int):int { return x } }
             class Circle : Shape { public func go(y:int):int { return y } }
@@ -207,7 +207,7 @@ public class IlTypedObjectTests
                 return p.x / 2
             }
             PrintLine(f(Point()))
-            """, "1"),
+            """, "1.5"),
         ("枚举写入 int 字段报错且不改写字段", """
             enum Color { Red, Green }
             class Point {
@@ -231,8 +231,8 @@ public class IlTypedObjectTests
                 x:int <- Color.Green
                 return x
             }
-            PrintLine(f())
-            """, "1"),
+            try { PrintLine(f()) } catch e { PrintLine(e.ErrorCode) }
+            """, "TYPE_ERROR"),
         ("null 接收者的 ToStr", """
             class Point { public func ToStr():string { return "me" } }
             func f(p:Point):string { return p.ToStr() }

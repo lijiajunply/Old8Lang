@@ -154,6 +154,9 @@ public class ApiMathModuleConformanceTests
                 PrintLine("vlog1=" + Math.VectorLog([1.0]).ToStr() + "|vmag0=" + Math.VectorMagnitude([0.0]).ToStr() + "|vmul0=" + Math.VectorMultiply([0.0], 0.0).ToStr())
                 PrintLine("vnorm1=" + Math.VectorNormalize([1.0]).ToStr() + "|vsin0=" + Math.VectorSin([0.0]).ToStr() + "|vsqrt0=" + Math.VectorSqrt([0.0]).ToStr())
                 PrintLine("vsub0=" + Math.VectorSubtract([0.0], [0.0]).ToStr() + "|vtan0=" + Math.VectorTan([0.0]).ToStr())
+                rndBoundary <- Math.Random()
+                rndIntBoundary <- Math.RandomInt(0, 1)
+                PrintLine("rndBoundary=" + (rndBoundary >= 0.0 and rndBoundary < 1.0).ToStr() + "|rndIntBoundary=" + rndIntBoundary.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "abs0=0|acos1=0|asin1=1.5707963267948966|atan0=0\natan2=0|beta11=1|ceil0=0\n" +
@@ -161,7 +164,7 @@ public class ApiMathModuleConformanceTests
                         "gamma1=1|kg2lb0=0|log1=0\nlog10_1=0|logb=0|maxEq=1\nm2f0=0|minEq=1|lb2kg0=0\n" +
                         "pow00=1|r2d0=0\nround5=0|sign0=0|sin0=0\nsinh0=0|sqrt0=0|tan0=0\ntanh0=0|trunc=0\n" +
                         "vabs0=[0]|vangle=0\nvcos0=[1]|vdot0=0|vexp0=[1]\nvlog1=[0]|vmag0=0|vmul0=[0]\n" +
-                        "vnorm1=[1]|vsin0=[0]|vsqrt0=[0]\nvsub0=[0]|vtan0=[0]\n")
+                        "vnorm1=[1]|vsin0=[0]|vsqrt0=[0]\nvsub0=[0]|vtan0=[0]\nrndBoundary=true|rndIntBoundary=0\n")
         },
         new ConformanceCase
         {

@@ -5,6 +5,47 @@ namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 public class IlAsyncGeneratorStreamTests
 {
+    private const string ConcurrentFanOutCode = """
+            async func makePair(seed:int) {
+                yield seed
+                await Task.Delay(1)
+                yield seed * 2
+            }
+
+            async func consume(stream:object):int {
+                acc <- 0
+                async for item in stream {
+                    acc <- acc + item
+                }
+                return acc
+            }
+
+            async func fanOut(count:int):int {
+                streams <- {}
+                i <- 0
+                while i < count {
+                    streams.Add(makePair(i + 1))
+                    i <- i + 1
+                }
+
+                tasks <- {}
+                for s in streams {
+                    tasks.Add(consume(s))
+                }
+
+                results <- await Task.WhenAll(tasks)
+                total <- 0
+                for v in results {
+                    total <- total + v
+                }
+                return total
+            }
+
+            total <- await fanOut(300)
+            // sum_{k=1..300} (k + 2k) = 3 * 300 * 301 / 2 = 135450
+            Assert.Equal(135450, total)
+        """;
+
     [Fact]
     public async Task YieldSuspendsUntilNextMoveAndDisposeWaitsForCleanup()
     {
@@ -141,50 +182,20 @@ public class IlAsyncGeneratorStreamTests
     }
 
     [Fact]
+    public async Task CompiledAsyncFanOut_ConcurrentTasks_DoNotLeakRecursionDepth()
+    {
+        await Task.Run(() =>
+        {
+            var interpreter = new LangInterpreter();
+            var ast = interpreter.Build(ConcurrentFanOutCode);
+            Old8Lang.Compiler.Compiler.Compile(ast, "async_gen_fanout", interpreter)();
+        }).WaitAsync(TimeSpan.FromSeconds(15));
+    }
+
+    [Fact]
     [Trait("Category", "Performance")]
     public async Task CompiledAsyncGenerator_HighConcurrencySuspendedStress_DoesNotBlockThreadPool()
     {
-        const string code = @"
-            async func makePair(seed:int) {
-                yield seed
-                await Task.Delay(1)
-                yield seed * 2
-            }
-
-            async func consume(stream:object):int {
-                acc <- 0
-                async for item in stream {
-                    acc <- acc + item
-                }
-                return acc
-            }
-
-            async func fanOut(count:int):int {
-                streams <- {}
-                i <- 0
-                while i < count {
-                    streams.Add(makePair(i + 1))
-                    i <- i + 1
-                }
-
-                tasks <- {}
-                for s in streams {
-                    tasks.Add(consume(s))
-                }
-
-                results <- await Task.WhenAll(tasks)
-                total <- 0
-                for v in results {
-                    total <- total + v
-                }
-                return total
-            }
-
-            total <- await fanOut(300)
-            // sum_{k=1..300} (k + 2k) = 3 * 300 * 301 / 2 = 135450
-            Assert.Equal(135450, total)
-        ";
-
         // 同时保持 1000 个纯流式枚举器挂起在 yield 位置，验证 0 线程占用。
         const int pausedCount = 1000;
         var paused = new List<IAsyncEnumerator<object?>>(pausedCount);
@@ -209,7 +220,7 @@ public class IlAsyncGeneratorStreamTests
             await Task.Run(() =>
             {
                 var interpreter = new LangInterpreter();
-                var ast = interpreter.Build(code);
+                var ast = interpreter.Build(ConcurrentFanOutCode);
                 Old8Lang.Compiler.Compiler.Compile(ast, "async_gen_stress", interpreter)();
             }).WaitAsync(TimeSpan.FromSeconds(15));
 

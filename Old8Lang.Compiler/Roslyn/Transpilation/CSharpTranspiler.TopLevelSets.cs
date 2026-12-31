@@ -118,20 +118,21 @@ public sealed partial class CSharpTranspiler
                 return;
             _needsMark = true;
             var fieldValue = EmitExpression(set.Value);
-            if (!string.IsNullOrWhiteSpace(classField.Annotation))
+            var runtimeFieldAnnotation = RuntimeAnnotation(classField.Annotation);
+            if (runtimeFieldAnnotation is not null)
             {
                 var validated = "__val_" + _localCounter++;
                 writer.WriteLine($"object? {validated} = {fieldValue};");
                 writer.WriteLine(
                     $"{validated} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateFieldType(" +
-                    $"{validated}, {CSharpLiteralEncoder.String(classField.Annotation!.Trim())}, " +
+                    $"{validated}, {CSharpLiteralEncoder.String(runtimeFieldAnnotation)}, " +
                     $"{CSharpLiteralEncoder.String(name)}, {PositionExpression(set.Position)});");
                 fieldValue = validated;
             }
 
             if (classField.IsStatic)
             {
-                writer.WriteLine($"{GlobalStaticFieldName(fieldOwner, classField)} = {fieldValue};");
+                writer.WriteLine(StaticFieldWriteStatement(fieldOwner, classField, fieldValue));
             }
             else
             {

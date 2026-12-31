@@ -109,27 +109,7 @@ public partial class ExpressionParser
                     tokenValue: leftBracketToken.Value);
                 Expect(LangTokenType.LeftBracket);
 
-                // 检查是否是切片语法（包含冒号）
-                var isSlice = false;
-                var lookAheadIndex = CurrentIndex;
-
-                // 向前查找冒号，但不要越过右方括号
-                while (lookAheadIndex < CurrentIndex + 10 && lookAheadIndex < Tokens.Count) // 限制查找深度避免无限循环
-                {
-                    var checkToken = Tokens[lookAheadIndex];
-                    if (checkToken.Type == LangTokenType.Colon)
-                    {
-                        isSlice = true;
-                        break;
-                    }
-                    if (checkToken.Type == LangTokenType.RightBracket)
-                    {
-                        break;
-                    }
-                    lookAheadIndex++;
-                }
-
-                if (isSlice)
+                if (HasTopLevelSliceColon())
                 {
                     // 解析切片语法
                     var start = ParseExpression();
@@ -236,6 +216,44 @@ public partial class ExpressionParser
         }
 
         return left;
+    }
+
+    private bool HasTopLevelSliceColon()
+    {
+        var depth = 0;
+        var pendingTernaries = 0;
+        for (var index = CurrentIndex; index < Tokens.Count; index++)
+        {
+            var type = Tokens[index].Type;
+            if (type == LangTokenType.EndOfFile || (depth == 0 && type == LangTokenType.RightBracket))
+                return false;
+            if (type is LangTokenType.LeftParen or LangTokenType.LeftBracket or LangTokenType.LeftBrace)
+            {
+                depth++;
+            }
+            else if (type == LangTokenType.QuestionLeftBracket)
+            {
+                // `flag?[0]:[1]` 中的 `?[` 是三元问号紧跟真分支数组字面量，
+                // 既开启一层括号也占一个待配对的三元问号。
+                if (depth == 0) pendingTernaries++;
+                depth++;
+            }
+            else if (type is LangTokenType.RightParen or LangTokenType.RightBracket or LangTokenType.RightBrace)
+            {
+                if (depth > 0) depth--;
+            }
+            else if (depth == 0 && type == LangTokenType.Question)
+            {
+                pendingTernaries++;
+            }
+            else if (depth == 0 && type == LangTokenType.Colon)
+            {
+                if (pendingTernaries == 0)
+                    return true;
+                pendingTernaries--;
+            }
+        }
+        return false;
     }
 
     public bool IsObjectInitializerStart()

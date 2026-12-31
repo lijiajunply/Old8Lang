@@ -104,6 +104,7 @@ public class DictFilterMethod : BaseInstanceMethod
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
             var predicate = arguments[0];
+            Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(predicate, "Filter");
             var vm = VMContext.CurrentVM!;
             var newDict = new Dictionary<object, object>();
 

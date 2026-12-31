@@ -54,7 +54,7 @@ Old8Lang 一个特性要同时落进三种执行模式。**先写契约用例，
    dotnet run                   # 确认后正式生成
    ```
 
-   同目录下还有 `make-partial`（把 AST 节点类标记为 `partial`）和 `generate-stubs`（生成四个 Visitor 的实现骨架）两个命令。
+   同目录下还有 `make-partial`（把 AST 节点类标记为 `partial`）和 `generate-stubs`（生成解释器与字节码 Visitor 的实现骨架）两个命令；IL 后端使用转译器。
 
 4. **实现解析**
    先按 §4.2 完成语法关键字登记及词法分类，再在 `Old8Lang.Syntax/LangParser/Parsers/` 里加入解析逻辑，

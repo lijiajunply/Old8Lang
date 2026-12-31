@@ -96,8 +96,8 @@ public class ErrorHandlingRetainedTests
         // Act
         var ast = interpreter.Build(code);
 
-        // IL 模式要求变量先声明：未定义变量在编译期就报错（解释器是运行期 NAME_ERROR）
-        Assert.Throws<CompilerException>(() =>
+        // IL 模式要求变量先声明：未定义变量在编译期就报 NAME_ERROR（解释器是运行期 NAME_ERROR）
+        Assert.Throws<NameError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
     }
 

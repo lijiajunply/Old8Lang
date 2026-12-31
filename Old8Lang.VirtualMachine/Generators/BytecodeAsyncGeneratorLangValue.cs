@@ -127,18 +127,6 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         }
     }
 
-    private void CloseQuietly()
-    {
-        try
-        {
-            Close(false);
-        }
-        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-        {
-            // 枚举器释放路径上已有异常优先，清理错误不遮蔽原异常
-        }
-    }
-
     /// <summary>
     /// 重置生成器状态
     /// </summary>
@@ -207,8 +195,8 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         }
         finally
         {
-            // 消费方提前释放（break/异常）时回收本生成器暂停帧内的迭代器
-            CloseQuietly();
+            // 消费方提前释放（break/异常）时回收本生成器暂停帧内的迭代器并传播清理异常
+            Close();
         }
     }
 
@@ -225,7 +213,7 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         }
         finally
         {
-            CloseQuietly();
+            Close();
         }
     }
 
@@ -245,7 +233,7 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         }
         finally
         {
-            CloseQuietly();
+            Close();
         }
     }
 

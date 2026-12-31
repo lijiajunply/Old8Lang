@@ -20,7 +20,8 @@ public partial class BytecodeVisitor
     /// <param name="callArguments">构造实参；为 null 时不带参数。</param>
     private void EmitSpecializedClassInstantiation(string className, string constructorClassName,
         List<string> typeArgNames, IReadOnlyList<LangExpression>? callArguments,
-        IReadOnlyList<ObjectInitializerMember>? initializers = null)
+        IReadOnlyList<ObjectInitializerMember>? initializers = null,
+        IReadOnlyList<NamedArgument>? namedArguments = null)
     {
         // 获取泛型类模板
         _ = _compiler.GenericClasses[className];
@@ -56,22 +57,42 @@ public partial class BytecodeVisitor
         }
 
         // 如果找到构造函数，调用它
-        if (constructorName != null && callArguments != null)
+        var namedCount = namedArguments?.Count ?? 0;
+        if (constructorName != null && (callArguments != null || namedCount > 0))
         {
             // 复制对象引用，因为 CallMethod 会消耗它
             Emit(OpCode.Dup);
 
-            // 生成参数代码
-            foreach (var arg in callArguments)
+            // 生成位置参数与命名参数的值（命名值位于栈顶尾部）
+            if (callArguments != null)
             {
-                arg.Accept(this);
+                foreach (var arg in callArguments)
+                {
+                    arg.Accept(this);
+                }
+            }
+
+            if (namedArguments != null)
+            {
+                foreach (var namedArg in namedArguments)
+                {
+                    namedArg.Value.Accept(this);
+                }
             }
 
             // 调用构造函数
-            // CallMethod 操作数: [argCount, methodName]
+            // CallMethod 操作数: [argCount, methodName, namedArgNames?]
             // argCount 包括对象本身 + 实际参数
-            int totalArgCount = callArguments.Count + 1; // +1 for 'this'
-            Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName });
+            int totalArgCount = (callArguments?.Count ?? 0) + namedCount + 1; // +1 for 'this'
+            if (namedCount > 0)
+            {
+                var namedArgNames = namedArguments!.Select(na => na.Name).ToArray();
+                Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName, namedArgNames });
+            }
+            else
+            {
+                Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName });
+            }
 
 
             // 实例已经留在栈上（NewObject 创建 + Dup 保留引用），

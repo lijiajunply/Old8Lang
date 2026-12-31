@@ -34,11 +34,6 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
             throw new InvalidOperationError(this, $"不支持浮点数与类型 '{otherLangValueType.GetType().Name}' 的加法操作");
 
         var result = Value + double.Parse(otherLangValueType.ToString(), CultureInfo.InvariantCulture);
-        if (double.IsNaN(result))
-        {
-            throw new OverflowError(this, "浮点数加法产生NaN");
-        }
-        // Allow infinity values as they are mathematically valid
         return Create(result);
     }
 
@@ -50,11 +45,6 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
             throw new InvalidOperationError(this, $"不支持浮点数与类型 '{otherLangValueType.GetType().Name}' 的减法操作");
 
         var result = Value - double.Parse(otherLangValueType.ToString(), CultureInfo.InvariantCulture);
-        if (double.IsNaN(result))
-        {
-            throw new OverflowError(this, "浮点数减法产生NaN");
-        }
-        // Allow infinity values as they are mathematically valid
         return Create(result);
     }
 
@@ -66,15 +56,13 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
             throw new InvalidOperationError(this, $"不支持浮点数与类型 '{otherLangValueType.GetType().Name}' 的乘法操作");
 
         var result = Value * double.Parse(otherLangValueType.ToString(), CultureInfo.InvariantCulture);
-        if (double.IsNaN(result))
-        {
-            throw new OverflowError(this, "浮点数乘法产生NaN");
-        }
-        // Allow infinity values as they are mathematically valid
         return Create(result);
     }
 
-    public override LangValueType Divide(LangValueType otherLangValueType)
+    public override LangValueType Divide(LangValueType otherLangValueType) =>
+        Divide(otherLangValueType, Position);
+
+    public LangValueType Divide(LangValueType otherLangValueType, SourcePosition operationPosition)
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = IntLangValue.Create(enumVal.Value);
@@ -82,7 +70,7 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
         {
             if (intValue.Value == 0)
             {
-                throw new ZeroDivisionError(this);
+                throw new ZeroDivisionError(ResolveOperationPosition(operationPosition));
             }
 
             return Create(Value / intValue.Value);
@@ -90,9 +78,9 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
 
         if (otherLangValueType is DoubleLangValue doubleValue)
         {
-            if (Math.Abs(doubleValue.Value) < 0.000001)
+            if (doubleValue.Value == 0.0)
             {
-                throw new ZeroDivisionError(this);
+                throw new ZeroDivisionError(ResolveOperationPosition(operationPosition));
             }
 
             return Create(Value / doubleValue.Value);
@@ -101,7 +89,10 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
         throw new InvalidOperationError(this, $"不支持浮点数与类型 '{otherLangValueType.GetType().Name}' 的除法操作");
     }
 
-    public override LangValueType Mod(LangValueType otherLangValueType)
+    public override LangValueType Mod(LangValueType otherLangValueType) =>
+        Mod(otherLangValueType, Position);
+
+    public LangValueType Mod(LangValueType otherLangValueType, SourcePosition operationPosition)
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = IntLangValue.Create(enumVal.Value);
@@ -110,16 +101,16 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
         {
             if (intValue.Value == 0)
             {
-                throw new ZeroDivisionError(this);
+                throw new ZeroDivisionError(ResolveOperationPosition(operationPosition));
             }
 
             divisor = intValue.Value;
         }
         else if (otherLangValueType is DoubleLangValue doubleValue)
         {
-            if (Math.Abs(doubleValue.Value) < 0.000001)
+            if (doubleValue.Value == 0.0)
             {
-                throw new ZeroDivisionError(this);
+                throw new ZeroDivisionError(ResolveOperationPosition(operationPosition));
             }
 
             divisor = doubleValue.Value;
@@ -138,6 +129,9 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
         return Create(result);
     }
 
+    private SourcePosition ResolveOperationPosition(SourcePosition operationPosition) =>
+        operationPosition.Line > 0 ? operationPosition : Position;
+
     public override LangValueType Power(LangValueType otherLangValueType)
     {
         double exponent;
@@ -154,6 +148,8 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
             throw new InvalidOperationError(this, $"不支持浮点数与类型 '{otherLangValueType.GetType().Name}' 的幂运算");
         }
 
+        if (Value == 0 && exponent < 0)
+            throw new ZeroDivisionError(ResolveOperationPosition(Position));
         var result = Math.Pow(Value, exponent);
         if (double.IsNaN(result))
         {

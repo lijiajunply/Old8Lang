@@ -119,12 +119,10 @@ public class GuiAsyncAndWindowCrossModeTests
         WithGui(Contract.Ok("API-MOD-GUI-ASYNC-E2", "API-MOD-316:normal", AsyncScript + RunAndCatch, "caught after await"),
             desktop => ClickAndRelease(desktop, "稍后出错"), desktop => ClosedWithError(desktop, "after await")),
 
-        WithGui(HostError("CMD-102-GUI-NOW", "API-MOD-316:normal", AsyncScript + Run, 26, "before await")
-                .KnownDefect("CMD-102", ExecutionMode.Interpreter),
+        WithGui(HostError("CMD-102-GUI-NOW", "API-MOD-316:normal", AsyncScript + Run, 26, "before await"),
             desktop => ClickAndRelease(desktop, "立即出错"), desktop => ClosedWithError(desktop, "before await")),
 
-        WithGui(HostError("CMD-102-GUI-LATER", "API-MOD-316:normal", AsyncScript + Run, 22, "after await")
-                .KnownDefect("CMD-102", ExecutionMode.Interpreter, ExecutionMode.Il),
+        WithGui(HostError("CMD-102-GUI-LATER", "API-MOD-316:normal", AsyncScript + Run, 22, "after await"),
             desktop => ClickAndRelease(desktop, "稍后出错"), desktop => ClosedWithError(desktop, "after await")),
 
         WithGui(Contract.Ok("API-MOD-GUI-WINDOW-N1", "API-MOD-343:normal", WindowScript + RunThenPrint, "closed")

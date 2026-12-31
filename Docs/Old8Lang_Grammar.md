@@ -487,7 +487,7 @@ lettersByTwo <- ['A'~'F':2] // ['A', 'C', 'E']
 5. 类型转换：`as`
 6. 加、减：`+`, `-`
 7. 比较、相等与成员判断：`<`, `>`, `<=`, `>=`, `==`, `!=`, `in`, `is`, `is not`（**同级**、左结合）
-8. 逻辑与、异或、或：`and`、`xor`、`or`（**同级**、左结合）。`&&`、`||`、`!` 已移除，仅预编译指令可用
+8. 逻辑与、异或、或：`and` 高于 `xor`，`xor` 高于 `or`；同级左结合。`&&`、`||`、`!` 已移除，仅预编译指令可用
 9. 空值合并：`??`
 10. 三元运算符：`?` `:`
 11. 赋值与复合赋值：`<-`、`??<-`、`+<-`、`-<-`、`*<-`、`/<-`、`%<-`——它们都是**语句级**语法，不是表达式运算符。`??<-` 仅在左值为语言 null 时求值并写回右侧，其余五种复用对应二元运算；目标接收者、键与旧值只求值一次，异常不写回。安全索引 `?[` 与普通 `[` 同属基本表达式层，空接收者返回 null 且不求值索引键。
@@ -2230,6 +2230,8 @@ PrintLine(floorAt(-3, 2).ToStr())   // 2
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
+类声明不能出现在函数、方法或 lambda 的函数体内；违反时解析报 `SYNTAX_ERROR`。
+
 #### 5.7.1 基本类声明
 
 **模式支持**: `[✅ | ✅ | ✅]`
@@ -3242,6 +3244,8 @@ PrintLine(nextCode.ToStr())  // 输出: 2
 **模式支持**: `[✅ | ⚠️ | ✅]`
 
 #### 5.9.1 async/await 基础
+
+`await` 的操作数包含紧随的成员访问、调用和索引，但不包含加法、比较等二元运算。例如 `await fetch() + 1` 先等待再相加；对等待结果索引应写 `(await fetch())[0]`。
 
 **模式支持**: `[✅ | ⚠️ | ✅]`
 
@@ -4503,19 +4507,19 @@ Old8Lang 支持类似于 C# 的预编译指令，用于条件编译。
 #define DEBUG
 #define FEATURE_A
 
-#if DEBUG and FEATURE_A
+#if DEBUG && FEATURE_A
     PrintLine("DEBUG 和 FEATURE_A 都已启用")
 #endif
 
-#if DEBUG or RELEASE
+#if DEBUG || RELEASE
     PrintLine("DEBUG 或 RELEASE 至少一个启用")
 #endif
 
-#if not PRODUCTION
+#if !PRODUCTION
     PrintLine("非生产环境")
 #endif
 
-#if DEBUG and (FEATURE_A or FEATURE_B)
+#if DEBUG && (FEATURE_A || FEATURE_B)
     PrintLine("复杂条件")
 #endif
 ```
@@ -4539,6 +4543,7 @@ dotnet run --project apps/Old8Lang.App -- -il test.old8 -D PRODUCTION -D FAST_MO
 3. `#if` 必须有对应的 `#endif`
 4. 未激活的代码块会被完全移除，不参与后续解析
 5. 预编译指令在词法分析之前处理
+6. 每个文件（含主脚本与导入模块）继承入口预定义符号（如命令行 `-D`），文件内的 `#define`、`#undef` 仅影响该文件。
 
 ---
 

@@ -62,6 +62,16 @@ public class IfPatternParserTests
     }
 
     [Theory]
+    [InlineData("if flag or v is x:int and x > 0 { PrintLine(x) }")]
+    [InlineData("if flag xor v is x:int and x > 0 { PrintLine(x) }")]
+    public void PatternNestedUnderOrOrXor_IsRejected(string code)
+    {
+        var error = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));
+
+        Assert.Contains("不能用于 or", error.OriginalMessage);
+    }
+
+    [Theory]
     [InlineData("if v is a:string and v is a:int { PrintLine(a) }", "重复绑定变量")]
     [InlineData("a <- 1\nif v is a:string { PrintLine(a) }", "覆盖当前作用域已有变量")]
     [InlineData("if v is a:string or a.Length > 0 { PrintLine(a) }", "不能用于 or")]

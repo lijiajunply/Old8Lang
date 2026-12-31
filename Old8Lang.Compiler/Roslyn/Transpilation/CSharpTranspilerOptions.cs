@@ -24,7 +24,32 @@ public sealed record StandardImportedSymbol(string LibraryName, string MemberNam
 
 public sealed record ChildModuleInfo(string ModuleId);
 
-public sealed record ImportedModuleInfo(string ModuleId, string ModulePrefix, BlockStatement Program);
+public sealed record ImportedModuleInfo(string ModuleId, string ModulePrefix, BlockStatement Program,
+    IReadOnlyCollection<string>? ImportedLocalNames = null);
+
+/// <summary>
+/// 模块图内各模块实际计算出的延迟静态字段键集合。根模块据此复用声明模块的判定，
+/// 避免两套启发式在跨模块别名/通配导入上漂移。
+/// </summary>
+public sealed class DeferredStaticFieldRegistry
+{
+    private readonly Dictionary<string, HashSet<string>> _byModulePrefix = new(StringComparer.Ordinal);
+
+    public void Publish(string modulePrefix, IEnumerable<string> keys) =>
+        _byModulePrefix[modulePrefix] = new HashSet<string>(keys, StringComparer.Ordinal);
+
+    public bool TryGet(string modulePrefix, out HashSet<string> keys)
+    {
+        if (_byModulePrefix.TryGetValue(modulePrefix, out var found))
+        {
+            keys = found;
+            return true;
+        }
+
+        keys = [];
+        return false;
+    }
+}
 
 public sealed class ModuleImportBindings
 {
@@ -57,4 +82,5 @@ public sealed record CSharpTranspilerOptions(
     ILangInterpreter? Interpreter = null,
     string? ModuleClassName = null,
     RoslynPersistedOptions? Persisted = null,
-    ClassGraphFacts? ClassFacts = null);
+    ClassGraphFacts? ClassFacts = null,
+    DeferredStaticFieldRegistry? DeferredStaticFields = null);

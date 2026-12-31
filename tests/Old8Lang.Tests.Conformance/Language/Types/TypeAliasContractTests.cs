@@ -37,8 +37,7 @@ public class TypeAliasContractTests
                     [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(ExecutionStage.Compile,
                         "Docs/MODE_SUPPORT.md#il-模式", "INVALID_OPERATION_ERROR", expectedLine: 1)
                 }
-            })
-            .KnownDefect("CMD-084", ExecutionMode.VmRoundTrip),
+            }),
 
         Contract.Ok("SYN-MOD-008-CN1", "SYN-MOD-008:normal", """
             type UserId <- int
@@ -136,8 +135,7 @@ public class TypeAliasContractTests
             func take(x:OrderId):int -> x.Value
             PrintLine(take(OrderId(2)))
             take(1)
-            """, code: "TYPE_ERROR", line: 4)
-            .KnownDefect("CMD-037", ExecutionMode.Il),
+            """, code: "TYPE_ERROR", line: 4),
 
         Contract.Ok("SYN-MOD-010-CN1", "SYN-MOD-010:normal", """
             type State <- "on" | "off"

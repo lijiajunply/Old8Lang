@@ -44,12 +44,14 @@ public sealed partial class CSharpTranspiler
         {
             writer.Dedent();
             writer.WriteLine("}");
-            writer.WriteLine(
-                "catch (global::Old8Lang.Runtime.IlSupport.IlControlSignalException __sig) " +
-                "when (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Break) { break; }");
-            writer.WriteLine(
-                "catch (global::Old8Lang.Runtime.IlSupport.IlControlSignalException __sig) " +
-                "when (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Continue) { continue; }");
+            writer.WriteLine("catch (global::Old8Lang.Runtime.IlSupport.IlControlSignalException __sig)");
+            writer.WriteLine("{");
+            writer.Indent();
+            writer.WriteLine("if (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Break) break;");
+            writer.WriteLine("if (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Continue) continue;");
+            writer.WriteLine("throw;");
+            writer.Dedent();
+            writer.WriteLine("}");
         }
     }
 
@@ -66,12 +68,14 @@ public sealed partial class CSharpTranspiler
         if (!wrap) return;
         writer.Dedent();
         writer.WriteLine("}");
-        writer.WriteLine(
-            "catch (global::Old8Lang.Runtime.IlSupport.IlControlSignalException __sig) " +
-            "when (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Break) { break; }");
-        writer.WriteLine(
-            "catch (global::Old8Lang.Runtime.IlSupport.IlControlSignalException __sig) " +
-            "when (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Continue) { continue; }");
+        writer.WriteLine("catch (global::Old8Lang.Runtime.IlSupport.IlControlSignalException __sig)");
+        writer.WriteLine("{");
+        writer.Indent();
+        writer.WriteLine("if (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Break) break;");
+        writer.WriteLine("if (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Continue) continue;");
+        writer.WriteLine("throw;");
+        writer.Dedent();
+        writer.WriteLine("}");
     }
 
     private void EmitForIn(CSharpSourceWriter writer, ForInStatement forIn)
@@ -82,7 +86,9 @@ public sealed partial class CSharpTranspiler
         try
         {
             var itemName = "__item_" + _localCounter++;
-            writer.WriteLine($"foreach (var {itemName} in {(_typedLowering ? FastOps : DynamicOps)}.Enumerate({EmitExpression(forIn.Expression)}))");
+            writer.WriteLine(
+                $"foreach (var {itemName} in {(_typedLowering ? FastOps : DynamicOps)}.Enumerate(" +
+                $"{EmitExpression(forIn.Expression)}, {PositionExpression(forIn.Position)}))");
             writer.WriteLine("{");
             writer.Indent();
             PushScope();
@@ -106,19 +112,28 @@ public sealed partial class CSharpTranspiler
                 EmitLoopFilter(writer, forIn.Filter);
                 var wrapForInSignals = HasFinallyControl(forIn.Body);
                 EmitLoopBodySignalsStart(writer, wrapForInSignals);
-                if (forIn.Body is BlockStatement block)
+                _loopDepth++;
+                try
                 {
-                    PreRegisterFunctions(block);
-                    EmitBlockLocals(writer, block);
-                    EmitStatements(writer, block.ImportStatements);
-                    EmitStatements(writer, block.OtherStatements);
+                    if (forIn.Body is BlockStatement block)
+                    {
+                        PreRegisterFunctions(block);
+                        EmitBlockLocals(writer, block);
+                        EmitStatements(writer, block.ImportStatements);
+                        EmitStatements(writer, block.OtherStatements);
+                    }
+                    else
+                    {
+                        EmitStatement(writer, forIn.Body);
+                    }
+
+                    EmitPendingFunctions(writer);
                 }
-                else
+                finally
                 {
-                    EmitStatement(writer, forIn.Body);
+                    _loopDepth--;
                 }
 
-                EmitPendingFunctions(writer);
                 EmitLoopBodySignalsEnd(writer, wrapForInSignals);
             }
             finally
@@ -181,19 +196,28 @@ public sealed partial class CSharpTranspiler
                 EmitLoopFilter(writer, asyncForIn.Filter);
                 var wrapAsyncSignals = HasFinallyControl(asyncForIn.Body);
                 EmitLoopBodySignalsStart(writer, wrapAsyncSignals);
-                if (asyncForIn.Body is BlockStatement block)
+                _loopDepth++;
+                try
                 {
-                    PreRegisterFunctions(block);
-                    EmitBlockLocals(writer, block);
-                    EmitStatements(writer, block.ImportStatements);
-                    EmitStatements(writer, block.OtherStatements);
+                    if (asyncForIn.Body is BlockStatement block)
+                    {
+                        PreRegisterFunctions(block);
+                        EmitBlockLocals(writer, block);
+                        EmitStatements(writer, block.ImportStatements);
+                        EmitStatements(writer, block.OtherStatements);
+                    }
+                    else
+                    {
+                        EmitStatement(writer, asyncForIn.Body);
+                    }
+
+                    EmitPendingFunctions(writer);
                 }
-                else
+                finally
                 {
-                    EmitStatement(writer, asyncForIn.Body);
+                    _loopDepth--;
                 }
 
-                EmitPendingFunctions(writer);
                 EmitLoopBodySignalsEnd(writer, wrapAsyncSignals);
             }
             finally
@@ -264,7 +288,7 @@ public sealed partial class CSharpTranspiler
                 init = EmitSetAsExpression(forStatement.Init);
             }
 
-            var condition = $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool({EmitExpression(forStatement.Condition)})";
+            var condition = $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool({EmitExpression(forStatement.Condition)}, {PositionExpression(forStatement.Condition.Position)})";
             var iterator = forStatement.Operation is SetStatement opSet
                 ? EmitSetAsExpression(opSet)
                 : throw Unsupported("R1 转译器暂不支持该 for 迭代语句", forStatement.Operation.Position);
@@ -296,18 +320,27 @@ public sealed partial class CSharpTranspiler
 
                 var wrapForSignals = HasFinallyControl(forStatement.Block);
                 EmitLoopBodySignalsStart(writer, wrapForSignals);
-                if (forStatement.Block is BlockStatement bodyBlock)
+                _loopDepth++;
+                try
                 {
-                    EmitBlockLocals(writer, bodyBlock);
-                    EmitStatements(writer, bodyBlock.ImportStatements);
-                    EmitStatements(writer, bodyBlock.OtherStatements);
+                    if (forStatement.Block is BlockStatement bodyBlock)
+                    {
+                        EmitBlockLocals(writer, bodyBlock);
+                        EmitStatements(writer, bodyBlock.ImportStatements);
+                        EmitStatements(writer, bodyBlock.OtherStatements);
+                    }
+                    else
+                    {
+                        EmitStatement(writer, forStatement.Block);
+                    }
+
+                    EmitPendingFunctions(writer);
                 }
-                else
+                finally
                 {
-                    EmitStatement(writer, forStatement.Block);
+                    _loopDepth--;
                 }
 
-                EmitPendingFunctions(writer);
                 EmitLoopBodySignalsEnd(writer, wrapForSignals);
 
                 if (innerSlot is not null && outerSlot is not null)
@@ -343,6 +376,7 @@ public sealed partial class CSharpTranspiler
     {
         if (set.Id is not null)
         {
+            if (set.Id.IdName == "_") return EmitExpression(set.Value);
             if (FindLocal(set.Id.IdName) is { } local)
             {
                 return $"{local.CSharpName} = {SlotStore(local, EmitExpression(set.Value))}";

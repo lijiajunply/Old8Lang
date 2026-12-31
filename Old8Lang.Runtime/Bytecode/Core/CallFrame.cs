@@ -106,6 +106,48 @@ public class CallFrame
         return false;
     }
 
+    /// <summary>取出全部延迟动作（栈顶在前）并清空，供生成器挂起时保存。</summary>
+    public List<object>? SnapshotDeferredActions()
+    {
+        if (_deferredActions is not { Count: > 0 })
+            return null;
+        var snapshot = new List<object>(_deferredActions.Count);
+        while (_deferredActions.Count > 0)
+            snapshot.Add(_deferredActions.Pop());
+        return snapshot;
+    }
+
+    /// <summary>恢复生成器挂起时保存的延迟动作（栈顶在前）。</summary>
+    public void RestoreDeferredActions(IReadOnlyList<object>? actions)
+    {
+        if (actions is not { Count: > 0 })
+            return;
+        _deferredActions = new Stack<object>(actions.Count);
+        for (var i = actions.Count - 1; i >= 0; i--)
+            _deferredActions.Push(actions[i]);
+    }
+
+    /// <summary>取出旧式内联 defer 起始位置（栈顶在前）并清空，供生成器挂起时保存。</summary>
+    public List<int>? SnapshotDeferStarts()
+    {
+        if (_deferStack is not { Count: > 0 })
+            return null;
+        var snapshot = new List<int>(_deferStack.Count);
+        while (_deferStack.Count > 0)
+            snapshot.Add(_deferStack.Pop());
+        return snapshot;
+    }
+
+    /// <summary>恢复旧式内联 defer 起始位置（栈顶在前）。</summary>
+    public void RestoreDeferStarts(IReadOnlyList<int>? starts)
+    {
+        if (starts is not { Count: > 0 })
+            return;
+        _deferStack = new Stack<int>(starts.Count);
+        for (var i = starts.Count - 1; i >= 0; i--)
+            _deferStack.Push(starts[i]);
+    }
+
     /// <summary>生成器ID（如果此帧是生成器函数的执行帧）</summary>
     public int? GeneratorId { get; set; }
 

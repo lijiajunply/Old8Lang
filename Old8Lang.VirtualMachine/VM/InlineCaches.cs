@@ -293,6 +293,8 @@ internal sealed class GlobalCallInlineCache
 {
     private readonly GlobalSlot? _slot;
     private readonly VmValue _boundFunction;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, GlobalSlot>? _globals;
+    private readonly string? _name;
 
     public readonly int ArgCount;
     public readonly long OwnerId;
@@ -311,7 +313,24 @@ internal sealed class GlobalCallInlineCache
         OwnerId = ownerId;
     }
 
-    public VmValue GetTarget() => _slot is null ? _boundFunction : _slot.GetValue();
+    public GlobalCallInlineCache(VmValue boundFunction, string name,
+        System.Collections.Concurrent.ConcurrentDictionary<string, GlobalSlot> globals, int argCount, long ownerId)
+    {
+        _boundFunction = boundFunction;
+        _name = name;
+        _globals = globals;
+        ArgCount = argCount;
+        OwnerId = ownerId;
+    }
+
+    public VmValue GetTarget()
+    {
+        if (_slot is not null) return _slot.GetValue();
+        // 具名函数首次缓存时可能还没有全局槽；之后同名重赋值会创建/更新槽位。
+        if (_globals is not null && _name is not null && _globals.TryGetValue(_name, out var liveSlot))
+            return liveSlot.GetValue();
+        return _boundFunction;
+    }
 }
 
 /// <summary>

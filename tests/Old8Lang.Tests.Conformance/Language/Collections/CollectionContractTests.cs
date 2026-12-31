@@ -96,7 +96,6 @@ public class CollectionContractTests
             a <- {"x": 1}
             m <- {...a, "k": 1, ...null}
             """, code: "TYPE_ERROR", line: 2)
-            .KnownDefect("CMD-058", ExecutionMode.Vm)
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

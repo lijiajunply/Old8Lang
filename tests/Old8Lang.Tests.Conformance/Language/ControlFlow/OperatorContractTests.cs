@@ -42,10 +42,7 @@ public class OperatorContractTests
             PrintLine("start")
             x <- 5
             y <- x ? 1 : 2
-            """, code: "TYPE_ERROR", line: 3)
-            .KnownDefect("CMD-062", ExecutionMode.Interpreter)
-            .KnownDefect("CMD-058", ExecutionMode.Il)
-            .KnownDefect("CMD-062", ExecutionMode.Vm),
+            """, code: "TYPE_ERROR", line: 3),
 
         Contract.Error("SYN-OP-006-CE1", "SYN-OP-006:negative", """
             PrintLine("start")
@@ -196,8 +193,7 @@ public class OperatorContractTests
                         func fromLib():int -> comptime half()
                         """
                 }
-            })
-            .KnownDefect("CMD-089", ExecutionMode.Interpreter),
+            }),
 
         Contract.Error("SYN-LEX-002-CE1", "SYN-LEX-002:negative", """
             PrintLine("start")

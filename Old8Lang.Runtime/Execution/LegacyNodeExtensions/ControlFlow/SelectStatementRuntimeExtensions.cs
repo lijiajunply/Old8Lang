@@ -78,7 +78,7 @@ internal static class SelectStatementRuntimeExtensions
                                 LangValueType.ObjToValue(receiveResult.Value));
                         }
 
-                        selectCase.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        ExecuteSelectedBlock(manager, selectCase.BlockStatement);
                         return;
                     }
                 }
@@ -102,7 +102,7 @@ internal static class SelectStatementRuntimeExtensions
                         if (ResourceManager.TrySendChannel(channelId, sendValue.GetValue()!, 0))
                         {
                             // 发送成功
-                            selectCase.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                            ExecuteSelectedBlock(manager, selectCase.BlockStatement);
                             return;
                         }
                     }
@@ -112,7 +112,7 @@ internal static class SelectStatementRuntimeExtensions
             // 如果有default分支，立即执行
             if (node.DefaultCase is not null)
             {
-                node.DefaultCase.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                ExecuteSelectedBlock(manager, node.DefaultCase);
                 return;
             }
 
@@ -126,6 +126,24 @@ internal static class SelectStatementRuntimeExtensions
             Thread.Sleep(1);
         }
     }
+    /// <summary>
+    /// 执行选中的分支块。生成器语境下必须临时屏蔽路径恢复机制：
+    /// 分支块不是生成器顶层语句序列，按路径恢复会跳过其全部语句（CMD-112）。
+    /// </summary>
+    private static void ExecuteSelectedBlock(VariateManager manager, BlockStatement block)
+    {
+        var context = manager.GeneratorContext;
+        manager.GeneratorContext = null;
+        try
+        {
+            block.Accept(RuntimeVisitors.CreateInterpreter(manager));
+        }
+        finally
+        {
+            manager.GeneratorContext = context;
+        }
+    }
+
     /// <summary>
     /// 生成器上下文模式执行
     /// </summary>

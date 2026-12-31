@@ -130,6 +130,11 @@ def should_fail_on_skips(profile: str, gate: str) -> bool:
     return profile == "default" or gate == "strict"
 
 
+def unexplained_test_exit(exit_code: int, results: list[dict]) -> bool:
+    """A test failure exit must be supported by a failed result in the TRX."""
+    return exit_code == 1 and not any(result["outcome"] == "Failed" for result in results)
+
+
 def run_self_test() -> int:
     """门禁反向注入自测（不运行真实测试，不污染工作树）。"""
     problems: list[str] = []
@@ -162,6 +167,16 @@ def run_self_test() -> int:
         skipped = [r for r in results if r["outcome"] in {"NotExecuted", "Skipped", "Inconclusive"}]
         if len(skipped) != 1:
             problems.append("合成 TRX 的 Skipped 用例未被识别")
+        passed_trx = trx.replace('outcome="NotExecuted"', 'outcome="Passed"').replace(
+            'executed="0" passed="0" failed="0" notExecuted="1"',
+            'executed="1" passed="1" failed="0" notExecuted="0"',
+        )
+        path.write_text(passed_trx, encoding="utf-8")
+        passed_results, errors = parse_trx(path)
+        if errors or not unexplained_test_exit(1, passed_results):
+            problems.append("全 Passed 的 TRX 未拒绝退出码 1")
+        if unexplained_test_exit(0, passed_results) or unexplained_test_exit(1, [{"outcome": "Failed"}]):
+            problems.append("测试退出码判定错误")
     known_path = TESTS / "Catalog" / "known-defects.json"
     if known_path.exists():
         for entry in load_json(known_path).get("entries", []):
@@ -363,6 +378,10 @@ def main() -> int:
         results, trx_errors = parse_trx(trx_path)
         if trx_errors:
             summary["infrastructureErrors"].extend(f"{project}: {e}" for e in trx_errors)
+        if unexplained_test_exit(completed.returncode, results):
+            summary["projects"][project] = {"status": "InfrastructureError", "exitCode": completed.returncode}
+            summary["infrastructureErrors"].append(f"{project}: exit=1, TRX 中没有 Failed 结果")
+            continue
         if not results:
             summary["emptyProjects"].append(project)
         for result in results:

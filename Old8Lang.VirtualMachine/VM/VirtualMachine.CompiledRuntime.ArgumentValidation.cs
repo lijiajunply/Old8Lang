@@ -3,6 +3,8 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Bytecode.VM;
 
@@ -62,6 +64,12 @@ public partial class VirtualMachine
         {
             throw ArgumentMismatch(function, index, value, instruction);
         }
+
+        if (kind == FunctionMetadata.FastParameterTypeKind.Double)
+        {
+            var coerced = CoerceDoubleVmValue(function.ParameterTypes[index], value);
+            if (index < locals.Length) locals[index] = coerced;
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -92,20 +100,38 @@ public partial class VirtualMachine
         VmValue[] locals)
     {
         var declaredType = function.ParameterTypes[index];
-        if (IsInstanceOfMainFileClass(declaredType, value, definingFile))
-        {
-            return true;
-        }
-
-        if (!CheckTypeMatchInContext(declaredType, value, instruction.SourceFile, definingFile) &&
-            (IsDeclaredIn(definingFile, function) || !CheckTypeMatch(declaredType, value)))
+        var matched = IsInstanceOfMainFileClass(declaredType, value, definingFile) ||
+                      CheckTypeMatchInContext(declaredType, value, instruction.SourceFile, definingFile) ||
+                      (!IsDeclaredIn(definingFile, function) && CheckTypeMatch(declaredType, value));
+        if (!matched)
         {
             return false;
         }
 
-        if (index < function.LocalCount && TryAttachFunctionSignature(value, declaredType, out var annotated))
+        value = CoerceDoubleVmValue(declaredType, value);
+        var paramName = index < function.Parameters.Count ? function.Parameters[index] : $"参数{index}";
+        try
         {
-            locals[index] = annotated;
+            TypeAliasRuntime.ValidateValueAt(declaredType,
+                StructuralPatternRuntime.ToLangValue(value.ToObject()),
+                GetPosition(instruction), $"参数 '{paramName}'");
+        }
+        catch (TypeError)
+        {
+            return false;
+        }
+
+        if (value.Kind == VmValueKind.Object)
+        {
+            NativeNullableListTypeStore.RegisterValidated(value.ObjectRef, declaredType);
+            NativeListElementAnnotationStore.RegisterValidated(value.ObjectRef, declaredType);
+        }
+
+        if (index < function.LocalCount && index < locals.Length)
+        {
+            if (TryAttachFunctionSignature(value, declaredType, out var annotated))
+                value = annotated;
+            locals[index] = value;
         }
 
         return true;

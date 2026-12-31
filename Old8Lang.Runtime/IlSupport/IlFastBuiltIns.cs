@@ -30,7 +30,8 @@ public static class IlFastBuiltIns
     {
         return value switch
         {
-            null => 0,
+            null => throw new TypeError(new SourcePosition(), "list/string/dict", "null",
+                "Len 需要列表、字符串、字典或集合类型"),
             string text => text.Length,
             Array array => array.Length,
             System.Collections.ICollection collection => collection.Count,

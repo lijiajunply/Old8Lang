@@ -230,6 +230,11 @@ public partial class ThreadLangValue : LangValueType
     /// <returns>线程执行结果</returns>
     public LangValueType Join(IntLangValue? timeout = null)
     {
+        lock (_lock)
+        {
+            if (_cancelledBeforeStart)
+                return timeout is null ? new VoidLangValue() : new BoolLangValue(true);
+        }
         if (timeout is not null)
         {
             var joined = _thread.Join(timeout.GetValue<int>());
@@ -261,13 +266,13 @@ public partial class ThreadLangValue : LangValueType
     /// <param name="parameter">可选的线程参数</param>
     public void Start(object? parameter = null)
     {
-        if (_parameterizedThreadStart is not null && parameter is not null)
+        lock (_lock)
         {
-            _thread.Start(parameter);
-        }
-        else
-        {
-            _thread.Start();
+            if (_cancelledBeforeStart) return;
+            if (_parameterizedThreadStart is not null && parameter is not null)
+                _thread.Start(parameter);
+            else
+                _thread.Start();
         }
     }
 
@@ -320,6 +325,7 @@ public partial class ThreadLangValue : LangValueType
         lock (_lock)
         {
             _result = result;
+            _exception = null;
             _isCompleted = true;
         }
     }
@@ -333,6 +339,7 @@ public partial class ThreadLangValue : LangValueType
         lock (_lock)
         {
             _exception = exception;
+            _result = null;
             _isCompleted = true;
         }
     }
@@ -772,6 +779,14 @@ public partial class ThreadLangValue : LangValueType
     /// </summary>
     public void Cancel()
     {
+        lock (_lock)
+        {
+            if ((_thread.ThreadState & ThreadState.Unstarted) != 0)
+            {
+                _cancelledBeforeStart = true;
+                _isCompleted = true;
+            }
+        }
         _cancellationTokenSource?.Cancel();
     }
 

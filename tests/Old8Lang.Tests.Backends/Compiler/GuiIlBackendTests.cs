@@ -298,7 +298,7 @@ public class GuiIlBackendTests
             """;
 
         var desktop = new RecordingDesktop(d => d.Click("炸"));
-        var ex = Assert.Throws<Old8Exception>(() => RunIl(callbackBoom, desktop));
+        var ex = Assert.Throws<Old8Lang.Error.Enhanced.LangErrorException>(() => RunIl(callbackBoom, desktop));
         Assert.Contains("il cb boom", ex.Message);
         Assert.True(desktop.Session!.IsClosed);
         Assert.Equal(1, desktop.CloseCount);

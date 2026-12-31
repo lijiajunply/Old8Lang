@@ -29,22 +29,29 @@ public partial class VariateManager
     public void SetFieldBinding(LangId id, LangValueType langValueType)
     {
         if (id.IdName == "_") return;
+        var fallback = false;
         lock (_scopeLock)
         {
             var depth = FieldBindingScopeDepth;
             if (depth <= 0 || depth >= Scopes.Count)
             {
-                SetCore(id, langValueType);
-                return;
+                fallback = true;
             }
+            else
+            {
+                CheckCanModify(id.IdName, depth, id);
+                EnsureScopeNotShared(depth);
+                Scopes[depth][id.IdName] = langValueType;
 
-            CheckCanModify(id.IdName, depth, id);
-            EnsureScopeNotShared(depth);
-            Scopes[depth][id.IdName] = langValueType;
+                // 同名形参可能仍遮蔽字段帧，缓存必须按需重新解析最近绑定
+                _lookupCache?.Remove(id.IdName);
+                _variableCache?.Remove(id.IdName);
+            }
+        }
 
-            // 同名形参可能仍遮蔽字段帧，缓存必须按需重新解析最近绑定
-            _lookupCache?.Remove(id.IdName);
-            _variableCache?.Remove(id.IdName);
+        if (fallback)
+        {
+            Set(id, langValueType);
         }
     }
 
@@ -339,10 +346,12 @@ public partial class VariateManager
         {
             LangInfo = LangInfo,
             StandardLibraries = StandardLibraries,
+            DslPlugins = DslPlugins,
             Extensions = Extensions,
             Path = Path,
             Interpreter = Interpreter,
             IsFunc = IsFunc,
+            IsModuleScope = IsModuleScope,
             AsyncCallCancellationToken = AsyncCallCancellationToken,
             CurrentFunctionReturnType = CurrentFunctionReturnType,
             CurrentFunctionTypeArgumentMapping = CurrentFunctionTypeArgumentMapping,
@@ -351,6 +360,8 @@ public partial class VariateManager
             Result = Result,
             ParameterShadowedFields = ParameterShadowedFields,
             FieldBindingScopeDepth = FieldBindingScopeDepth,
+            CurrentExecutingClassName = CurrentExecutingClassName,
+            FieldsModifiedBySetFieldOverride = FieldsModifiedBySetFieldOverride,
             // 调试钩子必须随管理器克隆传播：闭包捕获作用域、模块函数和生成器
             // 都在克隆出来的管理器上执行，否则其中的断点会被静默跳过。
             DebugHook = DebugHook
@@ -411,6 +422,13 @@ public partial class VariateManager
             {
                 newManager.LoadedModuleExports[modulePath] = exports;
             }
+
+            foreach (var (modulePath, provider) in LoadedModuleProviders)
+            {
+                newManager.LoadedModuleProviders[modulePath] = provider;
+            }
+
+            CopySharedBindingsTo(newManager, copiedScopeCount);
 
             // 全局声明注解随共享的全局作用域一起可见，闭包/异步体写全局时继续遵守。
             // 整表按引用共享且线程安全：晚于克隆的声明也能被闭包看到，并发写无竞态。

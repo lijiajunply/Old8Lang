@@ -65,8 +65,9 @@ public partial class BytecodeCompiler : IBytecodeCompiler
     private sealed record DeferredClassMethodBody(
         ClassMetadata Owner,
         MethodMetadata Method,
-        FuncLangValue Body,
-        Dictionary<string, string> TypeParameterMapping);
+        FuncLangValue? Body,
+        Dictionary<string, string> TypeParameterMapping,
+        AsyncFuncLangValue? AsyncBody = null);
 
     /// <summary>
     /// 正在编译的函数体作用域栈：每层记录本函数体内声明的嵌套具名函数（源名 → 函数索引）。
@@ -97,6 +98,12 @@ public partial class BytecodeCompiler : IBytecodeCompiler
             }
         }
     }
+
+    /// <summary>编译和运行时模块加载共用的入口预定义符号。</summary>
+    public IReadOnlySet<string>? ModulePreprocessorSymbols { get; set; }
+
+    internal Old8Lang.LangParser.PreprocessorSymbols CreateModulePreprocessorSymbols() =>
+        new(ModulePreprocessorSymbols ?? Interpreter?.ModulePreprocessorSymbols ?? new HashSet<string>());
 
     /// <summary>
     /// 编译字节码时可见的标准库目录。
@@ -298,8 +305,10 @@ public partial class BytecodeCompiler : IBytecodeCompiler
         // 源文件路径顺带记到字节码上（不序列化）：虚拟机执行时据此把
         // `import "./x.old8"` 解析到源文件所在目录，与解释器/IL 保持一致。
         _bytecodeFile.SourceFilePath = SourceFilePath;
+        _bytecodeFile.PreprocessorSymbols = [.. CreateModulePreprocessorSymbols().GetDefinedSymbols().Order(StringComparer.Ordinal)];
 
         _bytecodeFile.ConstantPool = ConstantPool;
+        _functionDeclarationStores.Clear();
 
         Testing.Coverage.CoverageCollector.Current?.AddSource(ImportResolutionFileName, ast);
 
@@ -368,6 +377,7 @@ public partial class BytecodeCompiler : IBytecodeCompiler
 
         _bytecodeFile.Functions.Add(mainFunc);
         _bytecodeFile.EntryPointIndex = _bytecodeFile.Functions.Count - 1;
+        MarkReboundFunctions();
 
         if (EnableOptimization)
         {

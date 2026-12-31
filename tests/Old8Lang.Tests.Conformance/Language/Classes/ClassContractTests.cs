@@ -22,16 +22,14 @@ public class ClassContractTests
             """, code: "METHOD_NOT_FOUND_ERROR", line: 5)
             .StageIn(ExecutionMode.Il, ExecutionStage.Compile, StageDifference),
 
-        // 接口方法没有实现时应拒绝实例化；目前四种执行都接受，到调用时才报错。
+        // 接口方法没有实现时拒绝实例化，错误定位到声明该类的行（CMD-060）。
         Contract.Error("CMD-060-MISSING", "SYN-OOP-003:missing_implementation_negative", """
             interface Shape {
                 func area():int
             }
             class Sq : Shape { }
             s <- Sq()
-            """, code: "TYPE_ERROR", line: 4)
-            .KnownDefect("CMD-060", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-060", ExecutionMode.Vm),
+            """, code: "TYPE_ERROR", line: 4),
 
         Contract.Ok("SYN-OOP-003-CE1", "SYN-OOP-003:missing_implementation_negative", """
             interface S { func area():int }
@@ -42,23 +40,21 @@ public class ClassContractTests
             } catch e {
                 PrintLine(e.ErrorCode)
             }
-            """, "METHOD_NOT_FOUND_ERROR"),
+            """, "TYPE_ERROR"),
 
         Contract.Error("CMD-061-MIXIN", "SYN-OOP-004:negative", """
             mixin M {
                 func f() { return 1 }
             }
             m <- M()
-            """, code: "NAME_ERROR", line: 4)
-            .KnownDefect("CMD-061", ExecutionMode.Interpreter),
+            """, code: "NAME_ERROR", line: 4),
 
         Contract.Error("CMD-061-INTERFACE", "SYN-OOP-003:normal", """
             interface S {
                 func area():int
             }
             s <- S()
-            """, code: "NAME_ERROR", line: 4)
-            .KnownDefect("CMD-061", ExecutionMode.Interpreter),
+            """, code: "NAME_ERROR", line: 4),
 
         Contract.Error("SYN-OOP-004-CE1", "SYN-OOP-004:negative", """
             PrintLine("start")

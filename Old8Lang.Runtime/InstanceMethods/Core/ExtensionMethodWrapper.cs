@@ -112,6 +112,13 @@ public class ExtensionMethodWrapper(
         // 【修复】进入扩展方法，启用递归检测
         manager.EnterExtensionMethod(methodSignature);
 
+        // 扩展方法体按普通函数以标准模式执行：若在生成器内被调用，
+        // 必须暂时清掉调用方的生成器上下文，否则方法体内的块/循环会被当作生成器续体。
+        var originalGeneratorContext = manager.GeneratorContext;
+        var originalResult = manager.Result;
+        var originalIsReturn = manager.IsReturn;
+        manager.GeneratorContext = null;
+
         try
         {
             ValidateTargetGenericConstraints(instance);
@@ -165,6 +172,9 @@ public class ExtensionMethodWrapper(
         }
         finally
         {
+            manager.GeneratorContext = originalGeneratorContext;
+            manager.Result = originalResult;
+            manager.IsReturn = originalIsReturn;
             // 【修复】退出扩展方法，清理递归检测状态
             manager.ExitExtensionMethod();
         }
@@ -206,6 +216,12 @@ public class ExtensionMethodWrapper(
         var methodSignature = $"{instance.GetType().Name}.{function.Id!.IdName}";
 
         manager.EnterExtensionMethod(methodSignature);
+
+        // 与 Execute 一致：扩展方法体不受调用方生成器上下文影响。
+        var originalGeneratorContext = manager.GeneratorContext;
+        var originalResult = manager.Result;
+        var originalIsReturn = manager.IsReturn;
+        manager.GeneratorContext = null;
 
         try
         {
@@ -251,6 +267,9 @@ public class ExtensionMethodWrapper(
         }
         finally
         {
+            manager.GeneratorContext = originalGeneratorContext;
+            manager.Result = originalResult;
+            manager.IsReturn = originalIsReturn;
             manager.ExitExtensionMethod();
         }
     }

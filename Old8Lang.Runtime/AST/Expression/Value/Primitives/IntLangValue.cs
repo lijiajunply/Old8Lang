@@ -108,7 +108,7 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
             // 直接计算，不调用 otherDouble.Divide(this)，避免操作数颠倒
             if (otherDouble.Value == 0)
             {
-                throw new ZeroDivisionError(this);
+                throw new ZeroDivisionError(ResolveOperationPosition(operationPosition));
             }
 
             return DoubleLangValue.Create(Value / otherDouble.Value);
@@ -119,7 +119,7 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
             if (otherInt.Value == 0)
             {
                 // 抛出自定义的ZeroDivisionError
-                throw new ZeroDivisionError(this);
+                throw new ZeroDivisionError(ResolveOperationPosition(operationPosition));
             }
 
             if (Value == int.MinValue && otherInt.Value == -1)
@@ -131,7 +131,10 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
         throw new InvalidOperationError(this, $"不支持整数与类型 '{otherLangValueType.GetType().Name}' 的除法操作");
     }
 
-    public override LangValueType Mod(LangValueType otherLangValueType)
+    public override LangValueType Mod(LangValueType otherLangValueType) =>
+        Mod(otherLangValueType, Position);
+
+    public LangValueType Mod(LangValueType otherLangValueType, SourcePosition operationPosition)
     {
         if (otherLangValueType is EnumLangValue enumVal)
             otherLangValueType = Create(enumVal.Value);
@@ -140,7 +143,7 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
             // 直接计算，不调用 otherDouble.Mod(this)，避免操作数颠倒
             if (otherDouble.Value == 0)
             {
-                throw new ZeroDivisionError(this);
+                throw new ZeroDivisionError(ResolveOperationPosition(operationPosition));
             }
 
             return DoubleLangValue.Create(Value % otherDouble.Value);
@@ -151,9 +154,11 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
             if (otherInt.Value == 0)
             {
                 // 抛出自定义的ZeroDivisionError
-                throw new ZeroDivisionError(this);
+                throw new ZeroDivisionError(ResolveOperationPosition(operationPosition));
             }
 
+            if (Value == int.MinValue && otherInt.Value == -1)
+                return Create(0);
             return Create(Value % otherInt.Value);
         }
 
@@ -166,6 +171,8 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
             otherLangValueType = Create(enumVal.Value);
         if (otherLangValueType is DoubleLangValue doubleValue)
         {
+            if (Value == 0 && doubleValue.Value < 0)
+                throw new ZeroDivisionError(ResolveOperationPosition(Position));
             // 直接计算，不调用 doubleValue.Power(this)，避免顺序颠倒
             var result = Math.Pow(Value, doubleValue.Value);
             if (double.IsNaN(result) || double.IsInfinity(result))
@@ -178,8 +185,12 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
 
         if (otherLangValueType is IntLangValue otherInt)
         {
+            if (Value == 0 && otherInt.Value < 0)
+                throw new ZeroDivisionError(ResolveOperationPosition(Position));
             try
             {
+                if (otherInt.Value >= 0)
+                    return Create(Old8Lang.Runtime.CheckedIntegerPower.Calculate(Value, otherInt.Value));
                 // 使用 Math.Pow 计算，然后根据结果类型返回
                 var result = Math.Pow(Value, otherInt.Value);
                 if (double.IsNaN(result) || double.IsInfinity(result))
@@ -187,8 +198,8 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
                     throw new OverflowError(this, "整数幂运算");
                 }
 
-                // 如果结果是整数，返回 IntLangValue，否则返回 DoubleLangValue
-                if (Math.Abs(result - Math.Floor(result)) < 1e-15)
+                // 负指数只有精确整数结果（如 (-1)^-3）才落回 Int，极小分数不能按容差截断成 0。
+                if (result == Math.Truncate(result) && result >= int.MinValue && result <= int.MaxValue)
                 {
                     return Create((int)result);
                 }

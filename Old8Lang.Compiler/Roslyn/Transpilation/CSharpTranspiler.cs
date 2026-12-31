@@ -34,6 +34,7 @@ public sealed partial class CSharpTranspiler
     private readonly string _moduleClassName;
     private readonly RoslynPersistedOptions? _persisted;
     private readonly ClassGraphFacts? _classFacts;
+    private readonly DeferredStaticFieldRegistry? _deferredStaticFields;
     private readonly bool _isRootModule;
     private readonly ModuleImportBindings _imports;
     private readonly IReadOnlyList<ChildModuleInfo> _childModules;
@@ -66,6 +67,7 @@ public sealed partial class CSharpTranspiler
         _moduleClassName = options?.ModuleClassName ?? DefaultModuleClassName;
         _persisted = options?.Persisted;
         _classFacts = options?.ClassFacts;
+        _deferredStaticFields = options?.DeferredStaticFields;
         _coverage = BeginCoverage(_sourcePath, program);
     }
 
@@ -165,6 +167,7 @@ public sealed partial class CSharpTranspiler
         ResetScopes();
         _managerExpression = "__manager";
         _globalPrefix = string.Empty;
+        EmitDeferredStaticFieldAccessors(writer);
         WriteClassSupportMethods(writer);
         WriteTopLevelFunctions(writer);
         WriteExtensionMethods(writer);
@@ -401,12 +404,12 @@ public sealed partial class CSharpTranspiler
                 EmitFor(writer, forStatement);
                 break;
             case BreakStatement:
-                writer.WriteLine(_inFinally
+                writer.WriteLine(_inFinally && _loopDepth <= _finallyLoopDepth
                     ? EmitFinallyControlSignal("Break")
                     : "break;");
                 break;
             case ContinueStatement:
-                writer.WriteLine(_inFinally
+                writer.WriteLine(_inFinally && _loopDepth <= _finallyLoopDepth
                     ? EmitFinallyControlSignal("Continue")
                     : "continue;");
                 break;

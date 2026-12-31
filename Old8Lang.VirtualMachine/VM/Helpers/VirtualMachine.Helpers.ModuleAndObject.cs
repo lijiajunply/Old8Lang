@@ -459,6 +459,21 @@ public partial class VirtualMachine
                 continue;
             }
 
+            method = SelectOverloadedMethod(metadata.StaticMethods, methodName, args, 0, namedArgCount,
+                requireValidMatch: true);
+            if (method != null)
+            {
+                return metadata;
+            }
+        }
+
+        foreach (var (metadata, _) in GetClassHierarchyWithFiles(startClass, classFile))
+        {
+            if (!metadata.StaticMethods.Any(candidate => candidate.Name == methodName))
+            {
+                continue;
+            }
+
             method = SelectOverloadedMethod(metadata.StaticMethods, methodName, args, 0, namedArgCount);
             return metadata;
         }

@@ -4,6 +4,8 @@ using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
+using Old8Lang.TypeSystem;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
 // ReSharper disable once CheckNamespace
@@ -14,6 +16,72 @@ namespace Old8Lang.Bytecode.VM;
 /// </summary>
 public partial class VirtualMachine
 {
+    /// <summary>
+    /// 校验类实例化是否补齐了接口声明的全部方法；接口与 mixin 直接实例化由调用路径按 NAME_ERROR 拒绝。
+    /// </summary>
+    private readonly HashSet<ClassMetadata> _validatedInstantiableClasses =
+        new(ReferenceEqualityComparer.Instance);
+    private long _moduleTypeNameIndexVersion = -1;
+    private HashSet<string>? _moduleDeclaredTypeNames;
+
+    /// <summary>
+    /// 模块可能声明了同名类/接口/mixin 时，类型断言必须走可见性解析，
+    /// 不能只按 ClassInstanceLayout 名称匹配绕过跨模块隔离。
+    /// </summary>
+    private bool NeedsVisibleClassResolution(string typeName)
+    {
+        var version = _moduleRegistry.Version;
+        if (version == 0) return false;
+        if (_moduleTypeNameIndexVersion != version)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+            {
+                var file = _moduleRegistry.GetModule(moduleName)?.BytecodeFile;
+                if (file is null) continue;
+                foreach (var cls in file.Classes) names.Add(cls.Name);
+                foreach (var iface in file.Interfaces) names.Add(iface.Name);
+                foreach (var mixin in file.Mixins) names.Add(mixin.Name);
+            }
+
+            _moduleDeclaredTypeNames = names;
+            _moduleTypeNameIndexVersion = version;
+        }
+
+        if (_moduleDeclaredTypeNames is null || _moduleDeclaredTypeNames.Count == 0) return false;
+        return _moduleDeclaredTypeNames.Contains(typeName.TrimEnd('?'));
+    }
+
+    private readonly Dictionary<(ClassMetadata Class, string Field), (ClassMetadata Owner, FieldMetadata Field)>
+        _resolvedInstanceFields = new();
+
+    private bool TryResolveInstanceField(ClassMetadata classMetadata, string fieldName,
+        out ClassMetadata owner, out FieldMetadata field)
+    {
+        var key = (classMetadata, fieldName);
+        if (_resolvedInstanceFields.TryGetValue(key, out var cached))
+        {
+            owner = cached.Owner;
+            field = cached.Field;
+            return true;
+        }
+
+        var classFile = ResolveClassFile(classMetadata);
+        foreach (var (current, _) in GetClassHierarchyWithFiles(classMetadata, classFile))
+        {
+            var found = current.Fields.FirstOrDefault(candidate => candidate.Name == fieldName);
+            if (found is null) continue;
+            owner = current;
+            field = found;
+            _resolvedInstanceFields[key] = (current, found);
+            return true;
+        }
+
+        owner = null!;
+        field = null!;
+        return false;
+    }
+
     private void ValidateConstructorParameterTypes(FunctionMetadata function, object?[] args, string className)
     {
         // 如果没有参数类型信息，跳过检查
@@ -124,16 +192,35 @@ public partial class VirtualMachine
     private bool IsAccessAllowedFromCallStack(string declaringClassName, bool allowDerived)
     {
         if (!CallStack.TryPeek(out var callFrame)) return false;
-        var funcName = callFrame.Function.Name;
-        var dotIndex = funcName?.IndexOf('.') ?? -1;
-        if (dotIndex > 0)
+        var callerClassName = DeclaringClassNameFromFunction(callFrame.Function);
+        if (callerClassName is null) return false;
+        return callerClassName == declaringClassName ||
+               (allowDerived && IsSubclassOf(callerClassName, declaringClassName));
+    }
+
+    /// <summary>从函数名解析其所属类：普通方法为「类.方法」，默认值初始化函数为「&lt;default:类.方法#…&gt;」。</summary>
+    private static string? DeclaringClassNameFromFunction(FunctionMetadata function)
+    {
+        var funcName = function.Name;
+        if (funcName.StartsWith("<field_default:", StringComparison.Ordinal))
         {
-            var callerClassName = funcName![..dotIndex];
-            return callerClassName == declaringClassName ||
-                   (allowDerived && IsSubclassOf(callerClassName, declaringClassName));
+            var end = funcName.EndsWith('>') ? funcName.Length - 1 : funcName.Length;
+            var owner = funcName["<field_default:".Length..end];
+            var ownerDot = owner.LastIndexOf('.');
+            return ownerDot > 0 ? owner[..ownerDot] : null;
         }
 
-        return false;
+        if (funcName.StartsWith("<default:", StringComparison.Ordinal))
+        {
+            var end = funcName.IndexOfAny(['#', '@']);
+            if (end < 0) end = funcName.Length;
+            var owner = funcName["<default:".Length..end];
+            var ownerDot = owner.LastIndexOf('.');
+            return ownerDot > 0 ? owner[..ownerDot] : null;
+        }
+
+        var dotIndex = funcName.LastIndexOf('.');
+        return dotIndex > 0 ? funcName[..dotIndex] : null;
     }
 
     private bool IsSubclassOf(string candidateClassName, string baseClassName)
@@ -238,61 +325,86 @@ public partial class VirtualMachine
     /// 验证字段赋值类型
     /// </summary>
 
-    private void ValidateFieldType(string className, string fieldName, object? value, Instruction instruction,
+    private object? ValidateFieldType(string className, string fieldName, object? value, Instruction instruction,
         ClassMetadata? objectClass = null)
     {
-        // 查找类元数据
         var classMetadata = objectClass ?? _bytecodeFile.Classes.FirstOrDefault(c => c.Name == className);
         if (classMetadata == null)
-            return;
+            return value;
 
         var classFile = FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
         var fieldMetadata = GetClassHierarchyWithFiles(classMetadata, classFile)
             .SelectMany(entry => entry.Metadata.Fields)
             .FirstOrDefault(field => field.Name == fieldName);
-        if (fieldMetadata != null)
-            ValidateFieldType(classMetadata, fieldMetadata, value, instruction);
+        return fieldMetadata != null
+            ? ValidateFieldType(classMetadata, fieldMetadata, value, instruction)
+            : value;
     }
 
-    /// <summary>属性写入前校验别名、精化与强类型约束，失败时不进入访问器。</summary>
-    private void ValidateConstrainedPropertyValue(MethodMetadata setter, string propertyName, object? value,
+    /// <summary>属性写入前按访问器形参注解校验并转换值，失败时不进入访问器。</summary>
+    private object? ValidateConstrainedPropertyValue(MethodMetadata setter, string propertyName, object? value,
         Instruction instruction)
     {
         var annotation = setter.Function.ParameterTypes.LastOrDefault();
-        if (!Old8Lang.TypeSystem.TypeAliasRuntime.MayRequireValidation(annotation) ||
-            CheckTypeMatch(annotation!, value))
-            return;
-        throw new TypeError(GetPosition(instruction), annotation!, GetValueTypeName(value),
-            $"属性 '{propertyName}' 类型不匹配");
+        if (string.IsNullOrWhiteSpace(annotation)) return value;
+        if (!CheckTypeMatch(annotation, value))
+            throw new TypeError(GetPosition(instruction), annotation, GetValueTypeName(value),
+                $"属性 '{propertyName}' 类型不匹配");
+        var coerced = CoerceDoubleObjectValue(annotation, value);
+        RegisterAnnotatedCollection(coerced, annotation);
+        return coerced;
     }
 
-    private void ValidateFieldType(ClassMetadata classMetadata, FieldMetadata field, object? value, Instruction instruction)
+    /// <summary>
+    /// 校验字段初始化默认值（含 <c>int → double</c> 提升与字段初值类型检查）。
+    /// 未显式初始化（null）的字段保持 null，不在此处拒绝。
+    /// </summary>
+    private object? ValidateFieldInitializerValue(FieldMetadata field, object? value,
+        string ownerName, Dictionary<string, string>? genericTypeMapping, SourcePosition position)
     {
-        if (string.IsNullOrEmpty(field.TypeName))
-            return;
-
-        // 如果字段类型包含泛型类型参数，尝试从类的泛型类型映射中替换
+        if (string.IsNullOrEmpty(field.TypeName)) return value;
         var fieldTypeName = field.TypeName;
-        // 特化类的字段类型已完成实参替换（如 list<int>），只有仍含类型参数时才需要映射。
-        if (classMetadata.GenericTypeMapping is { Count: > 0 } mapping &&
-            !string.Equals(Old8Lang.TypeSystem.TypeAliasRuntime.ReplaceTypeParameters(fieldTypeName, mapping), fieldTypeName,
+        if (genericTypeMapping is { Count: > 0 } mapping &&
+            !string.Equals(TypeAliasRuntime.ReplaceTypeParameters(fieldTypeName, mapping), fieldTypeName,
                 StringComparison.Ordinal))
         {
-            // 检查 GenericTypeMapping 中是否包含泛型类型参数（如 Wrapper<T>）
-            // 这是编译器的一个 bug，会导致类型解析错误
-            // 作为临时变通方案，如果检测到这种情况，跳过类型检查
-            bool hasNestedGenericMapping = classMetadata.GenericTypeMapping.Values.Any(v => v.Contains('<'));
-            if (hasNestedGenericMapping)
-            {
-                // 跳过类型检查，因为编译器生成的 GenericTypeMapping 可能不正确
-                return;
-            }
-
-            // 使用类的泛型类型映射替换字段类型中的泛型类型参数
-            fieldTypeName = ResolveGenericType(fieldTypeName, classMetadata.GenericTypeMapping);
+            if (mapping.Values.Any(v => v.Contains('<'))) return value;
+            fieldTypeName = ResolveGenericType(fieldTypeName, mapping);
         }
 
-        // 检查类型匹配
+        if (TypeAliasRuntime.MayRequireValidation(fieldTypeName))
+            TypeAliasRuntime.ValidateValueAt(fieldTypeName,
+                InstanceMethods.Core.IlValueBridge.Wrap(value), position, field.Name);
+        if (!CheckTypeMatch(fieldTypeName, value))
+        {
+            throw new TypeError(position, fieldTypeName, GetValueTypeName(value),
+                $"字段 '{ownerName}.{field.Name}' 类型不匹配");
+        }
+
+        var coerced = CoerceDoubleObjectValue(fieldTypeName, value);
+        RegisterAnnotatedCollection(coerced, fieldTypeName);
+        return coerced;
+    }
+
+    private object? ValidateFieldType(ClassMetadata classMetadata, FieldMetadata field, object? value,
+        Instruction instruction, ClassMetadata? genericContext = null)
+    {
+        if (string.IsNullOrEmpty(field.TypeName))
+            return value;
+
+        var context = genericContext ?? classMetadata;
+        var fieldTypeName = field.TypeName;
+        if (context.GenericTypeMapping is { Count: > 0 } mapping &&
+            !string.Equals(TypeAliasRuntime.ReplaceTypeParameters(fieldTypeName, mapping), fieldTypeName,
+                StringComparison.Ordinal))
+        {
+            var hasNestedGenericMapping = context.GenericTypeMapping.Values.Any(v => v.Contains('<'));
+            if (hasNestedGenericMapping)
+                return value;
+
+            fieldTypeName = ResolveGenericType(fieldTypeName, context.GenericTypeMapping);
+        }
+
         if (!CheckTypeMatch(fieldTypeName, value))
         {
             var actualType = GetValueTypeName(value);
@@ -300,23 +412,32 @@ public partial class VirtualMachine
                 GetPosition(instruction),
                 fieldTypeName,
                 actualType,
-                $"字段 '{classMetadata.Name}.{field.Name}' 类型不匹配"
+                $"字段 '{context.Name}.{field.Name}' 类型不匹配"
             );
         }
+
+        var coerced = CoerceDoubleObjectValue(fieldTypeName, value);
+        RegisterAnnotatedCollection(coerced, fieldTypeName);
+        return coerced;
+    }
+
+    private static void RegisterAnnotatedCollection(object? value, string? annotation)
+    {
+        if (value is null || string.IsNullOrWhiteSpace(annotation)) return;
+        NativeNullableListTypeStore.RegisterValidated(value, annotation);
+        NativeListElementAnnotationStore.RegisterValidated(value, annotation);
     }
 
     /// <summary>
     /// 验证静态字段赋值类型
     /// </summary>
-
-    private void ValidateStaticFieldType(ClassMetadata classMetadata, string fieldName, object? value, Instruction instruction)
+    private object? ValidateStaticFieldType(ClassMetadata classMetadata, string fieldName, object? value,
+        Instruction instruction)
     {
-        // 查找静态字段元数据
         var fieldMetadata = classMetadata.StaticFields.FirstOrDefault(f => f.Name == fieldName);
         if (fieldMetadata == null || string.IsNullOrEmpty(fieldMetadata.TypeName))
-            return;
+            return value;
 
-        // 检查类型匹配
         if (!CheckTypeMatch(fieldMetadata.TypeName, value))
         {
             var actualType = GetValueTypeName(value);
@@ -327,6 +448,10 @@ public partial class VirtualMachine
                 $"静态字段 '{classMetadata.Name}.{fieldName}' 类型不匹配"
             );
         }
+
+        var coerced = CoerceDoubleObjectValue(fieldMetadata.TypeName, value);
+        RegisterAnnotatedCollection(coerced, fieldMetadata.TypeName);
+        return coerced;
     }
 
     /// <summary>
@@ -348,54 +473,6 @@ public partial class VirtualMachine
             actualType,
             $"逻辑运算符 '{operatorName}' 的操作数必须是布尔类型"
         );
-    }
-
-    /// <summary>
-    /// 执行函数并获取结果（用于异步调用与运算符重载分发）
-    /// </summary>
-    public object? ExecuteFunctionAndGetResult(FunctionMetadata function, object?[] args)
-    {
-        return ExecuteFunctionAndGetResult(function, args, constantPool: null);
-    }
-
-    public object? ExecuteFunctionAndGetResult(
-        FunctionMetadata function,
-        object?[] args,
-        ConstantPool? constantPool)
-    {
-        // worker VM 在任务线程上执行时也必须能通过 VMContext 回查自身，
-        // 否则异步数据流等需要回调 VM 的全局函数会拿不到上下文。
-        var previousVm = VMContext.CurrentVM;
-        VMContext.CurrentVM = this;
-        try
-        {
-            int stackBefore = Stack.Count;
-            CallFunction(function, args, constantPool);
-            return Stack.Count > stackBefore ? Stack.PopObject() : null;
-        }
-        finally
-        {
-            VMContext.CurrentVM = previousVm;
-        }
-    }
-
-    public object? ExecuteClosureAndGetResult(
-        FunctionMetadata function,
-        object?[] args,
-        ClosureEnvironment closureEnvironment,
-        ConstantPool? closureConstantPool = null)
-    {
-        var previousVm = VMContext.CurrentVM;
-        VMContext.CurrentVM = this;
-        try
-        {
-            CallClosureFunction(function, args, closureEnvironment, closureConstantPool);
-            return Stack.Count > 0 ? Stack.PopObject() : null;
-        }
-        finally
-        {
-            VMContext.CurrentVM = previousVm;
-        }
     }
 }
 

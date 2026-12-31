@@ -59,6 +59,9 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     /// </summary>
     public Dictionary<string, BlockStatement> ModuleCache { get; set; } = new();
 
+    /// <inheritdoc />
+    public IReadOnlySet<string> ModulePreprocessorSymbols { get; private set; } = new HashSet<string>();
+
     /// <summary>
     /// 初始化LangInterpreter实例
     /// </summary>
@@ -151,17 +154,27 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     /// <param name="preprocessorSymbols">预编译符号管理器（可选）</param>
     /// <returns>表示整个程序的块语句</returns>
     /// <exception cref="SyntaxError">当代码语法错误时抛出</exception>
-    public BlockStatement Build(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols) =>
-        BuildCore(code, fileName, preprocessorSymbols, moduleScope: false);
+    public BlockStatement Build(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols)
+    {
+        var entrySymbols = new HashSet<string>(
+            preprocessorSymbols?.GetDefinedSymbols() ?? new HashSet<string>(), StringComparer.Ordinal);
+        ModulePreprocessorSymbols = entrySymbols;
+        // 入口文件自己的 #define/#undef 只影响入口文件（逐文件预处理），调用方符号表不被修改。
+        var entryCopy = preprocessorSymbols is null ? null : new PreprocessorSymbols(entrySymbols);
+        return BuildCore(code, fileName, entryCopy, moduleScope: false);
+    }
 
     /// <summary>
     /// 模块构建入口：模块在独立作用域执行，内建 Result/CaptureAsync 不因调用方已绑定同名符号而跳过注入。
     /// </summary>
     public BlockStatement BuildModule(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols = null) =>
-        BuildCore(code, fileName, preprocessorSymbols, moduleScope: true);
+        BuildCore(code, fileName, new PreprocessorSymbols(
+            preprocessorSymbols?.GetDefinedSymbols() ?? ModulePreprocessorSymbols), moduleScope: true);
 
     private BlockStatement BuildCore(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols, bool moduleScope)
     {
+        var previousSourceCode = SourceCode;
+        var previousSourceProvider = Old8Exception.CurrentSourceContextProvider;
         SourceCode = code;
         var previousPath = Manager.Path;
         // 模块解析只临时切换路径；解析嵌套模块后恢复到调用方入口路径，
@@ -211,7 +224,13 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
         finally
         {
             if (moduleScope)
+            {
                 Manager.Path = previousPath;
+                // 模块解析只临时使用模块源码与上下文提供者；解析结束后恢复入口脚本上下文，
+                // 否则后续主脚本运行期错误的源码片段会指向最后一个模块。
+                SourceCode = previousSourceCode;
+                Old8Exception.CurrentSourceContextProvider = previousSourceProvider;
+            }
         }
     }
 

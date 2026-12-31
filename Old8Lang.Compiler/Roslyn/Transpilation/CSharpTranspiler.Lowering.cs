@@ -121,7 +121,7 @@ public sealed partial class CSharpTranspiler
 
     private Lowered LowerTernary(TernaryExpression ternary)
     {
-        var condition = RequireBool(Lower(ternary.Condition, default));
+        var condition = RequireBool(Lower(ternary.Condition, default), ternary.Condition.Position);
         var whenTrue = Lower(ternary.TrueExpression, default);
         var whenFalse = Lower(ternary.FalseExpression, default);
         if (whenTrue.Type == whenFalse.Type && whenTrue.Type.Kind is not (StaticKind.Object or StaticKind.Null))
@@ -130,9 +130,9 @@ public sealed partial class CSharpTranspiler
             StaticType.Object);
     }
 
-    private static string RequireBool(Lowered value) => value.Type.Kind == StaticKind.Bool
+    private string RequireBool(Lowered value, SourcePosition position) => value.Type.Kind == StaticKind.Bool
         ? value.Code
-        : $"{DynamicOps}.RequireConditionBool({value.Code})";
+        : $"{DynamicOps}.RequireConditionBool({value.Code}, {PositionExpression(position)})";
 
     private Lowered Dynamic(string method, Lowered left, Lowered right, StaticType type)
     {
@@ -174,9 +174,9 @@ public sealed partial class CSharpTranspiler
             LangTokenType.LessThanEquals => LowerRelational(left, right, operation.Opera, "<=", "LessEqual"),
             LangTokenType.GreaterThanEquals => LowerRelational(left, right, operation.Opera, ">=", "GreaterEqual"),
             LangTokenType.In => Dynamic("In", left, right, StaticType.Bool),
-            LangTokenType.And => new Lowered($"({RequireBool(left)} && {RequireBool(right)})", StaticType.Bool),
-            LangTokenType.Or => new Lowered($"({RequireBool(left)} || {RequireBool(right)})", StaticType.Bool),
-            LangTokenType.Xor => new Lowered($"({RequireBool(left)} ^ {RequireBool(right)})", StaticType.Bool),
+            LangTokenType.And => new Lowered($"({RequireBool(left, operation.Position)} && {RequireBool(right, operation.Position)})", StaticType.Bool),
+            LangTokenType.Or => new Lowered($"({RequireBool(left, operation.Position)} || {RequireBool(right, operation.Position)})", StaticType.Bool),
+            LangTokenType.Xor => new Lowered($"({RequireBool(left, operation.Position)} ^ {RequireBool(right, operation.Position)})", StaticType.Bool),
             _ => throw Unsupported($"R1 转译器暂不支持运算符 {operation.Opera}", operation.Position)
         };
     }
@@ -378,7 +378,8 @@ public sealed partial class CSharpTranspiler
             }
 
             _needsMark = true;
-            var annotation = NormalizeAnnotation(parameter.Parameter.AssumptionType) ?? parameter.ClrType;
+            var annotation = RuntimeAnnotation(parameter.Parameter.AssumptionType) ??
+                             RuntimeAnnotation(parameter.ClrType) ?? parameter.ClrType;
             parts.Add(ConvertObjectToScalar(
                 $"{DynamicOps}.ValidateParameterType({value.Code}, {CSharpLiteralEncoder.String(annotation)}, " +
                 $"{CSharpLiteralEncoder.String(parameter.Parameter.IdName)}, " +

@@ -43,11 +43,12 @@ public class AtomicIntGlobalFunctionInterpreterTests
     }
 
     [Fact]
-    public void NonIntArgument_ThrowsInvalidCast()
+    public void NonIntArgument_ThrowsLanguageError()
     {
         var manager = new VariateManager();
-        Assert.Throws<InvalidCastException>(
+        var error = Assert.Throws<Old8Lang.Error.InvalidOperationError>(
             () => new AtomicIntCreateFunction().Execute([new BoolLangValue(true)], manager, default));
+        Assert.Contains("参数必须是整数", error.Message);
     }
 
     private static int Int(LangValueType value) => Assert.IsType<IntLangValue>(value).Value;

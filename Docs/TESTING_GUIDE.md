@@ -241,6 +241,7 @@ public class NameofContractTests
 | 写法 | 含义 |
 |------|------|
 | `Contract.Ok(编号, 场景, 源码, 输出)` | 输出逐字一致，末尾换行可省略 |
+| `Contract.OkWithOutputSuffix(编号, 场景, 源码, 输出)` | 断言非空输出后缀；用于此前允许存在不保证格式的诊断输出 |
 | `Contract.Error(编号, 场景, 源码, code, line, stage)` | 错误码、行号、阶段都一致；`stage` 默认为执行期 |
 | `.Staged()` | 开发期逐级推进，完成后去掉 |
 | `.StageIn(模式, 阶段, 文档位置)` | 该模式在其他阶段报同一错误，如 IL 在编译期 |

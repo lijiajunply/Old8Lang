@@ -13,7 +13,8 @@ namespace Old8Lang.Bytecode.ModuleSystem;
 public class ModuleLoader(
     string? baseDirectory = null,
     StandardLibraryCatalog? standardLibraries = null,
-    string? sourceFilePath = null)
+    string? sourceFilePath = null,
+    IReadOnlySet<string>? preprocessorSymbols = null)
 {
     private readonly StandardLibraryCatalog _standardLibraries = standardLibraries ?? StandardLibraryCatalog.Empty;
     private readonly ModuleResolver _moduleResolver = new(standardLibraries ?? StandardLibraryCatalog.Empty);
@@ -53,10 +54,11 @@ public class ModuleLoader(
 
         // 解析模块代码
         var interpreter = RuntimeVisitors.CreateInterpreterHost(_standardLibraries);
-        var ast = interpreter.BuildModule(moduleCode, resolveResult.ResolvedPath);
+        var ast = interpreter.BuildModule(moduleCode, resolveResult.ResolvedPath,
+            new Old8Lang.LangParser.PreprocessorSymbols(preprocessorSymbols ?? new HashSet<string>()));
 
         // 编译为字节码
-        var compiler = new BytecodeCompiler(_standardLibraries);
+        var compiler = new BytecodeCompiler(_standardLibraries) { ModulePreprocessorSymbols = preprocessorSymbols };
         var bytecodeFile = compiler.Compile(ast, resolveResult.ResolvedPath);
 
         // 设置模块名称

@@ -57,6 +57,11 @@ internal sealed class GlobalSlot
     /// <summary>所属全局表的标识（创建槽位时分配，全局唯一）</summary>
     internal int Owner { get; }
 
+    /// <summary>最近一次 StoreGlobal 指令的源码位置（仅运行期追踪，用于区分「先赋值后声明函数」与「函数被重新赋值」）。</summary>
+    internal int LastStoreLine;
+    internal int LastStoreColumn;
+    internal bool LastStoreFromNested;
+
     /// <summary>读取槽位中的类型化值（单线程零锁，并发模式无锁 SeqLock 防撕裂）</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal VmValue GetValue()

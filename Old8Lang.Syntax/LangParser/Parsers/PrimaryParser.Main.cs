@@ -86,7 +86,7 @@ public partial class PrimaryParser(
             var awaitToken = CurrentToken;
             var position = new SourcePosition(awaitToken.Line, awaitToken.Column, tokenValue: awaitToken.Value);
             Expect(LangTokenType.Await);
-            var expr = expressionParserFactory().ParseExpression();
+            var expr = expressionParserFactory().ParseDotExpr(ParsePrimary());
             return new AwaitExpression(expr, position);
         }
 
@@ -99,18 +99,19 @@ public partial class PrimaryParser(
 
             // 异步流体不继承外层的重抛资格
             var savedCatchDepth = Context.EnterCatchBoundary();
-            // 异步流体是独立编译单元：throw 表达式标记不泄漏到外层函数捕获开关
-            Context.EnterThrowExpressionScope(functionScope: true);
+            var savedFunctionScope = Context.EnterFunctionBody();
+            var savedAsyncContext = Context.EnterAsyncFunctionBody();
             Context.EnterResultPropagationFunction(false, "异步流");
             BlockStatement streamBlock;
             try
             {
-                streamBlock = statementParserFactory().ParseBlock();
+                streamBlock = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
             }
             finally
             {
                 Context.ExitResultPropagationFunction();
-                Context.ExitThrowExpressionScope();
+                Context.ExitAsyncFunctionBody(savedAsyncContext);
+                Context.ExitFunctionBody(savedFunctionScope);
                 Context.ExitCatchBoundary(savedCatchDepth);
             }
 

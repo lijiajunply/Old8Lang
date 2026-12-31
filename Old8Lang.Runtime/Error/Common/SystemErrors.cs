@@ -163,6 +163,19 @@ public class OperationCancelledError : RuntimeError
             innerException)
     {
     }
+
+    /// <summary>
+    /// 宿主任务读取 `.Result` 时取消，保留宿主异常的原消息（R15）。
+    /// </summary>
+    public OperationCancelledError(SourcePosition position, Exception innerException)
+        : base(
+            position,
+            ErrorCode,
+            string.IsNullOrWhiteSpace(innerException.Message) ? "操作已被取消" : innerException.Message,
+            "操作被用户或系统取消",
+            innerException)
+    {
+    }
 }
 
 /// <summary>

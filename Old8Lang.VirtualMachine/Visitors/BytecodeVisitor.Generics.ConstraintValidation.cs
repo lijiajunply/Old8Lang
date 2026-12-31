@@ -429,6 +429,37 @@ public partial class BytecodeVisitor
         return new FuncLangValue(newId, newIds ?? [], originalMethod.BlockStatement);
     }
 
+    /// <summary>创建泛型类异步方法的特化版本（替换参数与返回类型中的类型参数）。</summary>
+    private AsyncFuncLangValue CreateSpecializedAsyncMethod(AsyncFuncLangValue originalMethod,
+        Dictionary<string, string> typeMapping)
+    {
+        if (typeMapping.Count == 0)
+            return originalMethod;
+
+        List<LangId>? newIds = null;
+        if (originalMethod.Ids is not null)
+        {
+            newIds = [];
+            foreach (var param in originalMethod.Ids)
+            {
+                var paramType = ReplaceTypeParameters(param.AssumptionType ?? "", typeMapping);
+                newIds.Add(new LangId(param.IdName, paramType, param.DefaultValue, param.IsParams, param.Position));
+            }
+        }
+
+        var returnType = ReplaceTypeParameters(originalMethod.Id?.AssumptionType ?? "", typeMapping);
+        var newId = originalMethod.Id is not null
+            ? new LangId(originalMethod.Id.IdName, returnType, originalMethod.Id.DefaultValue,
+                originalMethod.Id.IsParams, originalMethod.Id.Position)
+            : null;
+        return new AsyncFuncLangValue(newId, newIds ?? [], originalMethod.BlockStatement,
+            originalMethod.Position)
+        {
+            DocComment = originalMethod.DocComment,
+            Decorators = originalMethod.Decorators
+        };
+    }
+
     /// <summary>
     /// 解析简单类型名称
     /// </summary>

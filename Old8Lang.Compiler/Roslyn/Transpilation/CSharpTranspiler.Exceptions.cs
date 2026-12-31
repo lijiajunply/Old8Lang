@@ -170,10 +170,12 @@ public sealed partial class CSharpTranspiler
         var savedGuard = _finallyExceptionGuard;
         var savedPending = _pendingFinallySignal;
         var savedLabel = _finallyDoneLabel;
+        var savedFinallyLoopDepth = _finallyLoopDepth;
         _inFinally = true;
         _finallyExceptionGuard = guard;
         _pendingFinallySignal = pending;
         _finallyDoneLabel = doneLabel;
+        _finallyLoopDepth = _loopDepth;
         try
         {
             PreRegisterFunctions(finallyBlock);
@@ -191,6 +193,7 @@ public sealed partial class CSharpTranspiler
             _finallyDoneLabel = savedLabel;
             _pendingFinallySignal = savedPending;
             _finallyExceptionGuard = savedGuard;
+            _finallyLoopDepth = savedFinallyLoopDepth;
             _inFinally = savedInFinally;
             PopScope();
             writer.Dedent();
@@ -202,10 +205,13 @@ public sealed partial class CSharpTranspiler
     {
         var exName = "__ex_" + _localCounter++;
         var handledName = "__handled_" + _localCounter++;
-        writer.WriteLine(
-            $"catch (global::System.Exception {exName}) when ({ErrorOps}.IsCatchable({exName}))");
+        // 使用 catch 体内的 IsCatchable 检查而不是 when 过滤块：Roslyn 会把 when 编成
+        // filter 处理程序；嵌套在 finally 内时 ILVerify 会误报过滤器入口栈下溢。
+        // 改为 catch + 原地重抛既保持控制信号不进入用户捕获，又让嵌套 finally 通过验证。
+        writer.WriteLine($"catch (global::System.Exception {exName})");
         writer.WriteLine("{");
         writer.Indent();
+        writer.WriteLine($"if (!{ErrorOps}.IsCatchable({exName})) throw;");
         writer.WriteLine($"{ErrorOps}.TrimHandlers({handlerDepth});");
         writer.WriteLine($"bool {handledName} = false;");
         foreach (var clause in tryStatement.CatchClauses)
@@ -271,11 +277,10 @@ public sealed partial class CSharpTranspiler
                     $"{accepted} = {ErrorOps}.IsFilterAccepted({EmitExpression(clause.Filter)});");
                 writer.Dedent();
                 writer.WriteLine("}");
-                writer.WriteLine(
-                    $"catch (global::System.Exception {filterException}) when " +
-                    $"({ErrorOps}.IsCatchable({filterException}))");
+                writer.WriteLine($"catch (global::System.Exception {filterException})");
                 writer.WriteLine("{");
                 writer.Indent();
+                writer.WriteLine($"if (!{ErrorOps}.IsCatchable({filterException})) throw;");
                 writer.WriteLine($"{accepted} = false;");
                 writer.Dedent();
                 writer.WriteLine("}");

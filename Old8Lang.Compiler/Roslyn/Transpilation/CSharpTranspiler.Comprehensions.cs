@@ -18,7 +18,15 @@ public sealed partial class CSharpTranspiler
         writer.Indent();
         var listName = $"__comp_{id}_list";
         writer.WriteLine($"var {listName} = new global::System.Collections.Generic.List<object?>();");
-        EmitComprehensionLoop(writer, node, node.Expression, listName, id);
+        PushPendingFunctionScope();
+        try
+        {
+            EmitComprehensionLoop(writer, node, node.Expression, listName, id);
+        }
+        finally
+        {
+            PopPendingFunctionScope();
+        }
         writer.WriteLine($"return {listName};");
         writer.Dedent();
         writer.WriteLine("}))()");
@@ -29,9 +37,12 @@ public sealed partial class CSharpTranspiler
         LangExpression projection, string listName, int id)
     {
         var itemName = $"__comp_{id}_item_{_localCounter++}";
+        var iterableName = $"__comp_{id}_iter_{_localCounter++}";
+        writer.WriteLine($"var {iterableName} = {EmitExpression(loop.Iterable)};");
+        FlushPendingFunctionsTo(writer);
         writer.WriteLine(
             $"foreach (var {itemName} in global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.Enumerate(" +
-            $"{EmitExpression(loop.Iterable)}))");
+            $"{iterableName}, {PositionExpression(loop.Position)}))");
         writer.WriteLine("{");
         writer.Indent();
         PushScope();
@@ -43,9 +54,12 @@ public sealed partial class CSharpTranspiler
             var hasCondition = loop.Condition is not null;
             if (hasCondition)
             {
+                var conditionName = $"__comp_{id}_cond_{_localCounter++}";
+                writer.WriteLine($"var {conditionName} = {EmitExpression(loop.Condition!)};");
+                FlushPendingFunctionsTo(writer);
                 writer.WriteLine(
                     $"if (global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool(" +
-                    $"{EmitExpression(loop.Condition!)}))");
+                    $"{conditionName}, {PositionExpression(loop.Condition!.Position)}))");
                 writer.WriteLine("{");
                 writer.Indent();
             }
@@ -59,7 +73,9 @@ public sealed partial class CSharpTranspiler
             }
             else
             {
-                writer.WriteLine($"{listName}.Add({EmitExpression(projection)});");
+                var projectionCode = EmitExpression(projection);
+                FlushPendingFunctionsTo(writer);
+                writer.WriteLine($"{listName}.Add({projectionCode});");
             }
 
             if (hasCondition)

@@ -88,7 +88,7 @@ public sealed partial class CSharpTranspiler
             method.CSharpMethodName,
             method.Syntax.Parameters,
             method.Syntax.Body,
-            false,
+            method.IsAsync || method.Syntax.IsAsync,
             false,
             false,
             method.Position,
@@ -126,9 +126,8 @@ public sealed partial class CSharpTranspiler
             var annotation = NormalizeAnnotation(parameter.AssumptionType);
             var scalar = TryScalarClrType(annotation);
             var type = _deletedNames.Contains(parameter.IdName) ? StaticType.Object : NativeAnnotationType(annotation);
-            // 类形参可被改写为任意值，函数体内有赋值时保持动态槽位。
-            if (type.Kind == StaticKind.Class &&
-                (_lockedNames.Contains(parameter.IdName) || IsAssignedIn(decl.Body, parameter.IdName)))
+            // 被 lock() 锁定的类形参保持动态槽位；其余类形参写入仍须通过注解校验。
+            if (type.Kind == StaticKind.Class && _lockedNames.Contains(parameter.IdName))
                 type = StaticType.Object;
             // 别名遮蔽了标量注解名时，槽位类型与校验规则不一致，整个函数保持通用形态。
             if (scalar is not null && !IsPlainScalarAnnotation(annotation)) return null;
@@ -390,8 +389,9 @@ public sealed partial class CSharpTranspiler
     {
         var parameter = decl.Parameters[index];
         var validated = $"{DynamicOps}.ValidateParameterType({value}, " +
-                        $"{CSharpLiteralEncoder.String(NormalizeAnnotation(parameter.AssumptionType))}, " +
+                        $"{CSharpLiteralEncoder.String(RuntimeAnnotation(parameter.AssumptionType))}, " +
                         $"{CSharpLiteralEncoder.String(parameter.IdName)}, {CSharpLiteralEncoder.String(decl.Name)}, " +
+                        $"global::Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ?? " +
                         $"{PositionExpression(decl.Position)})";
         return type.IsNative ? ConvertNative(validated, type) : validated;
     }

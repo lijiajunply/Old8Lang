@@ -98,9 +98,12 @@ public partial class AnyLangValue : LangValueType
             // 执行初始化表达式，获取初始值
             var initialValue = fieldDef.InitialValueExpression.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-            if (fieldDef.InitialValueExpression is not ScalarLiteralExpression { IsImplicitFieldDefault: true })
-                TypeAliasRuntime.ValidateValueAt(fieldDef.TypeAnnotation, initialValue,
-                    fieldDef.InitialValueExpression.Position, fieldDef.FieldName);
+            var genericNullPlaceholder = initialValue is NullLangValue && fieldDef.IsGenericTypeParameter;
+            if (fieldDef.InitialValueExpression is not ScalarLiteralExpression { IsImplicitFieldDefault: true } &&
+                !string.IsNullOrWhiteSpace(fieldDef.TypeAnnotation) && !genericNullPlaceholder)
+                initialValue = TypeChecker.ValidateAssignmentValue(fieldDef.TypeAnnotation, initialValue,
+                    fieldDef.InitialValueExpression.Position, $"字段 '{fieldDef.FieldName}'",
+                    $"字段 '{fieldDef.FieldName}' 类型不匹配");
             InstanceData[fieldDef.FieldName] = initialValue;
         }
 
@@ -208,7 +211,7 @@ public partial class AnyLangValue : LangValueType
             }
 
             // 返回方法（不执行，等待调用）
-            return method.Implementation;
+            return method.IsAsync ? method.AsyncImplementation! : method.Implementation;
         }
 
         // 3. 回退查找类的静态成员（支持 this.staticField 读取，与 IL / VM 一致）
@@ -311,13 +314,20 @@ public partial class AnyLangValue : LangValueType
         var selectedMethod = methods[0];
         if (!selectedMethod.IsAccessibleFrom(isInternalAccess))
         {
-            throw new AttributeError(this, methodName, ClassId.IdName);
+            throw new AccessViolationError(instance.Position, methodName, ClassId.IdName,
+                DescribeAccessModifier(selectedMethod));
         }
 
         // 如果有多个重载，进行重载解析
         if (methods.Count > 1)
         {
             selectedMethod = ResolveMethodOverload(methods, instance.Ids, instance.NamedArgs, manager);
+        }
+
+        if (selectedMethod.IsAsync)
+        {
+            return ExecuteAsyncMethod(selectedMethod, instance.Ids, instance.NamedArgs, manager,
+                instance.Position);
         }
 
         // 显式 this.m(...)：接收者就是调用方的 this 时与裸调用同一语义，
@@ -408,19 +418,106 @@ public partial class AnyLangValue : LangValueType
     }
 
     /// <summary>
+    /// 执行类中的异步方法（async func）：把 this/字段/类型实参注入执行作用域后返回 Task 值。
+    /// 实参在调用方作用域求值后再交给异步函数体，避免异步帧读取错误的变量绑定。
+    /// </summary>
+    private LangValueType ExecuteAsyncMethod(LangMethodInfo methodInfo, List<LangExpression> arguments,
+        List<NamedArgument>? namedArgs, VariateManager manager, SourcePosition? callPosition = null)
+    {
+        var asyncImpl = methodInfo.AsyncImplementation!;
+        var executionManager = (methodInfo.DefiningManager ?? manager).NewManger();
+        executionManager.CurrentExecutingClassName = methodInfo.OriginClassName ?? Metadata.ClassName;
+        executionManager.FieldsModifiedBySetFieldOverride = new HashSet<string>(StringComparer.Ordinal);
+        if (executionManager.CurrentFunctionTypeArgumentMapping is null)
+            executionManager.CurrentFunctionTypeArgumentMapping =
+                manager.CurrentFunctionTypeArgumentMapping ?? TypeArgumentMapping;
+        executionManager.AddChildren();
+        try
+        {
+            executionManager.SetLocal(new LangId("this"), this);
+            foreach (var (fieldName, fieldValue) in InstanceData)
+            {
+                executionManager.SetLocal(new LangId(fieldName), fieldValue);
+            }
+
+            executionManager.MarkFieldBindingScope();
+            foreach (var method in Metadata.MethodTable.GetAllMethods())
+            {
+                if (!method.IsStatic)
+                {
+                    executionManager.SetLocal(new LangId(method.MethodName),
+                        method.IsAsync ? method.AsyncImplementation! : method.Implementation);
+                }
+            }
+
+            executionManager.AddImportInfoRange(InstanceScope.ImportInfos);
+            executionManager.IsFunc = true;
+            if (TypeArgumentMapping is not null)
+            {
+                executionManager.CurrentFunctionTypeArgumentMapping = TypeArgumentMapping;
+            }
+
+            if (InstanceData.Count > 0 && asyncImpl.Ids is { Count: > 0 })
+            {
+                HashSet<string>? shadowedFields = null;
+                foreach (var parameter in asyncImpl.Ids)
+                {
+                    if (!string.IsNullOrEmpty(parameter.IdName) && InstanceData.ContainsKey(parameter.IdName))
+                    {
+                        (shadowedFields ??= new HashSet<string>(StringComparer.Ordinal)).Add(parameter.IdName);
+                    }
+                }
+
+                executionManager.ParameterShadowedFields = shadowedFields;
+            }
+
+            var evaluatedPositional = arguments
+                .Select(arg => arg is LangValueType value ? value : arg.Accept(RuntimeVisitors.CreateInterpreter(manager)))
+                .Cast<LangExpression>()
+                .ToList();
+            var evaluatedNamed = (namedArgs ?? [])
+                .Select(arg =>
+                {
+                    var evaluated = arg.Value is LangValueType value
+                        ? value
+                        : arg.Value.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    return new NamedArgument(arg.Name, evaluated, arg.Position);
+                })
+                .ToList();
+            var orderedArgs = asyncImpl.ReorderArgumentsWithNamedParameters(
+                evaluatedPositional, evaluatedNamed, callPosition ?? Position);
+            return asyncImpl.RunAsync(executionManager, orderedArgs, default,
+                syncManager => SyncFieldsFromExecutionScope(syncManager));
+        }
+        finally
+        {
+            executionManager.RemoveChildren();
+        }
+    }
+
+    /// <summary>
     /// 执行方法
     /// </summary>
     protected internal LangValueType ExecuteMethod(LangMethodInfo methodInfo, List<LangExpression> arguments,
         List<NamedArgument>? namedArgs, VariateManager manager, SourcePosition? callPosition = null)
     {
+        if (methodInfo.IsAsync)
+        {
+            return ExecuteAsyncMethod(methodInfo, arguments, namedArgs, manager, callPosition);
+        }
+
         var outerFieldsModifiedBySetField = new HashSet<string>(FieldsModifiedBySetField);
         FieldsModifiedBySetField.Clear();
 
         // 为方法执行创建一个混合作用域（与 CallInit 保持一致）：
         // 1. 基于外部 manager（可以访问外部变量，用于访问类型定义）
         // 2. 添加实例字段和 this（可以在方法中访问实例成员）
-        var executionManager = manager.NewManger();
+        var executionManager = (methodInfo.DefiningManager ?? manager).NewManger();
         executionManager.CurrentExecutingClassName = methodInfo.OriginClassName ?? Metadata.ClassName;
+        executionManager.FieldsModifiedBySetFieldOverride = null;
+        if (executionManager.CurrentFunctionTypeArgumentMapping is null)
+            executionManager.CurrentFunctionTypeArgumentMapping =
+                manager.CurrentFunctionTypeArgumentMapping ?? TypeArgumentMapping;
         executionManager.AddChildren();
 
         try
@@ -448,7 +545,8 @@ public partial class AnyLangValue : LangValueType
                 // 只添加非静态方法到实例方法作用域
                 if (!method.IsStatic)
                 {
-                    executionManager.SetLocal(new LangId(method.MethodName), method.Implementation);
+                    executionManager.SetLocal(new LangId(method.MethodName),
+                        method.IsAsync ? method.AsyncImplementation! : method.Implementation);
                 }
             }
 
@@ -527,11 +625,12 @@ public partial class AnyLangValue : LangValueType
     /// </summary>
     internal void SyncFieldsFromExecutionScope(VariateManager executionManager)
     {
+        var modifiedFields = executionManager.FieldsModifiedBySetFieldOverride ?? FieldsModifiedBySetField;
         // 遍历所有实例字段，检查是否被修改
         foreach (var fieldName in InstanceData.Keys.ToList())
         {
             // 跳过已经通过SetField修改过的字段，以及被方法形参遮蔽的同名“字段”
-            if (FieldsModifiedBySetField.Contains(fieldName) ||
+            if (modifiedFields.Contains(fieldName) ||
                 executionManager.ParameterShadowedFields?.Contains(fieldName) == true)
             {
                 continue;
@@ -543,9 +642,8 @@ public partial class AnyLangValue : LangValueType
                 if (updatedValue is not null)
                 {
                     // 方法体内按名直写字段同样遵守字段声明注解（G1）
-                    ValidateFieldValue(fieldName, updatedValue, Position);
                     // 直接同步值，不需要比较
-                    InstanceData[fieldName] = updatedValue;
+                    InstanceData[fieldName] = ValidateFieldValue(fieldName, updatedValue, Position);
                 }
             }
             catch (TypeError)
@@ -562,25 +660,25 @@ public partial class AnyLangValue : LangValueType
     /// 方法体内按名直写字段的即时校验：写入执行作用域前按字段声明注解检查（G1）。
     /// 若延迟到方法结束才校验，包住该赋值的 try/catch 将捕获不到错误。
     /// </summary>
-    public void ValidateDirectFieldWrite(string fieldName, LangValueType value, SourcePosition position)
+    public LangValueType ValidateDirectFieldWrite(string fieldName, LangValueType value, SourcePosition position)
     {
         if (!InstanceData.ContainsKey(fieldName))
         {
-            return;
+            return value;
         }
 
-        ValidateFieldValue(fieldName, value, position);
+        return ValidateFieldValue(fieldName, value, position);
     }
 
     /// <summary>
     /// 字段写入按声明注解校验：值类型字段拒绝 null，引用/无注解按既有契约。
     /// </summary>
-    private void ValidateFieldValue(string fieldName, LangValueType value, SourcePosition position)
+    private LangValueType ValidateFieldValue(string fieldName, LangValueType value, SourcePosition position)
     {
         var annotation = Metadata.FieldTable.LookupField(fieldName)?.TypeAnnotation;
         if (string.IsNullOrEmpty(annotation))
         {
-            return;
+            return value;
         }
 
         // 泛型类字段注解引用类型参数（如 T、T?、list<T>），按实例的类型实参替换后再校验。
@@ -589,11 +687,8 @@ public partial class AnyLangValue : LangValueType
             annotation = ResolveGenericAnnotation(annotation);
         }
 
-        TypeAliasRuntime.ValidateValueAt(annotation, value, position, fieldName);
-        var actualType = TypeChecker.GetLangValueType(value);
-        if (!TypeChecker.IsAssignmentCompatible(annotation, actualType))
-            throw new TypeError(position, annotation, actualType,
-                $"字段 '{ClassId.IdName}.{fieldName}' 类型不匹配");
+        return TypeChecker.ValidateAssignmentValue(annotation, value, position, $"字段 '{fieldName}'",
+            $"字段 '{ClassId.IdName}.{fieldName}' 类型不匹配");
     }
 
     private string ResolveGenericAnnotation(string annotation)
@@ -709,14 +804,14 @@ public partial class AnyLangValue : LangValueType
         foreach (var candidate in candidates)
         {
             int score = 0;
-            var funcValue = candidate.Implementation;
+            var parameterIds = candidate.ParameterIds;
 
-            if (funcValue.Ids is not null)
+            if (parameterIds is not null)
             {
                 // 只对位置参数进行类型匹配评分（命名参数会被重新排序，所以暂时不评分）
-                for (int i = 0; i < positionalArgs.Count && i < funcValue.Ids.Count; i++)
+                for (int i = 0; i < positionalArgs.Count && i < parameterIds.Count; i++)
                 {
-                    var paramType = funcValue.Ids[i].AssumptionType;
+                    var paramType = parameterIds[i].AssumptionType;
                     if (string.IsNullOrEmpty(paramType))
                     {
                         score += 1; // 无类型注解，得分较低
@@ -767,16 +862,16 @@ public partial class AnyLangValue : LangValueType
         // 如果实际参数数量小于期望参数数量，检查缺失的参数是否都有默认值
         if (actualParams < expectedParams)
         {
-            var func = method.Implementation;
-            if (func.Ids is null) return true;
+            var parameterIds = method.ParameterIds;
+            if (parameterIds is null) return true;
 
             // 检查哪些参数已经通过位置参数或命名参数提供
             var providedParams = new HashSet<string>();
 
             // 位置参数覆盖前N个参数
-            for (int i = 0; i < positionalArgs.Count && i < func.Ids.Count; i++)
+            for (int i = 0; i < positionalArgs.Count && i < parameterIds.Count; i++)
             {
-                providedParams.Add(func.Ids[i].IdName);
+                providedParams.Add(parameterIds[i].IdName);
             }
 
             // 命名参数覆盖指定的参数
@@ -789,7 +884,7 @@ public partial class AnyLangValue : LangValueType
             }
 
             // 检查未提供的参数是否都有默认值
-            return func.Ids.All(t => providedParams.Contains(t.IdName) || t.DefaultValue is not null);
+            return parameterIds.All(t => providedParams.Contains(t.IdName) || t.DefaultValue is not null);
         }
 
         return true;
@@ -854,7 +949,11 @@ public partial class AnyLangValue : LangValueType
     /// <param name="arguments">构造函数参数</param>
     /// <param name="manager">变量管理器</param>
     /// <returns>匹配的 init 方法，如果不存在则返回 null</returns>
-    internal LangMethodInfo? GetInitMethodInfo(List<LangExpression> arguments, VariateManager manager)
+    internal LangMethodInfo? GetInitMethodInfo(List<LangExpression> arguments, VariateManager manager) =>
+        GetInitMethodInfo(arguments, null, manager);
+
+    internal LangMethodInfo? GetInitMethodInfo(List<LangExpression> arguments,
+        List<NamedArgument>? namedArguments, VariateManager manager)
     {
         var methods = Metadata.MethodTable.LookupMethod("init");
 
@@ -864,7 +963,7 @@ public partial class AnyLangValue : LangValueType
         if (methods.Count == 1)
             return methods[0];
 
-        return ResolveMethodOverload(methods, arguments, [], manager);
+        return ResolveMethodOverload(methods, arguments, namedArguments, manager);
     }
 
     internal FuncLangValue? GetInitMethod(List<LangExpression> arguments, VariateManager manager)
@@ -888,7 +987,7 @@ public partial class AnyLangValue : LangValueType
         var business = BusinessErrorRuntime.TryGetState(this, out var businessState)
             ? businessState
             : null;
-        var initMethodInfo = GetInitMethodInfo(arguments, manager);
+        var initMethodInfo = GetInitMethodInfo(arguments, namedArguments, manager);
         var initMethod = initMethodInfo?.Implementation;
         if (initMethod is null)
         {
@@ -924,8 +1023,11 @@ public partial class AnyLangValue : LangValueType
         // 为 init 方法执行创建一个混合作用域：
         // 1. 基于外部 manager（可以访问外部变量，用于访问类型定义）
         // 2. 添加实例字段和 this（可以在 init 中访问实例成员）
-        var initManager = manager.NewManger();
-        initManager.CurrentExecutingClassName = initMethodInfo!.OriginClassName ?? Metadata.ClassName;
+        var initManager = (initMethodInfo!.DefiningManager ?? manager).NewManger();
+        initManager.CurrentExecutingClassName = initMethodInfo.OriginClassName ?? Metadata.ClassName;
+        if (initManager.CurrentFunctionTypeArgumentMapping is null)
+            initManager.CurrentFunctionTypeArgumentMapping =
+                manager.CurrentFunctionTypeArgumentMapping ?? TypeArgumentMapping;
 
         // 1. 创建基础作用域用于字段
         initManager.AddChildren();
@@ -952,7 +1054,8 @@ public partial class AnyLangValue : LangValueType
                 // 只添加非静态方法到实例方法作用域
                 if (!method.IsStatic)
                 {
-                    initManager.Scopes[fieldScopeIndex][method.MethodName] = method.Implementation;
+                    initManager.Scopes[fieldScopeIndex][method.MethodName] =
+                        method.IsAsync ? method.AsyncImplementation! : method.Implementation;
                 }
             }
 
@@ -1037,10 +1140,14 @@ public partial class AnyLangValue : LangValueType
         }
     }
 
+    private HashSet<string> GetFieldsModifiedTracker(VariateManager? manager) =>
+        manager?.FieldsModifiedBySetFieldOverride ?? FieldsModifiedBySetField;
+
     /// <summary>
     /// 设置字段值（用于赋值语句）
     /// </summary>
-    public void SetField(string fieldName, LangValueType value, VariateManager manager)
+    public void SetField(string fieldName, LangValueType value, VariateManager manager,
+        SourcePosition? writePosition = null)
     {
         bool isInternalAccess = CheckInternalAccess(manager);
 
@@ -1070,7 +1177,7 @@ public partial class AnyLangValue : LangValueType
             if (InstanceData.ContainsKey(requiredMarker))
             {
                 InstanceData[requiredMarker] = BoolLangValue.Create(false, Position);
-                FieldsModifiedBySetField.Add(requiredMarker);
+                GetFieldsModifiedTracker(manager).Add(requiredMarker);
             }
             return;
         }
@@ -1097,8 +1204,12 @@ public partial class AnyLangValue : LangValueType
             throw new InvalidOperationError(this, $"属性 '{fieldName}' 只能在构造阶段写入");
         }
 
-        // 字段声明带类型注解时，写入持续遵守该注解（含 null 拒绝，G1）
-        ValidateFieldValue(fieldName, value, Position);
+        // 字段声明带类型注解时，写入持续遵守该注解（含 null 拒绝，G1）。
+        // 赋值语句的目标位置优先于值字面量位置（复合赋值的结果值常常没有源码位置）。
+        var errorPosition = writePosition is { Line: > 0 }
+            ? writePosition.Value
+            : value.Position.Line > 0 ? value.Position : Position;
+        value = ValidateFieldValue(fieldName, value, errorPosition);
 
         // 更新字段值
         InstanceData[fieldName] = value;
@@ -1106,11 +1217,11 @@ public partial class AnyLangValue : LangValueType
         if (InstanceData.ContainsKey(fieldRequiredMarker))
         {
             InstanceData[fieldRequiredMarker] = BoolLangValue.Create(false, Position);
-            FieldsModifiedBySetField.Add(fieldRequiredMarker);
+            GetFieldsModifiedTracker(manager).Add(fieldRequiredMarker);
         }
 
         // 记录这个字段已经通过SetField修改过
-        FieldsModifiedBySetField.Add(fieldName);
+        GetFieldsModifiedTracker(manager).Add(fieldName);
 
         // 只有「在实例自己的方法体里写字段」才镜像回执行作用域：方法体后续按名读同名字段
         // 依赖这份镜像。外部写字段（obj.f <- v、字典 as 类转换）绝不能再写穿调用方作用域：
@@ -1292,64 +1403,9 @@ public partial class AnyLangValue : LangValueType
     /// </summary>
     public void TryDispose()
     {
-        // 1. 重复调用保护
         if (_isDisposed)
             return;
-
-        _isDisposed = true;
-
-        // 2. 查找 dispose 方法
-        var disposeMethods = Metadata.MethodTable.LookupMethod("dispose");
-        if (disposeMethods is null || disposeMethods.Count == 0)
-            return;
-
-        var disposeMethod = disposeMethods[0];
-
-        // 3. 验证签名：dispose 方法不能有参数
-        if (disposeMethod.Implementation.Ids is not null && disposeMethod.Implementation.Ids.Count > 0)
-        {
-            throw new InvalidOperationError(
-                this,
-                $"类 {ClassId.IdName} 的 dispose 方法不能有参数。");
-        }
-
-        // 4. 使用 InstanceScope 执行 dispose 方法
-        try
-        {
-            // 设置 this 上下文
-            InstanceScope.Set(new LangId("this"), this);
-
-            // 同步字段到作用域
-            foreach (var kvp in InstanceData)
-            {
-                InstanceScope.Set(new LangId(kvp.Key), kvp.Value);
-            }
-
-            // 执行 dispose 方法
-            disposeMethod.Implementation.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(InstanceScope));
-
-            // 同步字段修改回实例数据
-            foreach (var fieldName in InstanceData.Keys.ToList())
-            {
-                try
-                {
-                    var updatedValue = InstanceScope.GetValue(new LangId(fieldName));
-                    if (updatedValue is not null)
-                    {
-                        InstanceData[fieldName] = updatedValue;
-                    }
-                }
-                catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
-                    // 如果字段在作用域中不存在，跳过
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationError(
-                this,
-                $"执行 {ClassId.IdName}.dispose() 时发生错误: {ex.Message}");
-        }
+        TryDispose(InstanceScope);
     }
 
     // ===== 运算符重载支持 =====
@@ -1389,7 +1445,8 @@ public partial class AnyLangValue : LangValueType
         {
             if (!m.IsStatic)
             {
-                executionManager.Set(new LangId(m.MethodName), m.Implementation);
+                executionManager.Set(new LangId(m.MethodName),
+                    m.IsAsync ? m.AsyncImplementation! : m.Implementation);
             }
         }
 
@@ -1444,7 +1501,8 @@ public partial class AnyLangValue : LangValueType
         {
             if (!m.IsStatic)
             {
-                executionManager.Set(new LangId(m.MethodName), m.Implementation);
+                executionManager.Set(new LangId(m.MethodName),
+                    m.IsAsync ? m.AsyncImplementation! : m.Implementation);
             }
         }
 
@@ -1573,131 +1631,6 @@ public partial class AnyLangValue : LangValueType
             return result;
 
         throw new InvalidOperationError(this, $"类型 '{ClassId.IdName}' 不支持幂运算操作（未定义 _pow 方法）");
-    }
-
-    #endregion
-
-    #region 比较运算符重载
-
-    public override int GetHashCode()
-    {
-        if (Metadata.IsRecord)
-            return RecordRuntime.Hash(this);
-        return base.GetHashCode();
-    }
-
-    /// <summary>
-    /// 相等比较运算符重载
-    /// 查找 _eq 方法，如果不存在则使用引用相等比较
-    /// </summary>
-    public override bool Equal(LangValueType? otherValueType)
-    {
-        if (Metadata.IsRecord)
-            return RecordRuntime.Equals(this, otherValueType);
-        if (otherValueType is null or NullLangValue)
-            return false;
-
-        var result = CallOperatorOverloadMethod("_eq", otherValueType);
-        if (result is not null)
-        {
-            // 将结果转换为布尔值
-            if (result is BoolLangValue boolValue)
-                return boolValue.Value;
-
-            throw new TypeError(this, "Bool", result.GetType().Name,
-                $"运算符重载方法 '_eq' 必须返回 bool 类型，但实际返回了 '{result.GetType().Name}'");
-        }
-
-        // 如果没有重载方法，使用引用相等比较
-        return ReferenceEquals(this, otherValueType);
-    }
-
-    /// <summary>
-    /// 小于比较运算符重载
-    /// 查找 _lt 方法，如果不存在则抛出错误
-    /// </summary>
-    public override bool Less(LangValueType? otherValue)
-    {
-        if (otherValue is null)
-            throw new InvalidOperationError(this, "无法与 null 进行小于比较");
-
-        var result = CallOperatorOverloadMethod("_lt", otherValue);
-        if (result is not null)
-        {
-            if (result is BoolLangValue boolValue)
-                return boolValue.Value;
-
-            throw new TypeError(this, "Bool", result.GetType().Name,
-                $"运算符重载方法 '_lt' 必须返回 bool 类型，但实际返回了 '{result.GetType().Name}'");
-        }
-
-        throw new InvalidOperationError(this, $"类型 '{ClassId.IdName}' 不支持小于比较操作（未定义 _lt 方法）");
-    }
-
-    /// <summary>
-    /// 大于比较运算符重载
-    /// 查找 _gt 方法，如果不存在则抛出错误
-    /// </summary>
-    public override bool Greater(LangValueType? otherValue)
-    {
-        if (otherValue is null)
-            throw new InvalidOperationError(this, "无法与 null 进行大于比较");
-
-        var result = CallOperatorOverloadMethod("_gt", otherValue);
-        if (result is not null)
-        {
-            if (result is BoolLangValue boolValue)
-                return boolValue.Value;
-
-            throw new TypeError(this, "Bool", result.GetType().Name,
-                $"运算符重载方法 '_gt' 必须返回 bool 类型，但实际返回了 '{result.GetType().Name}'");
-        }
-
-        throw new InvalidOperationError(this, $"类型 '{ClassId.IdName}' 不支持大于比较操作（未定义 _gt 方法）");
-    }
-
-    /// <summary>
-    /// 小于等于比较运算符重载
-    /// 查找 _le 方法，如果不存在则抛出错误
-    /// </summary>
-    public override bool LessEqual(LangValueType? otherValue)
-    {
-        if (otherValue is null)
-            throw new InvalidOperationError(this, "无法与 null 进行小于等于比较");
-
-        var result = CallOperatorOverloadMethod("_le", otherValue);
-        if (result is not null)
-        {
-            if (result is BoolLangValue boolValue)
-                return boolValue.Value;
-
-            throw new TypeError(this, "Bool", result.GetType().Name,
-                $"运算符重载方法 '_le' 必须返回 bool 类型，但实际返回了 '{result.GetType().Name}'");
-        }
-
-        throw new InvalidOperationError(this, $"类型 '{ClassId.IdName}' 不支持小于等于比较操作（未定义 _le 方法）");
-    }
-
-    /// <summary>
-    /// 大于等于比较运算符重载
-    /// 查找 _ge 方法，如果不存在则抛出错误
-    /// </summary>
-    public override bool GreaterEqual(LangValueType? otherValue)
-    {
-        if (otherValue is null)
-            throw new InvalidOperationError(this, "无法与 null 进行大于等于比较");
-
-        var result = CallOperatorOverloadMethod("_ge", otherValue);
-        if (result is not null)
-        {
-            if (result is BoolLangValue boolValue)
-                return boolValue.Value;
-
-            throw new TypeError(this, "Bool", result.GetType().Name,
-                $"运算符重载方法 '_ge' 必须返回 bool 类型，但实际返回了 '{result.GetType().Name}'");
-        }
-
-        throw new InvalidOperationError(this, $"类型 '{ClassId.IdName}' 不支持大于等于比较操作（未定义 _ge 方法）");
     }
 
     #endregion

@@ -26,9 +26,10 @@ public sealed partial class CSharpTranspiler
 
     private string EmitConditionExpression(LangExpression condition)
     {
-        if (_typedLowering) return RequireBool(LowerForSlot(condition, StaticType.Bool));
+        if (_typedLowering) return RequireBool(LowerForSlot(condition, StaticType.Bool), condition.Position);
         if (TryEmitTypedExpression(condition, "bool", out var typed)) return typed;
-        return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool({EmitExpression(condition)})";
+        return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool(" +
+               $"{EmitExpression(condition)}, {PositionExpression(condition.Position)})";
     }
 
     private bool TryEmitTypedExpression(LangExpression expression, string expectedType, out string result)
@@ -113,7 +114,8 @@ public sealed partial class CSharpTranspiler
             }
             else
             {
-                var annotation = NormalizeAnnotation(parameter.Parameter.AssumptionType) ?? parameter.ClrType;
+                var annotation = RuntimeAnnotation(parameter.Parameter.AssumptionType) ??
+                                 RuntimeAnnotation(parameter.ClrType) ?? parameter.ClrType;
                 var raw = EmitExpression(arguments[index]);
                 var validated = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateParameterType(" +
                                 $"{raw}, {CSharpLiteralEncoder.String(annotation)}, " +

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
@@ -71,14 +72,16 @@ public partial class VirtualMachine
             if (definingFile is not null && functionIndexHint < definingFile.Functions.Count)
             {
                 var indexed = definingFile.Functions[functionIndexHint];
-                if (indexed.Name == funcName && !indexed.NeedsClosureEnvironment)
+                if (indexed.Name == funcName && !indexed.NeedsClosureEnvironment &&
+                    (!indexed.IsNameRebound || IsAsyncGlobalBindingUsableForFunction(funcName, indexed)))
                     return indexed;
             }
 
             if (functionIndexHint < _bytecodeFile.Functions.Count)
             {
                 var indexed = _bytecodeFile.Functions[functionIndexHint];
-                if (indexed.Name == funcName && !indexed.NeedsClosureEnvironment)
+                if (indexed.Name == funcName && !indexed.NeedsClosureEnvironment &&
+                    (!indexed.IsNameRebound || IsAsyncGlobalBindingUsableForFunction(funcName, indexed)))
                     return indexed;
             }
         }
@@ -117,13 +120,13 @@ public partial class VirtualMachine
         {
             foreach (var candidate in definingFile.Functions)
             {
-                if (candidate.Name == funcName && !candidate.NeedsClosureEnvironment)
+                if (candidate.Name == funcName && !candidate.NeedsClosureEnvironment && !candidate.IsNameRebound)
                     return candidate;
             }
         }
 
         if (_functionByName.TryGetValue(funcName, out var cachedFunction) &&
-            !cachedFunction.NeedsClosureEnvironment)
+            !cachedFunction.NeedsClosureEnvironment && !cachedFunction.IsNameRebound)
             return cachedFunction;
 
         foreach (var loadedModuleName in _moduleRegistry.GetLoadedModuleNames())
@@ -133,7 +136,7 @@ public partial class VirtualMachine
                 continue;
             foreach (var candidate in module.BytecodeFile.Functions)
             {
-                if (candidate.Name == funcName && !candidate.NeedsClosureEnvironment)
+                if (candidate.Name == funcName && !candidate.NeedsClosureEnvironment && !candidate.IsNameRebound)
                     return candidate;
             }
         }
@@ -229,26 +232,11 @@ public partial class VirtualMachine
                         positionalArgs[i] = Stack.PopObject();
                     }
 
-                    FunctionMetadata? namedFunction = null;
-                    ClosureEnvironment? namedClosureEnvironment = null;
-                    ConstantPool? namedClosureConstantPool = null;
-                    if (functionIndexHint >= 0 && functionIndexHint < _bytecodeFile.Functions.Count)
-                    {
-                        var indexedFunction = _bytecodeFile.Functions[functionIndexHint];
-                        if (indexedFunction.Name == funcName && !indexedFunction.NeedsClosureEnvironment)
-                        {
-                            namedFunction = indexedFunction;
-                        }
-                    }
-
+                    var namedFunction = ResolveAsyncCallFunction(frame, funcName, functionIndexHint,
+                        out var namedClosureEnvironment, out var namedClosureConstantPool);
                     if (namedFunction == null)
                     {
-                        namedFunction = ResolveAsyncCallFunction(frame, funcName, functionIndexHint,
-                            out namedClosureEnvironment, out namedClosureConstantPool);
-                    }
-                    if (namedFunction == null)
-                    {
-                        throw new MethodNotFoundError(GetPosition(instruction), funcName);
+                        ThrowAsyncCallResolutionFailure(instruction, funcName);
                     }
 
                     if (namedClosureEnvironment is null && namedFunction.NeedsClosureEnvironment &&
@@ -280,16 +268,6 @@ public partial class VirtualMachine
                     }
                 }
 
-                // 优先使用函数索引，失败时按名称回退
-                if (function == null && functionIndexHint >= 0 && functionIndexHint < _bytecodeFile.Functions.Count)
-                {
-                    var indexedFunction = _bytecodeFile.Functions[functionIndexHint];
-                    if (indexedFunction.Name == funcName && !indexedFunction.NeedsClosureEnvironment)
-                    {
-                        function = indexedFunction;
-                    }
-                }
-
                 if (function == null)
                 {
                     function = ResolveAsyncCallFunction(frame, funcName, functionIndexHint,
@@ -298,7 +276,7 @@ public partial class VirtualMachine
 
                 if (function == null)
                 {
-                    throw new MethodNotFoundError(GetPosition(instruction), funcName);
+                    ThrowAsyncCallResolutionFailure(instruction, funcName);
                 }
 
                 if (closureEnvironment is null && function.NeedsClosureEnvironment &&
@@ -439,7 +417,11 @@ public partial class VirtualMachine
 
                 // 创建异步生成器状态（无参数）
                 var asyncGeneratorId = _nextAsyncGeneratorId++;
-                var asyncGeneratorState = new AsyncGeneratorState(function);
+                var asyncGeneratorState = new AsyncGeneratorState(function)
+                {
+                    ConstantPool = frame.ConstantPool ?? _bytecodeFile.ConstantPool,
+                    ClosureEnvironment = frame.ClosureEnvironment
+                };
                 _asyncGenerators[asyncGeneratorId] = asyncGeneratorState;
 
                 // 创建异步生成器对象并压入栈
@@ -465,22 +447,29 @@ public partial class VirtualMachine
                 }
 
                 FunctionMetadata? function = null;
-                if (functionIndexHint >= 0 && functionIndexHint < _bytecodeFile.Functions.Count)
+                ClosureEnvironment? asyncClosureEnvironment = null;
+                ConstantPool? asyncClosureConstantPool = null;
+                if (!TryResolveModuleFunction(frame, funcName, functionIndexHint, out function,
+                        out asyncClosureEnvironment, out asyncClosureConstantPool))
                 {
-                    var indexedFunction = _bytecodeFile.Functions[functionIndexHint];
-                    if (indexedFunction.Name == funcName)
+                    if (functionIndexHint >= 0 && functionIndexHint < _bytecodeFile.Functions.Count)
                     {
-                        function = indexedFunction;
+                        var indexedFunction = _bytecodeFile.Functions[functionIndexHint];
+                        if (indexedFunction.Name == funcName)
+                        {
+                            function = indexedFunction;
+                        }
                     }
-                }
 
-                function ??= _functionByName.GetValueOrDefault(funcName);
+                    function ??= _functionByName.GetValueOrDefault(funcName);
+                }
                 if (function == null)
                 {
                     throw new MethodNotFoundError(GetPosition(instruction), funcName);
                 }
 
-                args = NormalizeArguments(function, args, GetPosition(instruction));
+                args = NormalizeArguments(function, args, GetPosition(instruction),
+                    asyncClosureEnvironment, asyncClosureConstantPool);
                 ValidateParameterTypes(function, args, instruction);
 
                 // 验证是否是异步生成器函数
@@ -492,7 +481,11 @@ public partial class VirtualMachine
 
                 // 创建异步生成器状态
                 var asyncGeneratorId = _nextAsyncGeneratorId++;
-                var asyncGeneratorState = new AsyncGeneratorState(function, args);
+                var asyncGeneratorState = new AsyncGeneratorState(function, args)
+                {
+                    ConstantPool = ResolveConstantPool(function, asyncClosureConstantPool),
+                    ClosureEnvironment = asyncClosureEnvironment
+                };
                 _asyncGenerators[asyncGeneratorId] = asyncGeneratorState;
 
                 // 创建异步生成器对象并压入栈
@@ -530,6 +523,8 @@ public partial class VirtualMachine
                             CopyLocalsToObjects(frame.Locals, frame.LocalCount),
                             stackCopy
                         );
+                        generatorState.DeferredActions = frame.SnapshotDeferredActions();
+                        generatorState.DeferredStarts = frame.SnapshotDeferStarts();
 
                         generatorState.CurrentValue = ConvertResultToLangValue(yieldValue);
 
@@ -560,6 +555,8 @@ public partial class VirtualMachine
                             CopyLocalsToObjects(frame.Locals, frame.LocalCount),
                             stackCopy
                         );
+                        generatorState.DeferredActions = frame.SnapshotDeferredActions();
+                        generatorState.DeferredStarts = frame.SnapshotDeferStarts();
 
                         // 4. 设置当前yield的值
                         generatorState.CurrentValue = ConvertResultToLangValue(yieldValue);

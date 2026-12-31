@@ -199,9 +199,7 @@ public class ApiConcurrencyContractTests
             } catch e {
                 PrintLine(e.ErrorCode)
             }
-            """, "OPERATION_CANCELLED_ERROR")
-            .KnownDefect("CMD-086", ExecutionMode.Interpreter)
-            .KnownDefect("CMD-090", ExecutionMode.Il),
+            """, "OPERATION_CANCELLED_ERROR"),
 
         Contract.Ok("API-GLB-004-C1", "API-GLB-004:boundary", """
             PrintLine(await ToListAsync([]))
@@ -238,8 +236,7 @@ public class ApiConcurrencyContractTests
             } catch e {
                 PrintLine("rejected")
             }
-            """, "rejected")
-            .KnownDefect("CMD-086", ExecutionMode.Interpreter),
+            """, "rejected"),
 
         Contract.Ok("API-STC-002-C1", "API-STC-002:error_behavior", """
             async func bad() {

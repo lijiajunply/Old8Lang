@@ -15,8 +15,9 @@ public partial class BytecodeVisitor
     {
         MarkPosition(node);
 
-        // 先取旧值存到临时槽，再走与普通赋值一致的写入路径完成自增/自减，最后压回旧值。
+        // 先取旧值并校验为数值，再存到临时槽；随后走与普通赋值一致的写入路径完成自增/自减，最后压回旧值。
         node.Target.Accept(this);
+        Emit(OpCode.CallNative, new object[] { 1, "__validate_postfix" });
         int oldValueLocal = _compiler.AllocateLocal();
         Emit(OpCode.StoreLocal, oldValueLocal);
 

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
@@ -8,6 +9,7 @@ using Old8Lang.Bytecode.Interop;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
 
 // ReSharper disable once CheckNamespace
@@ -42,9 +44,95 @@ public partial class VirtualMachine
         return functionIndex;
     }
 
+    private static bool HasDeclaredParameterTypes(FunctionMetadata function) =>
+        function.ParameterTypes.Any(static type => !string.IsNullOrWhiteSpace(type));
+
     private static bool CanSkipNormalizeForPositionalCall(FunctionMetadata function, int argCount)
     {
         return function.ParamsParameterIndex < 0 && argCount == function.Parameters.Count;
+    }
+
+    /// <summary>
+    /// 动态调用（闭包/函数值）零分配快速路径的门槛：签名附着与生成器/异步等仍走慢路径；
+    /// 带类型注解的参数通过预解析的快速类型分类在绑定阶段逐参校验，避免退回分配参数数组。
+    /// </summary>
+    private static bool CanUseDynamicFastPath(FunctionMetadata function, int argCount,
+        out FunctionMetadata.FastParameterTypeKind[]? fastTypeKinds)
+    {
+        fastTypeKinds = null;
+        if (function.HasDeclaredFunctionSignature || function.IsGenerator || function.IsAsync ||
+            !CanSkipNormalizeForPositionalCall(function, argCount))
+        {
+            return false;
+        }
+
+        if (!HasDeclaredParameterTypes(function))
+        {
+            return true;
+        }
+
+        if (!function.TryGetPositionalFastCallTypeKinds(argCount, out var kinds))
+        {
+            return false;
+        }
+
+        fastTypeKinds = kinds;
+        return true;
+    }
+
+    /// <summary>把求值栈顶的位置参数弹出并写入池化 Locals，同时完成类型注解校验与 double 提升。</summary>
+    private void BindPositionalFastArguments(
+        FunctionMetadata function,
+        FunctionMetadata.FastParameterTypeKind[]? fastTypeKinds,
+        int argCount,
+        Instruction instruction,
+        VmStack evalStack,
+        VmValue[] locals,
+        bool skipReceiverTypeCheck = false)
+    {
+        var hasFastTypeChecks = fastTypeKinds is not null &&
+                                fastTypeKinds.Length >= argCount &&
+                                function.ParameterTypes.Count >= argCount;
+        for (var i = argCount - 1; i >= 0; i--)
+        {
+            var argValue = evalStack.Pop();
+            if (hasFastTypeChecks && !(i == 0 && skipReceiverTypeCheck))
+            {
+                var fastTypeKind = fastTypeKinds![i];
+                if (fastTypeKind != FunctionMetadata.FastParameterTypeKind.None)
+                {
+                    var matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
+                        ? CheckTypeMatch(function.ParameterTypes[i], argValue)
+                        : FastTypeMatches(fastTypeKind, argValue);
+                    if (!matched)
+                    {
+                        var expectedType = function.ParameterTypes[i];
+                        var actualType = GetValueTypeName(argValue);
+                        var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
+                        throw new TypeError(
+                            GetPosition(instruction),
+                            expectedType,
+                            actualType,
+                            $"参数 '{paramName}' 类型不匹配");
+                    }
+
+                    var boundValue = CoerceDoubleVmValue(function.ParameterTypes[i], argValue);
+                    if (boundValue.Kind == VmValueKind.Object)
+                    {
+                        NativeNullableListTypeStore.RegisterValidated(boundValue.ObjectRef, function.ParameterTypes[i]);
+                        NativeListElementAnnotationStore.RegisterValidated(boundValue.ObjectRef, function.ParameterTypes[i]);
+                    }
+                    if (TryAttachFunctionSignature(boundValue, function.ParameterTypes[i], out var annotatedArg))
+                        boundValue = annotatedArg;
+                    argValue = boundValue;
+                }
+            }
+
+            if (i < locals.Length)
+            {
+                locals[i] = argValue;
+            }
+        }
     }
 
     private bool TryInvokeResolvedFunctionPositionalFastFromStack(
@@ -59,6 +147,7 @@ public partial class VirtualMachine
         ModuleGlobals? moduleGlobals = null)
     {
         var evalStack = stack ?? Stack;
+        var stackBaseline = Math.Max(0, evalStack.Count - argCount);
         var locals = RentLocalsBuffer(function.LocalCount);
         var fastFrame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
         var resolvedPool = ResolveConstantPool(function, closureConstantPool);
@@ -66,98 +155,18 @@ public partial class VirtualMachine
         fastFrame.ConstantPool = resolvedPool;
         fastFrame.DefiningFile = ResolveFunctionBytecodeFile(function, resolvedPool);
 
-        var hasFastTypeChecks = function.ParameterTypes.Count > 0 && fastTypeKinds.Length >= argCount;
-        if (function.LocalCount >= argCount)
+        try
         {
-            if (!hasFastTypeChecks)
-            {
-                for (var i = argCount - 1; i >= 0; i--)
-                {
-                    locals[i] = evalStack.Pop();
-                }
-            }
-            else
-            {
-                for (var i = argCount - 1; i >= 0; i--)
-                {
-                    var argValue = evalStack.Pop();
-                    locals[i] = argValue;
-
-                    if (i == 0 && skipReceiverTypeCheck)
-                    {
-                        continue;
-                    }
-
-                    var fastTypeKind = fastTypeKinds[i];
-                    if (fastTypeKind == FunctionMetadata.FastParameterTypeKind.None)
-                    {
-                        continue;
-                    }
-
-                    bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
-                        ? CheckTypeMatch(function.ParameterTypes[i], argValue)
-                        : FastTypeMatches(fastTypeKind, argValue);
-
-                    if (!matched)
-                    {
-                        var expectedType = function.ParameterTypes[i];
-                        var actualType = GetValueTypeName(argValue);
-                        var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
-                        throw new TypeError(
-                            GetPosition(instruction),
-                            expectedType,
-                            actualType,
-                            $"参数 '{paramName}' 类型不匹配"
-                        );
-                    }
-
-                    if (TryAttachFunctionSignature(argValue, function.ParameterTypes[i], out var annotatedArg))
-                        locals[i] = annotatedArg;
-                }
-            }
+            BindPositionalFastArguments(function, fastTypeKinds, argCount, instruction, evalStack, locals,
+                skipReceiverTypeCheck);
         }
-        else
+        catch
         {
-            for (var i = argCount - 1; i >= 0; i--)
-            {
-                var argValue = evalStack.Pop();
-                if (i < function.LocalCount)
-                {
-                    locals[i] = argValue;
-                }
-
-                if (!hasFastTypeChecks || (i == 0 && skipReceiverTypeCheck))
-                {
-                    continue;
-                }
-
-                var fastTypeKind = fastTypeKinds[i];
-                if (fastTypeKind == FunctionMetadata.FastParameterTypeKind.None)
-                {
-                    continue;
-                }
-
-                bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
-                    ? CheckTypeMatch(function.ParameterTypes[i], argValue)
-                    : FastTypeMatches(fastTypeKind, argValue);
-
-                if (!matched)
-                {
-                    var expectedType = function.ParameterTypes[i];
-                    var actualType = GetValueTypeName(argValue);
-                    var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
-                    throw new TypeError(
-                        GetPosition(instruction),
-                        expectedType,
-                        actualType,
-                        $"参数 '{paramName}' 类型不匹配"
-                    );
-                }
-
-                if (i < function.LocalCount &&
-                    TryAttachFunctionSignature(argValue, function.ParameterTypes[i], out var annotatedArg))
-                    locals[i] = annotatedArg;
-            }
+            ReturnLocalsBuffer(fastFrame);
+            ReturnCallFrame(fastFrame);
+            while (evalStack.Count > stackBaseline)
+                evalStack.PopDiscard();
+            throw;
         }
 
         ExecuteFrame(fastFrame, evalStack);
@@ -183,6 +192,7 @@ public partial class VirtualMachine
 
         var initFunc = initMethod.Function;
         int argCount = ctorCache.ArgCount;
+        var stackBaseline = Math.Max(0, stack.Count - argCount);
         var locals = RentLocalsBuffer(initFunc.LocalCount);
         var initFrame = RentCallFrame(initFunc, locals, initFunc.LocalCount, usesPooledLocals: initFunc.LocalCount > 0);
         var initPool = ResolveConstantPool(initFunc, null);
@@ -199,39 +209,47 @@ public partial class VirtualMachine
         for (int i = argCount; i >= 1; i--)
         {
             var argValue = stack.Pop();
+            if (hasFastTypeChecks)
+            {
+                var fastTypeKind = fastTypeKinds[i];
+                if (fastTypeKind != FunctionMetadata.FastParameterTypeKind.None)
+                {
+                    var declaredType = initFunc.ParameterTypes[i];
+                    bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
+                        ? CheckTypeMatch(declaredType, argValue)
+                        : FastTypeMatches(fastTypeKind, argValue);
+
+                    if (!matched)
+                    {
+                        ReturnLocalsBuffer(initFrame);
+                        ReturnCallFrame(initFrame);
+                        while (stack.Count > stackBaseline)
+                            stack.PopDiscard();
+                        var actualType = GetValueTypeName(argValue);
+                        var paramName = i < initFunc.Parameters.Count ? initFunc.Parameters[i] : $"参数{i}";
+                        throw new TypeError(
+                            GetPosition(instruction),
+                            declaredType,
+                            actualType,
+                            $"参数 '{paramName}' 类型不匹配"
+                        );
+                    }
+
+                    argValue = CoerceDoubleVmValue(declaredType, argValue);
+                    if (argValue.Kind == VmValueKind.Object)
+                    {
+                        NativeNullableListTypeStore.RegisterValidated(argValue.ObjectRef, declaredType);
+                        NativeListElementAnnotationStore.RegisterValidated(argValue.ObjectRef, declaredType);
+                    }
+
+                    if (TryAttachFunctionSignature(argValue, declaredType, out var annotatedArg))
+                        argValue = annotatedArg;
+                }
+            }
+
             if (i < initFunc.LocalCount)
             {
                 locals[i] = argValue;
-            }
-
-            if (!hasFastTypeChecks)
-            {
-                continue;
-            }
-
-            var fastTypeKind = fastTypeKinds[i];
-            if (fastTypeKind == FunctionMetadata.FastParameterTypeKind.None)
-            {
-                continue;
-            }
-
-            bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
-                ? CheckTypeMatch(initFunc.ParameterTypes[i], argValue)
-                : FastTypeMatches(fastTypeKind, argValue);
-
-            if (!matched)
-            {
-                ReturnLocalsBuffer(initFrame);
-                ReturnCallFrame(initFrame);
-                var expectedType = initFunc.ParameterTypes[i];
-                var actualType = GetValueTypeName(argValue);
-                var paramName = i < initFunc.Parameters.Count ? initFunc.Parameters[i] : $"参数{i}";
-                throw new TypeError(
-                    GetPosition(instruction),
-                    expectedType,
-                    actualType,
-                    $"参数 '{paramName}' 类型不匹配"
-                );
             }
         }
 
@@ -255,7 +273,7 @@ public partial class VirtualMachine
         closureEnvironment = null;
         constantPool = null;
         if (IsMainFileFrame(frame) || frame.DefiningFile is not { } file || (uint)index >= (uint)file.Functions.Count ||
-            file.Functions[index] is not { IsDecorated: false, NeedsClosureEnvironment: false } indexed ||
+            file.Functions[index] is not { IsDecorated: false, IsNameRebound: false, NeedsClosureEnvironment: false } indexed ||
             indexed.Name != name)
         {
             return false;
@@ -279,9 +297,21 @@ public partial class VirtualMachine
             string funcName = (string)operands[1];
             int functionIndexHint = ParseFunctionIndex(operands, 2);
 
-            // extern 函数优先保持原有行为
-            if (TryGetGlobalValue(funcName, out var externFuncObj) &&
-                externFuncObj is ExternFunctionWrapper externFunc)
+            // extern 函数优先保持原有行为；模块函数在导入方执行时，extern 绑定在模块闭包环境里。
+            object? externFuncObj;
+            bool hasExternOrNative;
+            if (frame.ClosureEnvironment is { IsEmpty: false } callEnv)
+            {
+                hasExternOrNative = callEnv.TryGetValue(funcName, out externFuncObj);
+                if (!hasExternOrNative)
+                    hasExternOrNative = TryGetGlobalValue(funcName, out externFuncObj);
+            }
+            else
+            {
+                hasExternOrNative = TryGetGlobalValue(funcName, out externFuncObj);
+            }
+
+            if (hasExternOrNative && externFuncObj is ExternFunctionWrapper externFunc)
             {
                 var externArgs = PopArguments(argCount);
                 var result = externFunc.Invoke(externArgs);
@@ -289,7 +319,7 @@ public partial class VirtualMachine
                 return;
             }
 
-            if (externFuncObj is FuncLangValue { Method: not null } nativeFunction)
+            if (hasExternOrNative && externFuncObj is FuncLangValue { Method: not null } nativeFunction)
             {
                 var nativeArgs = PopArguments(argCount);
                 var expressions = nativeArgs.Select(value => (AST.LangExpression)
@@ -309,13 +339,13 @@ public partial class VirtualMachine
                 if (frame.ClosureEnvironment is null or { IsEmpty: true })
                 {
                     // 具名函数通常不登记全局槽，按索引绑定时直接缓存函数，不依赖槽位存在。
-                    var isIndexBound = !function.IsDecorated && !function.NeedsClosureEnvironment &&
+                    var isIndexBound = !function.IsDecorated && !function.IsNameRebound && !function.NeedsClosureEnvironment &&
                                        (uint)functionIndexHint < (uint)_bytecodeFile.Functions.Count &&
                                        ReferenceEquals(_bytecodeFile.Functions[functionIndexHint], function);
                     if (isIndexBound)
                     {
                         instruction.InlineCache = new GlobalCallInlineCache(
-                            VmValue.FromReference(function), argCount, _globalsOwnerId);
+                            VmValue.FromReference(function), funcName, _globals, argCount, _globalsOwnerId);
                     }
                     // 模块函数还需要模块存储和常量池，这里的缓存放不下，每次重新解析。
                     else if (IsMainFileFrame(frame) && _globals.TryGetValue(funcName, out var callGlobalSlot))
@@ -364,6 +394,7 @@ public partial class VirtualMachine
             if (TryResolveClassByName(funcName, frame, out var classMetadata))
             {
                 EnsureVmBusinessRegistration(classMetadata);
+                ClassConstructorInlineCache? constructorCache = null;
                 if (frame.ClosureEnvironment is null or { IsEmpty: true } &&
                     !_globals.ContainsKey(funcName) &&
                     !classMetadata.IsAbstract &&
@@ -379,7 +410,7 @@ public partial class VirtualMachine
                         classMetadata.IsBusinessExceptionClass == false;
                     if (canCacheConstructor && initMethod == null && argCount == 0)
                     {
-                        instruction.InlineCache = new ClassConstructorInlineCache(
+                        constructorCache = new ClassConstructorInlineCache(
                             classMetadata, layout, null, null, 0, _globalsOwnerId);
                     }
                     else if (canCacheConstructor && initMethod != null &&
@@ -387,12 +418,14 @@ public partial class VirtualMachine
                              !initMethod.Function.IsGenerator &&
                              initMethod.Function.TryGetPositionalFastCallTypeKinds(argCount + 1, out var initKinds))
                     {
-                        instruction.InlineCache = new ClassConstructorInlineCache(
+                        constructorCache = new ClassConstructorInlineCache(
                             classMetadata, layout, initMethod, initKinds, argCount, _globalsOwnerId);
                     }
                 }
 
                 var obj = CreateObjectInstance(classMetadata, fallbackArgs, position);
+                if (constructorCache is not null)
+                    instruction.InlineCache = constructorCache;
                 Stack.PushRef(obj);
                 return;
             }
@@ -441,6 +474,34 @@ public partial class VirtualMachine
             !TryResolveCallableFunction(frame, namedFuncName, namedFunctionIndexHint, position, out namedFunction,
                 out namedClosureEnvironment, out namedClosureConstantPool))
         {
+            // 模块导入的原生宿主函数（如 import { MsgPackToJson } from Serialization）以
+            // FuncLangValue(Method != null) 形式绑定在闭包或全局；命名参数交给原生重排。
+            object? namedNativeObj = null;
+            var hasNamedNative = frame.ClosureEnvironment is { IsEmpty: false } namedEnv &&
+                                 namedEnv.TryGetValue(namedFuncName, out namedNativeObj);
+            if (!hasNamedNative)
+                hasNamedNative = TryGetGlobalValue(namedFuncName, out namedNativeObj);
+            if (hasNamedNative && namedNativeObj is FuncLangValue { Method: not null } namedNativeFunction)
+            {
+                var linearArgs = new List<LangExpression>();
+                foreach (var arg in positionalArgs)
+                {
+                    linearArgs.Add(arg as LangValueType ?? LangValueType.ObjToValue(arg));
+                }
+                var namedArgs = new List<NamedArgument>(namedArgValues.Length);
+                for (var i = 0; i < namedArgValues.Length; i++)
+                {
+                    namedArgs.Add(new NamedArgument(namedArgNames[i],
+                        namedArgValues[i] as LangValueType ?? LangValueType.ObjToValue(namedArgValues[i]),
+                        position));
+                }
+                var nativeResult = namedNativeFunction.Run(
+                    new Interpreter.VariateManager { StandardLibraries = _standardLibraries },
+                    linearArgs, namedArgs, position);
+                Stack.PushObject(UnwrapToVmValue(nativeResult));
+                return;
+            }
+
             if (TryInvokeNamedGlobalFunction(namedFuncName, positionalArgs, namedArgNames, namedArgValues, instruction,
                     out var namedGlobalResult))
             {
@@ -513,73 +574,4 @@ public partial class VirtualMachine
     /// 命名参数调用全局函数：按 <see cref="IGlobalFunction.ParameterNames"/> 重排后走原生
     /// <see cref="IGlobalFunction.ExecuteInVM"/>，避免落到解释器语义或丢失 IL/VM 原生列表状态。
     /// </summary>
-    private bool TryInvokeNamedGlobalFunction(
-        string name,
-        object?[] positionalArgs,
-        string[] namedArgNames,
-        object?[] namedArgValues,
-        Instruction instruction,
-        out object? result)
-    {
-        result = null;
-        var group = GlobalFunctionRegistry.Instance.GetOverloadGroup(name);
-        if (group is null)
-        {
-            return false;
-        }
-
-        foreach (var overload in group.Overloads)
-        {
-            var parameterNames = overload.ParameterNames;
-            if (parameterNames is null || parameterNames.Length == 0 || positionalArgs.Length > parameterNames.Length)
-            {
-                continue;
-            }
-
-            var ordered = new List<object?>(parameterNames.Length);
-            var used = new bool[parameterNames.Length];
-            for (var i = 0; i < positionalArgs.Length; i++)
-            {
-                ordered.Add(positionalArgs[i]);
-                used[i] = true;
-            }
-
-            var matched = true;
-            for (var i = 0; i < namedArgNames.Length; i++)
-            {
-                var index = Array.FindIndex(parameterNames,
-                    parameter => string.Equals(parameter, namedArgNames[i], StringComparison.Ordinal));
-                if (index < 0 || used[index])
-                {
-                    matched = false;
-                    break;
-                }
-
-                while (ordered.Count <= index)
-                {
-                    ordered.Add(null);
-                }
-
-                ordered[index] = namedArgValues[i];
-                used[index] = true;
-            }
-
-            if (!matched)
-            {
-                continue;
-            }
-
-            if (ordered.Count < overload.MinParameterCount ||
-                (overload.MaxParameterCount != -1 && ordered.Count > overload.MaxParameterCount))
-            {
-                continue;
-            }
-
-            result = InvokeGlobalFunction(overload, name, [.. ordered], instruction);
-            return true;
-        }
-
-        return false;
-    }
 }
-

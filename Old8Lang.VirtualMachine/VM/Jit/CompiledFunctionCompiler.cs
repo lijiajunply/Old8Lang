@@ -92,7 +92,7 @@ public partial class VirtualMachine
 
     private bool CanCompileFunction(FunctionMetadata function)
     {
-        if (function.IsAsync || function.IsGenerator || function.IsDecorated ||
+        if (function.IsAsync || function.IsGenerator || function.IsDecorated || function.IsNameRebound ||
             function.NeedsClosureEnvironment || function.Contract is not null ||
             function.OwnerContract is not null)
         {

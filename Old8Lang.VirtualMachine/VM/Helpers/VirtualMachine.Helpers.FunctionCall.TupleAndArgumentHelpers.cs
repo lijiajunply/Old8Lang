@@ -289,9 +289,11 @@ public partial class VirtualMachine
                 continue;
             }
 
-            if (i < function.DefaultValues.Count && function.DefaultValues[i] != null)
+            if (i < function.DefaultValues.Count && function.DefaultValues[i] is { } constantDefault)
             {
-                args[i] = function.DefaultValues[i];
+                args[i] = ReferenceEquals(constantDefault, FunctionMetadata.NullDefaultSentinel)
+                    ? null
+                    : constantDefault;
                 filled[i] = true;
             }
             else if (function.GetDefaultInitializerIndex(i) >= 0)

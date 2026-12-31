@@ -332,6 +332,7 @@ public sealed record ModeExpectation
 {
     public required ExpectedOutcomeKind OutcomeKind { get; init; }
     public string? ExpectedStdout { get; init; }
+    public bool StdoutSuffixOnly { get; init; }
     public string? ExpectedStderr { get; init; }
     public IReadOnlyDictionary<string, ObservedValue> ExpectedGlobals { get; init; } = new Dictionary<string, ObservedValue>();
     public IReadOnlyDictionary<string, string> ExpectedFiles { get; init; } = new Dictionary<string, string>();

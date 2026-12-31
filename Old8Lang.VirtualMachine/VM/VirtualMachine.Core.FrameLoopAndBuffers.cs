@@ -3,6 +3,8 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
+using Old8Lang.TypeSystem;
 using System.Runtime.CompilerServices;
 
 namespace Old8Lang.Bytecode.VM;
@@ -151,6 +153,9 @@ partial class VirtualMachine
                             }
 
                             slot.SetValue(globalValue);
+                            slot.LastStoreLine = instruction.LineNumber ?? 0;
+                            slot.LastStoreColumn = instruction.ColumnNumber ?? 0;
+                            slot.LastStoreFromNested = !IsMainExecutionFrame(frame);
                             // 本文件顶层重新赋值后，原先的模块导入别名不再成立
                             ClearImportedGlobalAlias(varName);
                             continue;
@@ -172,7 +177,7 @@ partial class VirtualMachine
                         // 被父级闭包捕获的名字写进共享单元；否则写全局表。
                         if (!closureEnv.TrySetVmValue(varName, globalValue))
                         {
-                            SetGlobalVmValue(varName, globalValue);
+                            SetGlobalVmValueAt(varName, globalValue, instruction, !IsMainExecutionFrame(frame));
                         }
 
                         continue;
@@ -685,7 +690,13 @@ partial class VirtualMachine
                         // 返回值已在栈上；声明了非 void 返回类型时走预解析的快速类型检查。
                         if (function.TryGetFastReturnTypeKind(out var retKind))
                         {
-                            var returnValue = stack.Count > 0 ? stack.Peek() : VmValue.Null;
+                            var returnValue = CoerceDoubleVmValue(function.ReturnType,
+                                stack.Count > 0 ? stack.Peek() : VmValue.Null);
+                            if (stack.Count > 0 && !returnValue.Equals(stack.Peek()))
+                            {
+                                stack.PopDiscard();
+                                stack.Push(returnValue);
+                            }
                             bool matched = retKind != FunctionMetadata.FastParameterTypeKind.Other &&
                                            FastTypeMatches(retKind, returnValue);
                             if (!matched && !CheckTypeMatchInContext(function.ReturnType, returnValue,
@@ -698,6 +709,20 @@ partial class VirtualMachine
                                     actualType,
                                     $"函数 '{function.Name}' 返回值类型不匹配"
                                 );
+                            }
+
+                            if (retKind == FunctionMetadata.FastParameterTypeKind.Other)
+                            {
+                                TypeAliasRuntime.ValidateValueAt(function.ReturnType,
+                                    StructuralPatternRuntime.ToLangValue(returnValue.ToObject()),
+                                    GetPosition(instruction), $"函数 '{function.Name}' 返回值");
+                                if (returnValue.Kind == VmValueKind.Object)
+                                {
+                                    NativeNullableListTypeStore.RegisterValidated(
+                                        returnValue.ObjectRef, function.ReturnType);
+                                    Old8Lang.Execution.NativeListElementAnnotationStore.RegisterValidated(
+                                        returnValue.ObjectRef, function.ReturnType);
+                                }
                             }
 
                             if (stack.Count > 0 &&
@@ -833,23 +858,26 @@ partial class VirtualMachine
                                 if (entry.FastTypeKind == FunctionMetadata.FastParameterTypeKind.None ||
                                     FastTypeMatches(entry.FastTypeKind, valToSet))
                                 {
+                                    var storedValue = entry.FastTypeKind == FunctionMetadata.FastParameterTypeKind.Double
+                                        ? CoerceDoubleVmValue(entry.FieldTypeName, valToSet)
+                                        : valToSet;
                                     if (entry.SlotIndex >= 0 && sbObj.SlotCount > 0)
                                     {
                                         stack.PopDiscard();
                                         stack.PopDiscard();
                                         if (!sbObj.HasFieldsDictionary)
                                         {
-                                            sbObj.SetSlotUnchecked(entry.SlotIndex, valToSet);
+                                            sbObj.SetSlotUnchecked(entry.SlotIndex, storedValue);
                                         }
                                         else
                                         {
-                                            sbObj.SetFieldSlotValue(entry.SlotIndex, (string)instruction.Operand!, valToSet);
+                                            sbObj.SetFieldSlotValue(entry.SlotIndex, (string)instruction.Operand!, storedValue);
                                         }
                                         continue;
                                     }
 
                                     string fieldName = (string)instruction.Operand!;
-                                    if (sbObj.TrySetFieldVmValue(fieldName, valToSet))
+                                    if (sbObj.TrySetFieldVmValue(fieldName, storedValue))
                                     {
                                         stack.PopDiscard();
                                         stack.PopDiscard();
@@ -880,7 +908,8 @@ partial class VirtualMachine
                             newObjCache.OwnerId == _globalsOwnerId)
                         {
                             var createdInstance = AllocateObjectInstanceFromLayout(newObjCache.Class, newObjCache.Layout);
-                            frame.BeginObjectInitialization(ip - 1, createdInstance);
+                            if (newObjCache.Layout.RequiresPropertyInitGuard)
+                                frame.BeginObjectInitialization(ip - 1, createdInstance);
                             stack.PushRef(createdInstance);
                             continue;
                         }
@@ -999,12 +1028,10 @@ partial class VirtualMachine
                             {
                                 // 附着了声明签名的函数值要按签名校验实参，留给慢路径处理。
                                 if (peekFunc.ObjectRef is ClosureValue fastClosure &&
-                                    !fastClosure.Function.HasDeclaredFunctionSignature &&
-                                    !fastClosure.Function.IsGenerator &&
-                                    !fastClosure.Function.IsAsync &&
-                                    CanSkipNormalizeForPositionalCall(fastClosure.Function, dynArgCount))
+                                    CanUseDynamicFastPath(fastClosure.Function, dynArgCount, out var fastClosureKinds))
                                 {
                                     var funcMeta = fastClosure.Function;
+                                    var stackBaseline = Math.Max(0, stack.Count - dynArgCount - 1);
                                     var fastLocals = RentLocalsBuffer(funcMeta.LocalCount);
                                     var fastFrame = RentCallFrame(funcMeta, fastLocals, funcMeta.LocalCount, usesPooledLocals: funcMeta.LocalCount > 0);
                                     var fastPool = ResolveConstantPool(funcMeta, fastClosure.ConstantPool);
@@ -1012,13 +1039,18 @@ partial class VirtualMachine
                                     fastFrame.ConstantPool = fastPool;
                                     fastFrame.DefiningFile = ResolveFunctionBytecodeFile(funcMeta, fastPool);
 
-                                    for (int i = dynArgCount - 1; i >= 0; i--)
+                                    try
                                     {
-                                        var argVal = stack.Pop();
-                                        if (i < funcMeta.LocalCount)
-                                        {
-                                            fastFrame.Locals[i] = argVal;
-                                        }
+                                        BindPositionalFastArguments(funcMeta, fastClosureKinds, dynArgCount,
+                                            instruction, stack, fastFrame.Locals);
+                                    }
+                                    catch
+                                    {
+                                        ReturnLocalsBuffer(fastFrame);
+                                        ReturnCallFrame(fastFrame);
+                                        while (stack.Count > stackBaseline)
+                                            stack.PopDiscard();
+                                        throw;
                                     }
 
                                     stack.PopDiscard();
@@ -1027,24 +1059,27 @@ partial class VirtualMachine
                                 }
 
                                 if (peekFunc.ObjectRef is FunctionMetadata fastFunc &&
-                                    !fastFunc.HasDeclaredFunctionSignature &&
-                                    !fastFunc.IsGenerator &&
-                                    !fastFunc.IsAsync &&
-                                    CanSkipNormalizeForPositionalCall(fastFunc, dynArgCount))
+                                    CanUseDynamicFastPath(fastFunc, dynArgCount, out var fastFuncKinds))
                                 {
+                                    var stackBaseline = Math.Max(0, stack.Count - dynArgCount - 1);
                                     var fastLocals = RentLocalsBuffer(fastFunc.LocalCount);
                                     var fastFrame = RentCallFrame(fastFunc, fastLocals, fastFunc.LocalCount, usesPooledLocals: fastFunc.LocalCount > 0);
                                     var fastPool = ResolveConstantPool(fastFunc, null);
                                     fastFrame.ConstantPool = fastPool;
                                     fastFrame.DefiningFile = ResolveFunctionBytecodeFile(fastFunc, fastPool);
 
-                                    for (int i = dynArgCount - 1; i >= 0; i--)
+                                    try
                                     {
-                                        var argVal = stack.Pop();
-                                        if (i < fastFunc.LocalCount)
-                                        {
-                                            fastFrame.Locals[i] = argVal;
-                                        }
+                                        BindPositionalFastArguments(fastFunc, fastFuncKinds, dynArgCount,
+                                            instruction, stack, fastFrame.Locals);
+                                    }
+                                    catch
+                                    {
+                                        ReturnLocalsBuffer(fastFrame);
+                                        ReturnCallFrame(fastFrame);
+                                        while (stack.Count > stackBaseline)
+                                            stack.PopDiscard();
+                                        throw;
                                     }
 
                                     stack.PopDiscard();
@@ -1099,7 +1134,7 @@ partial class VirtualMachine
                                         {
                                             var itemVal = stack.Pop();
                                             stack.PopDiscard();
-                                            var item = itemVal.ToObject();
+                                            var item = ValidateNativeListElementForAdd(listObj, itemVal, instruction);
                                             // 与解释器 ListLangValue.Add 的锁语义保持一致：并发模式下
                                             // List<T> 的 _size 读改写在多线程 Add 时会丢失元素。
                                             if (_globalsState.IsConcurrent)
@@ -1252,10 +1287,19 @@ partial class VirtualMachine
                                     if (idx < 0) idx += list.Count;
                                     if ((uint)idx < (uint)list.Count)
                                     {
-                                        stack.PopDiscard();
-                                        stack.PopDiscard();
-                                        stack.PopDiscard();
                                         var item = valToSet.ToObject();
+                                        if (NativeListElementAnnotationStore
+                                                .GetElementAnnotation(list) is { } elementAnnotation)
+                                        {
+                                            if (!CheckTypeMatch(elementAnnotation, item))
+                                                throw new TypeError(GetPosition(instruction), elementAnnotation,
+                                                    GetValueTypeName(valToSet),
+                                                    $"列表元素类型不匹配（期望 {elementAnnotation}）");
+                                            item = CoerceDoubleObjectValue(elementAnnotation, item);
+                                        }
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
                                         // 与 Add 快路径一致：并发模式下 List<T> 下标写入
                                         // 与扩容/清空交错会破坏内部数组。
                                         if (_globalsState.IsConcurrent)

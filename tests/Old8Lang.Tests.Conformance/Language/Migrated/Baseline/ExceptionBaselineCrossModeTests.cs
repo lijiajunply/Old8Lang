@@ -296,7 +296,7 @@ public partial class ExceptionBaselineCrossModeTests
         Assert.Equal("NAME_ERROR", vmError.ErrorCode);
 
         Assert.NotNull(il.Error);
-        Assert.Contains("变量 'e' 未声明", il.Error!.Message);
+        Assert.Contains("名称 'e' 未定义", il.Error!.Message);
         Assert.Equal("", il.Output);
     }
 
@@ -764,7 +764,7 @@ public partial class ExceptionBaselineCrossModeTests
             """;
 
         Assert.Null(interpreter.Error);
-        Assert.Equal(CommonTail("b06_matrix.old8(2:10)"), interpreter.Output);
+        Assert.Equal(CommonTail("b06_matrix.old8(2:12)"), interpreter.Output);
         Assert.Null(il.Error);
         Assert.Equal(CommonTail("b06_matrix.old8(2:5)"), il.Output);
         Assert.Null(vm.Error);

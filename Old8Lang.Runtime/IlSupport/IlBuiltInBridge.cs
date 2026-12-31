@@ -116,7 +116,14 @@ public static partial class IlBuiltInBridge
     {
         if (group.Overloads.Count == 1)
         {
-            return group.Overloads[0];
+            var only = group.Overloads[0];
+            if (arguments.Length < only.MinParameterCount ||
+                (only.MaxParameterCount >= 0 && arguments.Length > only.MaxParameterCount))
+            {
+                throw new ArgumentError(position,
+                    $"{name} 函数参数数量不匹配：提供了 {arguments.Length} 个参数");
+            }
+            return only;
         }
 
         var expressions = arguments
@@ -146,7 +153,9 @@ public static partial class IlBuiltInBridge
         object?[] arguments,
         SourcePosition position,
         VariateManager? manager = null,
-        KeyValuePair<string, object?>[]? namedArguments = null)
+        KeyValuePair<string, object?>[]? namedArguments = null,
+        string? callerClassName = null,
+        string[]? callerClassChain = null)
     {
         if (receiver is null)
         {
@@ -172,7 +181,11 @@ public static partial class IlBuiltInBridge
 
         try
         {
-            return InvokeInstanceCore(receiver, methodName, arguments, position, manager, namedArguments);
+            return InvokeInstanceCore(receiver, methodName, arguments, position, manager, namedArguments, callerClassName, callerClassChain);
+        }
+        catch (OverflowError error) when (methodName is "Sum" or "sum" && error.Position.Line <= 0 && error.OriginalMessage == "数值溢出: 整数求和")
+        {
+            throw new OverflowError(position, "整数求和");
         }
         catch (Old8Exception)
         {
@@ -219,7 +232,9 @@ public static partial class IlBuiltInBridge
         object?[] arguments,
         SourcePosition position,
         VariateManager? manager = null,
-        KeyValuePair<string, object?>[]? namedArguments = null)
+        KeyValuePair<string, object?>[]? namedArguments = null,
+        string? callerClassName = null,
+        string[]? callerClassChain = null)
     {
         if (TryInvokeAsyncSequence(receiver, methodName, arguments, namedArguments))
         {
@@ -333,6 +348,7 @@ public static partial class IlBuiltInBridge
 
         if (receiver is IlClassInstance classInstance)
         {
+            ValidateIlMethodAccess(classInstance, methodName, callerClassName, callerClassChain, position);
             var classCall = new IlCallArguments(arguments, namedArguments ?? []);
             if (classInstance.TryInvokeMethodValue(methodName, classCall, out var classResult))
             {
@@ -384,6 +400,7 @@ public static partial class IlBuiltInBridge
         }
 
         if (receiver is Old8Lang.AST.Expression.Value.TupleLangValue tupleReceiver &&
+            arguments.Length == 0 && (namedArguments is null || namedArguments.Length == 0) &&
             methodName is "ToStr" or "toStr" or "ToString" or "toString")
         {
             return VMValueFormatter.ToDisplayString(tupleReceiver);

@@ -127,6 +127,12 @@ public static partial class IlNativeCollectionBridge
             return false;
         }
 
+        if (wrapped is ListLangValue wrappedNativeList &&
+            NativeListElementAnnotationStore.GetElementAnnotation(receiver) is { } wrappedElementType)
+        {
+            wrappedNativeList.ElementType = wrappedElementType;
+        }
+
         InstanceMethodInitializer.EnsureInitialized();
         var argumentExpressions = arguments
             .Select(argument => (LangExpression)new BridgedArgumentExpression(WrapFully(argument)))
@@ -160,7 +166,8 @@ public static partial class IlNativeCollectionBridge
         // 仅冻结快照继承已通过声明校验的原生列表元素注解，不改变其他集合方法或写入语义。
         if (method is Old8Lang.InstanceMethods.Implementations.Generic.ListToImmutableMethod &&
             wrapped is ListLangValue wrappedList &&
-            NativeNullableListTypeStore.GetElementType(receiver) is { } declaredElementType)
+            (Old8Lang.Execution.NativeListElementAnnotationStore.GetElementAnnotation(receiver) ??
+             NativeNullableListTypeStore.GetElementType(receiver)) is { } declaredElementType)
         {
             wrappedList.ElementType = declaredElementType;
         }
@@ -194,7 +201,7 @@ public static partial class IlNativeCollectionBridge
             int argCount = arguments.Length;
             if (argCount == 1 && methodName.Equals("Add", StringComparison.OrdinalIgnoreCase))
             {
-                var item = UnwrapNativeArg(arguments[0]);
+                var item = ValidateElementForList(UnwrapNativeArg(arguments[0]), list);
                 lock (list)
                 {
                     CapacityListRuntime.EnsureBeforeAdd(list, 1);
@@ -266,11 +273,12 @@ public static partial class IlNativeCollectionBridge
                      methodName.Equals("AddRange", StringComparison.OrdinalIgnoreCase)) &&
                     UnwrapNativeArg(arguments[0]) is IList appendedList)
                 {
+                    var items = ValidateElementsForList(appendedList, list);
                     // 批量追加按元素总数一次性取得许可；容量策略与解释器/VM 的 AddList 一致。
                     lock (list)
                     {
-                        CapacityListRuntime.EnsureBeforeAdd(list, appendedList.Count);
-                        foreach (var item in appendedList)
+                        CapacityListRuntime.EnsureBeforeAdd(list, items.Count);
+                        foreach (var item in items)
                         {
                             list.Add(item);
                         }

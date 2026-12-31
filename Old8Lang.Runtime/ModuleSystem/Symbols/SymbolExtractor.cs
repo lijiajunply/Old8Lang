@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
@@ -56,8 +57,9 @@ public class SymbolExtractor
                     continue;
                 }
 
-                // 跳过其他模块对象
-                if (symbolValue is AST.Expression.ModuleObjects.IModuleObject)
+                // 跳过其他模块对象与隔离模块预置的内建静态类
+                if (symbolValue is AST.Expression.ModuleObjects.IModuleObject ||
+                    IsPresetBuiltinStatic(symbolValue))
                 {
                     continue;
                 }
@@ -160,7 +162,8 @@ public class SymbolExtractor
         foreach (var symbolName in symbolNames)
         {
             // 1. 从当前作用域查找
-            if (currentScope is not null && currentScope.TryGetValue(symbolName, out var value))
+            if (currentScope is not null && currentScope.TryGetValue(symbolName, out var value) &&
+                !IsPresetBuiltinStatic(value))
             {
                 symbols[symbolName] = value;
                 continue;
@@ -184,7 +187,7 @@ public class SymbolExtractor
             if (scopedImportInfos is null)
             {
                 var globalValue = manager.GetValue(new LangId(symbolName));
-                if (globalValue is not null)
+                if (globalValue is not null && !IsPresetBuiltinStatic(globalValue))
                 {
                     symbols[symbolName] = globalValue;
                     continue;
@@ -228,8 +231,9 @@ public class SymbolExtractor
                 continue;
             }
 
-            // 跳过模块对象
-            if (symbolValue is AST.Expression.ModuleObjects.IModuleObject)
+            // 跳过模块对象与预置内建静态类
+            if (symbolValue is AST.Expression.ModuleObjects.IModuleObject ||
+                IsPresetBuiltinStatic(symbolValue))
             {
                 continue;
             }
@@ -240,4 +244,10 @@ public class SymbolExtractor
             newImportInfos.Add(constantValue);
         }
     }
+
+    internal static bool IsPresetBuiltinStatic(LangValueType value) =>
+        value is TaskClassLangValue or ThreadClassLangValue or TaskSchedulerClassLangValue
+            or CancellationTokenSourceConstructor or TaskCompletionSourceConstructor
+            or AssertClassLangValue or TestRunnerClassLangValue or MockLibClassLangValue
+            or DateTimeClassLangValue or TimeSpanClassLangValue;
 }

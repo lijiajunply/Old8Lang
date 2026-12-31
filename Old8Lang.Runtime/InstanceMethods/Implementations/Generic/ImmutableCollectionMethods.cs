@@ -7,6 +7,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.TypeSystem;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.InstanceMethods.Implementations.Generic;
@@ -45,7 +46,9 @@ public sealed class ListToImmutableMethod : BaseInstanceMethod
         if (instance is IList list)
         {
             var items = list.Cast<object?>().Select(IlValueBridge.Wrap).ToList();
-            return new ListLangValue(items, NativeNullableListTypeStore.GetElementType(list)).ToImmutable();
+            var elementType = NativeListElementAnnotationStore.GetElementAnnotation(list) ??
+                              NativeNullableListTypeStore.GetElementType(list);
+            return new ListLangValue(items, elementType).ToImmutable();
         }
 
         throw new ArgumentException("实例必须是 List 类型");
@@ -123,6 +126,8 @@ public sealed class ListSetItemMethod : BaseInstanceMethod
     {
         if (arguments.Length < 2)
             throw new ArgumentException("SetItem 需要 index 与 value");
+        if (arguments[0] is null)
+            throw new ArgumentNullException(nameof(arguments), "索引不能为 null");
 
         if (instance is ListLangValue langList)
         {
@@ -140,7 +145,20 @@ public sealed class ListSetItemMethod : BaseInstanceMethod
             if (index < 0) index += list.Count;
             if (index < 0 || index >= list.Count)
                 throw new IndexError(new SourcePosition(), index, list.Count);
-            list[index] = arguments[1];
+            var value = arguments[1];
+            if (NativeListElementAnnotationStore.GetElementAnnotation(list) is { } elementType &&
+                !string.IsNullOrWhiteSpace(elementType))
+            {
+                var position = Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ??
+                               new SourcePosition();
+                var validated = Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(
+                    value, elementType, "列表元素", position);
+                value = validated is LangValueType langValue
+                    ? Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.UnwrapResult(langValue)
+                    : validated;
+            }
+
+            list[index] = value;
             return null;
         }
 

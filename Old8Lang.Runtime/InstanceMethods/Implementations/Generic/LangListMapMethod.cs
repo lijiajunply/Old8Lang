@@ -96,6 +96,13 @@ public class LangListMapMethod : BaseLangListMethod
         }
 
         var mapper = arguments[0];
+        // 与解释器/IL 一致：回调不是函数是非法操作（INVALID_OPERATION_ERROR），不是 TypeError。
+        if (mapper is not (Delegate or FuncLangValue or AsyncFuncLangValue
+            or Old8Lang.Bytecode.Closures.ClosureValue or Old8Lang.Bytecode.Metadata.FunctionMetadata or Old8Lang.Runtime.IlSupport.IlCallable
+            or Old8Lang.Runtime.IlSupport.IlCallableFuncLangValue))
+        {
+            throw new ArgumentException("Map 方法的参数必须是函数");
+        }
         var vm = Bytecode.Core.VMContext.CurrentVM;
         if (vm == null)
         {

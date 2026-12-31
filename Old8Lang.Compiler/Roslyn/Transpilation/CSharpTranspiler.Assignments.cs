@@ -117,11 +117,11 @@ public sealed partial class CSharpTranspiler
     private void EmitLocalSet(CSharpSourceWriter writer, LocalSlot slot, string name, SetStatement set)
     {
         if (_typedLowering && TryEmitLoweredLocalSet(writer, slot, name, set)) return;
-        var annotation = NormalizeAnnotation(set.Id?.AssumptionType);
+        var annotation = RuntimeAnnotation(NormalizeAnnotation(set.Id?.AssumptionType));
         if (annotation is not null || slot.AnnotationText is not null) _needsMark = true;
         if (slot.ClrType is not null)
         {
-            var effectiveAnnotation = annotation ?? slot.AnnotationText;
+            var effectiveAnnotation = annotation ?? RuntimeAnnotation(slot.AnnotationText);
             if (TryEmitTypedExpression(set.Value, slot.ClrType, out var typedValue))
             {
                 writer.WriteLine($"{slot.CSharpName} = {typedValue};");
@@ -157,9 +157,11 @@ public sealed partial class CSharpTranspiler
                 writer.WriteLine($"{slot.AnnotationName} = {CSharpLiteralEncoder.String(annotation)};");
             }
         }
-        else if (slot.AnnotationName is not null || TypeSystem.TypeAliasRuntime.MayRequireValidation(slot.AnnotationText))
+        else if (slot.AnnotationName is not null ||
+                 RuntimeAnnotation(slot.AnnotationText) is not null)
         {
-            var constraint = slot.AnnotationName ?? CSharpLiteralEncoder.String(slot.AnnotationText!);
+            var constraint = slot.AnnotationName ??
+                             CSharpLiteralEncoder.String(RuntimeAnnotation(slot.AnnotationText));
             writer.WriteLine(
                 $"{valueTemp2} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
                 $"{valueTemp2}, {constraint}, {CSharpLiteralEncoder.String(name)}, " +
@@ -205,14 +207,15 @@ public sealed partial class CSharpTranspiler
             }
 
             var staticValue = EmitExpression(set.Value);
-            if (TypeSystem.TypeAliasRuntime.MayRequireValidation(staticField.Annotation))
+            var staticAnnotation = RuntimeAnnotation(staticField.Annotation);
+            if (staticAnnotation is not null)
             {
                 staticValue = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
-                              $"{staticValue}, {CSharpLiteralEncoder.String(staticField.Annotation!.Trim())}, " +
+                              $"{staticValue}, {CSharpLiteralEncoder.String(staticAnnotation)}, " +
                               $"{CSharpLiteralEncoder.String(staticMember.IdName)}, {PositionExpression(set.Position)})";
             }
 
-            writer.WriteLine($"{GlobalStaticFieldName(staticOwner, staticField)} = {staticValue};");
+            writer.WriteLine(StaticFieldWriteStatement(staticOwner, staticField, staticValue));
             return;
         }
 
@@ -293,14 +296,26 @@ public sealed partial class CSharpTranspiler
         }
 
         var value = EmitExpression(set.Value);
-        if (!string.IsNullOrWhiteSpace(fieldAnnotation) &&
+        if (set.LeftExpression is IndexExpression indexWrite &&
+            TryGetListElementAnnotation(TryGetDeclaredAnnotation(indexWrite.Target)) is { } indexElementAnnotation)
+        {
+            var runtimeElementAnnotation = RuntimeAnnotation(indexElementAnnotation);
+            if (runtimeElementAnnotation is not null)
+            {
+                value = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
+                        $"{value}, {CSharpLiteralEncoder.String(runtimeElementAnnotation)}, " +
+                        $"\"列表元素\", {PositionExpression(set.Position)})";
+            }
+        }
+        var runtimeFieldAnnotation = RuntimeAnnotation(fieldAnnotation);
+        if (runtimeFieldAnnotation is not null &&
             set.LeftExpression is Operation { Right: LangId annotatedMember })
         {
             var validated = NewTemp();
             writer.WriteLine($"object? {validated} = {value};");
             writer.WriteLine(
                 $"{validated} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateFieldType(" +
-                $"{validated}, {CSharpLiteralEncoder.String(fieldAnnotation!.Trim())}, " +
+                $"{validated}, {CSharpLiteralEncoder.String(runtimeFieldAnnotation)}, " +
                 $"{CSharpLiteralEncoder.String(annotatedMember.IdName)}, {PositionExpression(set.Position)});");
             value = validated;
         }

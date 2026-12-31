@@ -102,7 +102,7 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 | `Input` / `input` | `prompt?` | 带提示地读一行 |
 | `Error` / `error` | `values...` | 输出到错误流 |
 | `Clear` / `clear` | — | 清屏 |
-| `ShowValues` / `showValues` | — | 转储当前全部变量（调试用，返回 `void`；转储输出格式待裁定，见 `MODE_SUPPORT`） |
+| `ShowValues` / `showValues` | — | 调试辅助函数，返回 `void`；不保证产生输出，输出格式不作契约 |
 
 ### 2.2 类型与转换
 
@@ -275,7 +275,7 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `GetCurrentThreadId` | — | 当前线程 ID |
 | `GetProcessorCount` | — | CPU 核心数 |
 | `GetEnv` / `getEnv` | `key` | 读环境变量 |
-| `Exec` / `exec` | `code` | 把字符串作为 Old8Lang 代码动态解析并执行（仅解释模式；解释模式下非字符串实参报 `TypeError`），成功返回 `void` |
+| `Exec` / `exec` | `code` | 把字符串作为 Old8Lang 代码动态解析并执行（仅解释模式执行；非字符串实参三种模式均报 `TypeError`），成功返回 `void` |
 | `Compiler` / `compiler` | `code?` | 把字符串编译为 IL 动态方法并登记其中函数（仅解释模式），返回 `void` |
 | `Assert` / `assert` | `actual, expected` | 断言相等 |
 
@@ -283,8 +283,8 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 > 通过时返回 `true`。集合按元素比较。静态类 `Assert.Equal(expected, actual)` 等方法提供更细的断言类型，
 > 见 [第 6 节](#6-静态类无需导入)。
 > `Exec` / `exec` 是动态代码执行入口（参数为 Old8Lang 源码字符串），不是系统命令入口：系统命令请用 OS 模块的
-> `OS.Process(code)`（`import OS` 后也可直接写 `Process(code)`，见 4.10）；IL 与虚拟机模式不支持动态 `Exec`，
-> 调用不会执行传入代码，也不校验实参类型（合法无操作）。
+> `OS.Process(code)`（`import OS` 后也可直接写 `Process(code)`，见 4.10）；IL 与虚拟机模式不执行动态 `Exec` 的代码，
+> 合法字符串实参为无操作，非字符串（含 `null`）实参与其他模式一样报 `TypeError`。
 
 ### 2.7 惰性序列
 
@@ -569,11 +569,13 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 
 `Task` 静态方法：`Delay` `FromResult` `FromException` `Run` `StartNew` `WhenAll` `WhenAny` `WaitAll` `WaitAny` `Completed` `Retry`
 `Task` 静态属性：`Factory`（值对象，可调 `StartNew`，打印为 `TaskFactory`）
+`TaskScheduler.Default` 是属性，不可作为方法调用；IL 在编译期拒绝，其他模式在运行时报 `ATTRIBUTE_ERROR`。
 `Task.Factory.StartNew(action, scheduler)`：第二实参必须是 `TaskScheduler`，命名实参为 `scheduler`
 `Task.Retry(factory, attempts, delay, shouldRetry, token?)`：调用异步任务工厂并重试，`attempts` 须大于 0，失败时调用 `shouldRetry(exception)` 决定是否继续，谓词拒绝或次数耗尽原样抛出最后一次业务错误；取消报 `OPERATION_CANCELLED_ERROR`，谓词回调失败报 `CUSTOM_ERROR`。支持命名参数。
 `task.WithTimeout(ms)`：等待任务最多 `ms` 毫秒；任务先完成则交付其结果，超时抛 `TIMEOUT_ERROR`，负数报 `ARGUMENT_ERROR`，已完成任务即使超时为 0 也优先交付结果。
 `Task` 实例方法：`Await` `Catch` `ContinueWith` `Finally` `Then` `WithTimeout`
 `Thread`：`Cancel` `IsAlive` `Join` `Retry` `Start` `Then` `WithTimeout`（旧 `Thread.Retry` / `Thread.WithTimeout` 行为保持不变）
+在 `Start()` 前调用 `Cancel()` 后启动不会执行线程主体，`Join()` 立即返回空结果。
 
 #### 3.9.1 TaskCompletionSource
 
@@ -758,7 +760,7 @@ err <- Result<int, string>.Err("bad")
 | `list.ToImmutableList()` | 从列表/数组生成冻结列表（元素浅共享；冻结时复制容器结构） |
 | `dict.ToImmutableDictionary()` | 从字典生成冻结字典，重复键规则沿用字典写入语义 |
 | `.Add(item)` / `.Add(key, value)` | 返回追加或新增项后的新冻结快照；字典 `Add` 键已存在报 `InvalidOperationError` |
-| `.SetItem(index, value)` / `.SetItem(key, value)` | 返回替换后的新冻结快照；列表越界报 `IndexError`，字典缺失键按新增处理 |
+| `.SetItem(index, value)` / `.SetItem(key, value)` | 返回替换后的新冻结快照；列表越界报 `IndexError`，字典缺失键按新增处理。列表值为 `null` 时，无注解或可空元素（`list<int?>` / `list<double?>` 等）保留 `null`，显式非可空元素（如 `list<int>`）沿用既有元素转换规则（`null` 转为 `0`） |
 | `.Remove(item)` / `.Remove(key)` | 返回移除后的新冻结快照；列表项不存在或字典键不存在报 `InvalidOperationError` |
 | `.ToList()` / `.ToDict()` / `.Clone()` | 转换/克隆冻结容器产生独立可变容器 |
 | `.ToMutableCopy()` | 直接返回独立可变副本 |
@@ -962,7 +964,7 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 
 > 旧版文档写的 `OS.GetPlatform` / `OS.GetEnv` / `OS.Exec` **不存在**；
 > 读环境变量用全局函数 `GetEnv(key)`，执行系统命令用上面的 `OS.Process(code)`。
-> 全局函数 `Exec(code)`（见 2.6）执行的是 Old8Lang 源码字符串，不是系统命令，且仅解释模式执行；IL 与虚拟机模式为合法无操作。
+> 全局函数 `Exec(code)`（见 2.6）执行的是 Old8Lang 源码字符串，不是系统命令，且仅解释模式执行；IL 与虚拟机模式对合法字符串为无操作，非字符串实参同样报 `TypeError`。
 
 ### 4.11 Vector / Net / Database / Serialization / MachineLearning
 
@@ -1351,6 +1353,7 @@ try {
 ```
 
 `Throws` / `NotThrows` 的 `action` 是异步函数，或返回一个任务（如 `() -> load()`）时，会等任务结束再判定。
+`Throws` 中的断言失败会原样传播，不视为预期异常。
 
 > 与 [2.6](#26-进程与执行) 的全局 `Assert(actual, expected)` 不是同一个 API：
 > 全局版本只在解释器执行检查，IL/VM 直接返回 `true`。

@@ -74,6 +74,9 @@ public class TypeTemplate(
     /// </summary>
     internal TypeTemplate? DirectParentTemplate { get; set; }
 
+    /// <summary>类型声明所在模块的词法作用域（模块类方法解析模块内自由名）。</summary>
+    internal VariateManager? DefiningManager { get; set; }
+
     /// <summary>联合标签集合（泛型特化共享同一份声明）。</summary>
     public readonly List<UnionTagSyntax> UnionTags = unionTags ?? [];
 
@@ -111,6 +114,7 @@ public class TypeTemplate(
     /// 泛型特化与原始模板共享同一存储，保证静态成员在特化间一致。
     /// </summary>
     internal readonly Dictionary<string, LangValueType> _staticVariableValues = staticVariableValues ?? [];
+    private readonly HashSet<string> _initializingStaticFields = new(StringComparer.Ordinal);
 
     /// <summary>
     /// 构造时登记静态方法（含重载）的声明类，供静态方法帧按声明类注入静态成员。
@@ -163,11 +167,24 @@ public class TypeTemplate(
         {
             if (key.IdName == variableName && value is not FuncLangValue)
             {
-                // 创建一个临时管理器来初始化静态变量
-                var tempManager = manager.NewManger();
-                var initialValue = value.Accept(RuntimeVisitors.CreateInterpreter(tempManager));
-                _staticVariableValues[variableName] = initialValue;
-                return initialValue;
+                if (!_initializingStaticFields.Add(variableName))
+                {
+                    throw new InvalidOperationError(this,
+                        $"静态字段 '{ClassName}.{variableName}' 初始化期间发生循环求值");
+                }
+
+                try
+                {
+                    // 创建一个临时管理器来初始化静态变量
+                    var tempManager = manager.NewManger();
+                    var initialValue = value.Accept(RuntimeVisitors.CreateInterpreter(tempManager));
+                    _staticVariableValues[variableName] = initialValue;
+                    return initialValue;
+                }
+                finally
+                {
+                    _initializingStaticFields.Remove(variableName);
+                }
             }
         }
 
@@ -224,6 +241,11 @@ public class TypeTemplate(
                 yield return (template, name, memberExpr.Accept(RuntimeVisitors.CreateInterpreter(manager)), false);
                 continue;
             }
+
+            // 初始化某个静态字段期间触发同类静态方法时，不把正在求值的字段注入方法帧，
+            // 避免为了调用无关静态方法而递归求值同一字段。
+            if (template._initializingStaticFields.Contains(name))
+                continue;
 
             yield return (template, name, template.GetStaticVariableValue(name, manager), true);
         }
@@ -286,8 +308,11 @@ public class TypeTemplate(
         }
 
         var constraint = StaticVariates.FirstOrDefault(entry => entry.Key.IdName == memberName).Key?.AssumptionType;
-        if (TypeAliasRuntime.MayRequireValidation(constraint))
-            TypeAliasRuntime.ValidateValueAt(constraint, value, value.Position, memberName);
+        if (!string.IsNullOrWhiteSpace(constraint))
+        {
+            value = TypeChecker.ValidateAssignmentValue(constraint, value, value.Position,
+                $"静态字段 '{memberName}'", $"静态字段 '{memberName}' 赋值类型不匹配");
+        }
 
         // 设置静态字段值到运行时缓存
         _staticVariableValues[memberName] = value;
@@ -481,7 +506,7 @@ public class TypeTemplate(
                 // 创建一个临时的变量管理器来执行静态方法
                 // 关键修复：使用全局 manager 而不是调用者的 manager，这样可以确保访问到全局注册的类型
                 // 并且能够正确处理静态变量的赋值操作
-                var tempManager = manager.Interpreter?.Manager?.NewManger() ?? manager.NewManger();
+                var tempManager = (DefiningManager ?? manager.Interpreter?.Manager)?.NewManger() ?? manager.NewManger();
                 // 静态方法属于当前类内部，允许访问本类的 private static 成员
                 tempManager.IsClass = true;
 
@@ -999,7 +1024,24 @@ public class TypeTemplate(
                     isStatic: memberId.HasModifier(AccessModifierType.Static),
                     isVirtual: true, // Old8Lang 中所有方法都可以被重写
                     isAbstract: memberId.HasModifier(AccessModifierType.Abstract),
-                    originClassName: type.ClassName
+                    originClassName: type.ClassName,
+                    definingManager: type.DefiningManager
+                );
+
+                methodTable.AddMethod(methodInfo);
+            }
+            else if (expr is AsyncFuncLangValue asyncValue)
+            {
+                var methodInfo = new LangMethodInfo(
+                    methodName: memberId.IdName,
+                    implementation: null!,
+                    modifiers: memberId.Modifiers,
+                    isStatic: memberId.HasModifier(AccessModifierType.Static),
+                    isVirtual: true,
+                    isAbstract: false,
+                    originClassName: type.ClassName,
+                    asyncImplementation: asyncValue,
+                    definingManager: type.DefiningManager
                 );
 
                 methodTable.AddMethod(methodInfo);
@@ -1007,7 +1049,6 @@ public class TypeTemplate(
             else if (expr is MethodOverloadList overloadList)
             {
                 // 重载方法列表
-                bool isFirst = true;
                 foreach (var overload in overloadList.Overloads)
                 {
                     if (overload is { IsDeclarationOnly: true }) continue;
@@ -1019,18 +1060,19 @@ public class TypeTemplate(
                         isStatic: memberId.HasModifier(AccessModifierType.Static),
                         isVirtual: true,
                         isAbstract: memberId.HasModifier(AccessModifierType.Abstract),
-                        originClassName: type.ClassName
+                        originClassName: type.ClassName,
+                        definingManager: type.DefiningManager
                     );
 
-                    // 第一个重载使用默认的 allowOverride (true)，后续重载使用 false
-                    methodTable.AddMethod(methodInfo, isFirst);
-                    isFirst = false;
+                    methodTable.AddMethod(methodInfo);
                 }
             }
             else
             {
                 // 字段
                 var fieldAnnotation = memberId.AssumptionType;
+                var genericField = !string.IsNullOrEmpty(fieldAnnotation) &&
+                                   typeParameterSubstitution?.ContainsKey(fieldAnnotation.Trim()) == true;
                 if (!string.IsNullOrEmpty(fieldAnnotation) && typeParameterSubstitution is { Count: > 0 })
                 {
                     fieldAnnotation = SubstituteTypeAnnotation(fieldAnnotation, typeParameterSubstitution);
@@ -1042,7 +1084,8 @@ public class TypeTemplate(
                     modifiers: memberId.Modifiers,
                     isStatic: memberId.HasModifier(AccessModifierType.Static),
                     originClassName: type.ClassName,
-                    typeAnnotation: fieldAnnotation
+                    typeAnnotation: fieldAnnotation,
+                    isGenericTypeParameter: genericField
                 );
 
                 fieldTable.AddField(fieldDef);
@@ -1113,10 +1156,113 @@ public class TypeTemplate(
         {
             // 设置类型参数映射
             TypeArgumentMapping = typeArguments,
-            DirectParentTemplate = DirectParentTemplate
+            DirectParentTemplate = DirectParentTemplate,
+            DefiningManager = DefiningManager
         };
 
         return instantiated;
+    }
+
+    /// <summary>接口与 mixin 不可实例化；类必须实现其接口声明的全部非默认方法。</summary>
+    internal void EnsureInstantiable(VariateManager manager)
+    {
+        if (IsInterface || IsMixin)
+        {
+            throw new NameError(Position, ClassName);
+        }
+
+        var interfaceNames = new List<string>();
+        var seenInterfaces = new HashSet<string>(StringComparer.Ordinal);
+        var seenClasses = new HashSet<string>(StringComparer.Ordinal);
+        for (var current = this; current is not null && seenClasses.Add(current.ClassName);)
+        {
+            foreach (var interfaceName in current.ImplementsNames)
+            {
+                if (seenInterfaces.Add(interfaceName)) interfaceNames.Add(interfaceName);
+            }
+
+            current = current.ParentClassName is not null
+                ? ResolveTypeTemplate(manager, current.ParentClassName)
+                : null;
+        }
+
+        if (interfaceNames.Count == 0)
+        {
+            return;
+        }
+
+        var implemented = new HashSet<string>(StringComparer.Ordinal);
+        CollectImplementedMethodNames(this, manager, implemented, new HashSet<string>(StringComparer.Ordinal));
+        foreach (var interfaceName in interfaceNames)
+        {
+            ValidateInterfaceImplementation(ClassName, Position, interfaceName, manager, implemented,
+                new HashSet<string>(StringComparer.Ordinal));
+        }
+    }
+
+    private static void CollectImplementedMethodNames(TypeTemplate template, VariateManager manager,
+        HashSet<string> implemented, HashSet<string> visited)
+    {
+        if (!visited.Add(template.ClassName)) return;
+        foreach (var (memberId, expr) in template.Variates)
+        {
+            if (expr is FuncLangValue { IsDeclarationOnly: false } ||
+                expr is AsyncFuncLangValue ||
+                expr is MethodOverloadList overloads && overloads.Overloads.Any(static o => !o.IsDeclarationOnly))
+            {
+                implemented.Add(memberId.IdName);
+            }
+        }
+
+        if (template.ParentClassName is not null &&
+            ResolveTypeTemplate(manager, template.ParentClassName) is { } parent)
+        {
+            CollectImplementedMethodNames(parent, manager, implemented, visited);
+        }
+
+        foreach (var mixinName in template.MixinNames)
+        {
+            if (ResolveTypeTemplate(manager, mixinName) is { } mixin)
+            {
+                CollectImplementedMethodNames(mixin, manager, implemented, visited);
+            }
+        }
+
+        foreach (var interfaceName in template.ImplementsNames)
+        {
+            if (ResolveTypeTemplate(manager, interfaceName) is { } iface)
+            {
+                CollectImplementedMethodNames(iface, manager, implemented, visited);
+            }
+        }
+    }
+
+    private static void ValidateInterfaceImplementation(string className, SourcePosition classPosition,
+        string interfaceName, VariateManager manager, HashSet<string> implemented, HashSet<string> visited)
+    {
+        if (!visited.Add(interfaceName)) return;
+        var interfaceTemplate = ResolveTypeTemplate(manager, interfaceName);
+        if (interfaceTemplate is not { IsInterface: true }) return;
+
+        foreach (var (memberId, expr) in interfaceTemplate.Variates)
+        {
+            var required = expr switch
+            {
+                FuncLangValue { IsDeclarationOnly: true } => true,
+                MethodOverloadList overloads => overloads.Overloads.Any(static o => o.IsDeclarationOnly),
+                _ => false
+            };
+            if (required && !implemented.Contains(memberId.IdName))
+            {
+                throw new TypeError(classPosition,
+                    $"类 '{className}' 未实现接口 '{interfaceName}' 的方法 '{memberId.IdName}'");
+            }
+        }
+
+        foreach (var parentName in interfaceTemplate.ImplementsNames)
+        {
+            ValidateInterfaceImplementation(className, classPosition, parentName, manager, implemented, visited);
+        }
     }
 
     /// <summary>
@@ -1124,6 +1270,9 @@ public class TypeTemplate(
     /// </summary>
     public AnyLangValue CreateInstance(VariateManager manager)
     {
+        // 接口与 mixin 不能直接实例化；实现类必须补齐接口声明的全部方法。
+        EnsureInstantiable(manager);
+
         // 构建或获取缓存的元数据
         var metadata = BuildMetadata(manager);
 
@@ -1394,165 +1543,5 @@ public class TypeTemplate(
         {
             TypeRegistry.Clear();
         }
-    }
-}
-
-/// <summary>
-/// 类方法重载列表，用于存储一个方法的所有重载版本
-/// </summary>
-public partial class MethodOverloadList : LangValueType
-{
-    /// <summary>
-    /// 重载方法列表
-    /// </summary>
-    public List<FuncLangValue> Overloads { get; }
-
-    /// <summary>
-    /// 构造函数
-    /// </summary>
-    /// <param name="overloads">重载方法列表</param>
-    public MethodOverloadList(List<FuncLangValue>? overloads)
-    {
-        Overloads = overloads ?? [];
-    }
-
-    /// <summary>
-    /// 添加新的重载
-    /// </summary>
-    /// <param name="overload">要添加的重载方法</param>
-    public void AddOverload(FuncLangValue overload)
-    {
-        Overloads.Add(overload);
-    }
-
-    /// <summary>
-    /// 根据参数解析最佳的重载
-    /// </summary>
-    /// <param name="args">参数表达式列表</param>
-    /// <param name="manager">变量管理器</param>
-    /// <returns>匹配的重载方法，如果没有匹配则返回null</returns>
-    public FuncLangValue? ResolveOverload(List<LangExpression> args, VariateManager manager)
-    {
-        var argCount = args.Count;
-
-        // 首先查找参数数量完全匹配的重载
-        var exactMatches = Overloads.Where(overload =>
-            (overload.Ids?.Count ?? 0) == argCount).ToList();
-
-        if (exactMatches.Count == 1)
-        {
-            return exactMatches[0];
-        }
-
-        if (exactMatches.Count > 1)
-        {
-            // 如果有多个精确匹配，进行类型匹配
-            return ResolveByTypeMatching(exactMatches, args, manager);
-        }
-
-        // 如果没有精确匹配，查找可以处理这些参数的重载
-        var compatibleMatches = Overloads.Where(overload =>
-            CanHandleArguments(overload, args)).ToList();
-
-        if (compatibleMatches.Count > 0)
-        {
-            // 在兼容的方法中，选择参数数量最接近的
-            return compatibleMatches
-                .OrderBy(overload => Math.Abs((overload.Ids?.Count ?? 0) - argCount))
-                .ThenBy(overload => overload.Ids?.Count ?? 0)
-                .First();
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// 通过类型匹配选择最佳的重载
-    /// </summary>
-    internal FuncLangValue? ResolveByTypeMatching(List<FuncLangValue> candidates, List<LangExpression> args,
-        VariateManager manager)
-    {
-        var scoredCandidates = new List<(FuncLangValue candidate, int score)>();
-
-        foreach (var candidate in candidates)
-        {
-            int score = 0;
-            if (candidate.Ids is not null)
-            {
-                for (int i = 0; i < args.Count && i < candidate.Ids.Count; i++)
-                {
-                    var paramType = candidate.Ids[i].AssumptionType;
-                    if (string.IsNullOrEmpty(paramType))
-                    {
-                        score += 1;
-                    }
-                    else
-                    {
-                        var argValue = args[i].Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        string actualTypeName = argValue.GetType().Name;
-                        if (actualTypeName.Equals(paramType, StringComparison.OrdinalIgnoreCase))
-                        {
-                            score += 3;
-                        }
-                        else if (IsCompatibleType(actualTypeName, paramType))
-                        {
-                            score += 2;
-                        }
-                        else
-                        {
-                            score += 1;
-                        }
-                    }
-                }
-            }
-
-            scoredCandidates.Add((candidate, score));
-        }
-
-        var bestMatch = scoredCandidates.OrderByDescending(x => x.score).FirstOrDefault();
-        return bestMatch.score > 0 ? bestMatch.candidate : null;
-    }
-
-    /// <summary>
-    /// 检查重载是否能处理给定的参数
-    /// </summary>
-    internal bool CanHandleArguments(FuncLangValue overload, List<LangExpression> args)
-    {
-        var expectedParams = overload.Ids?.Count ?? 0;
-        var actualParams = args.Count;
-
-        if (actualParams > expectedParams)
-        {
-            return false;
-        }
-
-        // 如果实际参数数量小于期望参数数量，检查缺失的参数是否都有默认值
-        if (actualParams < expectedParams && overload.Ids is not null)
-        {
-            for (int i = actualParams; i < expectedParams; i++)
-            {
-                var parameter = overload.Ids[i];
-                if (parameter.DefaultValue is null)
-                {
-                    return false; // 缺失的参数没有默认值
-                }
-            }
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// 检查类型是否兼容
-    /// </summary>
-    internal bool IsCompatibleType(string actualType, string expectedType)
-    {
-        return actualType.ToLowerInvariant().Contains(expectedType.ToLowerInvariant()) ||
-               expectedType.ToLowerInvariant().Contains(actualType.ToLowerInvariant());
-    }
-
-    public override string ToString()
-    {
-        return $"MethodOverloadList[{Overloads.Count} overloads]";
     }
 }

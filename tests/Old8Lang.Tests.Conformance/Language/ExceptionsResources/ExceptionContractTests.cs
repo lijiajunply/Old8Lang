@@ -111,16 +111,18 @@ public class ExceptionContractTests
                         }
                         """
                 }
-            })
-            .KnownDefect("CMD-091", ExecutionMode.Interpreter),
+            }),
 
         Contract.Error("CMD-092-POSTFIX", "SYN-OP-004:non_numeric_negative", """
             x <- true
             PrintLine("start")
             y <- x++
-            """, code: "INVALID_OPERATION_ERROR", line: 3)
-            .KnownDefect("CMD-092", ExecutionMode.Il)
-            .KnownDefect("CMD-058", ExecutionMode.Vm),
+            """, code: "INVALID_OPERATION_ERROR", line: 3),
+
+        Contract.Error("CMD-092-STRING-STMT", "SYN-OP-004:non_numeric_negative", """
+            x <- "s"
+            x++
+            """, code: "INVALID_OPERATION_ERROR", line: 2),
 
         Contract.Ok("CMD-093-NEGATE", "SYN-FN-002:higher_order_pass_return", """
             t <- (4, 5)

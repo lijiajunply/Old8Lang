@@ -1,4 +1,5 @@
 using Old8Lang.Semantic;
+using Old8Lang.LangParser;
 
 namespace Old8Lang.App.Commands;
 
@@ -9,7 +10,7 @@ public class SyntaxTestCommand : ICommand
 {
     public string Name => "-s";
     public string Description => "对指定的 .old8 或 .ol 文件进行语法测试（纯解析）";
-    public string Help => "使用: Old8Lang.App -s <文件名>";
+    public string Help => "使用: Old8Lang.App -s <文件名> [-D SYMBOL] ...";
 
     public int Execute(string[] args)
     {
@@ -37,7 +38,15 @@ public class SyntaxTestCommand : ICommand
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             var code = Apis.FromFile(args[0]);
             var uri = TypeCheckConfig.ToFileUri(args[0]);
-            var parsed = StaticSemanticFrontend.Parse(code, uri, args[0]);
+            var symbols = new List<string>();
+            for (var i = 1; i < args.Length; i++)
+            {
+                if (args[i] == "-D" && i + 1 < args.Length)
+                {
+                    symbols.Add(args[++i]);
+                }
+            }
+            var parsed = StaticSemanticFrontend.Parse(code, uri, args[0], new PreprocessorSymbols(symbols));
             stopwatch.Stop();
             var parseTime = stopwatch.Elapsed.TotalMilliseconds;
 

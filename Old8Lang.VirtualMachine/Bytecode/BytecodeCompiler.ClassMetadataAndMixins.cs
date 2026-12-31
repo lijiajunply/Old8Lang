@@ -301,6 +301,13 @@ public partial class BytecodeCompiler
         return result;
     }
 
+    /// <summary>字段默认值延迟到运行期求值的元数据标记。</summary>
+    public const int DeferredFieldInitializerMarker = Old8Lang.Bytecode.Metadata.FieldMetadata.DeferredFieldInitializerMarker;
+
+    /// <summary>常量池可无损序列化的标量默认值；集合与对象默认值走运行期初始化函数。</summary>
+    internal static bool IsStorableDefaultConstant(object? value) =>
+        value is null or int or double or string or bool or char;
+
     /// <summary>
     /// 尝试在编译期求值；非常量表达式返回 false。
     /// </summary>

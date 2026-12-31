@@ -41,7 +41,7 @@ public class GenericCollectionTypesCompilerRetainedTests
     /// 测试列表类型不匹配错误
     /// </summary>
     [Fact]
-    public void Compile_ListTypeMismatch_ThrowsCompilerException()
+    public void Compile_ListTypeMismatch_ThrowsTypeError()
     {
         // Arrange
         var code = @"
@@ -54,7 +54,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
@@ -67,7 +67,7 @@ func test():int {
     /// 测试数组类型不匹配错误
     /// </summary>
     [Fact]
-    public void Compile_ArrayTypeMismatch_ThrowsCompilerException()
+    public void Compile_ArrayTypeMismatch_ThrowsTypeError()
     {
         // Arrange
         var code = @"
@@ -80,7 +80,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
@@ -93,7 +93,7 @@ func test():int {
     /// 测试字典键类型不匹配错误
     /// </summary>
     [Fact]
-    public void Compile_DictionaryKeyTypeMismatch_ThrowsCompilerException()
+    public void Compile_DictionaryKeyTypeMismatch_ThrowsTypeError()
     {
         // Arrange
         var code = @"
@@ -106,7 +106,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
@@ -119,7 +119,7 @@ func test():int {
     /// 测试字典值类型不匹配错误
     /// </summary>
     [Fact]
-    public void Compile_DictionaryValueTypeMismatch_ThrowsCompilerException()
+    public void Compile_DictionaryValueTypeMismatch_ThrowsTypeError()
     {
         // Arrange
         var code = @"
@@ -132,7 +132,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
@@ -145,7 +145,7 @@ func test():int {
     /// 测试嵌套泛型类型不匹配错误
     /// </summary>
     [Fact]
-    public void Compile_NestedGenericTypeMismatch_ThrowsCompilerException()
+    public void Compile_NestedGenericTypeMismatch_ThrowsTypeError()
     {
         // Arrange
         var code = @"
@@ -158,7 +158,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 

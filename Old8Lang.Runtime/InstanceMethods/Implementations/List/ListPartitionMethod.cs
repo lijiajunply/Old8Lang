@@ -119,6 +119,7 @@ public class ListPartitionMethod : BaseInstanceMethod
         if (instance is List<object?> list && arguments.Length > 0)
         {
             var predicate = arguments[0];
+            Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(predicate, "Partition");
             var vm = VMContext.CurrentVM!;
             var trueList = new List<object?>();
             var falseList = new List<object?>();

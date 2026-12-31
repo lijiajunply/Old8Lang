@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.GlobalFunctions.Core;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.GlobalFunctions.Implementations.Concurrency;
@@ -32,7 +33,10 @@ public abstract class IntResourceGlobalFunction<TResult> : BaseGlobalFunction
         var results = EvaluateParameters(parameters, manager);
         Span<int> arguments = results.Count <= 8 ? stackalloc int[results.Count] : new int[results.Count];
         for (var i = 0; i < arguments.Length; i++)
-            arguments[i] = ((IntLangValue)results[i]).Value;
+            arguments[i] = results[i] is IntLangValue intValue
+                ? intValue.Value
+                : throw new InvalidOperationError(position,
+                    $"{Names[0]} 的参数必须是整数，实际为 {results[i].TypeToString()}");
 
         return Wrap(Invoke(arguments));
     }
@@ -46,7 +50,7 @@ public abstract class IntResourceGlobalFunction<TResult> : BaseGlobalFunction
     {
         Span<int> values = arguments.Length <= 8 ? stackalloc int[arguments.Length] : new int[arguments.Length];
         for (var i = 0; i < values.Length; i++)
-            values[i] = Convert.ToInt32(arguments[i]);
+            values[i] = ConcurrencyIlHelpers.RequireIntArgument(arguments[i]);
 
         return Invoke(values);
     }
@@ -78,7 +82,10 @@ public abstract class IntVoidResourceGlobalFunction : BaseGlobalFunction
         var results = EvaluateParameters(parameters, manager);
         Span<int> arguments = results.Count <= 8 ? stackalloc int[results.Count] : new int[results.Count];
         for (var i = 0; i < arguments.Length; i++)
-            arguments[i] = ((IntLangValue)results[i]).Value;
+            arguments[i] = results[i] is IntLangValue intValue
+                ? intValue.Value
+                : throw new InvalidOperationError(position,
+                    $"{Names[0]} 的参数必须是整数，实际为 {results[i].TypeToString()}");
 
         Invoke(arguments);
         return new VoidLangValue();
@@ -93,7 +100,7 @@ public abstract class IntVoidResourceGlobalFunction : BaseGlobalFunction
     {
         Span<int> values = arguments.Length <= 8 ? stackalloc int[arguments.Length] : new int[arguments.Length];
         for (var i = 0; i < values.Length; i++)
-            values[i] = Convert.ToInt32(arguments[i]);
+            values[i] = ConcurrencyIlHelpers.RequireIntArgument(arguments[i]);
 
         Invoke(values);
         return null;

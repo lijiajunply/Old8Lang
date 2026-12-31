@@ -67,5 +67,5 @@ public sealed class IlVirtualMachineAdapter(VariateManager? manager) : IVirtualM
         throw new NotSupportedException("Roslyn 后端不执行字节码函数");
 
     public IEnumerable<object?>? EnumerateSequenceSource(object? source) =>
-        source is null ? [] : IlDynamicIntrinsics.Enumerate(source);
+        source is null ? null : IlDynamicIntrinsics.Enumerate(source);
 }

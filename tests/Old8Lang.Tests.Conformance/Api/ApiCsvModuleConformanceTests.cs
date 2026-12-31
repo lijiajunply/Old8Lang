@@ -119,12 +119,18 @@ public class ApiCsvModuleConformanceTests
                 File.FileWrite("o8conf-csv-e.json", "[]")
                 Csv.ConvertJsonToCsvFile("o8conf-csv-e.json", "o8conf-csv-e.csv")
                 PrintLine("cfile=[" + File.FileRead("o8conf-csv-e.csv") + "]")
+                File.FileWrite("o8conf-csv-b.csv", "a,b\n1,2\n")
+                PrintLine("csv2jsonBoundary=" + Csv.ConvertCsvToJson("a,b\n1,2\n"))
+                Csv.ConvertCsvToJsonFile("o8conf-csv-b.csv", "o8conf-csv-b.json")
+                PrintLine("csv2jsonFile=" + File.FileExists("o8conf-csv-b.json").ToStr() + ":" + File.FileRead("o8conf-csv-b.json").Contains("\"a\"").ToStr())
                 File.DeleteFile("o8conf-csv-empty.csv")
                 File.DeleteFile("o8conf-csv-e.json")
                 File.DeleteFile("o8conf-csv-e.csv")
+                File.DeleteFile("o8conf-csv-b.csv")
+                File.DeleteFile("o8conf-csv-b.json")
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "fmt0=[]\nparse0=0\ncontent0=0\ncsv0=[]\nread0=0\ndict0=0\ncfile=[]\n")
+                stdout: "fmt0=[]\nparse0=0\ncontent0=0\ncsv0=[]\nread0=0\ndict0=0\ncfile=[]\ncsv2jsonBoundary=[{\"a\":\"1\",\"b\":\"2\"}]\ncsv2jsonFile=true:true\n")
         },
         new ConformanceCase
         {

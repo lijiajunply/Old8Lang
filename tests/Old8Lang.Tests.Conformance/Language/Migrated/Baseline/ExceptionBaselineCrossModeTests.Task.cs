@@ -123,9 +123,21 @@ public partial class ExceptionBaselineCrossModeTests
             """;
 
         var (interpreter, il, vm) = RunAllModes(code);
-        Assert.Equal("", interpreter.Output);
-        Assert.NotNull(interpreter.Error);
-        Assert.Contains("from-ex", interpreter.Error!.ToString());
+        Assert.Null(interpreter.Error);
+        Assert.Equal("""
+            from-type:Exception
+            from-str:from-ex
+            from-msg:from-ex
+            from-code:RUNTIME_ERROR
+            all1-type:CustomError
+            all1-str:single-all
+            all1-msg:single-all
+            all1-code:RUNTIME_ERROR
+            wait1-type:TaskFaultError
+            wait1-str:Task.WaitAll 等待的任务抛出异常: single-wait
+            wait1-msg:Task.WaitAll 等待的任务抛出异常: single-wait
+            wait1-code:RUNTIME_ERROR
+            """, interpreter.Output);
 
         Assert.Null(il.Error);
         Assert.Equal("""
@@ -179,17 +191,22 @@ public partial class ExceptionBaselineCrossModeTests
             """;
 
         var (interpreter, il, vm) = RunAllModes(code);
-        Assert.Equal("single-cancel-status:Canceled", interpreter.Output);
-        Assert.NotNull(interpreter.Error);
-        Assert.Contains("A task was canceled.", interpreter.Error!.ToString());
+        Assert.Null(interpreter.Error);
+        Assert.Equal("""
+            single-cancel-status:Canceled
+            single-cancel-type:OperationCancelledError
+            single-cancel-str:操作 'A task was canceled.' 已被取消
+            single-cancel-msg:操作 'A task was canceled.' 已被取消
+            single-cancel-code:OPERATION_CANCELLED_ERROR
+            """, interpreter.Output);
 
         Assert.Null(il.Error);
         Assert.Equal("""
             single-cancel-status:4
-            single-cancel-type:TaskCanceledException
-            single-cancel-str:A task was canceled.
-            single-cancel-msg:A task was canceled.
-            single-cancel-code:RUNTIME_ERROR
+            single-cancel-type:OperationCancelledError
+            single-cancel-str:操作 'A task was canceled.' 已被取消
+            single-cancel-msg:操作 'A task was canceled.' 已被取消
+            single-cancel-code:OPERATION_CANCELLED_ERROR
             """, il.Output);
 
         Assert.Null(vm.Error);
@@ -407,14 +424,7 @@ public partial class ExceptionBaselineCrossModeTests
         Assert.Null(il.Error);
         Assert.Equal("ok-results:[10, 20, 30]\nok-count:3\n" + rawTail, il.Output);
         Assert.Null(vm.Error);
-        Assert.Equal("""
-            ok-results:[10, 20, 30]
-            ok-count:3
-            lambda-fail-type:CustomError
-            lambda-fail-str:lambda-fail
-            lambda-fail-msg:lambda-fail
-            lambda-fail-code:RUNTIME_ERROR
-            """, vm.Output);
+        Assert.Equal("ok-results:[10, 20, 30]\nok-count:3\n" + rawTail, vm.Output);
     }
 
     [Fact]

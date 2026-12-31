@@ -19,8 +19,7 @@ public class PatternContractTests
             PrintLine(switch x {
                 case 1 -> "a"
             })
-            """, code: "INVALID_OPERATION_ERROR", line: 2)
-            .KnownDefect("CMD-058", ExecutionMode.Vm),
+            """, code: "INVALID_OPERATION_ERROR", line: 2),
 
         Contract.Ok("SYN-PAT-001-CN1", "SYN-PAT-001:binding_scope_isolation", """
             v <- "outer"
@@ -74,8 +73,7 @@ public class PatternContractTests
         Contract.Error("SYN-PAT-003-CE2", "SYN-PAT-003:negative", """
             PrintLine("start")
             x <- [y for y in 5]
-            """, code: "TYPE_ERROR", line: 2)
-            .KnownDefect("CMD-058", ExecutionMode.Il),
+            """, code: "TYPE_ERROR", line: 2),
 
         Contract.Ok("SYN-PAT-004-CE1", "SYN-PAT-004:negative", """
             s <- (y - "a" for y in [1])
@@ -126,8 +124,6 @@ public class PatternContractTests
             PrintLine("start")
             yield 1
             """, code: "SYNTAX_ERROR", line: 2, stage: ExecutionStage.Parse)
-            .KnownDefect("CMD-063", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-063", ExecutionMode.Vm)
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

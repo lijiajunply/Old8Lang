@@ -127,16 +127,66 @@ public sealed partial class CSharpTranspiler
     }
 
     private static bool HasMethodBody(FunctionSyntax syntax) =>
-        syntax.IsExpressionBody || syntax.Body.ImportStatements.Count > 0 || syntax.Body.OtherStatements.Count > 0;
+        !syntax.IsDeclarationOnly || syntax.IsExpressionBody;
+
+    /// <summary>收集类未实现的接口必需方法（声明无方法体的接口方法必须由类/父类/mixin/默认实现补齐）。</summary>
+    private List<(string Interface, string Method)> FindMissingInterfaceMethods(ClassDecl decl)
+    {
+        var missing = new List<(string, string)>();
+        if (!decl.IsClass) return missing;
+
+        var requiredInterfaces = new List<string>();
+        var implemented = new HashSet<string>(StringComparer.Ordinal);
+        for (var current = decl; current is not null;)
+        {
+            requiredInterfaces.AddRange(current.Interfaces);
+            foreach (var method in current.Methods)
+            {
+                if (!method.IsStatic && HasMethodBody(method.Syntax)) implemented.Add(method.Name);
+            }
+
+            if (current.ParentName is not null && _classes.TryGetValue(current.ParentName, out var parent) &&
+                parent.IsClass)
+            {
+                current = parent;
+                continue;
+            }
+
+            break;
+        }
+        if (requiredInterfaces.Count == 0) return missing;
+
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        void Collect(string interfaceName)
+        {
+            if (!visited.Add(interfaceName)) return;
+            if (!_classes.TryGetValue(interfaceName, out var iface) || !iface.IsInterface) return;
+            foreach (var method in iface.OwnMethods)
+            {
+                if (method.IsStatic) continue;
+                if (HasMethodBody(method.Syntax)) continue;
+                if (!implemented.Contains(method.Name))
+                    missing.Add((iface.Name, method.Name));
+            }
+
+            foreach (var parentInterface in iface.Interfaces)
+                Collect(parentInterface);
+        }
+
+        foreach (var interfaceName in requiredInterfaces)
+            Collect(interfaceName);
+        return missing;
+    }
 
     private ClassDecl ResolveDeclaringOwner(ClassDecl fallback, string? declaringClassName)
     {
-        if (!string.IsNullOrEmpty(declaringClassName) &&
-            _classes.TryGetValue(declaringClassName, out var declaring) && !declaring.IsExternal)
-        {
+        if (string.IsNullOrEmpty(declaringClassName)) return fallback;
+        var declaring = _classOrder.FirstOrDefault(candidate =>
+            string.Equals(candidate.ModulePrefix, fallback.ModulePrefix, StringComparison.Ordinal) &&
+            string.Equals(candidate.Name, declaringClassName, StringComparison.Ordinal));
+        if (declaring is not null) return declaring;
+        if (_classes.TryGetValue(declaringClassName, out declaring) && !declaring.IsExternal)
             return declaring;
-        }
-
         return fallback;
     }
 

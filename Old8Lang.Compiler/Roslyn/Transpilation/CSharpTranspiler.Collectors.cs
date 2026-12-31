@@ -90,85 +90,33 @@ public sealed partial class CSharpTranspiler
         return false;
     }
 
-    private void CollectDeletedNames(OldStatement statement)
+    private void CollectDeletedNames(OldStatement statement) => CollectDeletedNamesFromNode(statement);
+
+    private void CollectDeletedNames(LangExpression expression) => CollectDeletedNamesFromNode(expression);
+
+    private void CollectDeletedNamesFromNode(object root)
     {
-        switch (statement)
+        var stack = new Stack<object>();
+        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        stack.Push(root);
+        while (stack.Count > 0)
         {
-            case DelStatement del:
+            var node = stack.Pop();
+            if (!visited.Add(node)) continue;
+            if (node is DelStatement del)
+            {
                 _deletedNames.Add(del.Id.IdName);
-                break;
-            case BlockStatement block:
-                foreach (var child in block.ImportStatements.Concat(block.OtherStatements)) CollectDeletedNames(child);
-                break;
-            case IfStatement ifStatement:
-                foreach (var child in ifStatement.Children) CollectDeletedNames(child.Block);
-                if (ifStatement.ElseBlock is not null) CollectDeletedNames(ifStatement.ElseBlock);
-                break;
-            case WhileStatement whileStatement:
-                CollectDeletedNames(whileStatement.Block);
-                break;
-            case ForStatement forStatement:
-                CollectDeletedNames(forStatement.Block);
-                break;
-            case ForInStatement forIn:
-                CollectDeletedNames(forIn.Body);
-                break;
-            case FuncInit func:
-                CollectDeletedNames(func.Body);
-                break;
-            case AsyncFuncInit asyncFunc:
-                CollectDeletedNames(asyncFunc.Body);
-                break;
-            case TryStatement tryStatement:
-                CollectDeletedNames(tryStatement.TryBlock);
-                foreach (var clause in tryStatement.CatchClauses) CollectDeletedNames(clause.Body);
-                if (tryStatement.ElseBlock is not null) CollectDeletedNames(tryStatement.ElseBlock);
-                if (tryStatement.FinallyBlock is not null) CollectDeletedNames(tryStatement.FinallyBlock);
-                break;
-            case SwitchStatement switchStatement:
-                foreach (var switchCase in switchStatement.SwitchCaseList) CollectDeletedNames(switchCase.BlockStatement);
-                if (switchStatement.DefaultBlockStatement is not null) CollectDeletedNames(switchStatement.DefaultBlockStatement);
-                break;
-            case UsingStatement usingStatement:
-                CollectDeletedNames(usingStatement.BlockStatement);
-                break;
-            case SetStatement { Value: not null } set:
-                CollectDeletedNames(set.Value);
-                break;
-            case FuncRunStatement { Expression: not null } run:
-                CollectDeletedNames(run.Expression);
-                break;
+                continue;
+            }
+
+            if (node is LambdaExpression lambda)
+            {
+                if (lambda.Body is not null) stack.Push(lambda.Body);
+                continue;
+            }
+
+            foreach (var child in AstNodeTraversal.EnumerateChildren(node))
+                stack.Push(child);
         }
     }
-
-    private void CollectDeletedNames(LangExpression expression)
-    {
-        switch (expression)
-        {
-            case LambdaExpression lambda:
-                CollectDeletedNames(lambda.Body);
-                break;
-            case FunctionCallExpression call:
-                CollectDeletedNames(call.FunctionExpression);
-                foreach (var argument in call.Arguments) CollectDeletedNames(argument);
-                break;
-            case CallExpression call:
-                foreach (var argument in call.Arguments) CollectDeletedNames(argument);
-                break;
-            case Instance instance:
-                foreach (var argument in instance.Ids) CollectDeletedNames(argument);
-                break;
-            case Operation { Left: not null, Right: not null } operation:
-                CollectDeletedNames(operation.Left);
-                CollectDeletedNames(operation.Right);
-                break;
-            case Operation { Left: null, Right: not null } operation:
-                CollectDeletedNames(operation.Right);
-                break;
-            case Operation { Left: not null, Right: null } operation:
-                CollectDeletedNames(operation.Left);
-                break;
-        }
-    }
-
 }

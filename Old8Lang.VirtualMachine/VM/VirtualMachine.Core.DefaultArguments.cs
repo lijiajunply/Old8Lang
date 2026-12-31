@@ -22,7 +22,7 @@ partial class VirtualMachine
         ModuleGlobals? moduleGlobals)
     {
         if (parameterIndex < function.DefaultValues.Count && function.DefaultValues[parameterIndex] is { } constantValue)
-            return constantValue;
+            return ReferenceEquals(constantValue, FunctionMetadata.NullDefaultSentinel) ? null : constantValue;
 
         var initializerIndex = function.GetDefaultInitializerIndex(parameterIndex);
         if (initializerIndex < 0)

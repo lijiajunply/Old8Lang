@@ -187,7 +187,7 @@ public partial class VirtualMachine
             var result = TryCallOperatorMethod(objA, "_gt", b);
             if (result is bool boolResult)
                 return boolResult;
-            throw new UnsupportedOperationError(new SourcePosition(), "_gt", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _gt: " + objA.ClassName);
         }
 
         // 检查是否是 AnyLangValue（运算符重载）
@@ -254,7 +254,7 @@ public partial class VirtualMachine
             var result = TryCallOperatorMethod(objA, "_lt", b);
             if (result is bool boolResult)
                 return boolResult;
-            throw new UnsupportedOperationError(new SourcePosition(), "_lt", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _lt: " + objA.ClassName);
         }
 
         // 检查是否是 AnyLangValue（运算符重载）

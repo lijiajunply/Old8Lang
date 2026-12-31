@@ -28,6 +28,31 @@ public partial class TaskClassLangValue : LangValueType
     /// </summary>
     public VariateManager? ExternalManager { get; set; }
 
+    /// <summary>静态方法入口统一把宿主异常转成可捕获的语言错误。</summary>
+    internal static LangValueType InvokeHostStatic(string methodName,
+        Func<List<LangValueType>, SourcePosition, LangValueType> method,
+        List<LangValueType> args, SourcePosition position)
+    {
+        try
+        {
+            return method(args, position);
+        }
+        catch (Old8Exception)
+        {
+            throw;
+        }
+        catch (OperationCanceledException exception)
+        {
+            throw new OperationCancelledError(position,
+                string.IsNullOrWhiteSpace(exception.Message) ? methodName : exception.Message, exception);
+        }
+        catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            throw new InvalidOperationError(position,
+                $"调用静态方法 Task.{methodName} 时发生错误: {exception.Message}", exception);
+        }
+    }
+
     public override LangValueType Dot(LangExpression dotExpression, VariateManager manager)
     {
         // 处理 Task.WhenAll(...) 形式的调用
@@ -61,7 +86,7 @@ public partial class TaskClassLangValue : LangValueType
             var currentManager = ExternalManager ?? manager;
             var args = StaticClassNamedArguments.Evaluate(instance, "Task",
                 id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager)));
-            return method(args, instance.Position);
+            return InvokeHostStatic(methodName, method, args, instance.Position);
         }
 
         // 处理 Task.WhenAll 形式的访问（不带调用）
@@ -390,7 +415,7 @@ public partial class TaskStaticMethodWrapper(
     /// </summary>
     public LangValueType Invoke(List<LangValueType> args, SourcePosition position)
     {
-        return method(args, position);
+        return TaskClassLangValue.InvokeHostStatic(methodName, method, args, position);
     }
 
 }

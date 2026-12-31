@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
@@ -29,6 +30,9 @@ public class UnifiedModule(
 
     internal readonly Dictionary<string, LangValueType> _caseInsensitiveSymbols =
         new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>模块变量所在作用域：读取导出变量时取其当前值，而非导入时的快照（CMD-091）。</summary>
+    private VariateManager? _liveScope;
 
     internal readonly Lock _loadLock = new();
     internal readonly List<string> _selectedSymbols = [];
@@ -250,7 +254,8 @@ public class UnifiedModule(
         string moduleName,
         Dictionary<string, LangValueType> symbols,
         SourcePosition position = default,
-        VariateManager? captureScope = null)
+        VariateManager? captureScope = null,
+        VariateManager? liveScope = null)
     {
         var module = new UnifiedModule(moduleName,
             new VariateManager
@@ -258,7 +263,10 @@ public class UnifiedModule(
                 StandardLibraries = captureScope?.StandardLibraries ?? StandardLibraryCatalog.Empty
             },
             ModuleLoadMode.Eager,
-            position);
+            position)
+        {
+            _liveScope = liveScope
+        };
 
         // 如果提供了捕获作用域，克隆一份作为所有函数共享的作用域
         // 这样所有函数都能访问和修改同一个模块级变量
@@ -268,7 +276,13 @@ public class UnifiedModule(
         foreach (var (name, value) in symbols)
         {
             // 如果提供了捕获作用域，并且符号是函数，为其设置共享的捕获作用域
-            if (sharedScope is not null && value is FuncLangValue funcValue)
+            if (sharedScope is not null && value is FuncLangValue { Method: not null })
+            {
+                // 原生方法已绑定具体 CLR 方法，不需要也不应重新包装成空的语言函数。
+                module._symbols[name] = value;
+                module._caseInsensitiveSymbols[name] = value;
+            }
+            else if (sharedScope is not null && value is FuncLangValue funcValue)
             {
                 // 直接设置共享的作用域，而不是为每个函数创建新的克隆
                 var funcWithClosure = new FuncLangValue(
@@ -385,6 +399,15 @@ public class UnifiedModule(
         if (symbol is null)
         {
             throw new AttributeError(this, symbolName, ModuleName);
+        }
+
+        // 模块级变量（非函数/类型）读取当前绑定，避免函数修改后仍返回导入时的快照。
+        // 共享绑定（跨模块写回）经 GetSharedBindingValue 解析到提供方模块的存储。
+        if (_liveScope is { Scopes.Count: > 0 } &&
+            symbol is not (FuncLangValue or AsyncFuncLangValue or TypeTemplate or ImportInfo) &&
+            _liveScope.GetSharedBindingValue(symbolName) is { } liveValue)
+        {
+            return liveValue;
         }
 
         return symbol;

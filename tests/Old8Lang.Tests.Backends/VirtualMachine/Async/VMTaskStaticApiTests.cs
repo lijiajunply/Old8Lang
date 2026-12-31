@@ -285,19 +285,23 @@ public class VMTaskStaticApiTests
             completed <- Task.Completed()
             isDone <- completed.IsCompleted
 
-            async func t1() {
-                await Task.Delay(10)
-            }
-            async func t2() {
-                await Task.Delay(80)
+            async func waitFor(gate) {
+                await gate.Task
             }
 
-            allTasks <- {t1(), t1()}
+            allGate <- TaskCompletionSource()
+            allTasks <- {waitFor(allGate), waitFor(allGate)}
+            allGate.SetResult(1)
             Task.WaitAll(allTasks)
             allDone <- allTasks[0].IsCompleted and allTasks[1].IsCompleted
 
-            anyTasks <- {t1(), t2()}
+            firstGate <- TaskCompletionSource()
+            secondGate <- TaskCompletionSource()
+            anyTasks <- {waitFor(firstGate), waitFor(secondGate)}
+            firstGate.SetResult(1)
             firstIndex <- Task.WaitAny(anyTasks)
+            secondGate.SetResult(2)
+            Task.WaitAll(anyTasks)
             """);
 
         var vm = new VM(bytecodeFile);

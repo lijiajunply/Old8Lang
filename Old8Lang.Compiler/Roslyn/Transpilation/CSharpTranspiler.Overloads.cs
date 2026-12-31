@@ -126,6 +126,9 @@ public sealed partial class CSharpTranspiler
         var isGeneric = functions.Any(static function => function.GenericParameters is { Count: > 0 });
         var parameterTypes = parameters.Select(static parameter =>
             CSharpLiteralEncoder.String(parameter.AssumptionType ?? string.Empty));
+        var isGenerator = functions.Any(function => ContainsYield(function.Body));
+        var optionalFlags = string.Join(", ", parameters.Select(parameter =>
+            HasRealDefaultValue(parameter) ? "true" : "false"));
         var returnType = string.IsNullOrWhiteSpace(functions[0].ReturnAnnotation)
             ? "null"
             : CSharpLiteralEncoder.String(functions[0].ReturnAnnotation!);
@@ -134,7 +137,8 @@ public sealed partial class CSharpTranspiler
                $"{(hasParams ? "true" : "false")}, " +
                $"__call => {EmitOverloadResolverCall(name, default, candidates, "__call")}, " +
                $"{(hasDefaults ? "true" : "false")}, {(isGeneric ? "true" : "false")}, false, " +
-               $"new string[] {{ {string.Join(", ", parameterTypes)} }}, {returnType})";
+               $"new string[] {{ {string.Join(", ", parameterTypes)} }}, {returnType}, null, " +
+               $"new bool[] {{ {optionalFlags} }}, {(isGenerator ? "true" : "false")})";
     }
 
     private string EmitClassMethodOverloadInvocation(

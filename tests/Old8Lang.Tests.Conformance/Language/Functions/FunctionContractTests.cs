@@ -148,8 +148,7 @@ public class FunctionContractTests
                 return f(1, 2)
             }
             take(one)
-            """, code: "TYPE_ERROR", line: 5)
-            .KnownDefect("CMD-037", ExecutionMode.Il),
+            """, code: "TYPE_ERROR", line: 5),
 
         Contract.Ok("SYN-FN-010-CN1", "SYN-FN-010:normal", """
             class Counter {

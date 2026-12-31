@@ -94,7 +94,7 @@ public sealed class SleepFunction : BaseGlobalFunction
 
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        int milliseconds = Convert.ToInt32(arguments[0]);
+        int milliseconds = ConcurrencyIlHelpers.RequireIntArgument(arguments[0]);
         Thread.Sleep(milliseconds);
         return null;
     }

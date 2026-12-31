@@ -529,23 +529,28 @@ public partial class VirtualMachine
         }
 
         var resolvedClass = ResolveVisibleClassForTypeName(normalized, visibleFile);
-        if (resolvedClass is null)
-        {
-            return false;
-        }
-
         if (instance.Metadata is null)
         {
-            return instance.ClassName == resolvedClass.Name;
+            return resolvedClass is not null && instance.ClassName == resolvedClass.Name;
         }
 
         var classFile = FindClassModule(instance.Metadata)?.BytecodeFile ?? visibleFile;
         foreach (var (metadata, _) in GetClassHierarchyWithFiles(instance.Metadata, classFile))
         {
-            if (ReferenceEquals(metadata, resolvedClass))
+            if (resolvedClass is not null && ReferenceEquals(metadata, resolvedClass))
                 return true;
+            // 泛型实例按开放泛型定义比较：Pair<int, string> 的特化类名是 Pair$int_string，
+            // 裸名 Pair 在运行时指向模板/静态外壳，不等同于特化类元数据。
+            if (metadata.GenericTypeMapping is { Count: > 0 } &&
+                metadata.Name.Length > normalized.Length &&
+                metadata.Name.StartsWith(normalized, StringComparison.Ordinal) &&
+                metadata.Name[normalized.Length] == '$')
+            {
+                return true;
+            }
         }
 
+        // 已检查实例自身和全部祖先元数据；解析到同名但不同声明的类时不得回退为按名称匹配。
         return false;
     }
 

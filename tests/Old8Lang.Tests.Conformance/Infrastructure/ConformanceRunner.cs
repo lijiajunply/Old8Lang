@@ -328,16 +328,22 @@ public sealed class ConformanceRunner
 
         if (expectation.ExpectedStdout is not null)
         {
-            if (!string.Equals(expectation.ExpectedStdout, execution.Stdout, StringComparison.Ordinal))
+            var expectedText = expectation.StdoutSuffixOnly
+                ? $"后缀 {Escape(expectation.ExpectedStdout)}"
+                : Escape(expectation.ExpectedStdout);
+            var matches = expectation.StdoutSuffixOnly
+                ? execution.Stdout.EndsWith(expectation.ExpectedStdout, StringComparison.Ordinal)
+                : string.Equals(expectation.ExpectedStdout, execution.Stdout, StringComparison.Ordinal);
+            if (!matches)
             {
                 AddFailed(assertions, failures, AssertionPlan.Stdout, ExecutionStage.Observe,
-                    $"stdout 不匹配。预期: \"{Escape(expectation.ExpectedStdout)}\"，实际: \"{Escape(execution.Stdout)}\"",
-                    expected: Escape(expectation.ExpectedStdout), actual: Escape(execution.Stdout));
+                    $"stdout 不匹配。预期: \"{expectedText}\"，实际: \"{Escape(execution.Stdout)}\"",
+                    expected: expectedText, actual: Escape(execution.Stdout));
             }
             else
             {
                 AddPassed(assertions, AssertionPlan.Stdout, ExecutionStage.Observe,
-                    expected: Escape(expectation.ExpectedStdout), actual: Escape(execution.Stdout));
+                    expected: expectedText, actual: Escape(execution.Stdout));
             }
         }
 
@@ -585,17 +591,16 @@ public sealed class ConformanceRunner
         var tol = caseDef.CommonExpectation.FloatTolerance;
         var allowNaN = caseDef.CommonExpectation.AllowNaNEquality;
         var distNegZero = caseDef.CommonExpectation.DistinguishNegativeZero;
-        // 自定义断言已逐模式校验原始输出（例如归一化耗时）；此时若未再声明固定 stdout，
-        // 跨模式的不归一化原文差异不应重复判失败。
-        var customVerifierOwnsStdout =
-            caseDef.CommonExpectation.CustomVerifier is not null &&
-            string.IsNullOrEmpty(caseDef.CommonExpectation.ExpectedStdout);
+        // 后缀和自定义断言均已逐模式校验，未约束的原文差异不应重复判失败。
+        var ignoreUncontractedStdout = caseDef.CommonExpectation.StdoutSuffixOnly ||
+            (caseDef.CommonExpectation.CustomVerifier is not null &&
+             string.IsNullOrEmpty(caseDef.CommonExpectation.ExpectedStdout));
 
         for (var i = 1; i < commonSucceeded.Length; i++)
         {
             var other = commonSucceeded[i];
 
-            if (!customVerifierOwnsStdout &&
+            if (!ignoreUncontractedStdout &&
                 !string.Equals(baseline.Execution.Stdout, other.Execution.Stdout, StringComparison.Ordinal))
             {
                 discrepancies.Add(new CrossModeDiscrepancy

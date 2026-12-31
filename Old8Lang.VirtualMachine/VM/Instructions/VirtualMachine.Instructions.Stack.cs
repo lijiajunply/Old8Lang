@@ -109,12 +109,15 @@ public partial class VirtualMachine
                     }
 
                     slot.SetValue(globalValue);
+                    slot.LastStoreLine = instruction.LineNumber ?? 0;
+                    slot.LastStoreColumn = instruction.ColumnNumber ?? 0;
+                    slot.LastStoreFromNested = !IsMainExecutionFrame(frame);
                     // 本文件重新赋值后，原先的模块导入别名不再成立
                     ClearImportedGlobalAlias(varName);
                 }
                 else if (!frame.ClosureEnvironment.TrySetVmValue(varName, globalValue))
                 {
-                    SetGlobalVmValue(varName, globalValue);
+                    SetGlobalVmValueAt(varName, globalValue, instruction, !IsMainExecutionFrame(frame));
                 }
             }
                 break;
@@ -272,7 +275,7 @@ public partial class VirtualMachine
                     throw new VariableDeletedError(GetPosition(instruction), varName);
                 }
 
-                SetGlobalVmValue(varName, sentinel);
+                SetGlobalVmValueAt(varName, sentinel, instruction, !IsMainExecutionFrame(frame));
             }
                 break;
         }

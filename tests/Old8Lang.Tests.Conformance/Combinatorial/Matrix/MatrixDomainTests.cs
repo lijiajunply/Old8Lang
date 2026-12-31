@@ -130,17 +130,15 @@ public class MatrixDomainTests
         Assert.All(SyntaxMatrixDefects.Rules, rule => Assert.Contains(syntaxTuples, rule.Matches));
     }
 
-    /// <summary>验收条件 A5：test.md §2 的 N1–N4 由矩阵发现，不依赖专门编写的用例。</summary>
+    /// <summary>矩阵曾独立发现的探针缺陷已修复，不再登记为缺陷。</summary>
     [Theory]
-    [InlineData("MTX-lambda-int-R", "CMD-001", ExecutionMode.Vm)]
-    [InlineData("MTX-tuple_destructure-refined-R", "CMD-003", ExecutionMode.Il)]
-    [InlineData("CTX-SYN-ERR-002-top", "CMD-004", ExecutionMode.Interpreter)]
-    [InlineData("CTX-SYN-ERR-003-generator", "CMD-005", ExecutionMode.Interpreter)]
-    [InlineData("CTX-SYN-ERR-003-generator", "CMD-005", ExecutionMode.Il)]
-    public void Matrix_FindsProbeDefects(string caseId, string defectId, ExecutionMode mode)
+    [InlineData("CTX-SYN-ERR-002-top", ExecutionMode.Interpreter)]
+    [InlineData("CTX-SYN-ERR-003-generator", ExecutionMode.Interpreter)]
+    [InlineData("CTX-SYN-ERR-003-generator", ExecutionMode.Il)]
+    public void Matrix_ProbedDefectsStayFixed(string caseId, ExecutionMode mode)
     {
         var caseDef = TypeConstraintMatrixTests.Cases.Concat(SyntaxContextMatrixTests.Cases).Single(c => c.CaseId == caseId);
 
-        Assert.Equal(defectId, caseDef.DefectLinkFor(mode));
+        Assert.Null(caseDef.DefectLinkFor(mode));
     }
 }

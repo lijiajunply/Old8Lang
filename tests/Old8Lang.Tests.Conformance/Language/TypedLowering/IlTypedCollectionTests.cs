@@ -270,7 +270,7 @@ public class IlTypedCollectionTests
             try { PrintLine(plus(big, low)) } catch e { PrintLine(TypeOf(e)) }
             try { PrintLine(argument(big, low)) } catch e { PrintLine(TypeOf(e)) }
             PrintLine(plus(1.5, 2.0))
-            """, "OverflowError|OverflowError|3.5"),
+            """, "NaN|NaN|3.5"),
         ("别名遮蔽标量注解名时保留别名校验", """
             type Number <- int where value > 0
             pick <- (x:Number) -> { return 1 }

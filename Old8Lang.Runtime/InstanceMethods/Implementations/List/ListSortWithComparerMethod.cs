@@ -102,6 +102,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         if (instance is List<object?> list && arguments.Length > 0)
         {
             var comparer = arguments[0];
+            Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(comparer, "SortWith");
             var vm = VMContext.CurrentVM!;
 
             var sorted = new List<object?>(list);

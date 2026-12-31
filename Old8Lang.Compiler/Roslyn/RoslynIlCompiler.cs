@@ -196,10 +196,14 @@ public static class RoslynIlCompiler
             }
             catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
+                var errorPosition = ex is Old8Lang.Runtime.IlSupport.LangThrownException thrown &&
+                                    thrown.Diagnostic?.Record?.Position is { Line: > 0 } thrownPosition
+                    ? thrownPosition
+                    : Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0);
                 throw new Old8Exception(
                     "RUNTIME_ERROR",
                     ex.Message,
-                    Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0),
+                    errorPosition,
                     innerException: ex);
             }
             finally

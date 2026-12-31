@@ -45,12 +45,15 @@ public static class IlAsyncIntrinsics
         Func<Task<object?[]>> argumentsFactory,
         SourcePosition position,
         VariateManager? manager = null,
-        KeyValuePair<string, object?>[]? namedArguments = null)
+        KeyValuePair<string, object?>[]? namedArguments = null,
+        string? callerClassName = null,
+        string[]? callerClassChain = null)
     {
         if (IlDynamicIntrinsics.IsNull(receiver)) return null;
         var arguments = await argumentsFactory().ConfigureAwait(false);
         return IlStructuredConcurrency.RegisterTaskResult(
-            IlBuiltInBridge.InvokeInstance(receiver, methodName, arguments, position, manager, namedArguments));
+            IlBuiltInBridge.InvokeInstance(receiver, methodName, arguments, position, manager, namedArguments,
+                callerClassName, callerClassChain));
     }
 
     public static async Task<object?> NullishCoalesceAsync(object? left, Func<Task<object?>> rightFactory)

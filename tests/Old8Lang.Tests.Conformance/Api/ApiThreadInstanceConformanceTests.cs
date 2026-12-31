@@ -134,10 +134,15 @@ public class ApiThreadInstanceConformanceTests
                 t7 <- spawn(work)
                 t7.Start()
                 PrintLine("joinTwice=" + t7.Join().ToStr() + "," + t7.Join().ToStr())
+                t8 <- spawn(work)
+                t8.Start()
+                t9 <- t8.Then((r:int) -> spawn(work))
+                t9.Start()
+                PrintLine("thenBoundary=" + t9.Join().ToStr())
                 """,
             IsolationLevel = IsolationLevel.OutOfProcess,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "join2=7,7\naliveAfter=false\ncancelAfter=7\nretry0=7\ntimeout0=7\ncancelJoined=ok\njoinTwice=7,7\n")
+                stdout: "join2=7,7\naliveAfter=false\ncancelAfter=7\nretry0=7\ntimeout0=7\ncancelJoined=ok\njoinTwice=7,7\nthenBoundary=7\n")
         },
         new ConformanceCase
         {

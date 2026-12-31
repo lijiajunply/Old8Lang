@@ -241,8 +241,6 @@ public partial class FunctionParser(
         }
 
         var returnType = string.Empty;
-
-        // 解析泛型参数（如果有）
         List<GenericParameter>? genericParameters = null;
         if (CurrentToken.Type == LangTokenType.LessThan)
         {

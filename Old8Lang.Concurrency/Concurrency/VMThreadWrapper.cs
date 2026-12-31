@@ -17,6 +17,7 @@ public class VMThreadWrapper : IDisposable
     private int _status = StatusCreated;
     private int _dedicatedFallbackStarted;
     private int _cancelRequested;
+    private int _cancelledBeforeStart;
 
     private const int StatusCreated = 0;
     private const int StatusQueued = 1;
@@ -59,10 +60,11 @@ public class VMThreadWrapper : IDisposable
         // 取消请求在启动前到达：不执行动作，释放委托引用，直接以「线程被取消」结束（协作式取消，与解释器语义一致）
         if (Volatile.Read(ref _cancelRequested) != 0)
         {
+            Volatile.Write(ref _cancelledBeforeStart, 1);
             Volatile.Write(ref _action, null);
             Volatile.Write(ref _func, null);
             Volatile.Write(ref _status, StatusCompleted);
-            _completionSource.TrySetException(new OperationCanceledException("线程被取消"));
+            _completionSource.TrySetCanceled();
             return;
         }
 
@@ -106,7 +108,14 @@ public class VMThreadWrapper : IDisposable
             throw new InvalidOperationException("线程尚未启动");
         }
 
-        return _completionSource.Task.GetAwaiter().GetResult();
+        try
+        {
+            return _completionSource.Task.GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException) when (Volatile.Read(ref _cancelledBeforeStart) != 0)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -119,7 +128,7 @@ public class VMThreadWrapper : IDisposable
     /// </summary>
     /// <remarks>
     /// 只对「尚未启动」的线程生效：取消后 <see cref="Start"/> 不会执行动作，
-    /// 线程以 <see cref="OperationCanceledException"/>（消息「线程被取消」）结束，<see cref="Join"/> 会抛出它。
+    /// 线程以已取消状态结束，<see cref="Join"/> 不阻塞并返回空结果。
     /// 已经在运行的线程无法被打断——它与解释器的协作式取消语义一致
     /// （解释器里 `spawn` 出来的线程也没有可观察的取消令牌）。
     /// </remarks>

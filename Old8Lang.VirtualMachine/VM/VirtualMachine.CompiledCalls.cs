@@ -315,6 +315,7 @@ public partial class VirtualMachine
         }
 
         if (function.IsAsync || function.IsGenerator || function.HasDeclaredFunctionSignature ||
+            HasDeclaredParameterTypes(function) ||
             !CanSkipNormalizeForPositionalCall(function, argumentCount))
         {
             return false;

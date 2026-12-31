@@ -142,14 +142,16 @@ public class ScopeExtensionsCrossModeTests
             PrintLine("own:" + own + "/" + ownCalls.ToStr())
             q <- from x in {1, 2, 3} let square <- x * x where square > 4 select square
             PrintLine("linq:" + q.ToStr())
+            gate <- TaskCompletionSource()
             async func slow(x):int {
                 PrintLine("slow-start:" + x.ToStr())
-                await Task.Delay(10)
+                await gate.Task
                 PrintLine("slow-end:" + x.ToStr())
                 return x + 100
             }
             t <- 4.Let(slow)
             PrintLine("after-call")
+            gate.SetResult(1)
             r <- await t
             PrintLine("awaited:" + r.ToStr())
             """;
@@ -290,7 +292,7 @@ public class ScopeExtensionsCrossModeTests
         var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<AttributeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, unimported, "scope_no_import"));
         Assert.Contains("Let", ilError.Message);
-        var vmError = Assert.Throws<MethodNotFoundError>(() =>
+        var vmError = Assert.Throws<AttributeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, unimported));
         Assert.Contains("Let", vmError.Message);
     }

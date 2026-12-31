@@ -83,7 +83,7 @@ public partial class VirtualMachine
         Array.TrueForAll(instructions, static instruction => instruction.OpCode is
             OpCode.Nop or OpCode.LoadConst or OpCode.LoadLocal or OpCode.StoreLocal or
             OpCode.LoadNull or OpCode.LoadTrue or OpCode.LoadFalse or OpCode.Pop or OpCode.Dup or
-            OpCode.LoadAnnotationCleared or OpCode.AssertType or
+            OpCode.LoadAnnotationCleared or OpCode.MarkAnnotationActive or OpCode.AssertType or
             OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Mod or
             OpCode.AddLocals or OpCode.SubLocals or OpCode.MulLocals or
             OpCode.AddLocalConst or OpCode.SubLocalConst or

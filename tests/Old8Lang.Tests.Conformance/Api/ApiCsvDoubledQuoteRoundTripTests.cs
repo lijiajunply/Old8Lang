@@ -23,7 +23,20 @@ public class ApiCsvDoubledQuoteRoundTripTests
             PrintLine(parts.Length)
             PrintLine("[" + parts[0] + "][" + parts[1] + "][" + parts[2] + "]")
             """, "'a;b';'O''Brien';\n3\n[a;b][O'Brien][]\n")
-            .Also("API-MOD-135:boundary")
+            .Also("API-MOD-135:boundary"),
+
+        Contract.Ok("CMD-116-CSV-NEWLINE", "API-MOD-134:normal", """
+            import Csv
+            fmt <- Csv.FormatCsvLine(["a,\"b\"", "first\nsecond"])
+            rows <- Csv.ParseCsvContent(fmt, false)
+            PrintLine(rows.Length)
+            PrintLine(rows[0][0] == "a,\"b\"")
+            PrintLine(rows[0][1] == "first\nsecond")
+            """, """
+            1
+            true
+            true
+            """).Also("API-MOD-133:normal")
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

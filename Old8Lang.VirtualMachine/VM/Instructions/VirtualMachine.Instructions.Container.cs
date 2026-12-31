@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -15,6 +16,23 @@ public partial class VirtualMachine
     /// 把可能为负的下标换算成实际下标并做越界检查
     /// （与解释器一致：<c>-1</c> 表示最后一个元素）。
     /// </summary>
+    private object? ValidateNativeListElementForAdd(List<object?> list, VmValue value, Instruction instruction)
+    {
+        var item = value.ToObject();
+        if (NativeListElementAnnotationStore.GetElementAnnotation(list) is { } elementAnnotation)
+        {
+            if (!CheckTypeMatch(elementAnnotation, item))
+            {
+                throw new TypeError(GetPosition(instruction), elementAnnotation,
+                    GetValueTypeName(value), $"列表元素类型不匹配（期望 {elementAnnotation}）");
+            }
+
+            item = CoerceDoubleObjectValue(elementAnnotation, item);
+        }
+
+        return item;
+    }
+
     private static int NormalizeIndex(int index, int count, SourcePosition position)
     {
         var normalized = index < 0 ? index + count : index;
@@ -311,6 +329,14 @@ public partial class VirtualMachine
                 else if (collection is IList list)
                 {
                     int index = NormalizeIndex(ToIntIndex(indexVal, GetPosition(instruction)), list.Count, GetPosition(instruction));
+                    if (Old8Lang.Execution.NativeListElementAnnotationStore
+                            .GetElementAnnotation(list) is { } elementAnnotation)
+                    {
+                        if (!CheckTypeMatch(elementAnnotation, value))
+                            throw new TypeError(GetPosition(instruction), elementAnnotation,
+                                GetValueTypeName(value), $"列表元素类型不匹配（期望 {elementAnnotation}）");
+                        value = CoerceDoubleObjectValue(elementAnnotation, value);
+                    }
                     // 与 Add 快路径一致：并发模式下原生列表写入必须与其它写操作同锁。
                     if (_globalsState.IsConcurrent)
                     {

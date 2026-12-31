@@ -140,11 +140,9 @@ internal static partial class SyntaxSnippets
         new("SYN-ERR-003", "", """
             defer { PrintLine("later") }
             PrintLine("now")
-            """, """
-            now
-            later
-            """)
+            """, "now")
         {
+            DeferredOutput = "later",
             Scope = SnippetScope.FunctionBody,
             ScopeReason = "defer 只能出现在函数、方法或 lambda 体内",
             ScopeAnchor = "Docs/Old8Lang_Grammar.md#548-defer-语句延迟执行"

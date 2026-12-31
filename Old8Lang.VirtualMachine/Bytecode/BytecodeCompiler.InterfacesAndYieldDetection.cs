@@ -214,9 +214,9 @@ public partial class BytecodeCompiler
                     TypeName = string.IsNullOrEmpty(fieldType) ? null : fieldType
                 };
 
-                if (initialValue != null)
+                if (initialValue != null && TryEvaluateConstantExpression(initialValue, out var constantValue) &&
+                    IsStorableDefaultConstant(constantValue))
                 {
-                    var constantValue = EvaluateConstantExpression(initialValue);
                     if (constantValue == null)
                     {
                         fieldMetadata.IsDefaultNull = true;
@@ -226,6 +226,11 @@ public partial class BytecodeCompiler
                     {
                         fieldMetadata.DefaultValueIndex = ConstantPool.AddConstant(constantValue);
                     }
+                }
+                else if (initialValue != null)
+                {
+                    CompileDeferredFieldInitializer(mixinName, fieldName, initialValue);
+                    fieldMetadata.DefaultValueIndex = DeferredFieldInitializerMarker;
                 }
                 else
                 {

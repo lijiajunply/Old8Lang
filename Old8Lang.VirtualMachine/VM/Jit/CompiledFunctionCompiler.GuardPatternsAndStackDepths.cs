@@ -355,7 +355,7 @@ public partial class VirtualMachine
             {
                 if (depths[i] < 0) continue;
                 var ins = instructions[i];
-                if (ins.OpCode == OpCode.MarkAnnotationActive && ins.Operand is not string)
+                if (ins.OpCode == OpCode.MarkAnnotationActive && ins.Operand is not (string or int))
                 {
                     throw new UnsupportedCompiledFunctionException();
                 }

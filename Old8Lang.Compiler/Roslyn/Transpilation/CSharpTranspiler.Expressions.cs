@@ -246,13 +246,13 @@ public sealed partial class CSharpTranspiler
                     (ContainsAwait(ternary.TrueExpression) || ContainsAwait(ternary.FalseExpression)))
                 {
                     return "await global::Old8Lang.Runtime.IlSupport.IlAsyncIntrinsics.ConditionAsync(" +
-                           $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool({EmitExpression(ternary.Condition)}), " +
+                           $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool({EmitExpression(ternary.Condition)}, {PositionExpression(ternary.Position)}), " +
                            $"async () => {EmitExpression(ternary.TrueExpression)}, " +
                            $"async () => {EmitExpression(ternary.FalseExpression)})";
                 }
 
                 return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.Condition(" +
-                       $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool({EmitExpression(ternary.Condition)}), " +
+                       $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool({EmitExpression(ternary.Condition)}, {PositionExpression(ternary.Position)}), " +
                        $"() => {EmitExpression(ternary.TrueExpression)}, () => {EmitExpression(ternary.FalseExpression)})";
             case MatchExpression match:
                 return EmitMatchExpression(match);
@@ -345,7 +345,7 @@ public sealed partial class CSharpTranspiler
             if (_isRootModule && _functionDepth == 0 && _currentClassName is null &&
                 !_imports.Variables.ContainsKey(id.IdName) && !_topLevelAssignedInEmit.Contains(id.IdName))
             {
-                throw new CompilerException($"变量 '{id.IdName}' 未声明", id.Position);
+                throw new NameError(id.Position, id.IdName);
             }
 
             var field = GlobalFieldName(id.IdName);
@@ -374,7 +374,7 @@ public sealed partial class CSharpTranspiler
             }
 
             return classField.IsStatic
-                ? GlobalStaticFieldName(fieldOwner, classField)
+                ? StaticFieldReadExpression(fieldOwner, classField)
                 : $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.GetMember(this, " +
                   $"{CSharpLiteralEncoder.String(id.IdName)}, {PositionExpression(id.Position)}, {_managerExpression})";
         }
@@ -402,7 +402,13 @@ public sealed partial class CSharpTranspiler
             return EmitOverloadedFunctionValue(id.IdName, functions);
         }
 
-        throw new CompilerException($"变量 '{id.IdName}' 未声明", id.Position);
+        if (_hiddenDefaultParameters?.Contains(id.IdName) == true)
+        {
+            return "global::Old8Lang.Runtime.IlSupport.IlErrorIntrinsics.ThrowNameError(" +
+                   $"{PositionExpression(id.Position)}, {CSharpLiteralEncoder.String(id.IdName)})";
+        }
+
+        throw new NameError(id.Position, id.IdName);
     }
 
     private string EmitOperation(Operation operation)

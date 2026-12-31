@@ -108,6 +108,7 @@ public class LangListFilterMethod : BaseLangListMethod
         }
 
         var predicate = arguments[0];
+        Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(predicate, "Filter");
         var vm = Bytecode.Core.VMContext.CurrentVM;
         if (vm == null)
         {

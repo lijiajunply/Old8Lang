@@ -38,7 +38,10 @@ public sealed class ExecFunction : BaseGlobalFunction
     }
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        // VM 模式下不支持 Exec,返回 null
+        if (arguments[0] is not string)
+            throw new TypeError(new SourcePosition(), "string", arguments[0]?.GetType().Name ?? "null",
+                "Exec 的参数必须是字符串");
+        // VM / IL 模式下不支持动态执行，合法字符串参数为无操作。
         return null;
     }
 }

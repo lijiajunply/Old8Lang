@@ -322,6 +322,7 @@ partial class InterpreterVisitor
     public LangValueType VisitClassInit(ClassInit node)
     {
         var template = ResolveClassTemplateForInterpreter(node);
+        template.DefiningManager ??= manager;
 
         // 在声明处捕获直接父类模板：隔离模块导入后宿主作用域不一定能看到
         // 模块内部导入的父类，后续继承链与 super 仍应解析到声明处的父类。
@@ -485,6 +486,7 @@ partial class InterpreterVisitor
         {
             if (memberExpr is TypeTemplate nestedTemplate)
             {
+                nestedTemplate.DefiningManager ??= manager;
                 nestedTemplate.RegisterTypeToTypeSystem();
                 RegisterNestedClassesFromTemplate(nestedTemplate);
                 manager.AddClassAndFunc(nestedTemplate);
@@ -495,6 +497,7 @@ partial class InterpreterVisitor
         {
             if (memberExpr is TypeTemplate nestedTemplate)
             {
+                nestedTemplate.DefiningManager ??= manager;
                 nestedTemplate.RegisterTypeToTypeSystem();
                 RegisterNestedClassesFromTemplate(nestedTemplate);
                 manager.AddClassAndFunc(nestedTemplate);

@@ -37,8 +37,7 @@ public class ApiCollectionsContractTests
             2
             rejected
             """)
-            .Also("API-INS-433:boundary", "API-INS-433:invalid_args_negative")
-            .KnownDefect("CMD-088", ExecutionMode.Interpreter),
+            .Also("API-INS-433:boundary", "API-INS-433:invalid_args_negative"),
 
         Contract.Ok("API-INS-430-C1", "API-INS-430:return_value_and_type", """
             a <- {1}

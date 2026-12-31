@@ -194,9 +194,12 @@ public partial class TupleLangValue : LangValueType, ILangList
             Array.Copy(values, 7, restValues, 0, count - 7);
             args[7] = CreateValueTupleRecursiveStatic(restValues);
 
-            // 获取对应的泛型类型
-            var types = args.Select(ItemType).ToArray();
-            var tupleType = GetValueTupleTypeStatic(types);
+            // args[7] 已是尾部的 ValueTuple，类型参数最后一位直接取它的实际类型；
+            // 再走 GetValueTupleTypeStatic 会把尾部元组当扁平元素列表二次包裹。
+            var types = new Type[8];
+            for (var i = 0; i < 7; i++) types[i] = ItemType(values[i]);
+            types[7] = args[7]!.GetType();
+            var tupleType = typeof(ValueTuple<,,,,,,,>).MakeGenericType(types);
 
             return Activator.CreateInstance(tupleType, args)!;
         }

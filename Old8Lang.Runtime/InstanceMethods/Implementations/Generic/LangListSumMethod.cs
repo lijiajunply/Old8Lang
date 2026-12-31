@@ -37,108 +37,44 @@ public class LangListSumMethod : BaseLangListMethod
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
     {
-        var items = GetItems(instance);
+        return SumValues(GetItems(instance), position);
+    }
 
-        if (items.Count == 0)
-        {
-            return IntLangValue.Create(0, position);
-        }
-
-        // 检查第一个元素的类型来决定返回类型
-        var firstItem = items[0];
-        bool isDouble = firstItem is DoubleLangValue;
-
-        if (isDouble)
+    private static LangValueType SumValues(IReadOnlyList<LangValueType> items, SourcePosition position)
+    {
+        if (items.Any(item => item is DoubleLangValue))
         {
             double sum = 0;
             foreach (var item in items)
             {
-                if (item is DoubleLangValue doubleValue)
+                sum += item switch
                 {
-                    sum += doubleValue.Value;
-                }
-                else if (item is IntLangValue intValue)
-                {
-                    sum += intValue.Value;
-                }
-                else
-                {
-                    throw new TypeError(item, "数值类型", item.GetType().Name);
-                }
+                    DoubleLangValue value => value.Value,
+                    IntLangValue value => value.Value,
+                    _ => throw new TypeError(item, "数值类型", item.GetType().Name)
+                };
             }
             return DoubleLangValue.Create(sum, position);
         }
-        else
+
+        var total = 0;
+        foreach (var item in items)
         {
-            int sum = 0;
-            foreach (var item in items)
-            {
-                if (item is IntLangValue intValue)
-                {
-                    sum += intValue.Value;
-                }
-                else if (item is DoubleLangValue doubleValue)
-                {
-                    // 如果遇到 double，转换为 double 计算
-                    double doubleSum = sum + doubleValue.Value;
-                    for (int i = items.IndexOf(item) + 1; i < items.Count; i++)
-                    {
-                        if (items[i] is IntLangValue iv)
-                            doubleSum += iv.Value;
-                        else if (items[i] is DoubleLangValue dv)
-                            doubleSum += dv.Value;
-                    }
-                    return DoubleLangValue.Create(doubleSum, position);
-                }
-                else
-                {
-                    throw new TypeError(item, "数值类型", item.GetType().Name);
-                }
-            }
-            return IntLangValue.Create(sum, position);
+            if (item is not IntLangValue value)
+                throw new TypeError(item, "数值类型", item.GetType().Name);
+            try { total = checked(total + value.Value); }
+            catch (OverflowException) { throw new OverflowError(position, "整数求和"); }
         }
+        return IntLangValue.Create(total, position);
     }
 
     /// <summary>IL 模式的辅助方法：对桥接后的数值集合求和并返回原生数值。</summary>
     public static object SumHelper(LangValueType instance)
     {
-        if (instance is not ILangList langList)
-        {
+        if (instance is not ILangList list)
             throw new ArgumentException($"实例必须实现 ILangList 接口，实际是 {instance.GetType().Name}");
-        }
-
-        var items = langList.GetItems().ToList();
-        if (items.Count == 0)
-        {
-            return 0;
-        }
-
-        bool isDouble = items[0] is DoubleLangValue;
-        if (isDouble)
-        {
-            double sum = 0;
-            foreach (var item in items)
-            {
-                if (item is DoubleLangValue dv)
-                    sum += dv.Value;
-                else if (item is IntLangValue iv)
-                    sum += iv.Value;
-            }
-            return sum;
-        }
-        else
-        {
-            int sum = 0;
-            foreach (var item in items)
-            {
-                if (item is IntLangValue iv)
-                    sum += iv.Value;
-                else if (item is DoubleLangValue dv)
-                    return sum + dv.Value + items.Skip(items.IndexOf(item) + 1)
-                        .Sum(x => x is IntLangValue i ? i.Value : (x as DoubleLangValue)?.Value ?? 0);
-            }
-            return sum;
-        }
+        var position = Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+        return IlValueBridge.Unwrap(SumValues([.. list.GetItems()], position))!;
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)

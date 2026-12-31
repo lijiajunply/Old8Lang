@@ -62,7 +62,8 @@ public class ControlFlowConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
                     messageContains: ["missingVar"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
@@ -1071,7 +1072,8 @@ public class ControlFlowConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
                     messageContains: ["i"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
@@ -1211,7 +1213,8 @@ public class ControlFlowConformanceTests
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile, exceptionTypeName: "CompilerException",
+                    stage: ExecutionStage.Compile, errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
                     messageContains: ["innerVar"], differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },

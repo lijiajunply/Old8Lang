@@ -119,6 +119,7 @@ public class ListSkipWhileMethod : BaseInstanceMethod
         if (instance is List<object?> list && arguments.Length > 0)
         {
             var predicate = arguments[0];
+            Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(predicate, "SkipWhile");
             var vm = VMContext.CurrentVM!;
             var result = new List<object?>();
             var skipping = true;

@@ -1,5 +1,6 @@
 using System.Reflection;
 using Old8Lang.AST.Expression.AnyValues;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Concurrency;
 
 namespace Old8Lang.Execution;
@@ -13,7 +14,7 @@ namespace Old8Lang.Execution;
 /// <item>defer 语句在函数出口按 LIFO 执行；单个 defer 抛出的异常被捕获并打印到 stderr，
 /// 不中断其余 defer，也不向调用方传播。</item>
 /// <item>using 在块出口调用 <c>dispose</c>（或 <c>Dispose</c>）恰好一次；dispose 抛出的异常
-/// 同样被捕获并打印，不中断后续代码。</item>
+/// 向外传播，块体已有异常时由释放异常取代（R4）。</item>
 /// </list>
 /// </remarks>
 public static class LifecycleRuntime
@@ -38,38 +39,42 @@ public static class LifecycleRuntime
             return;
         }
 
+        switch (resource)
+        {
+            case int resourceId:
+                ResourceManager.TryDispose(resourceId);
+                return;
+            case AnyLangValue anyValue:
+                anyValue.TryDispose();
+                return;
+            case Old8Lang.Runtime.IlSupport.IlClassInstance classInstance:
+                if (classInstance.TryInvokeMethodValue("dispose",
+                        new Old8Lang.Runtime.IlSupport.IlCallArguments([], []), out var disposeResult) ||
+                    classInstance.TryInvokeMethodValue("Dispose",
+                        new Old8Lang.Runtime.IlSupport.IlCallArguments([], []), out disposeResult))
+                {
+                    if (disposeResult is TaskLangValue taskLangValue)
+                        taskLangValue.Await();
+                    else if (disposeResult is Task task)
+                        task.GetAwaiter().GetResult();
+                    return;
+                }
+                return;
+            case IDisposable disposable:
+                disposable.Dispose();
+                return;
+        }
+
+        var method = FindDisposeMethod(resource.GetType());
+        if (method is null)
+            return;
         try
         {
-            switch (resource)
-            {
-                case int resourceId:
-                    ResourceManager.TryDispose(resourceId);
-                    return;
-                case AnyLangValue anyValue:
-                    anyValue.TryDispose();
-                    return;
-                case Old8Lang.Runtime.IlSupport.IlClassInstance classInstance:
-                    if (classInstance.TryInvokeMethodValue("dispose",
-                            new Old8Lang.Runtime.IlSupport.IlCallArguments([], []), out _) ||
-                        classInstance.TryInvokeMethodValue("Dispose",
-                            new Old8Lang.Runtime.IlSupport.IlCallArguments([], []), out _))
-                    {
-                        return;
-                    }
-                    return;
-                case IDisposable disposable:
-                    disposable.Dispose();
-                    return;
-            }
-
-            FindDisposeMethod(resource.GetType())?.Invoke(resource, null);
+            method.Invoke(resource, null);
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
-            ReportDeferFailure(ex.InnerException);
-        }
-        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
-            ReportDeferFailure(ex);
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
         }
     }
 

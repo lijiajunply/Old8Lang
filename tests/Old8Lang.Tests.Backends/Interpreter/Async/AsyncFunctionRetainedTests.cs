@@ -49,8 +49,9 @@ public class AsyncFunctionRetainedTests
         // 异常应该被捕获在任务中
         Assert.NotNull(taskValue.Exception);
 
-        // 访问Result属性应该抛出异常
-        Assert.ThrowsAny<Old8Exception>(() => taskValue.Await());
+        // 访问 Result 属性应原样抛出语言回调中的字符串值载体
+        var thrown = Assert.Throws<Old8Lang.Runtime.IlSupport.LangThrownException>(() => taskValue.Await());
+        Assert.Contains("Async error occurred", thrown.Message);
     }
 
 

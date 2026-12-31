@@ -21,8 +21,7 @@ public class AdjudicatedHostCallTests
             6
             10
             9
-            """)
-            .KnownDefect("CMD-097", ExecutionMode.Vm),
+            """),
 
         Contract.Ok("CMD-098-IF", "SYN-CTL-003:normal", """
             func f(g) { return g() }
@@ -36,9 +35,7 @@ public class AdjudicatedHostCallTests
         Contract.Ok("CMD-099-TUPLE", "API-MOD-278:boundary", """
             import Serialization
             PrintLine(Serialization.MsgPackToJson((1, 2, 3, 4, 5, 6, 7, 8)))
-            """, "[1,2,3,4,5,6,7,8]")
-            .KnownDefect("CMD-099", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-099", ExecutionMode.Vm),
+            """, "[1,2,3,4,5,6,7,8]"),
 
         Contract.Ok("CMD-100-KEEP", "API-MOD-328:normal", """
             import Net
@@ -53,15 +50,13 @@ public class AdjudicatedHostCallTests
             """, """
             ATTRIBUTE_ERROR
             201
-            """)
-            .KnownDefect("CMD-100", ExecutionMode.Interpreter),
+            """),
 
         Contract.Error("CMD-100-WRITE", "API-MOD-328:invalid_args_negative", """
             import Net
             response <- Net.WebApiResponse(201, "x")
             response.Status <- 500
-            """, "ATTRIBUTE_ERROR", 3)
-            .KnownDefect("CMD-100", ExecutionMode.Interpreter),
+            """, "ATTRIBUTE_ERROR", 3),
 
         Contract.Ok("CMD-101-NAMED", "API-MOD-278:import_alias_and_selective", """
             import { MsgPackToJson } from Serialization
@@ -71,7 +66,6 @@ public class AdjudicatedHostCallTests
             1
             1
             """)
-            .KnownDefect("CMD-101", ExecutionMode.Vm)
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

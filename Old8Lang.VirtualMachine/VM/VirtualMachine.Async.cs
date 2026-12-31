@@ -70,11 +70,15 @@ public partial class VirtualMachine
         var frame = new CallFrame(asyncGeneratorState.Function, asyncGeneratorState.Function.LocalCount)
         {
             IP = ip,
-            AsyncGeneratorId = asyncGeneratorId
+            AsyncGeneratorId = asyncGeneratorId,
+            ConstantPool = asyncGeneratorState.ConstantPool ?? _bytecodeFile.ConstantPool,
+            ClosureEnvironment = asyncGeneratorState.ClosureEnvironment
         };
 
         // 设置局部变量
         RestoreLocalsFromObjects(locals, frame.Locals);
+        frame.RestoreDeferredActions(asyncGeneratorState.DeferredActions);
+        frame.RestoreDeferStarts(asyncGeneratorState.DeferredStarts);
 
         // 保存调用方的求值栈：生成器执行期间 _stack 要交给生成器自己的栈使用，
         // 与同步生成器 ResumeGenerator 的做法一致。不保存的话，调用方压在栈上的
@@ -94,6 +98,7 @@ public partial class VirtualMachine
         CallStack.Push(frame);
 
         var completedNormally = false;
+        var yielded = false;
         try
         {
             // 将状态重置为NotStarted,这样当生成器自然完成时可以正确识别
@@ -122,6 +127,7 @@ public partial class VirtualMachine
                         if (asyncGeneratorState.Status == GeneratorStatus.Suspended)
                         {
                             // 刚刚执行了yield，返回值
+                            yielded = true;
                             return asyncGeneratorState.CurrentValue;
                         }
                         else
@@ -167,7 +173,8 @@ public partial class VirtualMachine
                     ExecuteRecursionFinallysSafely(frame, asyncGeneratorState.Function);
                 }
             }
-            ExecuteDefers(frame);
+            if (!yielded)
+                ExecuteDefers(frame);
             CallStack.Pop();
 
             // 还原调用方的求值栈
@@ -255,6 +262,8 @@ public partial class VirtualMachine
                             frame.IP,
                             CopyLocalsToObjects(frame.Locals, frame.LocalCount),
                             stackCopy);
+                        asyncGeneratorState.DeferredActions = frame.SnapshotDeferredActions();
+                        asyncGeneratorState.DeferredStarts = frame.SnapshotDeferStarts();
 
                         // 将 yield 的值转换为 LangValueType（无损），并保留栈上的原生表示供迭代使用
                         asyncGeneratorState.CurrentValue = yieldValue as LangValueType ??
@@ -298,7 +307,9 @@ public partial class VirtualMachine
             if (asyncGeneratorState.Status == GeneratorStatus.Suspended)
             {
                 asyncGeneratorState.RestoreState(out var ip, out var locals, out var stack);
-                AbortSuspendedGenerator(asyncGeneratorState.Function, null, asyncGeneratorId, ip, locals, stack);
+                AbortSuspendedGenerator(asyncGeneratorState.Function, null, asyncGeneratorId, ip, locals, stack,
+                    asyncGeneratorState.ConstantPool, asyncGeneratorState.ClosureEnvironment,
+                    asyncGeneratorState.DeferredActions, asyncGeneratorState.DeferredStarts);
             }
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
@@ -341,6 +352,8 @@ public partial class VirtualMachine
         asyncGeneratorState.Stack = new Stack<LangValueType>();
         asyncGeneratorState.CurrentValue = null;
         asyncGeneratorState.PendingTask = null;
+        asyncGeneratorState.DeferredActions = null;
+        asyncGeneratorState.DeferredStarts = null;
 
         return cleanupError;
     }

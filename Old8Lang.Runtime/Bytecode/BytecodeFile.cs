@@ -28,7 +28,14 @@ public partial class BytecodeFile
     // 2.4: 非常量默认参数。FunctionMetadata 追加默认值初始化函数索引表，
     //      旧 2.3 加载器按版本拒绝 2.4；2.4 加载器兼容读取 1.2、2.0、2.1、2.2、2.3（只读）。
     private const ushort MajorVersion = 2;
-    private const ushort MinorVersion = 4;
+    // 2.5: 保存模块加载所需的入口预定义符号；兼容读取 2.4 及更早版本。
+    // 2.6: 运行期初始化静态字段/Mixin 字段与非标量字段默认值，显式默认 null 单独标记；
+    //      旧 2.5 加载器按版本拒绝 2.6，2.6 加载器兼容只读 2.5 及更早版本。
+    // 2.7: 追加被重绑定函数名清单（含嵌套作用域重绑定标记），供调用解析绕过静态直连。
+    private const ushort MinorVersion = 7;
+    private const ushort ReadOnly26MinorVersion = 6;
+    private const ushort ReadOnly25MinorVersion = 5;
+    private const ushort ReadOnly24MinorVersion = 4;
     private const ushort ReadOnly23MajorVersion = 2;
     private const ushort ReadOnly23MinorVersion = 3;
     private const ushort ReadOnly22MajorVersion = 2;
@@ -84,6 +91,9 @@ public partial class BytecodeFile
     /// 从 .o8c 读回的字节码没有此信息，此时按虚拟机的基础目录解析。
     /// </summary>
     public string? SourceFilePath { get; set; }
+
+    /// <summary>运行时导入模块时使用的入口预定义符号。</summary>
+    public List<string> PreprocessorSymbols { get; set; } = [];
 
     /// <summary>
     /// 类型别名表快照：随字节码写出，恢复执行前重新登记，避免跨进程或清空登记表后别名校验失效。
@@ -212,6 +222,14 @@ public partial class BytecodeFile
         if (hasDebugInfo)
             DebugInfo!.WriteTo(writer);
 
+        // 2.6 起固定写入预定义符号段（可为空）
+        writer.Write(PreprocessorSymbols.Count);
+        foreach (var symbol in PreprocessorSymbols)
+            writer.Write(symbol);
+
+        // 2.7 追加被重绑定函数名（按名字去重，保留是否存在嵌套作用域重绑定）
+        WriteReboundFunctions(writer);
+
         // 尾部扩展依次为别名快照与指令源位置；有后者而无别名时写入数量 0
         var hasPositions = InstructionPositionSection.IsNeeded(this);
         if (hasPositions || TypeAliases is { Count: > 0 })
@@ -283,7 +301,8 @@ public partial class BytecodeFile
             hasContractMetadata = true;
             hasDefaultInitializerMetadata = false;
         }
-        else if (majorVersion == MajorVersion && minorVersion == MinorVersion)
+        else if (majorVersion == MajorVersion &&
+                 minorVersion is MinorVersion or ReadOnly26MinorVersion or ReadOnly25MinorVersion or ReadOnly24MinorVersion)
         {
             legacyFormat = false;
             hasClassRecordMetadata = true;
@@ -296,6 +315,9 @@ public partial class BytecodeFile
             throw new InvalidDataException(
                 $"不兼容的字节码版本: {majorVersion}.{minorVersion} " +
                 $"(支持: {MajorVersion}.{MinorVersion} 当前格式，" +
+                $"{MajorVersion}.{ReadOnly26MinorVersion}、" +
+                $"{MajorVersion}.{ReadOnly25MinorVersion}、" +
+                $"{MajorVersion}.{ReadOnly24MinorVersion}、" +
                 $"{ReadOnly23MajorVersion}.{ReadOnly23MinorVersion}、" +
                 $"{ReadOnly22MajorVersion}.{ReadOnly22MinorVersion}、" +
                 $"{ReadOnly21MajorVersion}.{ReadOnly21MinorVersion}、" +
@@ -409,6 +431,25 @@ public partial class BytecodeFile
         if (hasDebugInfo)
             bytecodeFile.DebugInfo = DebugInfo.ReadFrom(reader);
 
+        if (majorVersion == MajorVersion &&
+            minorVersion is MinorVersion or ReadOnly26MinorVersion or ReadOnly25MinorVersion)
+        {
+            var symbolCount = reader.ReadInt32();
+            if (symbolCount is < 0 or > 100_000)
+                throw new InvalidDataException($"无效的预编译符号数量: {symbolCount}");
+            for (var i = 0; i < symbolCount; i++)
+                bytecodeFile.PreprocessorSymbols.Add(reader.ReadString());
+        }
+
+        if (majorVersion == MajorVersion && minorVersion >= MinorVersion)
+            bytecodeFile.ReadReboundFunctions(reader);
+
+        if (majorVersion == MajorVersion &&
+            minorVersion is ReadOnly25MinorVersion or ReadOnly24MinorVersion)
+        {
+            NormalizeLegacyDeferredFieldMarkers(bytecodeFile);
+        }
+
         if (reader.BaseStream.CanSeek && reader.BaseStream.Position < reader.BaseStream.Length)
             bytecodeFile.TypeAliases = ReadAliasSnapshots(reader);
         if (reader.BaseStream.CanSeek && reader.BaseStream.Position < reader.BaseStream.Length)
@@ -416,6 +457,34 @@ public partial class BytecodeFile
 
         bytecodeFile.ValidateStructure();
         return bytecodeFile;
+    }
+
+    /// <summary>
+    /// 2.4/2.5 把非常量字段默认值写成 DefaultValueIndex = -1 并编译了
+    /// <c>&lt;field_default:声明者.字段&gt;</c> 函数；读入后按函数名精确认回延迟标记。
+    /// </summary>
+    private static void NormalizeLegacyDeferredFieldMarkers(BytecodeFile file)
+    {
+        var functionNames = new HashSet<string>(
+            file.Functions.Select(static function => function.Name), StringComparer.Ordinal);
+        void Normalize(List<FieldMetadata> fields, string ownerName)
+        {
+            foreach (var field in fields)
+            {
+                if (field.DefaultValueIndex >= 0) continue;
+                if (functionNames.Contains($"<field_default:{ownerName}.{field.Name}>"))
+                    field.DefaultValueIndex = FieldMetadata.DeferredFieldInitializerMarker;
+            }
+        }
+
+        foreach (var cls in file.Classes)
+        {
+            Normalize(cls.Fields, cls.Name);
+            Normalize(cls.StaticFields, cls.Name);
+        }
+
+        foreach (var mixin in file.Mixins)
+            Normalize(mixin.Fields, mixin.Name);
     }
 
     /// <summary>

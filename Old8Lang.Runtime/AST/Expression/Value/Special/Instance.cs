@@ -41,6 +41,13 @@ public partial class Instance : LangValueType
             return instanceMethodResult;
         }
 
+        // 已登记的内置/扩展方法但实参不匹配：不能回退到 CLR 反射调用同名内部方法。
+        if (Old8Lang.InstanceMethods.Core.InstanceMethodRegistry.Instance.GetOverloadGroup(
+                baseLangValue.GetType(), Id.IdName) is not null)
+        {
+            throw new ArgumentError(Position, $"方法 '{Id.IdName}' 参数数量或类型不匹配");
+        }
+
         // 2. 如果新系统没有找到方法，使用旧的反射系统（向后兼容）
         MethodInfo? m = null;
 
@@ -57,14 +64,17 @@ public partial class Instance : LangValueType
         if (m is null)
         {
             var type = baseLangValue.GetType();
-            // 根据参数数量查找正确的重载
+            // 根据参数数量查找正确的重载（静态方法第一个形参接收实例，不占显式实参名额）
             var allInstanceMethods = type.GetMethods().Where(x => x.Name == Id.IdName).ToArray();
             if (allInstanceMethods is { Length: > 0 })
             {
-                // 对于实例方法，预期参数数量 = 传入参数数量
-                var expectedParamCount = Ids.Count;
-                m = allInstanceMethods.FirstOrDefault(x => x.GetParameters().Length == expectedParamCount) ??
-                    allInstanceMethods[0];
+                m = allInstanceMethods.FirstOrDefault(x =>
+                    (x.IsStatic ? x.GetParameters().Length - 1 : x.GetParameters().Length) == Ids.Count);
+                if (m is null)
+                {
+                    throw new ArgumentError(Position,
+                        $"方法 '{Id.IdName}' 参数数量不匹配：提供了 {Ids.Count} 个参数");
+                }
             }
         }
 
@@ -97,15 +107,9 @@ public partial class Instance : LangValueType
             os.Add(baseLangValue);
         }
 
-        // 只添加与方法参数数量匹配的参数
+        // 只添加与方法参数数量匹配的参数（反射调用的 this 由 invokeInstance 传入，不占参数位）
         for (int i = 0; i < Ids.Count && os.Count < parameters.Length; i++)
         {
-            // 对于实例方法，第一个参数已经是实例本身，所以跳过
-            if (m?.IsStatic == false && i == 0 && parameters.Length > 0)
-            {
-                continue;
-            }
-
             // 运行表达式获取参数值
             // 如果参数已经是 LangValueType，则直接使用；否则调用 Run
             // 对于 TaskLangValue 和 ThreadLangValue，优先使用 ExternalManager

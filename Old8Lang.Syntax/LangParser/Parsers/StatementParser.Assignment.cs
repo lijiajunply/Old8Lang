@@ -382,9 +382,8 @@ public partial class StatementParser
         var identifier = CurrentToken.Value;
         Expect(LangTokenType.Identifier);
         Expect(LangTokenType.PlusPlus);
-        return new SetStatement(new LangId(identifier, position: idPos),
-            new Operation(new LangId(identifier, position: idPos), LangTokenType.Plus,
-                new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 1, idPos)), idPos),
+        return new SetStatement(new LangId("_", position: idPos),
+            new PostfixUpdateExpression(new LangId(identifier, position: idPos), isIncrement: true, idPos),
             idPos);
     }
 
@@ -398,9 +397,8 @@ public partial class StatementParser
         var identifier = CurrentToken.Value;
         Expect(LangTokenType.Identifier);
         Expect(LangTokenType.MinusMinus);
-        return new SetStatement(new LangId(identifier, position: idPos),
-            new Operation(new LangId(identifier, position: idPos), LangTokenType.Minus,
-                new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 1, idPos)), idPos),
+        return new SetStatement(new LangId("_", position: idPos),
+            new PostfixUpdateExpression(new LangId(identifier, position: idPos), isIncrement: false, idPos),
             idPos);
     }
 }

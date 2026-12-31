@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
+using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
@@ -61,11 +62,17 @@ public sealed partial class CSharpTranspiler
         }
 
         if (operation.Left is LangId { IdName: "TaskScheduler" } taskSchedulerId &&
-            FindLocal(taskSchedulerId.IdName) is null && !_plan.TopLevel.ContainsKey(taskSchedulerId.IdName) &&
-            operation.Right is LangId { IdName: "Default" })
+            FindLocal(taskSchedulerId.IdName) is null && !_plan.TopLevel.ContainsKey(taskSchedulerId.IdName))
         {
-            return "new global::Old8Lang.AST.Expression.StaticValues.TaskSchedulerLangValue(" +
-                   $"global::System.Threading.Tasks.TaskScheduler.Default, {PositionExpression(operation.Position)})";
+            if (operation.Right is LangId { IdName: "Default" })
+            {
+                return "new global::Old8Lang.AST.Expression.StaticValues.TaskSchedulerLangValue(" +
+                       $"global::System.Threading.Tasks.TaskScheduler.Default, {PositionExpression(operation.Position)})";
+            }
+            if (CallSyntaxAdapter.Normalize(operation.Right) is Instance { Id.IdName: "Default" })
+            {
+                throw new InvalidOperationError(operation.Position, "TaskScheduler.Default 是属性，不能作为方法调用");
+            }
         }
 
         if (operation.Left is LangId errorOwnerId &&
@@ -158,6 +165,23 @@ public sealed partial class CSharpTranspiler
         {
             if (operation.Right is LangId importedStaticMember)
             {
+                var importedDecl = _classOrder.FirstOrDefault(candidate =>
+                    string.Equals(candidate.ModulePrefix, importedClassRef.ModulePrefix, StringComparison.Ordinal) &&
+                    string.Equals(candidate.Name, importedClassRef.Name, StringComparison.Ordinal));
+                if (importedDecl is not null &&
+                    TryFindStaticField(importedDecl, importedStaticMember.IdName,
+                        out var importedField, out var importedFieldOwner))
+                {
+                    if (!CanAccessMember(importedField.IsPrivate, importedField.IsProtected, importedFieldOwner))
+                    {
+                        throw new AccessViolationError(operation, importedStaticMember.IdName,
+                            importedClassRef.Name,
+                            importedField.IsPrivate ? "private" : "protected");
+                    }
+
+                    return StaticFieldReadExpression(importedFieldOwner, importedField);
+                }
+
                 return ProviderMember(importedClassRef,
                     "__static_" + importedClassRef.Name + "_" + importedStaticMember.IdName);
             }
@@ -193,7 +217,7 @@ public sealed partial class CSharpTranspiler
                     }
 
                     return WrapClassTypeArguments(staticClass, staticTypeArguments,
-                        GlobalStaticFieldName(staticOwner, staticField));
+                        StaticFieldReadExpression(staticOwner, staticField));
                 }
 
                 if (TryFindStaticMethod(staticClass, PropertyRuntime.GetterName(staticFieldName.IdName),
@@ -329,13 +353,14 @@ public sealed partial class CSharpTranspiler
                             : $"() => global::System.Threading.Tasks.Task.FromResult<object?[]>({EmitPositionalArray(arguments)})";
                         return $"await global::Old8Lang.Runtime.IlSupport.IlAsyncIntrinsics.SafeInvokeInstanceAsync(" +
                                $"{leftExpr}, {CSharpLiteralEncoder.String(methodName)}, {argumentsFactory}, " +
-                               $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)})";
+                               $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)}, " +
+                               $"{CallerClassNameExpression()}, {CallerClassChainExpression()})";
                     }
 
                     return $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.SafeInvokeInstance(" +
                            $"{leftExpr}, {CSharpLiteralEncoder.String(methodName)}, " +
                            $"() => {EmitArguments(arguments)}, {PositionExpression(position)}, {_managerExpression}, " +
-                           $"{EmitNamedArray(namedArguments)})";
+                           $"{EmitNamedArray(namedArguments)}, {CallerClassNameExpression()}, {CallerClassChainExpression()})";
                 }
 
                 if (operation.Left is ThisExpression && _currentClassName is not null &&
@@ -366,7 +391,8 @@ public sealed partial class CSharpTranspiler
                 return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
                        $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance({leftExpr}, " +
                        $"{CSharpLiteralEncoder.String(methodName)}, {EmitArguments(arguments)}, " +
-                       $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)}))";
+                       $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)}, " +
+                       $"{CallerClassNameExpression()}, {CallerClassChainExpression()}))";
             }
         }
     }

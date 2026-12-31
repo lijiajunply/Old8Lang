@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 
 namespace Old8Lang.Bytecode.Generators;
@@ -14,6 +15,12 @@ public class AsyncGeneratorState(
 {
     /// <summary>函数元数据</summary>
     public FunctionMetadata Function { get; } = function;
+
+    /// <summary>函数所属字节码文件的常量池（模块异步生成器必须使用声明文件自己的常量池）。</summary>
+    public ConstantPool? ConstantPool { get; init; }
+
+    /// <summary>异步生成器帧的闭包/模块环境。</summary>
+    public ClosureEnvironment? ClosureEnvironment { get; init; }
 
     /// <summary>当前指令指针</summary>
     public int InstructionPointer { get; set; }
@@ -32,6 +39,12 @@ public class AsyncGeneratorState(
 
     /// <summary>调用参数（用于首次执行）</summary>
     public object?[]? Arguments { get; set; } = arguments;
+
+    /// <summary>挂起时尚未执行的 defer 闭包动作（栈顶在前）。</summary>
+    public List<object>? DeferredActions { get; set; }
+
+    /// <summary>挂起时尚未执行的旧式内联 defer 起始位置（栈顶在前）。</summary>
+    public List<int>? DeferredStarts { get; set; }
 
     /// <summary>取消令牌</summary>
     public CancellationToken CancellationToken { get; set; } = cancellationToken;

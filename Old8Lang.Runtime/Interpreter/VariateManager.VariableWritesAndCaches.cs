@@ -26,10 +26,7 @@ public partial class VariateManager
     public void Set(LangId id, LangValueType langValueType)
     {
         if (id.IdName == "_") return; // `_` 只是弃元，任何赋值都不建立绑定
-        lock (_scopeLock)
-        {
-            SetCore(id, langValueType);
-        }
+        SetResolvingShared(id, langValueType);
     }
 
     private static bool IsConstTypeAnnotation(string annotation) =>
@@ -67,11 +64,10 @@ public partial class VariateManager
     /// 无注解赋值要求实际类型与声明注解兼容，否则抛 TYPE_ERROR。
     /// 全局作用域（索引 0）不做记录——VM 对全局变量同样不检查。
     /// </remarks>
-    private void ApplyDeclaredLocalTypePolicy(int scopeIndex, LangId id, LangValueType langValueType)
+    private LangValueType ApplyDeclaredLocalTypePolicy(int scopeIndex, LangId id, LangValueType langValueType)
     {
         var annotation = ResolveGenericAnnotation(id.AssumptionType);
         var hasAnnotation = !string.IsNullOrWhiteSpace(annotation);
-        var actualType = TypeChecker.GetLangValueType(langValueType);
 
         // 全局绑定（作用域 0）：声明注解持久化，后续无注解写入持续校验。
         // 函数体、闭包与异步体写全局时都经过这里（全局作用域按引用共享）。
@@ -81,27 +77,23 @@ public partial class VariateManager
             {
                 if (!IsConstTypeAnnotation(annotation!))
                     _declaredGlobalTypes[id.IdName] = annotation!.Trim();
-                return;
+                return langValueType;
             }
 
             if (_declaredGlobalTypes.TryGetValue(id.IdName, out var declaredGlobal))
             {
-                TypeAliasRuntime.ValidateValueAt(declaredGlobal, langValueType, id.Position,
-                    $"变量 '{id.IdName}'");
-                if (!TypeChecker.IsAssignmentCompatible(declaredGlobal, actualType))
-                {
-                    throw new TypeError(id, declaredGlobal, actualType, $"变量 '{id.IdName}' 赋值类型不匹配");
-                }
+                return TypeChecker.ValidateAssignmentValue(declaredGlobal, langValueType, id.Position,
+                    $"变量 '{id.IdName}'", $"变量 '{id.IdName}' 赋值类型不匹配");
             }
 
-            return;
+            return langValueType;
         }
 
         // 函数帧外（文件顶层的块作用域）同样按声明注解校验：VM 把这些绑定视为全局，
         // 统一守卫可以避免「顶层块内赋值不校验、函数内赋值校验」的跨模式差异。
         if (!_declaredLocalTypes.TryGetValue(ScopeTokens[scopeIndex], out var declaredTypes))
         {
-            if (!hasAnnotation) return;
+            if (!hasAnnotation) return langValueType;
             declaredTypes = new Dictionary<string, (string Type, int Depth)>(StringComparer.Ordinal);
             _declaredLocalTypes[ScopeTokens[scopeIndex]] = declaredTypes;
         }
@@ -109,23 +101,20 @@ public partial class VariateManager
         if (hasAnnotation)
         {
             // const 由只读变量机制处理，不能当作可赋值的类型注解使用。
-            if (IsConstTypeAnnotation(annotation!)) return;
-            declaredTypes[id.IdName] = (annotation!.Trim(), RecursionDepth);
-            return;
+            if (!IsConstTypeAnnotation(annotation!))
+                declaredTypes[id.IdName] = (annotation!.Trim(), RecursionDepth);
+            return langValueType;
         }
 
-        if (!declaredTypes.TryGetValue(id.IdName, out var declared)) return;
+        if (!declaredTypes.TryGetValue(id.IdName, out var declared)) return langValueType;
 
         // 闭包写回外层帧同样遵守外层声明注解（G1）：此前按递归深度跳过，
         // 会让捕获变量绕过 null 契约；写回的是同一绑定，校验依据不变。
-        TypeAliasRuntime.ValidateValueAt(declared.Type, langValueType, id.Position, $"变量 '{id.IdName}'");
-        if (!TypeChecker.IsAssignmentCompatible(declared.Type, actualType))
-        {
-            throw new TypeError(id, declared.Type, actualType, $"变量 '{id.IdName}' 赋值类型不匹配");
-        }
+        return TypeChecker.ValidateAssignmentValue(declared.Type, langValueType, id.Position,
+            $"变量 '{id.IdName}'", $"变量 '{id.IdName}' 赋值类型不匹配");
     }
 
-    private void SetCore(LangId id, LangValueType langValueType)
+    private LangValueType SetCore(LangId id, LangValueType langValueType)
     {
         _functionCallCache?.Remove(id.IdName);
         var currentScopeIndex = Scopes.Count - 1;
@@ -135,7 +124,7 @@ public partial class VariateManager
         {
             // 检查是否可以修改现有变量（只读检查）
             CheckCanModify(id.IdName, currentScopeIndex, id);
-            ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
+            langValueType = ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
 
             EnsureScopeNotShared(currentScopeIndex); // COW: 确保作用域未共享
             Scopes[currentScopeIndex][id.IdName] = langValueType;
@@ -151,7 +140,7 @@ public partial class VariateManager
                 _globalVariableCache[id.IdName] = langValueType;
             }
 
-            return;
+            return langValueType;
         }
 
         // 2. 如果当前作用域没有此变量，查找父作用域
@@ -162,7 +151,7 @@ public partial class VariateManager
 
             // 检查是否可以修改现有变量（只读检查）
             CheckCanModify(id.IdName, i, id);
-            ApplyDeclaredLocalTypePolicy(i, id, langValueType);
+            langValueType = ApplyDeclaredLocalTypePolicy(i, id, langValueType);
 
             EnsureScopeNotShared(i); // COW: 确保作用域未共享
             Scopes[i][id.IdName] = langValueType;
@@ -178,11 +167,11 @@ public partial class VariateManager
                 _globalVariableCache[id.IdName] = langValueType;
             }
 
-            return;
+            return langValueType;
         }
 
         // 3. 如果都没有找到，在当前作用域创建新变量
-        ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
+        langValueType = ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
         EnsureScopeNotShared(currentScopeIndex); // COW: 确保作用域未共享
         Scopes[currentScopeIndex][id.IdName] = langValueType;
 
@@ -216,6 +205,8 @@ public partial class VariateManager
         {
             _globalVariableCache[id.IdName] = langValueType;
         }
+
+        return langValueType;
     }
 
     /// <summary>
@@ -234,8 +225,7 @@ public partial class VariateManager
             // 函数参数总是在当前作用域中创建或更新变量，不向上查找
             // 这确保了递归函数调用中参数的独立性
             EnsureScopeNotShared(currentScopeIndex); // COW: 确保作用域未共享
-            if (TypeAliasRuntime.MayRequireValidation(id.AssumptionType))
-                ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
+            langValueType = ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
             Scopes[currentScopeIndex][id.IdName] = langValueType;
 
             // 更新缓存
@@ -253,11 +243,55 @@ public partial class VariateManager
     public void SetLocal(LangId id, LangValueType langValueType)
     {
         if (id.IdName == "_") return; // `_` 是弃元，循环等局部绑定不建立变量
+        SharedBinding? linkedSetLocal = null;
+        lock (_scopeLock)
+        {
+            var currentIndex = Scopes.Count - 1;
+            if (TryGetLinkedBinding(id.IdName, out var binding) && binding.ScopeIndex == currentIndex)
+                linkedSetLocal = binding;
+        }
+
+        if (linkedSetLocal is not null)
+            langValueType = WriteSharedBinding(linkedSetLocal, id, langValueType);
+
         lock (_scopeLock)
         {
             _functionCallCache?.Remove(id.IdName);
             var currentScopeIndex = Scopes.Count - 1;
 
+            EnsureScopeNotShared(currentScopeIndex);
+            Scopes[currentScopeIndex][id.IdName] = langValueType;
+
+            _lookupCache ??= new Dictionary<string, (int scopeIndex, LangValueType value)>();
+            _lookupCache[id.IdName] = (currentScopeIndex, langValueType);
+            _variableCache?.Set(id.IdName, langValueType, currentScopeIndex);
+
+            if (currentScopeIndex == 0 && _globalVariableCache != null)
+            {
+                _globalVariableCache[id.IdName] = langValueType;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 在当前函数作用域顶部声明一个新的局部绑定（带有类型注解的局部声明不写穿到全局同名变量）。
+    /// </summary>
+    public void SetLocalDeclaration(LangId id, LangValueType langValueType)
+    {
+        if (id.IdName == "_") return;
+        lock (_scopeLock)
+        {
+            _functionCallCache?.Remove(id.IdName);
+            var currentScopeIndex = Scopes.Count - 1;
+            if (_sharedBindings is not null &&
+                _sharedBindings.TryGetValue(id.IdName, out var oldShared) &&
+                oldShared.ScopeIndex == currentScopeIndex)
+            {
+                _sharedBindings.Remove(id.IdName);
+            }
+            if (Scopes[currentScopeIndex].ContainsKey(id.IdName))
+                CheckCanModify(id.IdName, currentScopeIndex, id);
+            langValueType = ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
             EnsureScopeNotShared(currentScopeIndex);
             Scopes[currentScopeIndex][id.IdName] = langValueType;
 
@@ -385,6 +419,7 @@ public partial class VariateManager
                 // 作用域变化，清理查找缓存
                 _lookupCache?.Clear();
                 InvalidateFunctionCallCache();
+                DropSharedBindingsAboveScope(Scopes.Count);
 
                 // 清理增强缓存中的当前作用域变量
                 _variableCache?.ClearScope(Scopes.Count);
@@ -422,6 +457,12 @@ public partial class VariateManager
     /// </remarks>
     public LangValueType? GetValue(LangId id)
     {
+        // 跨模块共享变量必须读取提供方当前值，不能命中本管理器的旧快照缓存。
+        if (_sharedBindings is not null && TryGetLinkedBinding(id.IdName, out var linkedBinding))
+        {
+            return EnsureNotDeleted(linkedBinding.Provider.GetSharedBindingValue(linkedBinding.ProviderName), id);
+        }
+
         // 性能优化：如果启用了增强缓存，先尝试从增强缓存获取
         if (_variableCache != null)
         {
@@ -498,6 +539,12 @@ public partial class VariateManager
     public LangValueType? GetValueExcludingScope(LangId id, int excludedScopeIndex)
     {
         if (id.IdName == "_") return null;
+        if (_sharedBindings is not null &&
+            TryGetLinkedBinding(id.IdName, excludedScopeIndex, out var linkedBinding))
+        {
+            return linkedBinding.Provider.GetSharedBindingValue(linkedBinding.ProviderName);
+        }
+
         for (var i = Scopes.Count - 1; i >= 0; i--)
         {
             if (i == excludedScopeIndex) continue;
@@ -511,30 +558,4 @@ public partial class VariateManager
     /// <summary>
     /// 读取路径的统一守卫：删除标记不可作为值返回。
     /// </summary>
-    private static LangValueType? EnsureNotDeleted(LangValueType? value, LangId id)
-    {
-        if (DeletedLangValue.IsDeleted(value))
-        {
-            throw new VariableDeletedError(id, id.IdName);
-        }
-
-        return value;
-    }
-
-    /// <summary>
-    /// 判断名称是否在任一作用域中已绑定（包括已删除的绑定，但不包括导入/内置符号）。
-    /// </summary>
-    public bool IsDefined(string name)
-    {
-        for (var i = Scopes.Count - 1; i >= 0; i--)
-        {
-            if (Scopes[i].ContainsKey(name))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-} 
+}

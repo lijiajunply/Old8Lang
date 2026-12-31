@@ -316,7 +316,7 @@ class Program
             Console.WriteLine();
 
             // 2. 扫描节点
-            Console.WriteLine("[STEP 1/4] 扫描 AST 节点...");
+            Console.WriteLine("[STEP 1/3] 扫描 AST 节点...");
             var scanner = new AstNodeScanner(
                 config.ScanDirectory,
                 [..config.ExcludeClasses],
@@ -327,7 +327,7 @@ class Program
             Console.WriteLine();
 
             // 3. 生成 InterpreterVisitor 骨架
-            Console.WriteLine("[STEP 2/4] 生成 InterpreterVisitor 骨架...");
+            Console.WriteLine("[STEP 2/3] 生成 InterpreterVisitor 骨架...");
             var implGen = new VisitorImplementationGenerator(nodes);
             var interpreterStubs = implGen.GenerateInterpreterStubs();
             var interpreterPath = Path.Combine(config.OutputDirectory, "InterpreterVisitor.Stubs.generated.cs");
@@ -338,26 +338,15 @@ class Program
                 Console.WriteLine($"[SUCCESS] 生成 InterpreterVisitor.Stubs.generated.cs");
             }
 
-            // 4. 生成 CompilerVisitor 骨架
-            Console.WriteLine("[STEP 3/4] 生成 CompilerVisitor 骨架...");
-            var compilerStubs = implGen.GenerateCompilerStubs();
-            var compilerPath = Path.Combine(config.OutputDirectory, "CompilerVisitor.Stubs.generated.cs");
+            // 4. 生成 BytecodeVisitor 骨架；IL 后端是转译器，不使用 Visitor。
+            Console.WriteLine("[STEP 3/3] 生成 BytecodeVisitor 骨架...");
+            var bytecodeStubs = implGen.GenerateBytecodeStubs();
+            var bytecodePath = Path.Combine(config.OutputDirectory, "BytecodeVisitor.Stubs.generated.cs");
 
             if (!preview)
             {
-                await File.WriteAllTextAsync(compilerPath, compilerStubs);
-                Console.WriteLine($"[SUCCESS] 生成 CompilerVisitor.Stubs.generated.cs");
-            }
-
-            // 5. 生成 TypeInferenceVisitor 骨架
-            Console.WriteLine("[STEP 4/4] 生成 TypeInferenceVisitor 骨架...");
-            var typeInferenceStubs = implGen.GenerateTypeInferenceStubs();
-            var typeInferencePath = Path.Combine(config.OutputDirectory, "TypeInferenceVisitor.Stubs.generated.cs");
-
-            if (!preview)
-            {
-                await File.WriteAllTextAsync(typeInferencePath, typeInferenceStubs);
-                Console.WriteLine($"[SUCCESS] 生成 TypeInferenceVisitor.Stubs.generated.cs");
+                await File.WriteAllTextAsync(bytecodePath, bytecodeStubs);
+                Console.WriteLine($"[SUCCESS] 生成 BytecodeVisitor.Stubs.generated.cs");
             }
 
             Console.WriteLine();
@@ -367,8 +356,7 @@ class Program
             Console.WriteLine();
             Console.WriteLine("生成的文件:");
             Console.WriteLine($"  - {interpreterPath}");
-            Console.WriteLine($"  - {compilerPath}");
-            Console.WriteLine($"  - {typeInferencePath}");
+            Console.WriteLine($"  - {bytecodePath}");
             Console.WriteLine();
             Console.WriteLine("下一步:");
             Console.WriteLine("1. 查看生成的骨架文件");

@@ -12,26 +12,5 @@ internal static class ApiMatrixDefects
     private const string VmCallbacks =
         "TakeWhile,SkipWhile,Partition,FlatMap,FindAll,TakeWhileIndexed,SkipWhileIndexed,SortWith";
 
-    public static readonly IReadOnlyList<MatrixDefectRule> Rules =
-    [
-        new("CMD-086", ByInterpreter, "Extra", "TypeValue", "!IsPrimitive"),
-        new("CMD-086", ByInterpreter, "Missing", "TypeValue,ValueType", "*"),
-        new("CMD-086", ByInterpreter, "Missing", "Array", "Set,Get,Slice"),
-        new("CMD-086", ByInterpreter, "Missing", "Tuple", "Get,Slice"),
-        new("CMD-086", ByInterpreter, "Extra", "Tuple", "Slice"),
-        new("CMD-086", ByInterpreter, "Missing,Extra", "List", "Slice"),
-        new("CMD-087", ByInterpreter, "Null,WrongType", "Global", "GetEnv"),
-        new("CMD-088", ByInterpreter, "Missing", "Dictionary", "GetValue"),
-
-        new("CMD-087", ByIl, "Null", "Global",
-            $"{Disposers},AtomicIntCreate,Sleep,CountDownLatchCreate,Exec,GetEnv,Any,ForEach,int,double,char,Len"),
-        new("CMD-087", ByIl, "WrongType", "Global", "Exec,GetEnv"),
-        new("CMD-088", ByIl, "Extra", "Tuple", "ToStr"),
-
-        new("CMD-087", ByVm, "Null", "Global", $"{Disposers},AtomicIntCreate,Sleep,CountDownLatchCreate,Exec,GetEnv,int,double,char"),
-        new("CMD-087", ByVm, "WrongType", "Global", "Exec,GetEnv"),
-        new("CMD-087", ByVm, "Null,WrongType", "List", VmCallbacks),
-        new("CMD-087", ByVm, "Null", "List", "SetItem"),
-        new("CMD-087", ByVm, "Null,WrongType", "Dictionary", "Map,Filter,ForEach")
-    ];
+    public static readonly IReadOnlyList<MatrixDefectRule> Rules = [];
 }

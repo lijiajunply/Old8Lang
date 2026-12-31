@@ -39,8 +39,7 @@ public partial class VirtualMachine
                 throw new AttributeError(GetPosition(instruction), fieldName, targetClass.Name);
 
             ValidateFieldAccess(declaringClass, field, instruction);
-            ValidateFieldType(targetClass, field, entry.Value, instruction);
-            instance.Fields[fieldName] = entry.Value;
+            instance.Fields[fieldName] = ValidateFieldType(targetClass, field, entry.Value, instruction);
         }
 
         return instance;

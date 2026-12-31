@@ -19,8 +19,7 @@ public class ControlFlowContractTests
             if x {
                 PrintLine("then")
             }
-            """, code: "TYPE_ERROR", line: 2)
-            .KnownDefect("CMD-058", ExecutionMode.Il),
+            """, code: "TYPE_ERROR", line: 2),
 
         Contract.Ok("SYN-CTL-004-CE1", "SYN-CTL-004:negative", """
             try {
@@ -50,8 +49,7 @@ public class ControlFlowContractTests
             for x in 5 {
                 PrintLine(x)
             }
-            """, code: "TYPE_ERROR", line: 2)
-            .KnownDefect("CMD-058", ExecutionMode.Il),
+            """, code: "TYPE_ERROR", line: 2),
 
         Contract.Error("SYN-CTL-006-CE1", "SYN-CTL-006:negative", """
             x <- 1

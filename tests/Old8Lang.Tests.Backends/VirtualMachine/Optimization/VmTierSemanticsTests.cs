@@ -368,7 +368,7 @@ public class VmTierSemanticsTests
         ["规约"] = "4|PRECONDITION_ERROR",
         ["规约方法"] = "4|PRECONDITION_ERROR",
         ["类型不变量"] = "33",
-        ["具名函数重绑定"] = "12012",
+        ["具名函数重绑定"] = "54054",
         ["函数类型形参与可空形参"] = "v1wv2wv3wv4wv5w|TYPE_ERROR",
         ["形参函数签名附着到实参"] = "10|TYPE_ERROR",
         ["递归"] = "144",

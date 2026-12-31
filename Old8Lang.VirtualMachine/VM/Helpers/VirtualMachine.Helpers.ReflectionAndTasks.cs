@@ -51,59 +51,6 @@ public partial class VirtualMachine
             [objectType, equivalentType], methodName, argCount, includeExtensions: false);
     }
 
-    private static object?[] ReorderVmNamedArguments(
-        IInstanceMethod instanceMethod,
-        object?[] positionalArgs,
-        string[] namedArgNames,
-        object?[]? namedArgValues,
-        SourcePosition position)
-    {
-        var parameterNames = instanceMethod.ParameterNames;
-        if (parameterNames is null || parameterNames.Length == 0)
-            throw new ArgumentError(position, $"方法 '{instanceMethod.Names[0]}' 不支持命名参数");
-
-        if (positionalArgs.Length > parameterNames.Length)
-            throw new ArgumentError(position, $"方法 '{instanceMethod.Names[0]}' 的位置参数过多");
-
-        var slots = new object?[parameterNames.Length];
-        var filled = new bool[parameterNames.Length];
-        for (var i = 0; i < positionalArgs.Length; i++)
-        {
-            slots[i] = positionalArgs[i];
-            filled[i] = true;
-        }
-
-        for (var i = 0; i < namedArgNames.Length; i++)
-        {
-            var parameterIndex = Array.IndexOf(parameterNames, namedArgNames[i]);
-            if (parameterIndex == -1)
-                throw new ArgumentError(position,
-                    $"方法 '{instanceMethod.Names[0]}' 没有名为 '{namedArgNames[i]}' 的参数");
-            if (filled[parameterIndex])
-                throw new ArgumentError(position,
-                    $"参数 '{namedArgNames[i]}' 已经通过位置参数提供");
-            slots[parameterIndex] = namedArgValues is not null && i < namedArgValues.Length
-                ? namedArgValues[i]
-                : null;
-            filled[parameterIndex] = true;
-        }
-
-        for (var i = 0; i < instanceMethod.MinParameterCount; i++)
-        {
-            if (!filled[i])
-                throw new ArgumentError(position,
-                    $"方法 '{instanceMethod.Names[0]}' 的必需参数 '{parameterNames[i]}' 未提供");
-        }
-
-        var ordered = new List<object?>(parameterNames.Length);
-        for (var i = 0; i < slots.Length; i++)
-        {
-            if (filled[i]) ordered.Add(slots[i]);
-        }
-
-        return [.. ordered];
-    }
-
     public UnionPatternResolution? ResolveUnionPatternType(string typeName) =>
         ResolveVmUnionPatternType(typeName);
 
@@ -367,6 +314,10 @@ public partial class VirtualMachine
                 var result = instanceMethod.ExecuteInVM(obj, effectiveArgs);
                 return result;
             }
+            catch (OverflowError error) when (methodName is "Sum" or "sum" && error.Position.Line <= 0 && error.OriginalMessage == "数值溢出: 整数求和")
+            {
+                throw new OverflowError(callPosition, "整数求和");
+            }
             catch (NotSupportedException)
             {
                 // 如果实例方法不支持 VM 模式，继续使用旧的扩展方法系统
@@ -385,7 +336,7 @@ public partial class VirtualMachine
         }
 
         // 如果没有参数，再尝试作为属性访问
-        if (args.Length == 0)
+        if (args.Length == 0 && namedArgNames is null or { Length: 0 })
         {
             var objType = obj.GetType();
             var property = objType.GetProperty(methodName);
@@ -467,27 +418,50 @@ public partial class VirtualMachine
             {
                 // 实参超出全部同名重载的形参上限：按语言口径报参数错误，
                 // 避免回落到 allInstanceMethods[0] 后泄漏宿主 TargetParameterCountException。
+                var providedCount = args.Length + (namedArgNames?.Length ?? 0);
                 if (!typeof(LangObject).IsAssignableFrom(objType) &&
                     !allInstanceMethods.Any(x => x.GetParameters() is [.., var last] &&
                                                  last.GetCustomAttribute<ParamArrayAttribute>() is not null) &&
-                    args.Length > allInstanceMethods.Max(x => x.GetParameters().Length))
+                    providedCount > allInstanceMethods.Max(x => x.GetParameters().Length))
                 {
                     var declaredMax = allInstanceMethods.Max(x => x.GetParameters().Length);
                     throw new ArgumentError(callPosition,
-                        $"方法 '{methodName}' 期望最多 {declaredMax} 个参数，实际提供了 {args.Length} 个");
+                        $"方法 '{methodName}' 期望最多 {declaredMax} 个参数，实际提供了 {providedCount} 个");
                 }
 
-                // 对于实例方法，预期参数数量 = 传入参数数量
-                var expectedParamCount = args.Length;
-                method = allInstanceMethods.FirstOrDefault(x => x.GetParameters().Length == expectedParamCount)
-                         ?? allInstanceMethods[0];
+                // 对于实例方法，先按命名参数可绑定重载筛选，再退回参数数量匹配。
+                var expectedParamCount = providedCount;
+                if (namedArgNames is { Length: > 0 })
+                {
+                    method = allInstanceMethods.FirstOrDefault(x =>
+                                 HostMethodCanBindNamedArguments(x, args.Length, namedArgNames))
+                             ?? allInstanceMethods.FirstOrDefault(x => x.GetParameters().Length == expectedParamCount)
+                             ?? allInstanceMethods[0];
+                }
+                else
+                {
+                    method = allInstanceMethods.FirstOrDefault(x => x.GetParameters().Length == expectedParamCount)
+                             ?? allInstanceMethods[0];
+                }
             }
         }
 
         // 如果找不到方法，抛出异常（类型名用语言口径，避免泄露 Int32 / List`1 这类 .NET 名）
         if (method == null)
         {
-            throw new MethodNotFoundError(new SourcePosition(), methodName, GetValueTypeName(obj));
+            if (obj is Old8Lang.AST.Expression.StaticValues.TaskFactoryClassLangValue)
+            {
+                throw new MethodNotFoundError(callPosition, methodName, "TaskFactoryClass");
+            }
+
+            throw new AttributeError(callPosition, methodName, GetValueTypeName(obj), true);
+        }
+
+        if (namedArgNames is { Length: > 0 })
+        {
+            args = BindHostNamedArguments(method, args, namedArgNames, namedArgValues ?? [], callPosition);
+            namedArgNames = null;
+            namedArgValues = null;
         }
 
         // 准备方法调用参数
@@ -547,7 +521,10 @@ public partial class VirtualMachine
         object? invokeInstance = method.IsStatic ? null : obj;
         try
         {
-            return method.Invoke(invokeInstance, [.. invokeArgs]);
+            var invokeResult = method.Invoke(invokeInstance, [.. invokeArgs]);
+            // 宿主异步方法统一由 HostTaskBridge 包装成 Task 语言值：与解释器、IL 一致，
+            // typeof 返回 Task，.Result/await 走 TaskLangValue 语义，Task.WhenAll/WhenAny 可识别。
+            return invokeResult is Task ? HostTaskBridge.ConvertResult(invokeResult, callPosition) : invokeResult;
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {

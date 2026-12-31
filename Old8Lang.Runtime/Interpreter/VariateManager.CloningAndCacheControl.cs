@@ -72,6 +72,7 @@ public partial class VariateManager
         // 清理查找缓存
         _lookupCache?.Clear();
         InvalidateFunctionCallCache();
+        _sharedBindings?.Clear();
 
         // 清理只读变量记录
         ReadonlyVariables.Clear();
@@ -116,7 +117,8 @@ public partial class VariateManager
             LangInfo = LangInfo,
             Path = Path,
             Interpreter = Interpreter,
-            StandardLibraries = StandardLibraries
+            StandardLibraries = StandardLibraries,
+            DslPlugins = DslPlugins
         };
 
         // COW优化：直接引用所有作用域（零拷贝），并标记为共享
@@ -131,6 +133,8 @@ public partial class VariateManager
         // 同时标记新管理器的作用域为共享状态
         captured.ScopeSharedFlags.Clear();
         captured.ScopeSharedFlags.AddRange(ScopeSharedFlags);
+
+        CopySharedBindingsTo(captured, Scopes.Count);
 
         // 导入绑定的保护与作用域保持一致
         captured.ScopeImportedNames.Clear();
@@ -171,7 +175,10 @@ public partial class VariateManager
             Path = Path,
             Interpreter = Interpreter,
             StandardLibraries = StandardLibraries,
+            DslPlugins = DslPlugins,
             DebugHook = DebugHook,
+            Extensions = Extensions,
+            ImportStack = ImportStack,
             // 创建生成器专用的执行上下文
             GeneratorContext = new GeneratorExecutionContext()
         };
@@ -199,6 +206,8 @@ public partial class VariateManager
         {
             generatorManager.ScopeTokens.Add(new object());
         }
+
+        CopySharedBindingsTo(generatorManager, Scopes.Count);
 
         // 导入绑定的保护随生成器帧复制
         generatorManager.ScopeImportedNames.Clear();

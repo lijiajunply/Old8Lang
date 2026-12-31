@@ -91,7 +91,7 @@ public static partial class IlFast
     public static object? BindValidated(object? value, string annotation, string name, string function, string file,
         int line, int column) =>
         IlDynamicIntrinsics.ValidateParameterType(Bind(value, name, function, file, line, column), annotation, name,
-            function, new SourcePosition(line, column, file));
+            function, IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(line, column, file));
 
     private static ArgumentError MissingArgument(string name, string function, string file, int line, int column) =>
         new(new SourcePosition(line, column, file), $"函数 '{function}' 的参数 '{name}' 缺少实参且没有默认值");

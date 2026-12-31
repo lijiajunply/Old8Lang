@@ -31,13 +31,14 @@ public class EnumTemplate(
     /// <param name="memberName">成员名</param>
     /// <returns>枚举成员值</returns>
     /// <exception cref="NameError">当成员不存在时抛出</exception>
-    public EnumLangValue GetMemberValue(string memberName)
+    public EnumLangValue GetMemberValue(string memberName, SourcePosition? accessPosition = null)
     {
         if (Members.TryGetValue(memberName, out var value))
         {
-            return EnumLangValue.Create(EnumName, memberName, value, Position);
+            return EnumLangValue.Create(EnumName, memberName, value, accessPosition ?? Position);
         }
-        throw new NameError(this, $"{EnumName}.{memberName}");
+        throw new NameError(accessPosition is { Line: > 0 } ? accessPosition.Value : Position,
+            $"{EnumName}.{memberName}");
     }
 
     /// <summary>

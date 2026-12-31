@@ -10,7 +10,9 @@ internal static class SyntaxContextMatrix
     private static readonly HashSet<string> FullyRetained = ["SYN-PAT-003"];
 
     /// <summary>已修复且曾纳入默认档的单项组合（CMD-076），继续保留以防回归。</summary>
-    private static readonly HashSet<(string Feature, string Context)> RetainedCombinations = [("SYN-FN-002", "generator")];
+    private static readonly HashSet<(string Feature, string Context)> RetainedCombinations =
+        [("SYN-FN-002", "generator"), ("SYN-LEX-008", "module"),
+         ("SYN-ERR-002", "top"), ("SYN-ERR-003", "generator")];
 
     private const string ResultType = ":Result<int, string>";
     private const string ResultTail = "\n    return Result<int, string>.Ok(0)";
@@ -73,7 +75,9 @@ internal static class SyntaxContextMatrix
             return Contract.Error(id, scenario, source, snippet.ForbiddenCode, line, ExecutionStage.Parse);
         }
 
-        var output = Join(context.Before, snippet.Output, context.After);
+        var output = context.Shape == ContextShape.Generator
+            ? Join(context.Before, snippet.Output, context.After, snippet.DeferredOutput)
+            : Join(context.Before, snippet.Output, snippet.DeferredOutput, context.After);
         return context.InModule
             ? Contract.Ok(id, scenario, "import { ctxRun } from \"./ctx_module.old8\"\nctxRun()", output) with
             {

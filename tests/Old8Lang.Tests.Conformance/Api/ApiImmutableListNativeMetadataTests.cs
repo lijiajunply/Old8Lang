@@ -94,7 +94,7 @@ public class ApiImmutableListNativeMetadataTests
         Assert.Same(native, second);
         var after = Assert.IsType<ListLangValue>(new ListToImmutableMethod().ExecuteInVM(second!, []));
         Assert.Equal("double?", before.ElementType);
-        Assert.Null(after.ElementType);
+        Assert.Equal("int", after.ElementType);
         Assert.Equal(7.5, Assert.IsType<DoubleLangValue>(before.SetItemImmutable(0, DoubleLangValue.Create(7.5)).Values[0]).Value);
         Assert.Equal(7, Assert.IsType<IntLangValue>(after.SetItemImmutable(0, DoubleLangValue.Create(7.5)).Values[0]).Value);
     }

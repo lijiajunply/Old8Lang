@@ -111,8 +111,14 @@ public partial class VirtualMachine
                 // 2. 如果是 BytecodeObjectInstance（字节码模式的用户自定义类实例），尝试调用 Dispose 方法
                 else if (resource is BytecodeObjectInstance bytecodeObj)
                 {
-                    // 查找类的 Dispose 方法
-                    var classMetadata = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == bytecodeObj.ClassName);
+                    // 优先使用实例自身携带的类元数据，避免跨模块同名类回退到错误模块。
+                    var definingFile = frame.DefiningFile ?? _bytecodeFile;
+                    var classMetadata = bytecodeObj.Metadata
+                                        ?? definingFile.Classes.FirstOrDefault(c => c.Name == bytecodeObj.ClassName)
+                                        ?? _bytecodeFile.Classes.FirstOrDefault(c => c.Name == bytecodeObj.ClassName)
+                                        ?? (TryResolveClassByName(bytecodeObj.ClassName, frame, out var resolved)
+                                            ? resolved
+                                            : null);
                     if (classMetadata != null)
                     {
                         var disposeMethod = classMetadata.Methods.FirstOrDefault(m =>
@@ -120,11 +126,14 @@ public partial class VirtualMachine
 
                         if (disposeMethod != null)
                         {
+                            var classFile = ResolveClassFile(classMetadata) ?? definingFile;
+                            var moduleGlobals = FindLoadedModuleForFile(classFile)?.Globals;
                             // 调用 Dispose 方法，传入对象本身作为 this 参数
                             var stackDepth = Stack.Count;
                             try
                             {
-                                CallFunction(disposeMethod.Function, [bytecodeObj]);
+                                CallFunction(disposeMethod.Function, [bytecodeObj],
+                                    classFile.ConstantPool, moduleGlobals);
                             }
                             finally
                             {

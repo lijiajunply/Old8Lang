@@ -1,5 +1,7 @@
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Execution;
+using Old8Lang.TypeSystem;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Runtime.IlSupport;
@@ -483,6 +485,7 @@ public partial class VirtualMachine
             return returnValue;
         }
 
+        returnValue = CoerceDoubleVmValue(function.ReturnType, returnValue);
         if (!CheckTypeMatchInContext(function.ReturnType, returnValue,
                 instruction.SourceFile, definingFile ?? _bytecodeFile))
         {
@@ -493,6 +496,15 @@ public partial class VirtualMachine
                 actualType,
                 $"函数 '{function.Name}' 返回值类型不匹配"
             );
+        }
+
+        TypeAliasRuntime.ValidateValueAt(function.ReturnType,
+            StructuralPatternRuntime.ToLangValue(returnValue.ToObject()),
+            GetPosition(instruction), $"函数 '{function.Name}' 返回值");
+        if (returnValue.Kind == VmValueKind.Object)
+        {
+            NativeNullableListTypeStore.RegisterValidated(returnValue.ObjectRef, function.ReturnType);
+            NativeListElementAnnotationStore.RegisterValidated(returnValue.ObjectRef, function.ReturnType);
         }
 
         return TryAttachFunctionSignature(returnValue, function.ReturnType, out var annotatedValue)

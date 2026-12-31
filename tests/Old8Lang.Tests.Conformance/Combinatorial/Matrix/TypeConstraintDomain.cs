@@ -23,6 +23,9 @@ internal sealed record TypeConstraint(
     /// <summary>自增的合法初值、结果与越界初值；为 null 表示不适用。</summary>
     public (string From, string Text, string? BadFrom)? Increment { get; init; }
 
+    /// <summary>声明处的非法值若为集合字面量，IL 在编译期按注解拒绝（见 MODE_SUPPORT 报错阶段不同）。</summary>
+    public bool IlCompileRejectsLiteralDeclaration { get; init; }
+
     public string Print(string expression) => $"PrintLine({expression}{Member})";
 }
 
@@ -67,7 +70,8 @@ internal static class TypeConstraintDomain
         },
         new("list", "SYN-MOD-005", "", "list<int>", "{1}", "{2}", "{\"x\"}", "[1]", "[2]")
         {
-            Compound = ("{2}", "[1, 2]", "{\"x\"}")
+            Compound = ("{2}", "[1, 2]", "{\"x\"}"),
+            IlCompileRejectsLiteralDeclaration = true
         },
         new("refined", "SYN-MOD-012", "type Age <- int where 0 <= value <= 150", "Age", "1", "2", "200", "1", "2")
         {

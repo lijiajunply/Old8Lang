@@ -146,30 +146,8 @@ public partial class VirtualMachine
         // 检查方法访问修饰符（按声明该方法的类判定内部访问）
         if (staticMethod.AccessModifier == AccessModifier.Private)
         {
-            // 检查是否在类内部调用
-            bool isInternalCall = false;
-            foreach (var callFrame in CallStack)
-            {
-                // 检查当前帧的第一个参数（this）是否是同一个类的实例
-                if (callFrame.Arguments is { Length: > 0 } &&
-                    callFrame.Arguments[0] is BytecodeObjectInstance frameObj &&
-                    frameObj.ClassName == staticMethodOwner.Name)
-                {
-                    isInternalCall = true;
-                    break;
-                }
-
-                // 检查当前帧是否是同一个类的静态方法
-                // 函数名格式为 "ClassName.MethodName"
-                var funcName = callFrame.Function.Name;
-                if (funcName.StartsWith(staticMethodOwner.Name + "."))
-                {
-                    isInternalCall = true;
-                    break;
-                }
-            }
-
-            if (!isInternalCall)
+            // 私有访问按「当前调用帧的声明类」判定，不能因调用栈上任意活跃帧碰巧同类实例而放行。
+            if (!IsAccessAllowedFromCallStack(staticMethodOwner.Name, false))
             {
                 throw new AccessViolationError(GetPosition(instruction), methodName,
                     staticMethodOwner.Name, "private");
@@ -189,7 +167,15 @@ public partial class VirtualMachine
         ValidateParameterTypes(staticMethod.Function, args, instruction);
 
         // 静态方法不需要 this 参数，直接传递参数；关联声明类的定义模块全局存储
-        CallFunction(staticMethod.Function, args, null, staticModule?.Globals);
+        var staticConstantPool = staticModule?.BytecodeFile.ConstantPool;
+        var staticGlobals = staticModule?.Globals;
+        var staticEnvironment = AttachModuleGlobalsEnvironment(null, staticGlobals);
+        if (staticMethod.Function.IsGenerator)
+            PushGeneratorForFunction(staticMethod.Function, args, staticConstantPool, staticEnvironment);
+        else if (staticMethod.Function.IsAsync)
+            StartAsyncFunctionTask(staticMethod.Function, args, staticEnvironment, staticConstantPool);
+        else
+            CallFunction(staticMethod.Function, args, staticConstantPool, staticGlobals);
     }
 
     private void ExecuteBytecodeInstanceMethodCall(
@@ -247,16 +233,35 @@ public partial class VirtualMachine
         // 在类的方法列表中查找方法（包括父类方法）
         MethodMetadata? methodMetadata = null;
         BytecodeFile methodFile = classFile;
+        ClassMetadata? methodDeclaringClass = null;
 
-        // 沿着继承链查找方法（同名重载按实参个数/类型选择）
+        // 沿着继承链查找方法（同名重载按实参个数/类型选择）。
+        // 先找签名能接受实参的候选，派生类同名不同参的方法不遮蔽基类可匹配版本；
+        // 全链都不匹配时再回退到最近同名声明，由参数校验给出 TYPE_ERROR。
         foreach (var (candidate, candidateFile) in GetClassHierarchyWithFiles(classMetadata, classFile))
         {
             methodMetadata = SelectOverloadedMethod(candidate.Methods, methodName, args, 1,
-                callNamedNames?.Length ?? 0);
+                callNamedNames?.Length ?? 0, requireValidMatch: true);
             if (methodMetadata != null)
             {
                 methodFile = candidateFile;
+                methodDeclaringClass = candidate;
                 break;
+            }
+        }
+
+        if (methodMetadata == null)
+        {
+            foreach (var (candidate, candidateFile) in GetClassHierarchyWithFiles(classMetadata, classFile))
+            {
+                methodMetadata = SelectOverloadedMethod(candidate.Methods, methodName, args, 1,
+                    callNamedNames?.Length ?? 0);
+                if (methodMetadata != null)
+                {
+                    methodFile = candidateFile;
+                    methodDeclaringClass = candidate;
+                    break;
+                }
             }
         }
 
@@ -399,37 +404,12 @@ public partial class VirtualMachine
         // 检查方法访问修饰符
         if (methodMetadata.AccessModifier == AccessModifier.Private)
         {
-            // 检查是否在类内部调用（通过检查当前调用栈中是否有该类的方法）
-            bool isInternalCall = false;
-            foreach (var callFrame in CallStack)
+            // 只允许声明该方法的类自身调用：看当前帧（栈顶）的函数元数据，
+            // 不能因为调用栈上别的帧首参是同类实例就视为内部访问。
+            var declaringClassName = methodDeclaringClass?.Name ?? bytecodeObj.ClassName;
+            if (!IsAccessAllowedFromCallStack(declaringClassName, false))
             {
-                // 检查当前帧的第一个参数（this）是否是同一个类的实例（兼容快路径 Locals[0]）
-                if ((callFrame.Arguments is { Length: > 0 } &&
-                     callFrame.Arguments[0] is BytecodeObjectInstance frameObj &&
-                     frameObj.ClassName == bytecodeObj.ClassName) ||
-                    (callFrame.Arguments == null &&
-                     callFrame.Locals.Length > 0 &&
-                     callFrame.Locals[0].Kind == VmValueKind.Object &&
-                     callFrame.Locals[0].ObjectRef is BytecodeObjectInstance fastFrameObj &&
-                     fastFrameObj.ClassName == bytecodeObj.ClassName))
-                {
-                    isInternalCall = true;
-                    break;
-                }
-
-                // 检查当前帧是否是同一个类的静态方法
-                // 函数名格式为 "ClassName.MethodName"
-                var funcName = callFrame.Function.Name;
-                if (funcName.StartsWith(bytecodeObj.ClassName + "."))
-                {
-                    isInternalCall = true;
-                    break;
-                }
-            }
-
-            if (!isInternalCall)
-            {
-                throw new AccessViolationError(GetPosition(instruction), methodName, bytecodeObj.ClassName,
+                throw new AccessViolationError(GetPosition(instruction), methodName, declaringClassName,
                     "private");
             }
         }
@@ -494,7 +474,13 @@ public partial class VirtualMachine
         ValidateParameterTypes(methodMetadata.Function, methodArgs, instruction);
 
         // 调用方法（返回值会自动压入栈），关联定义模块全局存储
-        CallFunction(methodMetadata.Function, methodArgs, methodFile.ConstantPool,
-            methodModuleGlobals);
+        var methodEnvironment = AttachModuleGlobalsEnvironment(null, methodModuleGlobals);
+        if (methodMetadata.Function.IsGenerator)
+            PushGeneratorForFunction(methodMetadata.Function, methodArgs, methodFile.ConstantPool, methodEnvironment);
+        else if (methodMetadata.Function.IsAsync)
+            StartAsyncFunctionTask(methodMetadata.Function, methodArgs, methodEnvironment, methodFile.ConstantPool);
+        else
+            CallFunction(methodMetadata.Function, methodArgs, methodFile.ConstantPool,
+                methodModuleGlobals);
     }
 }

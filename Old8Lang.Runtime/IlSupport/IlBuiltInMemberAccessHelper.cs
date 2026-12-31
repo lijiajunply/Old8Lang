@@ -161,6 +161,8 @@ internal static class IlBuiltInMemberAccessHelper
             };
             if (memberName is null) continue;
             var normalized = item is LangValueType langValue ? IlDynamicIntrinsics.UnwrapResult(langValue) : item;
+            if (classInstance.GetConstrainedFieldAnnotation(memberName) is { } constraint)
+                normalized = IlDynamicIntrinsics.ValidateFieldType(normalized, constraint, memberName, position);
             if (!classInstance.TrySetField(memberName, normalized))
             {
                 throw new AttributeError(position, memberName, className);

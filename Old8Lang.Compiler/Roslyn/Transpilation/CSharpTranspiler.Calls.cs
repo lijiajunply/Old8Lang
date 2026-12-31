@@ -121,7 +121,7 @@ public sealed partial class CSharpTranspiler
         }
 
         if (_currentClassName is not null && _classes.TryGetValue(_currentClassName, out var currentClass) &&
-            TryFindMember(currentClass, name, out var currentField, out var currentMethod, out _))
+            TryFindMember(currentClass, name, out var currentField, out var currentMethod, out var currentFieldOwner))
         {
             if (currentMethod is not null && currentMethod.IsStatic)
             {
@@ -142,13 +142,14 @@ public sealed partial class CSharpTranspiler
                 return "global::Old8Lang.Runtime.IlSupport.IlStructuredConcurrency.RegisterTaskResult(" +
                        $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.InvokeInstance(this, " +
                        $"{CSharpLiteralEncoder.String(name)}, {EmitPositionalArray(arguments)}, " +
-                       $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)}))";
+                       $"{PositionExpression(position)}, {_managerExpression}, {EmitNamedArray(namedArguments)}, " +
+                       $"{CallerClassNameExpression()}, {CallerClassChainExpression()}))";
             }
 
             if (currentField is not null)
             {
                 var fieldAccess = currentField.IsStatic
-                    ? GlobalStaticFieldName(currentClass, currentField)
+                    ? StaticFieldReadExpression(currentFieldOwner, currentField)
                     : $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.GetMember(this, " +
                       $"{CSharpLiteralEncoder.String(name)}, {PositionExpression(position)}, {_managerExpression})";
                 return EmitCallableInvocation(fieldAccess, arguments, namedArguments, position);

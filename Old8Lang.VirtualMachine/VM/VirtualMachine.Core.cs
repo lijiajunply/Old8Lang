@@ -167,7 +167,8 @@ public partial class VirtualMachine : IVirtualMachine
         _baseDirectory = baseDirectory ?? Directory.GetCurrentDirectory();
         _standardLibraries = standardLibraries;
         _dslPlugins = dslPlugins ?? DslPluginDirectory.Empty;
-        _moduleLoader = new ModuleLoader(_baseDirectory, _standardLibraries, _bytecodeFile.SourceFilePath);
+        _moduleLoader = new ModuleLoader(_baseDirectory, _standardLibraries, _bytecodeFile.SourceFilePath,
+            _bytecodeFile.PreprocessorSymbols.ToHashSet(StringComparer.Ordinal));
         _globals = sharedGlobals ?? new ConcurrentDictionary<string, GlobalSlot>(StringComparer.Ordinal);
         _globalsState = sharedGlobalsState ?? new GlobalTableState();
         _globalsOwnerId = sharedGlobals != null
@@ -201,16 +202,23 @@ public partial class VirtualMachine : IVirtualMachine
                 GetOrCreateGlobalSlot(classMetadata.Name).Value = classMetadata;
                 _classByName.TryAdd(classMetadata.Name, classMetadata);
 
+                classMetadata.StaticFieldsInitialized = false;
                 foreach (var staticField in classMetadata.StaticFields)
                 {
-                    if (staticField.IsDefaultNull)
+                    if (staticField.DefaultValueIndex == BytecodeCompiler.DeferredFieldInitializerMarker)
+                    {
+                        classMetadata.StaticFieldValues[staticField.Name] = null;
+                    }
+                    else if (staticField.IsDefaultNull)
                     {
                         classMetadata.StaticFieldValues[staticField.Name] = null;
                     }
                     else if (staticField.DefaultValueIndex >= 0 && staticField.DefaultValueIndex < _bytecodeFile.ConstantPool.Count)
                     {
                         var defaultValue = _bytecodeFile.ConstantPool.GetConstant(staticField.DefaultValueIndex);
-                        classMetadata.StaticFieldValues[staticField.Name] = defaultValue;
+                        classMetadata.StaticFieldValues[staticField.Name] =
+                            ValidateFieldInitializerValue(staticField, defaultValue, classMetadata.Name,
+                                classMetadata.GenericTypeMapping, classMetadata.DeclarationPosition);
                     }
                     else
                     {
@@ -219,8 +227,11 @@ public partial class VirtualMachine : IVirtualMachine
                 }
             }
 
-            RegisterExtensionMethods();
         }
+
+        // worker VM 与主 VM 共享字节码文件，但扩展方法包装器要绑定到各自主机实例；
+        // 即使跳过运行期元数据初始化，也必须为当前 VM 实例登记扩展方法。
+        RegisterExtensionMethods();
     }
 
     private VirtualMachine CreateWorkerVirtualMachine()
@@ -543,6 +554,21 @@ public partial class VirtualMachine : IVirtualMachine
     {
         GetOrCreateGlobalSlot(name).SetValue(VmValue.FromObject(value));
     }
+
+    /// <summary>带源码位置地回退写入全局槽位（闭包环境未捕获该名字时使用）。</summary>
+    private void SetGlobalVmValueAt(string name, VmValue value, Instruction instruction, bool fromNested)
+    {
+        var slot = GetOrCreateGlobalSlot(name);
+        slot.SetValue(value);
+        slot.LastStoreLine = instruction.LineNumber ?? 0;
+        slot.LastStoreColumn = instruction.ColumnNumber ?? 0;
+        slot.LastStoreFromNested = fromNested;
+    }
+
+    /// <summary>是否为顶层主函数帧（函数与类方法体等非 &lt;main&gt; 帧的全局写入属于嵌套写回）。</summary>
+    private static bool IsMainExecutionFrame(CallFrame? frame) =>
+        frame?.Function is null ||
+        string.Equals(frame.Function.Name, "<main>", StringComparison.Ordinal);
 
     /// <summary>
     /// 把当前全局表转成模块存储：普通名字复制当前值；本文件顶层从其它模块

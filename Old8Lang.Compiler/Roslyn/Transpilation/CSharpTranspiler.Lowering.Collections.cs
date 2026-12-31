@@ -64,6 +64,14 @@ public sealed partial class CSharpTranspiler
         var collection = Lower(target, default);
         var subscript = Lower(key, default);
         var value = Lower(set.Value, default);
+        var elementAnnotation = RuntimeAnnotation(TryGetListElementAnnotation(TryGetDeclaredAnnotation(target)));
+        if (elementAnnotation is not null)
+        {
+            value = new Lowered("global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
+                                $"{value.Code}, {CSharpLiteralEncoder.String(elementAnnotation)}, " +
+                                $"\"列表元素\", {PositionExpression(set.Position)})", StaticType.Object);
+            _needsMark = true;
+        }
         _functionUsesRuntime = true;
         writer.WriteLine($"{FastOps}.SetItem({collection.Code}, {IndexArgument(subscript)}, {value.Code}, " +
                          $"{SourceArguments(_statementPosition)});");

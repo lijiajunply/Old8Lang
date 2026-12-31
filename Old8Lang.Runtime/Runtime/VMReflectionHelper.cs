@@ -302,13 +302,16 @@ public static class VMReflectionHelper
     /// </summary>
     public static List<(string, object?)> CreateMethodInfoTuples(MethodMetadata method)
     {
+        var parameterCount = method.Function.Parameters.Count;
+        if (!method.IsStatic && parameterCount > 0 && method.Function.Parameters[0] == "this")
+            parameterCount--;
         return
         [
             ("name", method.Name),
             ("isStatic", method.IsStatic),
             ("isPublic", method.AccessModifier == AccessModifier.Public),
             ("isPrivate", method.AccessModifier == AccessModifier.Private),
-            ("parameterCount", method.Function.Parameters.Count)
+            ("parameterCount", parameterCount)
         ];
     }
 

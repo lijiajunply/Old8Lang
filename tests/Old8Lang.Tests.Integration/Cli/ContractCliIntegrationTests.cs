@@ -152,4 +152,25 @@ public class ContractCliIntegrationTests : IDisposable
         var (exitCode, _) = RunCommand(new SyntaxTestCommand(), file);
         Assert.Equal(0, exitCode);
     }
+
+    [Fact]
+    public void SyntaxTestCommand_PreprocessesLocalAndCommandLineSymbols()
+    {
+        var file = Path.Combine(_directory, "preprocessor.old8");
+        File.WriteAllText(file, """
+            #define LOCAL
+            #if LOCAL && EXTERNAL
+            value <- 42
+            #else
+            value <-
+            #endif
+            """);
+
+        var (withoutSymbol, _) = RunCommand(new SyntaxTestCommand(), file);
+        var (withSymbol, output) = RunCommand(new SyntaxTestCommand(), file, "-D", "EXTERNAL");
+
+        Assert.NotEqual(0, withoutSymbol);
+        Assert.Equal(0, withSymbol);
+        Assert.Contains("42", output);
+    }
 }

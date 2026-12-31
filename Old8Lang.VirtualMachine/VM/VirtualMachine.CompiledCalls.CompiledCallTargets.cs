@@ -132,7 +132,7 @@ public partial class VirtualMachine
             var receiverObject = receiver.AsObject;
             if (receiverObject is List<object?> list && (methodName == "Add" || methodName == "add"))
             {
-                list.Add(a0.ToObject());
+                list.Add(ValidateNativeListElementForAdd(list, a0, instruction));
                 return a0;
             }
 

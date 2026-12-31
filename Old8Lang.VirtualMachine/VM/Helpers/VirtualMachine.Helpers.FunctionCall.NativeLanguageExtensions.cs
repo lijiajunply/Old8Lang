@@ -10,30 +10,32 @@ namespace Old8Lang.Bytecode.VM;
 
 public partial class VirtualMachine
 {
-    private bool TryHandleLanguageExtensionNative(string funcName, object?[] args, out object? result)
+    private bool TryHandleLanguageExtensionNative(string funcName, object?[] args,
+        Core.Instruction? instruction, out object? result)
     {
+        var callPosition = instruction is null ? default : GetPosition(instruction);
         switch (funcName)
         {
             case "__dict_set":
             {
                 if (args.Length >= 3 && args[0] is IDictionary targetDictionary)
                 {
-                    DictionaryConstructionRuntime.SetObjectEntry(targetDictionary, args[1], args[2], new SourcePosition());
+                    DictionaryConstructionRuntime.SetObjectEntry(targetDictionary, args[1], args[2], callPosition);
                     result = null;
                     return true;
                 }
-                throw new TypeError(new SourcePosition(), "字典写入辅助函数的目标必须是字典");
+                throw new TypeError(callPosition, "字典写入辅助函数的目标必须是字典");
             }
 
             case "__dict_spread":
             {
                 if (args.Length >= 2 && args[0] is IDictionary targetDictionary)
                 {
-                    DictionaryConstructionRuntime.AppendObjectSpread(targetDictionary, args[1], new SourcePosition());
+                    DictionaryConstructionRuntime.AppendObjectSpread(targetDictionary, args[1], callPosition);
                     result = null;
                     return true;
                 }
-                throw new TypeError(new SourcePosition(), "字典展开辅助函数的目标必须是字典");
+                throw new TypeError(callPosition, "字典展开辅助函数的目标必须是字典");
             }
 
             case "__check_loop_invariant":

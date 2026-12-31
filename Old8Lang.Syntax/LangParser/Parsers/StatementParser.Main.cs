@@ -203,9 +203,7 @@ public partial class StatementParser : ParserBase
         {
             // 在消费 async token 之前收集文档注释
             var docComment = CollectPrecedingDocComments();
-            // 保存 async 关键字的位置
             var asyncPosition = CreateSourcePosition(CurrentToken);
-
             Expect(LangTokenType.Async);
 
             // 结构化并发块：async scope { ... }
@@ -224,6 +222,8 @@ public partial class StatementParser : ParserBase
                     throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
                         "语法错误：async scope 只能在异步函数内使用。");
                 CurrentIndex++;
+                if (CurrentToken.Type != LangTokenType.LeftBrace)
+                    throw CreateSyntaxError("语法错误：async scope 必须使用花括号包围语句块。");
                 var scopeBlock = ParseBlock();
                 return new AsyncScopeStatement(scopeBlock, asyncPosition);
             }
@@ -383,6 +383,12 @@ public partial class StatementParser : ParserBase
             LangTokenType.Mixin or
             LangTokenType.Abstract)
         {
+            if (Context.FunctionScopeDepth > 0 &&
+                (CurrentToken.Type == LangTokenType.Class ||
+                 CurrentToken.Type == LangTokenType.Abstract && Peek().Type == LangTokenType.Class))
+            {
+                throw CreateSyntaxError("类声明不能放在函数、方法或 lambda 内");
+            }
             return _classParser.ParseClassDeclaration();
         }
 

@@ -16,7 +16,6 @@ public class VmNativeErrorBoundaryTests
 
     [Theory]
     [InlineData("x <- 1\nGetClassInfo(5)", typeof(InvalidOperationException))]
-    [InlineData("x <- 1\nAtomicIntSet(\"a\", 1)", typeof(FormatException))]
     [InlineData("x <- 1\nCyclicBarrierCreate(0)", typeof(ArgumentOutOfRangeException))]
     public void HostFailure_KeepsCauseAndCallPosition(string code, Type cause)
     {
@@ -24,6 +23,15 @@ public class VmNativeErrorBoundaryTests
 
         Assert.IsType(cause, error.InnerException);
         Assert.Contains(error.InnerException!.Message, error.OriginalMessage);
+        Assert.Equal(2, error.Position.Line);
+    }
+
+    [Fact]
+    public void NativeLanguageValidationError_HasCallPosition()
+    {
+        var error = Run<InvalidOperationError>("x <- 1\nAtomicIntSet(\"a\", 1)");
+
+        Assert.Contains("参数必须是整数", error.OriginalMessage);
         Assert.Equal(2, error.Position.Line);
     }
 

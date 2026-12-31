@@ -181,7 +181,8 @@ public partial class VirtualMachine
             VmMethod(nameof(CompiledLoadGlobal), typeof(Instruction), typeof(ClosureEnvironment), typeof(BytecodeFile));
 
         private static readonly MethodInfo HStoreGlobal =
-            VmMethod(nameof(CompiledStoreGlobal), typeof(Instruction), typeof(ClosureEnvironment), typeof(VmValue));
+            VmMethod(nameof(CompiledStoreGlobal), typeof(Instruction), typeof(ClosureEnvironment), typeof(VmValue),
+                typeof(bool));
 
         private static readonly MethodInfo HAssertType =
             VmMethod(nameof(CompiledAssertType), typeof(Instruction), typeof(BytecodeFile), typeof(VmValue));
@@ -190,7 +191,7 @@ public partial class VirtualMachine
             VmMethod(nameof(CompiledGuardedStoreLocal), typeof(Instruction), typeof(int), typeof(VmValue), typeof(BytecodeFile), typeof(VmValue[]));
 
         private static readonly MethodInfo HGuardedStoreGlobal =
-            VmMethod(nameof(CompiledGuardedStoreGlobalCore), typeof(Instruction), typeof(Instruction), typeof(ClosureEnvironment), typeof(VmValue), typeof(BytecodeFile));
+            VmMethod(nameof(CompiledGuardedStoreGlobalCore), typeof(Instruction), typeof(Instruction), typeof(ClosureEnvironment), typeof(VmValue), typeof(BytecodeFile), typeof(bool));
 
         private static readonly MethodInfo HValidateRequired =
             VmMethod(nameof(CompiledValidateRequired), typeof(Instruction), typeof(VmValue));
@@ -221,6 +222,9 @@ public partial class VirtualMachine
 
         private static readonly MethodInfo HMarkAnnotationActive =
             VmMethod(nameof(CompiledMarkAnnotationActive), typeof(Instruction), typeof(ClosureEnvironment));
+
+        private static readonly MethodInfo HMarkAnnotationActiveLocal =
+            VmMethod(nameof(CompiledMarkAnnotationActiveLocal), typeof(Instruction), typeof(VmValue[]));
 
         private static readonly MethodInfo HValidateReturn =
             VmMethod(nameof(CompiledValidateReturn), typeof(Instruction), typeof(BytecodeFile), typeof(FunctionMetadata), typeof(VmValue));
@@ -577,7 +581,7 @@ public partial class VirtualMachine
 
             hint = hintValue;
             var indexed = _vm._bytecodeFile.Functions[hint];
-            if (indexed.Name != name || indexed.IsDecorated || indexed.NeedsClosureEnvironment)
+            if (indexed.Name != name || indexed.IsDecorated || indexed.IsNameRebound || indexed.NeedsClosureEnvironment)
             {
                 return false;
             }

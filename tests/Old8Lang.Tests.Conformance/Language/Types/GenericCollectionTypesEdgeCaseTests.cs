@@ -373,7 +373,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
@@ -398,7 +398,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
@@ -423,7 +423,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
@@ -448,7 +448,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
@@ -474,7 +474,7 @@ func test():int {
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        var exception = Assert.Throws<CompilerException>(() =>
+        var exception = Assert.Throws<TypeError>(() =>
             Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 

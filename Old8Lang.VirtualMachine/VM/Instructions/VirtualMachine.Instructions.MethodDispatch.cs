@@ -116,6 +116,10 @@ public partial class VirtualMachine
                 // 检查是否是静态类一等值（如 t <- Task; t.Delay(10) 或 a <- Assert; a.Equal(expected: 1, actual: 1)）
                 if (obj is VmStaticClassValue staticClassValue)
                 {
+                    if (staticClassValue.ClassName == "TaskScheduler" && methodName == "Default")
+                    {
+                        throw new AttributeError(GetPosition(instruction), methodName, staticClassValue.ClassName);
+                    }
                     if (!VmStaticClassRegistry.TryCanonicalize(staticClassValue.ClassName, methodName, out _, out var qualifiedName))
                     {
                         throw new AttributeError(GetPosition(instruction), methodName, staticClassValue.ClassName);
@@ -198,7 +202,11 @@ public partial class VirtualMachine
                     {
                         if (builtinCache.InstanceMethod != null)
                         {
-                            result = builtinCache.InstanceMethod.ExecuteInVM(obj, args);
+                            try { result = builtinCache.InstanceMethod.ExecuteInVM(obj, args); }
+                            catch (OverflowError error) when (methodName is "Sum" or "sum" && error.Position.Line <= 0 && error.OriginalMessage == "数值溢出: 整数求和")
+                            {
+                                throw new OverflowError(GetPosition(instruction), "整数求和");
+                            }
                         }
                         else
                         {

@@ -16,42 +16,37 @@ internal static class UsingStatementRuntimeExtensions
 
 
     /// <summary>
-    /// 释放资源
+    /// 释放资源（R4）：dispose/Dispose 抛出的异常原样向外传播，
+    /// 块体已有异常时由释放异常取代。
     /// </summary>
-    /// <remarks>
-    /// dispose 抛出的异常与 defer 同规：捕获并打印 <c>Defer执行异常: ...</c> 到 stderr，
-    /// 不向 using 之外传播，块后续代码继续执行。
-    /// </remarks>
-    private static void DisposeResource(LangValueType resource)
+    private static void DisposeResource(LangValueType resource, VariateManager manager)
     {
-        try
+        switch (resource)
         {
             // 1. 如果是整数值（资源ID），尝试通过ResourceManager释放
-            if (resource is IntLangValue intVal)
-            {
+            case IntLangValue intVal:
                 ResourceManager.TryDispose(intVal.Value);
-            }
-            // 2. 如果是 AnyLangValue（用户自定义类实例），尝试调用 dispose 方法
-            else if (resource is AnyLangValue anyValue)
-            {
-                anyValue.TryDispose();
-            }
+                return;
+            // 2. 如果是 AnyLangValue（用户自定义类实例），尝试调用 dispose/Dispose 方法
+            case AnyLangValue anyValue:
+                anyValue.TryDispose(manager);
+                return;
             // 3. 如果实现了IDisposable接口，直接调用Dispose
-            else if (resource is IDisposable disposable)
-            {
+            case IDisposable disposable:
                 disposable.Dispose();
-            }
-            else
-            {
-                LifecycleRuntime.FindDisposeMethod(resource.GetType())?.Invoke(resource, null);
-            }
+                return;
+        }
+
+        var disposeMethod = LifecycleRuntime.FindDisposeMethod(resource.GetType());
+        if (disposeMethod is null)
+            return;
+        try
+        {
+            disposeMethod.Invoke(resource, null);
         }
         catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
         {
-            LifecycleRuntime.ReportDeferFailure(ex.InnerException);
-        }
-        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
-            LifecycleRuntime.ReportDeferFailure(ex);
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
         }
     }
     extension(UsingStatement node)
@@ -62,80 +57,104 @@ internal static class UsingStatementRuntimeExtensions
         internal void RunWithGeneratorContext(VariateManager manager)
         {
             var context = manager.GeneratorContext!;
+            var currentPath = context.GetCurrentPath();
+            var usingPath = currentPath + "/using_block";
+            var cacheKey = "__using_resource__" + usingPath;
 
-            // 检查是否从using块内恢复
+            // 只有在 yield 之后恢复且保存的执行路径确实穿过本 using 块时才走恢复分支；
+            // 首次进入不能伪造 ExecutionPath，否则内部 Block 会把整个 using 块误判为恢复而跳过。
             bool isResumingFromUsingBlock = !string.IsNullOrEmpty(context.ExecutionPath) &&
-                                            context.ExecutionPath.Contains("/using_block");
+                                            (context.ExecutionPath == usingPath ||
+                                             context.ExecutionPath.StartsWith(usingPath + "/", StringComparison.Ordinal));
 
             if (isResumingFromUsingBlock)
             {
-                // 从using块内恢复，继续执行
+                LangValueType? resource = null;
+                if (context.AsyncStreamCache.TryGetValue(cacheKey, out var cached) && cached is LangValueType cachedResource)
+                {
+                    resource = cachedResource;
+                }
+                else if (node.VariableName is not null)
+                {
+                    resource = manager.GetValue(new LangId(node.VariableName));
+                }
+
+                context.PathStack.Push("/using_block");
                 try
                 {
                     node.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(manager));
                 }
                 finally
                 {
-                    // 清理资源
-                    if (node.VariableName is not null)
+                    context.PathStack.Pop();
+                    if (!context.HasYielded)
                     {
-                        var resource = manager.GetValue(new LangId(node.VariableName));
-                        if (resource != null) DisposeResource(resource);
+                        if (resource is not null) DisposeResource(resource, manager);
+                        context.AsyncStreamCache.Remove(cacheKey);
                     }
                 }
+
+                return;
             }
-            else
+
+            // 首次进入 using 语句
+            var createdResource = node.ResourceExpression.Accept(RuntimeVisitors.CreateInterpreter(manager));
+            if (node.VariableName is not null)
             {
-                // 首次进入using语句
-                var resource = node.ResourceExpression.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                manager.Set(new LangId(node.VariableName), createdResource);
+            }
 
-                if (node.VariableName is not null)
+            if (!context.AsyncStreamCache.ContainsKey(cacheKey))
+                context.AsyncStreamCache[cacheKey] = createdResource;
+
+            context.PathStack.Push("/using_block");
+            try
+            {
+                node.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+            }
+            finally
+            {
+                context.PathStack.Pop();
+                if (!context.HasYielded)
                 {
-                    manager.Set(new LangId(node.VariableName), resource);
-                }
-
-                // 设置执行路径
-                var oldPath = context.ExecutionPath;
-                context.ExecutionPath = $"{oldPath}/using_block";
-
-                try
-                {
-                    node.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                }
-                finally
-                {
-                    // 恢复执行路径
-                    context.ExecutionPath = oldPath;
-
-                    // 清理资源
-                    DisposeResource(resource);
+                    DisposeResource(createdResource, manager);
+                    context.AsyncStreamCache.Remove(cacheKey);
                 }
             }
         }
 
         /// <summary>
-        /// 标准模式执行（非生成器）
+        /// 标准模式执行（非生成器）：using 块创建独立块作用域（CMD-018）。
         /// </summary>
         internal void RunStandard(VariateManager manager)
         {
             // 1. 执行资源表达式
             var resource = node.ResourceExpression.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-            // 2. 如果有变量名，注册到作用域
+            // 资源变量声明在 using 外层作用域（using 结束后仍可访问并观察到已释放状态）；
+            // 只有 using 块体本身引入独立块作用域（CMD-018）。
             if (node.VariableName is not null)
             {
                 manager.Set(new LangId(node.VariableName), resource);
             }
 
+            manager.AddChildren();
             try
             {
-                // 3. 执行using块
-                node.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                try
+                {
+                    // 2. 执行using块
+                    node.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                }
+                finally
+                {
+                    // 3. 自动调用 Dispose（释放异常向外传播）
+                    DisposeResource(resource, manager);
+                }
             }
             finally
             {
-                // 4. 自动调用Dispose
-                DisposeResource(resource);
+                manager.RemoveChildren();
             }
         }
     }

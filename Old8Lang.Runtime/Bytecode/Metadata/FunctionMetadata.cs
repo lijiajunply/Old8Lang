@@ -101,6 +101,12 @@ public partial class FunctionMetadata
     /// </remarks>
     public bool IsDecorated { get; set; }
 
+    /// <summary>函数名在声明后被重新赋值过（可能指向其他函数/闭包/不可调用值），调用不能静态直连原函数体。</summary>
+    public bool IsNameRebound { get; set; }
+
+    /// <summary>重绑定发生在外层函数/方法/lambda 体内，执行时机晚于声明，不能再按声明前 dual-use 回退。</summary>
+    public bool IsNestedRebound { get; set; }
+
     /// <summary>是否需要在取得闭包环境后才能调用（嵌套具名函数捕获了外层局部变量）</summary>
     /// <remarks>
     /// 嵌套具名函数捕获外层局部变量时，声明处发出的是 MakeClosure —— 捕获值按值快照存在
@@ -148,7 +154,11 @@ public partial class FunctionMetadata
         {
             if (defaultValue == null)
             {
-                writer.Write((byte)0); // null标记
+                writer.Write((byte)0); // 无默认值
+            }
+            else if (ReferenceEquals(defaultValue, NullDefaultSentinel))
+            {
+                writer.Write((byte)2); // 显式默认 null（2.6）
             }
             else
             {
@@ -239,7 +249,12 @@ public partial class FunctionMetadata
         for (int i = 0; i < defaultValueCount; i++)
         {
             byte nullMarker = reader.ReadByte();
-            func.DefaultValues.Add(nullMarker == 0 ? null : ReadDefaultValue(reader));
+            func.DefaultValues.Add(nullMarker switch
+            {
+                0 => null,
+                2 => NullDefaultSentinel,
+                _ => ReadDefaultValue(reader)
+            });
         }
 
         // 2.4：非常量默认值的初始化函数索引

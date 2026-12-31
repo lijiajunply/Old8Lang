@@ -94,16 +94,26 @@ public partial class VirtualMachine
                     break;
 
                 case OpCode.MarkAnnotationActive:
-                    if (instruction.Operand is not string)
+                    if (instruction.Operand is string)
+                    {
+                        Emit(Expression.Call(
+                            _vmParam,
+                            HMarkAnnotationActive,
+                            BuildLoadInstruction(index),
+                            _closureEnvParam));
+                    }
+                    else if (instruction.Operand is int)
+                    {
+                        Emit(Expression.Call(
+                            _vmParam,
+                            HMarkAnnotationActiveLocal,
+                            BuildLoadInstruction(index),
+                            _localsParam));
+                    }
+                    else
                     {
                         throw new UnsupportedCompiledFunctionException();
                     }
-
-                    Emit(Expression.Call(
-                        _vmParam,
-                        HMarkAnnotationActive,
-                        BuildLoadInstruction(index),
-                        _closureEnvParam));
                     break;
 
                 case OpCode.Add:

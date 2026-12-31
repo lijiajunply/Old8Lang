@@ -26,6 +26,10 @@ internal sealed class ClassInstanceLayout
     /// </summary>
     internal object? DeferredFieldDefaultsPlan { get; set; }
 
+    /// <summary>字段名 → 声明该实例字段的类或 Mixin 及其字节码文件，用于查找运行期默认值初始化函数。</summary>
+    internal Dictionary<string, DeferredFieldOwner> DeferredFieldOwners { get; set; } =
+        new(StringComparer.Ordinal);
+
     /// <summary>
     /// 继承链上是否存在 init 专用属性 setter：只有这类类在构造阶段需要维护属性初始化守卫。
     /// </summary>
@@ -87,6 +91,14 @@ internal sealed class ClassInstanceLayout
         return false;
     }
 }
+
+/// <summary>延迟字段默认值的精确声明者：类名/Mixin 引用与其所属字节码文件。</summary>
+internal sealed record DeferredFieldOwner(
+    string OwnerName,
+    string SourceName,
+    BytecodeFile File,
+    FieldMetadata Field,
+    MixinMetadata? Mixin);
 
 /// <summary>
 /// 类的公开实例成员：从基类到子类排列，同名成员以最靠近子类的声明为准

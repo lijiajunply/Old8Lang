@@ -86,6 +86,7 @@ public class LangListForEachMethod : BaseLangListMethod
         }
 
         var action = arguments[0];
+        Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(action, "ForEach");
         var vm = Bytecode.Core.VMContext.CurrentVM;
         if (vm == null)
         {

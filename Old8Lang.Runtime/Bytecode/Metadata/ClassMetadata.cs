@@ -34,6 +34,9 @@ public class FieldMetadata
     /// <summary>字段类型名称（可选，用于类型提示）</summary>
     public string? TypeName { get; set; }
 
+    /// <summary>字段默认值延迟到运行期求值的元数据标记。</summary>
+    public const int DeferredFieldInitializerMarker = -2;
+
     /// <summary>默认值在常量池中的索引（-1表示无默认值）</summary>
     public int DefaultValueIndex { get; set; } = -1;
 
@@ -287,6 +290,15 @@ public class ClassMetadata
     /// value: 字段值
     /// </summary>
     public Dictionary<string, object?> StaticFieldValues { get; set; } = new();
+
+    private volatile bool _staticFieldsInitialized;
+
+    /// <summary>运行期标记：本类的静态字段初始化函数是否已执行（不序列化）。</summary>
+    public bool StaticFieldsInitialized
+    {
+        get => _staticFieldsInitialized;
+        set => _staticFieldsInitialized = value;
+    }
 
     /// <summary>泛型类型参数映射（用于泛型类实例化）</summary>
     /// <remarks>例如: Container&lt;int?> 时为 {"T": "int"}</remarks>

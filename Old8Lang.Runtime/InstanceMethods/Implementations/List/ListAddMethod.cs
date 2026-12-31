@@ -40,9 +40,17 @@ public class ListAddMethod : BaseInstanceMethod
     {
         var list = (ListLangValue)instance;
         var item = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
+        item = ValidateItem(list, item, position);
         return list.IsImmutable
             ? list.AppendImmutable(item)
             : AddMutable(list, item);
+    }
+
+    private static LangValueType ValidateItem(ListLangValue list, LangValueType item, SourcePosition position)
+    {
+        if (string.IsNullOrWhiteSpace(list.ElementType)) return item;
+        return Old8Lang.TypeSystem.TypeChecker.ValidateAssignmentValue(list.ElementType, item, position,
+            "列表元素", $"列表元素类型不匹配（期望 {list.ElementType}）");
     }
 
     private static LangValueType AddMutable(ListLangValue list, LangValueType item)
@@ -66,6 +74,7 @@ public class ListAddMethod : BaseInstanceMethod
         if (instance is ListLangValue listLangValue)
         {
             var item = IlValueBridge.Wrap(arguments[0]);
+            item = ValidateItem(listLangValue, item, new SourcePosition());
             if (listLangValue.IsImmutable)
                 return listLangValue.AppendImmutable(item);
             lock (listLangValue.GetSyncRoot())
@@ -74,12 +83,24 @@ public class ListAddMethod : BaseInstanceMethod
                 listLangValue.Values.Add(item);
             }
 
-            return arguments[0];
+            return Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.UnwrapResult(item);
         }
 
         if (instance is System.Collections.IList list)
         {
             var item = arguments[0];
+            var annotation = Old8Lang.Execution.NativeListElementAnnotationStore.GetElementAnnotation(list);
+            if (!string.IsNullOrWhiteSpace(annotation))
+            {
+                var position = Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ??
+                               new SourcePosition();
+                var validated = Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(
+                    item, annotation, "列表元素", position);
+                item = validated is LangValueType langValue
+                    ? Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.UnwrapResult(langValue)
+                    : validated;
+            }
+
             lock (list)
             {
                 CapacityListRuntime.EnsureBeforeAdd(list, 1);

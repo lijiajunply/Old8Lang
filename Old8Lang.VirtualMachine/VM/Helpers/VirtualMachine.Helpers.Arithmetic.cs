@@ -70,6 +70,11 @@ public partial class VirtualMachine
     private static SourcePosition ResolveOverflowPosition(Instruction? instruction, SourcePosition position) =>
         instruction is not null ? GetPosition(instruction) : position;
 
+    private static VmValue NormalizeEnumOperand(VmValue value) =>
+        value.Kind == VmValueKind.Object && value.AsObject is EnumLangValue enumValue
+            ? VmValue.FromInt(enumValue.Value)
+            : value;
+
     private static LangValueType PlusLang(LangValueType left, LangValueType right, SourcePosition position) =>
         left is IntLangValue intLeft ? intLeft.Plus(right, position) : left.Plus(right);
 
@@ -197,38 +202,75 @@ public partial class VirtualMachine
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private VmValue Div(VmValue a, VmValue b, Instruction? instruction, SourcePosition position)
     {
+        a = NormalizeEnumOperand(a);
+        b = NormalizeEnumOperand(b);
+        var errorPosition = ResolveOverflowPosition(instruction, position);
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
         {
+            if (b.AsInt == 0)
+                throw new ZeroDivisionError(errorPosition);
             if (a.AsInt == int.MinValue && b.AsInt == -1)
-                throw new OverflowError(ResolveOverflowPosition(instruction, position), "整数除法");
+                throw new OverflowError(errorPosition, "整数除法");
             return VmValue.FromInt(a.AsInt / b.AsInt);
         }
 
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Double)
+        {
+            if (b.AsDouble == 0.0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromDouble(a.AsDouble / b.AsDouble);
+        }
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Double)
+        {
+            if (b.AsDouble == 0.0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromDouble(a.AsInt / b.AsDouble);
+        }
 
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Int)
+        {
+            if (b.AsInt == 0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromDouble(a.AsDouble / b.AsInt);
+        }
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Long)
+        {
+            if (b.AsLong == 0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromLong(a.AsLong / b.AsLong);
+        }
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
+        {
+            if (b.AsLong == 0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromLong(a.AsInt / b.AsLong);
+        }
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
+        {
+            if (b.AsInt == 0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromLong(a.AsLong / b.AsInt);
+        }
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Double)
+        {
+            if (b.AsDouble == 0.0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromDouble(a.AsLong / b.AsDouble);
+        }
 
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Long)
+        {
+            if (b.AsLong == 0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromDouble(a.AsDouble / b.AsLong);
+        }
 
-        return VmValue.FromObject(DivSlow(a.ToObject(), b.ToObject(), ResolveOverflowPosition(instruction, position)));
+        return VmValue.FromObject(DivSlow(a.ToObject(), b.ToObject(), errorPosition));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -243,41 +285,80 @@ public partial class VirtualMachine
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private VmValue Mod(VmValue a, VmValue b, Instruction? instruction, SourcePosition position)
     {
+        a = NormalizeEnumOperand(a);
+        b = NormalizeEnumOperand(b);
+        var errorPosition = ResolveOverflowPosition(instruction, position);
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
-            return VmValue.FromInt(a.AsInt % b.AsInt);
+        {
+            if (b.AsInt == 0)
+                throw new ZeroDivisionError(errorPosition);
+            return a.AsInt == int.MinValue && b.AsInt == -1
+                ? VmValue.FromInt(0)
+                : VmValue.FromInt(a.AsInt % b.AsInt);
+        }
 
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Double)
+        {
+            if (b.AsDouble == 0.0)
+                throw new ZeroDivisionError(errorPosition);
             return VmValue.FromDouble(a.AsDouble % b.AsDouble);
+        }
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Double)
-            return ModMixed(a.AsInt, b.AsDouble);
+            return ModMixed(a.AsInt, b.AsDouble, errorPosition);
 
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Int)
-            return ModMixed(a.AsDouble, b.AsInt);
+            return ModMixed(a.AsDouble, b.AsInt, errorPosition);
 
         return VmValue.FromObject(ModSlow(a.ToObject(), b.ToObject()));
     }
 
-    /// <summary>int 与 double 混合取模；除数为零时抛出的异常由各执行路径统一转换为 ZeroDivisionError。</summary>
-    private static VmValue ModMixed(double dividend, double divisor)
+    /// <summary>int 与 double 混合取模；除数为零时报语言级除零错误并指向操作位置。</summary>
+    private static VmValue ModMixed(double dividend, double divisor, SourcePosition position)
     {
-        if (divisor == 0)
-            throw new DivideByZeroException();
+        if (divisor == 0.0)
+            throw new ZeroDivisionError(position);
 
         return VmValue.FromDouble(dividend % divisor);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private VmValue Pow(VmValue a, VmValue b)
+    private VmValue Pow(VmValue a, VmValue b, Instruction instruction)
     {
+        a = NormalizeEnumOperand(a);
+        b = NormalizeEnumOperand(b);
+        var errorPosition = ResolveOverflowPosition(instruction, default);
+        var zeroBase = a.Kind switch
+        {
+            VmValueKind.Int => a.AsInt == 0,
+            VmValueKind.Long => a.AsLong == 0,
+            VmValueKind.Double => a.AsDouble == 0.0,
+            _ => false
+        };
+        var negativeExponent = b.Kind switch
+        {
+            VmValueKind.Int => b.AsInt < 0,
+            VmValueKind.Long => b.AsLong < 0,
+            VmValueKind.Double => b.AsDouble < 0.0,
+            _ => false
+        };
+        if (zeroBase && negativeExponent)
+            throw new ZeroDivisionError(errorPosition);
+
         // 整型底数与指数：结果为整数时保持 int，与解释器/IL 的类型契约一致。
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
         {
+            if (b.AsInt >= 0)
+            {
+                try { return VmValue.FromInt(Old8Lang.Runtime.CheckedIntegerPower.Calculate(a.AsInt, b.AsInt)); }
+                catch (OverflowException) { throw new OverflowError(errorPosition, "整数幂运算"); }
+            }
             var intResult = Math.Pow(a.AsInt, b.AsInt);
             if (double.IsNaN(intResult) || double.IsInfinity(intResult))
-                throw new OverflowError(new SourcePosition(), "整数幂运算");
+                throw new OverflowError(errorPosition, "整数幂运算");
 
-            if (Math.Abs(intResult - Math.Floor(intResult)) < 1e-15)
+            if (intResult == Math.Truncate(intResult) &&
+                intResult >= int.MinValue && intResult <= int.MaxValue)
                 return VmValue.FromInt((int)intResult);
             return VmValue.FromDouble(intResult);
         }

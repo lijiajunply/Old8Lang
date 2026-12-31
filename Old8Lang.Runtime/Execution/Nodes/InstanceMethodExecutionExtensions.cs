@@ -43,7 +43,7 @@ public static class InstanceMethodExecutionExtensions
             }
             catch (Exception ex)
             {
-                if (ex is Old8Exception || (method.PropagatesCallbackThrow && ex is ILanguageThrow))
+                if (ex is Old8Exception or ILanguageThrow)
                 {
                     throw;
                 }

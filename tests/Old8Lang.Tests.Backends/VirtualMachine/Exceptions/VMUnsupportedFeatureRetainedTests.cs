@@ -81,6 +81,17 @@ public class VMUnsupportedFeatureRetainedTests
         vm.Execute();
     }
 
+    [Fact]
+    public void TaskSchedulerProperty_CallThroughClassValue_IsRejected()
+    {
+        var output = RunAndCaptureOutput("""
+            schedulerClass <- TaskScheduler
+            try { schedulerClass.Default() } catch e { PrintLine(e.ErrorCode) }
+            """);
+
+        Assert.Equal("ATTRIBUTE_ERROR", output);
+    }
+
     /// <summary>
     /// 执行代码并捕获控制台输出
     /// </summary>

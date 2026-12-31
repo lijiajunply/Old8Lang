@@ -469,6 +469,29 @@ public static class VariableSlotPlanner
             case AsyncForInStatement asyncForIn:
                 CollectAssignments(asyncForIn.Body, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
+            case AsyncScopeStatement asyncScope:
+                CollectAssignments(asyncScope.Block, topLevelNames, assignments, deletions, insideFunctionScope);
+                break;
+            case ClassInit classInit:
+                CollectAssignments(classInit.Body, topLevelNames, assignments, deletions, insideFunctionScope: true);
+                break;
+            case ClassFuncInitStatement classFunc:
+                CollectAssignments(classFunc.Function.Body, topLevelNames, assignments, deletions,
+                    insideFunctionScope: true);
+                break;
+            case ClassFieldSetStatement classField:
+                CollectAssignmentsFromExpression(classField.Value, topLevelNames, assignments, deletions,
+                    insideFunctionScope: true);
+                break;
+            case ExtensionDeclaration extension:
+                foreach (var method in extension.ExtensionMethods)
+                    CollectAssignments(method.Body, topLevelNames, assignments, deletions,
+                        insideFunctionScope: true);
+                break;
+            case FuncRunStatement { Expression: not null } run:
+                CollectAssignmentsFromExpression(run.Expression, topLevelNames, assignments, deletions,
+                    insideFunctionScope);
+                break;
         }
     }
 
@@ -479,77 +502,29 @@ public static class VariableSlotPlanner
         HashSet<string> deletions,
         bool insideFunctionScope = false)
     {
-        switch (expression)
+        var stack = new Stack<(object Node, bool InFunction)>();
+        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        stack.Push((expression, insideFunctionScope));
+        while (stack.Count > 0)
         {
-            case LambdaExpression lambda:
-                CollectAssignments(lambda.Body, topLevelNames, assignments, deletions,
-                    insideFunctionScope: true);
-                break;
-            case FunctionCallExpression call:
-                CollectAssignmentsFromExpression(call.FunctionExpression, topLevelNames, assignments, deletions,
-                    insideFunctionScope);
-                foreach (var argument in call.Arguments)
-                    CollectAssignmentsFromExpression(argument, topLevelNames, assignments, deletions,
-                        insideFunctionScope);
-                break;
-            case CallExpression call:
-                foreach (var argument in call.Arguments)
-                    CollectAssignmentsFromExpression(argument, topLevelNames, assignments, deletions,
-                        insideFunctionScope);
-                break;
-            case Instance instance:
-                foreach (var argument in instance.Ids)
-                    CollectAssignmentsFromExpression(argument, topLevelNames, assignments, deletions,
-                        insideFunctionScope);
-                break;
-            case Operation { Left: not null, Right: not null } operation:
-                CollectAssignmentsFromExpression(operation.Left, topLevelNames, assignments, deletions,
-                    insideFunctionScope);
-                CollectAssignmentsFromExpression(operation.Right, topLevelNames, assignments, deletions,
-                    insideFunctionScope);
-                break;
-            case Operation { Left: null, Right: not null } operation:
-                CollectAssignmentsFromExpression(operation.Right, topLevelNames, assignments, deletions,
-                    insideFunctionScope);
-                break;
-            case Operation { Left: not null, Right: null } operation:
-                CollectAssignmentsFromExpression(operation.Left, topLevelNames, assignments, deletions,
-                    insideFunctionScope);
-                break;
-            case DictionaryLiteralExpression dictionary:
-                foreach (var item in dictionary.Items)
-                {
-                    if (item is DictionaryKeyValueItem pair)
-                    {
-                        CollectAssignmentsFromExpression(pair.Key, topLevelNames, assignments, deletions,
-                            insideFunctionScope);
-                        CollectAssignmentsFromExpression(pair.Value, topLevelNames, assignments, deletions,
-                            insideFunctionScope);
-                    }
-                    else if (item is DictionarySpreadItem spread)
-                        CollectAssignmentsFromExpression(spread.Source, topLevelNames, assignments, deletions,
-                            insideFunctionScope);
-                }
-                break;
-            case DictionaryComprehensionExpression comprehension:
-                foreach (var clause in comprehension.Clauses)
-                {
-                    CollectAssignmentsFromExpression(clause.Iterable, topLevelNames, assignments, deletions,
-                        insideFunctionScope);
-                    if (clause.Condition is not null)
-                        CollectAssignmentsFromExpression(clause.Condition, topLevelNames, assignments, deletions,
-                            insideFunctionScope);
-                }
-                CollectAssignmentsFromExpression(comprehension.Key, topLevelNames, assignments, deletions,
-                    insideFunctionScope);
-                CollectAssignmentsFromExpression(comprehension.Value, topLevelNames, assignments, deletions,
-                    insideFunctionScope);
-                break;
-            case ChainedComparisonExpression chain:
-                foreach (var operand in chain.Operands)
-                    CollectAssignmentsFromExpression(operand, topLevelNames, assignments, deletions,
-                        insideFunctionScope);
-                break;
+            var (node, inFunction) = stack.Pop();
+            if (!visited.Add(node)) continue;
+            switch (node)
+            {
+                case LambdaExpression lambda:
+                    CollectAssignments(lambda.Body, topLevelNames, assignments, deletions,
+                        insideFunctionScope: true);
+                    continue;
+                case LangId id:
+                    if (id.DefaultValue is not null) stack.Push((id.DefaultValue, inFunction));
+                    continue;
+                case OldStatement nestedStatement:
+                    CollectAssignments(nestedStatement, topLevelNames, assignments, deletions, inFunction);
+                    continue;
+            }
+
+            foreach (var child in AstNodeTraversal.EnumerateChildren(node))
+                stack.Push((child, inFunction));
         }
     }
 }

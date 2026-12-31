@@ -130,12 +130,16 @@ public class ApiTimeModuleConformanceTests
                 PrintLine("fromsec0=" + Time.FromUnixTimeSeconds(0, "yyyy-MM-dd HH:mm:ss"))
                 PrintLine("fromms0=" + Time.FromUnixTimeMilliseconds(0, "yyyy-MM-dd HH:mm:ss"))
                 PrintLine("nowyear=" + (Time.GetTimeNow("yyyy").Length == 4).ToStr())
+                tzBoundary <- Time.GetTimeInTimeZone("UTC")
+                Time.TimeStart()
+                stopBoundary <- Time.TimeStop()
+                PrintLine("tzBoundary=" + (tzBoundary.Length > 0).ToStr() + "|stopBoundary=" + (stopBoundary >= 0.0).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "rt=true\nconvert=1970-01-01 00:00:00\nformat=1970-01-01\n" +
                         "adddays0=2020-01-01\naddhours0=2020-01-01 00:00:00\naddmins0=2020-01-01 00:00:00\n" +
                         "addsecs0=2020-01-01 00:00:00\nfromsec0=1970-01-01 00:00:00\n" +
-                        "fromms0=1970-01-01 00:00:00\nnowyear=true\n")
+                        "fromms0=1970-01-01 00:00:00\nnowyear=true\ntzBoundary=true|stopBoundary=true\n")
         },
         new ConformanceCase
         {

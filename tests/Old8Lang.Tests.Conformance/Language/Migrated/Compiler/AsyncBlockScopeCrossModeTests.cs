@@ -52,7 +52,7 @@ public class AsyncBlockScopeCrossModeTests
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains(leakedName, interpError.Message);
 
-        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() =>
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<NameError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "async_block_scope"));
         Assert.Contains(leakedName, ilError.Message);
 

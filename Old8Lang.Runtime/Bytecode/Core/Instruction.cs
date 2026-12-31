@@ -117,6 +117,14 @@ public class Instruction
             writer.Write((byte)5);
             writer.Write(boolValue);
         }
+        else if (Operand is int[] intArrayValue)
+        {
+            // 2.6：整数数组操作数（LoadExtern / ImportNative 等的紧凑编码）
+            writer.Write((byte)8);
+            writer.Write(intArrayValue.Length);
+            foreach (var item in intArrayValue)
+                writer.Write(item);
+        }
         else if (Operand is object?[] arrayValue)
         {
             // 支持数组类型的操作数
@@ -175,6 +183,7 @@ public class Instruction
             4 => reader.ReadString(),
             5 => reader.ReadBoolean(),
             6 => ReadArray(reader),
+            8 => ReadIntArray(reader),
             _ => throw new InvalidOperationException($"未知的操作数类型: {operandType}")
         };
 
@@ -203,6 +212,17 @@ public class Instruction
         }
 
         return array;
+    }
+
+    private static int[] ReadIntArray(BinaryReader reader)
+    {
+        var length = reader.ReadInt32();
+        if (length is < 0 or > 1_000_000)
+            throw new InvalidDataException($"无效的整数数组操作数长度: {length}");
+        var values = new int[length];
+        for (var i = 0; i < length; i++)
+            values[i] = reader.ReadInt32();
+        return values;
     }
 
     private static string[] ReadStringArray(BinaryReader reader)

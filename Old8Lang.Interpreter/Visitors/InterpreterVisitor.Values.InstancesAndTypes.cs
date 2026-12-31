@@ -14,6 +14,36 @@ namespace Old8Lang.AST.Visitor;
 /// <summary>Partial implementation split from InterpreterVisitor.Values.</summary>
 public partial class InterpreterVisitor
 {
+    private LangValueType InvokeAsyncCallable(AsyncFuncLangValue asyncFunc, Instance node)
+    {
+        if (asyncFunc.IsAsyncGenerator)
+        {
+            if (asyncFunc.Accept(this) is not AsyncGeneratorLangValue asyncGen)
+                throw new InvalidOperationError(node, $"无法创建异步生成器 '{asyncFunc.Id?.IdName}'");
+            var paramValues = node.Ids.Select(t => t.Accept(this)).ToList();
+            if (asyncFunc.Ids is { Count: > 0 })
+            {
+                for (var i = paramValues.Count; i < asyncFunc.Ids.Count; i++)
+                {
+                    var id = asyncFunc.Ids[i];
+                    if (id.DefaultValue is not null)
+                        paramValues.Add(id.DefaultValue.Accept(this));
+                }
+
+                for (var i = 0; i < asyncFunc.Ids.Count && i < paramValues.Count; i++)
+                    asyncGen.SetParameter(asyncFunc.Ids[i].IdName, paramValues[i]);
+            }
+
+            return asyncGen;
+        }
+
+        var closed = asyncFunc.CapturedScope is not null
+            ? asyncFunc
+            : (AsyncFuncLangValue)asyncFunc.Accept(this);
+        return ShouldTraceUserCalls()
+            ? InvokeUserFunction(node.Id.IdName, node.Position, () => closed.RunAsync(manager, node.Ids))
+            : closed.RunAsync(manager, node.Ids);
+    }
 
     public LangValueType VisitInstance(Instance node)
     {
@@ -42,14 +72,30 @@ public partial class InterpreterVisitor
             try
             {
                 var shadowValue = manager.GetValue(new LangId(node.Id.IdName));
+                var bindingDepth = manager.GetBindingScopeDepth(node.Id.IdName);
                 locallyShadowed = shadowValue switch
                 {
-                    // 匿名 lambda 或捕获了外层环境的闭包属于局部绑定；
-                    // 顶层具名函数不是局部绑定，让同名实例方法优先
+                    // 匿名 lambda、局部闭包、重绑定到其他命名函数，以及任意非全局帧的局部/形参
+                    // 都属于局部绑定；顶层函数声明本身不遮蔽同名实例方法。
                     FuncLangValue shadowFunc => shadowFunc.IsLambdaExpression ||
-                                                shadowFunc.CapturedScope is not null,
+                                                (shadowFunc.CapturedScope is not null &&
+                                                 !manager.ImportInfos.Contains(shadowFunc)) ||
+                                                !string.Equals(shadowFunc.Id?.IdName, node.Id.IdName,
+                                                    StringComparison.Ordinal) ||
+                                                (bindingDepth > 0 &&
+                                                 bindingDepth != manager.FieldBindingScopeDepth),
+                    // 非可调用值不遮蔽同名函数声明：init <- 42 与 func init(v) 共存时
+                    // 读取变量得 42、调用 init(3) 仍解析到函数声明。
+                    AsyncFuncLangValue => true,
+                    AsyncGeneratorLangValue => true,
+                    NativeDelegateFuncLangValue => true,
+                    TypeTemplate => true,
+                    TaskStaticMethodWrapper => true,
+                    ThreadStaticMethodWrapper => true,
+                    GeneratorLangValue => true,
+                    NativeAnyLangValue => true,
                     null => false,
-                    _ => true
+                    _ => false
                 };
             }
             catch (Old8Exception)
@@ -112,7 +158,7 @@ public partial class InterpreterVisitor
                             asyncFunc.Ids?.Count == totalArgCount))
             .ToList();
 
-        if (matchingFunctions.Count > 0)
+        if (!locallyShadowed && matchingFunctions.Count > 0)
         {
             // 查找最匹配的函数
             object? bestMatch = null;
@@ -200,59 +246,7 @@ public partial class InterpreterVisitor
             if (bestMatch is not null)
             {
                 if (bestMatch is AsyncFuncLangValue asyncFunc)
-                {
-                    // 已捕获闭包的异步函数值（如异步 Lambda / 装饰器返回闭包）保留其原始 CapturedScope
-                    var closedFunc = asyncFunc.CapturedScope is not null && !asyncFunc.IsAsyncGenerator
-                        ? asyncFunc
-                        : asyncFunc.Accept(this);
-
-                    // 如果是异步生成器，需要设置参数
-                    if (closedFunc is AsyncGeneratorLangValue asyncGen)
-                    {
-                        // 计算参数值
-                        var paramValuesCopy = node.Ids.Select(t => t.Accept(this)).ToList();
-
-                        // 处理默认参数，补全缺失的参数值
-                        if (asyncFunc.Ids is { Count: > 0 })
-                        {
-                            for (var i = paramValuesCopy.Count; i < asyncFunc.Ids.Count; i++)
-                            {
-                                var id = asyncFunc.Ids[i];
-                                if (id.DefaultValue is not null)
-                                {
-                                    var defaultValue = id.DefaultValue.Accept(this);
-                                    paramValuesCopy.Add(defaultValue);
-                                }
-                            }
-                        }
-
-                        // 将参数值设置到异步生成器
-                        if (asyncFunc.Ids is { Count: > 0 })
-                        {
-                            for (var i = 0; i < asyncFunc.Ids.Count; i++)
-                            {
-                                var paramId = asyncFunc.Ids[i];
-                                var paramValue = paramValuesCopy[i];
-                                asyncGen.SetParameter(paramId.IdName, paramValue);
-                            }
-                        }
-
-                        result = asyncGen;
-                    }
-                    else if (closedFunc is AsyncFuncLangValue closedAsyncFunc)
-                    {
-                        // 如果是异步函数，调用 RunAsync()
-                        result = ShouldTraceUserCalls()
-                            ? InvokeUserFunction(node.Id.IdName, node.Position,
-                                () => closedAsyncFunc.RunAsync(manager, node.Ids))
-                            : closedAsyncFunc.RunAsync(manager, node.Ids);
-                    }
-                    else
-                    {
-                        // 不应该到达这里
-                        result = closedFunc;
-                    }
-                }
+                    result = InvokeAsyncCallable(asyncFunc, node);
                 else if (bestMatch is FuncLangValue funcValue)
                 {
                     // 如果是泛型函数且未实例化，尝试自动推断类型参数
@@ -311,6 +305,10 @@ public partial class InterpreterVisitor
                 // 后续处理...
                 if (idResult is TypeTemplate typeTemplate)
                 {
+                    if (typeTemplate.IsInterface || typeTemplate.IsMixin)
+                    {
+                        throw new Old8Lang.Error.NameError(node.Position, typeTemplate.ClassName);
+                    }
                     // 创建类的实例（使用 V2 架构）
                     var instance = typeTemplate.CreateInstanceWithInference(node.Ids, manager);
 
@@ -360,10 +358,7 @@ public partial class InterpreterVisitor
                 // 如果idResult是AsyncFuncLangValue，则调用它
                 else if (idResult is AsyncFuncLangValue asyncFuncValue)
                 {
-                    var closedAsyncFunc = asyncFuncValue.CapturedScope is not null && !asyncFuncValue.IsAsyncGenerator
-                        ? asyncFuncValue
-                        : (AsyncFuncLangValue)asyncFuncValue.Accept(this);
-                    result = closedAsyncFunc.RunAsync(manager, node.Ids);
+                    result = InvokeAsyncCallable(asyncFuncValue, node);
                 }
                 // 如果idResult是TaskStaticMethodWrapper，则调用它
                 else if (idResult is TaskStaticMethodWrapper taskMethodWrapper)
@@ -403,6 +398,10 @@ public partial class InterpreterVisitor
             // 如果idResult是TypeTemplate，则创建其实例
             if (idResult is TypeTemplate typeTemplate)
             {
+                if (typeTemplate.IsInterface || typeTemplate.IsMixin)
+                {
+                    throw new Old8Lang.Error.NameError(node.Position, typeTemplate.ClassName);
+                }
                 // 创建类的实例（使用 V2 架构）
                 var instance = typeTemplate.CreateInstanceWithInference(node.Ids, manager);
 
@@ -457,10 +456,7 @@ public partial class InterpreterVisitor
             // 如果idResult是AsyncFuncLangValue，则调用它
             else if (idResult is AsyncFuncLangValue asyncFuncValue)
             {
-                var closedAsyncFunc = asyncFuncValue.CapturedScope is not null && !asyncFuncValue.IsAsyncGenerator
-                    ? asyncFuncValue
-                    : (AsyncFuncLangValue)asyncFuncValue.Accept(this);
-                result = closedAsyncFunc.RunAsync(manager, node.Ids);
+                result = InvokeAsyncCallable(asyncFuncValue, node);
             }
             // 如果idResult是TaskStaticMethodWrapper，则调用它
             else if (idResult is TaskStaticMethodWrapper taskMethodWrapper)

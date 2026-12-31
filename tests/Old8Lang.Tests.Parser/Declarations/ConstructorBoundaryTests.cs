@@ -26,15 +26,13 @@ public class ConstructorBoundaryTests
     }
 
     [Fact]
-    public void LocalClassInstanceInit_WithReturnType_IsRejected()
+    public void ClassInstanceInit_WithReturnType_IsRejected()
     {
         var error = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse("""
-            func f() {
-                class Inner { func init():int { return 1 } }
-            }
+            class Inner { func init():int { return 1 } }
             """));
         Assert.Contains("构造方法", error.Message);
-        Assert.Equal(2, error.Position.Line);
+        Assert.Equal(1, error.Position.Line);
     }
 
     [Fact]

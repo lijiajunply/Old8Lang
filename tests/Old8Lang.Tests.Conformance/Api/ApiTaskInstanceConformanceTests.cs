@@ -160,9 +160,13 @@ public class ApiTaskInstanceConformanceTests
                 keep <- Task.FromResult("keep")
                 r2 <- keep.Then((s) -> s + "!").Await()
                 PrintLine("thenret=" + r2.ToStr())
+                catchBoundary <- Task.FromException("boom")
+                PrintLine("catchBoundary=" + catchBoundary.Catch((m) -> "caught:" + m).Await().ToStr())
+                contBoundary <- Task.FromResult(1)
+                PrintLine("contBoundary=" + contBoundary.ContinueWith((v) -> v + 1).Await().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "await=hi\nfawait-err\nagain1=false\nagain2=false\nagain3=false\nresult=1\nexcTry=false\nexcawait-err\ncancTry=false\ncts=ok\nfin1\nfinret=String\nthenret=keep!\n")
+                stdout: "await=hi\nfawait-err\nagain1=false\nagain2=false\nagain3=false\nresult=1\nexcTry=false\nexcawait-err\ncancTry=false\ncts=ok\nfin1\nfinret=String\nthenret=keep!\ncatchBoundary=caught:boom\ncontBoundary=2\n")
         },
         new ConformanceCase
         {

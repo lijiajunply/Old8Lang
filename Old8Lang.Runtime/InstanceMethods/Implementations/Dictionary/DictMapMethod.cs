@@ -98,6 +98,7 @@ public class DictMapMethod : BaseInstanceMethod
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
             var func = arguments[0];
+            Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(func, "Map");
             var vm = VMContext.CurrentVM!;
             var newDict = new Dictionary<object, object>();
 

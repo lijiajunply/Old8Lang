@@ -56,7 +56,7 @@ public sealed partial class CSharpTranspiler
 
         if (!members.TryGetValue(memberId.IdName, out var value))
         {
-            throw new AttributeError(operation.Position, memberId.IdName, enumId.IdName);
+            throw new NameError(operation.Position, $"{enumId.IdName}.{memberId.IdName}");
         }
 
         expression =

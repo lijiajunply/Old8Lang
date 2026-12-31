@@ -24,7 +24,7 @@ public partial class VirtualMachine
             if (result != null)
                 return result;
 
-            throw new UnsupportedOperationError(new SourcePosition(), "_add", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _add: " + objA.ClassName);
         }
 
         // 检查是否是 AnyLangValue（运算符重载）
@@ -38,7 +38,7 @@ public partial class VirtualMachine
             catch (InvalidOperationError)
             {
                 // 如果没有定义 _add 方法，抛出错误
-                throw new UnsupportedOperationError(new SourcePosition(), "_add", anyA.ClassId.IdName);
+                throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _add: " + anyA.ClassId.IdName);
             }
         }
 
@@ -108,7 +108,7 @@ public partial class VirtualMachine
             var result = TryCallOperatorMethod(objA, "_sub", b);
             if (result != null)
                 return result;
-            throw new UnsupportedOperationError(new SourcePosition(), "_sub", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _sub: " + objA.ClassName);
         }
 
         // 检查是否是 AnyLangValue（运算符重载）
@@ -121,7 +121,7 @@ public partial class VirtualMachine
             }
             catch (InvalidOperationError)
             {
-                throw new UnsupportedOperationError(new SourcePosition(), "_sub", anyA.ClassId.IdName);
+                throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _sub: " + anyA.ClassId.IdName);
             }
         }
 
@@ -151,7 +151,7 @@ public partial class VirtualMachine
             var result = TryCallOperatorMethod(objA, "_mul", b);
             if (result != null)
                 return result;
-            throw new UnsupportedOperationError(new SourcePosition(), "_mul", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _mul: " + objA.ClassName);
         }
 
         // 检查是否是 AnyLangValue（运算符重载）
@@ -164,7 +164,7 @@ public partial class VirtualMachine
             }
             catch (InvalidOperationError)
             {
-                throw new UnsupportedOperationError(new SourcePosition(), "_mul", anyA.ClassId.IdName);
+                throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _mul: " + anyA.ClassId.IdName);
             }
         }
 
@@ -255,7 +255,7 @@ public partial class VirtualMachine
             var result = TryCallOperatorMethod(objA, "_div", b);
             if (result != null)
                 return result;
-            throw new UnsupportedOperationError(new SourcePosition(), "_div", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _div: " + objA.ClassName);
         }
 
         // 检查是否是 AnyLangValue（运算符重载）
@@ -268,7 +268,7 @@ public partial class VirtualMachine
             }
             catch (InvalidOperationError)
             {
-                throw new UnsupportedOperationError(new SourcePosition(), "_div", anyA.ClassId.IdName);
+                throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _div: " + anyA.ClassId.IdName);
             }
         }
 
@@ -298,7 +298,7 @@ public partial class VirtualMachine
             var result = TryCallOperatorMethod(objA, "_mod", b);
             if (result != null)
                 return result;
-            throw new UnsupportedOperationError(new SourcePosition(), "_mod", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _mod: " + objA.ClassName);
         }
 
         // 检查是否是 AnyLangValue（运算符重载）
@@ -311,7 +311,7 @@ public partial class VirtualMachine
             }
             catch (InvalidOperationError)
             {
-                throw new UnsupportedOperationError(new SourcePosition(), "_mod", anyA.ClassId.IdName);
+                throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _mod: " + anyA.ClassId.IdName);
             }
         }
 

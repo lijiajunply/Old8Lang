@@ -192,7 +192,7 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
             throw new AttributeError(this, memberName, parentMetadata.ClassName);
         }
 
-        currentInstance.SetField(memberName, value, manager);
+        currentInstance.SetField(memberName, value, manager, Position);
         return value;
     }
 
@@ -333,16 +333,22 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
                 .ReorderArgumentsWithNamedParameters(parameterValueExpressions, evaluatedNamedArguments, callPosition);
         }
 
-        // 创建方法执行作用域(基于调用者作用域,能访问外部变量和类型定义)
-        var executionManager = manager.NewManger();
+        // 创建方法执行作用域：父类方法来自模块时按声明模块词法环境执行，
+        // 否则沿用调用者作用域（能访问外部变量和类型定义）。
+        var executionManager = (methodInfo.DefiningManager ?? manager).NewManger();
         // 将当前执行类推进到被调用方法所属的父类，使父类内部再调 super 时继续向上解析祖类
         executionManager.CurrentExecutingClassName = methodInfo.OriginClassName ?? parentMetadata.ClassName;
+        if (executionManager.CurrentFunctionTypeArgumentMapping is null)
+        {
+            executionManager.CurrentFunctionTypeArgumentMapping =
+                manager.CurrentFunctionTypeArgumentMapping ?? currentInstance.TypeArgumentMapping;
+        }
 
-        // 1. 设置 this 指针为当前实例
-        executionManager.Set(new LangId("this"), currentInstance);
-
-        // 2. 创建基础作用域用于字段(使用与CallInit相同的模式)
+        // 1. 创建基础作用域用于字段与 this（先进入子帧，避免 this 写入共享全局帧）
         executionManager.AddChildren();
+
+        // 2. 设置 this 指针为当前实例
+        executionManager.SetLocal(new LangId("this"), currentInstance);
 
         // 3. 将所有实例字段添加到基础作用域
         var fieldScopeIndex = executionManager.Scopes.Count - 1;
@@ -381,7 +387,8 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
         foreach (var fieldName in currentInstance.InstanceData.Keys.ToList())
         {
             // 跳过已经通过SetField修改过的字段
-            if (currentInstance.FieldsModifiedBySetField.Contains(fieldName))
+            if ((executionManager.FieldsModifiedBySetFieldOverride ?? currentInstance.FieldsModifiedBySetField)
+                .Contains(fieldName))
             {
                 continue;
             }

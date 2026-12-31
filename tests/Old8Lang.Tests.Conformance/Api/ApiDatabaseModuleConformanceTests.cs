@@ -149,6 +149,12 @@ public class ApiDatabaseModuleConformanceTests
                 PrintLine("clear-ok")
                 Database.ResetMemoryDatabase(c)
                 PrintLine("reset-ok")
+                ormBoundary <- Database.CreateOrm(c)
+                PrintLine("ormBoundary=" + (ormBoundary != null).ToStr())
+                sqliteBoundary <- Database.CreateSqliteConnection("Data Source=:memory:")
+                Database.OpenConnection(sqliteBoundary)
+                PrintLine("sqliteBoundary=" + Database.ExecuteScalar(sqliteBoundary, "SELECT 1").ToStr())
+                Database.CloseConnection(sqliteBoundary)
                 Database.CloseConnection(c)
                 PrintLine("db-bnd-done")
                 """,
@@ -157,7 +163,7 @@ public class ApiDatabaseModuleConformanceTests
                         + "rows0=0\n" + "tables0=1|records0=0\n"
                         + "empty-tx-ok\n" + "empty-rollback-ok\n"
                         + "clear-ok\n" + "reset-ok\n"
-                        + "db-bnd-done\n")
+                        + "ormBoundary=true\n" + "sqliteBoundary=1\n" + "db-bnd-done\n")
         },
         new ConformanceCase
         {

@@ -31,17 +31,17 @@ public class IlTypedFunctionTests
                 return second(n - 1)
             }
             func second(n:int):int { return first(n) }
-            PrintLine(first(3))
-            PrintLine(second(0))
-            """, "null|null"),
+            try { PrintLine(first(3)) } catch e { PrintLine(e.ErrorCode) }
+            try { PrintLine(second(0)) } catch e { PrintLine(e.ErrorCode) }
+            """, "TYPE_ERROR|TYPE_ERROR"),
         ("无值 return", """
             func f(x:int):int {
                 if x > 0 { return }
                 return 2
             }
-            PrintLine(f(1))
+            try { PrintLine(f(1)) } catch e { PrintLine(e.ErrorCode) }
             PrintLine(f(0))
-            """, "null|2"),
+            """, "TYPE_ERROR|2"),
         ("默认值与命名参数", """
             func f(a:int, b:int <- 5):int { return a * 10 + b }
             PrintLine(f(1))
@@ -87,8 +87,8 @@ public class IlTypedFunctionTests
                 func q(n:int):int { return p(n) }
                 return q(2)
             }
-            PrintLine(outer())
-            """, "null"),
+            try { PrintLine(outer()) } catch e { PrintLine(e.ErrorCode) }
+            """, "TYPE_ERROR"),
         ("局部函数写回外层变量", """
             func f():int {
                 n:int <- 0

@@ -20,7 +20,7 @@ public partial class VirtualMachine
             var result = TryCallOperatorMethod(objA, "_pow", b);
             if (result != null)
                 return result;
-            throw new UnsupportedOperationError(new SourcePosition(), "_pow", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _pow: " + objA.ClassName);
         }
 
         // 检查是否是 AnyLangValue（运算符重载）
@@ -33,7 +33,7 @@ public partial class VirtualMachine
             }
             catch (InvalidOperationError)
             {
-                throw new UnsupportedOperationError(new SourcePosition(), "_pow", anyA.ClassId.IdName);
+                throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _pow: " + anyA.ClassId.IdName);
             }
         }
 
@@ -86,7 +86,7 @@ public partial class VirtualMachine
         {
             if (TryCallUnaryOperatorMethod(objA, "_neg", out var result))
                 return result;
-            throw new UnsupportedOperationError(new SourcePosition(), "_neg", objA.ClassName);
+            throw new InvalidOperationError(new SourcePosition(), "不支持运算符 _neg: " + objA.ClassName);
         }
 
         if (a is AnyLangValue anyA)

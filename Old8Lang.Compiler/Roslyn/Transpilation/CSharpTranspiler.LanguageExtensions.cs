@@ -70,7 +70,15 @@ public sealed partial class CSharpTranspiler
         writer.Indent();
         var dictName = $"__dictcomp_{id}";
         writer.WriteLine($"var {dictName} = global::Old8Lang.Execution.DictionaryConstructionRuntime.CreateObjectDictionary();");
-        EmitDictionaryComprehensionClause(writer, node, 0, dictName, id);
+        PushPendingFunctionScope();
+        try
+        {
+            EmitDictionaryComprehensionClause(writer, node, 0, dictName, id);
+        }
+        finally
+        {
+            PopPendingFunctionScope();
+        }
         writer.WriteLine($"return {dictName};");
         writer.Dedent();
         writer.WriteLine("}))()");
@@ -84,8 +92,11 @@ public sealed partial class CSharpTranspiler
         {
             var keyName = $"__dictcomp_{id}_k_{_localCounter++}";
             var valueName = $"__dictcomp_{id}_v_{_localCounter++}";
-            writer.WriteLine($"object? {keyName} = {EmitExpression(node.Key)};");
-            writer.WriteLine($"object? {valueName} = {EmitExpression(node.Value)};");
+            var keyCode = EmitExpression(node.Key);
+            var valueCode = EmitExpression(node.Value);
+            FlushPendingFunctionsTo(writer);
+            writer.WriteLine($"object? {keyName} = {keyCode};");
+            writer.WriteLine($"object? {valueName} = {valueCode};");
             writer.WriteLine(
                 $"global::Old8Lang.Execution.DictionaryConstructionRuntime.SetObjectEntry(" +
                 $"{dictName}, {keyName}, {valueName}, {PositionExpression(node.Position)});");
@@ -95,9 +106,12 @@ public sealed partial class CSharpTranspiler
         var clause = node.Clauses[clauseIndex];
         var itemName = $"__dictcomp_{id}_item_{_localCounter++}";
         var bindingsName = $"__dictcomp_{id}_bind_{_localCounter++}";
+        var iterableName = $"__dictcomp_{id}_iter_{_localCounter++}";
+        writer.WriteLine($"var {iterableName} = {EmitExpression(clause.Iterable)};");
+        FlushPendingFunctionsTo(writer);
         writer.WriteLine(
             $"foreach (var {itemName} in global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.Enumerate(" +
-            $"{EmitExpression(clause.Iterable)}))");
+            $"{iterableName}, {PositionExpression(node.Position)}))");
         writer.WriteLine("{");
         writer.Indent();
         PushScope();
@@ -126,7 +140,7 @@ public sealed partial class CSharpTranspiler
                 {
                     writer.WriteLine(
                         $"if (!global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.RequireConditionBool(" +
-                        $"{EmitExpression(clause.Condition)})) continue;");
+                        $"{EmitExpression(clause.Condition)}, {PositionExpression(clause.Condition.Position)})) continue;");
                 }
 
                 EmitDictionaryComprehensionClause(writer, node, clauseIndex + 1, dictName, id);

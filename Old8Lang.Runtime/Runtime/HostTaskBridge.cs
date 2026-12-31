@@ -39,6 +39,16 @@ public static class HostTaskBridge
     {
         if (exception is Old8Exception or ILanguageThrow) return exception;
 
+        // 宿主任务自身取消/超时是普通失败，保留 CLR 类型名（通常为 TaskCanceledException）
+        // 与 RUNTIME_ERROR 错误码；不能套用语言级取消映射，否则会变成 OPERATION_CANCELLED_ERROR。
+        if (exception is OperationCanceledException)
+        {
+            var body = new LangErrorBody(exception.GetType().Name,
+                LangErrorRuntime.FirstLine(exception.Message), "RUNTIME_ERROR");
+            var record = new LangThrowRecord(body) { Position = position };
+            return new ErrorLangValue(body, record).EnsureException(position);
+        }
+
         var capture = LangErrorRuntime.CaptureException(exception, position);
         return new ErrorLangValue(capture.Body, capture.Record).EnsureException(position);
     }
@@ -50,6 +60,10 @@ public static class HostTaskBridge
         if (value is { IsHostTask: true, Task.IsCanceled: true } && !scriptToken.IsCancellationRequested)
             throw TranslateFault(exception, value.Position);
     }
+
+    /// <summary>宿主任务超时/取消后读取 `.Result`：统一为 OPERATION_CANCELLED_ERROR 并保留原消息（R15）。</summary>
+    public static OperationCancelledError TranslateResultCancellation(OperationCanceledException exception,
+        SourcePosition position) => new(position, exception);
 
     // 宿主任务自身的取消（含超时）保留取消状态，供 WhenAll、WhenAny 识别；直接 await 时由 ThrowIfOwnCancellation 转换。
     private static async Task<LangValueType> ProjectAsync(Task task, SourcePosition position)

@@ -1,8 +1,10 @@
 using System.Collections;
 using Old8Lang.AST.Expression;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.GuiLib;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Modules.Official;
 
@@ -30,7 +32,7 @@ public static class Gui
         }
 
         var bound = BindZeroParameterCallback("Gui.Button", 2, action, out _);
-        return new ButtonGuiView(text, () => bound.InvokeAsync());
+        return new ButtonGuiView(text, () => InvokeButtonAsync(bound));
     }
 
     public static StackGuiView VStack(object? children)
@@ -92,6 +94,22 @@ public static class Gui
         }
 
         return new TableGuiView(names, cells);
+    }
+
+    /// <summary>按钮异步回调的语言错误在宿主边界归一为旧语言错误，保留抛出位置与消息。</summary>
+    private static async Task InvokeButtonAsync(IBoundNativeCallback bound)
+    {
+        try
+        {
+            await bound.InvokeAsync().ConfigureAwait(false);
+        }
+        catch (LangThrownException thrown)
+        {
+            var diagnostic = thrown.GetOrCreateDiagnostic(default);
+            var record = diagnostic.Record;
+            var position = record?.Position ?? default;
+            throw new LangErrorException(diagnostic.Body, position) { ThrowRecord = record };
+        }
     }
 
     private static string CellText(object? value) => value switch

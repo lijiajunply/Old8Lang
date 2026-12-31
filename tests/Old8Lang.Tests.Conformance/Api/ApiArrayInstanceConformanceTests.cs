@@ -237,9 +237,10 @@ public class ApiArrayInstanceConformanceTests
                 PrintLine("qsort=" + [2, 1, 2].QuickSort().Join(",") + "|msort=" + [2, 1, 2].MergeSort().Join(","))
                 PrintLine("bsort=" + [2, 1, 2].BubbleSort().Join(",") + "|ssort=" + [2, 1, 2].SelectionSort().Join(","))
                 PrintLine("isort=" + [2, 1, 2].InsertionSort().Join(",") + "|hsort=" + [2, 1, 2].HeapSort().Join(","))
+                PrintLine("arrTupleBoundary=" + [1, 2].ToTuple().ToStr() + "|count=" + [1, 2].ToTuple().Count().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "unionDup=1,1,2\nintersectDup=1\nexceptDup=0\nzipUneven=1|zip3Uneven=1\ngroupbyDup=2\nsortDup=1,2,2\nissorted1=true|issortedDup=true\ntostrNested=[[1], []]\nseteq=true|overlaps=true\nperm=2\ngroupadj=2\ngroupadjby=2\nzip3=2\nselmany=1,1,2,2\nsortbyDup=1,2,2\nsumselOne=10|avgselOne=5\nminselOne=-5|maxselOne=-5\ntolistOne=1|toarrayOne=1\ntodictOne=1:1\nqsort=1,2,2|msort=1,2,2\nbsort=1,2,2|ssort=1,2,2\nisort=1,2,2|hsort=1,2,2\n")
+                stdout: "unionDup=1,1,2\nintersectDup=1\nexceptDup=0\nzipUneven=1|zip3Uneven=1\ngroupbyDup=2\nsortDup=1,2,2\nissorted1=true|issortedDup=true\ntostrNested=[[1], []]\nseteq=true|overlaps=true\nperm=2\ngroupadj=2\ngroupadjby=2\nzip3=2\nselmany=1,1,2,2\nsortbyDup=1,2,2\nsumselOne=10|avgselOne=5\nminselOne=-5|maxselOne=-5\ntolistOne=1|toarrayOne=1\ntodictOne=1:1\nqsort=1,2,2|msort=1,2,2\nbsort=1,2,2|ssort=1,2,2\nisort=1,2,2|hsort=1,2,2\narrTupleBoundary=(1, 2)|count=2\n")
         },
         new ConformanceCase
         {

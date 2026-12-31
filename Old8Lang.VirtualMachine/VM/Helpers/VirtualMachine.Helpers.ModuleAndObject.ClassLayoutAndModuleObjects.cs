@@ -27,6 +27,7 @@ public partial class VirtualMachine
         var mixins = new List<string>();
         var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
         var assignableTypes = new HashSet<string>(StringComparer.Ordinal);
+        var deferredFieldOwners = new Dictionary<string, DeferredFieldOwner>(StringComparer.Ordinal);
 
         var hierarchy = GetClassHierarchyWithFiles(classMetadata, classFile).ToList();
         foreach (var (current, currentFile) in hierarchy)
@@ -66,15 +67,18 @@ public partial class VirtualMachine
                 int slotIndex = fieldNames.Count;
                 fieldNames.Add(field.Name);
                 fieldSlotByName[field.Name] = slotIndex;
+                if (field.DefaultValueIndex == FieldMetadata.DeferredFieldInitializerMarker)
+                    deferredFieldOwners[field.Name] = new DeferredFieldOwner(
+                        current.Name, current.Name, currentFile, field, null);
 
                 var index = field.DefaultValueIndex;
                 var rawVal = index >= 0 && index < currentFile.ConstantPool.Count
                     ? currentFile.ConstantPool.GetConstant(index)
                     : null;
 
-                if (rawVal is not null && TypeSystem.TypeAliasRuntime.MayRequireValidation(field.TypeName))
-                    TypeSystem.TypeAliasRuntime.ValidateValueAt(field.TypeName,
-                        InstanceMethods.Core.IlValueBridge.Wrap(rawVal), default, field.Name);
+                if (rawVal is not null)
+                    rawVal = ValidateFieldInitializerValue(field, rawVal, current.Name,
+                        current.GenericTypeMapping, current.DeclarationPosition);
                 rawDefaultObjects.Add(rawVal);
                 if (IsMutableFieldDefault(rawVal))
                 {
@@ -100,7 +104,8 @@ public partial class VirtualMachine
                 fieldSlotByName,
                 defaultSlots,
                 rawDefaultObjects,
-                mutableIndices);
+                mutableIndices,
+                deferredFieldOwners);
         }
 
         var layout = new ClassInstanceLayout(
@@ -114,7 +119,8 @@ public partial class VirtualMachine
             [.. mixins],
             [.. assignableTypes])
         {
-            Hierarchy = [.. hierarchy.Select(static entry => entry.Item1)]
+            Hierarchy = [.. hierarchy.Select(static entry => entry.Item1)],
+            DeferredFieldOwners = deferredFieldOwners
         };
 
         bool requiresPropertyInitGuard = false;
@@ -158,7 +164,8 @@ public partial class VirtualMachine
         Dictionary<string, int> fieldSlotByName,
         List<VmValue> defaultSlots,
         List<object?> rawDefaultObjects,
-        List<int> mutableIndices)
+        List<int> mutableIndices,
+        Dictionary<string, DeferredFieldOwner> deferredFieldOwners)
     {
         if (mixinNames == null) return;
         foreach (var mixinName in mixinNames)
@@ -186,21 +193,32 @@ public partial class VirtualMachine
             {
                 if (fieldSlotByName.ContainsKey(field.Name))
                 {
+                    // 类的字段表已合并了 mixin 字段时，槽位沿用合并结果；
+                    // 若仍是同一个 FieldMetadata，则把延迟初始化归属改回精确的 mixin 声明者。
+                    if (field.DefaultValueIndex == FieldMetadata.DeferredFieldInitializerMarker &&
+                        deferredFieldOwners.TryGetValue(field.Name, out var existingOwner) &&
+                        ReferenceEquals(existingOwner.Field, field))
+                    {
+                        deferredFieldOwners[field.Name] = new DeferredFieldOwner(
+                            mixin.Name, mixinName, mixinFile, field, mixin);
+                    }
                     continue;
                 }
 
                 int slotIndex = fieldNames.Count;
                 fieldNames.Add(field.Name);
                 fieldSlotByName[field.Name] = slotIndex;
+                if (field.DefaultValueIndex == FieldMetadata.DeferredFieldInitializerMarker)
+                    deferredFieldOwners[field.Name] = new DeferredFieldOwner(
+                        mixin.Name, mixinName, mixinFile, field, mixin);
 
                 var index = field.DefaultValueIndex;
                 var rawVal = index >= 0 && index < mixinFile.ConstantPool.Count
                     ? mixinFile.ConstantPool.GetConstant(index)
                     : null;
 
-                if (rawVal is not null && TypeSystem.TypeAliasRuntime.MayRequireValidation(field.TypeName))
-                    TypeSystem.TypeAliasRuntime.ValidateValueAt(field.TypeName,
-                        InstanceMethods.Core.IlValueBridge.Wrap(rawVal), default, field.Name);
+                if (rawVal is not null)
+                    rawVal = ValidateFieldInitializerValue(field, rawVal, mixin.Name, null, default);
                 rawDefaultObjects.Add(rawVal);
                 if (IsMutableFieldDefault(rawVal))
                 {
@@ -225,22 +243,14 @@ public partial class VirtualMachine
                     fieldSlotByName,
                     defaultSlots,
                     rawDefaultObjects,
-                    mutableIndices);
+                    mutableIndices,
+                    deferredFieldOwners);
             }
         }
     }
 
     private static bool IsMutableFieldDefault(object? value) =>
         value is List<object?> or object?[] or Dictionary<object, object?>;
-
-    /// <summary>非常量字段默认值的单个初始化入口。</summary>
-    private sealed record DeferredFieldDefaultEntry(FieldMetadata Field, FunctionMetadata Function, ConstantPool ConstantPool);
-
-    /// <summary>非常量字段默认值的运行期求值计划。</summary>
-    private sealed record DeferredFieldDefaultPlan(DeferredFieldDefaultEntry[] Entries);
-
-    /// <summary>已确定「该布局没有非常量字段默认值」的哨兵，避免每次分配重复查找。</summary>
-    private static readonly DeferredFieldDefaultPlan NoDeferredFieldDefaults = new([]);
 
     private BytecodeObjectInstance CreateVmNullaryUnion(ClassMetadata classMetadata, string tagName)
     {
@@ -293,7 +303,7 @@ public partial class VirtualMachine
 
         if (plan is DeferredFieldDefaultPlan { Entries.Length: > 0 } deferred)
         {
-            ApplyDeferredFieldDefaults(obj, deferred);
+            ApplyDeferredFieldDefaults(classMetadata, obj, deferred);
         }
 
         CheckDefaultConstructorInvariants(classMetadata, obj);
@@ -343,93 +353,6 @@ public partial class VirtualMachine
         return new BytecodeObjectInstance(classMetadata, layout, slots);
     }
 
-    /// <summary>
-    /// 收集布局中每个字段对应的 <c>&lt;field_default:类.字段&gt;</c> 初始化函数。
-    /// 按 <see cref="ClassInstanceLayout.FieldNames"/> 的槽位顺序遍历，字段归属与布局一致（派生类先声明者优先），
-    /// 初始化函数从其声明类所在的字节码文件查找（父类可能来自已加载模块）。
-    /// </summary>
-    private DeferredFieldDefaultPlan? BuildDeferredFieldDefaults(ClassMetadata classMetadata, ClassInstanceLayout layout)
-    {
-        var declaringClasses = new Dictionary<string, (ClassMetadata Metadata, BytecodeFile File)>(StringComparer.Ordinal);
-        var startFile = ResolveClassFile(classMetadata);
-        foreach (var (current, currentFile) in GetClassHierarchyWithFiles(classMetadata, startFile))
-        {
-            foreach (var field in current.Fields)
-            {
-                declaringClasses.TryAdd(field.Name, (current, currentFile));
-            }
-        }
-
-        List<DeferredFieldDefaultEntry>? entries = null;
-        foreach (var fieldName in layout.FieldNames)
-        {
-            if (!declaringClasses.TryGetValue(fieldName, out var declaring))
-            {
-                continue;
-            }
-
-            var classFile = declaring.File;
-            var functionName = BytecodeCompiler.FieldDefaultInitializerName(declaring.Metadata.Name, fieldName);
-            var function = classFile.Functions.FirstOrDefault(f => f.Name == functionName);
-            if (function == null)
-            {
-                continue;
-            }
-
-            (entries ??= []).Add(new DeferredFieldDefaultEntry(
-                declaring.Metadata.Fields.First(field => field.Name == fieldName), function, classFile.ConstantPool));
-        }
-
-        return entries is null ? null : new DeferredFieldDefaultPlan([.. entries]);
-    }
-
-    private ClassMetadata? FindClassMetadataAcrossFiles(string className)
-    {
-        var local = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == className);
-        if (local != null)
-        {
-            return local;
-        }
-
-        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
-        {
-            var found = _moduleRegistry.GetModule(moduleName)?.BytecodeFile.Classes
-                .FirstOrDefault(c => c.Name == className);
-            if (found != null)
-            {
-                return found;
-            }
-        }
-
-        return null;
-    }
-
-    private void ApplyDeferredFieldDefaults(BytecodeObjectInstance obj, DeferredFieldDefaultPlan plan)
-    {
-        foreach (var entry in plan.Entries)
-        {
-            var stackDepth = Stack.Count;
-            try
-            {
-                CallFunction(entry.Function, [], entry.ConstantPool);
-                var value = Stack.Count > stackDepth ? Stack.PopObject() : null;
-                if (TypeSystem.TypeAliasRuntime.MayRequireValidation(entry.Field.TypeName))
-                    TypeSystem.TypeAliasRuntime.ValidateValueAt(entry.Field.TypeName,
-                        InstanceMethods.Core.IlValueBridge.Wrap(value), default, entry.Field.Name);
-                obj.TrySetFieldVmValue(entry.Field.Name, VmValue.FromObject(value));
-            }
-            catch
-            {
-                while (Stack.Count > stackDepth)
-                {
-                    Stack.PopDiscard();
-                }
-
-                throw;
-            }
-        }
-    }
-
     private BytecodeObjectInstance AllocateObjectInstance(ClassMetadata classMetadata, BytecodeFile classFile)
     {
         var layout = GetOrBuildClassLayout(classMetadata, classFile);
@@ -458,6 +381,7 @@ public partial class VirtualMachine
         SourcePosition? callPosition = null)
     {
         EnsureVmBusinessRegistration(classMetadata);
+        ValidateClassInstantiable(classMetadata, callPosition ?? classMetadata.DeclarationPosition);
         var ownerClassFile = ResolveClassFile(classMetadata);
         var obj = AllocateObjectInstance(classMetadata, ownerClassFile);
 

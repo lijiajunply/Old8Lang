@@ -150,7 +150,7 @@ public class VMThreadLifecycleAndReclamationTests
 
         Assert.Equal(30, GetInt(vm.GetGlobalVariable("thenResult")));
         Assert.Equal(17, GetInt(vm.GetGlobalVariable("timeoutOkResult")));
-        Assert.Equal(true, vm.GetGlobalVariable("cancelCaught"));
+        Assert.Equal(false, vm.GetGlobalVariable("cancelCaught"));
     }
 
     [Fact]

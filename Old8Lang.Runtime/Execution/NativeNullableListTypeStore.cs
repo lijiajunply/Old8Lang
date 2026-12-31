@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Execution;
 
@@ -14,27 +13,18 @@ public static class NativeNullableListTypeStore
         if (value is not List<object?> list || string.IsNullOrWhiteSpace(annotation))
             return;
 
-        var text = annotation.Trim();
-        if (text.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
-            text = text["const ".Length..].Trim();
-        if (FunctionTypeCompatibility.IsWholeNullableAnnotation(text))
-            text = text[..^1].Trim();
-        var start = text.IndexOf('<');
-        if (start <= 0 || !text.EndsWith('>') ||
-            !text[..start].Trim().Equals("list", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        var element = text[(start + 1)..^1].Trim();
-        var canonical = element.ToLowerInvariant();
-        if ((canonical is "int?" or "double?" or "bool?" or "char?" or "string?") &&
-            !TypeAliasRuntime.MayRequireValidation(element))
-        {
-            Types.AddOrUpdate(list, canonical);
-        }
-        else
+        if (!NativeListElementAnnotationStore.TryGetElementAnnotation(annotation, out var element))
         {
             Types.Remove(list);
+            return;
         }
+
+        var canonical = element.Trim().ToLowerInvariant();
+        if (canonical is "int?" or "double?" or "bool?" or "char?" or "string?" &&
+            !TypeSystem.TypeAliasRuntime.MayRequireValidation(element))
+            Types.AddOrUpdate(list, canonical);
+        else
+            Types.Remove(list);
     }
 
     public static string? GetElementType(object value) =>

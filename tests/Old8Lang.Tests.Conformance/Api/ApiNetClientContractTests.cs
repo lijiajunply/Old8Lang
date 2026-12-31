@@ -180,7 +180,10 @@ public class ApiNetClientContractTests(LoopbackEchoServer server) : IClassFixtur
     private static IEnumerable<ConformanceCase> Four(int id, Client client, string normal, string output, string boundary,
         string boundaryOutput, string invalid)
     {
-        var scoped = "func Use(c) {\n    " + normal.Replace("\n", "\n    ") + "\n}\n";
+        // T-06：网络/WebSocket 用例失败时把客户端连接状态和错误消息写入 stdout，便于留存现场。
+        // 成功路径不输出，预期 stdout 不变。
+        var scoped = "func Use(c) {\n    try {\n        " + normal.Replace("\n", "\n        ") +
+                     "\n    } catch e {\n        PrintLine(\"client-state:\" + c.IsConnected.ToStr() + \":\" + e.ErrorCode + \":\" + e.Message)\n        throw e\n    }\n}\n";
         return
         [
             Create("normal", "Net", $"c <- Net.{client.New}\n{normal}", output),

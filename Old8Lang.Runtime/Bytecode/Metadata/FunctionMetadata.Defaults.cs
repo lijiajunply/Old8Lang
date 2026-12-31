@@ -10,6 +10,9 @@ public partial class FunctionMetadata
     /// </summary>
     public List<int> DefaultInitializerIndices { get; set; } = [];
 
+    /// <summary>常量默认值显式为 null 的占位标记，区分「默认 null」与「没有默认值」。</summary>
+    public static readonly object NullDefaultSentinel = new();
+
     /// <summary>指定位置的形参是否有默认值（常量默认值或初始化函数）。</summary>
     public bool HasDefaultValueAt(int parameterIndex) =>
         (parameterIndex >= 0 && parameterIndex < DefaultValues.Count && DefaultValues[parameterIndex] is not null) ||

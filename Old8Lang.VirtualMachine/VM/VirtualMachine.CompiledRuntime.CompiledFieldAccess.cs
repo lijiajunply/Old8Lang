@@ -5,6 +5,8 @@ using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Bytecode.VM;
 
@@ -31,6 +33,7 @@ public partial class VirtualMachine
             throw new ClassNotFoundError(GetPosition(instruction), className);
         }
 
+        ValidateClassInstantiable(classMetadata, GetPosition(instruction));
         var classFile = ReferenceEquals(definingFile, _bytecodeFile)
             ? _bytecodeFile
             : FindClassModule(classMetadata)?.BytecodeFile ?? definingFile;
@@ -130,21 +133,24 @@ public partial class VirtualMachine
                 if (entry.FastTypeKind == FunctionMetadata.FastParameterTypeKind.None ||
                     FastTypeMatches(entry.FastTypeKind, value))
                 {
+                    var storedValue = entry.FastTypeKind == FunctionMetadata.FastParameterTypeKind.Double
+                        ? CoerceDoubleVmValue(entry.FieldTypeName, value)
+                        : value;
                     if (entry.SlotIndex >= 0 && bytecodeObj.SlotCount > 0)
                     {
                         if (!bytecodeObj.HasFieldsDictionary)
                         {
-                            bytecodeObj.SetSlotUnchecked(entry.SlotIndex, value);
+                            bytecodeObj.SetSlotUnchecked(entry.SlotIndex, storedValue);
                         }
                         else
                         {
-                            bytecodeObj.SetFieldSlotValue(entry.SlotIndex, (string)instruction.Operand!, value);
+                            bytecodeObj.SetFieldSlotValue(entry.SlotIndex, (string)instruction.Operand!, storedValue);
                         }
 
                         return true;
                     }
 
-                    if (bytecodeObj.TrySetFieldVmValue((string)instruction.Operand!, value))
+                    if (bytecodeObj.TrySetFieldVmValue((string)instruction.Operand!, storedValue))
                     {
                         return true;
                     }
@@ -390,6 +396,22 @@ public partial class VirtualMachine
         }
     }
 
+    internal void CompiledMarkAnnotationActiveLocal(Instruction instruction, VmValue[] locals)
+    {
+        if (instruction.Operand is not int localIndex || (uint)localIndex >= (uint)locals.Length)
+        {
+            throw new InvalidOperationException("内部错误：局部 MarkAnnotationActive 索引无效");
+        }
+
+        // 普通局部槽位不会在执行 del 的编译函数中保留清除标记；被闭包提升的槽位需清除
+        // 共享单元上的旧标记，避免重新声明后仍按「注解已被清除」跳过类型校验。
+        var slot = locals[localIndex];
+        if (slot.Kind == VmValueKind.UpValue)
+        {
+            slot.AsUpValue.AnnotationCleared = false;
+        }
+    }
+
     internal VmValue CompiledValidateReturn(
         Instruction instruction,
         BytecodeFile definingFile,
@@ -401,10 +423,19 @@ public partial class VirtualMachine
             return value;
         }
 
+        value = CoerceDoubleVmValue(function.ReturnType, value);
         bool matched = retKind != FunctionMetadata.FastParameterTypeKind.Other &&
                        FastTypeMatches(retKind, value);
         if (matched || CheckTypeMatchInContext(function.ReturnType, value, instruction.SourceFile, definingFile))
         {
+            TypeAliasRuntime.ValidateValueAt(function.ReturnType,
+                StructuralPatternRuntime.ToLangValue(value.ToObject()),
+                GetPosition(instruction), $"函数 '{function.Name}' 返回值");
+            if (value.Kind == VmValueKind.Object)
+            {
+                NativeNullableListTypeStore.RegisterValidated(value.ObjectRef, function.ReturnType);
+                NativeListElementAnnotationStore.RegisterValidated(value.ObjectRef, function.ReturnType);
+            }
             return TryAttachFunctionSignature(value, function.ReturnType, out var annotatedValue)
                 ? annotatedValue
                 : value;

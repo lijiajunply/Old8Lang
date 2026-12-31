@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Runtime.IlSupport;
@@ -18,6 +19,9 @@ public static partial class IlFast
     {
         if (!TryAsList(receiver, out var list))
             return ListAddSlow(receiver, value, manager, file, line, column, callLine, callColumn);
+        if (NativeListElementAnnotationStore.GetElementAnnotation(list) is { } annotation)
+            value = IlDynamicIntrinsics.ValidateType(value, annotation, "列表元素",
+                new SourcePosition(callLine, callColumn, file));
         AddLocked(list, value);
         return value;
     }
@@ -35,6 +39,9 @@ public static partial class IlFast
         int line, int column, int callLine, int callColumn)
     {
         if (list is null) return ListAddSlow(null, value, manager, file, line, column, callLine, callColumn);
+        if (NativeListElementAnnotationStore.GetElementAnnotation(list) is { } annotation)
+            value = IlDynamicIntrinsics.ValidateType(value, annotation, "列表元素",
+                new SourcePosition(callLine, callColumn, file));
         list.Add(value);
         return value;
     }
@@ -65,14 +72,26 @@ public static partial class IlFast
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SetItem(List<object?>? list, int index, object? value, string file, int line, int column)
     {
-        if (list is not null && (uint)index < (uint)list.Count) list[index] = value;
+        if (list is not null && (uint)index < (uint)list.Count)
+        {
+            if (NativeListElementAnnotationStore.GetElementAnnotation(list) is { } annotation)
+                value = IlDynamicIntrinsics.ValidateType(value, annotation, "列表元素",
+                    new SourcePosition(line, column, file));
+            list[index] = value;
+        }
         else SetItemSlow(list, index, value, file, line, column);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SetItem(object? collection, int index, object? value, string file, int line, int column)
     {
-        if (TryAsList(collection, out var list) && (uint)index < (uint)list.Count) list[index] = value;
+        if (TryAsList(collection, out var list) && (uint)index < (uint)list.Count)
+        {
+            if (NativeListElementAnnotationStore.GetElementAnnotation(list) is { } annotation)
+                value = IlDynamicIntrinsics.ValidateType(value, annotation, "列表元素",
+                    new SourcePosition(line, column, file));
+            list[index] = value;
+        }
         else SetItemSlow(collection, index, value, file, line, column);
     }
 
@@ -102,11 +121,13 @@ public static partial class IlFast
     }
 
     /// <summary><c>for-in</c> 的源：列表用结构体枚举器，其余走通用枚举。遍历中修改列表仍抛相同错误。</summary>
-    public static ItemSequence Enumerate(object? source) => new(source);
+    public static ItemSequence Enumerate(object? source) => new(source, default);
 
-    public readonly struct ItemSequence(object? source)
+    public static ItemSequence Enumerate(object? source, SourcePosition position) => new(source, position);
+
+    public readonly struct ItemSequence(object? source, SourcePosition position)
     {
-        public ItemEnumerator GetEnumerator() => new(source);
+        public ItemEnumerator GetEnumerator() => new(source, position);
     }
 
     public struct ItemEnumerator : IDisposable
@@ -114,10 +135,10 @@ public static partial class IlFast
         private readonly IEnumerator<object?>? _other;
         private List<object?>.Enumerator _items;
 
-        internal ItemEnumerator(object? source)
+        internal ItemEnumerator(object? source, SourcePosition position = default)
         {
             if (TryAsList(source, out var list)) _items = list.GetEnumerator();
-            else _other = IlDynamicIntrinsics.Enumerate(source).GetEnumerator();
+            else _other = IlDynamicIntrinsics.Enumerate(source, position).GetEnumerator();
         }
 
         public object? Current => _other is null ? _items.Current : _other.Current;

@@ -760,7 +760,7 @@ public partial class AssertClassLangValue : LangValueType
         {
             CallbackCompletion.InvokeAndWait(action);
         }
-        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        catch (Exception caughtException) when (caughtException is not (AssertionError or OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             threw = true;
         }

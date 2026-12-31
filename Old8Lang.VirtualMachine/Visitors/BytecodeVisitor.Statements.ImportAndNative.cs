@@ -118,7 +118,7 @@ public partial class BytecodeVisitor
                 return null;
             var source = File.ReadAllText(result.ResolvedPath);
             var host = Old8Lang.AST.Visitor.RuntimeVisitors.CreateInterpreterHost(compiler.StandardLibraries);
-            return host.BuildModule(source, result.ResolvedPath);
+            return host.BuildModule(source, result.ResolvedPath, compiler.CreateModulePreprocessorSymbols());
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or ArgumentException or NotSupportedException or Old8Lang.Error.Old8Exception)

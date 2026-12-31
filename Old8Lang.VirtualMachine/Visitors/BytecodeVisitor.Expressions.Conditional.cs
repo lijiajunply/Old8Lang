@@ -17,9 +17,9 @@ public partial class BytecodeVisitor
         // 生成条件表达式代码
         node.Condition.Accept(this);
 
-        // 如果条件为false，跳转到false分支
+        // 如果条件为false，跳转到false分支；条件必须严格为布尔值
         int jumpIfFalseIndex = GetCurrentPosition();
-        Emit(OpCode.JumpIfFalse, -1);
+        Emit(OpCode.JumpIfFalseStrict, -1);
 
         // True分支
         node.TrueExpression.Accept(this);
@@ -183,6 +183,7 @@ public partial class BytecodeVisitor
         }
 
         // 4. 所有 case 都不匹配，抛出结构化语言错误（与解释器/IL 同一错误码与消息）
+        MarkPosition(node);
         Emit(OpCode.ThrowError, new object[] { "invalid_operation", "Match 表达式没有匹配的分支" });
 
         // 5. 生成各个 case 的执行代码

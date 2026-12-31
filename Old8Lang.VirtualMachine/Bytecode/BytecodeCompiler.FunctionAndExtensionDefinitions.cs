@@ -189,7 +189,7 @@ public partial class BytecodeCompiler
                         try
                         {
                             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-                            sourceBlock = host.BuildModule(sourceCode, sourceKey);
+                            sourceBlock = host.BuildModule(sourceCode, sourceKey, CreateModulePreprocessorSymbols());
                         }
                         catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                         {
@@ -232,7 +232,7 @@ public partial class BytecodeCompiler
                     ? Apis.FromDirectory(resolvedPath)
                     : Apis.FromFile(resolvedPath);
                 var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-                moduleBlock = host.BuildModule(code, resolvedPath);
+                moduleBlock = host.BuildModule(code, resolvedPath, CreateModulePreprocessorSymbols());
             }
             catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 解析失败交由真正的模块加载流程报告
@@ -460,7 +460,7 @@ public partial class BytecodeCompiler
         // 函数有独立的作用域和局部变量索引空间，不继承父作用域
         _scopes.Push(new Scope(null));
 
-        DeclareParameters(parameters, discardParameters);
+        DeclareParameters(parameters, func.ParameterTypes, discardParameters);
 
         // 保存捕获的变量列表到函数元数据
         //
@@ -562,14 +562,16 @@ public partial class BytecodeCompiler
         return result;
     }
 
-    private void DeclareParameters(List<string> parameters, IReadOnlyList<bool>? discardParameters)
+    private void DeclareParameters(List<string> parameters, IReadOnlyList<string> parameterTypes,
+        IReadOnlyList<bool>? discardParameters)
     {
         for (var i = 0; i < parameters.Count; i++)
         {
             var isDiscard = discardParameters is not null &&
                             i < discardParameters.Count &&
                             discardParameters[i];
-            DeclareLocalVariable(isDiscard ? $"<discard_param_{i}>" : parameters[i]);
+            var type = i < parameterTypes.Count ? parameterTypes[i] : "";
+            DeclareLocalVariable(isDiscard ? $"<discard_param_{i}>" : parameters[i], type);
         }
     }
 

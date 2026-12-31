@@ -20,6 +20,9 @@ public static partial class IlDynamicIntrinsics
 {
     public static bool RequireConditionBool(object? value) => IlValueBridge.RequireConditionBoolean(value);
 
+    public static bool RequireConditionBool(object? value, SourcePosition position) =>
+        IlValueBridge.RequireConditionBoolean(value, position);
+
     public static bool IsNull(object? value) => value is null or NullLangValue;
 
     public static object? NullishCoalesce(object? left, Func<object?> rightFactory) =>
@@ -110,15 +113,51 @@ public static partial class IlDynamicIntrinsics
         return asArray ? values.ToArray() : values;
     }
 
-    public static object? PostIncrement(ref object? slot, bool isIncrement, SourcePosition position)
+    public static object? PostIncrement(ref object? slot, bool isIncrement, SourcePosition position) =>
+        PostIncrement(ref slot, isIncrement, position, annotation: null);
+
+    public static int PostIncrementInt(ref int slot, bool isIncrement, SourcePosition position, string? annotation)
     {
         var old = slot;
+        var next = isIncrement ? (int)Add(old, 1)! : (int)Sub(old, 1)!;
+        if (!string.IsNullOrWhiteSpace(annotation))
+        {
+            var validated = ValidateType(next, annotation, "变量", position);
+            var raw = validated is LangValueType langValue ? IlValueBridge.Unwrap(langValue) : validated;
+            next = validated is int value
+                ? value
+                : System.Convert.ToInt32(raw, System.Globalization.CultureInfo.InvariantCulture);
+        }
+        slot = next;
+        return old;
+    }
+
+    public static object? PostIncrement(ref object? slot, bool isIncrement, SourcePosition position,
+        string? annotation)
+    {
+        var old = slot;
+        if (old is not (int or double))
+            throw new InvalidOperationError(position,
+                TypeSystem.PostfixUpdateRules.BuildNonNumericMessage(TypeSystem.PostfixUpdateRules.DescribeBoxed(old)));
         // 只有即将溢出时才登记位置，正常自增不付出额外开销。
         if (old is int value && value == (isIncrement ? int.MaxValue : int.MinValue))
             IlExecutionLocationTracker.Mark(position.FileName, position.Line, position.Column);
-        slot = isIncrement ? Add(old, 1) : Sub(old, 1);
+        var next = isIncrement ? Add(old, 1) : Sub(old, 1);
+        if (!string.IsNullOrWhiteSpace(annotation))
+        {
+            var wrapped = Old8Lang.AST.Expression.LangValueType.ObjToValue(next, position);
+            var validated = TypeSystem.TypeChecker.ValidateAssignmentValue(annotation, wrapped, position,
+                "变量", $"变量赋值类型不匹配（期望 {annotation}）");
+            next = UnwrapResult(validated);
+        }
+
+        slot = next;
         return old;
     }
+
+    public static T RejectPostfixUpdate<T>(T value, SourcePosition position) =>
+        throw new InvalidOperationError(position,
+            TypeSystem.PostfixUpdateRules.BuildNonNumericMessage(TypeSystem.PostfixUpdateRules.DescribeBoxed(value)));
 
     public static object? GetIndex(object? collection, object? key)
     {
@@ -185,6 +224,13 @@ public static partial class IlDynamicIntrinsics
         {
             list.Set(IlValueBridge.Wrap(key), IlValueBridge.Wrap(value));
             return collection;
+        }
+
+        if (collection is IList && Old8Lang.Execution.NativeListElementAnnotationStore
+                .GetElementAnnotation(collection) is { } elementAnnotation)
+        {
+            value = ValidateType(value, elementAnnotation, "列表元素",
+                IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition());
         }
 
         return IlIndexHelper.SetObjectItem(collection, key, value);
@@ -338,11 +384,11 @@ public static partial class IlDynamicIntrinsics
     }
 
     public static object?[] DestructureArrayFixed(object? value, int count) =>
-        RestDestructuringRuntime.StageArrayFixed(value, count);
+        RestDestructuringRuntime.StageArrayFixed(value, count, null, true);
 
     public static object?[] DestructureTupleFixed(object? value, int count)
     {
-        var staged = RestDestructuringRuntime.StageTupleFixed(value, count);
+        var staged = RestDestructuringRuntime.StageTupleFixed(value, count, null, true);
         for (var i = 0; i < staged.Length; i++) staged[i] = NormalizeStaged(staged[i]);
         return staged;
     }
@@ -435,23 +481,27 @@ public static partial class IlDynamicIntrinsics
 
     public static object? SafeInvokeInstance(object? receiver, string methodName,
         Func<object?[]> argumentsFactory, SourcePosition position, VariateManager? manager = null,
-        KeyValuePair<string, object?>[]? namedArguments = null)
+        KeyValuePair<string, object?>[]? namedArguments = null, string? callerClassName = null,
+        string[]? callerClassChain = null)
     {
         if (IsNull(receiver))
             return null;
         return IlStructuredConcurrency.RegisterTaskResult(
-            IlBuiltInBridge.InvokeInstance(receiver, methodName, argumentsFactory(), position, manager, namedArguments));
+            IlBuiltInBridge.InvokeInstance(receiver, methodName, argumentsFactory(), position, manager,
+                namedArguments, callerClassName, callerClassChain));
     }
 
     private static object? NormalizeStaged(object? value) =>
         value is LangValueType langValue ? UnwrapResult(langValue) : value;
 
-    public static IEnumerable<object?> Enumerate(object? collection)
+    public static IEnumerable<object?> Enumerate(object? collection) => Enumerate(collection, default);
+
+    public static IEnumerable<object?> Enumerate(object? collection, SourcePosition position)
     {
         switch (collection)
         {
             case null:
-                throw new TypeError(new SourcePosition(), "集合类型", "null", "无法遍历 null");
+                throw new TypeError(position, "集合类型", "null", "无法遍历 null");
             case string text:
                 foreach (var ch in text) yield return ch;
                 yield break;
@@ -478,9 +528,9 @@ public static partial class IlDynamicIntrinsics
                     yield break;
                 }
 
-                throw new TypeError(new SourcePosition(), "集合类型", langValue.TypeToString(), "无法遍历该值");
+                throw new TypeError(position, "集合类型", langValue.TypeToString(), "无法遍历该值");
             default:
-                throw new TypeError(new SourcePosition(), "集合类型", collection.GetType().Name, "无法遍历该值");
+                throw new TypeError(position, "集合类型", collection.GetType().Name, "无法遍历该值");
         }
     }
 
@@ -545,15 +595,4 @@ public static partial class IlDynamicIntrinsics
         LangValueType langValue => ToChar(IlValueBridge.Unwrap(langValue)),
         _ => throw new TypeError(new SourcePosition(), "char", value?.GetType().Name ?? "null")
     };
-
-    public static object? UnwrapResult(LangValueType value) => value switch
-    {
-        VoidLangValue or TupleLangValue => value,
-        ListLangValue { IsImmutable: true } => value,
-        DictionaryLangValue { IsImmutable: true } => value,
-        _ => IlValueBridge.Unwrap(value)
-    };
-
-    private static object? UnwrapNative(object? value) =>
-        value is LangValueType langValue ? IlValueBridge.Unwrap(langValue) : value;
 }

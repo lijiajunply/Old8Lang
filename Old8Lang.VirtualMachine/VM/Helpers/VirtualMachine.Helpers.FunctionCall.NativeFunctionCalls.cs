@@ -17,7 +17,7 @@ public partial class VirtualMachine
         if (funcName.StartsWith("__error_", StringComparison.Ordinal))
             return InvokeErrorNativeHelper(funcName, args);
 
-        if (TryHandleLanguageExtensionNative(funcName, args, out var languageExtensionResult))
+        if (TryHandleLanguageExtensionNative(funcName, args, instruction, out var languageExtensionResult))
             return languageExtensionResult;
 
         // 静态类方法「取值为函数」：编译期用前缀改写，这里只产出可调用值，不执行方法。
@@ -76,6 +76,20 @@ public partial class VirtualMachine
         // 处理特殊的辅助函数（不在全局函数注册表中）
         switch (funcName)
         {
+            case "__validate_postfix":
+            {
+                var value = args.Length > 0 ? args[0] : null;
+                if (value is not (int or double or long))
+                {
+                    var position = instruction is not null ? GetPosition(instruction) : new SourcePosition();
+                    throw new InvalidOperationError(position,
+                        Old8Lang.TypeSystem.PostfixUpdateRules.BuildNonNumericMessage(
+                            Old8Lang.TypeSystem.PostfixUpdateRules.DescribeBoxed(value)));
+                }
+
+                return value;
+            }
+
             case "__record_clone":
             {
                 return RecordRuntime.CloneVmRecord(args.Length > 0 ? args[0] : null);
@@ -100,7 +114,7 @@ public partial class VirtualMachine
                 }
 
                 return RestDestructuringRuntime.StageArrayFixed(
-                    args[0], Convert.ToInt32(args[1]));
+                    args[0], Convert.ToInt32(args[1]), null, true);
             }
 
             case "__tuple_destructure_fixed":
@@ -120,7 +134,7 @@ public partial class VirtualMachine
                 }
 
                 return RestDestructuringRuntime.StageTupleFixed(
-                    source, Convert.ToInt32(args[1]));
+                    source, Convert.ToInt32(args[1]), null, true);
             }
 
             case "__tuple_destructure_get":

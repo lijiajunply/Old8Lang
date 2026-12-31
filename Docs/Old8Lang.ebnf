@@ -204,6 +204,7 @@ genericTypeArguments = "<" type ( "," type )* ">" ;
 
 (* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字统一登记：get/set/init/nameof/dsl/cdecl/stdcall/winapi/union/requires/ensures/invariant/result/type/distinct/old/value/scope/comptime，仅在对应语法位置生效，仍可作普通标识符；value 既是访问器隐式参数名也仅在精化谓词中作为当前值绑定；类成员误写 function 仅做诊断提示，不作为关键字 *)
 (* 继承头统一用冒号列表，多个目标用逗号分隔；继承列表位于泛型约束之前 *)
+(* 类声明不得出现在函数、方法或 lambda 的函数体内。 *)
 classDeclaration = accessModifier*
                   "class" identifier
                   genericTypeParameters?
@@ -385,9 +386,10 @@ throwOrExpression = throwExpression | expression ;
 (* 左结合：a ?? b ?? c 解析为 (a ?? b) ?? c *)
 nullishCoalescingExpression = logicalExpression ( "??" logicalExpression )* ( "??" throwExpression )? ;
 
-(* and / xor / or 同级、左结合；逻辑别名不再保留 *)
-logicalExpression = comparisonExpression
-                    ( ( "and" | "xor" | "or" ) comparisonExpression )* ;
+(* and 高于 xor，xor 高于 or；同级运算左结合。 *)
+logicalExpression = xorExpression ( "or" xorExpression )* ;
+xorExpression = andExpression ( "xor" andExpression )* ;
+andExpression = comparisonExpression ( "and" comparisonExpression )* ;
 
 (* 比较、相等与成员判断同级、左结合；相邻的有序比较（< < <= > >=）构成同方向链式比较：
    中间操作数只求值一次，失败即短路；混方向、混入 ==/!=/in/is 或比较链作为 bool 值比较时拒绝 *)
@@ -439,8 +441,11 @@ primaryExpression = literal
                   | parenthesizedExpression
                   | thisExpression
                   | awaitExpression
+                  | asyncStreamExpression
                   | spawnExpression
                   | indexAccess ;
+
+asyncStreamExpression = "async" blockStatement ;
 
 (* ===== DSL 原文嵌入 ===== *)
 
@@ -585,7 +590,9 @@ parenthesizedExpression = "(" expression ")" ;
 
 thisExpression = "this" ;
 
-awaitExpression = "await" expression ;
+(* await 等待主表达式及其成员、调用和索引；等待结果再索引须写 (await task)[i] *)
+awaitExpression = "await" primaryExpression
+                  ( ( "." | "?." ) identifier | "(" argumentList? ")" | "[" expression "]" | "?[" expression "]" )* ;
 
 spawnExpression = "spawn" "(" expression ( "," argumentList )? ")" ;
 

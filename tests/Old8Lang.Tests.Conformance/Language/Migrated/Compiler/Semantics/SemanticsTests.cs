@@ -315,18 +315,18 @@ public class SemanticsTests
         // 单参调用不是承诺的签名：三模式均拒绝（各自沿用既有未找到方法诊断）。
         const string singleDictionary = "PrintLine([1, 2].AsLazy().ToDictionary((x) -> x).ToStr())";
         var interpreterError = Assert.ThrowsAny<Error.Old8Exception>(() => RunInterpreter(singleDictionary));
-        Assert.Equal("ATTRIBUTE_ERROR", interpreterError.ErrorCode);
+        Assert.Equal("ARGUMENT_ERROR", interpreterError.ErrorCode);
         var ilError = Assert.ThrowsAny<Error.Old8Exception>(() => RunIl(singleDictionary));
         Assert.Equal("INVALID_OPERATION_ERROR", ilError.ErrorCode);
         var vmError = Assert.ThrowsAny<Error.Old8Exception>(() => RunVm(singleDictionary));
-        Assert.Equal("METHOD_NOT_FOUND_ERROR", vmError.ErrorCode);
+        Assert.Equal("ATTRIBUTE_ERROR", vmError.ErrorCode);
 
         const string singleLookup = "PrintLine([1, 2].AsLazy().ToLookup((x) -> x).ToStr())";
-        Assert.Equal("ATTRIBUTE_ERROR",
+        Assert.Equal("ARGUMENT_ERROR",
             Assert.ThrowsAny<Error.Old8Exception>(() => RunInterpreter(singleLookup)).ErrorCode);
         Assert.Equal("INVALID_OPERATION_ERROR",
             Assert.ThrowsAny<Error.Old8Exception>(() => RunIl(singleLookup)).ErrorCode);
-        Assert.Equal("METHOD_NOT_FOUND_ERROR",
+        Assert.Equal("ATTRIBUTE_ERROR",
             Assert.ThrowsAny<Error.Old8Exception>(() => RunVm(singleLookup)).ErrorCode);
     }
 
@@ -346,8 +346,10 @@ public class SemanticsTests
         const string nonString = "Exec(123)";
         Assert.Equal("TYPE_ERROR",
             Assert.ThrowsAny<Error.Old8Exception>(() => RunInterpreter(nonString)).ErrorCode);
-        Assert.Equal("after\n", RunIl("Exec(123)\nPrintLine(\"after\")"));
-        Assert.Equal("after\n", RunVm("Exec(123)\nPrintLine(\"after\")"));
+        Assert.Equal("TYPE_ERROR",
+            Assert.ThrowsAny<Error.Old8Exception>(() => RunIl("Exec(123)\nPrintLine(\"after\")")).ErrorCode);
+        Assert.Equal("TYPE_ERROR",
+            Assert.ThrowsAny<Error.Old8Exception>(() => RunVm("Exec(123)\nPrintLine(\"after\")")).ErrorCode);
     }
 
     [Fact]
@@ -463,7 +465,7 @@ public class SemanticsTests
             bytecode.WriteTo(writer);
 
         var bytes = stream.ToArray();
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x04, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x07, 0x00 }, bytes[..8]);
 
         BytecodeFile loaded;
         using (var reader = new BinaryReader(new MemoryStream(bytes), Encoding.UTF8))

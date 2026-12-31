@@ -7,40 +7,50 @@ namespace Old8Lang.Tests.Backends.Compiler.Functions;
 public class ReturnConversionRegressionTests
 {
     [Fact]
-    public void StringReturn_UsesLanguageDisplayConversion()
+    public void StringReturn_RejectsNumericInsteadOfConverting()
     {
         const string code = "func value():string { return 42 } Assert.Equal(\"42\", value())";
         var interpreter = new LangInterpreter();
         var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
+        Assert.Throws<Error.TypeError>(() => action());
     }
 
-    [Theory]
-    [InlineData("string", "true", "\"true\"")]
-    [InlineData("string", "{1, 2}", "\"[1, 2]\"")]
-    [InlineData("string", "'a'", "\"a\"")]
-    [InlineData("int", "\"42\"", "42")]
-    [InlineData("double", "\"2.5\"", "2.5")]
-    [InlineData("bool", "1", "true")]
-    public void Return_ConvertsCompatibleValues(string type, string expression, string expected)
+    [Fact]
+    public void IntReturn_PromotesToDouble()
     {
-        var code = $"func value():{type} {{ return {expression} }} Assert.Equal({expected}, value())";
+        const string code = "func value():double { return 42 } Assert.Equal(42.0, value())";
         var interpreter = new LangInterpreter();
         Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
     }
 
+    [Theory]
+    [InlineData("string", "true")]
+    [InlineData("string", "{1, 2}")]
+    [InlineData("string", "'a'")]
+    [InlineData("int", "\"42\"")]
+    [InlineData("double", "\"2.5\"")]
+    [InlineData("bool", "1")]
+    public void Return_RejectsIncompatibleValues(string type, string expression)
+    {
+        var code = $"func value():{type} {{ return {expression} }}\nvalue()";
+        var interpreter = new LangInterpreter();
+        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
+        Assert.Throws<Error.TypeError>(() => action());
+    }
+
     [Fact]
-    public void DynamicReturn_ConvertsDoubleToInt()
+    public void DynamicReturn_RejectsDoubleForInt()
     {
         const string code = @"
             func value():int {
                 values <- {3.9}
                 return values[0]
             }
-            Assert.Equal(3, value())
+            value()
         ";
         var interpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
+        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
+        Assert.Throws<Error.TypeError>(() => action());
     }
 
     [Fact]
@@ -185,7 +195,7 @@ public class ReturnConversionRegressionTests
         Assert.Equal(12.75m, IlTypeErrors.ConvertReturn("12.75", typeof(decimal)));
         Assert.Equal('a', IlTypeErrors.ConvertReturn('a', typeof(char)));
         Assert.Null(IlTypeErrors.ConvertReturn(null, typeof(int?)));
-        Assert.Equal(7, IlTypeErrors.ConvertReturn("7", typeof(int?)));
+        Assert.Throws<Error.TypeError>(() => IlTypeErrors.ConvertReturn("7", typeof(int?)));
         Assert.Throws<Error.TypeError>(() => IlTypeErrors.ConvertReturn("bad", typeof(decimal)));
         Assert.Throws<Error.TypeError>(() => IlTypeErrors.ConvertReturn(null, typeof(uint)));
     }

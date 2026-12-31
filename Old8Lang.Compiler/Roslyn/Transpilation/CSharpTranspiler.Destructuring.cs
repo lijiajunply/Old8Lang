@@ -46,7 +46,7 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine($"object? {rhs} = {EmitExpression(value)};");
         var staged = NewTemp();
         writer.WriteLine(
-            $"object?[] {staged} = global::Old8Lang.Execution.RestDestructuringRuntime.StageArrayFixed({rhs}, {names.Length});");
+            $"object?[] {staged} = global::Old8Lang.Execution.RestDestructuringRuntime.StageArrayFixed({rhs}, {names.Length}, null, true);");
         var targets = new List<(string Name, string Value, SourcePosition Position)>();
         for (var i = 0; i < names.Length; i++)
         {
@@ -80,12 +80,12 @@ public sealed partial class CSharpTranspiler
         {
             var target = pattern.Targets[i];
             if (target.IsDiscard) continue;
-            targets.Add((target.Name, $"{staged}[{i}]", target.Position));
+            targets.Add((target.Name, $"{staged}[{i}]", position));
         }
 
         if (captureTail)
         {
-            targets.Add((pattern.Rest.Name, $"{staged}[{pattern.Targets.Count}]", pattern.Rest.Position));
+            targets.Add((pattern.Rest.Name, $"{staged}[{pattern.Targets.Count}]", position));
         }
 
         EmitValidateDestructureTargets(writer, targets);
@@ -122,7 +122,7 @@ public sealed partial class CSharpTranspiler
         var staged = NewTemp();
         writer.WriteLine(
             $"object?[] {staged} = global::Old8Lang.Execution.RestDestructuringRuntime.StageTupleFixed(" +
-            $"{valueExpression}, {pattern.Count});");
+            $"{valueExpression}, {pattern.Count}, null, true);");
         for (var i = 0; i < pattern.Count; i++)
         {
             var element = pattern[i];
@@ -130,7 +130,7 @@ public sealed partial class CSharpTranspiler
             switch (element)
             {
                 case LangId id:
-                    if (id.IdName != "_") targets.Add((id.IdName, elementValue, id.Position));
+                    if (id.IdName != "_") targets.Add((id.IdName, elementValue, position));
                     break;
                 case TupleLiteralExpression nested:
                     StageTuplePattern(writer, nested.Elements, elementValue, nested.Position, targets);
@@ -161,6 +161,8 @@ public sealed partial class CSharpTranspiler
                 $"object? {member} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.GetProperty(" +
                 $"{rhs}, {CSharpLiteralEncoder.String(propertyName)}, {PositionExpression(position)}, {_managerExpression});");
             if (aliasName == "_") continue;
+            // 按属性顺序逐个校验并立即写回：后续属性读取失败时已完成的绑定保留（与解释器一致）。
+            EmitValidateDestructureTargets(writer, [(aliasName, member, position)]);
             EmitDestructuringAssign(writer, aliasName, member, position);
         }
     }
@@ -181,7 +183,7 @@ public sealed partial class CSharpTranspiler
             writer.WriteLine(
                 $"global::Old8Lang.Execution.RestDestructuringRuntime.ValidateFixedTarget(" +
                 $"{target.Value}, {CSharpLiteralEncoder.String(annotation)}, " +
-                $"{CSharpLiteralEncoder.String(target.Name)});");
+                $"{CSharpLiteralEncoder.String(target.Name)}, {PositionExpression(target.Position)});");
         }
     }
 
@@ -190,6 +192,12 @@ public sealed partial class CSharpTranspiler
         if (FindLocal(name) is { } local)
         {
             return local.AnnotationText;
+        }
+
+        if (_topLevelAnnotations.TryGetValue(name, out var topLevel) &&
+            !string.IsNullOrWhiteSpace(topLevel))
+        {
+            return topLevel;
         }
 
         if (_plan.TopLevel.TryGetValue(name, out var global))
@@ -235,7 +243,7 @@ public sealed partial class CSharpTranspiler
 
             if (classField.IsStatic)
             {
-                writer.WriteLine($"{GlobalStaticFieldName(owner, classField)} = {valueExpression};");
+                writer.WriteLine(StaticFieldWriteStatement(owner, classField, valueExpression));
             }
             else
             {

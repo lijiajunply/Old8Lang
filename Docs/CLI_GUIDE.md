@@ -112,13 +112,13 @@ dotnet run --project apps/Old8Lang.App -- build-dll math.old8 --type lib --names
 仅解析代码语法，不执行。用于验证代码格式。
 
 ```bash
-dotnet run --project apps/Old8Lang.App -- -s <文件路径>
+dotnet run --project apps/Old8Lang.App -- -s <文件路径> [-D SYMBOL] ...
 ```
 
 语法检查不读取 `o8package.json` 的插件配置，也不实例化 DSL 插件；`dsl <id> """…"""`
 只校验原文块边界，DSL 内部内容交给运行期插件。
 
-> 已知限制：`-s` 当前不执行预处理，含 `#define`、`#if` 的合法文件会报语法错误并返回 1；本轮隔离集成不扩展该 CLI 功能。
+语法检查先处理预编译指令，可通过 `-D <SYMBOL>` 指定预定义符号。
 
 ### 3.1 无执行语义检查与检查级别
 

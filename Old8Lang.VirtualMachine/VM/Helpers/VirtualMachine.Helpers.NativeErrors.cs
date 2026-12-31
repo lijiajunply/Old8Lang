@@ -23,6 +23,10 @@ public partial class VirtualMachine
         {
             return function.ExecuteInVM(args);
         }
+        catch (InvalidOperationError error) when (error.Position.Line <= 0 && instruction is not null)
+        {
+            throw new InvalidOperationError(GetPosition(instruction), error.OriginalMessage);
+        }
         catch (Exception exception) when (IsHostFailure(exception))
         {
             var position = instruction is null ? default : GetPosition(instruction);

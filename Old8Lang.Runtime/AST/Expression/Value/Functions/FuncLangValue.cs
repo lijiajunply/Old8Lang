@@ -89,43 +89,6 @@ public partial class FuncLangValue : ImportInfo
     /// <summary>
     /// 指定名称是否为弃元参数（生成器按名称绑定参数时使用）。
     /// </summary>
-    internal bool IsDiscardLambdaParameterName(string name) =>
-        UsesDiscardLambdaParameters && name == "_";
-
-    /// <summary>
-    /// 是否为匿名函数（lambda 或无名函数字面量），即需要作为「函数值」传递的函数。
-    /// </summary>
-    public bool IsLambdaExpression => IsLambda || Id is null;
-
-    // 默认参数值缓存：缓存常量表达式的默认值，避免重复求值
-    internal Dictionary<int, LangValueType>? CachedDefaultValues { get; set; }
-
-    /// <summary>
-    /// 泛型参数列表
-    /// 例如: func map&lt;T, U>(...) 中的 [T, U]
-    /// </summary>
-    public readonly List<GenericParameter>? GenericParameters;
-
-    /// <summary>
-    /// 是否为泛型函数
-    /// </summary>
-    public bool IsGeneric => GenericParameters is { Count: > 0 };
-
-    /// <summary>
-    /// 当前实例的类型参数映射（用于泛型实例化）
-    /// 例如: map&lt;int, string> 时为 {"T": int, "U": string}
-    /// </summary>
-    public Dictionary<string, ITypeInfo>? TypeArgumentMapping { get; set; }
-
-    /// <summary>
-    /// 形参/变量绑定写入的运行时函数签名（如 function&lt;int, int&gt;）。
-    /// 绑定通过浅克隆闭包写入，避免同一闭包在不同泛型调用间互相污染。
-    /// </summary>
-    internal string? DeclaredFunctionType { get; init; }
-
-    /// <summary>
-    /// 返回带声明函数签名的闭包副本；捕获环境与函数体共享，不修改原闭包。
-    /// </summary>
     internal FuncLangValue WithDeclaredFunctionType(string functionType)
     {
         if (string.IsNullOrWhiteSpace(functionType) ||
@@ -487,27 +450,63 @@ public partial class FuncLangValue : ImportInfo
             // params 参数之前的普通参数数量
             var regularParamCount = paramsIndex;
 
-            // 检查是否提供了足够的参数
-            if (paramValues.Count < regularParamCount)
+            // 只有在 params 之前的必填形参才计入最少实参数；带默认值的普通形参可以省略。
+            var requiredRegularCount = 0;
+            for (var i = 0; i < regularParamCount; i++)
+            {
+                if (Ids[i].DefaultValue is null)
+                    requiredRegularCount = i + 1;
+            }
+
+            if (paramValues.Count < requiredRegularCount)
             {
                 throw new ArgumentError(Position,
-                    $"函数 '{Id?.IdName}' 至少需要 {regularParamCount} 个参数，但实际提供了 {paramValues.Count} 个参数");
+                    $"函数 '{Id?.IdName}' 至少需要 {requiredRegularCount} 个参数，但实际提供了 {paramValues.Count} 个参数");
             }
 
-            // 2. 验证普通参数的类型匹配（仅在有类型注解时进行检查）
-            if (regularParamCount > 0)
+            // 2. 验证普通参数的类型匹配，并补全 params 之前省略的默认形参。
+            var regularArgExpressions = new List<LangExpression>(regularParamCount);
+            var regularParamValues = new List<LangValueType>(regularParamCount);
+            for (var i = 0; i < regularParamCount; i++)
             {
-                var regularArgExpressions = argumentExpressions.Take(regularParamCount).ToList();
-                var regularParamValues = paramValues.Take(regularParamCount).ToList();
-                ValidateParameterTypes(regularArgExpressions, regularParamValues, executionManager);
-                for (var i = 0; i < regularParamValues.Count; i++)
+                if (i < paramValues.Count)
                 {
-                    paramValues[i] = regularParamValues[i];
+                    regularArgExpressions.Add(argumentExpressions[i]);
+                    regularParamValues.Add(paramValues[i]);
+                    continue;
                 }
+
+                var parameter = Ids[i];
+                if (parameter.DefaultValue is null)
+                {
+                    throw new ArgumentError(Position,
+                        $"函数 '{Id?.IdName}' 的参数 '{parameter.IdName}' 缺少实参且没有默认值");
+                }
+
+                LangValueType defaultValue;
+                if (executionManager is not null &&
+                    CachedDefaultValues?.TryGetValue(i, out var cachedValue) == true)
+                {
+                    defaultValue = cachedValue;
+                }
+                else
+                {
+                    defaultValue = parameter.DefaultValue.Accept(
+                        RuntimeVisitors.CreateInterpreter(executionManager ?? variManager));
+                }
+
+                regularArgExpressions.Add(parameter.DefaultValue);
+                regularParamValues.Add(defaultValue);
             }
+
+            var providedCount = paramValues.Count;
+            if (regularParamCount > 0)
+                ValidateParameterTypes(regularArgExpressions, regularParamValues, executionManager);
 
             // 3. 处理 params 参数：将剩余的参数打包成数组
-            var paramsValues = paramValues.Skip(regularParamCount).ToList();
+            var paramsStart = Math.Min(providedCount, regularParamCount);
+            var paramsValues = paramValues.Skip(paramsStart).ToList();
+            paramValues = [.. regularParamValues];
 
             // 创建 ArrayLangValue
             var paramsArrayValue = new ArrayLangValue(paramsValues);
@@ -524,6 +523,7 @@ public partial class FuncLangValue : ImportInfo
         ValidateParameterTypes(argumentExpressions, paramValues, executionManager);
 
         // 3. 处理默认参数，补全缺失的参数值
+        var defaultTypeMapping = executionManager?.CurrentFunctionTypeArgumentMapping ?? TypeArgumentMapping;
         for (var i = paramValues.Count; i < Ids.Count; i++)
         {
             var parameter = Ids[i];
@@ -541,8 +541,10 @@ public partial class FuncLangValue : ImportInfo
                     var defaultValue = parameter.DefaultValue.Accept(RuntimeVisitors.CreateInterpreter(defaultValueManager));
                     paramValues.Add(defaultValue);
                 }
-                TypeAliasRuntime.ValidateValueAt(parameter.AssumptionType, paramValues[i], parameter.Position,
-                    parameter.IdName);
+                var expectedDefaultType = TypeChecker.ResolveGenericTypeAnnotation(
+                    parameter.AssumptionType, defaultTypeMapping);
+                paramValues[i] = TypeChecker.ValidateAssignmentValue(expectedDefaultType, paramValues[i],
+                    parameter.Position, $"参数 '{parameter.IdName}'", $"参数 '{parameter.IdName}' 类型不匹配");
             }
             else
             {

@@ -58,7 +58,7 @@ public partial class VirtualMachine
             {
                 var b = Stack.Pop();
                 var a = Stack.Pop();
-                Stack.Push(Pow(a, b));
+                Stack.Push(Pow(a, b, instruction));
             }
                 break;
 

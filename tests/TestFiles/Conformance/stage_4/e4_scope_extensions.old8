@@ -41,14 +41,16 @@ own <- Own().Let((x) -> {
 PrintLine("own:" + own + "/" + ownCalls.ToStr())
 q <- from x in {1, 2, 3} let square <- x * x where square > 4 select square
 PrintLine("linq:" + q.ToStr())
+gate <- TaskCompletionSource()
 async func slow(x):int {
     PrintLine("slow-start:" + x.ToStr())
-    await Task.Delay(100)
+    await gate.Task
     PrintLine("slow-end:" + x.ToStr())
     return x + 100
 }
 t <- 4.Let(slow)
 PrintLine("after-call")
+gate.SetResult(1)
 r <- await t
 PrintLine("awaited:" + r.ToStr())
 PrintLine("STAGE4_E4_OK")

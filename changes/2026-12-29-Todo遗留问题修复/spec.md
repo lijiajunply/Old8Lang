@@ -8,7 +8,7 @@
 
 这些问题同时阻断两个专项：
 
-- [语言契约测试体系](../2026-12-23-语言契约测试体系/task.md)：严格档 `--gate strict` 受 [known-defects.json](../../tests/Catalog/known-defects.json) 中 869 条 KnownFailure 与 6 个 `Contract.Undecided` 用例（×4 种执行方式 = 24 条）阻断。
+- [语言契约测试体系](../../archive/2026-12-23-语言契约测试体系/task.md)（已归档）：严格档 `--gate strict` 受 [known-defects.json](../../tests/Catalog/known-defects.json) 中 869 条 KnownFailure 与 6 个 `Contract.Undecided` 用例（×4 种执行方式 = 24 条）阻断。
 - [GitHub 云端专项验收](../2026-12-24-GitHub云端专项验收/task.md)：full 档因同一原因不能通过。
 
 known-defects 中还有一部分 CMD 编号没有在 Todo 单列（如 CMD-037、038、058、068、087），它们与 Todo 条目共用修复路径，见 [design §5](design.md#5-附录todo-未单列的已登记缺陷)。
@@ -18,8 +18,8 @@ known-defects 中还有一部分 CMD 编号没有在 Todo 单列（如 CMD-037�
 **做**
 
 1. Todo「遗留问题索引」下 8 节的全部 90 条。
-2. known-defects.json 中 Todo 未单列、但属于同一修复路径的 CMD 缺陷（design §5），目标是严格档归零。
-3. 6 个待裁定用例（CMD-056、057、085、106×2、107）和 Todo 中标明「须先确定/待裁定」的条目，先裁定再实施。
+2. known-defects.json 中 Todo 未单列、但属于同一修复路径的 CMD 缺陷（design §5），目标已确认：实现严格档完全归零。
+3. 6 个待裁定用例（CMD-056、057、085、106×2、107）和 Todo 中标明「须先确定/待裁定」的条目，均已于 2026-12-30 完成裁定（R1–R16，见 [design §2](design.md#2-裁定清单已确认)）。
 4. 同步 [MODE_SUPPORT 缺陷表](../../Docs/MODE_SUPPORT.md#已登记缺陷)、语法文档、EBNF 和 [CHANGELOG](../../Docs/CHANGELOG.md)。
 
 **不做**

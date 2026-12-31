@@ -35,6 +35,8 @@ public sealed partial class CSharpTranspiler
     private int _functionDepth;
     private int _currentFunctionScopeBaseDepth;
     private string? _deferStackName;
+    private HashSet<string>? _hiddenDefaultParameters;
+
     private bool _inAsyncFunction;
     private bool _inFinally;
     private string? _finallyExceptionGuard;
@@ -44,6 +46,63 @@ public sealed partial class CSharpTranspiler
     private string? _currentReturnAnnotation;
     private string? _pendingFinallySignal;
     private string? _finallyDoneLabel;
+    private int _loopDepth;
+    private int _finallyLoopDepth;
+    private readonly List<string> _activeGenericParameters = [];
+
+    private int PushGenericParameters(IEnumerable<string>? names)
+    {
+        var mark = _activeGenericParameters.Count;
+        if (names is not null)
+        {
+            foreach (var name in names)
+            {
+                if (!string.IsNullOrWhiteSpace(name))
+                    _activeGenericParameters.Add(name);
+            }
+        }
+
+        return mark;
+    }
+
+    private void PopGenericParameters(int mark)
+    {
+        if (_activeGenericParameters.Count > mark)
+            _activeGenericParameters.RemoveRange(mark, _activeGenericParameters.Count - mark);
+    }
+
+    private static List<string>? ClassGenericParameters(ClassDecl decl) =>
+        decl.Node.Syntax.GenericParameters?.Select(static parameter => parameter.Name).ToList();
+
+    private bool AnnotationReferencesGenericParameter(string annotation)
+    {
+        if (_activeGenericParameters.Count == 0) return false;
+        for (var index = 0; index < annotation.Length; index++)
+        {
+            if (!char.IsLetter(annotation[index]) && annotation[index] != '_') continue;
+            var start = index;
+            while (index < annotation.Length &&
+                   (char.IsLetterOrDigit(annotation[index]) || annotation[index] == '_'))
+            {
+                index++;
+            }
+
+            if (_activeGenericParameters.Contains(annotation[start..index])) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 当前编译上下文中的泛型形参在运行期没有具体实参映射，带这些形参的注解跳过运行期校验，
+    /// 避免将泛型形参误判为用户类（CMD-051 之后恢复原语义）。
+    /// </summary>
+    private string? RuntimeAnnotation(string? annotation)
+    {
+        if (string.IsNullOrWhiteSpace(annotation)) return null;
+        var trimmed = annotation.Trim();
+        return AnnotationReferencesGenericParameter(trimmed) ? null : trimmed;
+    }
 
     private void ResetScopes()
     {
@@ -150,12 +209,28 @@ public sealed partial class CSharpTranspiler
     private void EmitFunctionBody(CSharpSourceWriter writer, FunctionDecl decl, ClassDecl? invariantOwner = null,
         CoreFunction? core = null)
     {
+        var genericMark = PushGenericParameters(decl.GenericParameters);
+        var previousInFinally = _inFinally;
+        var previousFinallyGuard = _finallyExceptionGuard;
+        var previousPendingSignal = _pendingFinallySignal;
+        var previousFinallyDoneLabel = _finallyDoneLabel;
+        var previousLoopDepth = _loopDepth;
+        var previousFinallyLoopDepth = _finallyLoopDepth;
+        (_inFinally, _finallyExceptionGuard, _pendingFinallySignal, _finallyDoneLabel) =
+            (false, null, null, null);
+        (_loopDepth, _finallyLoopDepth) = (0, 0);
         var (previousCoreReturn, previousProven) = (_coreReturn, _returnProven);
         _coreReturn = core?.Signature.ReturnType ?? StaticType.Object;
         _returnProven = true;
         string? quietScope = null;
         var quietScopePoint = default(CSharpSourceWriter.Position);
         var frameName = _currentClassName is null ? decl.Name : _currentClassName + "." + decl.Name;
+        var recursionEnter = decl.IsAsync
+            ? "global::Old8Lang.Runtime.IlSupport.IlRecursionGuard.EnterAsync"
+            : "global::Old8Lang.Runtime.IlSupport.IlRecursionGuard.Enter";
+        writer.WriteLine(
+            $"using var __rec_{_localCounter++} = " +
+            $"{recursionEnter}({PositionExpression(decl.Position)});");
         if (Old8Lang.Execution.ErrorSyntaxScanner.ContainsTryOrThrow(decl.Body))
         {
             writer.WriteLine(
@@ -236,11 +311,8 @@ public sealed partial class CSharpTranspiler
             }
             else if (!EndsWithReturn(decl.Body.OtherStatements))
             {
-                var returnAnnotation = NormalizeAnnotation(decl.ReturnAnnotation);
-                var genericReturn = returnAnnotation is not null &&
-                                    (decl.GenericParameters?.Contains(returnAnnotation) ?? false);
-                if (returnAnnotation is not null && !genericReturn &&
-                    returnAnnotation is not ("void" or "any" or "object" or "function" or "null"))
+                var returnAnnotation = RuntimeAnnotation(NormalizeAnnotation(decl.ReturnAnnotation));
+                if (returnAnnotation is not (null or "void" or "any" or "object" or "function" or "null"))
                 {
                     writer.WriteLine(
                         "return global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.DefaultReturnValue(" +
@@ -270,12 +342,11 @@ public sealed partial class CSharpTranspiler
             {
                 writer.Dedent();
                 writer.WriteLine("}");
-                writer.WriteLine(
-                    "catch (global::Old8Lang.Runtime.IlSupport.IlControlSignalException __sig) " +
-                    "when (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Return)");
+                writer.WriteLine("catch (global::Old8Lang.Runtime.IlSupport.IlControlSignalException __sig)");
                 writer.WriteLine("{");
                 writer.Indent();
-                writer.WriteLine("return __sig.Value;");
+                writer.WriteLine("if (__sig.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Return) return __sig.Value;");
+                writer.WriteLine("throw;");
                 writer.Dedent();
                 writer.WriteLine("}");
             }
@@ -294,6 +365,10 @@ public sealed partial class CSharpTranspiler
             _statementPosition = previousPosition;
             if (core is not null) core.Signature.ReturnProven = _returnProven;
             (_coreReturn, _returnProven) = (previousCoreReturn, previousProven);
+            (_inFinally, _finallyExceptionGuard, _pendingFinallySignal, _finallyDoneLabel) =
+                (previousInFinally, previousFinallyGuard, previousPendingSignal, previousFinallyDoneLabel);
+            (_loopDepth, _finallyLoopDepth) = (previousLoopDepth, previousFinallyLoopDepth);
+            PopGenericParameters(genericMark);
         }
     }
 
@@ -316,6 +391,36 @@ public sealed partial class CSharpTranspiler
         if (statements.Count == 0) return false;
         var last = statements[^1];
         return last is ReturnStatement or ThrowStatement;
+    }
+
+    /// <summary>
+    /// 生成形参默认值表达式：默认值在调用方作用域求值，不能读取本函数的形参
+    /// （引用形参名应在求值时抛 NAME_ERROR，而不是被 lambda 捕获为局部变量）。
+    /// </summary>
+    private string EmitParameterDefaultExpression(FunctionDecl decl, LangId parameter)
+    {
+        var hidden = new List<(Dictionary<string, LocalSlot> Scope, string Name, LocalSlot Slot)>();
+        foreach (var scope in _scopes)
+        {
+            foreach (var p in decl.Parameters)
+            {
+                if (scope.Remove(p.IdName, out var slot))
+                    hidden.Add((scope, p.IdName, slot));
+            }
+        }
+
+        var previous = _hiddenDefaultParameters;
+        _hiddenDefaultParameters = new HashSet<string>(decl.Parameters.Select(static p => p.IdName), StringComparer.Ordinal);
+        try
+        {
+            return EmitExpression(parameter.DefaultValue!);
+        }
+        finally
+        {
+            _hiddenDefaultParameters = previous;
+            foreach (var (scope, name, slot) in hidden)
+                scope[name] = slot;
+        }
     }
 
     private void EmitParameterBindings(CSharpSourceWriter writer, FunctionDecl decl)
@@ -364,7 +469,7 @@ public sealed partial class CSharpTranspiler
                 valueExpression =
                     $"global::Old8Lang.Runtime.IlSupport.IlArgumentBinder.BindOptional(__call, {index}, " +
                     $"{parameterName}, {functionName}, {PositionExpression(decl.Position)}, " +
-                    $"() => {EmitExpression(parameter.DefaultValue!)})";
+                    $"() => {EmitParameterDefaultExpression(decl, parameter)})";
             }
             else
             {
@@ -373,13 +478,15 @@ public sealed partial class CSharpTranspiler
                     $"{parameterName}, {functionName}, {PositionExpression(decl.Position)})";
             }
 
-            var annotation = NormalizeAnnotation(parameter.AssumptionType);
-            if (annotation is not null && !(decl.GenericParameters?.Contains(annotation) ?? false))
+            var annotation = RuntimeAnnotation(NormalizeAnnotation(parameter.AssumptionType));
+            if (annotation is not null)
             {
+                var runtimePosition = "global::Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ?? " +
+                                      PositionExpression(decl.Position);
                 valueExpression =
                     $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateParameterType(" +
                     $"{valueExpression}, {CSharpLiteralEncoder.String(annotation)}, " +
-                    $"{parameterName}, {functionName}, {PositionExpression(decl.Position)})";
+                    $"{parameterName}, {functionName}, {runtimePosition})";
             }
 
             if (slot.ClrType is not null)
@@ -437,6 +544,32 @@ public sealed partial class CSharpTranspiler
         }
     }
 
+    /// <summary>为推导式等嵌套生成块建立独立的待发射局部函数作用域。</summary>
+    private void PushPendingFunctionScope() => _pendingFunctions.Push([]);
+
+    private void PopPendingFunctionScope()
+    {
+        if (_pendingFunctions.Count > 0) _pendingFunctions.Pop();
+    }
+
+    /// <summary>把当前作用域累积的局部函数发射到指定生成块内，使其能捕获块内循环变量。</summary>
+    private void FlushPendingFunctionsTo(CSharpSourceWriter writer)
+    {
+        if (_pendingFunctions.Count == 0) return;
+        var pending = _pendingFunctions.Peek();
+        if (pending.Count == 0) return;
+        var declarations = pending.ToArray();
+        pending.Clear();
+        var definite = _definiteTopLevel;
+        foreach (var decl in declarations)
+        {
+            _definiteTopLevel = _definiteAtCreation.TryGetValue(decl.Body, out var snapshot) ? snapshot : [];
+            EmitLocalFunction(writer, decl);
+        }
+
+        _definiteTopLevel = definite;
+    }
+
     private void EmitPendingFunctions(CSharpSourceWriter writer)
     {
         if (_pendingFunctions.Count == 0) return;
@@ -458,79 +591,6 @@ public sealed partial class CSharpTranspiler
 
         _definiteTopLevel = definite;
         WriteLocalAdapters(writer);
-    }
-
-    private FunctionDecl? FindFunction(string name)
-    {
-        foreach (var scope in _functionScopes)
-        {
-            if (scope.TryGetValue(name, out var local)) return local;
-        }
-
-        return _topLevelFunctions.TryGetValue(name, out var global) && global.Count > 0 ? global[0] : null;
-    }
-
-    private IReadOnlyList<FunctionDecl> FindFunctions(string name)
-    {
-        foreach (var scope in _functionScopes)
-        {
-            if (scope.TryGetValue(name, out var local)) return [local];
-        }
-
-        return _topLevelFunctions.TryGetValue(name, out var global) ? global : [];
-    }
-
-    private string EmitFunctionValueReference(FunctionDecl decl)
-    {
-        if (decl.Decorators is { Count: > 0 } && !decl.IsLocal)
-        {
-            return _globalPrefix + DecoratedFieldName(decl.Name);
-        }
-
-        return EmitRawFunctionValueReference(decl);
-    }
-
-    private string EmitRawFunctionValueReference(FunctionDecl decl)
-    {
-        if (UsesFixedEntry(decl)) return EmitFixedCallable(decl);
-        var names = decl.Parameters.Select(static parameter => CSharpLiteralEncoder.String(parameter.IdName));
-        var parameterTypes = decl.Parameters.Select(static parameter =>
-            CSharpLiteralEncoder.String(parameter.AssumptionType ?? string.Empty));
-        var hasParams = decl.Parameters.Any(static parameter => parameter.IsParams);
-        var target = decl.IsLocal ? decl.CSharpName : _globalPrefix + decl.CSharpName;
-        var invoker = decl.IsAsync
-            ? $"new global::System.Func<global::Old8Lang.Runtime.IlSupport.IlCallArguments, object?>(__call => {target}(__call))"
-            : $"new global::System.Func<global::Old8Lang.Runtime.IlSupport.IlCallArguments, object?>({target})";
-        var displayName = decl.IsLambda ? "<lambda>" : decl.Name;
-        var hasDefaultParams = decl.Parameters.Any(static parameter => HasRealDefaultValue(parameter));
-        var isGeneric = decl.GenericParameters is { Count: > 0 };
-        var returnType = string.IsNullOrWhiteSpace(decl.ReturnAnnotation)
-            ? "null"
-            : CSharpLiteralEncoder.String(decl.ReturnAnnotation!);
-        return $"new global::Old8Lang.Runtime.IlSupport.IlCallable(" +
-               $"{CSharpLiteralEncoder.String(displayName)}, " +
-               $"new string[] {{ {string.Join(", ", names)} }}, {(hasParams ? "true" : "false")}, {invoker}, " +
-               $"{(hasDefaultParams ? "true" : "false")}, {(isGeneric ? "true" : "false")}, " +
-               $"{(decl.IsAsync ? "true" : "false")}, " +
-               $"new string[] {{ {string.Join(", ", parameterTypes)} }}, {returnType})";
-    }
-
-    private void EmitThrow(CSharpSourceWriter writer, ThrowStatement statement)
-    {
-        if (statement.IsBare)
-        {
-            writer.WriteLine(
-                $"throw global::Old8Lang.Runtime.IlSupport.IlErrorIntrinsics.Rethrow(" +
-                $"{RuntimePositionExpression(statement.Position)});");
-            return;
-        }
-
-        var value = EmitExpression(statement.Expression!);
-        var cause = statement.CauseExpression is null ? "null" : EmitExpression(statement.CauseExpression);
-        writer.WriteLine(
-            $"throw global::Old8Lang.Runtime.IlSupport.IlErrorIntrinsics.Throw(" +
-            $"{value}, {cause}, {(statement.HasExplicitCause ? "true" : "false")}, " +
-            $"{RuntimePositionExpression(statement.Position)});");
     }
 
 }

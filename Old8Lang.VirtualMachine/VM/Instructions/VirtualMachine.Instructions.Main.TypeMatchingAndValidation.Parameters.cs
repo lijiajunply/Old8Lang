@@ -60,9 +60,14 @@ public partial class VirtualMachine
     /// <summary>
     /// 验证函数参数类型
     /// </summary>
-    private void ValidateParameterTypes(FunctionMetadata function, object?[] args, Instruction instruction)
+    private void ValidateParameterTypes(FunctionMetadata function, object?[] args, Instruction instruction) =>
+        ValidateParameterTypesAt(function, args, GetPosition(instruction));
+
+    private void ValidateParameterTypes(FunctionMetadata function, object?[] args, SourcePosition position) =>
+        ValidateParameterTypesAt(function, args, position);
+
+    private void ValidateParameterTypesAt(FunctionMetadata function, object?[] args, SourcePosition position)
     {
-        // 如果没有参数类型信息，跳过检查
         if (function.ParameterTypes == null || function.ParameterTypes.Count == 0)
             return;
 
@@ -72,14 +77,12 @@ public partial class VirtualMachine
         for (int i = 0; i < checkCount; i++)
         {
             var expectedType = function.ParameterTypes[i];
-
-            // 如果没有类型注解（空字符串），跳过检查
             if (string.IsNullOrEmpty(expectedType))
                 continue;
 
-            var actualValue = args[i];
+            var actualValue = NormalizeBoxedPrimitiveArgument(args[i]);
             TypeAliasRuntime.ValidateValueAt(expectedType, StructuralPatternRuntime.ToLangValue(actualValue),
-                GetPosition(instruction), $"参数 '{function.Parameters.ElementAtOrDefault(i) ?? i.ToString()}'");
+                position, $"参数 '{function.Parameters.ElementAtOrDefault(i) ?? i.ToString()}'");
 
             // 热路径快速校验：无泛型映射时，常见基础类型可直接判定，避免通用类型解析分支开销。
             if (!hasGenericMapping)
@@ -93,50 +96,62 @@ public partial class VirtualMachine
                         var actualType = GetValueTypeName(actualValue);
                         var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
                         throw new TypeError(
-                            GetPosition(instruction),
+                            position,
                             expectedType,
                             actualType,
                             $"参数 '{paramName}' 类型不匹配"
                         );
                     }
 
+                    actualValue = CoerceDoubleObjectValue(expectedType, actualValue);
+                    args[i] = AttachFunctionSignature(actualValue, expectedType);
                     continue;
                 }
             }
 
-            // 如果函数有泛型类型映射，替换泛型类型参数
             var resolvedType = expectedType;
             if (hasGenericMapping)
             {
-                // 检查 GenericTypeMapping 中是否包含泛型类型参数（如 Wrapper<T>）
-                // 这是编译器的一个 bug，会导致类型解析错误
-                // 作为临时变通方案，如果检测到这种情况，跳过类型检查
                 bool hasNestedGenericMapping = function.GenericTypeMapping?.Values.Any(v => v?.Contains('<') == true) == true;
                 if (hasNestedGenericMapping)
-                {
-                    // 跳过类型检查，因为编译器生成的 GenericTypeMapping 可能不正确
                     continue;
-                }
 
                 resolvedType = ResolveGenericType(expectedType, function.GenericTypeMapping!);
             }
 
-            // 使用 CheckTypeMatch 进行类型检查
             if (!CheckTypeMatch(resolvedType, actualValue))
             {
                 var actualType = GetValueTypeName(actualValue);
                 var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
                 throw new TypeError(
-                    GetPosition(instruction),
+                    position,
                     resolvedType,
                     actualType,
                     $"参数 '{paramName}' 类型不匹配"
                 );
             }
 
+            actualValue = CoerceDoubleObjectValue(resolvedType, actualValue);
+            if (actualValue is List<object?> listValue)
+            {
+                Old8Lang.Execution.NativeNullableListTypeStore.RegisterValidated(listValue, resolvedType);
+                Old8Lang.Execution.NativeListElementAnnotationStore.RegisterValidated(listValue, resolvedType);
+            }
             args[i] = AttachFunctionSignature(actualValue, resolvedType);
         }
     }
+
+    /// <summary>原生回调桥接可能把标量包成语言值，进入形参校验前还原为 VM 原生表示。</summary>
+    private static object? NormalizeBoxedPrimitiveArgument(object? value) => value switch
+    {
+        AST.Expression.Value.IntLangValue intValue => intValue.Value,
+        AST.Expression.Value.DoubleLangValue doubleValue => doubleValue.Value,
+        AST.Expression.Value.BoolLangValue boolValue => boolValue.Value,
+        AST.Expression.Value.StringLangValue stringValue => stringValue.Value,
+        AST.Expression.Value.CharLangValue charValue => charValue.Value,
+        AST.Expression.Value.NullLangValue => null,
+        _ => value
+    };
 
     /// <summary>
     /// 在同名重载方法中选出一个与实参匹配的候选：先按实参个数（含默认值补全）过滤，
@@ -152,7 +167,8 @@ public partial class VirtualMachine
         string methodName,
         object?[] positionalArgs,
         int thisOffset,
-        int namedArgCount = 0)
+        int namedArgCount = 0,
+        bool requireValidMatch = false)
     {
         MethodMetadata? best = null;
         var bestScore = int.MinValue;
@@ -164,7 +180,7 @@ public partial class VirtualMachine
             }
 
             var score = ScoreOverload(candidate.Function, positionalArgs, thisOffset, namedArgCount);
-            if (score > bestScore)
+            if ((!requireValidMatch || score >= 0) && score > bestScore)
             {
                 bestScore = score;
                 best = candidate;

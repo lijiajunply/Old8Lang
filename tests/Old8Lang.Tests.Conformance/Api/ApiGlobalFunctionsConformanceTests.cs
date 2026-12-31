@@ -185,9 +185,23 @@ public class ApiGlobalFunctionsConformanceTests
                 r3 <- ChannelReceive(bch)
                 ChannelDispose(bch)
                 PrintLine($"{l1}|{a1}|{g1},{g2},{g3},{g4},{g5},{g6},{g7}|{sent},{r1},{sent2},{r2}|{r3}")
+                m2 <- MutexCreate()
+                MutexLock(m2)
+                MutexUnlock(m2)
+                m2AfterUnlock <- MutexTryLock(m2, 0)
+                MutexUnlock(m2)
+                MutexDispose(m2)
+                s2 <- SemaphoreCreate(1, 1)
+                SemaphoreAcquire(s2)
+                s2BeforeRelease <- SemaphoreTryAcquire(s2, 0)
+                SemaphoreRelease(s2)
+                s2AfterRelease <- SemaphoreTryAcquire(s2, 0)
+                SemaphoreRelease(s2)
+                SemaphoreDispose(s2)
+                PrintLine("m2AfterUnlock=" + m2AfterUnlock.ToStr() + "|s2=" + s2BeforeRelease.ToStr() + "," + s2AfterRelease.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "true|true|10,21,20,25,true,false,30|true,5,true,6|9\n")
+                stdout: "true|true|10,21,20,25,true,false,30|true,5,true,6|9\nm2AfterUnlock=true|s2=false,true\n")
         },
         new ConformanceCase
         {
@@ -293,8 +307,21 @@ public class ApiGlobalFunctionsConformanceTests
                 Cancel(cts)
                 DisposeCancellationTokenSource(cts)
                 PrintLine($"{ra},{wa}|{c1},{tw},{c2}|{p},{wc},{tmo}")
+                rw2 <- ReadWriteLockCreate()
+                ReadLockAcquire(rw2)
+                ReadLockRelease(rw2)
+                WriteLockAcquire(rw2)
+                WriteLockRelease(rw2)
+                rw2AfterRelease <- WriteLockTryAcquire(rw2, 0)
+                WriteLockRelease(rw2)
+                ReadWriteLockDispose(rw2)
+                bar2 <- CyclicBarrierCreate(1)
+                CyclicBarrierAwait(bar2)
+                bar2Info <- CyclicBarrierGetParticipantCount(bar2).ToStr() + ":" + CyclicBarrierGetWaitingCount(bar2).ToStr()
+                CyclicBarrierDispose(bar2)
+                PrintLine("rw2=" + rw2AfterRelease.ToStr() + "|bar2=" + bar2Info)
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "true,true|1,false,0|3,0,false\n")
+            CommonExpectation = ModeExpectation.Success(stdout: "true,true|1,false,0|3,0,false\nrw2=true|bar2=1:0\n")
         },
         new ConformanceCase
         {

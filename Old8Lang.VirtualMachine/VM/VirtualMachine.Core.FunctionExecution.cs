@@ -339,13 +339,21 @@ partial class VirtualMachine
         }
 
         int regularParamCount = paramsIndex;
-        if (arguments.Length < regularParamCount)
+        int requiredRegularCount = 0;
+        for (int i = 0; i < regularParamCount; i++)
         {
-            throw new ArgumentError(position, $"函数 '{function.Name}' 至少需要 {regularParamCount} 个参数，但实际提供了 {arguments.Length} 个参数");
+            if (!function.HasDefaultValueAt(i))
+                requiredRegularCount = i + 1;
         }
 
-        // 参数数量与声明一致时，视为可能已归一化（兼容旧调用路径）
-        if (arguments.Length == totalParamCount && !hasPlaceholder)
+        if (arguments.Length < requiredRegularCount)
+        {
+            throw new ArgumentError(position, $"函数 '{function.Name}' 至少需要 {requiredRegularCount} 个参数，但实际提供了 {arguments.Length} 个参数");
+        }
+
+        // 参数数量与声明一致时，若 params 槽位已是打包数组则视为已归一化（兼容旧调用路径与二次归一化）。
+        if (arguments.Length == totalParamCount && !hasPlaceholder &&
+            arguments[paramsIndex] is object?[])
         {
             return arguments;
         }
@@ -373,14 +381,14 @@ partial class VirtualMachine
         }
 
         var normalizedArgs = new object?[totalParamCount];
-        for (int i = 0; i < regularParamCount; i++)
+        for (int i = 0; i < regularParamCount && i < arguments.Length; i++)
         {
             normalizedArgs[i] = arguments[i];
         }
 
         for (int i = 0; i < regularParamCount; i++)
         {
-            if (!ReferenceEquals(normalizedArgs[i], OmittedDefaultArgument))
+            if (i < arguments.Length && !ReferenceEquals(normalizedArgs[i], OmittedDefaultArgument))
                 continue;
             if (function.HasDefaultValueAt(i))
             {
@@ -397,11 +405,12 @@ partial class VirtualMachine
         {
             if (i == paramsIndex)
             {
-                int paramsArgCount = Math.Max(0, arguments.Length - regularParamCount);
+                int paramsStart = Math.Min(arguments.Length, regularParamCount);
+                int paramsArgCount = Math.Max(0, arguments.Length - paramsStart);
                 var paramsArray = new object?[paramsArgCount];
                 if (paramsArgCount > 0)
                 {
-                    Array.Copy(arguments, regularParamCount, paramsArray, 0, paramsArgCount);
+                    Array.Copy(arguments, paramsStart, paramsArray, 0, paramsArgCount);
                 }
 
                 normalizedArgs[i] = paramsArray;
@@ -447,31 +456,25 @@ partial class VirtualMachine
         {
             if (funcObj is ClosureValue closure)
             {
+                var closurePool = ResolveConstantPool(closure.Function, closure.ConstantPool);
+                var normalized = NormalizeArguments(closure.Function, arguments, new SourcePosition(),
+                    closure.CapturedVariables, closurePool);
+                ValidateParameterTypes(closure.Function, normalized, new SourcePosition());
                 // 闭包：调用闭包的函数，传递捕获的变量与定义模块常量池
-                CallClosureFunction(closure.Function, arguments, closure.CapturedVariables,
-                    ResolveConstantPool(closure.Function, closure.ConstantPool));
+                InvokeResolvedFunction(closure.Function, normalized, closure.CapturedVariables, closurePool);
             }
             else if (funcObj is FunctionMetadata function)
             {
-                // 函数元数据：直接调用
-                CallFunction(function, arguments, ResolveConstantPool(function, null));
-            }
-            else if (funcObj is int funcIndex)
-            {
-                // 函数索引：从字节码文件中获取函数
-                if (funcIndex >= 0 && funcIndex < _bytecodeFile.Functions.Count)
-                {
-                    var func = _bytecodeFile.Functions[funcIndex];
-                    CallFunction(func, arguments, _bytecodeFile.ConstantPool);
-                }
-                else
-                {
-                    throw new Exception($"无效的函数索引: {funcIndex}");
-                }
+                var functionPool = ResolveConstantPool(function, null);
+                var normalized = NormalizeArguments(function, arguments, new SourcePosition(), null, functionPool);
+                ValidateParameterTypes(function, normalized, new SourcePosition());
+                // 函数元数据：直接调用（支持异步与生成器）
+                InvokeResolvedFunction(function, normalized, null, functionPool);
             }
             else
             {
-                throw new Exception($"无效的函数对象类型: {DescribeValueType(funcObj)}");
+                throw new InvalidOperationError(new SourcePosition(),
+                    $"该值不是可调用函数: {DescribeValueType(funcObj)}");
             }
 
             if (Stack.Count < stackBaseline)

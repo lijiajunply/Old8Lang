@@ -363,7 +363,7 @@ public partial class CandidateExtensionsCrossModeTests
             """;
         Assert.ThrowsAny<NameError>(() => RunInterpreterOnly(leaked));
         // IL 在编译期报告未声明变量，与 if 块一致。
-        Assert.Throws<CompilerException>(() => RunIlOnly(leaked));
+        Assert.Throws<NameError>(() => RunIlOnly(leaked));
         Assert.ThrowsAny<NameError>(() => RunVmOnly(leaked));
     }
 

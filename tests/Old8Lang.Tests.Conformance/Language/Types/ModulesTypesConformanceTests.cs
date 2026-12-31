@@ -233,9 +233,10 @@ public class ModulesTypesConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
+                    errorCode: "TYPE_ERROR",
+                    exceptionTypeName: "TypeError",
                     messageContains: ["列表元素类型不匹配"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#报错阶段不同"),
                 [ExecutionMode.Vm] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Execute,
                     errorCode: "TYPE_ERROR",
@@ -966,7 +967,7 @@ public class ModulesTypesConformanceTests
                     return x.ToStr()
                 }
 
-                func doubleFromIntLiteral():int {
+                func doubleFromIntLiteral():double {
                     x:double <- 1
                     return x
                 }

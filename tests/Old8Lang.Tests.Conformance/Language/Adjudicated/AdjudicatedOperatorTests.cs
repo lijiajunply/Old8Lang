@@ -18,9 +18,7 @@ public class AdjudicatedOperatorTests
         Contract.Ok("SYN-OP-003-P1", "SYN-OP-003:precedence_associativity", """
             a <- true or false and false
             PrintLine(a)
-            """, "true")
-            .KnownDefect("CMD-028", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-028", ExecutionMode.Vm),
+            """, "true"),
 
         Contract.Error("CMD-025-ADD", "SYN-OP-001:int32_overflow_diff", """
             a <- 2147483647
@@ -194,77 +192,59 @@ public class AdjudicatedOperatorTests
         Contract.Error("CMD-026-POW", "SYN-OP-001:int32_overflow_diff", """
             a <- 2
             PrintLine(a ^ 40)
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-026", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-026", ExecutionMode.Vm),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         Contract.Error("CMD-026-SUM", "API-INS-053:boundary", """
             a <- {2147483647, 1}
             PrintLine(a.Sum())
-            """, code: "OVERFLOW_ERROR", line: 2)
-            .KnownDefect("CMD-026", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-026", ExecutionMode.Vm),
+            """, code: "OVERFLOW_ERROR", line: 2),
 
         Contract.Error("CMD-027-INT-DBL", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine("start")
             PrintLine(7 / 0.0)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-027", ExecutionMode.Vm),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Error("CMD-027-DBL-INT", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine("start")
             PrintLine(7.5 / 0)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-027", ExecutionMode.Vm),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Error("CMD-027-DBL-DBL", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine("start")
             PrintLine(7.5 / 0.0)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-027", ExecutionMode.Vm),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Error("CMD-027-NEG-ZERO", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine("start")
             PrintLine(7.5 / -0.0)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-027", ExecutionMode.Vm),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Error("CMD-027-MOD-INT-DBL", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine("start")
             PrintLine(7 % 0.0)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-027", ExecutionMode.Il),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Error("CMD-027-MOD-DBL-INT", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine("start")
             PrintLine(7.5 % 0)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-027", ExecutionMode.Il),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Error("CMD-027-MOD-DBL-DBL", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine("start")
             PrintLine(7.5 % 0.0)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-027", ExecutionMode.Il)
-            .KnownDefect("CMD-027", ExecutionMode.Vm),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Ok("CMD-028-AND-OR", "SYN-OP-003:precedence_associativity", """
             PrintLine(true or false and false)
-            """, "true")
-            .KnownDefect("CMD-028", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-028", ExecutionMode.Vm),
+            """, "true"),
 
         Contract.Ok("CMD-028-XOR-OR", "SYN-OP-003:precedence_associativity", """
             PrintLine(true or true xor true)
-            """, "true")
-            .KnownDefect("CMD-028", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-028", ExecutionMode.Vm),
+            """, "true"),
 
         Contract.Ok("CMD-028-XOR-AND", "SYN-OP-003:precedence_associativity", """
             PrintLine(true xor true and false)
-            """, "true")
-            .KnownDefect("CMD-028", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-028", ExecutionMode.Vm),
+            """, "true"),
 
         Contract.Ok("CMD-028-SHORT", "SYN-OP-003:short_circuit_side_effect", """
             func f() {
@@ -272,9 +252,7 @@ public class AdjudicatedOperatorTests
                 return true
             }
             PrintLine(true or f() and f())
-            """, "true")
-            .KnownDefect("CMD-028", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-028", ExecutionMode.Vm),
+            """, "true"),
 
         Contract.Ok("CMD-028-IF", "SYN-CTL-003:normal", """
             a <- true
@@ -283,9 +261,7 @@ public class AdjudicatedOperatorTests
             } else {
                 PrintLine("else")
             }
-            """, "then")
-            .KnownDefect("CMD-028", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-028", ExecutionMode.Vm),
+            """, "then"),
 
         Contract.Ok("CMD-028-WHERE", "SYN-OP-003:precedence_associativity", """
             a <- true
@@ -296,9 +272,7 @@ public class AdjudicatedOperatorTests
             } catch e {
                 PrintLine("other")
             }
-            """, "caught")
-            .KnownDefect("CMD-028", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-028", ExecutionMode.Vm),
+            """, "caught"),
 
         Contract.Ok("CMD-028-PREDICATE", "SYN-FN-007:normal", """
             func f(x:int):int
@@ -307,40 +281,30 @@ public class AdjudicatedOperatorTests
                 return x
             }
             PrintLine(f(1))
-            """, "1")
-            .KnownDefect("CMD-028", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-028", ExecutionMode.Vm),
+            """, "1"),
 
         Contract.Ok("CMD-029-MEMBER", "SYN-ERR-004:compound_expr_await", """
             class A {
                 func b(n) { return Task.FromResult([n, n + 1]) }
             }
             a <- A()
-            PrintLine(await a.b(1)[1] + 1)
-            """, "3")
-            .KnownDefect("CMD-029", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-029", ExecutionMode.Vm),
+            PrintLine((await a.b(1))[1] + 1)
+            """, "3"),
 
         Contract.Ok("CMD-029-LT", "SYN-ERR-004:compound_expr_await", """
             async func v(x) { return x }
             PrintLine(await v(3) < 5)
-            """, "true")
-            .KnownDefect("CMD-029", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-029", ExecutionMode.Vm),
+            """, "true"),
 
         Contract.Ok("CMD-029-ADD", "SYN-ERR-004:compound_expr_await", """
             async func v(x) { return x }
             PrintLine(await v(3) + 1)
-            """, "4")
-            .KnownDefect("CMD-029", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-029", ExecutionMode.Vm),
+            """, "4"),
 
         Contract.Ok("CMD-029-EQ", "SYN-ERR-004:compound_expr_await", """
             async func v(x) { return x }
             PrintLine(await v(3) == 3)
-            """, "true")
-            .KnownDefect("CMD-029", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-029", ExecutionMode.Vm),
+            """, "true"),
 
         Contract.Ok("CMD-029-NEG", "SYN-ERR-004:compound_expr_await", """
             async func v(x) { return x }
@@ -349,55 +313,54 @@ public class AdjudicatedOperatorTests
 
         Contract.Ok("CMD-029-INDEX", "SYN-ERR-004:compound_expr_await", """
             async func v(x) { return x }
-            PrintLine(await v([1, 2])[0] + 1)
-            """, "2")
-            .KnownDefect("CMD-029", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-029", ExecutionMode.Vm),
+            PrintLine((await v([1, 2]))[0] + 1)
+            """, "2"),
+
+        Contract.Ok("CMD-029-INDEX-TASK", "SYN-ERR-004:compound_expr_await", """
+            tasks <- [Task.FromResult(2)]
+            PrintLine(await tasks[0] + 1)
+            """, "3"),
 
         Contract.Ok("CMD-029-POW", "SYN-ERR-004:compound_expr_await", """
             async func v(x) { return x }
             PrintLine(await v(2) ^ 3)
-            """, "8")
-            .KnownDefect("CMD-029", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-029", ExecutionMode.Vm),
+            """, "8"),
 
         Contract.Ok("CMD-029-COALESCE", "SYN-ERR-004:compound_expr_await", """
             async func v(x) { return x }
             PrintLine(await v(null) ?? 7)
-            """, "7")
-            .KnownDefect("CMD-029", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-029", ExecutionMode.Vm),
+            """, "7"),
 
         Contract.Ok("CMD-029-TERNARY", "SYN-ERR-004:compound_expr_await", """
             async func v(x) { return x }
             PrintLine(await v(true) ? "y" : "n")
-            """, "y")
-            .KnownDefect("CMD-029", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-029", ExecutionMode.Vm),
+            """, "y"),
 
         Contract.Error("CMD-032-DBL", "SYN-OP-001:div_mod_zero_negative", """
             a <- 0.0
             PrintLine(a ^ -1)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-032", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-032", ExecutionMode.Vm),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Error("CMD-032-INT", "SYN-OP-001:div_mod_zero_negative", """
             a <- 0
             PrintLine(a ^ -1)
-            """, code: "ZERO_DIVISION_ERROR", line: 2)
-            .KnownDefect("CMD-032", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-032", ExecutionMode.Vm),
+            """, code: "ZERO_DIVISION_ERROR", line: 2),
 
         Contract.Ok("CMD-035-DIV", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine(1.0 / 0.0000001)
-            """, "10000000")
-            .KnownDefect("CMD-035", ExecutionMode.Interpreter),
+            """, "10000000"),
 
         Contract.Ok("CMD-035-MOD", "SYN-OP-001:div_mod_zero_negative", """
             PrintLine((1.0 % 0.0000001) < 0.0000001)
-            """, "true")
-            .KnownDefect("CMD-035", ExecutionMode.Interpreter, ExecutionMode.Il),
+            """, "true"),
+
+        Contract.Ok("CMD-035-NEGATIVE", "SYN-OP-001:div_mod_zero_negative", """
+            PrintLine(1.0 / -0.0000001)
+            PrintLine((1.0 % -0.0000001) < 0.0000001)
+            """, """
+            -10000000
+            true
+            """),
 
         // 错误行号应为运算所在行，解释器给出的是操作数的定义行。
         Contract.Error("CMD-038-DIV", "SYN-OP-001:div_mod_zero_negative", """
@@ -405,8 +368,7 @@ public class AdjudicatedOperatorTests
             y <- 0
             PrintLine("start")
             z <- x / y
-            """, code: "ZERO_DIVISION_ERROR", line: 4)
-            .KnownDefect("CMD-038", ExecutionMode.Interpreter),
+            """, code: "ZERO_DIVISION_ERROR", line: 4),
 
         Contract.Ok("CMD-043-ENUM", "SYN-OOP-007:auto_and_explicit_values", """
             enum C { A, B, D }
@@ -415,8 +377,7 @@ public class AdjudicatedOperatorTests
             """, """
             3
             1
-            """)
-            .KnownDefect("CMD-043", ExecutionMode.Vm),
+            """),
 
         // 由随机对比发现：下标中的冒号被当成切片。
         Contract.Ok("CMD-094-LITERAL-INDEX", "SYN-OP-008:normal", """
@@ -424,16 +385,13 @@ public class AdjudicatedOperatorTests
                 return [7, 8][(true ? 1 : 0)]
             }
             PrintLine(f())
-            """, "8")
-            .KnownDefect("CMD-094", ExecutionMode.Interpreter, ExecutionMode.Il)
-            .KnownDefect("CMD-094", ExecutionMode.Vm),
+            """, "8"),
 
         Contract.Ok("CMD-052-NAN", "SYN-OP-001:type_combinations", """
             a <- 1.7976931348623157E+308 * 10.0
             b <- -a
             PrintLine(a + b)
             """, "NaN")
-            .KnownDefect("CMD-052", ExecutionMode.Interpreter, ExecutionMode.Il)
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

@@ -309,6 +309,76 @@ public class AdjudicatedAsyncAndCallbackTests
             child finally
             ValueError
             stop
+            """),
+
+        // H-02：宿主异步方法返回的任务在三端都是 Task 语言值，失败任务 .Result 保留宿主异常类型和错误码。
+        Contract.Ok("CMD-120-TYPE-RESULT", "API-MOD-253:normal", """
+            import Net
+            client <- Net.WebApiClient("http://127.0.0.1:1/")
+            client.SetTimeout(400)
+            pending <- client.GetAsync("x")
+            PrintLine(typeof(pending))
+            try {
+                r <- pending.Result
+                PrintLine("accepted")
+            } catch e {
+                PrintLine(typeof(e))
+                PrintLine(e.ErrorCode)
+                PrintLine(e.Message.Contains("127.0.0.1:1"))
+            }
+            """, """
+            Task
+            HttpRequestException
+            RUNTIME_ERROR
+            true
+            """),
+
+        // H-03：Task.WhenAll / Task.WhenAny 接受宿主任务，结果与语言任务一致。
+        Contract.Ok("CMD-121-COMBINE-HOST", "API-STC-002:normal", $$"""
+            import Net
+            client <- Net.WebApiClient("{{UrlPlaceholder}}")
+            t1 <- client.GetAsync("a")
+            t2 <- client.GetAsync("b")
+            all <- await Task.WhenAll([t1, t2])
+            PrintLine(all.Count())
+            PrintLine(all[0].Content)
+            PrintLine(all[1].Content)
+            doneTask <- client.GetAsync("done")
+            await doneTask
+            slow <- client.GetAsync("held")
+            winner <- await Task.WhenAny([slow, doneTask])
+            PrintLine(winner.Content)
+            await client.GetAsync("release")
+            heldResponse <- await slow
+            PrintLine(heldResponse.Content)
+            """, """
+            2
+            a
+            b
+            done
+            held
+            """).Also("API-STC-003:normal", "API-MOD-253:normal"),
+
+        // R15/H-04：宿主任务超时后读取 .Result 报 OPERATION_CANCELLED_ERROR，并保留宿主异常原消息。
+        Contract.Ok("CMD-141-HOST-TIMEOUT-RESULT", "API-MOD-253:normal", $$"""
+            import Net
+            client <- Net.WebApiClient("{{UrlPlaceholder}}")
+            client.SetTimeout(300)
+            pending <- client.GetAsync("held")
+            try {
+                r <- pending.Result
+                PrintLine("accepted")
+            } catch e {
+                PrintLine(typeof(e))
+                PrintLine(e.ErrorCode)
+                PrintLine(e.Message.Contains("canceled"))
+            }
+            releaseClient <- Net.WebApiClient("{{UrlPlaceholder}}")
+            await releaseClient.GetAsync("release")
+            """, """
+            OperationCancelledError
+            OPERATION_CANCELLED_ERROR
+            true
             """)
     ];
 

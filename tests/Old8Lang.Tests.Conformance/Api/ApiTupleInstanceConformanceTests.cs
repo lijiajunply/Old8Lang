@@ -383,9 +383,10 @@ public class ApiTupleInstanceConformanceTests
                 av <- (4.0, 6.0).Average()
                 PrintLine("avg=" + TypeOf(av).ToStr() + ":" + av.ToStr())
                 PrintLine("after=" + t.ToStr())
+                PrintLine("tLastBoundary=" + t.Last().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "count=Int|get=Int\ntolist=List|slice=Tuple\ncontains=Bool\nreverse=List|filter=List|map=List\nany=Bool|all=Bool\nfirst=Int|firstod=Int|lastod=Int\nskip=List|take=List\ndistinct=List|find=Int|findnone=Null\nconcat=List|sum=Int\nmin=Int|max=Int\nreduce=Int\nforeach=7,2,9\njoin=String|str=String\nunion=List|intersect=List|except=List\nzip=List|zip3=List\ngroupby=Dictionary\nsort=List|issorted=Bool\nelem=Int\nselmany=List|sortby=List\ntoarray=Array|totuple=Tuple\navg=Double:5\nafter=(7, 2, 9)\n")
+                stdout: "count=Int|get=Int\ntolist=List|slice=Tuple\ncontains=Bool\nreverse=List|filter=List|map=List\nany=Bool|all=Bool\nfirst=Int|firstod=Int|lastod=Int\nskip=List|take=List\ndistinct=List|find=Int|findnone=Null\nconcat=List|sum=Int\nmin=Int|max=Int\nreduce=Int\nforeach=7,2,9\njoin=String|str=String\nunion=List|intersect=List|except=List\nzip=List|zip3=List\ngroupby=Dictionary\nsort=List|issorted=Bool\nelem=Int\nselmany=List|sortby=List\ntoarray=Array|totuple=Tuple\navg=Double:5\nafter=(7, 2, 9)\ntLastBoundary=9\n")
         }
     ];
 

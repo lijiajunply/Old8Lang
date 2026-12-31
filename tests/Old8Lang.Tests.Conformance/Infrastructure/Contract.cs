@@ -20,6 +20,13 @@ public static class Contract
             ModeExpectation.Success(stdout: expected.EndsWith('\n') ? expected : expected + "\n"));
     }
 
+    /// <summary>正常例：断言非空输出后缀，允许前面的诊断输出因模式而异。</summary>
+    public static ConformanceCase OkWithOutputSuffix(string caseId, string scenarioId, string source, string output)
+    {
+        var caseDef = Ok(caseId, scenarioId, source, output);
+        return caseDef with { CommonExpectation = caseDef.CommonExpectation with { StdoutSuffixOnly = true } };
+    }
+
     /// <summary>负例：错误码、行号与阶段都必须一致。各模式阶段不同时用 <see cref="ConformanceCase.StageIn"/> 声明。</summary>
     /// <param name="caseId">用例编号，全套件唯一。</param>
     /// <param name="scenarioId">覆盖的场景，格式为 <c>入口:维度</c>。</param>

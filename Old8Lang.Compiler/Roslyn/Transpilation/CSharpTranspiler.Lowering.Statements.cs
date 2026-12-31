@@ -71,7 +71,7 @@ public sealed partial class CSharpTranspiler
     {
         SetStatement { Id: not null, LeftExpression: null, DestructuringPattern: null, Value: not ResultPropagationExpression }
             => true,
-        ReturnStatement or FuncRunStatement or IfStatement or BlockStatement or BreakStatement or ContinueStatement
+        IfStatement or BlockStatement or BreakStatement or ContinueStatement
             => true,
         SetStatement
         {
@@ -141,7 +141,7 @@ public sealed partial class CSharpTranspiler
     }
 
     private string AssignmentArguments(string annotation, string name, SetStatement set) =>
-        $"{CSharpLiteralEncoder.String(annotation)}, {CSharpLiteralEncoder.String(name)}, " +
+        $"{CSharpLiteralEncoder.String(RuntimeAnnotation(annotation))}, {CSharpLiteralEncoder.String(name)}, " +
         SourceArguments(set.Position);
 
     /// <summary>把值降级为目标标量类型：已证明的直接使用，动态值经 <c>IlFast.AssignXxx</c> 校验拆箱。</summary>
@@ -236,7 +236,7 @@ public sealed partial class CSharpTranspiler
     }
 
     private string ConvertReturn(string code, string annotation, ReturnStatement statement) =>
-        $"{DynamicOps}.ConvertReturnValue({code}, {CSharpLiteralEncoder.String(annotation)}, " +
+        $"{DynamicOps}.ConvertReturnValue({code}, {CSharpLiteralEncoder.String(RuntimeAnnotation(annotation))}, " +
         $"{PositionExpression(statement.Position)})";
 
     /// <summary>直接 lambda 的返回类型推断：允许减、乘、除等新降级的标量运算。</summary>

@@ -27,7 +27,7 @@ public static class Csv
 
         try
         {
-            var lines = File.ReadAllLines(filePath, encoding ?? Encoding.UTF8);
+            var lines = SplitCsvRecords(File.ReadAllText(filePath, encoding ?? Encoding.UTF8), quoteChar);
             if (lines.Length == 0)
             {
                 return [];
@@ -74,7 +74,7 @@ public static class Csv
 
         try
         {
-            var lines = File.ReadAllLines(filePath, encoding ?? Encoding.UTF8);
+            var lines = SplitCsvRecords(File.ReadAllText(filePath, encoding ?? Encoding.UTF8), quoteChar);
             if (lines.Length < 2)
             {
                 return [];
@@ -258,6 +258,43 @@ public static class Csv
         return [.. result];
     }
 
+    private static string[] SplitCsvRecords(string content, char quoteChar)
+    {
+        var records = new List<string>();
+        var start = 0;
+        var inQuotes = false;
+        for (var i = 0; i < content.Length; i++)
+        {
+            var c = content[i];
+            if (c == quoteChar)
+            {
+                if (inQuotes && i + 1 < content.Length && content[i + 1] == quoteChar)
+                {
+                    i++;
+                }
+                else
+                {
+                    inQuotes = !inQuotes;
+                }
+            }
+            else if (!inQuotes && c is '\r' or '\n')
+            {
+                records.Add(content[start..i]);
+                if (c == '\r' && i + 1 < content.Length && content[i + 1] == '\n')
+                {
+                    i++;
+                }
+                start = i + 1;
+            }
+        }
+
+        if (start < content.Length)
+        {
+            records.Add(content[start..]);
+        }
+        return [.. records];
+    }
+
     /// <summary>
     /// 将字符串数组格式化为CSV行字符串
     /// </summary>
@@ -316,7 +353,7 @@ public static class Csv
             return [];
         }
 
-        var lines = csvContent.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        var lines = SplitCsvRecords(csvContent, quoteChar).Where(line => line.Length > 0).ToArray();
         if (lines.Length == 0)
         {
             return [];
@@ -354,7 +391,7 @@ public static class Csv
 
         try
         {
-            var lines = csvContent.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+            var lines = SplitCsvRecords(csvContent, quoteChar).Where(line => line.Length > 0).ToArray();
             if (lines.Length == 0)
             {
                 return "[]";

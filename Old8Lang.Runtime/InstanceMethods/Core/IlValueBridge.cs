@@ -264,13 +264,14 @@ public static class IlValueBridge
     /// <c>if</c> / <c>elif</c> 条件必须是布尔值：解释器、IL、虚拟机统一在运行期抛
     /// <see cref="TypeError"/>，不做隐式真值转换（与 <c>while</c> / <c>for</c> 条件的既有契约一致）。
     /// </remarks>
-    public static bool RequireConditionBoolean(object? value)
+    public static bool RequireConditionBoolean(object? value, SourcePosition? position = null)
     {
+        var sourcePosition = position is { Line: > 0 } ? position.Value : new SourcePosition(0, 0);
         return value switch
         {
             bool boolean => boolean,
             BoolLangValue boolValue => boolValue.Value,
-            _ => throw new TypeError(new SourcePosition(0, 0),
+            _ => throw new TypeError(sourcePosition,
                 $"条件表达式必须是布尔类型，实际得到了 {(value is null ? "null" : value.GetType().Name)}")
         };
     }

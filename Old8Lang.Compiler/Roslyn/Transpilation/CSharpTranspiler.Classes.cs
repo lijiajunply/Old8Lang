@@ -8,6 +8,8 @@ using Old8Lang.Runtime.Contracts;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
+using System.Collections;
+using System.Reflection;
 
 namespace Old8Lang.Compiler.Roslyn.Transpilation;
 
@@ -42,7 +44,8 @@ public sealed partial class CSharpTranspiler
         bool IsProtected,
         SourcePosition Position,
         string ModulePrefix = "",
-        string? DeclaringClassName = null);
+        string? DeclaringClassName = null,
+        bool IsAsync = false);
 
     private sealed class ClassDecl
     {
@@ -86,6 +89,26 @@ public sealed partial class CSharpTranspiler
     private string GlobalAnnotationFieldName(string name) => _globalPrefix + AnnotationFieldName(name);
     private string GlobalStaticFieldName(ClassDecl owner, ClassFieldDecl field) =>
         _globalPrefix + StaticFieldName(owner, field);
+
+    private readonly HashSet<string> _deferredStaticFieldKeys = new(StringComparer.Ordinal);
+    private static string StaticFieldKey(ClassDecl owner, ClassFieldDecl field) =>
+        owner.ModulePrefix + "\u0000" + owner.Name + "\u0000" + field.Name;
+    private bool IsDeferredStaticField(ClassDecl owner, ClassFieldDecl field) =>
+        _deferredStaticFieldKeys.Contains(StaticFieldKey(owner, field));
+    private static string StaticFieldGetterName(ClassDecl owner, ClassFieldDecl field) =>
+        "__get_" + StaticFieldName(owner, field);
+    private static string StaticFieldSetterName(ClassDecl owner, ClassFieldDecl field) =>
+        "__set_" + StaticFieldName(owner, field);
+    private static string StaticFieldInitFlagName(ClassDecl owner, ClassFieldDecl field) =>
+        "__inited_" + StaticFieldName(owner, field);
+    private string StaticFieldReadExpression(ClassDecl owner, ClassFieldDecl field) =>
+        IsDeferredStaticField(owner, field)
+            ? $"{_globalPrefix}{StaticFieldGetterName(owner, field)}()"
+            : GlobalStaticFieldName(owner, field);
+    private string StaticFieldWriteStatement(ClassDecl owner, ClassFieldDecl field, string valueExpression) =>
+        IsDeferredStaticField(owner, field)
+            ? $"{_globalPrefix}{StaticFieldSetterName(owner, field)}({valueExpression});"
+            : $"{GlobalStaticFieldName(owner, field)} = {valueExpression};";
 
     private static string StaticFieldName(ClassDecl owner, ClassFieldDecl field) =>
         CSharpIdentifierEscaper.Escape($"{owner.ModulePrefix}__static_{owner.Name}_{field.Name}");
@@ -133,6 +156,8 @@ public sealed partial class CSharpTranspiler
             if (decl.IsInterface) continue;
             ComputeEffectiveMembers(decl);
         }
+
+        CollectDeferredStaticFields();
 
         _topLevelClassTypes.Clear();
         _topLevelClassTypeArguments.Clear();
@@ -220,7 +245,22 @@ public sealed partial class CSharpTranspiler
                         false,
                         func.Id.Position,
                         modulePrefix,
-                        syntax.ClassName));
+                        syntax.ClassName,
+                        func.Syntax.IsAsync));
+                    break;
+                case AsyncFuncInit asyncFunc when asyncFunc.Id is not null:
+                    methods.Add(new ClassMethodDecl(
+                        asyncFunc.Id.IdName,
+                        CSharpIdentifierEscaper.Escape(
+                            "__m_" + syntax.ClassName + "_" + NextMethodName(asyncFunc.Id.IdName)),
+                        asyncFunc.Syntax,
+                        false,
+                        false,
+                        false,
+                        asyncFunc.Id.Position,
+                        modulePrefix,
+                        syntax.ClassName,
+                        true));
                     break;
                 case ClassFuncInitStatement classFunc:
                     var methodName = classFunc.Function.Id?.IdName ?? classFunc.Id.IdName;
@@ -241,7 +281,8 @@ public sealed partial class CSharpTranspiler
                         isProtected,
                         classFunc.Id.Position,
                         modulePrefix,
-                        syntax.ClassName));
+                        syntax.ClassName,
+                        classFunc.Function.IsAsync));
                     break;
             }
         }
@@ -259,24 +300,6 @@ public sealed partial class CSharpTranspiler
             OwnFields = fields,
             OwnMethods = methods
         };
-    }
-
-    private static void CollectClassDeclarations(OldStatement statement, List<ClassInit> output)
-    {
-        switch (statement)
-        {
-            case ClassInit classInit:
-                output.Add(classInit);
-                foreach (var member in classInit.Body.ImportStatements.Concat(classInit.Body.OtherStatements))
-                {
-                    if (member is ClassInit nested) CollectClassDeclarations(nested, output);
-                }
-                break;
-            case BlockStatement block:
-                foreach (var child in block.ImportStatements.Concat(block.OtherStatements))
-                    CollectClassDeclarations(child, output);
-                break;
-        }
     }
 
     private void ClassifyInheritance()

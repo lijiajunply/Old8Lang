@@ -351,14 +351,6 @@ public partial class BytecodeVisitor
     }
 
 
-    public Instruction? VisitFileHeaderDirective(FileHeaderDirective node)
-    {
-        MarkPosition(node);
-        // 文件头指令在字节码模式下不需要生成代码
-        return null;
-    }
-
-
     public Instruction? VisitUsingStatement(UsingStatement node)
     {
         MarkPosition(node);
@@ -376,51 +368,58 @@ public partial class BytecodeVisitor
         // 1. 执行资源表达式，获取资源ID
         node.ResourceExpression.Accept(this);
 
-        // 2. 将资源存储到局部变量（`_` 是弃元，改用不可见临时槽位，不建立可读绑定）
+        // 资源变量声明在 using 外层作用域（using 结束后仍可访问并观察到已释放状态）；
+        // using 块体本身才引入独立块作用域（CMD-018）。
         var usingBindingName = node.VariableName == "_" ? null : node.VariableName;
         var resourceLocalIndex =
             _compiler.AllocateLocal(usingBindingName ?? "<using_resource>");
-
-        // 存储资源到局部变量
         Emit(OpCode.StoreLocal, resourceLocalIndex);
 
-        // 3. 记录 try 块的起始位置
-        int tryStart = _instructions.Count;
-
-        // 4. 执行 using 块
-        node.BlockStatement.Accept(this);
-
-        // 5. 记录 try 块的结束位置
-        int tryEnd = _instructions.Count;
-
-        // 6. 生成 finally 块
-        int finallyStart = _instructions.Count;
-
-        // 加载资源ID
-        Emit(OpCode.LoadLocal, resourceLocalIndex);
-
-        // 调用 DisposeResource 指令释放资源
-        Emit(OpCode.DisposeResource);
-
-        // 7. 记录 finally 块的结束位置
-        int finallyEnd = _instructions.Count;
-
-        // 8. 创建异常表条目
-        var exceptionEntry = new ExceptionTableEntry
+        _compiler.EnterScope();
+        try
         {
-            TryStart = tryStart,
-            TryEnd = tryEnd,
-            CatchStart = -1, // 没有 catch 块
-            CatchEnd = -1,
-            FinallyStart = finallyStart,
-            FinallyEnd = finallyEnd,
-            ExceptionType = null,
-            ExceptionVariable = null,
-            ExceptionVariableIndex = -1
-        };
+            // 3. 记录 try 块的起始位置
+            int tryStart = _instructions.Count;
 
-        // 9. 将异常表条目添加到当前函数的异常表
-        _compiler.AddExceptionTableEntry(exceptionEntry);
+            // 5. 执行 using 块
+            CompileIsolatedBody(node.BlockStatement);
+
+            // 6. 记录 try 块的结束位置
+            int tryEnd = _instructions.Count;
+
+            // 7. 生成 finally 块
+            int finallyStart = _instructions.Count;
+
+            // 加载资源ID
+            Emit(OpCode.LoadLocal, resourceLocalIndex);
+
+            // 调用 DisposeResource 指令释放资源
+            Emit(OpCode.DisposeResource);
+
+            // 8. 记录 finally 块的结束位置
+            int finallyEnd = _instructions.Count;
+
+            // 9. 创建异常表条目
+            var exceptionEntry = new ExceptionTableEntry
+            {
+                TryStart = tryStart,
+                TryEnd = tryEnd,
+                CatchStart = -1, // 没有 catch 块
+                CatchEnd = -1,
+                FinallyStart = finallyStart,
+                FinallyEnd = finallyEnd,
+                ExceptionType = null,
+                ExceptionVariable = null,
+                ExceptionVariableIndex = -1
+            };
+
+            // 10. 将异常表条目添加到当前函数的异常表
+            _compiler.AddExceptionTableEntry(exceptionEntry);
+        }
+        finally
+        {
+            _compiler.LeaveScope();
+        }
 
         return null;
     }

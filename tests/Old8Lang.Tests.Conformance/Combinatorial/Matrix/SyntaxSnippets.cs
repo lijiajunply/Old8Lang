@@ -43,6 +43,9 @@ internal sealed record SyntaxSnippet(string FeatureId, string Prelude, string Bo
     /// <summary>片段含 await，defer 语境按语法规定必须报 SYNTAX_ERROR。</summary>
     public bool RejectsDeferred { get; init; }
 
+    /// <summary>由 defer 产生的语言输出：在常规语境中排在片段主体之后、语境收尾之前；生成器语境中延后到迭代结束。</summary>
+    public string DeferredOutput { get; init; } = "";
+
     /// <summary>不允许的语境报的错误码。</summary>
     public string ForbiddenCode => Scope == SnippetScope.SyncOnly ? "CONTRACT_DECLARATION_ERROR" : "SYNTAX_ERROR";
 

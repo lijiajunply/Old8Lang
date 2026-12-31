@@ -69,8 +69,8 @@ public class CrossModeDefectsRetainedTests
             Assert.Throws<TypeError>(() =>
                 MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
-            // IL rejects at compile time
-            var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() =>
+            // IL rejects at compile time with TypeError (CMD-055)
+            var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
                 MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
             Assert.Contains("类型不匹配", ilError.Message);
 

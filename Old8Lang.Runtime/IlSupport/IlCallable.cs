@@ -144,7 +144,9 @@ public sealed record IlCallableInfo(
     string[]? ParameterTypes = null,
     string? ReturnType = null,
     string BindingName = "",
-    SourcePosition Position = default);
+    SourcePosition Position = default,
+    bool[]? ParameterOptional = null,
+    bool IsGenerator = false);
 
 public delegate object? IlEntry0();
 
@@ -169,9 +171,11 @@ public sealed class IlCallable
 
     public IlCallable(string name, string[] parameterNames, bool hasParams, Func<IlCallArguments, object?> invoker,
         bool hasDefaultParams = false, bool isGeneric = false, bool isAsync = false,
-        string[]? parameterTypes = null, string? returnType = null, string? declaredFunctionType = null)
+        string[]? parameterTypes = null, string? returnType = null, string? declaredFunctionType = null,
+        bool[]? parameterOptional = null, bool isGenerator = false)
         : this(new IlCallableInfo(name, parameterNames, hasParams, hasDefaultParams, isGeneric, isAsync,
-            parameterTypes, returnType), invoker, declaredFunctionType)
+            parameterTypes, returnType, ParameterOptional: parameterOptional, IsGenerator: isGenerator),
+            invoker, declaredFunctionType)
     {
     }
 
@@ -190,6 +194,24 @@ public sealed class IlCallable
     public bool IsAsync => _info.IsAsync;
     public string[]? ParameterTypes => _info.ParameterTypes;
     public string? ReturnType => _info.ReturnType;
+    public bool[]? ParameterOptional => _info.ParameterOptional;
+    public bool IsGenerator => _info.IsGenerator;
+    public int RequiredParameterCount
+    {
+        get
+        {
+            if (ParameterOptional is { Length: > 0 } optional)
+            {
+                var required = 0;
+                for (var i = 0; i < ParameterNames.Length; i++)
+                {
+                    if (i >= optional.Length || !optional[i]) required++;
+                }
+                return required;
+            }
+            return HasDefaultParams ? 0 : ParameterNames.Length;
+        }
+    }
     public string? DeclaredFunctionType { get; }
 
     /// <summary>编译产物中的入口委托。</summary>
@@ -218,8 +240,8 @@ public sealed class IlCallable
         {
             if (positional.Length != declaredShape.Parameters.Count)
             {
-                throw new TypeError(position, DeclaredFunctionType!, $"function/{positional.Length}",
-                    $"回调 '{Name}' 参数数量不匹配");
+                throw new ArgumentError(position,
+                    $"函数 '{Name}' 参数数量不匹配：期望 {declaredShape.Parameters.Count} 个，实际 {positional.Length} 个");
             }
 
             for (var index = 0; index < positional.Length; index++)

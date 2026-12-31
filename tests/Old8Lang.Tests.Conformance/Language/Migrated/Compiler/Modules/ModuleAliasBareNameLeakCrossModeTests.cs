@@ -8,7 +8,7 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 /// <remarks>
 /// 契约（解释器 / IL / VM 三模式一致）：<c>import "./mod.old8" as m</c> 只绑定别名对象；
 /// <c>import { base }</c> 只提升列表内的名字，列表外与改名后的原名都不成为裸名。
-/// 读取未绑定的裸名在解释器/VM 报运行期 <c>NAME_ERROR</c>，IL 按既有阶段差异在编译期报「变量未声明」。
+/// 读取未绑定的裸名在解释器/VM 报运行期 <c>NAME_ERROR</c>，IL 在编译期报 NameError。
 /// 普通导入整体提升裸名，<c>m.base</c> 与 <c>{ base as b }</c> 的 <c>b</c> 仍必须可读。
 /// 缺陷背景：IL 内联模块后无条件把隔离槽位复制成导入方裸名局部变量并传播槽位映射，
 /// 别名导入与选择性导入因此泄漏裸名。
@@ -106,9 +106,9 @@ public class ModuleAliasBareNameLeakCrossModeTests
             Assert.Contains(expectedName, vmError.OriginalMessage);
 
             // IL 对未声明的名字是编译期诊断（已登记的阶段差异），不改成运行期 NAME_ERROR。
-            var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() =>
+            var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<NameError>(() =>
                 RunIl(mainCode, mainPath));
-            Assert.Contains("未声明", ilError.Message);
+            Assert.Contains("未定义", ilError.Message);
             Assert.Contains(expectedName, ilError.Message);
             return null;
         });

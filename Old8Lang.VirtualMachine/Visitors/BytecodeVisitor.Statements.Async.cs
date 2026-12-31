@@ -124,6 +124,7 @@ public partial class BytecodeVisitor
             {
                 EmitClosureOrFunction(funcIndex, _compiler.GetFunctionCapturedVariables(funcName));
                 Emit(OpCode.StoreGlobal, funcName);
+                _compiler.RegisterFunctionDeclarationStore(_instructions[^1]);
             }
         }
 

@@ -203,7 +203,8 @@ public partial class VariateManager
             }
 
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var moduleBlock = host.BuildModule(File.ReadAllText(resolution.ResolvedPath), resolution.ResolvedPath);
+            var moduleBlock = host.BuildModule(File.ReadAllText(resolution.ResolvedPath), resolution.ResolvedPath,
+                new Old8Lang.LangParser.PreprocessorSymbols(Interpreter?.ModulePreprocessorSymbols ?? new HashSet<string>()));
             var moduleClasses = new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
             foreach (var stmt in moduleBlock.ImportStatements.Concat(moduleBlock.OtherStatements))
             {
@@ -447,10 +448,25 @@ public partial class VariateManager
     /// </remarks>
     internal Dictionary<string, Dictionary<string, LangValueType>> LoadedModuleExports { get; set; } = new();
 
+    /// <summary>已执行模块的提供方作用域管理器：再次导入时用于重建共享变量绑定（CMD-091）。</summary>
+    internal Dictionary<string, VariateManager> LoadedModuleProviders { get; set; } = new();
+
+    /// <summary>
+    /// 是否为被导入模块的独立执行作用域。
+    /// </summary>
+    /// <remarks>
+    /// 模块之间导入的变量共享提供方存储（写回对提供方可见）；入口脚本导入的变量是入口自己的槽位，
+    /// 顶层重赋值只改入口绑定，不回写提供方模块。
+    /// </remarks>
+    internal bool IsModuleScope { get; set; }
+
     /// <summary>
     /// 当前正在执行的类方法/构造函数所属的类名（用于多级继承中 <c>super</c> 沿声明类向上解析父类）。
     /// </summary>
     internal string? CurrentExecutingClassName { get; set; }
+
+    /// <summary>异步类方法执行帧私有的 SetField 字段集合；为空时写回实例级 FieldsModifiedBySetField。</summary>
+    internal HashSet<string>? FieldsModifiedBySetFieldOverride { get; set; }
 
     /// <summary>
     /// COW（Copy-On-Write）标记数组，记录每个作用域是否共享

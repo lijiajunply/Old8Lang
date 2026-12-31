@@ -42,7 +42,8 @@ public sealed partial class CSharpTranspiler
                          $"{left}, {CSharpLiteralEncoder.String(methodName)}, " +
                          $"{EmitArguments(generic.CallArguments ?? [])}, " +
                          $"{PositionExpression(generic.Position)}, {_managerExpression}, " +
-                         $"{EmitNamedArray(generic.NamedArgs ?? [])}))";
+                         $"{EmitNamedArray(generic.NamedArgs ?? [])}, " +
+                         $"{CallerClassNameExpression()}, {CallerClassChainExpression()}))";
             return true;
         }
 

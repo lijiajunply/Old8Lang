@@ -286,7 +286,6 @@ public class ScalarLiteralExpressionTests
 
     private sealed class SyntaxOnlyVisitor : IVisitor<string>
     {
-        public string VisitFileHeaderDirective(FileHeaderDirective node) => node.ToString();
         public string VisitScalarLiteralExpression(ScalarLiteralExpression node) => $"{node.Kind}:{node.LiteralValue}";
         public string VisitNestedIndexExpression(NestedIndexExpression node) => node.ToString();
         public string VisitNestedSliceExpression(NestedSliceExpression node) => node.ToString();

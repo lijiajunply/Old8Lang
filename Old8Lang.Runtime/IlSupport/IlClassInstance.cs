@@ -65,6 +65,8 @@ public abstract class IlClassInstance
     public virtual string? GetConstrainedFieldAnnotation(string name) => null;
     public virtual IlMemberAccess? GetFieldAccess(string name) => null;
     public virtual IlMemberAccess? GetMethodAccess(string name) => null;
+    /// <summary>方法（按方法名）的声明类名，供 private/protected 访问判定使用。</summary>
+    public virtual string? GetMethodDeclaringClassName(string name) => null;
     public virtual IEnumerable<KeyValuePair<string, object?>> GetJsonMembers() => [];
     public virtual bool TryGetMissingRequired(out string memberName)
     {

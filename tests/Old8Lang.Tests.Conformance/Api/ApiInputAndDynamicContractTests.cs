@@ -74,8 +74,7 @@ public class ApiInputAndDynamicContractTests
             } catch e {
                 PrintLine(e.ErrorCode)
             }
-            """, "41"), "NAME_ERROR\n")
-            .KnownDefect("CMD-096", ExecutionMode.Interpreter),
+            """, "41"), "NAME_ERROR\n"),
 
         Contract.Ok("API-GLB-008-C1", "API-GLB-008:boundary", """
             Compiler()
@@ -101,7 +100,7 @@ public class ApiInputAndDynamicContractTests
             PrintLine("type=" + Type(r).ToStr() + "|str=[" + r.ToStr() + "]")
             """, "type=Value|str=[]"),
 
-        // 文档写明解释模式下非字符串实参报 TypeError，IL 与虚拟机不执行也不校验实参类型。
+        // 三种模式统一校验实参类型：非字符串（含 null）报 TYPE_ERROR。
         Contract.Ok("API-GLB-063-I1", "API-GLB-063:invalid_args_negative", """
             try {
                 Exec(123)
@@ -109,24 +108,16 @@ public class ApiInputAndDynamicContractTests
             } catch e {
                 PrintLine("error=" + e.ErrorCode)
             }
-            """, "accepted") with
-        {
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Interpreter] = ModeExpectation.Success(
-                    stdout: "error=TYPE_ERROR\n",
-                    differenceDocAnchor: "Docs/API_REFERENCE.md#26-进程与执行")
-            }
-        },
+            """, "error=TYPE_ERROR\n"),
 
-        // 调试转储的输出格式未在文档中规定，记录各模式现状待裁定。
-        ShowValuesUndecided("CMD-106-SHOWVALUES", "API-GLB-115:normal", ["API-GLB-115:return_value_and_type"], """
+        // 调试转储不保证输出，后续的标记用于验证调用成功及返回值。
+        ShowValuesContract("CMD-106-SHOWVALUES", "API-GLB-115:normal", ["API-GLB-115:return_value_and_type"], """
             x <- 1
             r <- ShowValues()
             PrintLine("type=" + Type(r).ToStr() + "|str=[" + r.ToStr() + "]")
             """, "type=Value|str=[]"),
 
-        ShowValuesUndecided("CMD-106-SHOWVALUES-EMPTY", "API-GLB-115:boundary", [], """
+        ShowValuesContract("CMD-106-SHOWVALUES-EMPTY", "API-GLB-115:boundary", [], """
             r <- ShowValues()
             PrintLine("type=" + Type(r).ToStr() + "|str=[" + r.ToStr() + "]")
             """, "type=Value|str=[]"),
@@ -201,8 +192,7 @@ public class ApiInputAndDynamicContractTests
             } catch e {
                 PrintLine("faulted")
             }
-            """, "faulted")
-            .KnownDefect("CMD-086", ExecutionMode.Interpreter),
+            """, "faulted"),
 
         NoMockInIl(Contract.Ok("API-STC-052-C1", "API-STC-052:error_behavior", """
             m <- Mock.CreateMock("m")
@@ -260,19 +250,10 @@ public class ApiInputAndDynamicContractTests
             .Also("API-STC-063:error_behavior", "API-STC-062:error_behavior"))
     ];
 
-    private static ConformanceCase ShowValuesUndecided(
+    private static ConformanceCase ShowValuesContract(
         string caseId, string scenario, string[] extraScenarios, string source, string output)
     {
-        var caseDef = Contract.Undecided(caseId, scenario, source,
-                "ShowValues 的转储输出格式未在文档中规定；解释器仅在 Debug 构建输出 VariateManager 类型名，其他构建与模式没有输出。应统一为何种输出格式？",
-                output)
-            .Also(extraScenarios);
-#if DEBUG
-        caseDef = caseDef.ObservedIn(ExecutionMode.Interpreter, ModeExpectation.Success(
-            stdout: "Old8Lang.Interpreter.VariateManager\n" + output.ReplaceLineEndings("\n") + "\n",
-            differenceDocAnchor: "Debug 构建的解释器输出 VariateManager 类型名"));
-#endif
-        return caseDef;
+        return Contract.OkWithOutputSuffix(caseId, scenario, source, output).Also(extraScenarios);
     }
 
     /// <summary>动态执行仅限解释模式：IL 与 VM 不执行传入的代码，也不报错。</summary>

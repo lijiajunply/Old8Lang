@@ -129,6 +129,7 @@ public partial class BytecodeVisitor
             // 用的那份列表一致，否则闭包环境槽位对不上。
             EmitClosureOrFunction(funcIndex, _compiler.GetFunctionCapturedVariables(funcName));
             Emit(OpCode.StoreGlobal, funcName);
+            _compiler.RegisterFunctionDeclarationStore(_instructions[^1]);
         }
 
         return null;
@@ -183,6 +184,7 @@ public partial class BytecodeVisitor
         var fields = new List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>();
         var staticFields = new List<(string fieldName, string fieldType, LangExpression initialValue, AccessModifier accessModifier)>();
         var methods = new List<(string methodName, FuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>();
+        var asyncMethods = new List<(string methodName, AsyncFuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>();
         var declaredMemberPositions = new Dictionary<string, SourcePosition>(StringComparer.Ordinal);
         var hasExplicitInit = false;
         var initPosition = typeTemplate.Position;
@@ -227,6 +229,11 @@ public partial class BytecodeVisitor
                     methods.Add((memberId.IdName, overload, false, accessModifier));
                 }
             }
+            else if (memberExpr is AsyncFuncLangValue asyncFuncValue)
+            {
+                var accessModifier = GetAccessModifier(memberId.Modifiers);
+                asyncMethods.Add((memberId.IdName, asyncFuncValue, false, accessModifier));
+            }
             else
             {
                 // 这是一个实例字段，保存字段名、类型、初始值和访问修饰符
@@ -258,6 +265,11 @@ public partial class BytecodeVisitor
                     methods.Add((memberId.IdName, overload, true, accessModifier));
                 }
             }
+            else if (memberExpr is AsyncFuncLangValue asyncFuncValue)
+            {
+                var accessModifier = GetAccessModifier(memberId.Modifiers);
+                asyncMethods.Add((memberId.IdName, asyncFuncValue, true, accessModifier));
+            }
             else
             {
                 // 这是一个静态字段，保存字段名、类型、初始值和访问修饰符
@@ -282,7 +294,8 @@ public partial class BytecodeVisitor
             typeTemplate.IsUnion ? ToUnionTagMetadata(typeTemplate.UnionTags) : null,
             typeTemplate.IsUnion ? typeTemplate.ClassName : null,
             typeTemplate.DeclarationIdentity,
-            classContract: typeTemplate.Contract);
+            classContract: typeTemplate.Contract,
+            asyncMethods: asyncMethods);
 
         // 接口先于类声明时，默认方法的模板已经就绪：把带方法体的默认方法并入类方法表。
         // 类自身同名方法与 mixin 提供的方法优先（AppendInterfaceDefaultMethods 跳过已有类方法，

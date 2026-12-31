@@ -137,13 +137,18 @@ public static class IlDynamicArithmetic
                 throw new ZeroDivisionError(new SourcePosition());
             }
 
+            if (li == int.MinValue && ri == -1)
+            {
+                throw new OverflowError(new SourcePosition(), "整数除法");
+            }
+
             return li / ri;
         }
 
         if ((left is int or double) && (right is int or double))
         {
             var rd = Convert.ToDouble(right, CultureInfo.InvariantCulture);
-            if (Math.Abs(rd) < 1e-12)
+            if (rd == 0.0)
             {
                 throw new ZeroDivisionError(new SourcePosition());
             }
@@ -168,13 +173,14 @@ public static class IlDynamicArithmetic
                 throw new ZeroDivisionError(new SourcePosition());
             }
 
+            if (li == int.MinValue && ri == -1) return 0;
             return li % ri;
         }
 
         if ((left is int or double) && (right is int or double))
         {
             var rd = Convert.ToDouble(right, CultureInfo.InvariantCulture);
-            if (Math.Abs(rd) < 1e-12)
+            if (rd == 0.0)
             {
                 throw new ZeroDivisionError(new SourcePosition());
             }
@@ -194,18 +200,29 @@ public static class IlDynamicArithmetic
 
         if (left is int li && right is int ri)
         {
-            var res = Math.Pow(li, ri);
-            if (ri >= 0 && res is >= int.MinValue and <= int.MaxValue && Math.Floor(res) == res)
+            if (li == 0 && ri < 0)
+                throw new ZeroDivisionError(new SourcePosition());
+            if (ri >= 0)
             {
-                return (int)res;
+                try { return Old8Lang.Runtime.CheckedIntegerPower.Calculate(li, ri); }
+                catch (OverflowException) { throw new OverflowError(new SourcePosition(), "整数幂运算"); }
             }
-
-            return res;
+            var intResult = Math.Pow(li, ri);
+            if (double.IsNaN(intResult) || double.IsInfinity(intResult))
+                throw new OverflowError(new SourcePosition(), "整数幂运算");
+            return intResult;
         }
 
         if ((left is int or double) && (right is int or double))
         {
-            return Math.Pow(Convert.ToDouble(left, CultureInfo.InvariantCulture), Convert.ToDouble(right, CultureInfo.InvariantCulture));
+            var ld = Convert.ToDouble(left, CultureInfo.InvariantCulture);
+            var rd = Convert.ToDouble(right, CultureInfo.InvariantCulture);
+            if (ld == 0.0 && rd < 0.0)
+                throw new ZeroDivisionError(new SourcePosition());
+            var powResult = Math.Pow(ld, rd);
+            if (double.IsNaN(powResult))
+                throw new OverflowError(new SourcePosition(), "浮点数幂运算产生NaN");
+            return powResult;
         }
 
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Power(IlValueBridge.Wrap(right)));

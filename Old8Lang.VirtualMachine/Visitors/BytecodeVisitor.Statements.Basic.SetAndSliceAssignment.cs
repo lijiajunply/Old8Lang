@@ -147,12 +147,22 @@ public partial class BytecodeVisitor
                 }
             }
 
+            var declareLocal = node.IsLocalDeclaration ||
+                (hasOwnAnnotation && _compiler.IsCompilingFunctionBody &&
+                 !_compiler.IsClassField(varName) && !_compiler.IsImportedName(varName));
             if (node.IsLocalDeclaration)
             {
                 int shadowIndex = _compiler.BeginCatchBinding(varName);
                 Emit(OpCode.StoreLocal, shadowIndex);
                 if (hasOwnAnnotation)
                     Emit(OpCode.MarkAnnotationActive, shadowIndex);
+            }
+            else if (declareLocal)
+            {
+                int localIndex = _compiler.DeclareLocalVariable(varName, declaredAnnotation);
+                Emit(OpCode.StoreLocal, localIndex);
+                if (hasOwnAnnotation)
+                    Emit(OpCode.MarkAnnotationActive, localIndex);
             }
             // 检查是否是局部变量
             else if (_compiler.IsLocalVariable(varName))
@@ -283,7 +293,7 @@ public partial class BytecodeVisitor
                      objectDestruct)
             {
                 // 对象解构赋值: {name, age} <- person
-                // RHS 只求值一次，存进临时槽后经 Runtime 统一入口按解释器基线读取实例字段。
+                // RHS 只求值一次，先读取全部字段并暂存，再统一按目标注解预校验，最后写回。
                 var propertiesStr = objectDestruct.Right?.ToString()
                                     ?? throw new InvalidOperationError(node, "对象解构赋值需要有效的属性列表");
                 var propStrs = propertiesStr.Split(',');
@@ -314,7 +324,6 @@ public partial class BytecodeVisitor
                     Emit(OpCode.LoadConst, _compiler.AddConstant(propName));
                     Emit(OpCode.CallNative, new object[] { 2, "__object_destruct_field" });
 
-                    // 显式别名 `_` 是弃元：属性读取仍然执行，只丢弃结果。
                     if (propStrTrimmed.Contains(":") && aliasName == "_")
                     {
                         Emit(OpCode.Pop);
@@ -331,44 +340,8 @@ public partial class BytecodeVisitor
                         continue;
                     }
 
-                    if (_compiler.IsLocalVariable(aliasName))
-                    {
-                        Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(aliasName));
-                    }
-                    else if (_compiler.IsCapturedVariable(aliasName))
-                    {
-                        Emit(OpCode.StoreGlobal, aliasName);
-                    }
-                    else if (_compiler.IsGlobalVariable(aliasName))
-                    {
-                        Emit(OpCode.StoreGlobal, aliasName);
-                    }
-                    else if (_compiler.IsClassField(aliasName))
-                    {
-                        // 字段赋值：this.field <- value（SetField 期望栈顶为 value、其下为对象）。
-                        // 静态字段的对象是类元数据（本类或 mixin 静态外壳），不加载 this。
-                        if (_compiler.IsStaticClassField(aliasName))
-                        {
-                            Emit(OpCode.LoadGlobal, _compiler.GetStaticFieldOwner(aliasName)!);
-                        }
-                        else
-                        {
-                            Emit(OpCode.LoadLocal, 0);
-                        }
-
-                        Emit(OpCode.Swap);
-                        Emit(OpCode.SetField, aliasName);
-                    }
-                    else if (_compiler.IsInMainFunctionTopLevel())
-                    {
-                        _compiler.DeclareGlobalVariable(aliasName);
-                        Emit(OpCode.StoreGlobal, aliasName);
-                    }
-                    else
-                    {
-                        int newLocal = _compiler.DeclareLocalVariable(aliasName);
-                        Emit(OpCode.StoreLocal, newLocal);
-                    }
+                    // 按属性顺序逐个校验并立即写回：后续属性读取失败时已完成的绑定保留（与解释器一致）。
+                    EmitBindingWriteBack(aliasName);
                 }
 
                 _compiler.FreeLocal(tempLocalIndex);

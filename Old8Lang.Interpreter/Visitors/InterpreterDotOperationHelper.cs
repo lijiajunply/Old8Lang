@@ -152,7 +152,7 @@ internal static class InterpreterDotOperationHelper
                 if (dotRight is LangId memberId)
                 {
                     // 访问枚举成员
-                    return enumTemplate.GetMemberValue(memberId.IdName);
+                    return enumTemplate.GetMemberValue(memberId.IdName, memberId.Position);
                 }
 
                 throw new InvalidOperationError(node, $"枚举 '{enumTemplate.EnumName}' 只支持成员访问");

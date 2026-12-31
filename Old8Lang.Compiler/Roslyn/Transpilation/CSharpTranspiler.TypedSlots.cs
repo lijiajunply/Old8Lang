@@ -35,7 +35,7 @@ public sealed partial class CSharpTranspiler
     private static string? TryScalarClrType(string? annotation)
     {
         if (string.IsNullOrWhiteSpace(annotation)) return null;
-        var trimmed = annotation.Trim();
+        var trimmed = Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(annotation.Trim()).Trim();
         if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
             trimmed = trimmed["const ".Length..].Trim();
         return trimmed.ToLowerInvariant() switch
@@ -146,7 +146,8 @@ public sealed partial class CSharpTranspiler
         foreach (var parameter in lambda.Parameters)
         {
             if (parameter.IdName == "_" || parameter.DefaultValue is not null || parameter.IsParams) return false;
-            if (TryScalarClrType(parameter.AssumptionType) is null) return false;
+            if (TryScalarClrType(parameter.AssumptionType) is null ||
+                !IsPlainScalarAnnotation(NormalizeAnnotation(parameter.AssumptionType))) return false;
             if (!names.Add(parameter.IdName)) return false;
             parameters.Add(parameter);
         }
@@ -259,7 +260,8 @@ public sealed partial class CSharpTranspiler
             }
             else
             {
-                var annotation = NormalizeAnnotation(parameter.Parameter.AssumptionType) ?? parameter.ClrType;
+                var annotation = RuntimeAnnotation(parameter.Parameter.AssumptionType) ??
+                                 RuntimeAnnotation(parameter.ClrType) ?? parameter.ClrType;
                 var raw = EmitExpression(arguments[index]);
                 var validated = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateParameterType(" +
                                 $"{raw}, {CSharpLiteralEncoder.String(annotation)}, " +
@@ -282,14 +284,14 @@ public sealed partial class CSharpTranspiler
             var value = slotRules ? LowerForSlot(expression, target) : Lower(expression, default);
             if (TryCoerce(value, target, out var code)) return code;
             return ConvertObjectToScalar($"{DynamicOps}.ValidateType({value.Code}, " +
-                                         $"{CSharpLiteralEncoder.String(expectedType)}, \"value\", " +
+                                         $"{CSharpLiteralEncoder.String(RuntimeAnnotation(expectedType))}, \"value\", " +
                                          $"{PositionExpression(position)})", expectedType);
         }
 
         if (TryEmitTypedExpression(expression, expectedType, out var typed)) return typed;
         var raw = EmitExpression(expression);
         var validated = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateType(" +
-                        $"{raw}, {CSharpLiteralEncoder.String(expectedType)}, \"value\", {PositionExpression(position)})";
+                        $"{raw}, {CSharpLiteralEncoder.String(RuntimeAnnotation(expectedType))}, \"value\", {PositionExpression(position)})";
         return ConvertObjectToScalar(validated, expectedType);
     }
 

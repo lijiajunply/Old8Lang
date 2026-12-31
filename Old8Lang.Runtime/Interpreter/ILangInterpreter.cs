@@ -33,6 +33,9 @@ public interface ILangInterpreter
     /// <summary>模块缓存（模块加载与编译期预处理共享）。</summary>
     Dictionary<string, BlockStatement> ModuleCache { get; }
 
+    /// <summary>入口构建时提供的预定义符号；模块各自使用副本。</summary>
+    IReadOnlySet<string> ModulePreprocessorSymbols => new HashSet<string>();
+
     /// <summary>当前宿主使用的输出提供者。</summary>
     AbsOutputProvider OutputProvider { get; }
 

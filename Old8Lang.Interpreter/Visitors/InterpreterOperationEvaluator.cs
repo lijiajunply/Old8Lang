@@ -190,6 +190,9 @@ internal static class InterpreterOperationEvaluator
                         }
                         catch (TypeError)
                         {
+                            if (leftResult is DictionaryLangValue &&
+                                manager.ResolveTypeTemplate(typeLangValue.Value ?? "") is { Metadata: not null })
+                                throw;
                             // 安全转换失败，返回 null
                             return NullLangValue.Instance;
                         }
@@ -208,6 +211,9 @@ internal static class InterpreterOperationEvaluator
             }
             catch (TypeError)
             {
+                if (leftResult is DictionaryLangValue &&
+                    manager.ResolveTypeTemplate(typeName) is { Metadata: not null })
+                    throw;
                 // 安全转换失败，返回 null
                 return NullLangValue.Instance;
             }
@@ -342,16 +348,46 @@ internal static class InterpreterOperationEvaluator
                         ? intTimesLeft.Times(rightResult, node.Position)
                         : leftResult.Times(rightResult);
                 case LangTokenType.Slash:
-                    return leftResult is IntLangValue intDivLeft
-                        ? intDivLeft.Divide(rightResult, node.Position)
-                        : leftResult.Divide(rightResult);
+                    return leftResult switch
+                    {
+                        IntLangValue intDivLeft => intDivLeft.Divide(rightResult, node.Position),
+                        DoubleLangValue doubleDivLeft => doubleDivLeft.Divide(rightResult, node.Position),
+                        _ => leftResult.Divide(rightResult)
+                    };
                 case LangTokenType.Percent:
-                    return leftResult.Mod(rightResult);
+                    return leftResult switch
+                    {
+                        IntLangValue intModLeft => intModLeft.Mod(rightResult, node.Position),
+                        DoubleLangValue doubleModLeft => doubleModLeft.Mod(rightResult, node.Position),
+                        _ => leftResult.Mod(rightResult)
+                    };
                 case LangTokenType.Caret:
-                    return leftResult.Power(rightResult);
+                    if (IsZeroNumeric(leftResult) && IsNegativeNumeric(rightResult))
+                        throw new ZeroDivisionError(node.Position);
+                    try { return leftResult.Power(rightResult); }
+                    catch (OverflowError) when (leftResult is IntLangValue && rightResult is IntLangValue { Value: >= 0 })
+                    {
+                        throw new OverflowError(node.Position, "整数幂运算");
+                    }
             }
         }
 
         throw new InvalidOperationError(node, $"不支持的操作类型: {node.OperaToString()}");
     }
+
+    private static bool IsZeroNumeric(LangValueType value) => value switch
+    {
+        IntLangValue i => i.Value == 0,
+        DoubleLangValue d => d.Value == 0.0,
+        EnumLangValue e => e.Value == 0,
+        _ => false
+    };
+
+    private static bool IsNegativeNumeric(LangValueType value) => value switch
+    {
+        IntLangValue i => i.Value < 0,
+        DoubleLangValue d => d.Value < 0.0,
+        EnumLangValue e => e.Value < 0,
+        _ => false
+    };
 }

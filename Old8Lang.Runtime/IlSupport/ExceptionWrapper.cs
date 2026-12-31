@@ -106,6 +106,8 @@ public class ExceptionWrapper
         return exception switch
         {
             Old8Exception => exception,
+            OperationCanceledException canceled => new OperationCancelledError(position,
+                string.IsNullOrWhiteSpace(canceled.Message) ? "操作已取消" : canceled.Message, canceled),
             DivideByZeroException divideByZero => ToZeroDivisionError(divideByZero, position),
             HostArgumentException argumentException
                 => new ArgumentError(position, argumentException.Message),

@@ -1190,16 +1190,29 @@ public class ClassParser(
             return new BlockStatement([new ReturnStatement(returnExpression, returnExpression.Position)], start);
         }
 
-        List<IOldLangTree> statements = [];
-        Expect(LangTokenType.LeftBrace);
-        while (CurrentToken.Type != LangTokenType.RightBrace)
+        var savedFunctionScope = Context.EnterFunctionBody();
+        var savedAsyncContext = Context.EnterSyncFunctionBody();
+        try
         {
-            if (CurrentToken.Type == LangTokenType.EndOfFile)
-                throw CreateSyntaxError("属性访问器缺少右花括号 '}'");
-            statements.Add(statementParserFactory().ParseStatement([]));
+            return ParseFunctionScopeBody(() =>
+            {
+                List<IOldLangTree> statements = [];
+                Expect(LangTokenType.LeftBrace);
+                while (CurrentToken.Type != LangTokenType.RightBrace)
+                {
+                    if (CurrentToken.Type == LangTokenType.EndOfFile)
+                        throw CreateSyntaxError("属性访问器缺少右花括号 '}'");
+                    statements.Add(statementParserFactory().ParseStatement([]));
+                }
+                Expect(LangTokenType.RightBrace);
+                return new BlockStatement(statements, start, CreateSourcePosition(CurrentToken));
+            });
         }
-        Expect(LangTokenType.RightBrace);
-        return new BlockStatement(statements, start, CreateSourcePosition(CurrentToken));
+        finally
+        {
+            Context.ExitAsyncFunctionBody(savedAsyncContext);
+            Context.ExitFunctionBody(savedFunctionScope);
+        }
     }
 
     private List<IOldLangTree> ParsePropertyDeclaration(

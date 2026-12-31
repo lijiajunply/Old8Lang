@@ -7,7 +7,7 @@ namespace Old8Lang.CodeGen.Generator;
 
 /// <summary>
 /// Visitor 实现骨架生成器
-/// 生成 InterpreterVisitor, CompilerVisitor, TypeInferenceVisitor 的方法骨架
+/// 生成解释器与字节码访问者的方法骨架；IL 后端使用转译器，不生成 Visitor 骨架。
 /// </summary>
 public class VisitorImplementationGenerator(List<AstNodeInfo> nodes)
 {
@@ -39,53 +39,28 @@ public class VisitorImplementationGenerator(List<AstNodeInfo> nodes)
     }
 
     /// <summary>
-    /// 生成 CompilerVisitor 的骨架
+    /// 生成 BytecodeVisitor 的骨架
     /// </summary>
-    public string GenerateCompilerStubs()
+    public string GenerateBytecodeStubs()
     {
         var sb = new StringBuilder();
 
-        AppendFileHeader(sb, "CompilerVisitor");
+        AppendFileHeader(sb, "BytecodeVisitor");
         AppendUsings(sb);
+        sb.AppendLine("using Old8Lang.Bytecode.Core;");
+        sb.AppendLine();
 
         sb.AppendLine("namespace Old8Lang.AST.Visitor;");
         sb.AppendLine();
         sb.AppendLine("/// <summary>");
-        sb.AppendLine("/// CompilerVisitor - 所有节点的访问方法（自动生成的骨架）");
+        sb.AppendLine("/// BytecodeVisitor - 所有节点的访问方法（自动生成的骨架）");
         sb.AppendLine("/// </summary>");
-        sb.AppendLine("public partial class CompilerVisitor");
+        sb.AppendLine("public partial class BytecodeVisitor");
         sb.AppendLine("{");
 
         foreach (var node in nodes.OrderBy(n => n.Category).ThenBy(n => n.ClassName, StringComparer.Ordinal))
         {
-            AppendCompilerVisitMethod(sb, node);
-        }
-
-        sb.AppendLine("}");
-        return sb.ToString();
-    }
-
-    /// <summary>
-    /// 生成 TypeInferenceVisitor 的骨架
-    /// </summary>
-    public string GenerateTypeInferenceStubs()
-    {
-        var sb = new StringBuilder();
-
-        AppendFileHeader(sb, "TypeInferenceVisitor");
-        AppendUsings(sb);
-
-        sb.AppendLine("namespace Old8Lang.AST.Visitor;");
-        sb.AppendLine();
-        sb.AppendLine("/// <summary>");
-        sb.AppendLine("/// TypeInferenceVisitor - 所有节点的访问方法（自动生成的骨架）");
-        sb.AppendLine("/// </summary>");
-        sb.AppendLine("public partial class TypeInferenceVisitor");
-        sb.AppendLine("{");
-
-        foreach (var node in nodes.OrderBy(n => n.Category).ThenBy(n => n.ClassName, StringComparer.Ordinal))
-        {
-            AppendTypeInferenceVisitMethod(sb, node);
+            AppendBytecodeVisitMethod(sb, node);
         }
 
         sb.AppendLine("}");
@@ -128,29 +103,17 @@ public class VisitorImplementationGenerator(List<AstNodeInfo> nodes)
         sb.AppendLine();
     }
 
-    private void AppendCompilerVisitMethod(StringBuilder sb, AstNodeInfo node)
+    private void AppendBytecodeVisitMethod(StringBuilder sb, AstNodeInfo node)
     {
         sb.AppendLine($"    /// <summary>");
-        sb.AppendLine($"    /// 访问 {node.ClassName} 节点（编译器）");
+        sb.AppendLine($"    /// 访问 {node.ClassName} 节点（字节码）");
         sb.AppendLine($"    /// </summary>");
-        sb.AppendLine($"    public object? Visit{node.ClassName}({node.ClassName} node)");
+        sb.AppendLine($"    public Instruction? Visit{node.ClassName}({node.ClassName} node)");
         sb.AppendLine($"    {{");
-        sb.AppendLine($"        // TODO: 迁移自 {node.ClassName}.GenerateIl()");
+        sb.AppendLine($"        // TODO: 生成 {node.ClassName} 的字节码");
         sb.AppendLine($"        throw new NotImplementedException(\"Visit{node.ClassName} 尚未实现\");");
         sb.AppendLine($"    }}");
         sb.AppendLine();
     }
 
-    private void AppendTypeInferenceVisitMethod(StringBuilder sb, AstNodeInfo node)
-    {
-        sb.AppendLine($"    /// <summary>");
-        sb.AppendLine($"    /// 推断 {node.ClassName} 节点的类型");
-        sb.AppendLine($"    /// </summary>");
-        sb.AppendLine($"    public Type? Visit{node.ClassName}({node.ClassName} node)");
-        sb.AppendLine($"    {{");
-        sb.AppendLine($"        // TODO: 迁移自 {node.ClassName}.OutputType()");
-        sb.AppendLine($"        return typeof(object); // 默认返回 object 类型");
-        sb.AppendLine($"    }}");
-        sb.AppendLine();
-    }
 }

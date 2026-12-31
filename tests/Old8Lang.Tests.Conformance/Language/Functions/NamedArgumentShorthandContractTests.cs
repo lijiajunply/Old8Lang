@@ -58,7 +58,7 @@ public class NamedArgumentShorthandContractTests
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(ExecutionStage.Compile,
-                    errorCode: "COMPILER_ERROR", expectedLine: 2) with
+                    errorCode: "NAME_ERROR", exceptionTypeName: "NameError", expectedLine: 2) with
                 {
                     DifferenceDocAnchor = "Docs/MODE_SUPPORT.md#il-模式"
                 }
@@ -72,7 +72,7 @@ public class NamedArgumentShorthandContractTests
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(ExecutionStage.Compile,
-                    errorCode: "COMPILER_ERROR", expectedLine: 2) with
+                    errorCode: "NAME_ERROR", exceptionTypeName: "NameError", expectedLine: 2) with
                 {
                     DifferenceDocAnchor = "Docs/MODE_SUPPORT.md#il-模式"
                 }

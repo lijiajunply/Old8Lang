@@ -406,7 +406,7 @@ public partial class InterpreterVisitor
                             ContractSyntax = node.ContractSyntax
                         };
 
-                    return new GeneratorLangValue(generatorClosure, node.Position);
+                    return generatorClosure;
                 }
 
                 // 没有参数的生成器函数
@@ -420,7 +420,7 @@ public partial class InterpreterVisitor
                     ContractSyntax = node.ContractSyntax
                 };
 
-                return new GeneratorLangValue(noParamClosure, node.Position);
+                return noParamClosure;
             }
 
             // 外层管理器的作用域令牌必须与作用域一一对应，才能安全地判断帧是否存活；

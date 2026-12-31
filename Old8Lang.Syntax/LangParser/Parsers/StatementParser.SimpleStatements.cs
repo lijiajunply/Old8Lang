@@ -76,6 +76,8 @@ public partial class StatementParser
     {
         var yieldToken = CurrentToken;
         var position = new SourcePosition(yieldToken.Line, yieldToken.Column, tokenValue: yieldToken.Value);
+        if (!Context.HasYieldContext)
+            throw CreateSyntaxError(position, yieldToken.Value, "语法错误：yield 只能在函数、Lambda 或异步流内使用。");
         if (Context.IsInsideCatchFilter)
         {
             throw CreateSyntaxError(
@@ -195,7 +197,7 @@ public partial class StatementParser
         Expect(LangTokenType.RightParen);
 
         // 创建初始的函数调用表达式
-        LangExpression expr = new CallExpression(new LangId(funcName), positionalArgs, namedArgs);
+        LangExpression expr = new CallExpression(new LangId(funcName, position: position), positionalArgs, namedArgs, position);
         if (_expressionParser.IsObjectInitializerStart())
             ((CallExpression)expr).Initializers = _expressionParser.ParseObjectInitializerMembers();
 

@@ -56,7 +56,6 @@ public interface IVisitor<out TResult>
     TResult VisitThrowExpression(ThrowExpression node);
 
     /// <summary>访问文件头指令节点。</summary>
-    TResult VisitFileHeaderDirective(FileHeaderDirective node);
 
     /// <summary>访问块语句。</summary>
     TResult VisitBlockStatement(BlockStatement node);

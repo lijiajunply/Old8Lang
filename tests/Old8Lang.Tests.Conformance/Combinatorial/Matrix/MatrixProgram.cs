@@ -24,7 +24,9 @@ internal static class MatrixProgram
 
         return Assemble($"{point.Name}-{constraint.Name}", constraint, kind, point.Setup(constraint),
             point.Write(constraint, value), point.MarksOwnLine, point.Read, point.Result,
-            constraint.InitialText, constraint.GoodText);
+            constraint.InitialText, constraint.GoodText,
+            ilCompileRejectsLiteral: kind != WriteKind.Valid && point.Name == "declaration" &&
+                                      constraint.IlCompileRejectsLiteralDeclaration);
     }
 
     /// <summary>复合赋值与自增：操作数和初值随约束变化，单独拼装。</summary>
@@ -45,7 +47,8 @@ internal static class MatrixProgram
     }
 
     private static ConformanceCase Assemble(string name, TypeConstraint constraint, WriteKind kind, string setup,
-        string write, bool marksOwnLine, string? read, string result, string initialText, string goodText)
+        string write, bool marksOwnLine, string? read, string result, string initialText, string goodText,
+        bool ilCompileRejectsLiteral = false)
     {
         string[] prelude = [.. new[] { constraint.Prelude, setup }.Where(part => part.Length > 0)];
         var scenario = constraint.Scenario == "SYN-MOD-005" ? "SYN-MOD-005:type_mismatch_negative" : $"{constraint.Scenario}:normal";
@@ -58,16 +61,40 @@ internal static class MatrixProgram
             case WriteKind.Rejected:
                 var body = string.Join('\n', write.Split('\n').Select(line => "    " + line));
                 string[] keep = read is null ? [] : [constraint.Print(read)];
-                return Contract.Ok($"MTX-{name}-R", scenario,
+                var rejected = Contract.Ok($"MTX-{name}-R", scenario,
                     Clean([.. prelude, $"try {{\n{body}\n}} catch e {{\n    PrintLine(e.ErrorCode)\n}}", .. keep]),
                     read is null ? "TYPE_ERROR" : $"TYPE_ERROR\n{initialText}");
+                return ilCompileRejectsLiteral
+                    ? rejected with
+                    {
+                        ModeOverrides = IlCompileErrorOverride(2)
+                    }
+                    : rejected;
 
             default:
                 var lines = string.Join('\n', [.. prelude, marksOwnLine ? write : MarkFirstLine(write)]).Split('\n');
                 var line = Array.FindIndex(lines, text => text.Contains(WriteMarker, StringComparison.Ordinal)) + 1;
-                return Contract.Error($"MTX-{name}-L", scenario, Clean(lines), "TYPE_ERROR", line);
+                var error = Contract.Error($"MTX-{name}-L", scenario, Clean(lines), "TYPE_ERROR", line);
+                return ilCompileRejectsLiteral
+                    ? error with
+                    {
+                        ModeOverrides = IlCompileErrorOverride(line)
+                    }
+                    : error;
         }
     }
+
+    private static IReadOnlyDictionary<ExecutionMode, ModeExpectation> IlCompileErrorOverride(int line) =>
+        new Dictionary<ExecutionMode, ModeExpectation>
+        {
+            [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Compile,
+                errorCode: "TYPE_ERROR",
+                exceptionTypeName: "TypeError",
+                messageContains: ["列表元素类型不匹配"],
+                expectedLine: line,
+                differenceDocAnchor: "Docs/MODE_SUPPORT.md#报错阶段不同")
+        };
 
     private static string MarkFirstLine(string write)
     {

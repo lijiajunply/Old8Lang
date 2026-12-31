@@ -314,6 +314,8 @@
       "name": "逻辑运算 (and, or, xor, not) 与短路求值",
       "ebnfRules": [
         "logicalExpression",
+        "xorExpression",
+        "andExpression",
         "unaryExpression"
       ],
       "grammarAnchor": "Docs/Old8Lang_Grammar.md#26-运算符和分隔符",
@@ -1542,6 +1544,7 @@
       "name": "异步生成器 (async func + yield) 与 async for-in",
       "ebnfRules": [
         "asyncForInStatement",
+        "asyncStreamExpression",
         "yieldStatement"
       ],
       "grammarAnchor": "Docs/Old8Lang_Grammar.md#59-异步编程",

@@ -365,9 +365,10 @@ public class ApiListInstanceConformanceTests
                 PrintLine("concatEmpty=" + {1}.Concat({}).Join(","))
                 PrintLine("findNone=" + {1, 2}.Find((x) -> x > 9).ToStr())
                 PrintLine("skipOver=" + {1}.Skip(5).Count().ToStr() + "|takeOver=" + {1}.Take(5).Join(","))
+                PrintLine("gabyBoundary=" + {1, 1, 2}.GroupAdjacentBy((x) -> x).Count().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "fmEmpty=2\nwinOver=0|win1=2\nflatMix=1,2\nsymDisjoint=1,2\nsubEq=true|superEq=true\nfindAllNone=0\nlastIdx2=2|idxMissing=-1\nwi=2:0,a/1,b\ndeep=1,2,3,4\ncartEmpty=0\ncombN=1|comb0=1\ncombOver=err\ntwiNone=0|swiAll=0\nsetEqSelf=true\novEq=true\nperm1=1\ngaSame=1:3\nfilterNone=0\nmapOne=6\nreduceOne=5\nrevSingle=1\nconcatEmpty=1\nfindNone=null\nskipOver=0|takeOver=1\n")
+                stdout: "fmEmpty=2\nwinOver=0|win1=2\nflatMix=1,2\nsymDisjoint=1,2\nsubEq=true|superEq=true\nfindAllNone=0\nlastIdx2=2|idxMissing=-1\nwi=2:0,a/1,b\ndeep=1,2,3,4\ncartEmpty=0\ncombN=1|comb0=1\ncombOver=err\ntwiNone=0|swiAll=0\nsetEqSelf=true\novEq=true\nperm1=1\ngaSame=1:3\nfilterNone=0\nmapOne=6\nreduceOne=5\nrevSingle=1\nconcatEmpty=1\nfindNone=null\nskipOver=0|takeOver=1\ngabyBoundary=2\n")
         },
         new ConformanceCase
         {
@@ -415,9 +416,10 @@ public class ApiListInstanceConformanceTests
                 PrintLine("tolistSame=" + {1}.ToList().Join(",") + "|toarraySame=" + {1}.ToArray().Join(","))
                 s1 <- {{"a", 1}}
                 PrintLine("todictOne=" + s1.ToDict().Count().ToStr())
+                PrintLine("tupleBoundary=" + {1}.ToTuple().Count().ToStr() + ":" + {1}.ToTuple().Get(0).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "anyPredNone=false\nallEmpty=true\nsortDup=1,2,3,3\nfirstOne=7|lastOne=7\nsumOne=7|avgOne=7\nminDup=1|maxDup=3\ndistinctDup=1\ntostrNest=[1, [2]]\nfirstodFull=5|lastodFull=6\neatLast=6\nforeach=1,2\njoinOne=1|joinEmptySep=12|joinSingleSep=1-2\nunionDup=1,1,2\ninterNone=0\nexceptAll=0\nzipUneven=1:1,9\ngbBool=2\nsortedOne=true\ncontainsDup=true\ncountDup=3\nsortwEq=1,2,2\nqDup=1,2,2|mSingle=1\nbOne=1|sDup=1,1,2\niDup=1,2,2|hDup=1,2,2\nzip3Uneven=1:1,9,8\nsmFlat=0\nsortbyDup=1,2,2\nsumSelOne=4|avgSelTwo=3\nminSelDup=2|maxSelDup=2\ntolistSame=1|toarraySame=1\ntodictOne=1\n")
+                stdout: "anyPredNone=false\nallEmpty=true\nsortDup=1,2,3,3\nfirstOne=7|lastOne=7\nsumOne=7|avgOne=7\nminDup=1|maxDup=3\ndistinctDup=1\ntostrNest=[1, [2]]\nfirstodFull=5|lastodFull=6\neatLast=6\nforeach=1,2\njoinOne=1|joinEmptySep=12|joinSingleSep=1-2\nunionDup=1,1,2\ninterNone=0\nexceptAll=0\nzipUneven=1:1,9\ngbBool=2\nsortedOne=true\ncontainsDup=true\ncountDup=3\nsortwEq=1,2,2\nqDup=1,2,2|mSingle=1\nbOne=1|sDup=1,1,2\niDup=1,2,2|hDup=1,2,2\nzip3Uneven=1:1,9,8\nsmFlat=0\nsortbyDup=1,2,2\nsumSelOne=4|avgSelTwo=3\nminSelDup=2|maxSelDup=2\ntolistSame=1|toarraySame=1\ntodictOne=1\ntupleBoundary=1:1\n")
         },
         new ConformanceCase
         {
@@ -507,9 +509,12 @@ public class ApiListInstanceConformanceTests
                 PrintLine("toarray=" + {}.ToArray().Count().ToStr())
                 PrintLine("todict=" + {}.ToDict().Count().ToStr())
                 PrintLine("totuple=" + {}.ToTuple().ToStr() + "|count=" + {}.ToTuple().Count().ToStr())
+                fe <- {}
+                fe.ForEach((x) -> PrintLine(x))
+                PrintLine("feForEach=ok")
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "add=1\nclear=0\naddlist=0\ninsert=9\nslice=0\neatd=-1\nsingleod=0\nisempty=true\ntakelast=0\nskiplast=0\ntakewhile=0\nskipwhile=0\nchunk=0\npartition=0,0\npairwise=0\nflatmap=0\nwindow=0\nflatten=0\nsymdiff=1\nsubset=true\nsuperset=false\nfindall=0\nlastidx=-1\nwithindex=0\nflatdeep=0\ncartesian=0\ntakewi=0\nskipwi=0\nseteq=true\noverlaps=false\nperm=1\ngroupadj=0\ngroupadjby=0\nfilter=0\nmap=0\nreverse=0\nidx=-1\nconcat=1\nfind=null\nskip=0\ntake=0\nany=false\nall=true\nsort=0\nsum=0\ndistinct=0\ntostr=[]\nfirstod=7\nlastod=8\njoin=|\nunion=1\nintersect=0\nexcept=0\nzip=0\ngroupby=0\nissorted=true\ncontains=false\ncount=0\nsortwith=0\nqsort=0\nmsort=0\nbsort=0\nssort=0\nisort=0\nhsort=0\nzip3=0\nselmany=0\nsortby=0\ntolist=0\ntoarray=0\ntodict=0\ntotuple=()|count=0\n")
+                stdout: "add=1\nclear=0\naddlist=0\ninsert=9\nslice=0\neatd=-1\nsingleod=0\nisempty=true\ntakelast=0\nskiplast=0\ntakewhile=0\nskipwhile=0\nchunk=0\npartition=0,0\npairwise=0\nflatmap=0\nwindow=0\nflatten=0\nsymdiff=1\nsubset=true\nsuperset=false\nfindall=0\nlastidx=-1\nwithindex=0\nflatdeep=0\ncartesian=0\ntakewi=0\nskipwi=0\nseteq=true\noverlaps=false\nperm=1\ngroupadj=0\ngroupadjby=0\nfilter=0\nmap=0\nreverse=0\nidx=-1\nconcat=1\nfind=null\nskip=0\ntake=0\nany=false\nall=true\nsort=0\nsum=0\ndistinct=0\ntostr=[]\nfirstod=7\nlastod=8\njoin=|\nunion=1\nintersect=0\nexcept=0\nzip=0\ngroupby=0\nissorted=true\ncontains=false\ncount=0\nsortwith=0\nqsort=0\nmsort=0\nbsort=0\nssort=0\nisort=0\nhsort=0\nzip3=0\nselmany=0\nsortby=0\ntolist=0\ntoarray=0\ntodict=0\ntotuple=()|count=0\nfeForEach=ok\n")
         },
         new ConformanceCase
         {

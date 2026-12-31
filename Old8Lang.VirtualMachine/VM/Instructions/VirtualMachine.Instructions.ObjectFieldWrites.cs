@@ -84,6 +84,12 @@ public partial class VirtualMachine
                     throw new NullReferenceError(GetPosition(instruction), fieldName);
                 }
 
+                // 与字段读取一致：宿主对象包装器在写入前解包为原生 CLR 实例。
+                if (obj is NativeAnyLangValue { InstanceObj: { } nativeInstance })
+                {
+                    obj = nativeInstance;
+                }
+
                 if (obj is Old8Lang.AST.Expression.Value.DistinctValueLangValue distinctObj)
                 {
                     throw new InvalidOperationError(GetPosition(instruction),
@@ -96,8 +102,9 @@ public partial class VirtualMachine
                     if (FindStaticFieldOwnerInHierarchy(classMetadata, fieldName) is { } staticOwner)
                     {
                         // 静态字段沿父类链解析：写入落在声明该字段的类级存储。
+                        EnsureStaticFieldsInitialized(staticOwner);
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
-                        ValidateStaticFieldType(staticOwner, fieldName, value, instruction);
+                        value = ValidateStaticFieldType(staticOwner, fieldName, value, instruction);
                         staticOwner.StaticFieldValues[fieldName] = value;
                     }
                     else
@@ -118,7 +125,7 @@ public partial class VirtualMachine
                             throw new InvalidOperationError(GetPosition(instruction),
                                 $"属性 '{fieldName}' 只能在构造阶段写入");
                         ValidatePropertyAccessorAccess(propDeclaringClass, propSetter, instruction, fieldName);
-                        ValidateConstrainedPropertyValue(propSetter, fieldName, value, instruction);
+                        value = ValidateConstrainedPropertyValue(propSetter, fieldName, value, instruction);
                         ExecuteFunction(propSetter.Function, [bytecodeObj, value]);
                         break;
                     }
@@ -130,9 +137,17 @@ public partial class VirtualMachine
 
                     if (bytecodeObj.HasField(fieldName))
                     {
-                        ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
-                        // 检查字段类型
-                        ValidateFieldType(bytecodeObj.ClassName, fieldName, value, instruction, bytecodeObj.Metadata);
+                        if (bytecodeObj.Metadata is { } writeMeta &&
+                            TryResolveInstanceField(writeMeta, fieldName, out var fieldOwner, out var fieldDef))
+                        {
+                            ValidateFieldAccess(fieldOwner, fieldDef, instruction);
+                            value = ValidateFieldType(fieldOwner, fieldDef, value, instruction, writeMeta);
+                        }
+                        else
+                        {
+                            ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
+                            value = ValidateFieldType(bytecodeObj.ClassName, fieldName, value, instruction, bytecodeObj.Metadata);
+                        }
                         int slotIndex = bytecodeObj.Layout != null && bytecodeObj.Layout.TryGetSlotIndex(fieldName, out var sIdx) ? sIdx : -1;
                         RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false, slotIndex);
                         bytecodeObj.TrySetFieldVmValue(fieldName, VmValue.FromObject(value));
@@ -143,8 +158,9 @@ public partial class VirtualMachine
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
                              FindStaticFieldOwnerInHierarchy(objClassMeta, fieldName) is { } staticOwner)
                     {
+                        EnsureStaticFieldsInitialized(staticOwner);
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
-                        ValidateStaticFieldType(staticOwner, fieldName, value, instruction);
+                        value = ValidateStaticFieldType(staticOwner, fieldName, value, instruction);
                         staticOwner.StaticFieldValues[fieldName] = value;
                     }
                     else if (bytecodeObj.Metadata != null)
@@ -343,11 +359,13 @@ public partial class VirtualMachine
                     throw new ClassNotFoundError(GetPosition(instruction), className);
                 }
 
+                ValidateClassInstantiable(classMetadata, GetPosition(instruction));
                 var classFile = FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
                 var layout = GetOrBuildClassLayout(classMetadata, classFile);
                 instruction.InlineCache = new NewObjectInlineCache(classMetadata, layout, _globalsOwnerId);
                 var createdInstance = AllocateObjectInstanceFromLayout(classMetadata, layout);
-                frame.BeginObjectInitialization(Math.Max(0, frame.IP - 1), createdInstance);
+                if (layout.RequiresPropertyInitGuard)
+                    frame.BeginObjectInitialization(Math.Max(0, frame.IP - 1), createdInstance);
                 Stack.PushRef(createdInstance);
             }
                 break;

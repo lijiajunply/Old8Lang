@@ -146,7 +146,7 @@ partial class InterpreterVisitor
             Collect(tuplePattern, result);
             foreach (var (id, value) in pending)
             {
-                manager.Set(id, value);
+                manager.Set(new LangId(id.IdName, id.AssumptionType, position: node.Position), value);
             }
 
             return new VoidLangValue();
@@ -218,7 +218,7 @@ partial class InterpreterVisitor
                     var identStr = identStrs[i].Trim();
                     // "null" 是空槽/弃元占位，跳过绑定
                     if (identStr is "null" or "" or "_") continue;
-                    manager.Set(new LangId(identStr), (LangValueType)staged[i]!);
+                    manager.Set(new LangId(identStr, position: node.Position), (LangValueType)staged[i]!);
                 }
 
                 return new VoidLangValue();
@@ -250,7 +250,7 @@ partial class InterpreterVisitor
                     }
 
                     foreach (var (aliasName, recordFieldValue) in stagedRecordTargets)
-                        manager.Set(new LangId(aliasName), recordFieldValue);
+                        manager.Set(new LangId(aliasName, position: node.Position), recordFieldValue);
                     return new VoidLangValue();
                 }
 
@@ -277,7 +277,7 @@ partial class InterpreterVisitor
                             // 弃元：显式别名目标为 `_` 时跳过绑定
                             if (aliasName == "_") continue;
                             // 执行赋值
-                            manager.Set(new LangId(aliasName), propValue);
+                            manager.Set(new LangId(aliasName, position: node.Position), propValue);
                         }
                         else
                         {
@@ -293,7 +293,7 @@ partial class InterpreterVisitor
                         if (objectValue.InstanceData.TryGetValue(propName, out var propValue))
                         {
                             // 执行赋值
-                            manager.Set(new LangId(propName), propValue);
+                            manager.Set(new LangId(propName, position: node.Position), propValue);
                         }
                         else
                         {
@@ -394,7 +394,7 @@ partial class InterpreterVisitor
                     if (thisValue is AnyLangValue anyValue)
                     {
                         // V2 架构：直接使用 SetField
-                        anyValue.SetField(memberName.IdName, result, manager);
+                        anyValue.SetField(memberName.IdName, result, manager, node.Position);
                         return new VoidLangValue();
                     }
 
@@ -405,7 +405,7 @@ partial class InterpreterVisitor
                         if (thisValue is AnyLangValue anyValueInit)
                         {
                             // V2 架构
-                            anyValueInit.SetField(memberName.IdName, result, manager);
+                            anyValueInit.SetField(memberName.IdName, result, manager, node.Position);
                             return new VoidLangValue();
                         }
 
@@ -419,8 +419,16 @@ partial class InterpreterVisitor
                     var leftValue = leftExpr.Accept(this);
                     if (leftValue is AnyLangValue anyObjV2)
                     {
-                        anyObjV2.SetField(memberNameObj.IdName, result, manager);
+                        anyObjV2.SetField(memberNameObj.IdName, result, manager, node.Position);
                         return new VoidLangValue();
+                    }
+                    // 宿主对象成员写入：可写属性/字段赋值，只读或未知成员报 ATTRIBUTE_ERROR（CMD-100）。
+                    if (leftValue is NativeAnyLangValue nativeAnyValue)
+                    {
+                        if (nativeAnyValue.TrySetMember(memberNameObj.IdName, result, memberNameObj.Position))
+                            return new VoidLangValue();
+                        throw new AttributeError(memberNameObj.Position, memberNameObj.IdName,
+                            nativeAnyValue.ClassName);
                     }
                     // super.field <- value：与 super.field 读取同口径，先判父类存在（批次 47）。
                     if (leftValue is SuperProxy superProxy)
@@ -548,18 +556,15 @@ partial class InterpreterVisitor
             // 否则错误要等到方法结束同步字段时才抛出，包住该赋值的 try/catch 捕获不到（G1）。
             // 只有当该名字最近的绑定恰好落在字段克隆帧时才校验：
             // 方法形参、内层 lambda/嵌套函数的形参或局部遮蔽字段时跳过。
-            if (!node.IsLocalDeclaration &&
-                manager.IsDefined("this") &&
-                manager.GetValue(new LangId("this")) is AnyLangValue thisInstance &&
-                manager.ParameterShadowedFields?.Contains(node.Id.IdName) != true &&
-                manager.FieldBindingScopeDepth >= 0 &&
-                manager.GetBindingScopeDepth(node.Id.IdName) == manager.FieldBindingScopeDepth)
+            var isLocalDeclaration = node.IsLocalDeclaration ||
+                (!string.IsNullOrEmpty(node.Id.AssumptionType) && manager.CurrentFunctionScopeBaseDepth >= 0);
+            if (!isLocalDeclaration)
             {
-                thisInstance.ValidateDirectFieldWrite(node.Id.IdName, result, node.Position);
+                result = ValidateDirectFieldWriteIfNeeded(node.Id, result, node.Position);
             }
 
-            if (node.IsLocalDeclaration)
-                manager.SetLocal(node.Id, result);
+            if (isLocalDeclaration)
+                manager.SetLocalDeclaration(node.Id, result);
             else
                 manager.Set(node.Id, result);
         }

@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
 using Old8Lang.Error;
@@ -19,6 +20,7 @@ namespace Old8Lang.Runtime.IlSupport;
 public static class IlTypeIntrinsics
 {
     private static readonly ConcurrentDictionary<string, byte> KnownUserTypes = new(StringComparer.Ordinal);
+    private static readonly AsyncLocal<HashSet<string>?> ScopedUserTypes = new();
 
     public static void RegisterUserTypes(IEnumerable<string> names)
     {
@@ -27,6 +29,40 @@ public static class IlTypeIntrinsics
             if (!string.IsNullOrWhiteSpace(name)) KnownUserTypes.TryAdd(name, 0);
         }
     }
+
+    /// <summary>
+    /// 为一次模块执行建立独立的用户类型集合；嵌套模块继承外层集合，退出时恢复。
+    /// 避免同进程先后执行的不同脚本互相污染「单字母泛型形参 vs 用户类名」判定。
+    /// </summary>
+    public static IDisposable BeginUserTypes(IEnumerable<string> names)
+    {
+        var previous = ScopedUserTypes.Value;
+        var current = previous is null
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : new HashSet<string>(previous, StringComparer.Ordinal);
+        foreach (var name in names)
+        {
+            if (!string.IsNullOrWhiteSpace(name)) current.Add(name);
+        }
+
+        ScopedUserTypes.Value = current;
+        return new UserTypeScope(previous);
+    }
+
+    private sealed class UserTypeScope(HashSet<string>? previous) : IDisposable
+    {
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            ScopedUserTypes.Value = previous;
+        }
+    }
+
+    internal static bool IsKnownUserType(string name) =>
+        ScopedUserTypes.Value is { } scoped ? scoped.Contains(name) : KnownUserTypes.ContainsKey(name);
 
     public static bool Matches(object? value, string? annotation)
     {
@@ -263,7 +299,7 @@ public static class IlTypeIntrinsics
         if (lower is "string" or "str" or "object" or "any" or "dynamic" or "list" or "array"
             or "dict" or "dictionary" or "tuple" or "function" or "async_func" or "void" or "null") return true;
         if (text.Contains('<')) return true;
-        return KnownUserTypes.ContainsKey(text);
+        return IsKnownUserType(text);
     }
 
     public static string DescribeType(object? value)
@@ -273,6 +309,7 @@ public static class IlTypeIntrinsics
         {
             null => "null",
             IlClassInstance instance => instance.ClassName,
+            BytecodeObjectInstance vmObject => vmObject.ClassName,
             bool => "bool",
             int or long or short or byte or sbyte or uint or ulong or ushort => "int",
             double or float or decimal => "double",
@@ -302,7 +339,8 @@ public static class IlTypeIntrinsics
                 index++;
             }
 
-            if (index - start == 1 && char.IsUpper(text[start])) return true;
+            if (index - start == 1 && char.IsUpper(text[start]) &&
+                !IsKnownUserType(text[start..index])) return true;
         }
 
         return false;
@@ -404,7 +442,7 @@ public static class IlTypeIntrinsics
 
     private static bool IsIntLike(object? value) =>
         value is int or long or short or byte or sbyte or uint or ulong or ushort
-            or IntLangValue or EnumLangValue;
+            or IntLangValue;
 
     private static bool MatchesNamed(object? value, string typeName)
     {
@@ -448,10 +486,19 @@ public static class IlTypeIntrinsics
         }
 
         if (value is IlClassInstance classInstance) return classInstance.IsAssignableTo(typeName);
+        if (value is BytecodeObjectInstance vmObject)
+            return vmObject.Layout?.IsAssignableTo(typeName) == true ||
+                   string.Equals(vmObject.ClassName, typeName, StringComparison.Ordinal);
         if (value is EnumLangValue enumValue)
             return string.Equals(enumValue.EnumTypeName, typeName, StringComparison.Ordinal);
-        if (value is NativeAnyLangValue nativeAny && nativeAny.GetNativeObject() is IlClassInstance nativeClass)
-            return nativeClass.IsAssignableTo(typeName);
+        if (value is NativeAnyLangValue nativeAny)
+        {
+            if (nativeAny.GetNativeObject() is IlClassInstance nativeClass)
+                return nativeClass.IsAssignableTo(typeName);
+            if (nativeAny.GetNativeObject() is BytecodeObjectInstance nativeVm)
+                return nativeVm.Layout?.IsAssignableTo(typeName) == true ||
+                       string.Equals(nativeVm.ClassName, typeName, StringComparison.Ordinal);
+        }
         if (value is LangValueType langValue)
             return string.Equals(TypeChecker.GetLangValueType(langValue), typeName, StringComparison.Ordinal);
         return value is not null && string.Equals(value.GetType().Name, typeName, StringComparison.Ordinal);

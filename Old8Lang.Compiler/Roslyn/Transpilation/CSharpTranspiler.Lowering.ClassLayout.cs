@@ -278,7 +278,7 @@ public sealed partial class CSharpTranspiler
         method.CSharpMethodName,
         method.Syntax.Parameters,
         method.Syntax.Body,
-        false,
+        method.IsAsync || method.Syntax.IsAsync,
         false,
         false,
         method.Position,

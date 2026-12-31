@@ -31,6 +31,13 @@ public partial class VirtualMachine
                     throw new NullReferenceError(GetPosition(instruction), fieldName);
                 }
 
+                // 宿主对象在虚拟机栈上按原生 CLR 实例处理；TaskLangValue.Result 等路径
+                // 交回来的 NativeAnyLangValue 先解包，属性读取与解释器一致。
+                if (obj is NativeAnyLangValue { InstanceObj: { } nativeInstance })
+                {
+                    obj = nativeInstance;
+                }
+
                 if (obj is DistinctValueLangValue distinctValue)
                 {
                     if (fieldName == "Value")
@@ -80,6 +87,7 @@ public partial class VirtualMachine
                     {
                         // 静态字段沿父类链解析：子类名限定访问与子类方法体裸名访问
                         // 都落到声明该字段的类级存储（不复制字段）。
+                        EnsureStaticFieldsInitialized(staticOwner);
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
                         Stack.PushObject(staticOwner.StaticFieldValues[fieldName]);
                     }
@@ -116,6 +124,7 @@ public partial class VirtualMachine
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
                              FindStaticFieldOwnerInHierarchy(objClassMeta, fieldName) is { } staticOwner)
                     {
+                        EnsureStaticFieldsInitialized(staticOwner);
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
                         Stack.PushObject(staticOwner.StaticFieldValues[fieldName]);
                     }
@@ -218,7 +227,7 @@ public partial class VirtualMachine
                 // 如果是枚举模板（访问枚举成员）
                 else if (obj is EnumTemplate enumTemplate)
                 {
-                    var enumValue = enumTemplate.GetMemberValue(fieldName);
+                    var enumValue = enumTemplate.GetMemberValue(fieldName, GetPosition(instruction));
                     Stack.PushRef(enumValue);
                 }
                 else if (obj is Tuple<object?, object?>)

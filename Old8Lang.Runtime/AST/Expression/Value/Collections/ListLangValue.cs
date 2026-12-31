@@ -79,6 +79,13 @@ public partial class ListLangValue : LangValueType, ILangList
     public ListLangValue ToMutableCopy() =>
         new(new List<LangValueType>(Values), ElementType, Position);
 
+    internal ListLangValue WithValues(IEnumerable<LangValueType> values)
+    {
+        var copy = new ListLangValue(values.ToList(), ElementType, Position);
+        if (IsImmutable) copy.IsImmutable = true;
+        return copy;
+    }
+
     public ListLangValue AppendImmutable(LangValueType item)
     {
         var items = new List<LangValueType>(Values) { item };
@@ -167,7 +174,16 @@ public partial class ListLangValue : LangValueType, ILangList
                 idx = Values.Count + idx;
             if (idx < 0 || idx >= Values.Count)
                 throw new IndexError(this, i.Value, Values.Count);
-            Values[idx] = ConvertElementForSet(value);
+            if (!string.IsNullOrWhiteSpace(ElementType))
+            {
+                var position = value.Position.Line > 0 ? value.Position : Position;
+                Values[idx] = TypeChecker.ValidateAssignmentValue(ElementType, value, position,
+                    "列表元素", $"列表元素类型不匹配（期望 {ElementType}）");
+            }
+            else
+            {
+                Values[idx] = ConvertElementForSet(value);
+            }
         }
         else
         {

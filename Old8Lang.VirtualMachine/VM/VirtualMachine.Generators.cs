@@ -88,11 +88,15 @@ public partial class VirtualMachine
         var frame = new CallFrame(generatorState.Function, generatorState.Function.LocalCount)
         {
             IP = ip,
-            GeneratorId = generatorId
+            GeneratorId = generatorId,
+            ConstantPool = generatorState.ConstantPool ?? _bytecodeFile.ConstantPool,
+            ClosureEnvironment = generatorState.ClosureEnvironment
         };
 
         // 设置局部变量
         RestoreLocalsFromObjects(locals, frame.Locals);
+        frame.RestoreDeferredActions(generatorState.DeferredActions);
+        frame.RestoreDeferStarts(generatorState.DeferredStarts);
 
         // 保存调用者的栈状态和调用栈
         var callerStack = Stack.SnapshotBottomToTop();
@@ -111,6 +115,7 @@ public partial class VirtualMachine
         CallStack.Push(frame);
 
         var completedNormally = false;
+        var yielded = false;
         try
         {
             // 继续执行指令直到下一个yield或函数结束
@@ -127,6 +132,7 @@ public partial class VirtualMachine
                     if (generatorState.Status == GeneratorStatus.Suspended)
                     {
                         completedNormally = true;
+                        yielded = true;
                         // 返回yield的值
                         return generatorState.CurrentValue;
                     }
@@ -166,7 +172,9 @@ public partial class VirtualMachine
                     ExecuteRecursionFinallysSafely(frame, generatorState.Function);
                 }
             }
-            ExecuteDefers(frame);
+            // 挂起在 yield 时 defer 留给生成器完成或关闭时执行，已随状态保存。
+            if (!yielded)
+                ExecuteDefers(frame);
             CallStack.Pop();
 
             // 恢复调用者的栈状态
@@ -329,7 +337,9 @@ public partial class VirtualMachine
             if (generatorState.Status == GeneratorStatus.Suspended)
             {
                 generatorState.RestoreState(out var ip, out var locals, out var stack);
-                AbortSuspendedGenerator(generatorState.Function, generatorId, null, ip, locals, stack);
+                AbortSuspendedGenerator(generatorState.Function, generatorId, null, ip, locals, stack,
+                    generatorState.ConstantPool, generatorState.ClosureEnvironment,
+                    generatorState.DeferredActions, generatorState.DeferredStarts);
             }
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
@@ -361,7 +371,11 @@ public partial class VirtualMachine
         int? asyncGeneratorId,
         int ip,
         object?[] locals,
-        Stack<LangValueType> stack)
+        Stack<LangValueType> stack,
+        ConstantPool? constantPool = null,
+        ClosureEnvironment? closureEnvironment = null,
+        List<object>? deferredActions = null,
+        List<int>? deferredStarts = null)
     {
         EnsureVmStackSpace(function);
 
@@ -369,9 +383,13 @@ public partial class VirtualMachine
         {
             IP = ip,
             GeneratorId = generatorId,
-            AsyncGeneratorId = asyncGeneratorId
+            AsyncGeneratorId = asyncGeneratorId,
+            ConstantPool = constantPool ?? _bytecodeFile.ConstantPool,
+            ClosureEnvironment = closureEnvironment
         };
         RestoreLocalsFromObjects(locals, frame.Locals);
+        frame.RestoreDeferredActions(deferredActions);
+        frame.RestoreDeferStarts(deferredStarts);
 
         var callerStack = Stack.SnapshotBottomToTop();
         Stack.Clear();
@@ -386,8 +404,16 @@ public partial class VirtualMachine
         CallStack.Push(frame);
         try
         {
-            var pending = new PendingReturnState();
-            ExecuteFinallyBlocksForReturn(frame, function, ref pending);
+            try
+            {
+                var pending = new PendingReturnState();
+                ExecuteFinallyBlocksForReturn(frame, function, ref pending);
+            }
+            finally
+            {
+                // 设计约定：生成器提前关闭时先展开 finally，再执行 defer。
+                ExecuteDefers(frame);
+            }
         }
         finally
         {

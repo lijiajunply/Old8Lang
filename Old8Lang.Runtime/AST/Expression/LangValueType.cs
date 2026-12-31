@@ -529,23 +529,20 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     {
         try
         {
-            // 使用 ITuple 接口统一处理 Tuple 和 ValueTuple
-            if (tuple is System.Runtime.CompilerServices.ITuple ituple)
+            // 虚拟机元组是右嵌套 Tuple 但有登记的扁平形状；ValueTuple 本身是扁平 ITuple。
+            if (Old8Lang.Runtime.VmTupleShape.TryGetElements(tuple, out var tupleElements))
             {
-                var elements = new List<LangExpression>();
-                var itemValues = new List<LangValueType>();
-                for (int i = 0; i < ituple.Length; i++)
+                var elements = new List<LangExpression>(tupleElements.Length);
+                var itemValues = new List<LangValueType>(tupleElements.Length);
+                foreach (var element in tupleElements)
                 {
-                    // 递归转换每个元素
-                    var langValue = ObjToValue(ituple[i], position);
+                    var langValue = ObjToValue(element, position);
                     elements.Add(langValue);
                     itemValues.Add(langValue);
                 }
 
                 var tupleValue = new TupleLangValue(elements, position);
-                // 直接填充 ItemValues，避免调用 Run(null)
                 tupleValue.ItemValues.AddRange(itemValues);
-
                 return tupleValue;
             }
 

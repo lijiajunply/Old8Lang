@@ -106,7 +106,7 @@ public partial class BytecodeVisitor
             var fields = new List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>();
             foreach (var (memberId, memberExpr) in typeTemplate.Variates)
             {
-                if (memberExpr is not FuncLangValue)
+                if (memberExpr is not (FuncLangValue or AsyncFuncLangValue or MethodOverloadList))
                 {
                     // 这是一个字段，保存字段名、类型、初始值和访问修饰符
                     // 替换泛型类型参数（包括嵌套泛型）
@@ -122,27 +122,48 @@ public partial class BytecodeVisitor
 
             // 收集方法（从实例成员和静态成员中提取）
             var methods = new List<(string methodName, FuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>();
+            var asyncMethods = new List<(string methodName, AsyncFuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>();
 
             // 实例方法
             foreach (var (memberId, memberExpr) in typeTemplate.Variates)
             {
+                var accessModifier = GetAccessModifier(memberId.Modifiers);
                 if (memberExpr is FuncLangValue funcValue)
                 {
                     // 创建方法的特化版本（替换类型参数）
                     var specializedMethod = CreateSpecializedMethod(funcValue, typeMapping);
-                    var accessModifier = GetAccessModifier(memberId.Modifiers);
                     methods.Add((memberId.IdName, specializedMethod, false, accessModifier));
+                }
+                else if (memberExpr is MethodOverloadList overloadList)
+                {
+                    foreach (var overload in overloadList.Overloads)
+                        methods.Add((memberId.IdName, CreateSpecializedMethod(overload, typeMapping), false, accessModifier));
+                }
+                else if (memberExpr is AsyncFuncLangValue asyncFuncValue)
+                {
+                    asyncMethods.Add((memberId.IdName,
+                        CreateSpecializedAsyncMethod(asyncFuncValue, typeMapping), false, accessModifier));
                 }
             }
 
             // 静态方法
             foreach (var (memberId, memberExpr) in typeTemplate.StaticVariates)
             {
+                var accessModifier = GetAccessModifier(memberId.Modifiers);
                 if (memberExpr is FuncLangValue funcValue)
                 {
                     var specializedMethod = CreateSpecializedMethod(funcValue, typeMapping);
-                    var accessModifier = GetAccessModifier(memberId.Modifiers);
                     methods.Add((memberId.IdName, specializedMethod, true, accessModifier));
+                }
+                else if (memberExpr is MethodOverloadList overloadList)
+                {
+                    foreach (var overload in overloadList.Overloads)
+                        methods.Add((memberId.IdName, CreateSpecializedMethod(overload, typeMapping), true, accessModifier));
+                }
+                else if (memberExpr is AsyncFuncLangValue asyncFuncValue)
+                {
+                    asyncMethods.Add((memberId.IdName,
+                        CreateSpecializedAsyncMethod(asyncFuncValue, typeMapping), true, accessModifier));
                 }
             }
 
@@ -167,7 +188,8 @@ public partial class BytecodeVisitor
                     unionTags: typeTemplate.IsUnion ? ToUnionTagMetadata(typeTemplate.UnionTags, typeMapping) : null,
                     unionDeclarationName: typeTemplate.IsUnion ? typeTemplate.ClassName : null,
                     unionIdentity: typeTemplate.DeclarationIdentity,
-                    unionTypeArguments: typeTemplate.IsUnion ? [.. typeArguments] : null);
+                    unionTypeArguments: typeTemplate.IsUnion ? [.. typeArguments] : null,
+                    asyncMethods: asyncMethods);
             }
             finally
             {

@@ -80,6 +80,13 @@ public partial class BytecodeVisitor
         {
             string methodName = instance.Id.IdName;
 
+            if (className == "TaskScheduler" && methodName == "Default")
+            {
+                Emit(OpCode.CallNative, new object[] { 0, VmStaticClassRegistry.StaticClassValuePrefix + className });
+                Emit(OpCode.CallMethod, new object[] { 1, methodName });
+                return true;
+            }
+
             if (!VmStaticClassRegistry.TryCanonicalize(className, methodName, out _, out var qualifiedName))
             {
                 throw new VmUnsupportedError(node,

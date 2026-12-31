@@ -29,6 +29,20 @@ public static class IlErrorIntrinsics
     public static Exception Rethrow(SourcePosition position) =>
         throw LangErrorRuntime.CreateRethrowException(position);
 
+    /// <summary>构造一个由 IL 转译代码主动抛出的类型错误（供工厂/校验路径使用）。</summary>
+    public static Exception CreateTypeError(SourcePosition position, string message) =>
+        new TypeError(position, message);
+
+    /// <summary>在表达式中直接抛出名称错误（供延迟求值的默认参数等场景使用）。</summary>
+    public static object? ThrowNameError(SourcePosition position, string name) =>
+        throw new NameError(position, name);
+
+    /// <summary>条件成立时抛出类型错误；供转译代码在不引入不可达分支的情况下做运行期校验。</summary>
+    public static void ThrowTypeErrorIf(bool condition, SourcePosition position, string message)
+    {
+        if (condition) throw new TypeError(position, message);
+    }
+
     public static bool IsCatchable(Exception exception) =>
         exception is not Old8Lang.Runtime.IlSupport.IlControlSignalException &&
         !LangErrorRuntime.IsInternalControlSignal(exception);

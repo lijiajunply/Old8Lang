@@ -197,7 +197,7 @@ public class LockBindingTests
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        Assert.Throws<MethodNotFoundError>(() => new Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+        Assert.Throws<AttributeError>(() => new Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
 
         // IL 对未支持的成员签名沿用编译期拒绝契约，脚本不会执行。
         var ilInterp = new LangInterpreter();

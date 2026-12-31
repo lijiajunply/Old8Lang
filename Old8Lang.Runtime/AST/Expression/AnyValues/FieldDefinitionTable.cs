@@ -100,8 +100,12 @@ public class FieldDefinition(
     HashSet<AccessModifierType>? modifiers = null,
     bool isStatic = false,
     string? originClassName = null,
-    string? typeAnnotation = null)
+    string? typeAnnotation = null,
+    bool isGenericTypeParameter = false)
 {
+    /// <summary>声明注解是泛型类型参数（实例化时已被替换，但缺省 null 占位仍按泛型字段允许）。</summary>
+    public bool IsGenericTypeParameter { get; } = isGenericTypeParameter;
+
     /// <summary>
     /// 字段名
     /// </summary>

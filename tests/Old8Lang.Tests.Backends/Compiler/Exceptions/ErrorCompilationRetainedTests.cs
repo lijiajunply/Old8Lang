@@ -46,12 +46,12 @@ public class ErrorCompilationRetainedTests
     }
 
     [Fact]
-    public void UnresolvedVariable_ReportsCompileError()
+    public void UnresolvedVariable_ReportsNameError()
     {
         var exception = AssertCompileFails(@"
             result <- undefined_var + 1
         ");
-        Assert.Contains("未声明", exception.Message);
+        Assert.Contains("未定义", exception.Message);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class ErrorCompilationRetainedTests
 
 
     [Fact]
-    public void InvalidSyntax_ReportsCompileError()
+    public void InvalidSyntax_ReportsNameError()
     {
         // 未声明的 a；print 也不存在，但 a 的解析先失败。
         var exception = AssertCompileFails(@"
@@ -95,7 +95,7 @@ public class ErrorCompilationRetainedTests
                 print(""a is not greater than 0"")
             }
         ");
-        Assert.Contains("未声明", exception.Message);
+        Assert.Contains("未定义", exception.Message);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public class ErrorCompilationRetainedTests
     }
 
     [Fact]
-    public void InvalidKeyword_ReportsCompileError()
+    public void InvalidKeyword_ReportsNameError()
     {
         // `True` 是普通标识符，不是 bool 关键字。
         var exception = AssertCompileFails(@"
@@ -142,12 +142,12 @@ public class ErrorCompilationRetainedTests
         Assert.Null(exception);
     }
 
-    private static CompilerException AssertCompileFails(string code)
+    private static NameError AssertCompileFails(string code)
     {
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        return Assert.Throws<CompilerException>(() =>
+        return Assert.Throws<NameError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
     }
 

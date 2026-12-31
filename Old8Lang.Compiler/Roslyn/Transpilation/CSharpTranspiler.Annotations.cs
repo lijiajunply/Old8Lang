@@ -17,10 +17,10 @@ public sealed partial class CSharpTranspiler
             .Distinct(StringComparer.Ordinal)
             .OrderBy(static name => name, StringComparer.Ordinal)
             .ToList();
-        if (allNames.Count == 0) return;
         var names = string.Join(", ", allNames.Select(CSharpLiteralEncoder.String));
         writer.WriteLine(
-            $"global::Old8Lang.Runtime.IlSupport.IlTypeIntrinsics.RegisterUserTypes(new string[] {{ {names} }});");
+            $"using var __userTypesScope = global::Old8Lang.Runtime.IlSupport.IlTypeIntrinsics.BeginUserTypes(" +
+            $"new string[] {{ {names} }});");
         EmitBusinessErrorRegistrations(writer);
     }
 
@@ -43,6 +43,78 @@ public sealed partial class CSharpTranspiler
                 $"{(decl.ParentName is null ? "null" : CSharpLiteralEncoder.String(decl.ParentName))}, " +
                 $"{parentIdentity}, {(hasExplicitInit ? "true" : "false")}, " +
                 $"{PositionExpression(decl.Node.Position)});");
+        }
+    }
+
+    /// <summary>目标变量在源码中声明的类型注解；用于索引写入时的元素类型约束。</summary>
+    private string? TryGetDeclaredAnnotation(LangExpression target)
+    {
+        if (target is not LangId id) return null;
+        if (FindLocal(id.IdName) is { AnnotationText: { Length: > 0 } localAnnotation })
+            return localAnnotation;
+        return _topLevelAnnotations.TryGetValue(id.IdName, out var topLevelAnnotation) &&
+               !string.IsNullOrWhiteSpace(topLevelAnnotation)
+            ? topLevelAnnotation
+            : null;
+    }
+
+    private static string? TryGetListElementAnnotation(string? annotation)
+    {
+        if (string.IsNullOrWhiteSpace(annotation)) return null;
+        // 先按原始注解取元素类型：展开别名会把精化/字面量类型降成基础类型，丢失元素约束。
+        if (TryExtractListElement(annotation.Trim(), out var rawElement)) return rawElement;
+        var text = Old8Lang.TypeSystem.TypeAliasRuntime.ExpandAnnotation(annotation).Trim();
+        return TryExtractListElement(text, out var expandedElement) ? expandedElement : null;
+
+        static bool TryExtractListElement(string text, out string? element)
+        {
+            element = null;
+            if (text.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+                text = text[6..].Trim();
+            if (text.EndsWith('?')) text = text[..^1].Trim();
+            if (HasTopLevelSeparator(text, '|') || HasTopLevelSeparator(text, '&')) return false;
+            var start = text.IndexOf('<');
+            if (start <= 0 || !text.EndsWith('>')) return false;
+            if (!text[..start].Trim().Equals("list", StringComparison.OrdinalIgnoreCase)) return false;
+            var depth = 0;
+            for (var index = start; index < text.Length; index++)
+            {
+                if (text[index] == '<')
+                {
+                    depth++;
+                }
+                else if (text[index] == '>' && (index == 0 || text[index - 1] != '-'))
+                {
+                    depth--;
+                    if (depth < 0 || (depth == 0 && index != text.Length - 1)) return false;
+                }
+            }
+
+            if (depth != 0) return false;
+            var inner = text[(start + 1)..^1].Trim();
+            if (inner.Length == 0 || HasTopLevelSeparator(inner, ',')) return false;
+            element = inner;
+            return true;
+        }
+
+        static bool HasTopLevelSeparator(string text, char separator)
+        {
+            var depth = 0;
+            var paren = 0;
+            var bracket = 0;
+            for (var index = 0; index < text.Length; index++)
+            {
+                var ch = text[index];
+                if (ch == '<') depth++;
+                else if (ch == '>' && (index == 0 || text[index - 1] != '-')) depth = Math.Max(0, depth - 1);
+                else if (ch == '(') paren++;
+                else if (ch == ')') paren = Math.Max(0, paren - 1);
+                else if (ch == '[') bracket++;
+                else if (ch == ']') bracket = Math.Max(0, bracket - 1);
+                if (ch == separator && depth == 0 && paren == 0 && bracket == 0) return true;
+            }
+
+            return false;
         }
     }
 
@@ -79,8 +151,8 @@ public sealed partial class CSharpTranspiler
             if (actualType is null) return;
             if (!IsLiteralTypeCompatible(trimmed, actualType))
             {
-                throw new CompilerException(
-                    $"元素类型不匹配: 期望类型 {trimmed}，实际类型 {actualType}", position);
+                throw new TypeError(position,
+                    $"元素类型不匹配: 期望类型 {trimmed}，实际类型 {actualType}");
             }
 
             return;
@@ -116,8 +188,8 @@ public sealed partial class CSharpTranspiler
             var actualType = InferLiteralType(value);
             if (actualType is null) return;
             var label = baseName == "array" ? "数组元素类型不匹配" : "列表元素类型不匹配";
-            throw new CompilerException(
-                $"{label}: 期望类型 {trimmed}，实际类型 {actualType}", position);
+            throw new TypeError(position,
+                $"{label}: 期望类型 {trimmed}，实际类型 {actualType}");
         }
 
         for (var index = 0; index < elements.Count; index++)
@@ -126,11 +198,11 @@ public sealed partial class CSharpTranspiler
             {
                 ValidateCollectionValue(inner, elements[index], position);
             }
-            catch (CompilerException exception)
+            catch (TypeError exception)
             {
                 var label = baseName == "array" ? "数组元素类型不匹配" : "列表元素类型不匹配";
-                throw new CompilerException(
-                    $"{label}: 第 {index} 个元素: {exception.Message}", position);
+                throw new TypeError(position,
+                    $"{label}: 第 {index} 个元素: {exception.Message}");
             }
         }
     }
@@ -150,8 +222,8 @@ public sealed partial class CSharpTranspiler
         if (actual is null) return;
         if (!IsLiteralTypeCompatible(expected, actual))
         {
-            throw new CompilerException(
-                $"{label}: 第 {index} 个元素期望类型 {expected}，实际类型 {actual}", position);
+            throw new TypeError(position,
+                $"{label}: 第 {index} 个元素期望类型 {expected}，实际类型 {actual}");
         }
     }
 

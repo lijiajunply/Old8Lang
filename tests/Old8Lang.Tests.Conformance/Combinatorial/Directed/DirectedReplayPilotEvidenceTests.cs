@@ -14,7 +14,7 @@ namespace Old8Lang.Tests.Conformance.Combinatorial.Directed;
 public sealed class DirectedReplayPilotEvidenceTests(ITestOutputHelper output)
 {
     private const int Seed = 20261225;
-    private const string Adjudication = "changes/2026-12-23-语言契约测试体系/design.md";
+    private const string Adjudication = "archive/2026-12-23-语言契约测试体系/design.md";
     private static readonly ExecutionMode[] Modes = [ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm, ExecutionMode.VmRoundTrip];
 
     private sealed record Pilot(string LogicalId, ConformanceCase Case, string RulePath, string RuleAnchor, string[] Actions, bool Reused);

@@ -21,6 +21,9 @@ public partial class BytecodeVisitor
     /// <param name="depth">嵌套深度，仅用于生成唯一的临时变量名</param>
     private void EmitComprehensionLevel(ListComprehension level, int resultLocalIndex, int depth)
     {
+        _compiler.EnterScope();
+        try
+        {
         int iteratorLocalIndex = _compiler.AllocateLocal($"<comprehension_iterator_{GetCurrentPosition()}_{depth}>");
 
         // 求值可迭代对象并取出迭代器
@@ -39,15 +42,12 @@ public partial class BytecodeVisitor
         // IteratorCurrent / IteratorMoveNext 都只做 Peek，取完当前元素后需要手动弹出迭代器
         Emit(OpCode.IteratorCurrent);
 
+        // 推导式循环变量总在当前层的独立作用域声明新绑定，不写穿外层同名局部/全局变量；
+        // 每轮先刷新共享单元，闭包捕获的是当轮的值而不是最后一轮（CMD-019/CMD-097）。
         var varName = level.Variable.IdName;
-        if (_compiler.IsLocalVariable(varName))
-        {
-            Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(varName));
-        }
-        else
-        {
-            Emit(OpCode.StoreLocal, _compiler.DeclareLocalVariable(varName));
-        }
+        int loopVarLocalIndex = _compiler.DeclareLocalVariable(varName);
+        Emit(OpCode.RefreshLocalBinding, loopVarLocalIndex);
+        Emit(OpCode.StoreLocal, loopVarLocalIndex);
 
         Emit(OpCode.Pop);
 
@@ -96,6 +96,11 @@ public partial class BytecodeVisitor
         Emit(OpCode.Pop);
 
         _compiler.FreeLocal(iteratorLocalIndex);
+        }
+        finally
+        {
+            _compiler.LeaveScope();
+        }
     }
     /// <summary>
     /// 访问惰性推导式节点（字节码）：外层来源立即求值，其余回调编译为闭包。

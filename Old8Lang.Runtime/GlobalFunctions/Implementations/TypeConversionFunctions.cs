@@ -62,6 +62,8 @@ public sealed class IntFunction : BaseGlobalFunction
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
         object? value = arguments[0];
+        if (value is null)
+            throw new CastError(new SourcePosition(), "null", "int");
 
         if (value is int intValue)
         {
@@ -151,6 +153,8 @@ public sealed class DoubleFunction : BaseGlobalFunction
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
         object? value = arguments[0];
+        if (value is null)
+            throw new CastError(new SourcePosition(), "null", "double");
 
         if (value is double doubleValue)
         {
@@ -232,6 +236,8 @@ public sealed class CharFunction : BaseGlobalFunction
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
         object? value = arguments[0];
+        if (value is null)
+            throw new CastError(new SourcePosition(), "null", "char");
 
         if (value is char charValue)
         {

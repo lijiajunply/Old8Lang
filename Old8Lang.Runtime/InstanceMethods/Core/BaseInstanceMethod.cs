@@ -140,7 +140,7 @@ public abstract class BaseInstanceMethod : IInstanceMethod
             result = ExecuteInVMInternal(instance, arguments);
         }
         // 语言错误直接穿过 VM 回调边界，逐层捕获并重抛可能耗尽递归保护预留的栈。
-        catch (Exception ex) when (ex is not Old8Exception && PropagatesCallbackThrow && ex is ILanguageThrow)
+        catch (Exception ex) when (ex is not Old8Exception and ILanguageThrow)
         {
             throw;
         }

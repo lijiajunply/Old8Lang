@@ -183,14 +183,13 @@ public class ApiArgumentMetadataContractTests
     }
 
     /// <summary>
-    /// 补充元数据不得改变既有 API 矩阵的编号、顺序与内容；默认档抽样因 VM 缺陷由等待基线转为
-    /// KnownDefect 而增加 15 条（413 → 428），扩展档首批发现并登记的 CMD-086 组合再增加 5 条
-    /// （428 → 433），全量内容指纹保持不变。
+    /// 补充元数据不得改变既有 API 矩阵的编号、顺序与内容；已登记缺陷清零后默认档抽样
+    /// 回到 392 条，全量内容指纹保持不变。
     /// </summary>
     [Fact]
     public void ExistingMatrix_KeepsItsCasesAndSample()
     {
-        Assert.Equal("1038:77FC983509B6 433:A8F16325F892", $"{Fingerprint(ApiArgumentMatrix.All)} {Fingerprint(ApiArgumentMatrixTests.Cases)}");
+        Assert.Equal("1038:77FC983509B6 392:6150B1F24039", $"{Fingerprint(ApiArgumentMatrix.All)} {Fingerprint(ApiArgumentMatrixTests.Cases)}");
     }
 
     [Fact]

@@ -124,7 +124,7 @@ public class PlaygroundRunnerTests
         Assert.Equal("first\nsecond\n", output.ToString());
 
         Assert.Equal("NAME_ERROR", Assert.Single(Run("PrintLine(leaked)").Diagnostics).Code);
-        Assert.Equal("METHOD_NOT_FOUND_ERROR", Assert.Single(Run("PrintLine(\"a\".Tag())").Diagnostics).Code);
+        Assert.Equal("ATTRIBUTE_ERROR", Assert.Single(Run("PrintLine(\"a\".Tag())").Diagnostics).Code);
     }
 
     private static string RunCommandLine(string source)

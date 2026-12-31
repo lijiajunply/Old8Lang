@@ -24,7 +24,7 @@ public class CrossModeBlockScopeIsolationTests
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains(leakedName, interpError.Message);
 
-        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() =>
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<NameError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
         Assert.Contains(leakedName, ilError.Message);
 

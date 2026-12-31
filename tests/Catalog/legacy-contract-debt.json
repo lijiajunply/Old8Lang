@@ -50,7 +50,7 @@
     "tests/Old8Lang.Tests.Conformance/Language/ControlFlow/OperatorsConformanceTests.cs": 13,
     "tests/Old8Lang.Tests.Conformance/Language/Dsl/DslConformanceTests.cs": 4,
     "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/MigratedCrossModeNegativeConformanceTests.cs": 18,
-    "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/MigratedNegativeExpectationConformanceTests.cs": 10,
+    "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/MigratedNegativeExpectationConformanceTests.cs": 9,
     "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/MigratedPhaseDifferenceConformanceTests.cs": 15,
     "tests/Old8Lang.Tests.Conformance/Language/PatternsQuery/PatternQueryConformanceTests.cs": 7,
     "tests/Old8Lang.Tests.Conformance/Language/PatternsQuery/SwitchExpressionConformanceTests.cs": 2,

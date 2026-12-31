@@ -92,6 +92,83 @@ public class AsyncFuncLangValue : ImportInfo
         return false;
     }
 
+    /// <summary>把位置参数和命名参数按异步函数形参顺序重排，并补全默认值。</summary>
+    internal List<LangExpression> ReorderArgumentsWithNamedParameters(
+        List<LangExpression> positionalArgs, List<NamedArgument> namedArgs, SourcePosition callPosition)
+    {
+        if (Ids is null || Ids.Count == 0)
+        {
+            if (namedArgs.Count > 0)
+                throw new ArgumentError(callPosition,
+                    $"异步函数 '{Id?.IdName ?? "匿名函数"}' 不接受任何参数，但提供了命名参数");
+            return positionalArgs;
+        }
+
+        var seenNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var named in namedArgs)
+        {
+            if (!seenNames.Add(named.Name))
+                throw new ArgumentError(named.Position, $"命名参数 '{named.Name}' 重复指定");
+        }
+
+        var slots = new LangExpression?[Ids.Count];
+        var filled = new bool[Ids.Count];
+        for (var i = 0; i < positionalArgs.Count; i++)
+        {
+            if (i >= Ids.Count)
+                throw new ArgumentError(callPosition,
+                    $"异步函数 '{Id?.IdName ?? "匿名函数"}' 期望最多 {Ids.Count} 个参数，但位置参数提供了 {positionalArgs.Count} 个");
+            slots[i] = positionalArgs[i];
+            filled[i] = true;
+        }
+
+        foreach (var named in namedArgs)
+        {
+            var index = -1;
+            for (var i = 0; i < Ids.Count; i++)
+            {
+                if (Ids[i].IdName != named.Name) continue;
+                index = i;
+                break;
+            }
+
+            if (index < 0)
+                throw new ArgumentError(named.Position, $"异步函数 '{Id?.IdName ?? "匿名函数"}' 没有名为 '{named.Name}' 的参数");
+            if (filled[index])
+                throw new ArgumentError(named.Position, $"参数 '{named.Name}' 已经通过位置参数提供，不能重复指定");
+            slots[index] = named.Value;
+            filled[index] = true;
+        }
+
+        for (var i = 0; i < Ids.Count; i++)
+        {
+            if (filled[i]) continue;
+            if (Ids[i].DefaultValue is not null)
+            {
+                slots[i] = Ids[i].DefaultValue;
+            }
+            else if (Ids[i].IsParams)
+            {
+                slots[i] = new ArrayLangValue(new List<LangExpression>(), elementType: null, Ids[i].Position);
+            }
+            else
+            {
+                throw new ArgumentError(callPosition,
+                    $"异步函数 '{Id?.IdName ?? "匿名函数"}' 的必需参数 '{Ids[i].IdName}' (第{i + 1}个参数) 未提供值");
+            }
+        }
+
+        var result = new List<LangExpression>(slots.Length);
+        for (var i = 0; i < slots.Length; i++)
+        {
+            if (slots[i] is null)
+                throw new ArgumentError(callPosition, $"内部错误：参数槽位 {i} 未被填充");
+            result.Add(slots[i]!);
+        }
+
+        return result;
+    }
+
     /// <summary>
     /// 调用异步函数，返回 Task
     /// </summary>
@@ -100,7 +177,7 @@ public class AsyncFuncLangValue : ImportInfo
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>包含异步操作的 TaskLangValue</returns>
     public TaskLangValue RunAsync(VariateManager variateManagerFunc, List<LangExpression> ids,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, Action<VariateManager>? onBodyCompleted = null)
     {
         cancellationToken = Old8Lang.Execution.StructuredConcurrencyRuntime.LinkCancellationToken(cancellationToken);
         // 在调用方线程同步求值实参并克隆执行作用域，
@@ -190,11 +267,18 @@ public class AsyncFuncLangValue : ImportInfo
 
                         // 设置参数到作用域：形参必须绑定到本次调用的新帧，
                         // 不能用 Set（会写回外层同名变量，造成调用间串扰）
+                        var parameterTypeMapping = executionManager.CurrentFunctionTypeArgumentMapping;
                         for (var i = 0; i < Ids.Count; i++)
                         {
                             if (IsDiscardLambdaParameter(i)) continue;
-                            TypeSystem.TypeAliasRuntime.ValidateValueAt(Ids[i].AssumptionType, paramValues[i],
-                                Ids[i].Position, Ids[i].IdName);
+                            var argumentPosition = i < ids.Count && ids[i].Position.Line > 0
+                                ? ids[i].Position
+                                : Ids[i].Position;
+                            var expectedParameterType = TypeSystem.TypeChecker.ResolveGenericTypeAnnotation(
+                                Ids[i].AssumptionType, parameterTypeMapping);
+                            paramValues[i] = TypeSystem.TypeChecker.ValidateAssignmentValue(
+                                expectedParameterType, paramValues[i], argumentPosition,
+                                $"参数 '{Ids[i].IdName}'", $"参数 '{Ids[i].IdName}' 类型不匹配");
                             executionManager.SetParameter(Ids[i], paramValues[i]);
                         }
                     }
@@ -219,7 +303,9 @@ public class AsyncFuncLangValue : ImportInfo
                     }
 
                     // 保存返回值（在清理之前）
-                    return executionManager.Result;
+                    var asyncResult = executionManager.Result;
+                    onBodyCompleted?.Invoke(executionManager);
+                    return asyncResult;
                 }
                 finally
                 {

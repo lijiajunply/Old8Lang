@@ -28,6 +28,9 @@ public partial class ParserContext
     private readonly Stack<ResultPropagationFrame> _resultPropagationFrames = new();
     private int _resultPropagationCleanupDepth;
 
+    /// <summary>当前是否位于函数、Lambda 或异步流的独立执行体中。</summary>
+    public bool HasYieldContext => _resultPropagationFrames.Count > 0;
+
     /// <summary>进入函数/方法/Lambda 体解析，记录是否允许 Result 后缀传播。</summary>
     public void EnterResultPropagationFunction(bool allowed, string? illegalContext = null)
     {

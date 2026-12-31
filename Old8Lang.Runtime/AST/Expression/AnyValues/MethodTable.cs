@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Expression.AnyValues;
 
@@ -33,16 +34,16 @@ public class MethodTable
             _methodMap[methodInfo.MethodName] = value;
         }
 
-        // 如果允许覆盖，先移除所有同名方法
+        // 同名方法只覆盖签名相同的父类实现；形参数量或显式类型注解不同的声明保留为重载，
+        // 供 ResolveMethodOverload 按实参选择（派生类同名不同参方法可回退基类版本）。
         if (allowOverride && value.Count > 0)
         {
-            // 从 AllMethods 中移除旧方法
-            foreach (var oldMethod in value.ToList())
+            for (var i = value.Count - 1; i >= 0; i--)
             {
-                _allMethods.Remove(oldMethod);
+                if (!HasSameSignature(value[i], methodInfo)) continue;
+                _allMethods.Remove(value[i]);
+                value.RemoveAt(i);
             }
-            // 清空当前方法列表
-            value.Clear();
         }
 
         value.Add(methodInfo);
@@ -103,6 +104,29 @@ public class MethodTable
         return LookupSingleMethod(methodName);
     }
 
+    private static bool HasSameSignature(LangMethodInfo left, LangMethodInfo right)
+    {
+        var leftParams = left.ParameterIds;
+        var rightParams = right.ParameterIds;
+        var leftCount = leftParams?.Count ?? 0;
+        var rightCount = rightParams?.Count ?? 0;
+        if (leftCount != rightCount) return false;
+
+        for (var i = 0; i < leftCount; i++)
+        {
+            var leftType = leftParams![i].AssumptionType ?? "";
+            var rightType = rightParams![i].AssumptionType ?? "";
+            // 未写注解的一侧视为宽签名覆盖，不拆成两个候选；双方都写了不同注解才是重载。
+            if (leftType.Length > 0 && rightType.Length > 0 &&
+                !string.Equals(leftType, rightType, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>
     /// 合并另一个方法表（用于继承）
     /// </summary>
@@ -143,7 +167,9 @@ public class LangMethodInfo(
     bool isStatic = false,
     bool isVirtual = false,
     bool isAbstract = false,
-    string? originClassName = null)
+    string? originClassName = null,
+    AsyncFuncLangValue? asyncImplementation = null,
+    VariateManager? definingManager = null)
 {
     /// <summary>
     /// 方法名
@@ -154,6 +180,15 @@ public class LangMethodInfo(
     /// 方法实现（FuncLangValue）
     /// </summary>
     public FuncLangValue Implementation { get; } = implementation;
+
+    /// <summary>异步方法实现（类中的 async func）；同步方法为 null。</summary>
+    public AsyncFuncLangValue? AsyncImplementation { get; } = asyncImplementation;
+
+    /// <summary>是否为异步方法。</summary>
+    public bool IsAsync => AsyncImplementation is not null;
+
+    /// <summary>方法形参列表（同步与异步统一访问）。</summary>
+    public List<LangId>? ParameterIds => AsyncImplementation?.Ids ?? Implementation?.Ids;
 
     /// <summary>
     /// 访问修饰符
@@ -178,12 +213,15 @@ public class LangMethodInfo(
     /// <summary>
     /// 参数数量（用于重载解析）
     /// </summary>
-    public int ParameterCount => Implementation.Ids?.Count ?? 0;
+    public int ParameterCount => ParameterIds?.Count ?? 0;
 
     /// <summary>
     /// 方法来源类名（用于追踪继承）
     /// </summary>
     public string? OriginClassName { get; } = originClassName;
+
+    /// <summary>方法声明所在模块的词法作用域（模块类方法解析模块内自由名）。</summary>
+    public VariateManager? DefiningManager { get; } = definingManager;
 
     /// <summary>
     /// 检查是否有指定修饰符

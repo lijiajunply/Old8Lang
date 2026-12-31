@@ -39,7 +39,15 @@ public sealed partial class CSharpTranspiler
                     writer.WriteLine($"if (!({EmitConditionExpression(whileStatement.Condition)})) break;");
                 if (hasInvariants)
                     writer.WriteLine($"{skipExitCheck} = false;");
-                EmitBody(writer, whileStatement.Block);
+                _loopDepth++;
+                try
+                {
+                    EmitBody(writer, whileStatement.Block);
+                }
+                finally
+                {
+                    _loopDepth--;
+                }
             }
             finally
             {

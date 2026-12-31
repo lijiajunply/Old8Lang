@@ -155,7 +155,10 @@ public partial class DictionaryLangValue : LangValueType, ILangList
                 InstanceMethodInitializer.EnsureInitialized();
                 var registeredMethod = ScopedInstanceMethodResolver.ResolveMethod(
                     manager.Extensions, typeof(DictionaryLangValue), methodName, a.Ids);
-                if (registeredMethod == null)
+                var hasDeclaredMethod = registeredMethod is not null ||
+                                        Old8Lang.InstanceMethods.Core.InstanceMethodRegistry.Instance
+                                            .GetOverloadGroup(typeof(DictionaryLangValue), methodName) is not null;
+                if (!hasDeclaredMethod)
                 {
                     // 没有注册的方法，当作索引访问
                     var result = a.Ids[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -233,6 +236,9 @@ public partial class DictionaryLangValue : LangValueType, ILangList
     public DictionaryLangValue ToImmutable() => CreateSnapshot(Value, true);
 
     public DictionaryLangValue ToMutableCopy() => CreateSnapshot(Value, false);
+
+    internal DictionaryLangValue WithValues(IEnumerable<(LangValueType Key, LangValueType Value)> pairs) =>
+        CreateSnapshot(pairs, IsImmutable);
 
     public DictionaryLangValue AddImmutable(LangValueType key, LangValueType value)
     {

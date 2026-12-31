@@ -110,9 +110,10 @@ public class ApiDictionaryInstanceConformanceTests
                 PrintLine("eConv=" + e2.ToList().Count().ToStr() + "," + e2.ToDict().Count().ToStr() + "," + e2.Map((v) -> v).Count().ToStr() + "," + e2.Filter((k, v) -> true).Count().ToStr())
                 e2.ForEach((k, v) -> PrintLine("x"))
                 PrintLine("eForEach=ok")
+                PrintLine("dArrBoundary=" + d.ToArray().ToStr() + "|dTupleBoundary=" + d.ToTuple().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "basic=0,-1|kv=2,2\nflags=true,true|count=2|empty=false\naddDup=\nafterDup=5:3\nupd=3\nremEmptyKey=true:2\nremMissing=false\nmerge=3,4|orig=3\nclone=2\nmap=20|filter=0\nforeach=k,n\nconv=2,2\neRemove=false\neMerge=2\neClear=0\neConv=0,0,0,0\neForEach=ok\n")
+                stdout: "basic=0,-1|kv=2,2\nflags=true,true|count=2|empty=false\naddDup=\nafterDup=5:3\nupd=3\nremEmptyKey=true:2\nremMissing=false\nmerge=3,4|orig=3\nclone=2\nmap=20|filter=0\nforeach=k,n\nconv=2,2\neRemove=false\neMerge=2\neClear=0\neConv=0,0,0,0\neForEach=ok\ndArrBoundary=[(\"k\", 3), (\"n\", 2)]|dTupleBoundary=((\"k\", 3), (\"n\", 2))\n")
         },
         new ConformanceCase
         {

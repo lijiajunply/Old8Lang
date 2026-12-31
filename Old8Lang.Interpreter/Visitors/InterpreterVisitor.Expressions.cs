@@ -67,8 +67,24 @@ public partial class InterpreterVisitor
     {
         var current = VisitLangId(node.Target);
         var next = PostfixUpdateRules.ComputeNext(current, node.IsIncrement, node.Position);
+        next = ValidateDirectFieldWriteIfNeeded(node.Target, next, node.Position);
         manager.Set(node.Target, next);
         return current;
+    }
+
+    /// <summary>方法体内按名直写字段：只在最近绑定就是字段克隆帧且未被形参遮蔽时做即时校验。</summary>
+    private LangValueType ValidateDirectFieldWriteIfNeeded(LangId id, LangValueType value, SourcePosition position)
+    {
+        if (manager.IsDefined("this") &&
+            manager.GetValue(new LangId("this")) is AnyLangValue thisInstance &&
+            manager.ParameterShadowedFields?.Contains(id.IdName) != true &&
+            manager.FieldBindingScopeDepth >= 0 &&
+            manager.GetBindingScopeDepth(id.IdName) == manager.FieldBindingScopeDepth)
+        {
+            return thisInstance.ValidateDirectFieldWrite(id.IdName, value, position);
+        }
+
+        return value;
     }
 
     /// <summary>
@@ -206,7 +222,7 @@ public partial class InterpreterVisitor
             foreach (var member in initializers)
             {
                 var value = member.Value.Accept(this);
-                instance.SetField(member.Name, value, manager);
+                instance.SetField(member.Name, value, manager, member.Position);
             }
         }
         finally
@@ -298,7 +314,8 @@ public partial class InterpreterVisitor
         var condition = node.Condition.Accept(this);
         if (condition is not BoolLangValue boolValue)
         {
-            throw new InvalidOperationError(node, "三元条件表达式的条件必须是Bool类型");
+            throw new TypeError(node.Position, "bool", condition.TypeToString(),
+                "三元条件表达式的条件必须是Bool类型");
         }
 
         // 根据条件结果返回相应的表达式值
@@ -328,6 +345,7 @@ public partial class InterpreterVisitor
         // 这样成功、异常、取消三种情况都能正确处理。
         // 注意不要用“已完成就直接读 TaskLangValue.Result”的快速路径：
         // 任务可能在未被 await 的情况下于后台完成，那种写法会把已完成任务的结果当成 null。
+        var callToken = manager.AsyncCallCancellationToken;
         try
         {
             // 首个实际挂起点：目标未完成时才放行发起 async 调用的线程（eager 启动契约）；
@@ -338,7 +356,6 @@ public partial class InterpreterVisitor
             }
 
             var awaitTask = taskValue.AwaitAsync();
-            var callToken = manager.AsyncCallCancellationToken;
             var taskResult = !node.IgnoreCancellation && callToken.CanBeCanceled
                 ? awaitTask.WaitAsync(callToken).GetAwaiter().GetResult()
                 : awaitTask.GetAwaiter().GetResult();
@@ -346,11 +363,34 @@ public partial class InterpreterVisitor
         }
         catch (AggregateException aggEx)
         {
-            // 展开聚合异常，抛出内部异常
-            throw aggEx.InnerException ?? aggEx;
+            // 展开聚合异常，并把宿主失败统一成可捕获的语言错误。
+            var inner = aggEx.InnerException ?? aggEx;
+            if (!node.IgnoreCancellation && inner is OperationCanceledException && callToken.IsCancellationRequested)
+                throw inner;
+            throw NormalizeAwaitException(inner, node.Position);
         }
-    
-    
+        catch (OperationCanceledException) when (!node.IgnoreCancellation && callToken.IsCancellationRequested)
+        {
+            // 脚本作用域触发的取消保持原始取消语义，交由 async scope 收口。
+            throw;
+        }
+        catch (Exception ex) when (ex is not (Old8Exception or Old8Lang.Runtime.IlSupport.LangThrownException or
+            OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            throw NormalizeAwaitException(ex, node.Position);
+        }
+    }
+
+    private static Exception NormalizeAwaitException(Exception exception, SourcePosition position)
+    {
+        if (exception is Old8Exception or Old8Lang.Runtime.IlSupport.LangThrownException) return exception;
+        if (exception is OperationCanceledException canceled)
+        {
+            return new OperationCancelledError(position,
+                string.IsNullOrWhiteSpace(canceled.Message) ? "await" : canceled.Message, canceled);
+        }
+
+        return Old8Lang.Runtime.HostTaskBridge.TranslateFault(exception, position);
     }
 
     /// <summary>

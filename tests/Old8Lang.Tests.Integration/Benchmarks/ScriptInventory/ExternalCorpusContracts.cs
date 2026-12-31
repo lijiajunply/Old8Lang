@@ -14,7 +14,7 @@ internal static class ExternalCorpusContracts
         ["Old8Lang.Benchmarks/Benchmarks/Parser/ParserBenchmarkCorpus.cs"] = "e0770fac063e6f723a28f3d34418aa25a761ec4d384b61d883b9d8702de4c635",
         ["Old8Lang.Benchmarks/Benchmarks/VM/Base/VMBenchmarkBase.cs"] = "e6f065c5484afb8cefba500c606c8b9ba4da75fb16916197a190cc3c7a48d5a3",
         ["Old8Lang.Benchmarks/Tools/VmHotspotDiagnosticRunner.cs"] = "443f89eae7eeb7f5f8a7dd16b5a1d4f5361a50c0ca9ab91f192d633ebb6833f3",
-        ["tests/Old8Lang.Tests.Parser/Differential/ParserDifferentialTests.cs"] = "850b24ee828af239af0acbf11b7890fd584be320f0a1b43d6085f5b902c3dd7e",
+        ["tests/Old8Lang.Tests.Parser/Differential/ParserDifferentialTests.cs"] = "86c41a186aa43ad50015115e80e36f808e44af10c11da8219ee4b66a13fdbf31",
         ["tests/Old8Lang.Tests.Parser/Differential/ParserBenchmarkInputTests.cs"] = "e07b18789552a4a4e5c43857e09a086be30cdb0055a1a93f883ba333a3ff27e2",
         ["tests/Old8Lang.Tests.Parser/Infrastructure/ParserCorpusCatalog.cs"] = "6abef79337f47883d6e97c89c109e855cf70c94a185aa668d5c360ae272ce161",
     };

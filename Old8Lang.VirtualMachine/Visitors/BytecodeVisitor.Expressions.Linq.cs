@@ -101,12 +101,12 @@ public partial class BytecodeVisitor
         int loopEndJump = GetCurrentPosition();
         Emit(OpCode.JumpIfFalse, -1); // 占位,稍后修补
 
-        // 获取当前元素
-        Emit(OpCode.LoadLocal, iteratorLocal);
+        // 获取当前元素（IteratorMoveNext 已把迭代器留在栈顶）
         Emit(OpCode.IteratorCurrent);
 
-        // 将当前元素存储到范围变量
+        // 将当前元素存储到范围变量，并弹出保留在栈上的迭代器
         Emit(OpCode.StoreLocal, rangeVarLocal);
+        Emit(OpCode.Pop);
 
         // 步骤3: 处理查询体子句 (where, let)
         var skipElementJumps = new List<int>();
@@ -134,6 +134,8 @@ public partial class BytecodeVisitor
 
         // 修补循环结束跳转
         PatchJump(loopEndJump, GetCurrentPosition());
+        // 循环退出时栈上仍留着 IteratorMoveNext 保留的迭代器对象
+        Emit(OpCode.Pop);
 
         // 步骤5: 处理 OrderBy / GroupBy 终结转换
         if (orderByClause != null)
@@ -227,10 +229,10 @@ public partial class BytecodeVisitor
         int outerLoopEndJump = GetCurrentPosition();
         Emit(OpCode.JumpIfFalse, -1);
 
-        // 获取外部当前元素
-        Emit(OpCode.LoadLocal, outerIteratorLocal);
+        // 获取外部当前元素（IteratorMoveNext 已把迭代器留在栈顶）
         Emit(OpCode.IteratorCurrent);
         Emit(OpCode.StoreLocal, outerRangeVarLocal);
+        Emit(OpCode.Pop);
 
         // 按子句声明顺序递归生成连接、过滤、let 与终止子句
         var outerSkipJumps = new List<int>();
@@ -247,6 +249,7 @@ public partial class BytecodeVisitor
 
         // 修补外部循环结束跳转
         PatchJump(outerLoopEndJump, GetCurrentPosition());
+        Emit(OpCode.Pop);
 
         // 处理 OrderBy / GroupBy 终结转换
         if (orderByClause != null)
@@ -348,9 +351,9 @@ public partial class BytecodeVisitor
             int innerLoopEndJump = GetCurrentPosition();
             Emit(OpCode.JumpIfFalse, -1);
 
-            Emit(OpCode.LoadLocal, innerIteratorLocal);
             Emit(OpCode.IteratorCurrent);
             Emit(OpCode.StoreLocal, innerRangeVarLocal);
+            Emit(OpCode.Pop);
 
             joinClause.InnerKeyExpression.Accept(this);
             Emit(OpCode.StoreLocal, innerKeyLocal);
@@ -371,6 +374,7 @@ public partial class BytecodeVisitor
                 PatchJump(skipInnerJump, innerLoopStartPos);
                 Emit(OpCode.Jump, innerLoopStartPos);
                 PatchJump(innerLoopEndJump, GetCurrentPosition());
+                Emit(OpCode.Pop);
 
                 _compiler.FreeLocal(innerKeyLocal);
                 _compiler.FreeLocal(innerRangeVarLocal);
@@ -395,6 +399,7 @@ public partial class BytecodeVisitor
 
                 Emit(OpCode.Jump, innerLoopStartPos);
                 PatchJump(innerLoopEndJump, GetCurrentPosition());
+                Emit(OpCode.Pop);
 
                 _compiler.FreeLocal(innerKeyLocal);
                 _compiler.FreeLocal(innerRangeVarLocal);
@@ -416,7 +421,8 @@ public partial class BytecodeVisitor
     private void HandleGenericClassInstantiation(GenericInstanceExpression node, string className)
     {
         var typeArgNames = ResolveGenericTypeArgumentNames(node.TypeArguments);
-        EmitSpecializedClassInstantiation(className, className, typeArgNames, node.CallArguments, node.Initializers);
+        EmitSpecializedClassInstantiation(className, className, typeArgNames, node.CallArguments, node.Initializers,
+            node.NamedArgs);
     }
 
     /// <summary>

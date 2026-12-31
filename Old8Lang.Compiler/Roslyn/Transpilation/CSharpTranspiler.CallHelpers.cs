@@ -238,16 +238,21 @@ public sealed partial class CSharpTranspiler
         }
 
         var direction = postfix.IsIncrement ? "true" : "false";
+        var annotation = RuntimeAnnotation(TryGetDeclaredAnnotation(postfix.Target));
         return type.Kind switch
         {
             StaticKind.Object =>
-                $"{DynamicOps}.PostIncrement(ref {target}, {direction}, {PositionExpression(postfix.Position)})",
+                $"{DynamicOps}.PostIncrement(ref {target}, {direction}, {PositionExpression(postfix.Position)}, " +
+                $"{CSharpLiteralEncoder.String(annotation ?? string.Empty)})",
+            StaticKind.Int when !string.IsNullOrWhiteSpace(annotation) && !IsPlainScalarAnnotation(annotation) =>
+                $"{DynamicOps}.PostIncrementInt(ref {target}, {direction}, {PositionExpression(postfix.Position)}, " +
+                $"{CSharpLiteralEncoder.String(annotation)})",
             StaticKind.Int =>
                 $"{FastOps}.PostIncrementInt(ref {target}, {direction}, {SourceArguments(postfix.Position)})",
             StaticKind.Class =>
                 $"{FastOps}.PostIncrementClass(ref {target}, {direction}, {PositionExpression(postfix.Position)})",
             StaticKind.Double => $"{FastOps}.PostIncrementDouble(ref {target}, {direction})",
-            _ => throw Unsupported($"R1 转译器暂不支持对 {name} 使用后缀更新", postfix.Position)
+            _ => $"{DynamicOps}.RejectPostfixUpdate({target}, {PositionExpression(postfix.Position)})"
         };
     }
 }

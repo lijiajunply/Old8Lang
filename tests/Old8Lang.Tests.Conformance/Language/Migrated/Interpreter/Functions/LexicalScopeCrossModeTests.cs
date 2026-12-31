@@ -73,8 +73,8 @@ public class LexicalScopeCrossModeTests
     [Fact]
     public void CallerLocal_IlRejectsAtCompileTime()
     {
-        var error = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() => RunIl(CallerLocalCode));
-        Assert.Contains("未声明", error.Message);
+        var error = MigratedConformanceBridge.AssertThrowsUnwrapped<NameError>(() => RunIl(CallerLocalCode));
+        Assert.Contains("未定义", error.Message);
         Assert.Contains("y", error.Message);
     }
 
@@ -168,7 +168,7 @@ public class LexicalScopeCrossModeTests
     [Fact]
     public void StaticMethod_IlRejectsCallerLocalAtCompileTime()
     {
-        var error = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() => RunIl(StaticMethodIsolationCode));
-        Assert.Contains("未声明", error.Message);
+        var error = MigratedConformanceBridge.AssertThrowsUnwrapped<NameError>(() => RunIl(StaticMethodIsolationCode));
+        Assert.Contains("未定义", error.Message);
     }
 }

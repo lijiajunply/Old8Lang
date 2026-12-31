@@ -37,7 +37,7 @@ public partial class BytecodeCompiler
             }
 
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath);
+            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath, CreateModulePreprocessorSymbols());
             foreach (var statement in block.OtherStatements)
             {
                 // 顶层无注解的 `_ <- ...` 是弃元，不会成为模块变量（与全局变量预处理一致）
@@ -100,7 +100,7 @@ public partial class BytecodeCompiler
             }
 
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath);
+            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath, CreateModulePreprocessorSymbols());
             foreach (var statement in EnumerateTopLevelStatements(block))
             {
                 if (statement is not ClassInit importedClass ||
@@ -167,7 +167,7 @@ public partial class BytecodeCompiler
             }
 
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath);
+            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath, CreateModulePreprocessorSymbols());
             var moduleClasses = new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
             foreach (var statement in EnumerateTopLevelStatements(block))
             {
@@ -293,6 +293,17 @@ public partial class BytecodeCompiler
     /// </remarks>
     private void PreprocessClassDefinitions(BlockStatement ast)
     {
+        // 类方法体在本阶段末尾统一编译；先登记顶层泛型函数，方法体内才能解析到它们。
+        foreach (var statement in EnumerateTopLevelStatements(ast))
+        {
+            if (statement is FuncInit { Id: not null } genericFunction)
+            {
+                var genericValue = genericFunction.GetFuncValue();
+                if (genericValue.GenericParameters is { Count: > 0 })
+                    RegisterGenericFunction(genericFunction.Id.IdName, genericValue);
+            }
+        }
+
         _pendingClassSyntaxes.Clear();
         _nonInheritableSymbolNames.Clear();
         foreach (var statement in EnumerateTopLevelStatements(ast))
@@ -511,7 +522,10 @@ public partial class BytecodeCompiler
                 CurrentTypeParameterMapping = deferred.TypeParameterMapping;
                 try
                 {
-                    CompileClassMethodBody(deferred.Owner, deferred.Method, deferred.Body);
+                    if (deferred.AsyncBody is not null)
+                        CompileAsyncClassMethodBody(deferred.Owner, deferred.Method, deferred.AsyncBody);
+                    else
+                        CompileClassMethodBody(deferred.Owner, deferred.Method, deferred.Body!);
                 }
                 finally
                 {

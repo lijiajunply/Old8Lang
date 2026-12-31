@@ -216,7 +216,8 @@ public partial class BytecodeCompiler
         string? unionDeclarationName = null,
         object? unionIdentity = null,
         List<string>? unionTypeArguments = null,
-        Runtime.Contracts.BoundClassContract? classContract = null)
+        Runtime.Contracts.BoundClassContract? classContract = null,
+        List<(string methodName, AsyncFuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>? asyncMethods = null)
     {
         var classMetadata = new ClassMetadata
         {
@@ -257,8 +258,9 @@ public partial class BytecodeCompiler
                 TypeName = string.IsNullOrEmpty(fieldType) ? null : fieldType
             };
 
-            // 如果有初始值，计算并添加到常量池
+            // 如果有初始值，只有可序列化标量才进常量池，其余编译成运行期初始化函数
             if (initialValue != null && TryEvaluateConstantExpression(initialValue, out var constantValue) &&
+                IsStorableDefaultConstant(constantValue) &&
                 (constantValue is not null || initialValue is ScalarLiteralExpression { IsImplicitFieldDefault: true } ||
                  !TypeSystem.TypeAliasRuntime.MayRequireValidation(fieldType)))
             {
@@ -276,10 +278,9 @@ public partial class BytecodeCompiler
             }
             else if (initialValue != null)
             {
-                // WHY: 非常量默认值不能在编译期求值，编译成 <field_default:类.字段> 函数，实例创建时按运行期作用域求值。
+                // WHY: 非常量或非标量默认值不能在编译期求值，编译成 <field_default:类.字段> 函数，实例创建时按运行期作用域求值。
                 CompileDeferredFieldInitializer(className, fieldName, initialValue);
-                fieldMetadata.IsDefaultNull = true;
-                fieldMetadata.DefaultValueIndex = -1;
+                fieldMetadata.DefaultValueIndex = DeferredFieldInitializerMarker;
             }
             else
             {
@@ -301,10 +302,6 @@ public partial class BytecodeCompiler
         // 处理静态字段
         foreach (var (fieldName, fieldType, initialValue, accessModifier) in staticFields)
         {
-            // 计算静态字段的初始值并添加到常量池
-            var constantValue = EvaluateConstantExpression(initialValue);
-
-            // 创建静态字段元数据
             var staticFieldMetadata = new FieldMetadata
             {
                 Name = fieldName,
@@ -313,16 +310,29 @@ public partial class BytecodeCompiler
                 TypeName = string.IsNullOrEmpty(fieldType) ? null : fieldType
             };
 
-            // 处理 null 默认值
-            if (constantValue == null)
+            if (initialValue != null && TryEvaluateConstantExpression(initialValue, out var constantValue) &&
+                IsStorableDefaultConstant(constantValue))
             {
-                staticFieldMetadata.IsDefaultNull = true;
-                staticFieldMetadata.DefaultValueIndex = -1;
+                if (constantValue == null)
+                {
+                    staticFieldMetadata.IsDefaultNull = true;
+                    staticFieldMetadata.DefaultValueIndex = -1;
+                }
+                else
+                {
+                    staticFieldMetadata.DefaultValueIndex = ConstantPool.AddConstant(constantValue);
+                }
+            }
+            else if (initialValue != null)
+            {
+                // 运行期在首次访问该类的静态字段时求值，可引用此前赋值的顶层变量。
+                CompileDeferredFieldInitializer(className, fieldName, initialValue);
+                staticFieldMetadata.DefaultValueIndex = DeferredFieldInitializerMarker;
             }
             else
             {
-                int constantIndex = ConstantPool.AddConstant(constantValue);
-                staticFieldMetadata.DefaultValueIndex = constantIndex;
+                staticFieldMetadata.IsDefaultNull = true;
+                staticFieldMetadata.DefaultValueIndex = -1;
             }
 
             classMetadata.StaticFields.Add(staticFieldMetadata);
@@ -356,6 +366,26 @@ public partial class BytecodeCompiler
             methodBodies.Add((methodMetadata, funcValue));
         }
 
+        var asyncMethodBodies = new List<(MethodMetadata Method, AsyncFuncLangValue Body)>();
+        if (asyncMethods is { Count: > 0 })
+        {
+            foreach (var (methodName, asyncValue, isStatic, accessModifier) in asyncMethods)
+            {
+                var methodMetadata = CreateClassMethodMetadata(methodName, isStatic, accessModifier,
+                    asyncValue.Id?.AssumptionType ?? "");
+                if (isStatic)
+                {
+                    classMetadata.StaticMethods.Add(methodMetadata);
+                }
+                else
+                {
+                    classMetadata.Methods.Add(methodMetadata);
+                }
+
+                asyncMethodBodies.Add((methodMetadata, asyncValue));
+            }
+        }
+
         if (_deferClassMethodBodies)
         {
             // 批处理：方法体等全部类登记完再编译，泛型实参映射要随队列保存
@@ -364,6 +394,11 @@ public partial class BytecodeCompiler
             {
                 _deferredClassMethodBodies.Add(
                     new DeferredClassMethodBody(classMetadata, methodMetadata, funcValue, mapping));
+            }
+            foreach (var (methodMetadata, asyncValue) in asyncMethodBodies)
+            {
+                _deferredClassMethodBodies.Add(
+                    new DeferredClassMethodBody(classMetadata, methodMetadata, null, mapping, asyncValue));
             }
 
             return;
@@ -379,6 +414,10 @@ public partial class BytecodeCompiler
             foreach (var (methodMetadata, funcValue) in methodBodies)
             {
                 CompileClassMethodBody(classMetadata, methodMetadata, funcValue);
+            }
+            foreach (var (methodMetadata, asyncValue) in asyncMethodBodies)
+            {
+                CompileAsyncClassMethodBody(classMetadata, methodMetadata, asyncValue);
             }
         }
         finally
@@ -502,73 +541,4 @@ public partial class BytecodeCompiler
     /// 并把结果回填到已登记的签名占位上。
     /// 调用方负责把 <see cref="_currentClass"/> 指向目标类，字段名才能解析成字段访问。
     /// </summary>
-    private void CompileClassMethodBody(ClassMetadata classMetadata, MethodMetadata methodMetadata,
-        FuncLangValue funcValue)
-    {
-        var className = classMetadata.Name;
-        var methodName = methodMetadata.Name;
-        var isStatic = methodMetadata.IsStatic;
-        // 仅保留 await using 协议与 Result 传播所需的声明返回类型；
-        // 其余类方法维持原有动态返回检查，避免嵌套类/泛型特化的类型名差异误判。
-        var declaredReturn = methodMetadata.Function.ReturnType;
-        var resolvedReturn = CurrentTypeParameterMapping.Count > 0
-            ? Old8Lang.TypeSystem.TypeAliasRuntime.ReplaceTypeParameters(
-                declaredReturn, CurrentTypeParameterMapping)
-            : declaredReturn;
-        // 泛型类方法的返回注解可能以类型参数写成 T，替换后才能识别其实际为 Result<T, E>。
-        var needsReturnAnnotation = methodName == "DisposeAsync" ||
-            Old8Lang.Execution.ResultPropagationRuntime.IsResultReturnAnnotation(declaredReturn) ||
-            Old8Lang.Execution.ResultPropagationRuntime.IsResultReturnAnnotation(resolvedReturn);
-        var returnType = needsReturnAnnotation ? resolvedReturn : string.Empty;
-
-        // 提取方法参数
-        var paramNames = new List<string>();
-        var paramTypes = new List<string>();
-        if (funcValue.Ids is not null)
-        {
-            foreach (var id in funcValue.Ids)
-            {
-                paramNames.Add(id.IdName);
-                paramTypes.Add(id.AssumptionType);
-            }
-        }
-
-        // 提取默认参数值（函数类型注解不算默认值；实例方法初始化函数共享 this 槽位）
-        var (defaultValues, defaultInitializerIndices) = PrepareParameterDefaults(
-            $"{className}.{methodName}",
-            funcValue.Ids,
-            includeReceiverParameter: !isStatic,
-            receiverType: className);
-
-        // 实例方法需要在参数列表开头添加 this 参数
-        // 因为 CallMethod 指令会将对象作为第一个参数传递
-        if (!isStatic)
-        {
-            paramNames.Insert(0, "this");
-            paramTypes.Insert(0, className); // this 的类型是类名
-        }
-
-        // 编译方法体
-        var classMethodDiscards = ComputeDiscardParameters(funcValue.Ids);
-        if (classMethodDiscards is not null && !isStatic)
-        {
-            classMethodDiscards.Insert(0, false); // 实例方法的 this 参数占首位
-        }
-
-        funcValue.EnsureContractsBound();
-        methodMetadata.Function = CompileFunction(
-            $"{className}.{methodName}",
-            paramNames,
-            paramTypes,
-            defaultValues,
-            funcValue.BlockStatement,
-            returnType: returnType,
-            discardParameters: classMethodDiscards,
-            declarationPosition: funcValue.Position,
-            contract: funcValue.Contract,
-            ownerContract: funcValue.OwnerContract,
-            defaultInitializerIndices: defaultInitializerIndices
-        );
-    }
-
-} 
+}

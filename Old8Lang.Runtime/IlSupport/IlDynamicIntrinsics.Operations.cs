@@ -123,14 +123,47 @@ public static partial class IlDynamicIntrinsics
             return (int)((long)leftInt % rightInt);
         }
         if (TryInvokeBinaryOverload(left, "_mod", right, out var result)) return result;
+        if (IsZeroNumber(right))
+            throw new ZeroDivisionError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition());
         return UnwrapResult(IlValueBridge.Wrap(left).Mod(IlValueBridge.Wrap(right)));
     }
 
     public static object? Pow(object? left, object? right)
     {
         if (TryInvokeBinaryOverload(left, "_pow", right, out var result)) return result;
+        if (IsZeroNumber(left) && IsNegativeNumber(right))
+            throw new ZeroDivisionError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition());
+        if (left is int leftInt && right is int rightInt && rightInt >= 0)
+        {
+            try { return CheckedIntegerPower.Calculate(leftInt, rightInt); }
+            catch (OverflowException) { throw new OverflowError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(), "整数幂运算"); }
+        }
         return UnwrapResult(IlValueBridge.Wrap(left).Power(IlValueBridge.Wrap(right)));
     }
+
+    private static bool IsZeroNumber(object? value) => value switch
+    {
+        int i => i == 0,
+        long l => l == 0,
+        double d => d == 0.0,
+        float f => f == 0.0f,
+        EnumLangValue e => e.Value == 0,
+        IntLangValue i => i.Value == 0,
+        DoubleLangValue d => d.Value == 0.0,
+        _ => false
+    };
+
+    private static bool IsNegativeNumber(object? value) => value switch
+    {
+        int i => i < 0,
+        long l => l < 0,
+        double d => d < 0.0,
+        float f => f < 0.0f,
+        EnumLangValue e => e.Value < 0,
+        IntLangValue i => i.Value < 0,
+        DoubleLangValue d => d.Value < 0.0,
+        _ => false
+    };
 
     private static bool TryInvokeBinaryOverload(object? left, string methodName, object? right, out object? result)
     {
@@ -311,90 +344,6 @@ public static partial class IlDynamicIntrinsics
         }
     }
 
-    public static object? ValidateType(object? value, string? annotation, string variableName, SourcePosition position)
-    {
-        if (string.IsNullOrWhiteSpace(annotation)) return value;
-        if (TypeAliasRuntime.MayRequireValidation(annotation))
-            TypeAliasRuntime.ValidateValueAt(annotation, IlValueBridge.Wrap(value), position, $"变量 '{variableName}'");
-        var trimmed = IlTypeIntrinsics.TrimAnnotation(TypeAliasRuntime.ExpandAnnotation(annotation));
-        if (trimmed.Equals("const", StringComparison.OrdinalIgnoreCase)) return value;
-        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
-            trimmed = trimmed["const ".Length..].Trim();
-        if (trimmed is "" or "any" or "object" or "function") return value;
-        if (ContainsGenericParameterToken(trimmed)) return value;
-        if ((trimmed.StartsWith("dict", StringComparison.OrdinalIgnoreCase) ||
-             trimmed.StartsWith("dictionary", StringComparison.OrdinalIgnoreCase)) &&
-            IsEmptyDictionaryAnnotation(trimmed) && IsEmptyListValue(value))
-        {
-            return new Dictionary<object, object?>();
-        }
-
-        if (IlTypeIntrinsics.Matches(value, trimmed))
-        {
-            NativeNullableListTypeStore.RegisterValidated(value, annotation);
-            return AttachDeclaredFunctionType(value, annotation);
-        }
-        var actualType = IlTypeIntrinsics.DescribeType(value);
-        var message = trimmed.StartsWith("dict<", StringComparison.OrdinalIgnoreCase) ||
-                      trimmed.StartsWith("dictionary<", StringComparison.OrdinalIgnoreCase)
-            ? $"字典元素类型不匹配: 变量 '{variableName}' 赋值类型不匹配"
-            : trimmed.StartsWith("list<", StringComparison.OrdinalIgnoreCase) ||
-              trimmed.StartsWith("array<", StringComparison.OrdinalIgnoreCase)
-                ? $"列表元素类型不匹配: 变量 '{variableName}' 赋值类型不匹配"
-                : $"变量 '{variableName}' 赋值类型不匹配";
-        throw new TypeError(position, trimmed, actualType, message);
-    }
-
-    /// <summary>字段写入的注解校验：在 <see cref="ValidateType"/> 之上，<c>int</c> 字段不接受枚举值。</summary>
-    public static object? ValidateFieldType(object? value, string? annotation, string fieldName, SourcePosition position)
-    {
-        if (value is EnumLangValue && IlTypeIntrinsics.IsIntAnnotation(annotation))
-        {
-            throw new TypeError(position, annotation!.Trim(), IlTypeIntrinsics.DescribeType(value),
-                $"变量 '{fieldName}' 赋值类型不匹配");
-        }
-
-        return ValidateType(value, annotation, fieldName, position);
-    }
-
-    private static bool IsEmptyDictionaryAnnotation(string annotation)
-    {
-        if (annotation.Equals("dict", StringComparison.OrdinalIgnoreCase) ||
-            annotation.Equals("dictionary", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return annotation.StartsWith("dict<", StringComparison.OrdinalIgnoreCase) ||
-               annotation.StartsWith("dictionary<", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsEmptyListValue(object? value) => value switch
-    {
-        List<object?> list => list.Count == 0,
-        System.Collections.ICollection collection => collection.Count == 0,
-        _ => false
-    };
-
-    public static object? ValidateParameterType(object? value, string? annotation, string parameterName,
-        string functionName, SourcePosition position)
-    {
-        if (string.IsNullOrWhiteSpace(annotation)) return value;
-        if (TypeAliasRuntime.MayRequireValidation(annotation))
-            TypeAliasRuntime.ValidateValueAt(annotation, IlValueBridge.Wrap(value), position, $"参数 '{parameterName}'");
-        var trimmed = IlTypeIntrinsics.TrimAnnotation(TypeAliasRuntime.ExpandAnnotation(annotation));
-        if (trimmed.Equals("const", StringComparison.OrdinalIgnoreCase)) return value;
-        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
-            trimmed = trimmed["const ".Length..].Trim();
-        if (trimmed is "" or "any" or "object" or "function" or "void" or "null") return value;
-        if (ContainsGenericParameterToken(trimmed)) return value;
-        if (IlTypeIntrinsics.Matches(value, trimmed))
-            return AttachDeclaredFunctionType(value, annotation);
-        _ = functionName;
-        throw new TypeError(position, trimmed, IlTypeIntrinsics.DescribeType(value),
-            $"参数 '{parameterName}' 类型不匹配");
-    }
-
     internal static object? AttachDeclaredFunctionType(object? value, string? annotation)
     {
         if (value is not (IlCallable or IlCallableFuncLangValue)) return value;
@@ -427,7 +376,8 @@ public static partial class IlDynamicIntrinsics
             }
 
             var length = index - start;
-            if (length == 1 && char.IsUpper(annotation[start])) return true;
+            if (length == 1 && char.IsUpper(annotation[start]) &&
+                !IlTypeIntrinsics.IsKnownUserType(annotation[start..index])) return true;
         }
 
         return false;
@@ -477,7 +427,9 @@ public static partial class IlDynamicIntrinsics
                         [.. call.Positional.Select(item =>
                             (LangExpression)new BridgedArgumentExpression(IlValueBridge.Wrap(item)))])),
                     parameterTypes: function.Ids?.Select(static id => id.AssumptionType ?? string.Empty).ToArray(),
-                    returnType: function.Id?.AssumptionType);
+                    returnType: function.Id?.AssumptionType,
+                    parameterOptional: function.Ids?.Select(static id => id.DefaultValue is not null).ToArray(),
+                    isGenerator: function.IsGenerator);
             default:
                 throw new TypeError(position, "function", IlTypeIntrinsics.DescribeType(value),
                     $"装饰器 '{owner}' 必须返回函数");

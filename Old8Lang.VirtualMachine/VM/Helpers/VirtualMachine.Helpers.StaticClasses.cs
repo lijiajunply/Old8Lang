@@ -183,7 +183,7 @@ public partial class VirtualMachine
 
         try
         {
-            return method(langArguments, position);
+            return UnwrapToVmValue(method(langArguments, position))!;
         }
         catch (Exception ex) when (className == "Assert" && ex is not Old8Exception and not VmException)
         {
@@ -460,7 +460,8 @@ public partial class VirtualMachine
                 return new VoidLangValue();
 
             case "TestRunner.RunTest":
-                return TestRunnerClassLangValue.ConvertTestResult(TestRunner.RunTest(testName, RunTestAction));
+                return UnwrapToVmValue(TestRunnerClassLangValue.ConvertTestResult(
+                    TestRunner.RunTest(testName, RunTestAction)))!;
 
             default:
                 throw new InvalidOperationError(position, $"未处理的 TestRunner 方法：{qualifiedName}");

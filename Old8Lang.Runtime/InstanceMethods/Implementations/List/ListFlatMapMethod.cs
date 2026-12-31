@@ -111,6 +111,7 @@ public class ListFlatMapMethod : BaseInstanceMethod
         if (instance is List<object?> list && arguments.Length > 0)
         {
             var transform = arguments[0];
+            Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(transform, "FlatMap");
             var vm = VMContext.CurrentVM!;
             var result = new List<object?>();
 

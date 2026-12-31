@@ -91,6 +91,7 @@ public class DictForEachMethod : BaseInstanceMethod
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
             var action = arguments[0];
+            Old8Lang.Runtime.LazySequenceCallbacks.EnsureCallable(action, "ForEach");
             var vm = VMContext.CurrentVM!;
 
             foreach (var (key, value) in dict)

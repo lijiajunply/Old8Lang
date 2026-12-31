@@ -374,15 +374,6 @@ partial class InterpreterVisitor
     }
 
     /// <summary>
-    /// 访问 FileHeaderDirective 节点
-    /// </summary>
-    public LangValueType VisitFileHeaderDirective(FileHeaderDirective node)
-    {
-        // 文件头指令在解释器模式下不需要执行
-        return new VoidLangValue();
-    }
-
-    /// <summary>
     /// 访问 UsingStatement 节点
     /// </summary>
     public LangValueType VisitUsingStatement(UsingStatement node)

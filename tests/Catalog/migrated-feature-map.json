@@ -142,6 +142,8 @@
     "Compiler/UserClassExtensionCrossModeTests.cs": {"features": ["SYN-FN-006"]},
     "Compiler/Values/CharComparisonCrossModeTests.cs": {"features": ["SYN-OP-002"]},
     "Compiler/VoidLiteralAndLiteralReceiverCrossModeTests.cs": {"features": ["SYN-FN-002"]},
+    "Contracts/CrossModeRegressionTests.cs": {"features": ["SYN-FN-001", "SYN-OOP-001", "SYN-OOP-003", "SYN-MOD-005", "SYN-ERR-001"]},
+    "Contracts/RuntimeAndCompilerRegressionTests.cs": {"features": ["SYN-FN-001", "SYN-OOP-001", "SYN-OOP-002", "SYN-COL-001", "SYN-MOD-005", "SYN-ERR-001"]},
     "Contracts/ContractCrossModeTests.cs": {"features": ["SYN-FN-007"]},
     "Contracts/ContractStaticAndExportTests.cs": {"features": ["SYN-FN-007", "SYN-FN-010"]},
     "Contracts/TypeInvariantCrossModeTests.cs": {"features": ["SYN-OOP-012"]},

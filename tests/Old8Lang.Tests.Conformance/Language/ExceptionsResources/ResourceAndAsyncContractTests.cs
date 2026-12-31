@@ -273,7 +273,7 @@ public class ResourceAndAsyncContractTests
             }
             """, code: "SYNTAX_ERROR", line: 6, stage: ExecutionStage.Parse),
 
-        // `async { ... }` 块直接得到异步流；EBNF 尚未收录，见 changes/Todo.md。
+        // `async { ... }` 块直接得到异步流。
         Contract.Ok("SYN-ERR-005-CN1", "SYN-ERR-005:await_and_yield_interleaved", """
             s <- async {
                 yield 1

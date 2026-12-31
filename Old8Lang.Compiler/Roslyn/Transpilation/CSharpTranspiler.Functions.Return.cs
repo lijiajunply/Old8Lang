@@ -9,7 +9,7 @@ public sealed partial class CSharpTranspiler
     {
         if (_typedLowering) return EmitLoweredReturnValue(statement);
         var value = EmitExpression(statement.Expression!);
-        var annotation = _currentReturnAnnotation;
+        var annotation = RuntimeAnnotation(_currentReturnAnnotation);
         if (string.IsNullOrWhiteSpace(annotation)) return value;
         var trimmed = annotation.Trim();
         if (trimmed is "void" or "any" or "object" or "function" or "null") return value;

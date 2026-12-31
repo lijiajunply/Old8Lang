@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Runtime;
+using Old8Lang.Bytecode.Metadata;
 
 namespace Old8Lang.Bytecode;
 
@@ -28,7 +29,7 @@ public partial class BytecodeCompiler
             return new PreparedParameterDefault(null, -1);
 
         if (TryEvaluateScalarDefaultConstant(expression, out var constantValue))
-            return new PreparedParameterDefault(constantValue, -1);
+            return new PreparedParameterDefault(constantValue ?? FunctionMetadata.NullDefaultSentinel, -1);
 
         var body = new BlockStatement([new ReturnStatement(expression, expression.Position)], expression.Position);
         var initializerName =

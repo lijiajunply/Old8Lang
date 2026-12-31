@@ -46,7 +46,7 @@ public partial class TaskLangValue : LangValueType
 
     /// <summary>Roslyn 转译桥模拟 Legacy IL 的原生 Task 视图：.Status 返回底层 .NET TaskStatus 数值。</summary>
     public bool UseUnderlyingStatus { get; set; }
-    internal bool IsHostTask { get; init; } // 宿主方法返回的任务不登记到 async scope。
+    internal bool IsHostTask { get; set; } // 宿主方法返回的任务不登记到 async scope。
 
     /// <summary>Roslyn 转译桥的 Task.WhenAll 结果按 Legacy IL 契约呈现为数组。</summary>
     public bool WhenAllResultAsArray { get; set; }
@@ -81,7 +81,18 @@ public partial class TaskLangValue : LangValueType
                 _result = Task.Result;
 
             // 尚未完成：阻塞等待，与解释器 `.Result`（Await）保持一致；失败/取消同样在这里抛出。
-            return _result ?? Await();
+            if (_result is not null)
+                return _result;
+
+            try
+            {
+                return Await();
+            }
+            catch (CustomError error) when (IsHostTask && Task.IsCanceled &&
+                (error.AwaitedFailure ?? error.InnerException) is OperationCanceledException canceled)
+            {
+                throw Old8Lang.Runtime.HostTaskBridge.TranslateResultCancellation(canceled, Position);
+            }
         }
     }
 
@@ -161,13 +172,20 @@ public partial class TaskLangValue : LangValueType
             {
                 throw old8Ex;
             }
-            if (innerException is LangThrownException thrown
-                && LangErrorRuntimeState.HostScopeDepth.Value > 0)
+            if (innerException is LangThrownException thrown)
             {
                 throw thrown;
             }
+            if (innerException is Old8Lang.Runtime.IlSupport.ILanguageThrow)
+            {
+                throw innerException;
+            }
 
-            throw new CustomError(this, innerException.Message) { AwaitedFailure = innerException };
+            var thrownPosition = innerException is LangThrownException thrownFailure &&
+                                 thrownFailure.Diagnostic?.Record?.Position is { Line: > 0 } diagnosticPosition
+                ? diagnosticPosition
+                : Position;
+            throw new CustomError(thrownPosition, innerException.Message) { AwaitedFailure = innerException };
         }
         catch (Exception ex)
         {
@@ -185,14 +203,21 @@ public partial class TaskLangValue : LangValueType
             {
                 throw old8Ex;
             }
-            if (ex is LangThrownException thrown
-                && LangErrorRuntimeState.HostScopeDepth.Value > 0)
+            if (ex is LangThrownException thrown)
             {
                 throw thrown;
             }
+            if (ex is Old8Lang.Runtime.IlSupport.ILanguageThrow)
+            {
+                throw;
+            }
             else
             {
-                throw new CustomError(this, ex.Message) { AwaitedFailure = ex };
+                var thrownPosition = ex is LangThrownException thrownFailure &&
+                                     thrownFailure.Diagnostic?.Record?.Position is { Line: > 0 } diagnosticPosition
+                    ? diagnosticPosition
+                    : Position;
+                throw new CustomError(thrownPosition, ex.Message) { AwaitedFailure = ex };
             }
         }
     }
@@ -257,7 +282,7 @@ public partial class TaskLangValue : LangValueType
 
             if (IsWhenAllCancellation)
                 throw CreateWhenAllCancelledError();
-
+            Old8Lang.Runtime.HostTaskBridge.ThrowIfOwnCancellation(this, ex, _cancellationToken);
             throw;
         }
         catch (Exception ex)
@@ -424,7 +449,7 @@ public partial class TaskLangValue : LangValueType
             {
                 "IsCompleted" => new BoolLangValue(IsCompleted, Position),
                 "Status" => new StringLangValue(Status.ToString(), Position),
-                "Result" => Await(), // 访问 Result 属性时会阻塞等待任务完成
+                "Result" => Result ?? Await(), // 访问 Result 属性时会阻塞等待任务完成
                 _ => throw new AttributeError(dotExpression.Position, propertyName, "Task")
             };
         }
@@ -532,7 +557,9 @@ public partial class TaskLangValue : LangValueType
     /// </summary>
     public static object? GetTaskResultForIl(Task task)
     {
-        var result = ((TaskLangValue)InstanceMethods.Core.IlValueBridge.Wrap(task)).Await();
+        var position = Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+        var wrapped = (TaskLangValue)Old8Lang.Runtime.HostTaskBridge.ConvertResult(task, position);
+        var result = wrapped.Result;
         return result is VoidLangValue
             ? VoidLangValue.Instance
             : InstanceMethods.Core.IlValueBridge.UnwrapDynamic(result);
@@ -571,121 +598,5 @@ public partial class TaskLangValue : LangValueType
             _ => InstanceMethods.Core.IlValueBridge.Wrap(raw)
         };
     }
-
-    /// <summary>
-    /// 创建延迟执行的任务
-    /// </summary>
-    public static TaskLangValue Delay(int delayMs, CancellationToken cancellationToken = default,
-        SourcePosition position = default)
-    {
-        var delayTask = System.Threading.Tasks.Task.Delay(delayMs, cancellationToken)
-            .ContinueWith(LangValueType (_) => new VoidLangValue(position), cancellationToken);
-        return new TaskLangValue(delayTask, cancellationToken, position);
-    }
-
-    /// <summary>
-    /// 创建一个包含指定结果的已完成 Task
-    /// </summary>
-    public static TaskLangValue FromResult(LangValueType result, SourcePosition position = default)
-    {
-        var fromResultTask = System.Threading.Tasks.Task.FromResult(result);
-        return new TaskLangValue(fromResultTask, CancellationToken.None, position)
-        {
-            UseUnderlyingStatus = true
-        };
-    }
-
-    /// <summary>
-    /// 在线程池上运行一个函数，并返回一个表示该操作的 Task
-    /// </summary>
-    public static TaskLangValue Run(FuncLangValue func, CancellationToken cancellationToken = default,
-        SourcePosition position = default)
-    {
-        // 在线程池上执行函数
-        // func 已经是一个包含 CapturedScope 的闭包函数
-        // 我们直接调用 func.Run(manager, []) 来执行它
-        var runTask = System.Threading.Tasks.Task.Run(() =>
-        {
-            using var taskScope = LangErrorRuntime.BeginTaskScope();
-            // 创建一个临时的 VariateManager，用于函数调用
-            // func 内部会使用它自己的 CapturedScope
-            var tempManager = new VariateManager();
-
-            // 调用函数，传入空参数列表
-            return func.Run(tempManager, []);
-        }, cancellationToken);
-        return new TaskLangValue(runTask, cancellationToken, position);
-    }
-
-    /// <summary>
-    /// 任务完成后执行下一个任务
-    /// </summary>
-    public TaskLangValue ThenTask(Func<LangValueType, TaskLangValue> continuation, SourcePosition position = default)
-    {
-        var thenTask = Task.ContinueWith(async t =>
-        {
-            using var taskScope = LangErrorRuntime.BeginTaskScope();
-            ThrowIfWhenAllCanceled(t);
-
-            if (t.IsCanceled)
-                return await TaskLangValue.CanceledTask<LangValueType>(t);
-
-            if (t.IsFaulted)
-            {
-                throw (t.Exception?.InnerException ?? t.Exception)!;
-            }
-
-            var result = continuation(t.Result);
-            return await result.AwaitAsync(_cancellationToken);
-        }, _cancellationToken).Unwrap();
-        return new TaskLangValue(thenTask, _cancellationToken, position)
-        {
-            UseUnderlyingStatus = true
-        };
-    }
-
-    /// <summary>
-    /// 为任务添加超时限制
-    /// </summary>
-    public TaskLangValue WithTimeout(int timeoutMs) =>
-        TaskAdvancedRuntime.WithTimeout(this, new IntLangValue(timeoutMs, Position), Position);
-
-    /// <summary>
-    /// 实现任务重试机制
-    /// </summary>
-    public TaskLangValue RetryTask(int retryCount, int delayMs = 0, SourcePosition position = default)
-    {
-        var retryTask = System.Threading.Tasks.Task.Run(async () =>
-        {
-            using var taskScope = LangErrorRuntime.BeginTaskScope();
-            Exception? lastException = null;
-
-            for (int i = 0; i <= retryCount; i++)
-            {
-                _cancellationToken.ThrowIfCancellationRequested();
-
-                try
-                {
-                    return await Task;
-                }
-                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-                {
-                    lastException = ex;
-
-                    if (i < retryCount)
-                    {
-                        // 重试前延迟
-                        await System.Threading.Tasks.Task.Delay(delayMs, _cancellationToken);
-                    }
-                }
-            }
-
-            // 重试次数耗尽，抛出最后一次异常
-            throw lastException ?? new Exception("任务执行失败，重试次数耗尽");
-        }, _cancellationToken);
-
-        return new TaskLangValue(retryTask, _cancellationToken, position);
-    }
-
     #endregion
 }

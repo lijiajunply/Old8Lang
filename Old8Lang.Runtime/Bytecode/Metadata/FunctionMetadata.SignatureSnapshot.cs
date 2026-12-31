@@ -27,6 +27,8 @@ public partial class FunctionMetadata
             IsGenerator = IsGenerator,
             IsExtensionMethod = IsExtensionMethod,
             IsDecorated = IsDecorated,
+            IsNameRebound = IsNameRebound,
+            IsNestedRebound = IsNestedRebound,
             NeedsClosureEnvironment = NeedsClosureEnvironment,
             FunctionIndex = FunctionIndex,
             CapturedVariables = [.. CapturedVariables],

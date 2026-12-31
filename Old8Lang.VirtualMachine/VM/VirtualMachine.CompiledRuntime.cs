@@ -7,6 +7,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 using Old8Lang.Execution;
+using Old8Lang.TypeSystem;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -229,7 +230,8 @@ public partial class VirtualMachine
         return false;
     }
 
-    internal void CompiledStoreGlobal(Instruction instruction, ClosureEnvironment? closureEnv, VmValue value)
+    internal void CompiledStoreGlobal(Instruction instruction, ClosureEnvironment? closureEnv, VmValue value,
+        bool fromNested)
     {
         var varName = (string)instruction.Operand!;
         if (closureEnv is null or { IsEmpty: true })
@@ -242,6 +244,9 @@ public partial class VirtualMachine
             }
 
             slot.SetValue(value);
+            slot.LastStoreLine = instruction.LineNumber ?? 0;
+            slot.LastStoreColumn = instruction.ColumnNumber ?? 0;
+            slot.LastStoreFromNested = fromNested;
             if (_importedGlobalAliases.Count != 0)
             {
                 ClearImportedGlobalAlias(varName);
@@ -265,8 +270,72 @@ public partial class VirtualMachine
 
         if (!closureEnv.TrySetVmValue(varName, value))
         {
-            SetGlobalVmValue(varName, value);
+            SetGlobalVmValueAt(varName, value, instruction, fromNested);
         }
+    }
+
+    private readonly Dictionary<string, bool> _simpleNullAcceptedTypes = new(StringComparer.Ordinal);
+
+    private static bool IsSimpleTypeName(string typeName)
+    {
+        if (typeName.Length == 0) return false;
+        var first = typeName[0];
+        if (!char.IsLetter(first) && first != '_') return false;
+        for (var i = 1; i < typeName.Length; i++)
+        {
+            var c = typeName[i];
+            if (!char.IsLetterOrDigit(c) && c != '_') return false;
+        }
+
+        return true;
+    }
+
+    private bool SimpleTypeAcceptsNull(string typeName)
+    {
+        if (_simpleNullAcceptedTypes.TryGetValue(typeName, out var cached))
+            return cached;
+
+        bool accepted;
+        switch (typeName)
+        {
+            case "int":
+            case "double":
+            case "bool":
+            case "char":
+            case "byte":
+            case "sbyte":
+            case "short":
+            case "ushort":
+            case "uint":
+            case "long":
+            case "ulong":
+            case "float":
+            case "decimal":
+                accepted = false;
+                break;
+            case "string":
+            case "object":
+            case "any":
+            case "void":
+            case "null":
+            case "list":
+            case "array":
+            case "dict":
+            case "dictionary":
+            case "tuple":
+            case "function":
+            case "async_func":
+            case "cancellationtoken":
+            case "cancellationtokensource":
+                accepted = true;
+                break;
+            default:
+                accepted = IsKnownVmTypeName(typeName);
+                break;
+        }
+
+        _simpleNullAcceptedTypes[typeName] = accepted;
+        return accepted;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -284,11 +353,18 @@ public partial class VirtualMachine
                     return value;
                 }
             }
+            else if (value.Kind == VmValueKind.Null &&
+                     IsSimpleTypeName(fastType) &&
+                     SimpleTypeAcceptsNull(fastType))
+            {
+                return value;
+            }
             else if (value.Kind == VmValueKind.Object &&
                      value.AsObject is BytecodeObjectInstance fastInstance &&
                      fastInstance.Metadata is not { IsBusinessExceptionClass: true } &&
                      fastInstance.Layout is { } fastLayout &&
                      fastType.AsSpan().IndexOfAny(ComplexTypeChars) < 0 &&
+                     !NeedsVisibleClassResolution(fastType) &&
                      fastLayout.IsAssignableTo(fastType))
             {
                 return value;
@@ -306,8 +382,16 @@ public partial class VirtualMachine
         var variableName = (string)operands[1];
         if (CheckTypeMatchInContext(typeName, value, instruction.SourceFile, definingFile))
         {
+            value = CoerceDoubleVmValue(typeName, value);
+            TypeAliasRuntime.ValidateValueAt(typeName,
+                StructuralPatternRuntime.ToLangValue(value.ToObject()),
+                GetPosition(instruction), $"变量 '{variableName}'");
             if (value.Kind == VmValueKind.Object)
+            {
                 NativeNullableListTypeStore.RegisterValidated(value.ObjectRef, typeName);
+                Old8Lang.Execution.NativeListElementAnnotationStore.RegisterValidated(
+                    value.ObjectRef, typeName);
+            }
             return TryAttachFunctionSignature(value, typeName, out var annotatedValue) ? annotatedValue : value;
         }
 
@@ -339,7 +423,8 @@ public partial class VirtualMachine
         Instruction assertInstruction,
         ClosureEnvironment? closureEnv,
         VmValue value,
-        BytecodeFile definingFile)
+        BytecodeFile definingFile,
+        bool fromNested)
     {
         var operands = (object[])assertInstruction.Operand!;
         var variableName = (string)operands[1];
@@ -358,7 +443,7 @@ public partial class VirtualMachine
             value = CompiledAssertType(assertInstruction, definingFile, value);
         }
 
-        CompiledStoreGlobal(storeInstruction, closureEnv, value);
+        CompiledStoreGlobal(storeInstruction, closureEnv, value, fromNested);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -504,45 +589,4 @@ public partial class VirtualMachine
         function.VmMayHaveClosureEnvironment = result;
         return result;
     }
-
-    internal VmValue CompiledLoadThis(Instruction instruction, ClosureEnvironment? closureEnv, VmValue[] locals)
-    {
-        if (closureEnv is { } env &&
-            env.TryGetVmValue("this", out var capturedThis) &&
-            !capturedThis.IsNull)
-        {
-            return capturedThis;
-        }
-
-        if (locals.Length > 0)
-        {
-            var thisVal = CompiledLoadLocal(locals, 0);
-            if (!thisVal.IsNull)
-            {
-                return thisVal;
-            }
-        }
-
-        throw new StateError(GetPosition(instruction), "this 只能在实例方法中使用");
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    internal VmValue CompiledNewObject(Instruction instruction, BytecodeFile definingFile)
-    {
-        if (instruction.InlineCache is NewObjectInlineCache cached &&
-            cached.OwnerId == _globalsOwnerId)
-        {
-            var layout = cached.Layout;
-            var instance = AllocateObjectInstanceFromLayout(cached.Class, layout);
-            if (layout.RequiresPropertyInitGuard)
-            {
-                BeginCompiledObjectInitialization(instance);
-            }
-
-            return VmValue.FromReference(instance);
-        }
-
-        return CompiledNewObjectSlow(instruction, definingFile);
-    }
 }
-

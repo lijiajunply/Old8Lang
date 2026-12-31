@@ -1,6 +1,7 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 
@@ -22,7 +23,9 @@ public sealed class GetEnvFunction : BaseGlobalFunction
     protected override LangValueType ExecuteInternal(List<LangExpression> parameters, VariateManager manager, SourcePosition position)
     {
         var results = EvaluateParameters(parameters, manager);
-        var key = results[0].ToDisplayString();
+        if (results[0] is not StringLangValue keyValue)
+            throw new TypeError(position, "string", results[0].TypeToString(), "GetEnv 的参数必须是字符串");
+        var key = keyValue.Value;
 
         var value = Environment.GetEnvironmentVariable(key);
         return value != null ? new StringLangValue(value) : new NullLangValue();
@@ -38,7 +41,9 @@ public sealed class GetEnvFunction : BaseGlobalFunction
         if (arguments.Length == 0)
             return null;
 
-        var key = arguments[0]?.ToString();
+        if (arguments[0] is not string key)
+            throw new TypeError(new SourcePosition(), "string", arguments[0]?.GetType().Name ?? "null",
+                "GetEnv 的参数必须是字符串");
         if (string.IsNullOrEmpty(key))
             return null;
 

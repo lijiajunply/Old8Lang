@@ -897,7 +897,10 @@ public partial class FuncLangValue
             // 规约入口检查：先校验动态实参为严格标量并保存入口快照，再按入口不变量 → requires 顺序检查。
             EnsureContractsBound();
             var activeContract = Contract;
-            var effectiveCallPosition = callPosition.Line > 0 ? callPosition : (SourcePosition?)null;
+            // 入口顶层具名函数没有稳定的调用位置（VM/IL 同口径为未知）；类方法仍保留调用点。
+            var effectiveCallPosition = DeclaringManager is null && callPosition.Line > 0
+                ? callPosition
+                : (SourcePosition?)null;
             Dictionary<int, ContractScalar>? contractSnapshots = null;
             Dictionary<string, ContractScalar>? oldFieldSnapshots = null;
             Func<string, ContractScalar?>? contractFieldLookup = null;

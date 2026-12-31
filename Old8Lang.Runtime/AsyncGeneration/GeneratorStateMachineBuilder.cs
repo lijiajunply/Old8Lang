@@ -74,6 +74,9 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
 
         // 创建子作用域
         manager.AddChildren();
+        var originalIsFunc = manager.IsFunc;
+        manager.IsFunc = true;
+        var suspended = false;
         try
         {
             // 恢复局部变量
@@ -128,6 +131,7 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
 
                     _errorHandlerSnapshot = context.ErrorHandlerSnapshot;
 
+                    suspended = true;
                     // 返回 yield 的值
                     return ExecutionResult.Yield(context.CurrentValue!, statePoint + 1);
                 }
@@ -145,6 +149,11 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
         }
         finally
         {
+            // 生成器完成或提前关闭时执行 defer（finally 块已随代码正常执行或异常展开）；
+            // 仅仅 yield 挂起时保留到完成/关闭后再执行。
+            if (!suspended)
+                manager.ExecuteDefers();
+            manager.IsFunc = originalIsFunc;
             manager.RemoveChildren();
         }
     }

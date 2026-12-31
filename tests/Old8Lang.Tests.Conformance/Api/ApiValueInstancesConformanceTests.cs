@@ -53,9 +53,10 @@ public class ApiValueInstancesConformanceTests
                 PrintLine("numericA=" + 'A'.GetNumericValue().ToStr())
                 PrintLine("cmpeq=" + 'a'.CompareTo('a').ToStr())
                 PrintLine("cmpmin=" + 'A'.CompareTo('Z').ToStr())
+                PrintLine("wsBoundary=" + ' '.IsWhiteSpace().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "upperZ=Z|lowerA=a\ndigit0=true|digit9=true\nletterAZ=true,true\nflags=true,true\nlodd=true\npunctDot=true|symbolDollar=true\ncontrolTab=true\nint0=48|intMax=126\nnumericA=-1\ncmpeq=0\ncmpmin=-25\n")
+                stdout: "upperZ=Z|lowerA=a\ndigit0=true|digit9=true\nletterAZ=true,true\nflags=true,true\nlodd=true\npunctDot=true|symbolDollar=true\ncontrolTab=true\nint0=48|intMax=126\nnumericA=-1\ncmpeq=0\ncmpmin=-25\nwsBoundary=true\n")
         },
         new ConformanceCase
         {
@@ -72,9 +73,10 @@ public class ApiValueInstancesConformanceTests
                 PrintLine("origin=" + c + "|upper=" + u + "|digit=" + d.ToStr() + "|int=" + n.ToStr())
                 PrintLine("types=" + TypeOf(c).ToStr() + "," + TypeOf(u).ToStr() + "," + TypeOf(d).ToStr() + "," + TypeOf(n).ToStr())
                 PrintLine("cmpType=" + TypeOf(c.CompareTo('b')).ToStr() + "|numType=" + TypeOf(c.GetNumericValue()).ToStr())
+                PrintLine("boundary=" + c.ToLower() + "," + c.IsLetter().ToStr() + "," + c.IsWhiteSpace().ToStr() + "," + c.IsUpper().ToStr() + "," + c.IsLower().ToStr() + "," + c.IsLetterOrDigit().ToStr() + "," + c.IsPunctuation().ToStr() + "," + c.IsSymbol().ToStr() + "," + c.IsControl().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "origin=a|upper=A|digit=false|int=97\ntypes=Char,Char,Bool,Int\ncmpType=Int|numType=Double\n")
+                stdout: "origin=a|upper=A|digit=false|int=97\ntypes=Char,Char,Bool,Int\ncmpType=Int|numType=Double\nboundary=a,true,false,false,true,true,false,false,false\n")
         },
         new ConformanceCase
         {
@@ -108,9 +110,10 @@ public class ApiValueInstancesConformanceTests
                 PrintLine("hashneg=" + (-42).ToHash().ToStr())
                 PrintLine("equalcross=" + (1).Equal(1.0).ToStr())
                 PrintLine("sqrt0=" + (0).Sqrt().ToStr() + "|sqrt1=" + (1).Sqrt().ToStr() + "|sqrtbig=" + (1000000).Sqrt().ToStr())
+                PrintLine("boundaryTypes=" + TypeOf((1).ToInt()).ToStr() + "," + TypeOf((1).ToDouble()).ToStr() + "," + (1).ToType().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "zero=int:0,bool:false,neg:true,two:true\nchar65=A\nchar255=ÿ\nhashneg=-42\nequalcross=true\nsqrt0=0|sqrt1=1|sqrtbig=1000\n")
+                stdout: "zero=int:0,bool:false,neg:true,two:true\nchar65=A\nchar255=ÿ\nhashneg=-42\nequalcross=true\nsqrt0=0|sqrt1=1|sqrtbig=1000\nboundaryTypes=Int,Double,Int\n")
         },
         new ConformanceCase
         {
@@ -131,10 +134,11 @@ public class ApiValueInstancesConformanceTests
                 PrintLine("orig=" + x.ToStr() + "|int=" + y.ToStr() + "|double=" + d.ToStr() + "|bool=" + b.ToStr() + "|str=" + s + "|type=" + t.ToStr())
                 PrintLine("types=" + TypeOf(d).ToStr() + "," + TypeOf(b).ToStr() + "," + TypeOf(s).ToStr() + "," + TypeOf(t).ToStr() + "," + TypeOf(e).ToStr())
                 PrintLine("eq=" + e.ToStr() + "|hashStable=" + (h1 == h2).ToStr())
+                PrintLine("chSide=" + x.ToChar().ToStr() + "|sqIntSide=" + TypeOf(x.Sqrt()).ToStr() + "|sqDoubleSide=" + TypeOf(d.Sqrt()).ToStr())
                 """,
             ObservedGlobals = ["x"],
             CommonExpectation = ModeExpectation.Success(
-                stdout: "orig=42|int=42|double=42|bool=true|str=42|type=Int\ntypes=Double,Bool,String,Type,Bool\neq=true|hashStable=true\n",
+                stdout: "orig=42|int=42|double=42|bool=true|str=42|type=Int\ntypes=Double,Bool,String,Type,Bool\neq=true|hashStable=true\nchSide=*|sqIntSide=Double|sqDoubleSide=Double\n",
                 globals: new Dictionary<string, ObservedValue>
                 {
                     ["x"] = ObservedValue.Int(42)
@@ -250,9 +254,10 @@ public class ApiValueInstancesConformanceTests
                 PrintLine("bools=" + TypeOf(t.IsClass()).ToStr() + "," + TypeOf(t.IsGeneric()).ToStr() + "," + TypeOf(t.IsAssignableFrom(t)).ToStr())
                 t2 <- TypeOf(Foo())
                 PrintLine("same=" + (t == t2).ToStr() + "|names=" + t.GetMethodNames().Join(","))
+                PrintLine("isInterfaceSide=" + t.IsInterface().ToStr() + "|isPrimitiveSide=" + t.IsPrimitive().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "types=List,List,Null,List\nbools=Bool,Bool,Bool\nsame=true|names=bar\n")
+                stdout: "types=List,List,Null,List\nbools=Bool,Bool,Bool\nsame=true|names=bar\nisInterfaceSide=false|isPrimitiveSide=false\n")
         },
         new ConformanceCase
         {

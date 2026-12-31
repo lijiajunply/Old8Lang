@@ -150,16 +150,22 @@ public sealed class InterpreterNativeCallContext(VariateManager manager) : Nativ
         private readonly List<LangId> _parameters =
             (function is AsyncFuncLangValue asyncFunction ? asyncFunction.Ids : ((FuncLangValue)function).Ids) ?? [];
 
-        public int DeclaredParameterCount => _parameters.Count;
+        public int DeclaredParameterCount =>
+            function is IlCallableFuncLangValue ilCallable
+                ? ilCallable.Callable.ParameterNames.Length
+                : _parameters.Count;
 
-        public int RequiredParameterCount => _parameters.Count(id => id.DefaultValue is null);
+        public int RequiredParameterCount =>
+            function is IlCallableFuncLangValue ilCallable
+                ? ilCallable.Callable.RequiredParameterCount
+                : _parameters.Count(id => id.DefaultValue is null);
 
         public bool IsAsync { get; } = CallbackCompletion.IsAsyncFunction(function);
 
         public bool IsGenericOrGenerator => function switch
         {
             AsyncFuncLangValue asyncFunction => asyncFunction.IsAsyncGenerator,
-            IlCallableFuncLangValue { Callable.IsGeneric: true } => true,
+            IlCallableFuncLangValue ilCallable => ilCallable.Callable.IsGeneric || ilCallable.Callable.IsGenerator,
             FuncLangValue syncFunction => syncFunction.IsGeneric || syncFunction.IsGenerator,
             _ => false
         };

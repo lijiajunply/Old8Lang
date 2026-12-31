@@ -31,11 +31,11 @@ public sealed partial class CSharpTranspiler
 
         if (operation.Right is LangId fieldId)
         {
-            if (parent is not null && TryFindMember(parent, fieldId.IdName, out var field, out _, out _) &&
+            if (parent is not null && TryFindMember(parent, fieldId.IdName, out var field, out _, out var fieldOwner) &&
                 field is not null)
             {
                 return field.IsStatic
-                    ? GlobalStaticFieldName(parent, field)
+                    ? StaticFieldReadExpression(fieldOwner, field)
                     : $"global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.GetMember(this, " +
                       $"{CSharpLiteralEncoder.String(fieldId.IdName)}, {PositionExpression(operation.Position)}, {_managerExpression})";
             }

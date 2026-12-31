@@ -48,6 +48,7 @@ public sealed partial class CSharpTranspiler
         _functionDepth++;
         var previousAsync = _inAsyncFunction;
         var previousGenerator = _inGenerator;
+        var genericMark = PushGenericParameters(decl.GenericParameters);
         try
         {
             EmitParameterBindings(writer, decl);
@@ -57,8 +58,15 @@ public sealed partial class CSharpTranspiler
             writer.Indent();
             PushScope();
             _inGenerator = true;
+            var previousDefer = _deferStackName;
+            var deferName = "__defer_" + _localCounter++;
+            _deferStackName = deferName;
             try
             {
+                writer.WriteLine($"var {deferName} = new global::Old8Lang.Execution.DeferredStack();");
+                writer.WriteLine("try");
+                writer.WriteLine("{");
+                writer.Indent();
                 PreRegisterFunctions(decl.Body);
                 DeclareHoistedLocals(writer, decl.Body);
                 EmitBlockLocals(writer, decl.Body);
@@ -69,9 +77,18 @@ public sealed partial class CSharpTranspiler
                 {
                     writer.WriteLine("yield break;");
                 }
+                writer.Dedent();
+                writer.WriteLine("}");
+                writer.WriteLine("finally");
+                writer.WriteLine("{");
+                writer.Indent();
+                writer.WriteLine($"{deferName}.RunAll();");
+                writer.Dedent();
+                writer.WriteLine("}");
             }
             finally
             {
+                _deferStackName = previousDefer;
                 _inGenerator = previousGenerator;
                 PopScope();
                 writer.Dedent();
@@ -79,10 +96,12 @@ public sealed partial class CSharpTranspiler
             }
 
             writer.WriteLine(
-                $"return new global::Old8Lang.Runtime.IlSupport.IlSingleShotSequence({coreName}());");
+                $"return new global::Old8Lang.Runtime.IlSupport.IlSingleShotSequence({coreName}(), " +
+                $"{PositionExpression(decl.Position)});");
         }
         finally
         {
+            PopGenericParameters(genericMark);
             _inAsyncFunction = previousAsync;
             _inGenerator = previousGenerator;
             _functionDepth--;
@@ -96,6 +115,7 @@ public sealed partial class CSharpTranspiler
         _functionDepth++;
         var previousAsync = _inAsyncFunction;
         var previousGenerator = _inGenerator;
+        var genericMark = PushGenericParameters(decl.GenericParameters);
         try
         {
             EmitParameterBindings(writer, decl);
@@ -112,8 +132,15 @@ public sealed partial class CSharpTranspiler
                 $"using var __frame_{_localCounter++} = " +
                 $"global::Old8Lang.Error.Enhanced.LangErrorRuntime.BeginFunctionScope(" +
                 $"{CSharpLiteralEncoder.String(frameName)}, {PositionExpression(decl.Position)});");
+            var previousDefer = _deferStackName;
+            var deferName = "__defer_" + _localCounter++;
+            _deferStackName = deferName;
             try
             {
+                writer.WriteLine($"var {deferName} = new global::Old8Lang.Execution.DeferredStack();");
+                writer.WriteLine("try");
+                writer.WriteLine("{");
+                writer.Indent();
                 PreRegisterFunctions(decl.Body);
                 DeclareHoistedLocals(writer, decl.Body);
                 EmitBlockLocals(writer, decl.Body);
@@ -124,9 +151,18 @@ public sealed partial class CSharpTranspiler
                 {
                     writer.WriteLine("yield break;");
                 }
+                writer.Dedent();
+                writer.WriteLine("}");
+                writer.WriteLine("finally");
+                writer.WriteLine("{");
+                writer.Indent();
+                writer.WriteLine($"{deferName}.RunAll();");
+                writer.Dedent();
+                writer.WriteLine("}");
             }
             finally
             {
+                _deferStackName = previousDefer;
                 _inGenerator = previousGenerator;
                 _inAsyncFunction = previousAsync;
                 PopScope();
@@ -135,10 +171,12 @@ public sealed partial class CSharpTranspiler
             }
 
             writer.WriteLine(
-                $"return new global::Old8Lang.Runtime.IlSupport.IlAsyncEnumerableAdapter({coreName}());");
+                $"return new global::Old8Lang.Runtime.IlSupport.IlAsyncEnumerableAdapter({coreName}(), " +
+                $"{PositionExpression(decl.Position)});");
         }
         finally
         {
+            PopGenericParameters(genericMark);
             _inAsyncFunction = previousAsync;
             _inGenerator = previousGenerator;
             _functionDepth--;
@@ -254,9 +292,10 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine($"if (__has_next) __current = {enumerator}.Current;");
         writer.Dedent();
         writer.WriteLine("}");
-        writer.WriteLine("catch (global::System.Exception __ex) when (global::Old8Lang.Runtime.IlSupport.IlAsyncIntrinsics.IsLanguageException(__ex))");
+        writer.WriteLine("catch (global::System.Exception __ex)");
         writer.WriteLine("{");
         writer.Indent();
+        writer.WriteLine("if (!global::Old8Lang.Runtime.IlSupport.IlAsyncIntrinsics.IsLanguageException(__ex)) throw;");
         writer.WriteLine(
             $"{caught} = global::Old8Lang.Runtime.IlSupport.IlAsyncIntrinsics.NormalizeCatchValue(__ex);");
         writer.WriteLine(

@@ -9,6 +9,10 @@ public class ModuleRegistry
 {
     internal const string ModuleObjectSymbol = "\u0001module-object";
     private readonly Dictionary<string, LoadedModule> _modules = new(StringComparer.Ordinal);
+    private long _version;
+
+    /// <summary>模块注册表变更版本；供虚拟机缓存已加载模块的类型名索引。</summary>
+    public long Version => _version;
     private readonly HashSet<string> _loadingModules = new(StringComparer.Ordinal);
 
     // 声明文件 + 导入原文 -> 规范模块身份（解析后的绝对路径或标准库名）。
@@ -23,6 +27,7 @@ public class ModuleRegistry
     {
         var loadedModule = new LoadedModule(moduleName, bytecodeFile, globals, displayName);
         _modules[moduleName] = loadedModule;
+        _version++;
         _loadingModules.Remove(moduleName);
     }
 
@@ -138,6 +143,7 @@ public class ModuleRegistry
         _modules.Clear();
         _loadingModules.Clear();
         _aliases.Clear();
+        _version++;
     }
 }
 

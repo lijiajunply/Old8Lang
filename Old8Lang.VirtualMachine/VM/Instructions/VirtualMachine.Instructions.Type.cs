@@ -4,6 +4,7 @@ using System.Collections;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 using System.Globalization;
 
@@ -91,6 +92,10 @@ public partial class VirtualMachine
                     };
                     Stack.PushObject(convertedValue);
                 }
+                catch (Old8Exception)
+                {
+                    throw;
+                }
                 catch (Exception ex)
                 {
                     throw new CastError(GetPosition(instruction), DescribeValueType(value), targetTypeName,
@@ -123,19 +128,46 @@ public partial class VirtualMachine
                     break;
                 }
 
+                // 简单类型名（用户类/基础引用类型）的常见赋值走零分配快速路径：
+                // null 值与同类型实例不进入通用类型匹配（避免每次遍历模块表与临时分配）。
+                if (IsSimpleTypeName(targetTypeName))
+                {
+                    if (value.Kind == VmValueKind.Null && SimpleTypeAcceptsNull(targetTypeName))
+                    {
+                        break;
+                    }
+
+                    if (!NeedsVisibleClassResolution(targetTypeName) &&
+                        value.Kind == VmValueKind.Object &&
+                        value.AsObject is BytecodeObjectInstance fastObj &&
+                        fastObj.Metadata is not { IsBusinessExceptionClass: true } &&
+                        fastObj.Layout is { } fastObjLayout &&
+                        fastObjLayout.IsAssignableTo(targetTypeName))
+                    {
+                        break;
+                    }
+                }
+
                 if (CheckTypeMatchInContext(targetTypeName, value, instruction.SourceFile, definingFile))
                 {
                     try
                     {
+                        var coercedValue = CoerceDoubleVmValue(targetTypeName, value);
                         TypeAliasRuntime.ValidateValueAt(targetTypeName,
-                            StructuralPatternRuntime.ToLangValue(value.ToObject()),
+                            StructuralPatternRuntime.ToLangValue(coercedValue.ToObject()),
                             GetPosition(instruction), $"变量 '{variableName}'");
-                        if (value.Kind == VmValueKind.Object)
-                            NativeNullableListTypeStore.RegisterValidated(value.ObjectRef, targetTypeName);
-                        if (TryAttachFunctionSignature(value, targetTypeName, out var annotatedValue))
+                        if (coercedValue.Kind == VmValueKind.Object)
+                        {
+                            NativeNullableListTypeStore.RegisterValidated(coercedValue.ObjectRef, targetTypeName);
+                            Old8Lang.Execution.NativeListElementAnnotationStore.RegisterValidated(
+                                coercedValue.ObjectRef, targetTypeName);
+                        }
+                        if (TryAttachFunctionSignature(coercedValue, targetTypeName, out var annotatedValue))
+                            coercedValue = annotatedValue;
+                        if (coercedValue.Kind != value.Kind || coercedValue.ObjectRef != value.ObjectRef)
                         {
                             Stack.PopDiscard();
-                            Stack.Push(annotatedValue);
+                            Stack.Push(coercedValue);
                         }
 
                         break;

@@ -213,6 +213,11 @@ public static class BlockStatementRuntimeExtensions
             case ClassFuncInitStatement classFuncInit:
                 // 直接使用 ClassFuncInitStatement 中的 ClassMemberId
                 return (id: classFuncInit.Id, Expr: classFuncInit.GetFuncValue());
+            case AsyncFuncInit asyncFuncInit:
+                var asyncValue = asyncFuncInit.GetAsyncFuncValue();
+                if (asyncValue.Id is null) return (null, null);
+                var asyncMemberId = asyncValue.Id as ClassMemberId ?? new ClassMemberId(asyncValue.Id);
+                return (id: asyncMemberId, Expr: asyncValue);
             case ClassInit classInit:
                 var nestedTemplate = nestedClassResolver is not null
                     ? nestedClassResolver(classInit)

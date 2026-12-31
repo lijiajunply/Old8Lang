@@ -291,13 +291,22 @@ public partial class VirtualMachine
                 Stack.PushObject(CallNativeFunction(staticMethod.QualifiedName, args));
                 break;
             case ClosureValue closure:
+            {
+                var normalized = NormalizeArguments(closure.Function, args, position,
+                    closure.CapturedVariables, closure.ConstantPool);
+                ValidateParameterTypes(closure.Function, normalized, position);
                 // 带上 ConstantPool：与 ExecuteCallDynamicInstruction 的动态调用路径一致
                 // （CallFunctionObject 会丢掉它）。
-                InvokeResolvedFunction(closure.Function, args, closure.CapturedVariables, closure.ConstantPool);
+                InvokeResolvedFunction(closure.Function, normalized, closure.CapturedVariables, closure.ConstantPool);
                 break;
+            }
             case FunctionMetadata function:
-                InvokeResolvedFunction(function, args, null, null);
+            {
+                var normalized = NormalizeArguments(function, args, position);
+                ValidateParameterTypes(function, normalized, position);
+                InvokeResolvedFunction(function, normalized, null, null);
                 break;
+            }
             default:
                 throw new TypeError(position, "function", GetValueTypeName(callable));
         }

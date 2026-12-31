@@ -154,12 +154,10 @@ public partial class VirtualMachine
             if (peekFunc.Kind == VmValueKind.Object)
             {
                 if (peekFunc.ObjectRef is ClosureValue fastClosure &&
-                    !fastClosure.Function.HasDeclaredFunctionSignature &&
-                    !fastClosure.Function.IsGenerator &&
-                    !fastClosure.Function.IsAsync &&
-                    CanSkipNormalizeForPositionalCall(fastClosure.Function, argCount))
+                    CanUseDynamicFastPath(fastClosure.Function, argCount, out var fastClosureKinds))
                 {
                     var funcMeta = fastClosure.Function;
+                    var stackBaseline = Math.Max(0, Stack.Count - argCount - 1);
                     var locals = RentLocalsBuffer(funcMeta.LocalCount);
                     var fastFrame = RentCallFrame(funcMeta, locals, funcMeta.LocalCount, usesPooledLocals: funcMeta.LocalCount > 0);
                     var fastPool = ResolveConstantPool(funcMeta, fastClosure.ConstantPool);
@@ -167,13 +165,18 @@ public partial class VirtualMachine
                     fastFrame.ConstantPool = fastPool;
                     fastFrame.DefiningFile = ResolveFunctionBytecodeFile(funcMeta, fastPool);
 
-                    for (int i = argCount - 1; i >= 0; i--)
+                    try
                     {
-                        var argVal = Stack.Pop();
-                        if (i < funcMeta.LocalCount)
-                        {
-                            fastFrame.Locals[i] = argVal;
-                        }
+                        BindPositionalFastArguments(funcMeta, fastClosureKinds, argCount,
+                            instruction, Stack, fastFrame.Locals);
+                    }
+                    catch
+                    {
+                        ReturnLocalsBuffer(fastFrame);
+                        ReturnCallFrame(fastFrame);
+                        while (Stack.Count > stackBaseline)
+                            Stack.PopDiscard();
+                        throw;
                     }
 
                     Stack.PopDiscard(); // 弹出闭包对象
@@ -182,24 +185,27 @@ public partial class VirtualMachine
                 }
 
                 if (peekFunc.ObjectRef is FunctionMetadata fastFunc &&
-                    !fastFunc.HasDeclaredFunctionSignature &&
-                    !fastFunc.IsGenerator &&
-                    !fastFunc.IsAsync &&
-                    CanSkipNormalizeForPositionalCall(fastFunc, argCount))
+                    CanUseDynamicFastPath(fastFunc, argCount, out var fastFuncKinds))
                 {
+                    var stackBaseline = Math.Max(0, Stack.Count - argCount - 1);
                     var locals = RentLocalsBuffer(fastFunc.LocalCount);
                     var fastFrame = RentCallFrame(fastFunc, locals, fastFunc.LocalCount, usesPooledLocals: fastFunc.LocalCount > 0);
                     var fastPool = ResolveConstantPool(fastFunc, null);
                     fastFrame.ConstantPool = fastPool;
                     fastFrame.DefiningFile = ResolveFunctionBytecodeFile(fastFunc, fastPool);
 
-                    for (int i = argCount - 1; i >= 0; i--)
+                    try
                     {
-                        var argVal = Stack.Pop();
-                        if (i < fastFunc.LocalCount)
-                        {
-                            fastFrame.Locals[i] = argVal;
-                        }
+                        BindPositionalFastArguments(fastFunc, fastFuncKinds, argCount,
+                            instruction, Stack, fastFrame.Locals);
+                    }
+                    catch
+                    {
+                        ReturnLocalsBuffer(fastFrame);
+                        ReturnCallFrame(fastFrame);
+                        while (Stack.Count > stackBaseline)
+                            Stack.PopDiscard();
+                        throw;
                     }
 
                     Stack.PopDiscard(); // 弹出函数对象
@@ -221,182 +227,19 @@ public partial class VirtualMachine
 
         if (funcObj is ClosureValue closure)
         {
-            if (closure.Function.HasDeclaredFunctionSignature)
-                ValidateParameterTypes(closure.Function, args, instruction);
+            ValidateParameterTypes(closure.Function, args, instruction);
             InvokeResolvedFunction(closure.Function, args, closure.CapturedVariables, closure.ConstantPool);
             return;
         }
 
         if (funcObj is FunctionMetadata functionMetadata)
         {
-            if (functionMetadata.HasDeclaredFunctionSignature)
-                ValidateParameterTypes(functionMetadata, args, instruction);
+            ValidateParameterTypes(functionMetadata, args, instruction);
             InvokeResolvedFunction(functionMetadata, args, null, null);
             return;
         }
 
         throw new TypeError(GetPosition(instruction), $"尝试调用非函数对象: {DescribeValueType(funcObj)}");
-    }
-
-    private void InvokeResolvedFunction(FunctionMetadata function, object?[] args,
-        ClosureEnvironment? closureEnvironment, ConstantPool? closureConstantPool)
-    {
-        if (function.IsGenerator)
-        {
-            PushGeneratorForFunction(function, args);
-            return;
-        }
-
-        if (function.IsAsync)
-        {
-            StartAsyncFunctionTask(function, args, closureEnvironment, closureConstantPool);
-            return;
-        }
-
-        if (closureEnvironment != null)
-        {
-            CallClosureFunction(function, args, closureEnvironment, closureConstantPool);
-        }
-        else
-        {
-            CallFunction(function, args, ResolveConstantPool(function, closureConstantPool));
-        }
-    }
-
-    private void StartAsyncFunctionTask(
-        FunctionMetadata function,
-        object?[] args,
-        ClosureEnvironment? closureEnvironment,
-        ConstantPool? closureConstantPool)
-    {
-        _globalsState.IsConcurrent = true;
-        var resolvedConstantPool = ResolveConstantPool(function, closureConstantPool);
-
-        // eager 启动：异步函数体在专用线程上立即开始，发起调用的线程等到
-        // 「同步段结束」——首次真正阻塞的等待点或执行体完成——再继续。
-        // 这样同步段副作用先于调用返回可见；已完成目标的 await 不视为挂起点。
-        var scopeCancellationToken = Old8Lang.Execution.StructuredConcurrencyRuntime.CurrentScopeToken;
-        var startupSignal = new AsyncStartupSignal();
-        var completion = new TaskCompletionSource<LangValueType>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var executionThread = new Thread(() =>
-        {
-            using var taskTokenScope = Old8Lang.Execution.StructuredConcurrencyRuntime.EnterTask(scopeCancellationToken);
-            using var taskScope = LangErrorRuntime.BeginTaskScope();
-            using var inheritedScopeGuard = Old8Lang.Execution.StructuredConcurrencyRuntime.SuppressInheritedScope();
-            // 工作线程上的语言执行与主执行入口同样处于宿主作用域内，
-            // 等待失败的语言异常才能按业务错误原样透传给上层 catch，而不是被压成 CustomError。
-            using var hostScope = LangErrorRuntime.BeginHostScope();
-            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
-            AsyncStartupContext.Active = startupSignal;
-            try
-            {
-                var asyncVm = CreateWorkerVirtualMachine();
-                asyncVm.StructuredCancellationToken = scopeCancellationToken;
-                var result = closureEnvironment != null
-                    ? asyncVm.ExecuteClosureAndGetResult(function, args, closureEnvironment, resolvedConstantPool)
-                    : asyncVm.ExecuteFunctionAndGetResult(function, args, resolvedConstantPool);
-                completion.SetResult(asyncVm.ConvertResultToLangValue(result));
-            }
-            catch (OperationCanceledException) when (scopeCancellationToken.IsCancellationRequested)
-            {
-                completion.SetCanceled(scopeCancellationToken);
-            }
-            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-            {
-                completion.SetException(NormalizeAsyncTaskException(ex));
-            }
-            finally
-            {
-                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
-                startupSignal.Signal();
-                AsyncStartupContext.Active = null;
-            }
-        })
-        {
-            IsBackground = true,
-            Name = "old8lang-async"
-        };
-
-        executionThread.Start();
-        startupSignal.WaitUntilStarted();
-        startupSignal.Dispose();
-
-        var taskLangValue = new TaskLangValue(completion.Task);
-        Old8Lang.Execution.StructuredConcurrencyRuntime.RegisterTask(taskLangValue);
-        Stack.PushRef(taskLangValue);
-    }
-
-    private Exception NormalizeAsyncTaskException(Exception ex)
-    {
-        NoteRawTaskPayload(ex);
-        if (ex is not VmException vmException)
-            return ex;
-
-        // 语言错误对象与业务异常按共享记录跨任务传播；原始载荷连同抛出记录原样传播。
-        switch (vmException.Value)
-        {
-            case ErrorLangValue error:
-                // 快路径 throw 的发出点位置登记在本任务线程上，跨任务前先并入载荷
-                LangErrorBridge.FoldPendingVmThrowPosition(error);
-                return error.EnsureException();
-            case Old8Exception old8:
-                return old8;
-            case { } business when BusinessErrorRuntime.GetState(business) is not null:
-                var capture = LangErrorBridge.GetErrorCapture(business);
-                if (capture is not null)
-                    return new LangThrownException(business,
-                        new ErrorLangValue(capture.Body, capture.Record), capture);
-                return ex;
-            default:
-            {
-                // 原始载荷（字符串、集合、null 等）跨任务后仍按原值绑定，不能退化成 CustomError。
-                var info = ex.Data[TaskWhenAllCollector.TaskPayloadDataKey] as TaskPayloadInfo;
-                var payload = info?.Payload ?? ToStaticClassArgument(vmException.Value);
-                var rawCapture = info?.Capture ??
-                                 LangErrorRuntime.CreateRawThrowDiagnostic(payload, new SourcePosition());
-                var thrown = vmException.Value is null
-                    ? new LangThrownException(payload, rawCapture)
-                    : new LangThrownException(vmException.Value, payload, rawCapture);
-                foreach (System.Collections.DictionaryEntry entry in ex.Data)
-                    thrown.Data[entry.Key] = entry.Value;
-                return thrown;
-            }
-        }
-    }
-
-    private void NoteRawTaskPayload(Exception ex)
-    {
-        for (Exception? current = ex; current is not null; current = current.InnerException)
-        {
-            if (current is not VmException vmException)
-                continue;
-
-            var raw = vmException.Value;
-            var payload = ToStaticClassArgument(raw);
-            // 结构错误与业务异常已有自己的跨任务载体；只有原始载荷需要在这里保留抛出点。
-            var capture = raw is ErrorLangValue or Old8Exception ||
-                          (raw is not null && BusinessErrorRuntime.GetState(raw) is not null)
-                ? null
-                : LangErrorBridge.CaptureVmException(raw, new SourcePosition());
-            current.Data[TaskWhenAllCollector.TaskPayloadDataKey] = new TaskPayloadInfo(payload, capture);
-        }
-    }
-
-    private void PushGeneratorForFunction(FunctionMetadata function, object?[] args)
-    {
-        if (function.IsAsync)
-        {
-            var asyncGeneratorId = _nextAsyncGeneratorId++;
-            _asyncGenerators[asyncGeneratorId] = new AsyncGeneratorState(function, args);
-            Stack.PushRef(new BytecodeAsyncGeneratorLangValue(asyncGeneratorId, this));
-            return;
-        }
-
-        var generatorId = _nextGeneratorId++;
-        _generators[generatorId] = new GeneratorState(function, args);
-        Stack.PushRef(new BytecodeGeneratorLangValue(generatorId, this));
     }
 
     private bool TryResolveCallableFunction(CallFrame frame, string funcName, int functionIndexHint,
@@ -417,18 +260,53 @@ public partial class VirtualMachine
         //    ClosureValue 里，索引快捷路径给出的裸 FunctionMetadata 不带环境，
         //    函数体里对被捕获变量的读取会退化成查全局表并报「名称未定义」。
         var isDecoratedFunction = false;
+        var hasNonCallableGlobalBinding = false;
+        var globalIsSameNamedFunction = false;
+        // 同名函数被重新赋值为另一个可调用值（例如 lambda 或别的具名函数）后，
+        // 全局绑定才是调用该名字时应执行的目标，不能被原函数索引快捷路径绕过。
+        if (TryGetGlobalValue(funcName, out var reboundValue))
+        {
+            if (reboundValue is FunctionMetadata reboundFunction)
+            {
+                if (!string.Equals(reboundFunction.Name, funcName, StringComparison.Ordinal))
+                {
+                    function = reboundFunction;
+                    return true;
+                }
+
+                globalIsSameNamedFunction = true;
+            }
+            else if (reboundValue is ClosureValue reboundClosure)
+            {
+                function = reboundClosure.Function;
+                closureEnvironment = reboundClosure.CapturedVariables;
+                closureConstantPool = reboundClosure.ConstantPool;
+                return true;
+            }
+            else if (reboundValue is not (ClassMetadata or AST.Expression.AnyValues.EnumTemplate or
+                         AST.Expression.Intermediates.NativeAnyLangValue or FuncLangValue or
+                         AsyncFuncLangValue or VmStaticMethodValue))
+            {
+                hasNonCallableGlobalBinding = true;
+            }
+        }
+
+        FunctionMetadata? hintedFunction = null;
         if (functionIndexHint >= 0 && functionIndexHint < _bytecodeFile.Functions.Count)
         {
             var indexedFunction = _bytecodeFile.Functions[functionIndexHint];
             if (indexedFunction.Name == funcName)
             {
-                if (!indexedFunction.IsDecorated && !indexedFunction.NeedsClosureEnvironment)
+                hintedFunction = indexedFunction;
+                isDecoratedFunction = indexedFunction.IsDecorated;
+                if (!hasNonCallableGlobalBinding &&
+                    !indexedFunction.IsDecorated &&
+                    (!indexedFunction.IsNameRebound || globalIsSameNamedFunction) &&
+                    !indexedFunction.NeedsClosureEnvironment)
                 {
                     function = indexedFunction;
                     return true;
                 }
-
-                isDecoratedFunction = indexedFunction.IsDecorated;
             }
         }
 
@@ -475,6 +353,22 @@ public partial class VirtualMachine
             }
         }
 
+        if (hasNonCallableGlobalBinding)
+        {
+            // 与解释器/IL 一致：变量在函数声明之前赋值时，函数名仍可调用；
+            // 函数声明之后被重新赋成不可调用值时才遮挡函数并报错。
+            if (_globals.TryGetValue(funcName, out var globalSlot) &&
+                TryGetPositionalFallbackFunction(funcName, hintedFunction, out var fallbackFunction) &&
+                IsStoredBeforeDeclaration(globalSlot, fallbackFunction))
+            {
+                function = fallbackFunction;
+                return true;
+            }
+
+            throw new TypeError(position,
+                $"尝试调用非函数对象: {funcName}（类型: {DescribeValueType(globalSlotValueOrNull(funcName))}）");
+        }
+
         if (_functionByName.TryGetValue(funcName, out var cachedFunction))
         {
             function = cachedFunction;
@@ -504,6 +398,38 @@ public partial class VirtualMachine
         }
 
         return false;
+    }
+
+    private object? globalSlotValueOrNull(string name) =>
+        TryGetGlobalValue(name, out var value) ? value : null;
+
+    private bool TryGetPositionalFallbackFunction(string name, FunctionMetadata? hinted,
+        out FunctionMetadata function)
+    {
+        if (hinted is not null && !hinted.IsDecorated)
+        {
+            function = hinted;
+            return true;
+        }
+
+        if (_functionByName.TryGetValue(name, out var cached) && !cached.IsDecorated)
+        {
+            function = cached;
+            return true;
+        }
+
+        function = null!;
+        return false;
+    }
+
+    private static bool IsStoredBeforeDeclaration(GlobalSlot slot, FunctionMetadata function)
+    {
+        if (slot.LastStoreFromNested) return false;
+        var declaration = function.DeclarationPosition;
+        if (declaration.Line <= 0 || slot.LastStoreLine <= 0) return false;
+        if (slot.LastStoreLine != declaration.Line)
+            return slot.LastStoreLine < declaration.Line;
+        return slot.LastStoreColumn < declaration.Column;
     }
 
     private bool TryResolveClassByName(string className, CallFrame? frame, [NotNullWhen(true)] out ClassMetadata? classMetadata)

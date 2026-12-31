@@ -52,16 +52,7 @@ public class MigratedNegativeExpectationConformanceTests
                 stage: ExecutionStage.Execute,
                 errorCode: "ATTRIBUTE_ERROR",
                 exceptionTypeName: "AttributeError",
-                messageContains: ["Let"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "METHOD_NOT_FOUND_ERROR",
-                    exceptionTypeName: "MethodNotFoundError",
-                    messageContains: ["Let"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["Let"])
         },
         new ConformanceCase
         {
@@ -82,9 +73,10 @@ public class MigratedNegativeExpectationConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
-                    messageContains: ["类型不匹配"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+                    errorCode: "TYPE_ERROR",
+                    exceptionTypeName: "TypeError",
+                    messageContains: ["列表元素类型不匹配"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#报错阶段不同")
             }
         },
         new ConformanceCase
@@ -107,8 +99,9 @@ public class MigratedNegativeExpectationConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
-                    messageContains: ["未声明", "innerVar"],
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
+                    messageContains: ["innerVar"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },
@@ -132,7 +125,8 @@ public class MigratedNegativeExpectationConformanceTests
             {
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
+                    errorCode: "NAME_ERROR",
+                    exceptionTypeName: "NameError",
                     messageContains: ["'x'"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }

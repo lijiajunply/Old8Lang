@@ -247,6 +247,7 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine($"private {decl.CSharpName} {ConstructorName(layout)}({string.Join(", ", parameters)})");
         writer.WriteLine("{");
         writer.Indent();
+        EmitMissingInterfaceGuard(writer, decl);
         writer.WriteLine($"var __instance = new {decl.CSharpName}();");
         writer.WriteLine("__instance.__module = this;");
         writer.WriteLine("__instance.__initFields();");
@@ -337,12 +338,12 @@ public sealed partial class CSharpTranspiler
                 : AssignNative(value.Code, field.Storage, annotation!, name, set);
         }
 
-        // 值已证明符合注解时直接保存；double 字段保留 int 身份。
-        if (annotation is null || (IsPlainScalarAnnotation(annotation) &&
-                                   TryScalarClrType(annotation) == "double" && value.Type.IsNumeric))
-            return value.Code;
+        if (annotation is null) return value.Code;
+        if (IsPlainScalarAnnotation(annotation) && TryScalarClrType(annotation) == "double" &&
+            value.Type.Kind == StaticKind.Int)
+            return $"(double)({value.Code})";
         _needsMark = true;
-        return $"{DynamicOps}.ValidateFieldType({value.Code}, {CSharpLiteralEncoder.String(annotation)}, " +
+        return $"{DynamicOps}.ValidateFieldType({value.Code}, {CSharpLiteralEncoder.String(RuntimeAnnotation(annotation))}, " +
                $"{CSharpLiteralEncoder.String(name)}, {PositionExpression(set.Position)})";
     }
 
