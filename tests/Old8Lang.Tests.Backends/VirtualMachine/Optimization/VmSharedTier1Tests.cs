@@ -36,6 +36,7 @@ public class VmSharedTier1Tests
         }
         result <- 0
         """;
+    private static readonly string[] candidateNames = [ "leaf", "leafNew", "run" ];
 
     private static VmJitPolicy Shared(int entries, int backEdges = 0) =>
         VmTieringHarness.Adaptive(entries, backEdges) with { ShareTier1 = true };
@@ -244,7 +245,7 @@ public class VmSharedTier1Tests
         var file = VmTieringHarness.Compile(Code);
         var cache = new SharedTier1Cache(2);
         SharedTier1Key[] keys =
-            [.. new[] { "leaf", "leafNew", "run" }.Select(name => new SharedTier1Key(file.Function(name), Shared(1)))];
+            [.. candidateNames.Select(name => new SharedTier1Key(file.Function(name), Shared(1)))];
         cache.MarkHot(keys[0]);
         cache.MarkHot(keys[1]);
         Assert.True(cache.IsHot(keys[0]));

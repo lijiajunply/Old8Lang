@@ -15,6 +15,7 @@ public class PlaygroundPreflightBindingTests
 {
     private const string Async = "浏览器中暂不支持 async/await 与 Task";
     private const string Thread = "浏览器中不支持线程";
+    private static readonly string[] spawnNativeCall = [ "Spawn" ];
 
     [Theory]
     [InlineData("Spawn", "Spawn(() -> 1)")]
@@ -261,7 +262,7 @@ public class PlaygroundPreflightBindingTests
     public void Bytecode_CallNative_NonRestrictedTarget_WithRestrictedNamedArgument_IsAllowed()
     {
         var file = Entry(At(new Instruction(OpCode.CallNative,
-            new object?[] { 0, 1, "PrintLine", new[] { "Spawn" } }), 41));
+            new object?[] { 0, 1, "PrintLine", spawnNativeCall }), 41));
 
         Assert.Empty(Scan(file));
     }

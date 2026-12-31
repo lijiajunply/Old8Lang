@@ -107,7 +107,7 @@ partial class StaticSemanticAnalyzer
         if (type.Arguments.Count > 0) return false;
         if (type.Name.Length == 0) return false;
         if (type.Name.Length == 1 && char.IsUpper(type.Name[0])) return true;
-        return type.Name.StartsWith("T", StringComparison.Ordinal) && type.Name.Length >= 2 &&
+        return type.Name.StartsWith('T') && type.Name.Length >= 2 &&
                char.IsUpper(type.Name[1]) || type.Name.Equals("K", StringComparison.Ordinal) ||
                type.Name.Equals("V", StringComparison.Ordinal) || type.Name.Equals("U", StringComparison.Ordinal) ||
                type.Name.Equals("R", StringComparison.Ordinal) || type.Name.Equals("E", StringComparison.Ordinal);

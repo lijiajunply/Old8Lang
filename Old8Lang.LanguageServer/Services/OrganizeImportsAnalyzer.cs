@@ -289,7 +289,7 @@ public static class OrganizeImportsAnalyzer
                 eligible = false;
                 reason = "导入语句所在行包含注释，无法保证合并后注释归属不变。";
             }
-            else if (line.TrimStart().StartsWith("#", StringComparison.Ordinal))
+            else if (line.TrimStart().StartsWith('#'))
             {
                 eligible = false;
                 reason = "导入语句位于预处理分区内，无法安全合并。";
@@ -352,7 +352,7 @@ public static class OrganizeImportsAnalyzer
 
             if (SafeEditText.ContainsComment(line) ||
                 SafeEditText.IsCommentOnlyLine(line) ||
-                line.TrimStart().StartsWith("#", StringComparison.Ordinal))
+                line.TrimStart().StartsWith('#'))
             {
                 return BetweenKind.CommentOrPreprocessor;
             }

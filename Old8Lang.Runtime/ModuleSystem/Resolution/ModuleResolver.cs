@@ -124,7 +124,7 @@ public class ModuleResolutionResult
 
         // 检查是否可能是标准库名称拼写错误
         var similarStandardLibs = FindSimilarStandardLibraries(moduleName);
-        if (similarStandardLibs.Any())
+        if (similarStandardLibs.Count != 0)
         {
             suggestions.Add($"  - 您是否想导入以下标准库之一: {string.Join(", ", similarStandardLibs)}");
         }

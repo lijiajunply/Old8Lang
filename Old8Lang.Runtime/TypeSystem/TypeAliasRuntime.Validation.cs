@@ -117,6 +117,7 @@ public static partial class TypeAliasRuntime
                     }
                     catch (TypeError)
                     {
+                        // 当前联合分支不匹配，继续尝试下一个分支。
                     }
                 }
 
@@ -380,7 +381,7 @@ public static partial class TypeAliasRuntime
         if (text.StartsWith("async ", StringComparison.OrdinalIgnoreCase))
             text = text[6..].Trim();
         return text.StartsWith("function<", StringComparison.OrdinalIgnoreCase) ||
-               text.StartsWith("(", StringComparison.Ordinal) && text.Contains("->", StringComparison.Ordinal);
+               text.StartsWith('(') && text.Contains("->", StringComparison.Ordinal);
     }
 
     private static bool TypeAliasDeclarationNeedsRuntimeCheck(string annotation) =>

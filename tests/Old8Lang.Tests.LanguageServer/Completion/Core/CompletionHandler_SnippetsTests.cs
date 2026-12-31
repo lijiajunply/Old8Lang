@@ -420,7 +420,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var foundSnippets = snippets.Select(s => s.Label).ToHashSet();
         var missingSnippets = expectedSnippets.Where(s => !foundSnippets.Contains(s)).ToList();
 
-        if (missingSnippets.Any())
+        if (missingSnippets.Count != 0)
         {
             _output.WriteLine("\n缺少的代码片段:");
             foreach (var missing in missingSnippets)

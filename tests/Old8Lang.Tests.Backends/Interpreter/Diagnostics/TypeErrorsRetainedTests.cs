@@ -107,6 +107,8 @@ public class TypeErrorsRetainedTests
         Assert.Equal("type error", ((StringLangValue)result).Value);
     }
 
+    private static readonly string[] acceptedTypes = [ "success", "string_less_number" ];
+
     [Fact]
     public void TypeErrors_StringLessThanNumber_HandlesStringNumberComparison()
     {
@@ -129,7 +131,7 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.Contains(typeResult?.ToDisplayString(), new[] { "success", "string_less_number" });
+        Assert.Contains(typeResult?.ToDisplayString(), acceptedTypes);
         Assert.NotEqual("", result?.ToDisplayString());
     }
 

@@ -9,17 +9,9 @@ description: Old8Lang 仓库的改代码流程。新增或修改语言语法、A
 
 ## 0. 先给任务分类与定级（何时跑什么）
 
-先确定任务类型和改动级别，**按级别只跑对应命令**，不要把小功能当大改动反复跑全量七项目默认档：
-
-| 级别 / 任务 | 走哪条路 | 必跑验收命令 |
-|------|----------|--------------|
-| **L0 纯文档 / 配置** | 改完在回复里给测试结论，不建 change | `python3 tools/dev_check.py --tier fast` |
-| **L1 小功能 / 局部修复** | 单点 Bug（§2）或小型 API/语法改动 | `python3 tools/dev_check.py --tier small --features <ID>` 或 `--tier small --project <项目> --filter <名>`（仅跑相关测试 + `Docs/examples` 全文本三模式运行） |
-| **L2 中等改动 / 跨后端新特性** | 新增完整语法（§1）、改模块装配/作用域派生（§3） | `python3 tools/dev_check.py`（布局 + 零警告编译 + Architecture + 受影响契约 + `Docs/examples` 三模式运行） |
-| **L3 大改动 / 公共基础设施 / 合入前** | 改 Core/Runtime 公共层、跨多模块重构、合入验收 | `python3 tools/dev_check.py --tier full`（七项目默认档 + `Docs/examples` 三模式运行） |
-| **L4 夜间 / 性能 / 三平台 / 发版** | 扩展矩阵、性能/30m 长稳、Tag 发布 | 交给 GitHub Actions（`contract-nightly.yml`、`performance-regression.yml`、`cloud-acceptance.yml`、`release.yml`） |
-
-动手前按 `AGENTS.md` 末尾的索引定位到**具体文档的具体章节**再读，不要通读整个 `Docs/`。
+先确定任务类型和改动级别，按级别只跑对应命令，不要把小功能当大改动反复跑全量七项目默认档。
+级别、必跑命令与说明统一见 [AGENTS.md 的 AI 分级验证矩阵](../../../AGENTS.md#ai-分级验证矩阵何时跑什么)。
+动手前按 `AGENTS.md` 的文档索引定位到**具体文档的具体章节**再读，不要通读整个 `Docs/`。
 
 ## 1. 新增/修改语法：先写用例，再逐级实现
 
@@ -107,26 +99,13 @@ python3 tools/dev_check.py --tier small --features SYN-OP-013                # �
 
 ## 3. 程序集归属
 
-| 内容 | 程序集 |
-|------|--------|
-| 语法节点、`IVisitor`、解析器 | `Old8Lang.Syntax`（只引用 Core） |
-| 运行时值、内置函数、模块/类型系统、字节码格式、共享契约 | `Old8Lang.Runtime` |
-| 解释执行与调试器 | `Old8Lang.Interpreter` |
-| IL 生成、编译驱动、IL 验证、异步状态机 | `Old8Lang.Compiler` |
-| 字节码生成、VM 引擎、VM 调试/分析 | `Old8Lang.VirtualMachine` |
-| 组合根、模块目录 | `Old8Lang.Hosting` |
-| 官方模块的具体类型绑定 | `Old8Lang.Modules.Official` |
+放哪里的判定顺序、依赖方向与跨层契约统一见 `references/assembly-map.md` 与
+`Docs/DEVELOPMENT_WORKFLOW.md §4.1`、`Docs/ARCHITECTURE.md §2`（含 39 项目分层清单）。
 
 - 依赖方向只能自上而下：`App/Hosting → 后端 → Runtime → Syntax → Core`；Runtime 不引用后端，三个后端互不引用。
-- 官方模块只由组合根注册（`OfficialModules.RegisterAll(builder)`）；执行代码不得调用会改进程默认目录的 `RegisterAll()`。
-- 新建 `VariateManager`、捕获闭包或克隆生成器时必须传宿主的 `StandardLibraryCatalog`；没有宿主上下文用 `StandardLibraryCatalog.Empty`。
-- 细节与约束：`Docs/DEVELOPMENT_WORKFLOW.md §4.1`，以及本技能的 `references/assembly-map.md`。
-
-改了模块装配或作用域派生后必须跑：
-
-```bash
-dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"
-```
+- 官方模块只由组合根注册（`OfficialModules.RegisterAll(builder)`）；`O8A002` 编译期禁止非组合根修改进程默认目录。
+- 新建 `VariateManager`、捕获闭包或克隆生成器时必须传宿主的 `StandardLibraryCatalog`；无宿主上下文用 `StandardLibraryCatalog.Empty`。
+- 改了模块装配或作用域派生后必须跑 Architecture 测试（命令见 `references/assembly-map.md`）。
 
 ## 4. `.old8` 测试文件约定
 
@@ -145,28 +124,8 @@ dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -
 
 ## 5. 测试命令与分档
 
-```bash
-# L1 小功能 / 局部修复：相关测试 + Docs/examples 全文本三模式运行
-python3 tools/dev_check.py --tier small --features SYN-OP-013
-python3 tools/dev_check.py --tier small --project Backends --filter TestName
-
-# 单独运行 Docs/examples 全文本三模式冒烟（-f / -vm / -il）
-python3 tools/run_examples.py
-
-# L2 中等改动 / 跨后端新特性（标准档）
-python3 tools/dev_check.py
-
-# L3 大改动 / 合入前完整门禁（七项目默认档 + Docs/examples 三模式运行）
-python3 tools/dev_check.py --tier full
-# 等价直接调用七项目默认档（自动排除 Performance/EnvironmentRequired，包含 PerformanceSmoke）
-python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
-
-# 性能档
-python3 tests/Tools/run_tests.py --profile performance --gate strict
-
-# 单项目 + 按名称筛选（定位用）
-dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~TestName"
-```
+分级自检命令、七项目默认档与单项目诊断命令见 [AGENTS.md 的常用命令与分级矩阵](../../../AGENTS.md#ai-分级验证矩阵何时跑什么)。
+全文本官方示例与性能档参数见 `Docs/TESTING_GUIDE.md` 与 `Docs/CLI_GUIDE.md`。
 
 - 断言墙钟耗时、GC/内存，或用 `Sleep` 同步线程的用例：`[Trait("Category", "Performance")]`。
 - 关键场景的粗阈值用例（阈值放到实测值 5~10 倍）：`[Trait("Category", "PerformanceSmoke")]`，随默认档运行。
@@ -193,9 +152,6 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 
 ## 8. 收尾
 
-逐条过 `references/checklists.md`。按任务级别完成对应命令：
-- **L0**：`python3 tools/dev_check.py --tier fast`；
-- **L1（小功能/局部修复）**：`python3 tools/dev_check.py --tier small --features <ID>`（或 `--project ... --filter ...`），确认相关测试与 `Docs/examples` 全文本三模式运行全部通过；
-- **L2（中等改动）**：`python3 tools/dev_check.py` 通过（含 Architecture、受影响契约、`Docs/examples`）；
-- **L3（大改动/公共层）**：`python3 tools/dev_check.py --tier full` 通过；
-以及文档与 CHANGELOG 已同步、长期任务的测试报告已落到 change 的 `test.md`。
+1. 逐条过 `references/checklists.md`（含“踩坑 → 下沉门禁”收尾项）。
+2. 按任务级别完成 [AGENTS.md 分级矩阵](../../../AGENTS.md#ai-分级验证矩阵何时跑什么) 要求的命令并确认通过。
+3. 同步文档与 CHANGELOG；长期任务的测试报告落到 change 的 `test.md`。

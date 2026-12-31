@@ -109,8 +109,7 @@ public class PerformanceAnalyzer
     /// <returns>性能瓶颈列表</returns>
     public List<PerformanceBottleneck> AnalyzeSession(ProfilingSession session)
     {
-        if (session is null)
-            throw new ArgumentNullException(nameof(session));
+        ArgumentNullException.ThrowIfNull(session);
 
         List<PerformanceBottleneck> bottlenecks = [];
 

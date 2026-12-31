@@ -26,6 +26,8 @@ public class IdeShortcutBindingTests
 
     private static ShortcutBindingTable Table => ShortcutBindingTable.Default;
 
+    private static readonly string[] allowedKindLabels = [ "改变用途", "新增", "移除" ];
+
     private static IdeCommandRegistry NewRegistry() => IdeCommandRegistry.CreateDefault();
 
     private static IdeKeyModifiers ModOn(IdePlatform platform) =>
@@ -1170,7 +1172,7 @@ public class IdeShortcutBindingTests
             c.NewCommandId == IdeCommandRegistry.EditFind);
 
         Assert.All(forward, c => Assert.False(string.IsNullOrWhiteSpace(c.Summary)));
-        Assert.All(forward, c => Assert.Contains(c.KindLabel, new[] { "改变用途", "新增", "移除" }));
+        Assert.All(forward, c => Assert.Contains(c.KindLabel, allowedKindLabels));
     }
 
     // ---------------------------------------------------------------------

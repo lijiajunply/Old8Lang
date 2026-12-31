@@ -26,7 +26,7 @@ public partial class VirtualMachine
     private static List<object?> FlattenVmTuple(System.Runtime.CompilerServices.ITuple tuple)
     {
         return VmTupleShape.TryGetElements(tuple, out var elements)
-            ? new List<object?>(elements)
+            ? [.. elements]
             : [];
     }
 

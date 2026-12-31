@@ -266,7 +266,7 @@ public sealed class DictGetOrAddMethod : BaseInstanceMethod
         var key = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
         var factoryValue = parameters[1].Accept(RuntimeVisitors.CreateInterpreter(manager));
         if (key is NullLangValue)
-            throw new ArgumentNullException(nameof(key), "字典键不能为 null");
+            ThrowNullKey(nameof(key));
         if (DictionarySafeRuntime.TryFind(dict, key, out var existing))
             return existing;
 
@@ -371,5 +371,10 @@ public sealed class DictGetOrAddMethod : BaseInstanceMethod
         }
 
         throw new ArgumentException("实例必须是 Dictionary 类型");
+    }
+
+    private static void ThrowNullKey(string key)
+    {
+        throw new ArgumentNullException(nameof(key), "字典键不能为 null");
     }
 }

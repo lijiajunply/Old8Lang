@@ -46,6 +46,8 @@ public class IdeContextAndToolResolutionTests
 
     private static string ContractPath => Path.Combine(SamplesRoot, "context-contract.json");
 
+    private static readonly string[] expectedArgs = [ "-vm", "C:/proj/src/main.old8", "--env", "dev", "-D", "DEBUG", "--profile" ];
+
     private static string AbsSample(string? relative) => AbsAt(SamplesRoot, relative);
 
     private static string AbsAt(string root, string? relative)
@@ -702,7 +704,7 @@ public class IdeContextAndToolResolutionTests
             environmentName: "dev");
         Assert.Equal("-vm", args[0]);
         Assert.Equal(
-            new[] { "-vm", "C:/proj/src/main.old8", "--env", "dev", "-D", "DEBUG", "--profile" },
+            expectedArgs,
             args);
 
         var check = ProcessRunnerService.BuildRunArguments(

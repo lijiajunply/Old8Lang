@@ -133,7 +133,7 @@ public static class AutoImportPlanner
         {
             relative = relative.Replace('\\', '/');
         }
-        if (!relative.StartsWith(".", StringComparison.Ordinal))
+        if (!relative.StartsWith('.'))
         {
             relative = "./" + relative;
         }
@@ -216,7 +216,7 @@ public static class AutoImportPlanner
                 continue;
             }
 
-            if (trimmed.StartsWith("#", StringComparison.Ordinal))
+            if (trimmed.StartsWith('#'))
             {
                 var directive = GetDirectiveName(trimmed);
                 if (directive is "define" or "undef")

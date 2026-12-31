@@ -8,6 +8,9 @@ namespace Old8Lang.Tests.Libraries.Net;
 
 public class MqttClientWrapperTests
 {
+    private static readonly int[] expectedConnectedCalls = [ 1 ];
+    private static readonly int[] expectedAfterGateCalls = [ 1, 2, 3 ];
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -29,11 +32,14 @@ public class MqttClientWrapperTests
         else { client.DisconnectedAsync += First; client.DisconnectedAsync += Second; }
         var dispatch = connected ? onConnected!(null!) : onDisconnected!(null!);
         Assert.False(dispatch.IsCompleted);
-        Assert.Equal(new[] { 1 }, calls);
+        Assert.Equal(expectedConnectedCalls, calls);
         gate.SetResult();
         await dispatch;
-        Assert.Equal(new[] { 1, 2, 3 }, calls);
+        Assert.Equal(expectedAfterGateCalls, calls);
     }
+
+    private static readonly string[] expectedTopicCalls = [ "topic" ];
+    private static readonly string[] expectedMessageCalls = [ "topic", "value", "topicvalue" ];
 
     [Fact]
     public async Task MessageEvent_AwaitsHandlersAndPassesTopicAndPayload()
@@ -51,10 +57,10 @@ public class MqttClientWrapperTests
         var args = new MqttApplicationMessageReceivedEventArgs("client", message, new MqttPublishPacket(), (_, _) => Task.CompletedTask);
         var dispatch = onMessage!(args);
         Assert.False(dispatch.IsCompleted);
-        Assert.Equal(new[] { "topic" }, calls);
+        Assert.Equal(expectedTopicCalls, calls);
         gate.SetResult();
         await dispatch;
-        Assert.Equal(new[] { "topic", "value", "topicvalue" }, calls);
+        Assert.Equal(expectedMessageCalls, calls);
     }
 
     [Fact]

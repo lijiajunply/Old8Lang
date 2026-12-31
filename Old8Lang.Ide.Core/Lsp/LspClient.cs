@@ -31,6 +31,9 @@ public sealed partial class LspClient(ToolPathsResolver pathsResolver) : IAsyncD
     public IReadOnlyList<string> SemanticTokenTypes { get; private set; } = [];
     public IReadOnlyList<string> SemanticTokenModifiers { get; private set; } = [];
 
+    private static readonly string[] CodeActionKindValueSet = [ "quickfix", "refactor", "refactor.extract" ];
+    private static readonly string[] HoverContentFormats = [ "markdown", "plaintext" ];
+
     public event Action<LspPublishDiagnosticsParams>? DiagnosticsReceived;
     public event Action<LspProjectInspectionProgress>? ProjectInspectionProgressReceived;
     public event Action? SemanticTokensRefreshRequested;
@@ -80,7 +83,7 @@ public sealed partial class LspClient(ToolPathsResolver pathsResolver) : IAsyncD
                 {
                     synchronization = new { didSave = true, willSave = false, dynamicRegistration = false },
                     completion = new { completionItem = new { snippetSupport = true } },
-                    hover = new { contentFormat = new[] { "markdown", "plaintext" } },
+                    hover = new { contentFormat = HoverContentFormats },
                     signatureHelp = new { },
                     definition = new { },
                     references = new { },
@@ -93,7 +96,7 @@ public sealed partial class LspClient(ToolPathsResolver pathsResolver) : IAsyncD
                         {
                             codeActionKind = new
                             {
-                                valueSet = new[] { "quickfix", "refactor", "refactor.extract" }
+                                valueSet = CodeActionKindValueSet
                             }
                         },
                         isPreferredSupport = true,

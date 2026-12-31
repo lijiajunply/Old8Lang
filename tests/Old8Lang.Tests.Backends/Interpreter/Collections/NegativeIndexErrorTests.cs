@@ -15,7 +15,7 @@ public class NegativeIndexErrorTests
         var list = new ListLangValue(values);
         var array = new ArrayLangValue(values);
         var text = new StringLangValue("abc");
-        var tuple = new TupleLangValue(new List<LangExpression>(values));
+        var tuple = new TupleLangValue([.. values]);
         tuple.Run(new VariateManager());
         var index = new IntLangValue(-5);
 

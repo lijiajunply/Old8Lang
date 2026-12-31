@@ -276,7 +276,7 @@ internal static class SidecarMemberBindingHelpers
 			{
 				return SemanticNullability.Nullable;
 			}
-			if (text.EndsWith("?", StringComparison.Ordinal))
+			if (text.EndsWith('?'))
 			{
 				return SemanticNullability.Nullable;
 			}

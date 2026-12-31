@@ -274,7 +274,7 @@ public partial class VirtualMachine
         if (expected.Length == 0)
             return null;
 
-        if (expected.EndsWith("?", StringComparison.Ordinal))
+        if (expected.EndsWith('?'))
         {
             var inner = expected[..^1].Trim();
             return TryMatchBusinessExceptionType(instance, inner, sourceFile, definingFile);

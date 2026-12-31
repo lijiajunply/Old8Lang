@@ -315,6 +315,8 @@ public class VMP2RegressionTests
             report.Contains("AddLocals", StringComparison.Ordinal));
     }
 
+    private static readonly string[] expectedPausedAt = [ "add" ];
+
     [Fact]
     public void Debugger_PausesAtLineBreakpointAndCanContinue()
     {
@@ -355,6 +357,6 @@ public class VMP2RegressionTests
         }
 
         // 只应在 `add` 里命中一次；没有按函数限定的话会在别的函数的同名 offset 上误命中
-        Assert.Equal(new[] { "add" }, pausedAt);
+        Assert.Equal(expectedPausedAt, pausedAt);
     }
 }

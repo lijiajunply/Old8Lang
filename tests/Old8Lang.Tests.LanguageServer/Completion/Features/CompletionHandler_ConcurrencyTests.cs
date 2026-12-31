@@ -458,7 +458,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var foundFunctions = functions.Select(f => f.Label).ToHashSet();
         var missingFunctions = allConcurrencyFunctions.Where(f => !foundFunctions.Contains(f)).ToList();
 
-        if (missingFunctions.Any())
+        if (missingFunctions.Count != 0)
         {
             _output.WriteLine("\n缺少的并发原语函数:");
             foreach (var missing in missingFunctions)

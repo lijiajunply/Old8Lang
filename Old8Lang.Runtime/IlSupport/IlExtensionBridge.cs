@@ -379,7 +379,7 @@ public static class IlExtensionBridge
     private static string NormalizeTypeName(string typeName)
     {
         var trimmed = typeName.Trim();
-        if (trimmed.EndsWith("?<", StringComparison.Ordinal) || trimmed.EndsWith("<", StringComparison.Ordinal))
+        if (trimmed.EndsWith("?<", StringComparison.Ordinal) || trimmed.EndsWith('<'))
         {
             trimmed = trimmed[..trimmed.IndexOf('<')];
         }

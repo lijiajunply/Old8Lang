@@ -78,9 +78,11 @@ public static class InterpreterSubprocessRunner
                 }
                 catch (InvalidOperationException)
                 {
+                    // 进程在超时判定后已自行退出，Kill 无需再执行。
                 }
                 catch (NotSupportedException)
                 {
+                    // 当前平台不支持终止整个进程树，保留原超时结果。
                 }
 
                 process.WaitForExit(5000);

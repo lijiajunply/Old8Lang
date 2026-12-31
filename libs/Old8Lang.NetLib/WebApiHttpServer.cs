@@ -103,10 +103,7 @@ public sealed class WebApiHttpServer : IDisposable
 
         lock (_stateLock)
         {
-            if (_disposed)
-            {
-                throw new ObjectDisposedException(nameof(WebApiHttpServer));
-            }
+            ObjectDisposedException.ThrowIf(_disposed, this);
 
             if (_started)
             {

@@ -1095,7 +1095,9 @@ public class VmDapServerTests : IDisposable
                     headerLine.Clear();
                     if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
                     {
-                        int.TryParse(line["Content-Length:".Length..].Trim(), out contentLength);
+                        contentLength = int.TryParse(line["Content-Length:".Length..].Trim(), out var parsedLength)
+                            ? parsedLength
+                            : 0;
                     }
                 }
                 else

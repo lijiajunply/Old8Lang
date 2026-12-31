@@ -259,7 +259,7 @@ public partial class BytecodeCompiler
     {
         int funcIndex = GetFunctionIndex(funcName);
         return funcIndex >= 0
-            ? new List<string>(_bytecodeFile.Functions[funcIndex].CapturedVariables)
+            ? [.. _bytecodeFile.Functions[funcIndex].CapturedVariables]
             : [];
     }
 

@@ -409,6 +409,11 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
         return result;
     }
 
+    public override TResult Accept<TResult>(IVisitor<TResult> visitor)
+    {
+        return ((IRuntimeVisitor<TResult>)visitor).VisitSuperProxy(this);
+    }
+
     public override string ToString()
     {
         return "super";

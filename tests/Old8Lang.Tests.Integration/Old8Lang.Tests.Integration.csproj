@@ -6,9 +6,16 @@
     <AssemblyName>Old8Lang.Tests.Integration</AssemblyName>
     <!-- 入口点由 ProjectSystem/WindowsConsoleInterruptHelper.cs 提供，不使用测试 SDK 生成的空入口点。 -->
     <GenerateProgramFile>false</GenerateProgramFile>
+    <!-- 分析器单测需直接引用 Old8Lang.Analyzers 类型；自身源码的分析器由 Directory.Build.targets 附加预构建 DLL。 -->
+    <Old8LangAttachAnalyzers>false</Old8LangAttachAnalyzers>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Old8Lang.Analyzers\Old8Lang.Analyzers.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Core\Old8Lang.Core.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Syntax\Old8Lang.Syntax.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />

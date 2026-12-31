@@ -1,10 +1,22 @@
 <Project>
   <!-- 默认仅复制本机运行时依赖，保留 IDE 伴随进程和测试脚本约定的输出路径。
-       显式指定 -r 时沿用 SDK 的目标平台和目录布局。 -->
-  <PropertyGroup Condition="'$(RuntimeIdentifier)' == '' and '$(NETCoreSdkPortableRuntimeIdentifier)' != ''">
+       显式指定 -r 时沿用 SDK 的目标平台和目录布局；netstandard2.0 分析器项目不注入 RID。 -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == '' and '$(NETCoreSdkPortableRuntimeIdentifier)' != '' and '$(TargetFramework)' != 'netstandard2.0' and '$(IsRoslynComponent)' != 'true'">
     <RuntimeIdentifier>$(NETCoreSdkPortableRuntimeIdentifier)</RuntimeIdentifier>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
   </PropertyGroup>
+  <!-- 全仓统一挂载编译期治理分析器（Old8Lang.Analyzers）。 -->
+  <PropertyGroup>
+    <Old8LangAttachAnalyzers Condition="'$(Old8LangAttachAnalyzers)' == '' and '$(MSBuildProjectName)' != 'Old8Lang.Analyzers'">true</Old8LangAttachAnalyzers>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Old8LangAttachAnalyzers)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Old8Lang.Analyzers/Old8Lang.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Old8LangAttachAnalyzers)' == 'false' and '$(MSBuildProjectName)' != 'Old8Lang.Analyzers'">
+    <Analyzer Include="$(MSBuildThisFileDirectory)Old8Lang.Analyzers/bin/$(Configuration)/netstandard2.0/Old8Lang.Analyzers.dll" />
+  </ItemGroup>
   <!-- TraceEvent 在 SDK 确定 RID 前就将 Windows 原生工具作为普通文件加入了输出。 -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' != '' and !$(RuntimeIdentifier.StartsWith('win'))">
     <None Remove="@(None->WithMetadataValue('DefiningProjectName', 'Microsoft.Diagnostics.Tracing.TraceEvent')->WithMetadataValue('Extension', '.dll'))" />

@@ -90,7 +90,7 @@ public partial class StatementParser : ParserBase
 
             // 合并修饰符
             var combinedModifiers = modifiers is not null
-                ? new List<AccessModifierType>(modifiers)
+                ? [.. modifiers]
                 : new List<AccessModifierType>();
             combinedModifiers.AddRange(parsedModifiers);
 

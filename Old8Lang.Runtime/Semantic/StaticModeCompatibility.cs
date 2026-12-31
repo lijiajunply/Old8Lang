@@ -27,7 +27,8 @@ public static class StaticModeCompatibility
         string? moduleName,
         SourcePosition position,
         int? length,
-        SemanticTargetMode mode)
+        SemanticTargetMode mode,
+        StandardLibraryCatalog? standardLibraries = null)
     {
         if (mode is not (SemanticTargetMode.Il or SemanticTargetMode.Vm))
         {
@@ -40,7 +41,8 @@ public static class StaticModeCompatibility
             return null;
         }
 
-        var info = StandardLibraryRegistry.GetLibraryInfo(normalized);
+        var catalog = standardLibraries ?? StandardLibraryRegistry.DefaultCatalog;
+        var info = catalog.GetLibraryInfo(normalized);
         if (info is null || (!info.InterpreterOnly && !info.StaticInterpreterOnly))
         {
             return null;
@@ -65,7 +67,8 @@ public static class StaticModeCompatibility
 
     public static IReadOnlyList<StaticModeImportRestriction> FindImportRestrictions(
         BlockStatement ast,
-        SemanticTargetMode? mode)
+        SemanticTargetMode? mode,
+        StandardLibraryCatalog? standardLibraries = null)
     {
         if (mode is not (SemanticTargetMode.Il or SemanticTargetMode.Vm))
         {
@@ -85,7 +88,8 @@ public static class StaticModeCompatibility
                 normalized,
                 import.ModuleNamePosition,
                 normalized.Length,
-                mode.Value);
+                mode.Value,
+                standardLibraries);
             if (restriction is not null)
             {
                 restrictions.Add(restriction);

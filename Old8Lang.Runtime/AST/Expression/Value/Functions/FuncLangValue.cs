@@ -99,7 +99,7 @@ public partial class FuncLangValue : ImportInfo
 
         var cloned = new FuncLangValue(
             Id,
-            Ids is null ? [] : new List<LangId>(Ids),
+            Ids is null ? [] : [.. Ids],
             BlockStatement,
             GenericParameters,
             Position,

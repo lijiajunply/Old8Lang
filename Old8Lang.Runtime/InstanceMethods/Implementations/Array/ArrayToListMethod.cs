@@ -28,7 +28,7 @@ public class ArrayToListMethod : BaseInstanceMethod
 
     public static List<object?> ToListHelper(object[] array)
     {
-        return new List<object?>(array);
+        return [.. array];
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters)

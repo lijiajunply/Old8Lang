@@ -26,6 +26,7 @@ import argparse
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,63 @@ sys.path.insert(0, str(REPO / "tests" / "Tools"))
 sys.path.insert(0, str(TOOLS_DIR))
 
 TEST_PROJECTS = ("Parser", "Conformance", "Runtime", "Backends", "Libraries", "LanguageServer", "Integration")
+CODEGEN_CONFIG = "Old8Lang.CodeGen/visitor-codegen.json"
+
+
+def codegen_check_command(configuration: str) -> list[str]:
+    return [
+        "dotnet",
+        f"Old8Lang.CodeGen/bin/{configuration}/net10.0/Old8Lang.CodeGen.dll",
+        "--check",
+        "--config",
+        CODEGEN_CONFIG,
+    ]
+
+
+def run_codegen_check(configuration: str, repo: Path = REPO) -> int:
+    dll = repo / "Old8Lang.CodeGen" / "bin" / configuration / "net10.0" / "Old8Lang.CodeGen.dll"
+    if not dll.exists():
+        print(
+            f"未找到 Old8Lang.CodeGen 构建产物：{dll.relative_to(repo) if repo in dll.parents else dll}；请先构建 Old8Lang.slnx。",
+            file=sys.stderr,
+        )
+        return 1
+    return run_step("CodeGen 生成物漂移检查（--check）", codegen_check_command(configuration))
+
+
+def hooks_configured(repo: Path = REPO) -> bool:
+    try:
+        completed = subprocess.run(
+            ["git", "config", "--get", "core.hooksPath"],
+            cwd=repo, capture_output=True, text=True,
+        )
+    except OSError:
+        return False
+    return completed.returncode == 0 and completed.stdout.strip() == ".githooks"
+
+
+def install_hooks(repo: Path = REPO) -> int:
+    completed = subprocess.run(["git", "config", "core.hooksPath", ".githooks"], cwd=repo)
+    if completed.returncode != 0:
+        print("设置 git core.hooksPath 失败。", file=sys.stderr)
+        return completed.returncode or 1
+    for name in ("pre-commit", "commit-msg"):
+        hook = repo / ".githooks" / name
+        if hook.exists():
+            hook.chmod(hook.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    print("已启用仓库 Git Hooks：core.hooksPath=.githooks。")
+    return 0
+
+
+def maybe_hint_hooks(repo: Path = REPO, environ: dict[str, str] | None = None) -> None:
+    env = os.environ if environ is None else environ
+    if env.get("CI"):
+        return
+    if not hooks_configured(repo):
+        print(
+            "提示：尚未启用仓库 Git Hooks，可运行 python3 tools/dev_check.py --install-hooks 启用。",
+            file=sys.stderr,
+        )
 
 
 def dotnet_env() -> dict[str, str]:
@@ -197,7 +255,12 @@ def main() -> int:
     parser.add_argument("--examples-modes", default="f,vm,il", help="全文本示例运行模式（默认 f,vm,il）")
     parser.add_argument("--no-examples", action="store_true", help="跳过 Docs/examples 全文本运行测试")
     parser.add_argument("--base", help="受影响范围的比较基准，默认为与 master 的合并基点")
+    parser.add_argument("--install-hooks", action="store_true", help="配置 git core.hooksPath=.githooks 并确保钩子可执行")
     args = parser.parse_args()
+
+    if args.install_hooks:
+        return install_hooks()
+    maybe_hint_hooks()
 
     tier = "fast" if args.fast else args.tier
     configuration = args.configuration or ("Release" if tier == "full" else "Debug")
@@ -255,6 +318,10 @@ def main() -> int:
     )
     if build != 0:
         return build
+
+    codegen_rc = run_codegen_check(configuration)
+    if codegen_rc != 0:
+        return codegen_rc
 
     if tier == "standard":
         arch_rc = run_dotnet_test(

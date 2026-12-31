@@ -32,10 +32,13 @@ public class MathLibVectorAddTests
         Assert.Equal([4.0, 6.0], result);
     }
 
+    private static readonly double[] firstVector = [ 1.0, 2.0 ];
+    private static readonly double[] secondVector = [ 3.0, 4.0 ];
+
     [Fact]
     public void VectorAdd_WithHostArrays_KeepsHostCallContract()
     {
-        Assert.Equal([4.0, 6.0], MathLib.VectorAdd(new[] { 1.0, 2.0 }, new[] { 3.0, 4.0 }));
+        Assert.Equal([4.0, 6.0], MathLib.VectorAdd(firstVector, secondVector));
         object[] nestedVectors = [new[] { 1.0, 2.0 }, new[] { 3.0, 4.0 }];
         Assert.Equal([4.0, 6.0], MathLib.VectorAdd(nestedVectors));
     }

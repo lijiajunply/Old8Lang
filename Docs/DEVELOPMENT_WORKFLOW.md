@@ -171,6 +171,17 @@ Old8Lang 当前明确将 `record`、`required` 作为正式保留关键字。这
 - Token 枚举数值已有序列化兼容约束。新增身份不得移动已有值，涉及持久格式变化时必须提供版本处理与兼容证据。
 - 验证必须覆盖词法身份、完整单词边界、字符串与注释不触发、上下文词的语法用法和同名变量/成员/函数用法、源码位置与错误恢复。随后遵循语法、解释、IL、VM 的测试顺序。代码审查需检查未登记语法词及 Parser 内手工字符串分派。
 
+### 4.3 AI 治理与规则下沉原则
+
+修复 AI 高频失误后，不要继续往 `AGENTS.md` 加散文补丁。按下面四级优先级把规则下沉为自动门禁；`AGENTS.md` 只保留索引与精简后的硬规则（`R-DOCS-04` 限制 180 行）：
+
+1. **编译期**：Roslyn Analyzer（`Old8Lang.Analyzers` 的 `O8A*` 规则）或 `.editorconfig` 的 `CA*`/`IDE*` 规则；报错消息必须自带修法。
+2. **仓库确定性门禁**：`tests/Tools/check_layout.py`（`R-LAYOUT-*`、`R-DOCS-*`）、`tests/Tools/contract_rules.py`、`dev_check.py`/`run_tests.py`（如 CodeGen `--check`）、`Architecture` 边界测试。
+3. **行为契约**：`Conformance` 契约用例、性质测试或三模式差分测试。
+4. **文档/技能**：只有确实无法机器化的条目才写入 `AGENTS.md` 或 `.agents/skills/`，且保持极简、单一真相源引用。
+
+收尾时对照清单在 `.agents/skills/old8lang-dev/references/checklists.md` 的「F. 收尾」逐项确认。
+
 ## 5. 类型系统要点
 
 - 解释模式：动态类型 + 运行时检查，类型注解可选。
@@ -362,8 +373,8 @@ python3 tools/dev_check.py --tier full
 # 单独运行 Docs/examples 全文本三模式冒烟（-f / -vm / -il）
 python3 tools/run_examples.py
 
-# 启用版本化的提交前检查与提交信息校验
-git config core.hooksPath .githooks
+# 启用版本化的提交前检查与提交信息校验（配置 git config core.hooksPath=.githooks 并确保钩子可执行）
+python3 tools/dev_check.py --install-hooks
 ```
 
 提交信息遵循 Conventional Commits：`<type>(<scope>): <subject>` 或 `<type>: <subject>`

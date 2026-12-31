@@ -73,6 +73,8 @@
 
 ## F. 收尾（任何任务）
 
+- [ ] **踩坑 → 下沉门禁**：若本次踩到 AI 容易再犯的坑，按四级优先级沉淀并防止复发：编译期 Analyzer/`.editorconfig` → `check_layout.py`/`contract_rules.py`/`Architecture` → `Conformance` 契约/性质/差分测试 → 极简文档/技能；禁止往 `AGENTS.md` 堆散文补丁
+- [ ] `AGENTS.md` 未写入任务方案或单次进度（`R-DOCS-04`），文档索引无孤儿（`R-DOCS-02`）
 - [ ] `dotnet build Old8Lang.slnx` 通过
 - [ ] 受影响测试全部通过，失败项已如实记录
 - [ ] 文档与 CHANGELOG 按规则同步

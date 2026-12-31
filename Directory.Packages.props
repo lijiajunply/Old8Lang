@@ -25,6 +25,7 @@
     <PackageVersion Include="Irihi.Ursa.Themes.Semi" Version="2.3.2" />
     <PackageVersion Include="Jint" Version="4.18.1" />
     <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />

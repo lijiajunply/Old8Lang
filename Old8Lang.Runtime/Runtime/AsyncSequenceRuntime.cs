@@ -252,6 +252,7 @@ public static class AsyncSequenceRuntime
                 // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 catch (OperationCanceledException) when (sessionCts.IsCancellationRequested)
                 {
+                    // 会话已取消，清理阶段无需再向上传播取消异常。
                 }
                 catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {

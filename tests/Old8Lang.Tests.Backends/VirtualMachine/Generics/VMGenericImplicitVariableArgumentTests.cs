@@ -17,6 +17,7 @@ public class VMGenericImplicitVariableArgumentTests
             return x
         }
         """;
+    private static readonly int[] expectedItems = [ 1, 2, 3 ];
 
     [Fact]
     public void GenericFunction_VariableIntArgument_InfersFromRuntimeValue()
@@ -58,7 +59,7 @@ public class VMGenericImplicitVariableArgumentTests
             .Cast<object?>()
             .Select(Convert.ToInt32)
             .ToList();
-        Assert.Equal(new[] { 1, 2, 3 }, items);
+        Assert.Equal(expectedItems, items);
 
         // 解释器（-f）的 GenericTypeInference 只认基础字面量与类实例，列表实参目前会报
         // 「无法推断泛型函数」；这里按 IL 模式的既有结果对齐运行期语义（已记入 changes/Todo.md）。

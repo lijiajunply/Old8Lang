@@ -196,6 +196,7 @@ public class TestRunProtocolCliTests : IDisposable
         })
         TestRunner.RunAll()
         """;
+    private static readonly string[] counterAttributes = [ "tests", "failures", "errors" ];
 
     [Theory]
     [InlineData("-f")]
@@ -288,7 +289,7 @@ public class TestRunProtocolCliTests : IDisposable
     }
 
     private static string Counters(XElement root) => string.Join(' ',
-        new[] { "tests", "failures", "errors" }.Select(name => root.Attribute(name)?.Value));
+        counterAttributes.Select(name => root.Attribute(name)?.Value));
 
     private static List<JsonElement> ReadEvents(string path)
     {

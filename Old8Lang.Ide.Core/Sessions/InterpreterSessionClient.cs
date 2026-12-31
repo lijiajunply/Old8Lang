@@ -57,10 +57,7 @@ public sealed class InterpreterSessionClient : IDisposable
     {
         lock (_gate)
         {
-            if (_disposed)
-            {
-                throw new ObjectDisposedException(nameof(InterpreterSessionClient));
-            }
+            ObjectDisposedException.ThrowIf(_disposed, this);
 
             if (_process is { HasExited: false })
             {

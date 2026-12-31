@@ -89,6 +89,7 @@ public class ArchitectureProjectDependencyTests
     private static readonly IReadOnlyDictionary<string, string[]> AllowedProjectReferences =
         new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
+            ["Old8Lang.Analyzers/Old8Lang.Analyzers.csproj"] = [],
             ["Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj"] =
             [
                 "Old8Lang.Compiler/Old8Lang.Compiler.csproj",
@@ -241,6 +242,7 @@ public class ArchitectureProjectDependencyTests
             ],
             ["tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj"] =
             [
+                "Old8Lang.Analyzers/Old8Lang.Analyzers.csproj",
                 "Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj",
                 "Old8Lang.Compiler/Old8Lang.Compiler.csproj",
                 "Old8Lang.Concurrency/Old8Lang.Concurrency.csproj",
@@ -323,7 +325,7 @@ public class ArchitectureProjectDependencyTests
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(38, solutionProjects.Length);
+        Assert.Equal(39, solutionProjects.Length);
         Assert.Equal(
             AllowedProjectReferences.Keys.OrderBy(path => path, StringComparer.Ordinal),
             solutionProjects);

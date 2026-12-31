@@ -164,6 +164,53 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 冻结空目录（失败关闭）。进程级 `StandardLibraryRegistry` 仅作为 CLI/LSP 与无参构造器的兼容边界，
 入口清单与隔离测试由 `tests/Old8Lang.Tests.Integration/Architecture/HostModuleIsolationTests.cs` 覆盖。
 
+### 2.0.1 全部项目分层清单（39 个项目）
+
+解决方案 `Old8Lang.slnx` 共 39 个项目，依赖方向与白名单由
+`tests/Old8Lang.Tests.Integration/Architecture/ArchitectureProjectDependencyTests.cs` 固定。
+
+| 层 | 项目 | 职责与边界 |
+|---|---|---|
+| 治理与工具 | `Old8Lang.Analyzers` | `netstandard2.0` 编译期 Roslyn 分析器（`O8A001`–`O8A003`），由根 `Directory.Build.targets` 挂载 |
+| 治理与工具 | `Old8Lang.CodeGen` | `IVisitor` 与 `Accept` 生成器，支持 `--check` 防漂移与孤儿清理 |
+| 基础 | `Old8Lang.Core` | 源位置、语言元数据、`Old8Exception`/`SyntaxError`、词法与预处理器、文档注释模型（只引用 BCL） |
+| 语法 | `Old8Lang.Syntax` | `LangParser` 与专用解析器、AST 语法节点、`IVisitor` 生成模型（只引用 Core） |
+| 运行时 | `Old8Lang.Runtime` | 运行时值、内置函数、实例方法与模块/类型系统、字节码格式、共享契约、静态语义分析 |
+| 后端 | `Old8Lang.Interpreter` | `InterpreterVisitor`、`LangInterpreter`、解释器调试器（只引用 Runtime） |
+| 后端 | `Old8Lang.Compiler` | `CSharpTranspiler`、Roslyn 编译驱动与缓存、持久化 DLL、IL 校验与反汇编（只引用 Runtime） |
+| 后端 | `Old8Lang.VirtualMachine` | `BytecodeVisitor`、`BytecodeCompiler`、VM 引擎、调试/分析/Interop（只引用 Runtime） |
+| 侧向 | `Old8Lang.Concurrency` | 并发资源、线程调度与同步原语（不依赖执行后端） |
+| 侧向 | `Old8Lang.Observability` | 性能监控、分析与报告模型（不依赖执行后端） |
+| 侧向 | `Old8Lang.ProjectSystem` | `o8package.json` 与环境配置（不含运行时包加载） |
+| 装配 | `Old8Lang.Modules.Abstractions` | 模块描述接口（不含任何扩展程序集绑定） |
+| 装配 | `Old8Lang.Modules.Official` | 官方模块具体类型绑定（标准库与扩展库） |
+| 装配 | `Old8Lang.Hosting` | 组合根：`Old8HostBuilder`/`Old8Host`，逐宿主装配后端与官方模块目录 |
+| 装配 | `Old8Lang.Playground.Core` | 浏览器组合根、导入与字节码预检、单文件 VM 执行（独立模块目录） |
+| 应用支撑 | `Old8Lang.Tooling.Protocol` | IDE 与语言服务器/Worker 间的纯 DTO 协议 |
+| 应用支撑 | `Old8Lang.Ide.Core` | 桌面 IDE 的无 UI 核心（工作区、快捷键、搜索、视图模型契约） |
+| 应用支撑 | `Old8Lang.LanguageServer` | LSP 服务 |
+| 应用 | `apps/Old8Lang.App` | 命令行应用 |
+| 应用 | `apps/Old8Lang.Ide` | Avalonia 桌面 IDE（禁止编译期引用执行后端、AST、LanguageServer 与 Worker） |
+| 应用 | `apps/Old8Lang.Playground` | WebAssembly 宿主、Worker 与编辑器页面 |
+| 应用 | `apps/Old8Lang.Tooling.Worker` | IDE 伴随进程（Tooling Worker） |
+| 扩展库 | `libs/Old8LangLib` | 标准库（数学、字符串、文件、集合、JSON、向量等） |
+| 扩展库 | `libs/Old8Lang.NetLib` | 网络库 |
+| 扩展库 | `libs/Old8Lang.SerializationLib` | 序列化库 |
+| 扩展库 | `libs/Old8Lang.DatabaseLib` | 数据库库 |
+| 扩展库 | `libs/Old8Lang.MachineLearningLib` | 机器学习库 |
+| 扩展库 | `libs/Old8Lang.GuiLib` | GUI 运行时 |
+| 扩展库 | `libs/Old8Lang.GuiLib.Avalonia` | GUI 的 Avalonia 绑定 |
+| 扩展库 | `libs/Old8Lang.SonqelraDsl` | DSL 插件示例（按包依赖分发，不引用相邻仓库源码） |
+| 测试 | `tests/Old8Lang.Tests.Parser` | 词法、预处理、语法、AST 与语法诊断 |
+| 测试 | `tests/Old8Lang.Tests.Conformance` | 三模式共享契约、Api 语言绑定、组合与文件桥接 |
+| 测试 | `tests/Old8Lang.Tests.Runtime` | 运行时值、类型系统、分派、诊断与并发机制 |
+| 测试 | `tests/Old8Lang.Tests.Backends` | 解释 / IL / 字节码后端专属机制与现场验证 |
+| 测试 | `tests/Old8Lang.Tests.Libraries` | 扩展库的直接 C# 能力 |
+| 测试 | `tests/Old8Lang.Tests.LanguageServer` | LSP 协议端到端与文档状态 |
+| 测试 | `tests/Old8Lang.Tests.Integration` | CLI、项目系统、程序集边界（`Architecture/`）与测试工具自测 |
+| 测试 | `tests/Old8Lang.Tests.Shared` | 非测试工具库（IO、进程、配置、产物），禁止导入测试 SDK |
+| 测试 | `Old8Lang.Benchmarks` | 性能基准测量（非测试项目） |
+
 ### 2.1 模块关系图
 
 ```text

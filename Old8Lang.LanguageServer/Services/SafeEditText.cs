@@ -73,7 +73,7 @@ internal static class SafeEditText
         var trimmed = line.Trim();
         return trimmed.StartsWith("//", StringComparison.Ordinal) ||
                trimmed.StartsWith("/*", StringComparison.Ordinal) ||
-               trimmed.StartsWith("*", StringComparison.Ordinal) ||
+               trimmed.StartsWith('*') ||
                trimmed.StartsWith("*/", StringComparison.Ordinal);
     }
 

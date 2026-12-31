@@ -868,6 +868,7 @@ public partial class FunctionParser(
         }
         catch (Old8Exception)
         {
+            // 类型注解试探解析失败时回退到通用路径，由后续解析报告最终错误。
         }
 
         CurrentIndex = savedIndex;

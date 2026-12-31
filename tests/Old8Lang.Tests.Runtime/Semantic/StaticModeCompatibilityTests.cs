@@ -16,7 +16,6 @@ public class StaticModeCompatibilityTests
     [Fact]
     public void StaticInterpreterOnlyModule_IsRestrictedOnlyInIlAndVm()
     {
-        var original = StandardLibraryRegistry.DefaultCatalog;
         var catalog = new StandardLibraryCatalog();
         catalog.Register(new StandardLibraryModuleDescriptor(
             RestrictedModuleName,
@@ -27,45 +26,56 @@ public class StaticModeCompatibilityTests
             GuiModuleName,
             "TestAssembly",
             []));
-        StandardLibraryRegistry.SetDefaultCatalog(catalog);
-        try
-        {
-            var position = new SourcePosition(2, 8);
-            foreach (var mode in new[] { SemanticTargetMode.Il, SemanticTargetMode.Vm })
-            {
-                var restriction = StaticModeCompatibility.GetImportRestriction(
-                    RestrictedModuleName,
-                    position,
-                    RestrictedModuleName.Length,
-                    mode);
-                Assert.NotNull(restriction);
-                Assert.Equal(StaticDiagnosticCodes.ModeIncompatible, restriction.DiagnosticCode);
-                Assert.Equal(StaticDiagnosticSource.ModeSourceName, restriction.Source);
-                Assert.Equal(2, restriction.Line);
-                Assert.Equal(8, restriction.Column);
-                Assert.Equal(8 + RestrictedModuleName.Length, restriction.EndColumn);
-                Assert.Contains(mode == SemanticTargetMode.Il ? "IL" : "VM", restriction.Reason);
-                Assert.Contains(RestrictedModuleName, restriction.Reason);
-            }
 
-            Assert.Null(StaticModeCompatibility.GetImportRestriction(
+        var position = new SourcePosition(2, 8);
+        foreach (var mode in new[] { SemanticTargetMode.Il, SemanticTargetMode.Vm })
+        {
+            var restriction = StaticModeCompatibility.GetImportRestriction(
                 RestrictedModuleName,
                 position,
                 RestrictedModuleName.Length,
-                SemanticTargetMode.Interpreter));
+                mode,
+                catalog);
+            Assert.NotNull(restriction);
+            Assert.Equal(StaticDiagnosticCodes.ModeIncompatible, restriction.DiagnosticCode);
+            Assert.Equal(StaticDiagnosticSource.ModeSourceName, restriction.Source);
+            Assert.Equal(2, restriction.Line);
+            Assert.Equal(8, restriction.Column);
+            Assert.Equal(8 + RestrictedModuleName.Length, restriction.EndColumn);
+            Assert.Contains(mode == SemanticTargetMode.Il ? "IL" : "VM", restriction.Reason);
+            Assert.Contains(RestrictedModuleName, restriction.Reason);
+        }
 
-            foreach (var mode in new[] { SemanticTargetMode.Interpreter, SemanticTargetMode.Il, SemanticTargetMode.Vm })
-            {
-                Assert.Null(StaticModeCompatibility.GetImportRestriction(
-                    GuiModuleName,
-                    position,
-                    GuiModuleName.Length,
-                    mode));
-            }
-        }
-        finally
+        Assert.Null(StaticModeCompatibility.GetImportRestriction(
+            RestrictedModuleName,
+            position,
+            RestrictedModuleName.Length,
+            SemanticTargetMode.Interpreter,
+            catalog));
+
+        foreach (var mode in new[] { SemanticTargetMode.Interpreter, SemanticTargetMode.Il, SemanticTargetMode.Vm })
         {
-            StandardLibraryRegistry.SetDefaultCatalog(original);
+            Assert.Null(StaticModeCompatibility.GetImportRestriction(
+                GuiModuleName,
+                position,
+                GuiModuleName.Length,
+                mode,
+                catalog));
         }
+    }
+
+    [Fact]
+    public void WithoutExplicitCatalog_FallsBackToDefaultCatalog()
+    {
+        var defaultCatalog = StandardLibraryRegistry.DefaultCatalog;
+        Assert.NotNull(defaultCatalog);
+
+        var restriction = StaticModeCompatibility.GetImportRestriction(
+            RestrictedModuleName,
+            new SourcePosition(1, 1),
+            RestrictedModuleName.Length,
+            SemanticTargetMode.Il);
+
+        Assert.Null(restriction);
     }
 }

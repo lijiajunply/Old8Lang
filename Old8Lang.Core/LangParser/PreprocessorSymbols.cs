@@ -24,7 +24,7 @@ public class PreprocessorSymbols
     /// <param name="predefinedSymbols">预定义符号列表</param>
     public PreprocessorSymbols(IEnumerable<string> predefinedSymbols)
     {
-        _symbols = new HashSet<string>(predefinedSymbols);
+        _symbols = [.. predefinedSymbols];
     }
 
     /// <summary>

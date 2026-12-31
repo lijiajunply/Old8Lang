@@ -30,6 +30,7 @@
     <Project Path="tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj" />
     <Project Path="tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj" />
   </Folder>
+  <Project Path="Old8Lang.Analyzers/Old8Lang.Analyzers.csproj" />
   <Project Path="Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj" />
   <Project Path="Old8Lang.CodeGen/Old8Lang.CodeGen.csproj" />
   <Project Path="Old8Lang.Compiler/Old8Lang.Compiler.csproj" />

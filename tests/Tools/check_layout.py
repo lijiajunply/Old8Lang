@@ -457,6 +457,94 @@ def resolve_doc_link(base: Path, target: str) -> Path:
     return (base / clean).resolve()
 
 
+def markdown_link_targets(text: str) -> list[str]:
+    """提取忽略围栏代码块后的 Markdown 链接目标（保留原始行号无关）。"""
+    stripped = re.sub(r"```.*?```", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    return [match.group(1).strip() for match in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", stripped)]
+
+
+def resolve_link_set(base: Path, targets: list[str]) -> set[Path]:
+    resolved: set[Path] = set()
+    for target in targets:
+        if not target or target.startswith(("#", "http://", "https://", "mailto:")):
+            continue
+        if "<" in target or ">" in target:
+            continue
+        resolved.add(resolve_doc_link(base, target))
+    return resolved
+
+
+def check_changelog_structure(text: str) -> list[str]:
+    problems: list[str] = []
+    lines = text.splitlines()
+    in_section = False
+    for index, line in enumerate(lines):
+        if line.startswith("## "):
+            in_section = True
+            continue
+        if in_section and line.lstrip().startswith("```"):
+            problems.append(f"[R-DOCS-03] Docs/CHANGELOG.md:{index + 1} 章节正文不得包含围栏代码块")
+    sections = [(index, line.strip()) for index, line in enumerate(lines) if line.startswith("## ")]
+    boundary = "## v1.0.0 (2026-11-28)"
+    for position, (start, heading) in enumerate(sections):
+        if heading == boundary:
+            break
+        end = sections[position + 1][0] if position + 1 < len(sections) else len(lines)
+        group_count = 0
+        for offset in range(start + 1, end):
+            line = lines[offset]
+            if not line.startswith("**"):
+                continue
+            group_count += 1
+            heading_text = line.strip()
+            if heading_text not in ("**语法**", "**API**"):
+                problems.append(
+                    f"[R-DOCS-03] Docs/CHANGELOG.md:{offset + 1} 非法分组标题: {heading_text}（仅允许 **语法** 或 **API**）")
+        if group_count == 0:
+            problems.append(
+                f"[R-DOCS-03] Docs/CHANGELOG.md:{start + 1} 章节缺少 **语法** 或 **API** 分组: {heading}")
+    return problems
+
+
+def check_agents_budget(text: str) -> list[str]:
+    problems: list[str] = []
+    line_count = len(text.splitlines())
+    if line_count > 180:
+        problems.append(f"[R-DOCS-04] AGENTS.md 共 {line_count} 行，超过 180 行文本债预算，请下沉到 Docs/ 或门禁")
+    for index, line in enumerate(text.splitlines()):
+        if re.search(r"changes/\d{4}-\d{2}-\d{2}-", line):
+            problems.append(
+                f"[R-DOCS-04] AGENTS.md:{index + 1} 不得混入具体日期 change 目录链接或单次任务进度: {line.strip()}")
+    return problems
+
+
+def check_doc_governance(repo: Path) -> list[str]:
+    problems: list[str] = []
+    docs_dir = repo / "Docs"
+    readme = docs_dir / "README.md"
+    agents = repo / "AGENTS.md"
+    if docs_dir.is_dir() and readme.exists():
+        readme_links = resolve_link_set(readme.parent, markdown_link_targets(readme.read_text(encoding="utf-8", errors="replace")))
+        agents_links = (
+            resolve_link_set(repo, markdown_link_targets(agents.read_text(encoding="utf-8", errors="replace")))
+            if agents.exists() else None
+        )
+        for doc in sorted(docs_dir.glob("*.md")):
+            if doc.name == "README.md":
+                continue
+            rel = doc.relative_to(repo).as_posix()
+            if doc.resolve() not in readme_links:
+                problems.append(f"[R-DOCS-02] {rel}: 未在 Docs/README.md 中建立有效链接")
+            if agents_links is not None and doc.resolve() not in agents_links:
+                problems.append(f"[R-DOCS-02] {rel}: 未在 AGENTS.md 中建立有效链接")
+    changelog = docs_dir / "CHANGELOG.md"
+    if changelog.exists():
+        problems.extend(check_changelog_structure(changelog.read_text(encoding="utf-8", errors="replace")))
+    if agents.exists():
+        problems.extend(check_agents_budget(agents.read_text(encoding="utf-8", errors="replace")))
+    return problems
+
+
 def check_docs(repo: Path) -> list[str]:
     problems: list[str] = []
     doc_files: list[Path] = []
@@ -486,6 +574,7 @@ def check_docs(repo: Path) -> list[str]:
                 rel = path.relative_to(repo).as_posix()
                 line = text.count("\n", 0, match.start()) + 1
                 problems.append(f"[R-DOCS] {rel}:{line} 失效链接: {target}")
+    problems.extend(check_doc_governance(repo))
     return problems
 
 
@@ -937,6 +1026,87 @@ def _self_test() -> int:
             failures.append(f"docs: 代码块后断链行号偏移 {docs_problems}, expected line {actual_line}")
         else:
             checks.append(("M-docs-fence-line", "R-DOCS", True))
+
+    # M-docs-governance R-DOCS-02/03/04 正反例
+    def expect_docs_governance(name: str, files: dict[str, str], rule: str | None) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for relative, content in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            problems = check_doc_governance(root)
+            matched = [problem for problem in problems if rule is None or rule in problem]
+            if rule is None:
+                ok = not problems
+                if not ok:
+                    failures.append(f"{name}: 期望通过但命中 {problems}")
+            else:
+                ok = bool(matched)
+                if not ok:
+                    failures.append(f"{name}: 期望命中 {rule}，实际 {problems}")
+            checks.append((name, rule or "clean", ok))
+
+    governance_base = {
+        "Docs/README.md": "[a](./a.md) [b](./b.md)\n",
+        "Docs/a.md": "ok\n",
+        "Docs/b.md": "ok\n",
+        "AGENTS.md": "[a](Docs/a.md) [b](Docs/b.md)\n",
+    }
+    expect_docs_governance("M-docs-02-clean", governance_base, None)
+    for name, files in (
+        ("M-docs-02-missing-readme-link", {**governance_base, "Docs/README.md": "[a](./a.md)\n"}),
+        ("M-docs-02-missing-agents-link", {**governance_base, "AGENTS.md": "[a](Docs/a.md)\n"}),
+    ):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for relative, content in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            problems = check_doc_governance(root)
+            if not any("[R-DOCS-02]" in p and "b.md" in p for p in problems):
+                failures.append(f"{name}: 未检测到孤儿文档 {problems}")
+            else:
+                checks.append((name, "R-DOCS-02", True))
+
+    changelog_clean = """# 更新记录
+
+## 2026-12-31
+
+**语法**
+
+- 新语法
+
+**API**
+
+- 新 API
+
+- **说明**：列表项加粗不算分组标题
+
+## v1.0.0 (2026-11-28)
+
+**语法 / 语义**
+
+- 历史冻结格式允许保留
+"""
+    expect_docs_governance("M-docs-03-clean", {"Docs/CHANGELOG.md": changelog_clean}, None)
+    for name, text in (
+        ("M-docs-03-fence", changelog_clean.replace("- 新语法", "```old8\nx <- 1\n```")),
+        ("M-docs-03-bad-group", changelog_clean.replace("**语法**", "**语法**（数组）")),
+        ("M-docs-03-unknown-group", changelog_clean.replace("**API**", "**语义**")),
+        ("M-docs-03-missing-group", "## 2026-12-31\n\n只有正文，没有分组标题。\n"),
+    ):
+        expect_docs_governance(name, {"Docs/CHANGELOG.md": text}, "R-DOCS-03")
+
+    expect_docs_governance("M-docs-04-clean", {"AGENTS.md": "[待办](changes/Todo.md)\nchanges/<日期>-<简述>/\n"}, None)
+    expect_docs_governance("M-docs-04-budget", {"AGENTS.md": "\n".join(f"line {i}" for i in range(181)) + "\n"}, "R-DOCS-04")
+    expect_docs_governance(
+        "M-docs-04-dated-change",
+        {"AGENTS.md": "见 [方案](changes/2026-12-31-AI治理与门禁加固/spec.md)\n"},
+        "R-DOCS-04",
+    )
+    expect_docs_governance("M-docs-04-exactly-180", {"AGENTS.md": "\n".join(f"line {i}" for i in range(180)) + "\n"}, None)
 
     if failures:
         print("布局门禁自测失败：", file=sys.stderr)

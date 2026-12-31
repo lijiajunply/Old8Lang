@@ -122,6 +122,7 @@ public sealed partial class LoopbackEchoServer : IDisposable
         }
         catch (Exception error) when (error is IOException or HttpListenerException or ObjectDisposedException or WebSocketException)
         {
+            // 客户端提前断开属于预期情况，服务端不将其视为失败。
         }
     }
 

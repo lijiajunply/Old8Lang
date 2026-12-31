@@ -1235,10 +1235,7 @@ public class VectorN
     /// <returns>点积结果</returns>
     public double Dot(VectorN other)
     {
-        if (other == null)
-        {
-            throw new ArgumentNullException(nameof(other));
-        }
+        ArgumentNullException.ThrowIfNull(other);
 
         if (Dimension != other.Dimension)
         {
@@ -1279,10 +1276,7 @@ public class VectorN
     /// <returns>距离</returns>
     public double Distance(VectorN other)
     {
-        if (other == null)
-        {
-            throw new ArgumentNullException(nameof(other));
-        }
+        ArgumentNullException.ThrowIfNull(other);
 
         if (Dimension != other.Dimension)
         {
@@ -1344,10 +1338,7 @@ public class VectorN
     /// <returns>插值结果向量</returns>
     public VectorN Lerp(VectorN other, double t)
     {
-        if (other == null)
-        {
-            throw new ArgumentNullException(nameof(other));
-        }
+        ArgumentNullException.ThrowIfNull(other);
 
         if (Dimension != other.Dimension)
         {
@@ -1373,10 +1364,7 @@ public class VectorN
     /// <returns>投影结果向量</returns>
     public VectorN Project(VectorN other)
     {
-        if (other == null)
-        {
-            throw new ArgumentNullException(nameof(other));
-        }
+        ArgumentNullException.ThrowIfNull(other);
 
         if (Dimension != other.Dimension)
         {
@@ -1407,10 +1395,7 @@ public class VectorN
     /// <returns>反射后的向量</returns>
     public VectorN Reflect(VectorN normal)
     {
-        if (normal == null)
-        {
-            throw new ArgumentNullException(nameof(normal));
-        }
+        ArgumentNullException.ThrowIfNull(normal);
 
         if (Dimension != normal.Dimension)
         {
@@ -1498,10 +1483,7 @@ public class VectorN
     /// <returns>乘积向量</returns>
     public static VectorN operator *(VectorN vector, double scalar)
     {
-        if (vector == null)
-        {
-            throw new ArgumentNullException(nameof(vector));
-        }
+        ArgumentNullException.ThrowIfNull(vector);
 
         return vector.Multiply(scalar);
     }
@@ -1514,10 +1496,7 @@ public class VectorN
     /// <returns>乘积向量</returns>
     public static VectorN operator *(double scalar, VectorN vector)
     {
-        if (vector == null)
-        {
-            throw new ArgumentNullException(nameof(vector));
-        }
+        ArgumentNullException.ThrowIfNull(vector);
 
         return vector.Multiply(scalar);
     }
@@ -1530,10 +1509,7 @@ public class VectorN
     /// <returns>除法结果向量</returns>
     public static VectorN operator /(VectorN vector, double scalar)
     {
-        if (vector == null)
-        {
-            throw new ArgumentNullException(nameof(vector));
-        }
+        ArgumentNullException.ThrowIfNull(vector);
 
         return vector.Divide(scalar);
     }
@@ -1545,10 +1521,7 @@ public class VectorN
     /// <returns>取反后的向量</returns>
     public static VectorN operator -(VectorN vector)
     {
-        if (vector == null)
-        {
-            throw new ArgumentNullException(nameof(vector));
-        }
+        ArgumentNullException.ThrowIfNull(vector);
 
         double[] result = new double[vector.Dimension];
         for (int i = 0; i < vector.Dimension; i++)

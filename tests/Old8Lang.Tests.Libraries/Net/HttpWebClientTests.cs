@@ -174,7 +174,7 @@ public class HttpWebClientTests
             var contentLength = 0;
             if (headers.TryGetValue("Content-Length", out var lengthText))
             {
-                int.TryParse(lengthText, out contentLength);
+                contentLength = int.TryParse(lengthText, out var parsedLength) ? parsedLength : 0;
             }
 
             var bodyBytes = new byte[contentLength];

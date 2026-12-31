@@ -64,8 +64,7 @@ public class OrmWrapper : IDisposable
     /// <returns>影响的行数</returns>
     public int Insert(object entity)
     {
-        if (entity == null)
-            throw new ArgumentNullException(nameof(entity));
+        ArgumentNullException.ThrowIfNull(entity);
 
         var entityType = entity.GetType();
 
@@ -106,8 +105,7 @@ public class OrmWrapper : IDisposable
     /// <returns>影响的行数</returns>
     public int Update(object entity)
     {
-        if (entity == null)
-            throw new ArgumentNullException(nameof(entity));
+        ArgumentNullException.ThrowIfNull(entity);
 
         var entityType = entity.GetType();
         var method = GetType()
@@ -143,8 +141,7 @@ public class OrmWrapper : IDisposable
     /// <returns>影响的行数</returns>
     public int Delete(object entity)
     {
-        if (entity == null)
-            throw new ArgumentNullException(nameof(entity));
+        ArgumentNullException.ThrowIfNull(entity);
 
         var entityType = entity.GetType();
         var method = GetType()

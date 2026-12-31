@@ -70,8 +70,14 @@ public sealed class CrossFileRefactorHandler(DocumentManager documentManager)
                 {
                     result[Path.GetFullPath(file)] = File.ReadAllText(file);
                 }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (IOException)
+                {
+                    // 文件可能被占用或瞬时不可读，重构索引跳过该文件。
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // 无权限读取的文件不纳入重构索引。
+                }
             }
         }
 

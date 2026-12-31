@@ -58,8 +58,7 @@ public class CodeGenConfig
     {
         if (!File.Exists(configPath))
         {
-            Console.WriteLine($"[WARN] 配置文件不存在: {configPath}，使用默认配置");
-            return new CodeGenConfig();
+            throw new FileNotFoundException($"配置文件不存在: {configPath}", configPath);
         }
 
         var json = File.ReadAllText(configPath);
@@ -68,9 +67,20 @@ public class CodeGenConfig
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true
-        });
+        }) ?? new CodeGenConfig();
 
-        return config ?? new CodeGenConfig();
+        // 相对路径基于配置文件所在目录解析，避免依赖调用方的工作目录。
+        var configDirectory = Path.GetDirectoryName(Path.GetFullPath(configPath)) ?? Directory.GetCurrentDirectory();
+        config.ScanDirectory = ResolvePath(configDirectory, config.ScanDirectory);
+        config.OutputDirectory = ResolvePath(configDirectory, config.OutputDirectory);
+        return config;
+    }
+
+    private static string ResolvePath(string baseDirectory, string path)
+    {
+        return Path.IsPathRooted(path)
+            ? Path.GetFullPath(path)
+            : Path.GetFullPath(Path.Combine(baseDirectory, path));
     }
 
     /// <summary>

@@ -4,6 +4,9 @@ namespace Old8Lang.Tests.Integration.Ide;
 
 public class IdeBreakpointSyncTests
 {
+    private static readonly string[] expectedSent = [ "enabled", "empty" ];
+    private static readonly string[] expectedApplied = [ "latest reply" ];
+
     [Fact]
     public async Task NewestFileRevisionIsSentAfterOldReplyAndEmptySetIsPreserved()
     {
@@ -34,9 +37,11 @@ public class IdeBreakpointSyncTests
         release.SetResult();
         await Task.WhenAll(first, middle, last);
 
-        Assert.Equal(new[] { "enabled", "empty" }, sent);
-        Assert.Equal(new[] { "latest reply" }, applied);
+        Assert.Equal(expectedSent, sent);
+        Assert.Equal(expectedApplied, applied);
     }
+
+    private static readonly string[] expectedNewSessionApplied = [ "new" ];
 
     [Fact]
     public async Task NewSessionDoesNotWaitForOrApplyOldSessionReply()
@@ -57,6 +62,6 @@ public class IdeBreakpointSyncTests
         release.SetResult();
         await old;
 
-        Assert.Equal(new[] { "new" }, applied);
+        Assert.Equal(expectedNewSessionApplied, applied);
     }
 }

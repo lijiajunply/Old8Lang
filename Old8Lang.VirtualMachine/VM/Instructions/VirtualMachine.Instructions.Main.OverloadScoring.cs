@@ -371,7 +371,7 @@ public partial class VirtualMachine
         {
             var left = trimmedPattern[..arrowIndex].Trim();
             var right = trimmedPattern[(arrowIndex + 2)..].Trim();
-            if (left.StartsWith("(", StringComparison.Ordinal) && left.EndsWith(")", StringComparison.Ordinal))
+            if (left.StartsWith('(') && left.EndsWith(')'))
             {
                 var inner = left[1..^1].Trim();
                 if (inner.Length == 0)

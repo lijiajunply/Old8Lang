@@ -114,7 +114,7 @@ public class BytecodeObjectInstance
 
             var extra = GetOrCreateExtra();
             extra.Mixins = Layout is { Mixins.Length: > 0 }
-                ? new List<string>(Layout.Mixins)
+                ? [.. Layout.Mixins]
                 : [];
             return extra.Mixins;
         }
@@ -133,7 +133,7 @@ public class BytecodeObjectInstance
 
             var extra = GetOrCreateExtra();
             extra.Interfaces = Layout is { Interfaces.Length: > 0 }
-                ? new List<string>(Layout.Interfaces)
+                ? [.. Layout.Interfaces]
                 : [];
             return extra.Interfaces;
         }
@@ -228,9 +228,9 @@ public class BytecodeObjectInstance
             if (_extra.Fields is { } fields)
                 extra.Fields = new Dictionary<string, object?>(fields, StringComparer.Ordinal);
             if (_extra.Mixins is { } mixins)
-                extra.Mixins = new List<string>(mixins);
+                extra.Mixins = [.. mixins];
             if (_extra.Interfaces is { } interfaces)
-                extra.Interfaces = new List<string>(interfaces);
+                extra.Interfaces = [.. interfaces];
         }
         return clone;
     }

@@ -12,6 +12,7 @@ namespace Old8Lang.Tests.LanguageServer.Handlers.Editing;
 public class CodeActionSafetyTests
 {
     private const string Uri = "file:///test.old8";
+    private static readonly string[] allowedKinds = [ "quickfix", "refactor.extract" ];
 
     private static async Task<(DocumentManager Manager, DocumentParseResult Document, List<CodeAction> Actions)>
         QueryAsync(
@@ -177,7 +178,7 @@ public class CodeActionSafetyTests
         Assert.Contains("quickfix", codes);
         Assert.Contains("refactor.extract", codes);
         // The diagnostic range is outside the selection in this arrangement; ensure no unexpected kind slipped in.
-        Assert.All(codes, kind => Assert.Contains(kind, new[] { "quickfix", "refactor.extract" }));
+        Assert.All(codes, kind => Assert.Contains(kind, allowedKinds));
         Assert.NotEqual(combined, string.Empty);
     }
 

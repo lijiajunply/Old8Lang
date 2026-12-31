@@ -391,7 +391,7 @@ public class CompletionHandler_KeywordsTests(ITestOutputHelper output)
         var foundKeywords = keywords.Select(k => k.Label).ToHashSet();
         var missingKeywords = allKeywords.Where(k => !foundKeywords.Contains(k)).ToList();
 
-        if (missingKeywords.Any())
+        if (missingKeywords.Count != 0)
         {
             output.WriteLine("\n缺少的关键字:");
             foreach (var missing in missingKeywords)

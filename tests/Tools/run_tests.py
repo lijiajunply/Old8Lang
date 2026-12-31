@@ -41,6 +41,28 @@ def project_path(project: str) -> Path:
     return TESTS / f"Old8Lang.Tests.{project}" / f"Old8Lang.Tests.{project}.csproj"
 
 
+def codegen_check_command(configuration: str) -> list[str]:
+    return [
+        "dotnet",
+        f"Old8Lang.CodeGen/bin/{configuration}/net10.0/Old8Lang.CodeGen.dll",
+        "--check",
+        "--config",
+        "Old8Lang.CodeGen/visitor-codegen.json",
+    ]
+
+
+def run_codegen_check(configuration: str, repo: Path = REPO) -> int:
+    dll = repo / "Old8Lang.CodeGen" / "bin" / configuration / "net10.0" / "Old8Lang.CodeGen.dll"
+    if not dll.exists():
+        print(f"未找到 Old8Lang.CodeGen 构建产物: {dll}；请先构建 Old8Lang.slnx。", file=sys.stderr)
+        return 2
+    completed = subprocess.run(codegen_check_command(configuration), cwd=repo)
+    if completed.returncode != 0:
+        print("CodeGen 生成物漂移检查未通过，请运行代码生成器刷新 Generated/。", file=sys.stderr)
+        return 1
+    return 0
+
+
 def git(*args: str) -> str:
     try:
         return subprocess.check_output(["git", *args], cwd=REPO, text=True, stderr=subprocess.DEVNULL).strip()
@@ -312,6 +334,11 @@ def main() -> int:
         if build.returncode != 0:
             print("构建失败。", file=sys.stderr)
             return 2
+
+    if args.profile == "default" and not args.projects:
+        codegen_rc = run_codegen_check(args.configuration)
+        if codegen_rc != 0:
+            return codegen_rc
 
     summary = {
         "runId": run_id,

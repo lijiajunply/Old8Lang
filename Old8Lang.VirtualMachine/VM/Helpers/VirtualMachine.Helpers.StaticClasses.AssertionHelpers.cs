@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Runtime.ExceptionServices;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
@@ -210,6 +211,8 @@ public partial class VirtualMachine
         var outerFrame = frameSnapshot > 0 ? CallStack.Peek() : null;
         var outerIp = outerFrame?.IP ?? -1;
 
+        object? result = null;
+        Exception? failure = null;
         try
         {
             InvokeCallable(callable, args, position);
@@ -220,7 +223,11 @@ public partial class VirtualMachine
                     $"VM 同步重入导致求值栈下溢（快照={stackSnapshot}，当前={Stack.Count}）");
             }
 
-            return Stack.Count > stackSnapshot ? Stack.PopObject() : null;
+            result = Stack.Count > stackSnapshot ? Stack.PopObject() : null;
+        }
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            failure = caughtException;
         }
         finally
         {
@@ -228,19 +235,26 @@ public partial class VirtualMachine
             {
                 Stack.PopDiscard();
             }
-
-            if (CallStack.Count != frameSnapshot)
-            {
-                throw new InvalidOperationException(
-                    $"VM 同步重入后调用帧未恢复（期望={frameSnapshot}，实际={CallStack.Count}）");
-            }
-
-            if (outerFrame is not null &&
-                (CallStack.Count == 0 || !ReferenceEquals(CallStack.Peek(), outerFrame) || outerFrame.IP != outerIp))
-            {
-                throw new InvalidOperationException("VM 同步重入后外层调用帧或指令指针受损");
-            }
         }
+
+        if (CallStack.Count != frameSnapshot)
+        {
+            throw new InvalidOperationException(
+                $"VM 同步重入后调用帧未恢复（期望={frameSnapshot}，实际={CallStack.Count}）");
+        }
+
+        if (outerFrame is not null &&
+            (CallStack.Count == 0 || !ReferenceEquals(CallStack.Peek(), outerFrame) || outerFrame.IP != outerIp))
+        {
+            throw new InvalidOperationException("VM 同步重入后外层调用帧或指令指针受损");
+        }
+
+        if (failure is not null)
+        {
+            ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+
+        return result;
     }
 
     /// <summary>

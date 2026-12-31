@@ -473,7 +473,7 @@ public partial class BytecodeCompiler
         // 误建未初始化局部槽，遮蔽闭包环境中的共享单元。
         if (capturedVars is { Count: > 0 })
         {
-            func.CapturedVariables = new List<string>(capturedVars);
+            func.CapturedVariables = [.. capturedVars];
         }
 
         // 嵌套闭包会按引用捕获本函数的局部变量，提前为这些变量分配槽位

@@ -231,10 +231,6 @@
       "lines": 1271
     },
     {
-      "path": "Old8Lang.Syntax/LangParser/Parsers/ClassParser.cs",
-      "lines": 1682
-    },
-    {
       "path": "Old8Lang.Syntax/LangParser/Parsers/ExpressionParser.cs",
       "lines": 795
     },

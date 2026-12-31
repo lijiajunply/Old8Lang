@@ -230,7 +230,7 @@ func test():void {
         _output.WriteLine($"符号表项数量: {doc?.SymbolTable?.Count ?? 0}");
 
         // 打印诊断信息
-        if (doc?.Diagnostics != null && doc.Diagnostics.Any())
+        if (doc?.Diagnostics != null && doc.Diagnostics.Count != 0)
         {
             _output.WriteLine("\n诊断信息:");
             foreach (var diag in doc.Diagnostics)
@@ -368,7 +368,7 @@ y <- x as
         var foundTypeKeywords = keywords.Select(k => k.Label).ToHashSet();
         var missingTypeKeywords = allTypeKeywords.Where(k => !foundTypeKeywords.Contains(k)).ToList();
 
-        if (missingTypeKeywords.Any())
+        if (missingTypeKeywords.Count != 0)
         {
             _output.WriteLine("\n缺少的类型关键字:");
             foreach (var missing in missingTypeKeywords)
@@ -419,7 +419,7 @@ class MyClass implements
         var interfaceCompletions = result.Items.Where(item =>
             item.Label == "IDrawable").ToList();
 
-        if (interfaceCompletions.Any())
+        if (interfaceCompletions.Count != 0)
         {
             _output.WriteLine("✓ 找到接口类型补全");
         }

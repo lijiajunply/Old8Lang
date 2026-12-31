@@ -217,6 +217,7 @@ public static class StructuredConcurrencyRuntime
             }
             catch (ObjectDisposedException)
             {
+                // 作用域已释放，取消信号已无意义；这里仅兜底延续任务。
             }
         }, CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,

@@ -31,16 +31,19 @@ class Program
         var configPath = "visitor-codegen.json";
         var preview = false;
         var incremental = false;
+        var check = false;
 
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
                 case "--config":
-                    if (i + 1 < args.Length)
+                    if (i + 1 >= args.Length)
                     {
-                        configPath = args[++i];
+                        Console.Error.WriteLine("[ERROR] --config 缺少配置文件路径。");
+                        return 2;
                     }
+                    configPath = args[++i];
                     break;
                 case "--preview":
                     preview = true;
@@ -48,23 +51,35 @@ class Program
                 case "--incremental":
                     incremental = true;
                     break;
+                case "--check":
+                    check = true;
+                    break;
                 case "--help":
                 case "-h":
                     ShowHelp();
                     return 0;
+                default:
+                    Console.Error.WriteLine($"[ERROR] 未知参数: {args[i]}");
+                    return 2;
             }
+        }
+
+        if (check && preview)
+        {
+            Console.Error.WriteLine("[ERROR] --check 与 --preview 互斥，不能同时使用。");
+            return 2;
         }
 
         Console.WriteLine($"[INFO] 开始生成 Visitor 代码...");
         Console.WriteLine($"[INFO] 配置文件: {configPath}");
         Console.WriteLine($"[INFO] 预览模式: {(preview ? "是" : "否")}");
         Console.WriteLine($"[INFO] 增量模式: {(incremental ? "是" : "否")}");
+        Console.WriteLine($"[INFO] 漂移检查: {(check ? "是" : "否")}");
         Console.WriteLine();
 
         try
         {
-            await GenerateVisitorCode(configPath, preview, incremental);
-            return 0;
+            return await GenerateVisitorCode(configPath, preview, incremental, check);
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
@@ -89,6 +104,7 @@ class Program
         Console.WriteLine("选项:");
         Console.WriteLine("  --config <路径>     指定配置文件路径 (默认: visitor-codegen.json)");
         Console.WriteLine("  --preview           预览模式，不写入文件");
+        Console.WriteLine("  --check             漂移检查模式，不写入文件，有漂移时返回 1");
         Console.WriteLine("  --incremental       增量模式，只生成变更的文件");
         Console.WriteLine("  --dry-run           试运行模式（仅用于 make-partial）");
         Console.WriteLine("  --help, -h          显示帮助信息");
@@ -179,7 +195,7 @@ class Program
         }
     }
 
-    static async Task GenerateVisitorCode(string configPath, bool preview, bool incremental)
+    static async Task<int> GenerateVisitorCode(string configPath, bool preview, bool incremental, bool check)
     {
         // 1. 加载配置
         var config = CodeGenConfig.Load(configPath);
@@ -213,6 +229,26 @@ class Program
         var visitorCode = visitorGen.Generate();
         var visitorPath = Path.Combine(config.OutputDirectory, "IVisitor.generated.cs");
 
+        // 4. 生成 Accept 方法（内存期望集合）
+        Console.WriteLine();
+        Console.WriteLine("[STEP 3/4] 生成 Accept 方法...");
+        var acceptGen = new AcceptMethodGenerator(nodes);
+        var acceptFiles = acceptGen.GenerateAll();
+
+        var expectedFiles = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [Path.GetFileName(visitorPath)] = visitorCode
+        };
+        foreach (var (fileName, code) in acceptFiles)
+        {
+            expectedFiles[fileName] = code;
+        }
+
+        if (check)
+        {
+            return CheckGeneratedOutput(config, expectedFiles);
+        }
+
         if (preview)
         {
             Console.WriteLine();
@@ -232,12 +268,6 @@ class Program
             Console.WriteLine($"[SUCCESS] 生成 IVisitor.generated.cs ({visitorCode.Length} 字符)");
         }
 
-        // 4. 生成 Accept 方法
-        Console.WriteLine();
-        Console.WriteLine("[STEP 3/4] 生成 Accept 方法...");
-        var acceptGen = new AcceptMethodGenerator(nodes);
-        var acceptFiles = acceptGen.GenerateAll();
-
         if (preview)
         {
             Console.WriteLine($"[INFO] 将生成 {acceptFiles.Count} 个 Accept 方法文件");
@@ -254,13 +284,25 @@ class Program
             foreach (var (fileName, code) in acceptFiles)
             {
                 var filePath = Path.Combine(config.OutputDirectory, fileName);
-                if (!incremental || !File.Exists(filePath) || File.ReadAllText(filePath) != code)
+                if (!incremental || !File.Exists(filePath) ||
+                    !string.Equals(File.ReadAllText(filePath).Replace("\r\n", "\n"), code, StringComparison.Ordinal))
                 {
                     await File.WriteAllTextAsync(filePath, code);
                     writtenCount++;
                 }
             }
             Console.WriteLine($"[SUCCESS] 生成 {writtenCount}/{acceptFiles.Count} 个 Accept 方法文件");
+
+            var orphanFiles = Directory.GetFiles(config.OutputDirectory, "*.generated.cs", SearchOption.TopDirectoryOnly)
+                .Select(Path.GetFileName)
+                .Where(name => name is not null && !expectedFiles.ContainsKey(name))
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToArray();
+            foreach (var orphan in orphanFiles)
+            {
+                File.Delete(Path.Combine(config.OutputDirectory, orphan!));
+                Console.WriteLine($"[INFO] 清理孤儿文件: {orphan}");
+            }
         }
 
         // 5. 完成
@@ -281,6 +323,64 @@ class Program
             Console.WriteLine("2. 在 IOldLangTree 接口中添加 Accept 方法声明");
             Console.WriteLine("3. 编译项目验证生成的代码");
         }
+
+        return 0;
+    }
+
+    static int CheckGeneratedOutput(CodeGenConfig config, Dictionary<string, string> expectedFiles)
+    {
+        var outputDirectory = config.OutputDirectory;
+        var actualFiles = Directory.Exists(outputDirectory)
+            ? Directory.GetFiles(outputDirectory, "*.generated.cs", SearchOption.TopDirectoryOnly)
+                .Select(Path.GetFileName)
+                .Where(name => name is not null)
+                .Select(name => name!)
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToArray()
+            : [];
+
+        var actualSet = new HashSet<string>(actualFiles, StringComparer.Ordinal);
+        var missing = expectedFiles.Keys
+            .Where(name => !actualSet.Contains(name))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+
+        var mismatched = new List<string>();
+        foreach (var name in expectedFiles.Keys.Where(actualSet.Contains).OrderBy(name => name, StringComparer.Ordinal))
+        {
+            var actual = File.ReadAllText(Path.Combine(outputDirectory, name)).Replace("\r\n", "\n");
+            if (!string.Equals(actual, expectedFiles[name], StringComparison.Ordinal))
+            {
+                mismatched.Add(name);
+            }
+        }
+
+        var orphans = actualFiles
+            .Where(name => !expectedFiles.ContainsKey(name))
+            .ToList();
+
+        if (missing.Count == 0 && mismatched.Count == 0 && orphans.Count == 0)
+        {
+            Console.WriteLine($"[SUCCESS] 生成代码一致：{expectedFiles.Count} 个文件无漂移。");
+            return 0;
+        }
+
+        Console.WriteLine("[ERROR] 检测到生成代码漂移：");
+        foreach (var name in missing)
+        {
+            Console.WriteLine($"  - 缺失文件: {name}");
+        }
+        foreach (var name in mismatched)
+        {
+            Console.WriteLine($"  - 内容不一致: {name}");
+        }
+        foreach (var name in orphans)
+        {
+            Console.WriteLine($"  - 多余孤儿文件: {name}");
+        }
+        Console.WriteLine();
+        Console.WriteLine("修复命令: dotnet run --project Old8Lang.CodeGen -- --config Old8Lang.CodeGen/visitor-codegen.json");
+        return 1;
     }
 
     static async Task<int> GenerateStubsCommand(string[] args)

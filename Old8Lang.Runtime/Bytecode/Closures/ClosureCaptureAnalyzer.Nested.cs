@@ -45,7 +45,7 @@ public partial class ClosureCaptureAnalyzer
     {
         var nested = new ClosureCaptureAnalyzer();
         var body = new BlockStatement([new ReturnStatement(expression, expression.Position)]);
-        var freeVariables = nested.AnalyzeCaptures(body, new List<string>(boundParameters));
+        var freeVariables = nested.AnalyzeCaptures(body, [.. boundParameters]);
 
         _namesNeededByNestedClosures.UnionWith(freeVariables);
         _namesNeededByNestedClosures.UnionWith(nested.AssignedVariables);

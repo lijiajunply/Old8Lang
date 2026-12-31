@@ -62,7 +62,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
             {
                 if (index < 0 || index >= list.Count)
                 {
-                    throw new ArgumentOutOfRangeException(nameof(index), $"索引 {index} 超出范围");
+                    ThrowIndexOutOfRange(nameof(index), index);
                 }
 
                 var removed = list[index];
@@ -72,5 +72,10 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         }
 
         throw new ArgumentException("实例必须是 List<object?> 类型");
+    }
+
+    private static void ThrowIndexOutOfRange(string index, int value)
+    {
+        throw new ArgumentOutOfRangeException(nameof(index), $"索引 {value} 超出范围");
     }
 }

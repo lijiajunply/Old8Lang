@@ -29,7 +29,7 @@ internal static class FuncGenericTypeSyntaxHelper
         {
             var left = trimmedType[..arrowIndex].Trim();
             var right = trimmedType[(arrowIndex + 2)..].Trim();
-            if (left.StartsWith("(", StringComparison.Ordinal) && left.EndsWith(")", StringComparison.Ordinal))
+            if (left.StartsWith('(') && left.EndsWith(')'))
             {
                 var inner = left[1..^1].Trim();
                 var parameters = inner.Length == 0

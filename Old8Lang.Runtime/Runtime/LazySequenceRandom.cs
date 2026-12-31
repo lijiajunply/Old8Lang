@@ -19,10 +19,7 @@ public static class LazySequenceRandom
 
     public static int NextIndex(int exclusiveUpper)
     {
-        if (exclusiveUpper <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(exclusiveUpper));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(exclusiveUpper);
 
         var hook = TestNextIndex.Value;
         if (hook is null)

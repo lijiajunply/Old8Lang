@@ -259,7 +259,7 @@ public partial class NativeAnyLangValue : ImportInfo
             return false;
 
         var last = parameters[^1];
-        if (!last.GetCustomAttributes(typeof(ParamArrayAttribute), false).Any())
+        if (last.GetCustomAttributes(typeof(ParamArrayAttribute), false).Length == 0)
             return false;
 
         elementType = last.ParameterType.IsArray ? last.ParameterType.GetElementType()! : last.ParameterType;
@@ -484,8 +484,10 @@ public partial class NativeAnyLangValue : ImportInfo
             try
             {
                 // params 数组已由绑定器展开，其余情况复用委托缓存
-                var result = method.GetParameters().Any(parameter =>
-                                 parameter.GetCustomAttributes(typeof(ParamArrayAttribute), false).Any())
+                var parameters = method.GetParameters();
+                var hasParamArray = Array.Exists(parameters, parameter =>
+                    parameter.GetCustomAttributes(typeof(ParamArrayAttribute), false).Length > 0);
+                var result = hasParamArray
                     ? method.Invoke(InstanceObj, bound)
                     : MethodInvokerCache.Invoke(method, InstanceObj, bound);
 

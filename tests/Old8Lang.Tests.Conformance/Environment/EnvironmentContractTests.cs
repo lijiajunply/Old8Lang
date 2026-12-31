@@ -27,6 +27,7 @@ namespace Old8Lang.Tests.Conformance.Environment;
 public class EnvironmentContractTests
 {
     private static readonly TimeSpan ProcessTimeout = TimeSpan.FromSeconds(90);
+    private static readonly string[] configurationCandidates = [ "Release", "Debug" ];
 
     [Fact]
     public void Plan_MatchesRunIdAndRequestedEndpoints()
@@ -493,8 +494,7 @@ public class EnvironmentContractTests
 
     private static string FindAppAssembly()
     {
-        var candidates = new[] { "Release", "Debug" }
-            .Select(configuration => Path.Combine(
+        var candidates = configurationCandidates.Select(configuration => Path.Combine(
                 ResourceLocator.RepositoryRoot, "apps", "Old8Lang.App", "bin", configuration, "net10.0", "Old8Lang.App.dll"))
             .Where(File.Exists)
             .OrderByDescending(File.GetLastWriteTimeUtc)

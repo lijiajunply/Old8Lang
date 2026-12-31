@@ -9,6 +9,7 @@ namespace Old8Lang.Tests.Runtime.Testing;
 public sealed class JUnitReportWriterTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"old8-junit-{Guid.NewGuid():N}");
+    private static readonly string[] counterNames = [ "tests", "failures", "errors", "time" ];
 
     public void Dispose()
     {
@@ -81,5 +82,5 @@ public sealed class JUnitReportWriterTests : IDisposable
     }
 
     private static string Counters(XElement element) => string.Join(' ',
-        new[] { "tests", "failures", "errors", "time" }.Select(name => element.Attribute(name)?.Value));
+        counterNames.Select(name => element.Attribute(name)?.Value));
 }

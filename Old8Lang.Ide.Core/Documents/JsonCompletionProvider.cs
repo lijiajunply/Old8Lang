@@ -241,7 +241,7 @@ public static class JsonCompletionProvider
 
     private static bool IsArrayItemPath(string objectPath, string arrayPath)
         => objectPath.StartsWith(arrayPath + "[", StringComparison.Ordinal) &&
-           objectPath.EndsWith("]", StringComparison.Ordinal) &&
+           objectPath.EndsWith(']') &&
            objectPath.Count(c => c == '.') == arrayPath.Count(c => c == '.');
 
     private static string PendingKeyPath(string text, int offset, string enclosingPath)

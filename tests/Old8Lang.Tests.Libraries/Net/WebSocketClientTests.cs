@@ -298,6 +298,8 @@ public class WebSocketClientTests
         }
     }
 
+    private static readonly string[] expectedTexts = [ "", "part", "barrier" ];
+
     [Fact]
     public async Task ReceiveLoop_DispatchesEmptyMessagesAndEmptyFinalFragment()
     {
@@ -329,7 +331,7 @@ public class WebSocketClientTests
         await client.ConnectAsync().WaitAsync(TimeSpan.FromSeconds(5));
         await server.WaitAsync(TimeSpan.FromSeconds(5));
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(new[] { "", "part", "barrier" }, texts);
+        Assert.Equal(expectedTexts, texts);
         Assert.Single(binaries);
         Assert.Empty(binaries[0]);
         Assert.Empty(errors);

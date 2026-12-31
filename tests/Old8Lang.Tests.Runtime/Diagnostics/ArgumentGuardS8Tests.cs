@@ -11,6 +11,8 @@ public class ArgumentGuardS8Tests
 {
     private static SourcePosition Pos => new(7, 3, "guard.old8");
 
+    private static readonly int[] singleIntArgument = [ 1 ];
+
     private static object? Invoke(string method, params object?[] positional) =>
         LangErrorStaticApi.Invoke("ArgumentError", method, positional, [], Pos);
 
@@ -50,7 +52,7 @@ public class ArgumentGuardS8Tests
     {
         Assert.Null(Invoke("ThrowIfEmpty", "a"));
         Assert.Null(Invoke("ThrowIfEmpty", " "));
-        Assert.Null(Invoke("ThrowIfEmpty", new[] { 1 }));
+        Assert.Null(Invoke("ThrowIfEmpty", singleIntArgument));
         Assert.Null(Invoke("ThrowIfEmpty", new List<object?> { 1 }));
         Assert.Null(Invoke("ThrowIfEmpty", new Dictionary<string, int> { ["k"] = 1 }));
         Assert.Null(Invoke("ThrowIfEmpty", (1, 2)));

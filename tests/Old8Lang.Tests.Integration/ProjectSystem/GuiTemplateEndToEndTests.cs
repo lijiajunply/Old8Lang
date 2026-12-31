@@ -14,6 +14,7 @@ public class GuiTemplateEndToEndTests : IDisposable
 {
     private readonly string _tempDir;
     private readonly string _templatesHome;
+    private static readonly string[] disallowedTemplateExtensions = [ ".cs", ".csproj", ".xaml", ".axaml", ".sln", ".dll", ".props", ".targets" ];
 
     public GuiTemplateEndToEndTests()
     {
@@ -115,7 +116,7 @@ public class GuiTemplateEndToEndTests : IDisposable
         Assert.All(files, file =>
         {
             var ext = Path.GetExtension(file).ToLowerInvariant();
-            Assert.DoesNotContain(ext, new[] { ".cs", ".csproj", ".xaml", ".axaml", ".sln", ".dll", ".props", ".targets" });
+            Assert.DoesNotContain(ext, disallowedTemplateExtensions);
             var name = Path.GetFileName(file);
             Assert.NotEqual("NuGet.config", name);
             Assert.NotEqual("packages.config", name);

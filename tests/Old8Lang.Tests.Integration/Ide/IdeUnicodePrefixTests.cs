@@ -23,7 +23,7 @@ public class IdeUnicodePrefixTests
     public void EscapedStringAndCommentsSuppressUntilTheirActualEnd()
     {
         var stringText = "x <- \"a\\\"b\"";
-        var insideString = stringText.IndexOf("b", StringComparison.Ordinal);
+        var insideString = stringText.IndexOf('b');
         Assert.True(Old8EditContext.IsInCommentOrString(stringText, insideString));
         Assert.False(Old8EditContext.IsInCommentOrString(stringText, stringText.Length));
 
@@ -48,7 +48,7 @@ public class IdeUnicodePrefixTests
         Assert.False(Old8EditContext.IsInDslBody(dsl, dsl.Length));
 
         const string crlf = "piece <- dsl edit \"\"\"\r\n值\r\n\"\"\"\r\n";
-        Assert.False(Old8EditContext.IsInCommentOrString(crlf, crlf.IndexOf("值", StringComparison.Ordinal)));
+        Assert.False(Old8EditContext.IsInCommentOrString(crlf, crlf.IndexOf('值')));
 
         const string raw = "text <- \"\"\"\nraw value\n\"\"\"\n";
         Assert.True(Old8EditContext.IsInCommentOrString(raw, raw.IndexOf("value", StringComparison.Ordinal)));

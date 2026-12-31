@@ -27,6 +27,8 @@ public class LspProtocolTests : IAsyncLifetime
     private OmniSharp.Extensions.LanguageServer.Server.LanguageServer? _server;
     private JsonRpcHarness? _client;
     private string _tempDir = string.Empty;
+    private static readonly int[] expectedTupleLines = [ 11, 12 ];
+    private static readonly int[] expectedRenameLines = [ 0, 1 ];
 
     public async Task InitializeAsync()
     {
@@ -513,7 +515,7 @@ public class LspProtocolTests : IAsyncLifetime
         Assert.Equal(2, changes.Count);
         Assert.All(changes, edit => Assert.Equal("renamed", edit["newText"]!.ToString()));
         var editLines = changes.Select(edit => edit["range"]!["start"]!["line"]!.Value<int>()).OrderBy(x => x).ToList();
-        Assert.Equal(new[] { 0, 1 }, editLines);
+        Assert.Equal(expectedRenameLines, editLines);
 
         var documentChanges = (JArray)result["documentChanges"]!;
         var change = Assert.Single(documentChanges);
@@ -651,7 +653,7 @@ public class LspProtocolTests : IAsyncLifetime
         Assert.Equal(2, tupleEdits.Count);
         Assert.All(tupleEdits, edit => Assert.Equal("first", edit["newText"]!.ToString()));
         var tupleLines = tupleEdits.Select(edit => edit["range"]!["start"]!["line"]!.Value<int>()).OrderBy(x => x).ToList();
-        Assert.Equal(new[] { 11, 12 }, tupleLines);
+        Assert.Equal(expectedTupleLines, tupleLines);
     }
 
     [Fact]

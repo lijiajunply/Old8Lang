@@ -25,7 +25,10 @@ public class AstNodeScanner(
             throw new DirectoryNotFoundException($"扫描目录不存在: {scanDirectory}");
         }
 
-        var csFiles = Directory.GetFiles(scanDirectory, "*.cs", SearchOption.AllDirectories);
+        var csFiles = Directory.GetFiles(scanDirectory, "*.cs", SearchOption.AllDirectories)
+            .Select(path => path.Replace('\\', '/'))
+            .OrderBy(path => path, StringComparer.Ordinal)
+            .ToArray();
         Console.WriteLine($"[INFO] 找到 {csFiles.Length} 个 .cs 文件");
 
         foreach (var file in csFiles)
@@ -71,15 +74,16 @@ public class AstNodeScanner(
     /// </summary>
     private bool IsExcluded(string filePath)
     {
+        var normalizedPath = filePath.Replace('\\', '/');
         foreach (var pattern in excludePatterns)
         {
-            // 简单的通配符匹配
-            var regexPattern = pattern
-                .Replace("**", ".*")
-                .Replace("*", "[^/]*")
-                .Replace("/", Path.DirectorySeparatorChar.ToString());
+            // 先统一路径分隔符并转义正则元字符，再把通配符转换为正则片段。
+            var escaped = System.Text.RegularExpressions.Regex.Escape(pattern.Replace('\\', '/'));
+            var regexPattern = "^" + escaped
+                .Replace("\\*\\*", ".*")
+                .Replace("\\*", "[^/]*") + "$";
 
-            if (System.Text.RegularExpressions.Regex.IsMatch(filePath, regexPattern))
+            if (System.Text.RegularExpressions.Regex.IsMatch(normalizedPath, regexPattern))
             {
                 return true;
             }
@@ -184,7 +188,8 @@ public class AstNodeScanner(
             return AstNodeCategory.Statement;
         }
 
-        if (namespaceName.Contains(".Value") || filePath.Contains("/Value/"))
+        var normalizedPath = filePath.Replace('\\', '/');
+        if (namespaceName.Contains(".Value") || normalizedPath.Contains("/Value/", StringComparison.Ordinal))
         {
             return AstNodeCategory.Value;
         }

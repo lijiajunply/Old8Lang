@@ -57,7 +57,7 @@ public class StringRepeatMethod : BaseInstanceMethod
         var count = IlHelperGuards.Int(countValue);
         if (count.Value < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(count), "重复次数不能为负数");
+            ThrowNegativeCount(nameof(count));
         }
 
         if (count.Value == 0)
@@ -85,7 +85,7 @@ public class StringRepeatMethod : BaseInstanceMethod
         {
             if (count < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(count), "重复次数不能为负数");
+                ThrowNegativeCount(nameof(count));
             }
 
             if (count == 0)
@@ -103,5 +103,10 @@ public class StringRepeatMethod : BaseInstanceMethod
         }
 
         throw new ArgumentException("参数类型不匹配");
+    }
+
+    private static void ThrowNegativeCount(string count)
+    {
+        throw new ArgumentOutOfRangeException(nameof(count), "重复次数不能为负数");
     }
 }

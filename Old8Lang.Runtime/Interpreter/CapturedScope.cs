@@ -89,7 +89,7 @@ public class CapturedScope
         else
         {
             // 直接引用（共享，用于允许修改的场景）
-            scopesCopy = new List<Dictionary<string, LangValueType>>(manager.Scopes);
+            scopesCopy = [.. manager.Scopes];
         }
 
         // 复制导入信息

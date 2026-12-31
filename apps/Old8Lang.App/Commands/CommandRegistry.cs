@@ -13,9 +13,8 @@ public class CommandRegistry
     /// <param name="command">要注册的命令</param>
     public void Register(ICommand command)
     {
-        if (command == null)
-            throw new ArgumentNullException(nameof(command));
-        
+        ArgumentNullException.ThrowIfNull(command);
+
         _commands[command.Name] = command;
     }
 
