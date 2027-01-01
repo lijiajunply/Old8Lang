@@ -28,7 +28,7 @@
 
 ## M3 / W3：旧 API 现代化与并发类入口
 - [ ] 梳理 `File`、`Regex`、`Math` 等老模块冗余命名清单并编写新旧等价契约用例
-- [ ] 实现标准库现代别名（保留旧名向后兼容）
+- [ ] 实现标准库现代别名（不保留旧名向后兼容）
 - [ ] 实现并发类入口（`Mutex`、`Semaphore`、`Channel`、`ReadWriteLock`、`CountDownLatch`、`CyclicBarrier`、`AtomicInt`），支持 `using` 与 `select`
 - [ ] 更新 `Docs/API_REFERENCE.md`、`Docs/CHANGELOG.md` 并通过 `dev_check.py`（`standard`）
 
