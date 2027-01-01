@@ -125,6 +125,12 @@ public static class PerformanceDiagnosticsCollector
                 {
                     if (hint is null || hint.Target != target) continue;
                     rawHints.Add(hint);
+                    if (string.Equals(hint.ReasonId, PerformanceReasonIds.Insufficient, StringComparison.Ordinal) &&
+                        string.Equals(hint.NodeKind, FileNodeKind, StringComparison.Ordinal) &&
+                        !string.IsNullOrWhiteSpace(hint.Detail))
+                    {
+                        limitations.Add(hint.Detail);
+                    }
                 }
             }
             catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))

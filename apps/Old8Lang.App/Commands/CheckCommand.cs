@@ -1,3 +1,4 @@
+using Old8Lang.Hosting;
 using Old8Lang.ProjectManagement;
 using Old8Lang.Semantic;
 
@@ -8,13 +9,19 @@ namespace Old8Lang.App.Commands;
 /// </summary>
 public class CheckCommand : ICommand
 {
+    private const string ExplainPerformanceOption = "--explain-performance";
+
     public string Name => "check";
     public string Description => "对文件、目录或项目执行不执行脚本的静态语义检查";
-    public string Help => "使用: Old8Lang.App check <文件|目录>... [--type-check <dynamic|checked|strict>] [--target <f|il|vm>] [--emit-contracts <json文件>]";
+    public string Help =>
+        "使用: Old8Lang.App check <文件|目录>... [--type-check <dynamic|checked|strict>] [--target <f|il|vm>] [--emit-contracts <json文件>] [--explain-performance]\n" +
+        "  --explain-performance 需同时显式指定 --target il 或 --target vm，只输出静态性能提示与覆盖范围，不运行脚本";
 
     public int Execute(string[] args)
     {
         string? emitContractsPath = null;
+        var explainPerformance = false;
+        string? explainPerformanceError = null;
         var remainingArgs = new List<string>();
         for (var i = 0; i < args.Length; i++)
         {
@@ -43,10 +50,53 @@ public class CheckCommand : ICommand
                 continue;
             }
 
+            if (arg == ExplainPerformanceOption)
+            {
+                if (explainPerformance)
+                    explainPerformanceError ??= $"错误: {ExplainPerformanceOption} 重复指定";
+                explainPerformance = true;
+                continue;
+            }
+
+            if (arg.StartsWith(ExplainPerformanceOption + "=", StringComparison.Ordinal))
+            {
+                explainPerformance = true;
+                explainPerformanceError ??= $"错误: {ExplainPerformanceOption} 不接受取值";
+                continue;
+            }
+
             remainingArgs.Add(arg);
         }
 
         var parsed = TypeCheckCli.Parse([.. remainingArgs]);
+        if (explainPerformance && explainPerformanceError is not null)
+        {
+            ExecutionOutput.WriteLine(explainPerformanceError);
+            ExecutionOutput.WriteLine(Help);
+            return 1;
+        }
+
+        if (explainPerformance)
+        {
+            var targetError = parsed.MissingTargetValue
+                ? "错误: --target 缺少取值；--explain-performance 需要显式 --target il 或 --target vm"
+                : parsed.InvalidTargetValue
+                    ? "错误: --target 取值无效；--explain-performance 仅支持 --target il 或 --target vm"
+                    : parsed.HasDuplicateTarget
+                        ? "错误: --target 重复指定"
+                        : parsed.TargetValue is not ("il" or "vm")
+                            ? parsed.TargetValue is null
+                                ? "错误: 缺少显式目标；--explain-performance 需要 --target il 或 --target vm"
+                                : $"错误: --target {parsed.TargetValue} 不提供性能提示；--explain-performance 仅支持 --target il 或 --target vm"
+                            : null;
+            if (targetError is not null)
+            {
+                ExecutionOutput.WriteLine(targetError);
+                ExecutionOutput.WriteLine(Help);
+                return 1;
+            }
+        }
+
         if (parsed.MissingValue)
         {
             ExecutionOutput.WriteLine($"错误: {TypeCheckCli.ArgumentName} 缺少取值，可选值: {string.Join(" / ", TypeCheckConfig.ValidValues)}");
@@ -97,7 +147,16 @@ public class CheckCommand : ICommand
 
         var hasErrors = false;
         var exportSources = new List<Runtime.Contracts.ContractExportSource>();
-        foreach (var file in targets.Distinct(StringComparer.Ordinal))
+        var orderedTargets = explainPerformance
+            ? targets
+                .Select(Path.GetFullPath)
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(file => file.Replace('\\', '/'), StringComparer.Ordinal)
+            : targets.Distinct(StringComparer.Ordinal);
+        var performanceTarget = parsed.TargetValue == "il"
+            ? PerformanceDiagnosticTarget.Il
+            : PerformanceDiagnosticTarget.Vm;
+        foreach (var file in orderedTargets)
         {
             string source;
             try
@@ -121,6 +180,11 @@ public class CheckCommand : ICommand
                 legacyNoTypeCheck: parsed.HasLegacyNoTypeCheck,
                 explicitTargetRequested: explicitTarget);
             TypeCheckCli.WriteDiagnostics(result, ExecutionOutput.Out, file);
+            if (explainPerformance)
+            {
+                WritePerformanceExplanation(performanceTarget, result, file);
+            }
+
             if (result.HasErrors || result.TypeCheck.CliOverrideInvalid)
             {
                 hasErrors = true;
@@ -176,6 +240,71 @@ public class CheckCommand : ICommand
         }
 
         return hasErrors ? 1 : 0;
+    }
+
+    private static void WritePerformanceExplanation(
+        PerformanceDiagnosticTarget target,
+        StaticSemanticResult result,
+        string file)
+    {
+        var targetName = target == PerformanceDiagnosticTarget.Il ? "il" : "vm";
+        PerformanceDiagnosticReport report;
+        try
+        {
+            report = PerformanceDiagnosticsComposition.Collect(target, [result]);
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            ExecutionOutput.WriteLine(
+                $"[performance] 报告不完整：{targetName} 性能提示生成失败（{ex.GetType().Name}: {ex.Message}）");
+            return;
+        }
+
+        foreach (var hint in report.Hints)
+        {
+            var path = DisplayUriPath(hint.Range.Uri, file);
+            var line = Math.Max(1, hint.Range.Line);
+            var column = Math.Max(0, hint.Range.Column);
+            ExecutionOutput.WriteLine($"{path}({line}:{column}) [{targetName} {hint.ReasonId}] {hint.Detail}");
+            if (!string.IsNullOrWhiteSpace(hint.Advice))
+                ExecutionOutput.WriteLine($"  {hint.Advice}");
+        }
+
+        if (report.Coverage.Count == 0)
+        {
+            ExecutionOutput.WriteLine(
+                $"[performance] target={targetName} coverage=incomplete rules=none path={DisplayUriPath(result.Uri, file)} detail=报告未收集");
+            return;
+        }
+
+        foreach (var scope in report.Coverage)
+        {
+            var status = scope.Status switch
+            {
+                PerformanceCoverageStatus.Complete => "complete",
+                PerformanceCoverageStatus.Limited => "limited",
+                _ => "not-analyzed"
+            };
+            var rules = scope.RulesApplied ? "applied" : "none";
+            ExecutionOutput.WriteLine(
+                $"[performance] target={targetName} coverage={status} rules={rules} path={DisplayUriPath(scope.Uri, file)} detail={scope.Detail}");
+        }
+    }
+
+    private static string DisplayUriPath(string uri, string fallbackPath)
+    {
+        if (uri.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                return new Uri(uri).LocalPath;
+            }
+            catch (Exception ex) when (ex is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
+                // 回退到检查文件路径。
+            }
+        }
+
+        return !string.IsNullOrWhiteSpace(fallbackPath) ? fallbackPath : uri;
     }
 
     private static bool TryWriteAllTextAtomically(string targetPath, string content, out string? error)

@@ -83,6 +83,22 @@ public sealed record PerformanceDiagnosticReport(
 }
 
 /// <summary>
+/// 函数声明的只读结构事实。只记录可由语法直接证明的信息（异步标记与是否含 yield），
+/// 不表示后端一定能编译，也不包含闭包、异常表或指令预算等后端细节。
+/// </summary>
+public sealed record StaticFunctionAnalysisFact(
+    string Uri,
+    string Name,
+    int Line,
+    int Column,
+    int EndLine,
+    int EndColumn,
+    string? SymbolIdentity,
+    bool IsAsync,
+    bool IsGenerator,
+    string? Owner = null);
+
+/// <summary>
 /// 传给纯判定规则的只读上下文。规则只能读取现有静态结果，不得执行脚本或写缓存。
 /// </summary>
 public sealed record PerformanceHintContext(

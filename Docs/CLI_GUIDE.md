@@ -183,6 +183,28 @@ dotnet run --project apps/Old8Lang.App -- check sample.old8 --emit-contracts con
 `tests/Tools/contract_consumer.py`（从第一条 `requires` 提取边界并仅按声明的
 `ensures` 生成下界断言，不推断精确返回值，也不执行脚本）。
 
+**静态性能提示**：`check` 支持 `--explain-performance`，但必须同时显式指定
+`--target il` 或 `--target vm`；缺少目标、目标为 `f`、未知目标、重复开关或开关带值
+均返回 1、打印用法且不做分析或导出。普通检查的诊断、退出码与 `--emit-contracts`
+导出内容完全不变，性能提示只放在该文件原有诊断之后：
+
+```bash
+dotnet run --project apps/Old8Lang.App -- check main.old8 --target il --explain-performance
+dotnet run --project apps/Old8Lang.App -- check main.old8 --target vm --type-check checked --explain-performance
+```
+
+- 提示行格式为 `文件(行:列) [目标 原因编号] 说明`，可行建议写在下一行缩进处；
+  原因编号为 `IL01`（接收者类型未知）、`IL02`（调用目标不唯一，当前降级为 `U01`）、
+  `VM01`（异步函数）、`VM02`（生成器）与 `U01`（信息不足）。
+- 每个文件末尾输出 `[performance] target=... coverage=... rules=... path=... detail=...`，
+  `coverage` 为 `complete`、`limited` 或 `not-analyzed`；`complete` 且无提示才表示
+  静态规则已完整执行且没有发现，不代表所有代码都已经优化。
+- 提示不改变语言语义，`strict` 下也不会升级为错误；存在源码错误时该文件只保留原诊断。
+  覆盖不足（当前级别未提供类型证据、外部模块、缺少快照或函数事实等）以 `U01` 或
+  `limited`/`not-analyzed` 明确标出。
+- 只读静态分析：不执行脚本、静态初始化、外部函数或 DSL 插件，不写编译缓存；
+  仅 `--emit-contracts` 会写指定文件，失败时保留旧文件。
+
 ### 4. 虚拟机模式 (Virtual Machine Mode)
 使用 Old8Lang 虚拟机执行字节码（实验性功能）。
 

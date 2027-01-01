@@ -1,0 +1,23 @@
+func fold8(a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int):int {
+    return a + b + c + d + e + f + g + h
+}
+func run(n:int):int {
+    sum:int <- 0
+    i:int <- 0
+    while i < n {
+        sum <- sum + fold8(i, 1, 2, 3, 4, 5, 6, 7)
+        i <- i + 1
+    }
+    return sum
+}
+func hot(reps:int):int {
+    last:int <- 0
+    k:int <- 0
+    while k < reps {
+        last <- run(30000)
+        k <- k + 1
+    }
+    return last
+}
+result:int <- hot(20)
+PrintLine(result.ToStr())

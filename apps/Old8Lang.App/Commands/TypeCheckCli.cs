@@ -11,7 +11,7 @@ public static class TypeCheckCli
     public const string ArgumentName = "--type-check";
     public const string TargetArgumentName = "--target";
 
-    public sealed record ParsedOption(string[] RemainingArgs, string? OverrideValue, bool HasExplicitOverride, bool MissingValue, bool HasLegacyNoTypeCheck = false, string? TargetValue = null, bool MissingTargetValue = false, bool InvalidTargetValue = false);
+    public sealed record ParsedOption(string[] RemainingArgs, string? OverrideValue, bool HasExplicitOverride, bool MissingValue, bool HasLegacyNoTypeCheck = false, string? TargetValue = null, bool MissingTargetValue = false, bool InvalidTargetValue = false, bool HasDuplicateTarget = false);
 
     public static ParsedOption Parse(string[] args, bool allowPositional = true)
     {
@@ -23,12 +23,14 @@ public static class TypeCheckCli
         string? targetValue = null;
         var missingTargetValue = false;
         var invalidTargetValue = false;
+        var targetCount = 0;
         for (var i = 0; i < args.Length; i++)
         {
             var arg = args[i];
             if (arg == "--no-type-check") hasLegacyNoTypeCheck = true;
             if (arg == TargetArgumentName)
             {
+                targetCount++;
                 if (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
                 {
                     targetValue = args[++i];
@@ -44,6 +46,7 @@ public static class TypeCheckCli
 
             if (arg.StartsWith(TargetArgumentName + "=", StringComparison.Ordinal))
             {
+                targetCount++;
                 targetValue = arg[(TargetArgumentName.Length + 1)..];
                 if (!IsValidTarget(targetValue)) invalidTargetValue = true;
                 continue;
@@ -74,7 +77,7 @@ public static class TypeCheckCli
             remaining.Add(arg);
         }
 
-        return new ParsedOption([.. remaining], overrideValue, hasOverride, missingValue, hasLegacyNoTypeCheck, targetValue, missingTargetValue, invalidTargetValue);
+        return new ParsedOption([.. remaining], overrideValue, hasOverride, missingValue, hasLegacyNoTypeCheck, targetValue, missingTargetValue, invalidTargetValue, targetCount > 1);
     }
 
     public static bool IsValidTarget(string? mode) =>

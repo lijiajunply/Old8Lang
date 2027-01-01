@@ -201,6 +201,11 @@ public sealed record StaticSemanticResult(
 {
     public bool HasErrors => Diagnostics.Any(d => d.IsError);
     public SemanticAnalysisSnapshot? Snapshot { get; init; }
+
+    /// <summary>
+    /// 当前文件声明的函数结构事实。null 表示旧摘要缺少该字段，空列表表示已分析但没有函数声明。
+    /// </summary>
+    public IReadOnlyList<StaticFunctionAnalysisFact>? FunctionFacts { get; init; }
 }
 
 public sealed record StaticSemanticOptions

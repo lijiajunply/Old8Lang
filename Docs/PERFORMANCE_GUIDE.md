@@ -21,6 +21,17 @@
 
 ---
 
+## 静态性能提示
+
+不运行脚本也可以查看静态证据能否判断调用目标，以及后端结构限制：
+
+```bash
+dotnet run --project apps/Old8Lang.App -- check main.old8 --target il --explain-performance
+dotnet run --project apps/Old8Lang.App -- check main.old8 --target vm --explain-performance
+```
+
+提示附在 `check` 原有诊断之后，并逐个文件给出覆盖范围；原因编号（`IL01`/`IL02`/`VM01`/`VM02`/`U01`）与输出格式见 [CLI_GUIDE §3.1](CLI_GUIDE.md#31-无执行语义检查与检查级别)。静态提示只说明缺少什么证据或哪种结构被后端排除，不承诺已经编译、直接调用或提升性能；解释器分阶段测量见本文档的基准测试章节。
+
 ## 执行模式性能
 
 Old8Lang 支持三种执行模式，每种模式有不同的性能特征。选择合适的执行模式对应用性能至关重要。

@@ -115,6 +115,9 @@ internal sealed partial class StaticSemanticAnalyzer
     private readonly List<string> _notes = [];
     private readonly List<string> _analyzedModules = [];
     private readonly List<string> _externalModules = [];
+    private readonly List<StaticFunctionAnalysisFact> _functionFacts = [];
+    private readonly HashSet<FunctionSyntax> _recordedFunctionFactSyntaxes =
+        new(ReferenceEqualityComparer.Instance);
 
     internal readonly Dictionary<string, List<FunctionDecl>> Functions = new(StringComparer.Ordinal);
     internal readonly Dictionary<string, ClassDecl> Classes = new(StringComparer.Ordinal);
@@ -305,7 +308,8 @@ internal sealed partial class StaticSemanticAnalyzer
             cacheKey,
             fingerprint)
         {
-            Snapshot = _snapshot
+            Snapshot = _snapshot,
+            FunctionFacts = BuildFunctionFacts()
         };
     }
 
@@ -400,7 +404,10 @@ internal sealed partial class StaticSemanticAnalyzer
 
         // Deduplicate identical registration when a declaration is revisited.
         if (!list.Any(existing => ReferenceEquals(existing.Syntax, syntax)))
+        {
             list.Add(decl);
+            RecordFunctionFact(syntax, name, decl.Identity, owner: methodOwner);
+        }
     }
 
     private void RegisterClass(ClassSyntax syntax)
@@ -422,6 +429,7 @@ internal sealed partial class StaticSemanticAnalyzer
 
         var methods = new List<FunctionDecl>();
         var classStatements = syntax.Body.ImportStatements.Concat(syntax.Body.OtherStatements).ToList();
+        RecordRawClassMethodFacts(classStatements, syntax.ClassName);
         foreach (var statement in classStatements)
         {
             if (statement is ClassFuncInitStatement methodInit)
@@ -465,6 +473,7 @@ internal sealed partial class StaticSemanticAnalyzer
                     ContractSyntax = function
                 };
                 methods.Add(decl);
+                RecordFunctionFact(syntaxWithId, methodName, decl.Identity, syntax.ClassName);
                 if (!Functions.TryGetValue(methodName, out var methodList))
                 {
                     methodList = [];

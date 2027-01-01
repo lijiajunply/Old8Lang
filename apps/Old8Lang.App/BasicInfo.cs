@@ -26,6 +26,7 @@ public static class BasicInfo
     -c <文件路径>          -il 的别名，二者等价
     -vm <文件路径>         以虚拟机模式编译并执行指定的 .old8 或 .ol 文件
     -s <文件路径>          对指定的 .old8 或 .ol 文件进行语法测试
+    check <文件|目录>...   不运行脚本的静态语义检查；加 --target il|vm --explain-performance 输出静态性能提示
     run [脚本名|-s|-f|-il] [文件]   智能运行文件或项目（自动检测模式）
 
   字节码命令：
@@ -74,6 +75,7 @@ public static class BasicInfo
     Old8Lang.App -il example.old8                   # IL 模式执行
     Old8Lang.App -vm example.old8 --debug           # 虚拟机模式 + 调试输出
     Old8Lang.App -f example.old8 --perf             # 解释执行并输出性能报告
+    Old8Lang.App check example.old8 --target il --explain-performance  # 静态性能提示
     Old8Lang.App run example.old8                   # 智能运行（自动选择模式）
 
   字节码：
