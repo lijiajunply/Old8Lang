@@ -4,12 +4,12 @@
 
 ## 1. 背景
 
-[Todo](../Todo.md) 的「遗留问题」部分在 2026-12-29 共有 90 条未完成项：多模式 31、解释器 9、IL 18、VM 13、测试与门禁 7、语法与文档 7、扩展库 3、CLI 与预处理 2。
+[Todo](../../changes/Todo.md) 的「遗留问题」部分在 2026-12-29 共有 90 条未完成项：多模式 31、解释器 9、IL 18、VM 13、测试与门禁 7、语法与文档 7、扩展库 3、CLI 与预处理 2。
 
 这些问题同时阻断两个专项：
 
 - [语言契约测试体系](../../archive/2026-12-23-语言契约测试体系/task.md)（已归档）：严格档 `--gate strict` 受 [known-defects.json](../../tests/Catalog/known-defects.json) 中 869 条 KnownFailure 与 6 个 `Contract.Undecided` 用例（×4 种执行方式 = 24 条）阻断。
-- [GitHub 云端专项验收](../2026-12-24-GitHub云端专项验收/task.md)：full 档因同一原因不能通过。
+- [GitHub 云端专项验收](../../changes/2026-12-24-GitHub云端专项验收/task.md)：full 档因同一原因不能通过。
 
 known-defects 中还有一部分 CMD 编号没有在 Todo 单列（如 CMD-037、038、058、068、087），它们与 Todo 条目共用修复路径，见 [design §5](design.md#5-附录todo-未单列的已登记缺陷)。
 

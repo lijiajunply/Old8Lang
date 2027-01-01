@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [方案](design.md) · [计划](plan.md) · [验证](test.md)
 
-每条完成的定义：契约用例四种执行方式通过 → 删除 known-defects 登记 → 从 [Todo](../Todo.md) 移除 → 同步 MODE_SUPPORT。「（Rn）」对应 [design §2](design.md#2-裁定清单已确认) 中已确认的裁定。
+每条完成的定义：契约用例四种执行方式通过 → 删除 known-defects 登记 → 从 [Todo](../../changes/Todo.md) 移除 → 同步 MODE_SUPPORT。「（Rn）」对应 [design §2](design.md#2-裁定清单已确认) 中已确认的裁定。
 
 ## P0 裁定与基线
 
@@ -75,7 +75,7 @@
 - [x] D-16 VM 回调入口统一校验参数类型注解
 - [x] D-17 VM 不再把整数当作函数索引（`Map(5)`）
 - [x] D-18 附录 CMD-062、065–070
-- [ ] D-19 函数类型变量直接调用的静态参数诊断（按方案可延期：动态契约已统一为 `ARGUMENT_ERROR`/`TYPE_ERROR`，`StaticSemanticAnalyzer` 静态实参诊断转入后续静态语义专项；不阻塞本收口）
+- **D-19 已转入[全局待办](../../changes/Todo.md)**。函数类型变量直接调用的静态参数诊断（按方案可延期：动态契约已统一为 `ARGUMENT_ERROR`/`TYPE_ERROR`，`StaticSemanticAnalyzer` 静态实参诊断转入后续静态语义专项；不阻塞本收口）
 - [x] D-20 IL 性能对照写入 test.md
 
 ## P4 WP-E 作用域、闭包、推导式与生成器
@@ -152,4 +152,4 @@
 - [x] P7-02 严格档本机通过；`dev_check --tier full` 通过
 - [x] P7-03 MODE_SUPPORT、Grammar、EBNF、CHANGELOG 同步
 - [x] P7-04 Todo 遗留问题全部移除或写明去向
-- [ ] P7-05 通知 [GitHub 云端专项验收](../2026-12-24-GitHub云端专项验收/task.md) 重跑 full 复验
+- **P7-05 已移交**。由[GitHub 云端专项验收](../../changes/2026-12-24-GitHub云端专项验收/task.md) 跟踪 full 复验，云端结果待确认。

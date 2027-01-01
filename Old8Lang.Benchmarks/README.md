@@ -80,7 +80,7 @@ NoiseFloor(%) = min(15, 2 × sqrt(cv_baseline² + cv_current²) × 100)
 `--interpreter-report` 采集解释器分阶段样本，沿用 `--filter`、`--warmup`、`--rounds`、`--out`、`--label`：
 
 ```bash
-dotnet run --project Old8Lang.Benchmarks -c Release -- --interpreter-report --warmup 5 --rounds 15 --label baseline-a --out changes/2026-12-24-性能诊断与优化建议/artifacts/baseline-a
+dotnet run --project Old8Lang.Benchmarks -c Release -- --interpreter-report --warmup 5 --rounds 15 --label baseline-a --out tests/artifacts/scratch/interpreter-report/baseline-a
 ```
 
 - S0 启动真实 `Old8Lang.App.dll -f` 子进程校验标准输出（默认需先构建 `apps/Old8Lang.App`，或设置 `OLD8_INTERPRETER_APP_DLL`）；

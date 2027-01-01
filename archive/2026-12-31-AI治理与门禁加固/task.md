@@ -1,6 +1,6 @@
 # Old8Lang AI 治理与门禁加固 — 执行清单
 
-- **状态**：Phase 1 + Phase 2 开发与自测完成，待独立代码审核与最终全量验收
+- **状态**：Phase 1 与 Phase 2 已完成，[独立复审与全量验收](test.md)通过。
 - **参考**：[spec.md](spec.md) · [design.md](design.md) · [plan.md](plan.md)
 
 ## Phase 1：治理底座与文本债收口
