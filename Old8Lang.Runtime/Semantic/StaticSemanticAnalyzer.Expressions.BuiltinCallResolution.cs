@@ -168,19 +168,33 @@ partial class StaticSemanticAnalyzer
         if (variable is not null)
         {
             var type = EffectiveFlowType(ResolveCanonical(name), variable);
-            foreach (var arg in arguments)
+            var checkSignature = type.IsFunc && type.Arguments.Count > 0 && namedArguments.Count == 0 &&
+                                 !arguments.Any(arg => arg is SpreadElementExpression);
+            var parameters = type.FunctionParameters;
+            if (checkSignature && arguments.Count != parameters.Count)
+                Report(StaticDiagnosticCodes.TypeMismatch,
+                    $"函数变量 '{name}' 需要 {parameters.Count} 个参数，实际提供 {arguments.Count} 个",
+                    position, "declaration", proofError: true);
+
+            for (var i = 0; i < arguments.Count; i++)
             {
-                if (arg is not LambdaExpression) InferExpression(arg);
+                if (arguments[i] is LambdaExpression) continue;
+                var parameter = checkSignature && i < parameters.Count ? parameters[i] : null;
+                var actual = InferExpression(arguments[i], parameter);
+                if (parameter is not null && !HasUnresolvedGenericParameter(parameter) &&
+                    !HasUnresolvedGenericParameter(actual) && !StaticType.IsAssignableTo(actual, parameter, out var reason))
+                    Report(StaticDiagnosticCodes.TypeMismatch,
+                        $"函数变量 '{name}' 的第 {i + 1} 个参数需要 {parameter.DisplayName}，实际为 {actual.DisplayName}（{reason}）",
+                        arguments[i].Position, "declaration", proofError: true);
             }
 
             if (type.IsFunc)
             {
                 WithdrawClosureWrites(ResolveCanonical(name));
-                var expectedParams = type.FunctionParameters;
-                for (var i = 0; i < arguments.Count && i < expectedParams.Count; i++)
+                for (var i = 0; i < arguments.Count && i < parameters.Count; i++)
                 {
                     if (arguments[i] is LambdaExpression nested)
-                        AnalyzeLambda(nested, null, expectedParams[i], "函数类型实参", out _);
+                        AnalyzeLambda(nested, null, parameters[i], "函数类型实参", out _);
                 }
 
                 var returnType = type.FunctionReturn.IsUnknown ? Unknown : type.FunctionReturn;

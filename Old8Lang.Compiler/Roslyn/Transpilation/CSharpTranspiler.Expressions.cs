@@ -455,6 +455,11 @@ public sealed partial class CSharpTranspiler
             }
 
             var typeName = EmitTypeName(operation.Right, operation.Position);
+            if (operation.Opera is LangTokenType.Is or LangTokenType.IsNot &&
+                _imports.Classes.TryGetValue(typeName, out var importedClass) &&
+                _externalClasses.TryGetValue(importedClass.ModulePrefix + importedClass.Name, out var declaration))
+                typeName = ClassIdentity(declaration);
+
             var targetValue = EmitExpression(operation.Left);
             const string typeOps = "global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics";
             if (operation.Opera == LangTokenType.As &&

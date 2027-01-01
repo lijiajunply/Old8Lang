@@ -147,7 +147,8 @@ public class ClassMetadata(
         var targetName = targetType.ClassName;
 
         // 自身声明：同一类型、直接 implements 的接口、直接 with 的 Mixin
-        if (ClassName == targetName ||
+        if ((ClassName == targetName && (SourceTemplate is null || targetType.SourceTemplate is null ||
+             Equals(SourceTemplate.DeclarationIdentity, targetType.SourceTemplate.DeclarationIdentity))) ||
             InterfaceNames.Contains(targetName) ||
             MixinNames.Contains(targetName))
         {

@@ -222,10 +222,20 @@ public sealed partial class CSharpTranspiler
         var name = postfix.Target.IdName;
         string target;
         StaticType type;
+        string? fieldAnnotation = null;
         if (FindLocal(name) is { } local)
         {
             target = local.CSharpName;
             type = SlotType(local);
+        }
+        else if (_inInstanceMethod && _thisExpression == "this" && _currentClassName is not null &&
+                 _classes.TryGetValue(_currentClassName, out var currentClass) &&
+                 TryFindMember(currentClass, name, out var field, out _, out var owner) &&
+                 field is { IsStatic: false } && CanAccessMember(field.IsPrivate, field.IsProtected, owner))
+        {
+            target = $"this.{field.CSharpName}";
+            type = LayoutOf(owner, field)?.Storage ?? StaticType.Object;
+            fieldAnnotation = field.Annotation;
         }
         else if (_plan.TopLevel.TryGetValue(name, out var global))
         {
@@ -238,7 +248,7 @@ public sealed partial class CSharpTranspiler
         }
 
         var direction = postfix.IsIncrement ? "true" : "false";
-        var annotation = RuntimeAnnotation(TryGetDeclaredAnnotation(postfix.Target));
+        var annotation = RuntimeAnnotation(fieldAnnotation ?? TryGetDeclaredAnnotation(postfix.Target));
         return type.Kind switch
         {
             StaticKind.Object =>

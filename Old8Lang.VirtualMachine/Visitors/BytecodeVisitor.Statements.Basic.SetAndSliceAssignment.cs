@@ -149,7 +149,7 @@ public partial class BytecodeVisitor
 
             var declareLocal = node.IsLocalDeclaration ||
                 (hasOwnAnnotation && _compiler.IsCompilingFunctionBody &&
-                 !_compiler.IsClassField(varName) && !_compiler.IsImportedName(varName));
+                 !_compiler.IsImportedName(varName));
             if (node.IsLocalDeclaration)
             {
                 int shadowIndex = _compiler.BeginCatchBinding(varName);

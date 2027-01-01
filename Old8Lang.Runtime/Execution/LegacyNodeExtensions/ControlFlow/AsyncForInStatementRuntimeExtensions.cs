@@ -701,8 +701,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 {
                     manager.ControlFlowManager.ResetCurrentState();
 
-                    var nextValueTask = asyncGenerator.RunAsync(manager);
-                    nextValueTask.Await();
+                    asyncGenerator.ResumeNested(manager);
 
                     if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
                     {

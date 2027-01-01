@@ -18,6 +18,7 @@ public sealed partial class CSharpTranspiler
         return statement switch
         {
             YieldStatement => true,
+            UsingStatement resource => ContainsYieldStatement(resource.BlockStatement),
             BlockStatement block => ContainsYield(block),
             IfStatement ifStatement => ifStatement.Children.Any(child => ContainsYieldStatement(child.Block)) ||
                                        (ifStatement.ElseBlock is not null && ContainsYieldStatement(ifStatement.ElseBlock)),

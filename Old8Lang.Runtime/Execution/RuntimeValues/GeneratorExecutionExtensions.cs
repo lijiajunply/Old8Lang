@@ -26,6 +26,22 @@ public static class GeneratorExecutionExtensions
                 generator.CancellationTokenSource?.Token ?? CancellationToken.None, generator.Position);
         }
 
+        EnsureStateMachine(generator, manager);
+        var task = Task.Run(() => MoveNext(generator),
+            generator.CancellationTokenSource?.Token ?? CancellationToken.None);
+        return new TaskLangValue(task, generator.CancellationTokenSource?.Token ?? CancellationToken.None, generator.Position);
+    }
+
+    // 外层生成器已在工作线程运行。直接恢复内层迭代，避免每层同步等待另一个工作线程。
+    internal static void ResumeNested(this AsyncGeneratorLangValue generator, VariateManager manager)
+    {
+        if (generator.Closed) return;
+        EnsureStateMachine(generator, manager);
+        MoveNext(generator);
+    }
+
+    private static void EnsureStateMachine(AsyncGeneratorLangValue generator, VariateManager manager)
+    {
         if (generator.StateMachine is null)
         {
             var baseManager = generator.AsyncFunc.CapturedScope ?? manager;
@@ -38,21 +54,19 @@ public static class GeneratorExecutionExtensions
             generator.StateMachine = new AsyncGeneratorStateMachine(generator.AsyncFunc, generatorManager,
                 generator.CancellationTokenSource?.Token ?? CancellationToken.None);
         }
+    }
 
-        var task = Task.Run(async () =>
+    private static LangValueType MoveNext(AsyncGeneratorLangValue generator)
+    {
+        using var taskScope = LangErrorRuntime.BeginTaskScope();
+        if (generator.StateMachine!.MoveNext())
         {
-            using var taskScope = LangErrorRuntime.BeginTaskScope();
-            if (await generator.StateMachine.MoveNextAsync())
-            {
-                generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Suspended;
-                generator.NextValue = generator.StateMachine.Current;
-                return generator.NextValue ?? new VoidLangValue();
-            }
+            generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Suspended;
+            generator.NextValue = generator.StateMachine.Current;
+            return generator.NextValue ?? new VoidLangValue();
+        }
 
-            generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Completed;
-            return new VoidLangValue();
-        }, generator.CancellationTokenSource?.Token ?? CancellationToken.None);
-
-        return new TaskLangValue(task, generator.CancellationTokenSource?.Token ?? CancellationToken.None, generator.Position);
+        generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Completed;
+        return new VoidLangValue();
     }
 }

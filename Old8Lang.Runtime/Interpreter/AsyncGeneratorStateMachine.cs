@@ -62,16 +62,13 @@ public class AsyncGeneratorStateMachine
     /// 异步移动到下一个值
     /// </summary>
     /// <returns>如果还有下一个值返回 true，否则返回 false</returns>
-    public async Task<bool> MoveNextAsync()
+    public Task<bool> MoveNextAsync() => Task.Run(MoveNext, CancellationToken);
+
+    internal bool MoveNext()
     {
         CancellationToken.ThrowIfCancellationRequested();
-
-        // 在异步任务中执行生成器逻辑
-        var result = await Task.Run(() =>
-        {
-            using var taskScope = LangErrorRuntime.BeginTaskScope();
-            return ExecuteStep();
-        }, CancellationToken);
+        using var activation = Execution.ActivationGuard.Enter(AsyncFunc.Position, limit: 48);
+        var result = ExecuteStep();
 
         if (result.HasValue)
         {
@@ -178,6 +175,7 @@ public class AsyncGeneratorStateMachine
             {
                 // 函数执行完毕：正常完成时循环自身的 finally 已释放内部枚举器，
                 // 这里再调用一次（DisposeAsync 幂等）以兜底仍未释放的缓存对象。
+                _completed = true;
                 _ = ClosePersistentStreams();
                 return StateExecutor.ExecutionResult.Complete();
             }
@@ -192,6 +190,7 @@ public class AsyncGeneratorStateMachine
         finally
         {
             Manager.GeneratorContext = null;
+            if (_completed) Manager.ExecuteDefers();
         }
     }
 

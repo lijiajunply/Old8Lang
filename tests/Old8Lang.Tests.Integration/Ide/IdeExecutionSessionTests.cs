@@ -1,3 +1,4 @@
+using Old8Lang.Tests.Shared.IO;
 using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Runner;
 using Old8Lang.Ide.Core.Ui;
@@ -16,13 +17,6 @@ public class IdeExecutionSessionTests
         Assert.Null(RunDiagnostic.Parse("[Old8Lang] unknown.old8(1:1): error"));
         var error = RunDiagnostic.Parse($"[Old8Lang] {file}(4:16): [SYNTAX_ERROR] 表达式错误");
         Assert.Equal(new RunDiagnostic(file, 4, 16, "[SYNTAX_ERROR] 表达式错误"), error);
-    }
-
-    private static string CreateTempDirectory()
-    {
-        var path = Path.Combine(Path.GetTempPath(), "old8lang-ide-p3-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(path);
-        return path;
     }
 
     [Fact]
@@ -141,9 +135,9 @@ public class IdeExecutionSessionTests
     [Fact]
     public async Task MainViewModel_IlModeBlocksBreakpointsAndDebug_AndRunTargetsReflectWorkspace()
     {
-        var dir = CreateTempDirectory();
-        try
+        using (var temp = new TemporaryDirectory("old8lang-ide-p3"))
         {
+            var dir = temp.Path;
             var mainPath = Path.Combine(dir, "main.old8");
             await File.WriteAllTextAsync(mainPath, "PrintLine(1)\n");
             var pkgPath = Path.Combine(dir, "o8package.json");
@@ -209,18 +203,14 @@ public class IdeExecutionSessionTests
             await vm.ToggleBreakpointAsync(mainPath, 1);
             Assert.Single(vm.Debug.Breakpoints);
         }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
     }
 
     [Fact]
     public async Task MainViewModel_InvalidProjectJsonOrCancelledSaveUnlocksRunSession()
     {
-        var dir = CreateTempDirectory();
-        try
+        using (var temp = new TemporaryDirectory("old8lang-ide-p3"))
         {
+            var dir = temp.Path;
             var mainPath = Path.Combine(dir, "main.old8");
             await File.WriteAllTextAsync(mainPath, "PrintLine(1)\n");
             var pkgPath = Path.Combine(dir, "o8package.json");
@@ -266,18 +256,14 @@ public class IdeExecutionSessionTests
             Assert.True(vm.CanStartRun);
             Assert.Equal(ExecutionSessionState.Exited, vm.RunSessionState);
         }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
     }
 
     [Fact]
     public async Task MainViewModel_UntitledDirtyTab_AbortsRunAndDebugWithoutCrashing()
     {
-        var dir = CreateTempDirectory();
-        try
+        using (var temp = new TemporaryDirectory("old8lang-ide-p3"))
         {
+            var dir = temp.Path;
             var mainPath = Path.Combine(dir, "main.old8");
             await File.WriteAllTextAsync(mainPath, "PrintLine(1)\n");
             await File.WriteAllTextAsync(Path.Combine(dir, "o8package.json"), """
@@ -308,10 +294,6 @@ public class IdeExecutionSessionTests
             Assert.False(vm.Debug.IsDebugging);
             Assert.Equal(originalDebugMode, vm.Debug.DebugMode);
             Assert.Contains("尚未保存到磁盘", vm.StatusBarMessage);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
         }
     }
 }

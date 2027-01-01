@@ -4,6 +4,20 @@ namespace Old8Lang.Tests.Runtime.Semantic;
 
 public class SemanticMatrixTests
 {
+    [Theory]
+    [InlineData("square()", true)]
+    [InlineData("square(1, 2)", true)]
+    [InlineData("square(\"x\")", true)]
+    [InlineData("square(1)", false)]
+    public void FunctionVariableCall_ChecksKnownSignature(string call, bool invalid)
+    {
+        var result = Analyze($"""
+            square:(int) -> int <- (x) -> x
+            {call}
+            """);
+        Assert.Equal(invalid ? 1 : 0, result.Diagnostics.Count(d => d.Code == StaticDiagnosticCodes.TypeMismatch));
+    }
+
     private static StaticSemanticResult Analyze(
         string source,
         TypeCheckLevel level = TypeCheckLevel.Strict,

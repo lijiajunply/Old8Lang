@@ -46,6 +46,7 @@ public partial class InterpreterVisitor
             }
         }
 
+        using var activation = ActivationGuard.Enter(node.Position, limit: 48);
         if (node.StateMachine.MoveNext())
         {
             node.State = GeneratorLangValue.GeneratorState.Suspended;

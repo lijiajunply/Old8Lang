@@ -48,12 +48,6 @@ internal static class OperationRuntimeExtensions
         // 处理类和接口类型
         if (value is AnyLangValue anyValue)
         {
-            // 检查是否是该类的实例(类名匹配)
-            if (anyValue.ClassId.IdName == typeName)
-            {
-                return true;
-            }
-
             // 检查是否实现了指定的接口或继承了指定的类
             // 通过元数据的 IsAssignableTo 方法进行检查
             try
@@ -64,6 +58,8 @@ internal static class OperationRuntimeExtensions
                     var targetMetadata = targetTypeTemplate.BuildMetadata(manager);
                     return anyValue.Metadata.IsAssignableTo(targetMetadata, manager);
                 }
+
+                return anyValue.ClassId.IdName == typeName;
             }
             catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {

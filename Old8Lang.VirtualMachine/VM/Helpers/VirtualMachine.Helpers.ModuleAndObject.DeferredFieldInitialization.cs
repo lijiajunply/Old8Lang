@@ -226,6 +226,7 @@ public partial class VirtualMachine
     private void ApplyDeferredFieldDefaults(ClassMetadata classMetadata, BytecodeObjectInstance obj,
         DeferredFieldDefaultPlan plan)
     {
+        using var activation = Old8Lang.Execution.ActivationGuard.Enter(classMetadata.DeclarationPosition, limit: 32);
         foreach (var entry in plan.Entries)
         {
             var stackDepth = Stack.Count;

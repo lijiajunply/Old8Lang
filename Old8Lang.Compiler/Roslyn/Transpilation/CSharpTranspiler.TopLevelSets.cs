@@ -66,7 +66,10 @@ public sealed partial class CSharpTranspiler
         }
 
         ValidateCollectionAnnotationLiteral(set.Id.AssumptionType, set.Value, set.Position);
-        if (set.IsLocalDeclaration)
+        if (set.IsLocalDeclaration ||
+            (!string.IsNullOrEmpty(set.Id.AssumptionType) && FindLocal(name) is null &&
+             _currentClassName is not null && _classes.TryGetValue(_currentClassName, out var owner) &&
+             FindFieldDecl(owner, name) is not null))
         {
             var shadowSlot = DeclareLocal(writer, name, set.Id.AssumptionType);
             EmitLocalSet(writer, shadowSlot, name, set);

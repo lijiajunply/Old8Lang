@@ -234,9 +234,13 @@ public sealed partial class CSharpTranspiler
         return false;
     }
 
+    private static string ClassIdentity(ClassDecl decl) =>
+        $"{decl.Node.Syntax.Position.FileName}::{decl.Name}";
+
     private List<string> CollectAssignableNames(ClassDecl decl)
     {
         var names = new List<string>();
+        names.Add(ClassIdentity(decl));
         AddName(decl.Name);
         if (decl.ParentName is { } parentName) AddName(parentName);
         foreach (var interfaceName in decl.Interfaces) AddName(interfaceName);
@@ -251,6 +255,7 @@ public sealed partial class CSharpTranspiler
             names.Add(displayName);
             if (target is not null)
             {
+                if (target.Name != decl.Name) names.Add(ClassIdentity(target));
                 if (target.ParentName is { } targetParent) AddName(targetParent);
                 if (target.IsInterface)
                 {

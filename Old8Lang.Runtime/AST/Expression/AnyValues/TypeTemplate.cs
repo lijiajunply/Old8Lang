@@ -1294,6 +1294,7 @@ public class TypeTemplate(
         }
 
         // 初始化字段
+        using var activation = Old8Lang.Execution.ActivationGuard.Enter(Position);
         instance.InitializeFields(manager);
 
         return instance;

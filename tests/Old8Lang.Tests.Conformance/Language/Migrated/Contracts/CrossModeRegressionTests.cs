@@ -191,7 +191,7 @@ public class CrossModeRegressionTests
             var mainPath = Path.Combine(directory, "main.old8");
             File.WriteAllText(mainPath, code);
 
-            foreach (var mode in new[] { ExecutionMode.Vm, ExecutionMode.VmRoundTrip })
+            foreach (var mode in new[] { ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm, ExecutionMode.VmRoundTrip })
             {
                 Assert.Equal("true\nfalse\nfalse\ntrue\n", MigratedConformanceBridge.Run(mode, code, mainPath));
             }
@@ -272,7 +272,7 @@ public class CrossModeRegressionTests
     }
 
     [Fact]
-    public void Issue16_AsyncGeneratorDeferAndClassAsyncGenerator_IlAndVm()
+    public void Issue16_AsyncGeneratorDeferAndClassAsyncGenerator_AllModes()
     {
         const string deferOnBreak = """
             async func gen() {
@@ -289,33 +289,24 @@ public class CrossModeRegressionTests
             await main()
             """;
 
-        foreach (var output in new[]
-                 {
-                     ContractTestHost.RunIl(deferOnBreak),
-                     ContractTestHost.RunVm(deferOnBreak),
-                     ContractTestHost.RunVmRoundTrip(deferOnBreak)
-                 })
-        {
-            Assert.Equal("1\ndefer\n", output);
-        }
+        ContractTestHost.AssertAllModes(deferOnBreak, "1\ndefer\n");
 
         const string classAsyncGenerator = """
             class C {
-                async func gen() {
-                    yield 1
+                baseValue:int <- 10
+                async func gen(n:int) {
+                    yield baseValue + n
                     yield 2
                 }
             }
             async func main() {
                 c <- C()
-                async for x in c.gen() { PrintLine(x) }
+                async for x in c.gen(2) { PrintLine(x) }
             }
             await main()
             """;
 
-        Assert.Equal("1\n2\n", ContractTestHost.RunIl(classAsyncGenerator));
-        Assert.Equal("1\n2\n", ContractTestHost.RunVm(classAsyncGenerator));
-        Assert.Equal("1\n2\n", ContractTestHost.RunVmRoundTrip(classAsyncGenerator));
+        ContractTestHost.AssertAllModes(classAsyncGenerator, "12\n2\n");
     }
 
     [Fact]
@@ -341,7 +332,7 @@ public class CrossModeRegressionTests
     }
 
     [Fact]
-    public void Issue20_UsingInsideGenerator_ReleasesResource_InterpreterAndVm()
+    public void Issue20_UsingInsideGenerator_ReleasesResource_AllModes()
     {
         const string code = """
             class R {
@@ -358,21 +349,18 @@ public class CrossModeRegressionTests
             for v in gen() { PrintLine("v:" + v.ToStr()) }
             """;
 
-        Assert.Equal("v:1\nv:2\ndispose\n", ContractTestHost.RunInterpreter(code));
-        Assert.Equal("v:1\nv:2\ndispose\n", ContractTestHost.RunVm(code));
-        Assert.Equal("v:1\nv:2\ndispose\n", ContractTestHost.RunVmRoundTrip(code));
+        ContractTestHost.AssertAllModes(code, "v:1\nv:2\ndispose\n");
+        ContractTestHost.AssertAllModes(code.Replace("v.ToStr()) }", "v.ToStr()) break }"), "v:1\ndispose\n");
     }
 
     [Fact]
-    public void Issue21_IlRecursiveFieldAndGeneratorReportRecursionError()
+    public void Issue21_RecursiveFieldAndGeneratorReportRecursionError()
     {
         const string field = """
             class A { x <- A() }
             try { a <- A() } catch e { PrintLine(e.ErrorCode) }
             """;
-        var fieldOutcome = MigratedConformanceBridge.RunOutcome(ExecutionMode.Il, field);
-        Assert.Null(fieldOutcome.Error);
-        Assert.Equal("RECURSION_ERROR\n", fieldOutcome.Output);
+        ContractTestHost.AssertAllModes(field, "RECURSION_ERROR\n");
 
         const string generator = """
             func gen(n:int) {
@@ -385,9 +373,7 @@ public class CrossModeRegressionTests
                 PrintLine(e.ErrorCode)
             }
             """;
-        var generatorOutcome = MigratedConformanceBridge.RunOutcome(ExecutionMode.Il, generator);
-        Assert.Null(generatorOutcome.Error);
-        Assert.EndsWith("RECURSION_ERROR\n", generatorOutcome.Output);
+        ContractTestHost.AssertAllModes(generator, "RECURSION_ERROR\n");
 
         const string asyncGenerator = """
             async func agen(n:int) {
@@ -403,9 +389,7 @@ public class CrossModeRegressionTests
             }
             await main()
             """;
-        var asyncOutcome = MigratedConformanceBridge.RunOutcome(ExecutionMode.Il, asyncGenerator);
-        Assert.Null(asyncOutcome.Error);
-        Assert.EndsWith("RECURSION_ERROR\n", asyncOutcome.Output);
+        ContractTestHost.AssertAllModes(asyncGenerator, "RECURSION_ERROR\n");
     }
 
     [Fact]
@@ -456,10 +440,7 @@ public class CrossModeRegressionTests
             c.bump()
             PrintLine(c.x)
             """;
-        // 解释器把带注解的同名局部声明视为遮蔽字段；VM 目前把它写入字段，
-        // 该既有跨模式差异已登记在 changes/Todo.md 观察项。
-        Assert.Equal("42\n1\n2\n", ContractTestHost.RunInterpreter(shadow));
-        Assert.Equal("42\n42\n43\n", ContractTestHost.RunVm(shadow));
+        ContractTestHost.AssertAllModes(shadow, "42\n1\n2\n");
 
         const string constrained = """
             type Age <- int where 0 <= value <= 150

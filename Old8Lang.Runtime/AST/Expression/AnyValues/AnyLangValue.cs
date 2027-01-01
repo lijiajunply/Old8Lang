@@ -1,4 +1,5 @@
 using System.Text;
+using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
@@ -486,6 +487,23 @@ public partial class AnyLangValue : LangValueType
                 .ToList();
             var orderedArgs = asyncImpl.ReorderArgumentsWithNamedParameters(
                 evaluatedPositional, evaluatedNamed, callPosition ?? Position);
+            if (asyncImpl.IsAsyncGenerator)
+            {
+                var visitor = RuntimeVisitors.CreateInterpreter(executionManager);
+                var generator = (AsyncGeneratorLangValue)asyncImpl.Accept(visitor);
+                if (asyncImpl.Ids is { } parameters)
+                {
+                    for (var i = 0; i < parameters.Count; i++)
+                    {
+                        var argument = i < orderedArgs.Count ? orderedArgs[i] : parameters[i].DefaultValue;
+                        if (argument is not null)
+                            generator.SetParameter(parameters[i].IdName, argument.Accept(visitor));
+                    }
+                }
+
+                return generator;
+            }
+
             return asyncImpl.RunAsync(executionManager, orderedArgs, default,
                 syncManager => SyncFieldsFromExecutionScope(syncManager));
         }
