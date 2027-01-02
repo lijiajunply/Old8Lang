@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Concurrency;
 using Old8Lang.Error;
@@ -40,23 +41,19 @@ internal static class SelectStatementRuntimeExtensions
                     {
                         // 提取实际的 channel ID 参数
                         var channelIdValue = funcCall.Ids[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        if (channelIdValue is not IntLangValue intVal)
+                        if (!ConcurrencyResourceLangValue.TryGetResourceId(channelIdValue, out channelId))
                         {
                             continue;
                         }
-
-                        channelId = intVal.Value;
                     }
                     else
                     {
                         // 直接执行 ChannelExpression 获取 channel ID
                         var channelIdValue = selectCase.ChannelExpression.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        if (channelIdValue is not IntLangValue intVal)
+                        if (!ConcurrencyResourceLangValue.TryGetResourceId(channelIdValue, out channelId))
                         {
                             continue;
                         }
-
-                        channelId = intVal.Value;
                     }
 
                     var receiveResult = ResourceManager.TryReceiveChannel(channelId, 0);
@@ -86,9 +83,8 @@ internal static class SelectStatementRuntimeExtensions
                 {
                     // 发送case：尝试非阻塞发送
                     var channelIdValue = selectCase.ChannelExpression.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    if (channelIdValue is IntLangValue intVal)
+                    if (ConcurrencyResourceLangValue.TryGetResourceId(channelIdValue, out int channelId))
                     {
-                        int channelId = intVal.Value;
 
                         // 检测 Channel 是否已关闭
                         if (ResourceManager.IsChannelClosed(channelId))

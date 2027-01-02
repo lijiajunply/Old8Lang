@@ -56,6 +56,8 @@ public static class GlobalFunctionInitializer
             registry.Register(new CompilerFunction());
             registry.Register(new SpawnFunction());
             registry.Register(new DictFunction());
+            registry.Register(new SetFunction());
+            registry.Register(new BytesFunction());
             registry.Register(new TupleFunction());
 
             // 内部合成构造守卫与 Result 组合规则（不对应公开 API）
@@ -76,6 +78,7 @@ public static class GlobalFunctionInitializer
             registry.Register(new JsonGetValueFunction());
 
             // 注册并发函数 - Mutex
+            registry.Register(new MutexConstructorFunction());
             registry.Register(new MutexCreateFunction());
             registry.Register(new MutexLockFunction());
             registry.Register(new MutexTryLockFunction());
@@ -83,6 +86,7 @@ public static class GlobalFunctionInitializer
             registry.Register(new MutexDisposeFunction());
 
             // 注册并发函数 - Semaphore
+            registry.Register(new SemaphoreConstructorFunction());
             registry.Register(new SemaphoreCreateFunction());
             registry.Register(new SemaphoreAcquireFunction());
             registry.Register(new SemaphoreTryAcquireFunction());
@@ -90,6 +94,7 @@ public static class GlobalFunctionInitializer
             registry.Register(new SemaphoreDisposeFunction());
 
             // 注册并发函数 - AtomicInt
+            registry.Register(new AtomicIntConstructorFunction());
             registry.Register(new AtomicIntCreateFunction());
             registry.Register(new AtomicIntGetFunction());
             registry.Register(new AtomicIntSetFunction());
@@ -100,6 +105,7 @@ public static class GlobalFunctionInitializer
             registry.Register(new AtomicIntDisposeFunction());
 
             // 注册并发函数 - Channel
+            registry.Register(new ChannelConstructorFunction());
             registry.Register(new ChannelCreateFunction());
             registry.Register(new ChannelCreateBoundedFunction());
             registry.Register(new ChannelSendFunction());
@@ -110,6 +116,7 @@ public static class GlobalFunctionInitializer
             registry.Register(new ChannelDisposeFunction());
 
             // 注册并发函数 - ReadWriteLock
+            registry.Register(new ReadWriteLockConstructorFunction());
             registry.Register(new ReadWriteLockCreateFunction());
             registry.Register(new ReadLockAcquireFunction());
             registry.Register(new ReadLockReleaseFunction());
@@ -120,6 +127,7 @@ public static class GlobalFunctionInitializer
             registry.Register(new ReadWriteLockDisposeFunction());
 
             // 注册并发函数 - CountDownLatch
+            registry.Register(new CountDownLatchConstructorFunction());
             registry.Register(new CountDownLatchCreateFunction());
             registry.Register(new CountDownLatchCountDownFunction());
             registry.Register(new CountDownLatchWaitFunction());
@@ -128,6 +136,7 @@ public static class GlobalFunctionInitializer
             registry.Register(new CountDownLatchDisposeFunction());
 
             // 注册并发函数 - CyclicBarrier
+            registry.Register(new CyclicBarrierConstructorFunction());
             registry.Register(new CyclicBarrierCreateFunction());
             registry.Register(new CyclicBarrierAwaitFunction());
             registry.Register(new CyclicBarrierAwaitTimeoutFunction());

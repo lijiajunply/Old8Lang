@@ -79,6 +79,12 @@ public partial class VirtualMachine
             var expectedType = function.ParameterTypes[i];
             if (string.IsNullOrEmpty(expectedType))
                 continue;
+            if (expectedType.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+                expectedType = expectedType["const ".Length..].Trim();
+            else if (expectedType.Equals("const", StringComparison.OrdinalIgnoreCase))
+                expectedType = "any";
+            if (string.IsNullOrEmpty(expectedType))
+                continue;
 
             var actualValue = NormalizeBoxedPrimitiveArgument(args[i]);
             TypeAliasRuntime.ValidateValueAt(expectedType, StructuralPatternRuntime.ToLangValue(actualValue),

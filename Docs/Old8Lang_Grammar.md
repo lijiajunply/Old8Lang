@@ -470,6 +470,41 @@ lettersByTwo <- ['A'~'F':2] // ['A', 'C', 'E']
 步长默认为 1，显式步长须为正整数表达式。端点决定升序或降序，序列从起点按步长推进。排除起点时跳过第一项，终点仅在步长恰好到达且允许包含时入列。
 
 
+#### 3.2.6 原生 `Set<T>` 集合
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+原生哈希集合，无独立字面量，用构造函数创建：`Set()`、`Set({1, 2, 3})`、`Set<int>()`（也接受单个数组/列表）。
+支持 `in` O(1) 成员判断、`Add` / `Remove` / `Contains` / `Clear` / `Count` / `ToList`、集合运算
+`Union` / `Intersect` / `Except` / `SymmetricExcept` / `IsSubsetOf` / `IsSupersetOf`、`for x in s` 与 `.AsLazy()`；
+相等/哈希按语言值语义（可嵌套 `Set` 与 `record`/标量），`JsonSerialize` 输出数组。
+
+```old8
+s <- Set({1, 2, 2, 3})       // 去重后 3 项
+PrintLine(2 in s)             // true
+s.Add(4)
+u <- s.Union(Set({5}))
+for x in u { PrintLine(x) }
+```
+
+#### 3.2.7 原生 `Bytes` 字节序列
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+不可变字节序列，替代用 `0..255` 整数列表/数组处理二进制的旧写法。构造：`Bytes()`、`Bytes(length)`（零填充）、
+`Bytes([1, 2, 3])`、`Bytes(otherBytes)`，工厂 `Bytes.Alloc(n)` / `Bytes.FromUtf8(s)` / `Bytes.FromHex(hex)` /
+`Bytes.FromBase64(s)` / `Bytes.FromList(list)`。支持索引（返回 `0..255` 的 `int`，支持负索引）、切片（返回 `Bytes`）、
+`+` / `Concat`、`Length` / `Count`、`Slice`、`ToList`、`in`、`for`、`.AsLazy()`、`ToHex` / `ToBase64` / `ToUtf8` / `ToUtf8String`。
+与 `File`、`Crypto`、`Net.WebSocketClient.SendBinaryAsync`、`Serialization` 直接互操作，旧整数列表入参保持兼容。
+
+```old8
+b <- Bytes.FromUtf8("hello")
+PrintLine(b.ToHex())           // 48656c6c6f
+PrintLine(b[0])                // 104
+PrintLine(b[1:3].ToHex())      // 656c
+PrintLine((b + Bytes([33])).ToUtf8String())  // hello!
+```
+
 ## 4. 表达式
 
 **模式支持**: `[✅ | ✅ | ✅]`
@@ -899,6 +934,26 @@ result <- switch category {
 }
 ```
 
+#### 4.9.8 `or` 模式（`|`）
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+在 `switch` 分支与 `is` 匹配中用 `|` 组合多个模式（从左到右短路匹配），复用逻辑或符号：
+
+```old8
+switch state {
+    case 1 | 2 | 3 -> "small"
+    case State.Empty | State.Failed -> "none"
+    case {kind: "a", value: v} | {kind: "b", value: v} -> v.ToStr()
+    default -> "other"
+}
+if value is int | string { PrintLine("scalar") }
+```
+
+约束：若分支包含变量绑定，所有分支必须绑定**完全相同的变量名集合**，否则解析期报 `SYNTAX_ERROR`
+（如 `State.Ok(x) | State.Err(x)` 合法，`State.Ok(x) | State.Err(y)` 拒绝）。嵌套结构模式元素也支持 `|`
+（如 `[1 | 2, State.Ok(3 | 4)]`）；守卫条件只作用于整个 or 分支。穷尽性分析将无守卫 or 分支的标签展开为并集。
+
 ### 4.10 圆括号惰性推导式
 
 **模式支持**: `[✅ | ✅ | ✅]`
@@ -1071,6 +1126,22 @@ _ <- Calculate()              // 求值一次并忽略结果
 count <- 1
 count +<- 2        // 3
 value ??<- fallback // 仅 value 为 null 时求值 fallback
+```
+
+#### 5.2.4 `const` 只读绑定
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+`const` 作为类型位置（冒号后）的注解标记只读绑定：`ro : const <- 1`、参数 `ro: const <- 5`，绑定后写入/复合赋值
+报 `TYPE_ERROR`，`del` 报 `INVALID_OPERATION_ERROR`。`const` 本身仍是可用标识符（如 `const <- 3`），不成为保留字。
+
+```old8
+ro : const <- 1
+// ro <- 2       // TYPE_ERROR：不能修改 const 变量
+func read(x: const <- 5):int {
+    value: const <- x
+    return value
+}
 ```
 
 ### 5.3 类型注解
@@ -1274,6 +1345,7 @@ using ch {
 - 使用 try-finally 实现，即使发生异常也会正确释放资源
 - 支持所有返回资源 ID（int）并具有对应 Dispose 函数的资源
 - 所有三种模式均完全支持（解释器、编译器、虚拟机）
+- 通道既可传 `Channel()` / `Channel(capacity)` 返回的并发资源对象，也可继续使用 `ChannelCreate()` 等全局函数返回的整数 ID
 
 > **`await using`**：仅在允许挂起的异步函数内使用；资源须非空且提供零参 `DisposeAsync()` 返回可等待任务。正常结束、异常、提前返回、跳转和取消都等待释放一次；嵌套资源逆序释放；主体和清理同时失败时抛 `AggregateError`（主体错误在前）。
 
@@ -1577,6 +1649,29 @@ func slowOperation(n:int):int {
 - **闭包捕获**: Lambda 闭包捕获装饰器参数的场景需要特殊处理
 - **类型推断**: 装饰器可能改变函数签名，类型推断需要额外处理
 
+#### 5.5.6 内置测试装饰器（`@test` / `@beforeEach` / `@afterEach`）
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+内置测试装饰器在声明处识别并登记测试/钩子，不包装原函数，其他普通装饰器照常应用。三模式均支持；`@test`
+可标记无参同步或 `async func`，`@beforeEach` / `@afterEach` 为同文件每个用例前后运行的无参钩子（按声明顺序执行，钩子异常
+会记为用例失败并仍执行其他钩子）。通过 `old8 test [--mode f|il|vm] [--filter 关键字] [文件或目录...]` 递归发现
+`*_test.old8` / `*.test.old8` 并执行，详见 [CLI_GUIDE](./CLI_GUIDE.md#test-子命令)。
+
+```old8
+state <- {}
+@beforeEach func setup() { state.Add("before") }
+@afterEach func cleanup() { state.Clear() }
+@test func adds() {
+    state.Add("test")
+    Assert.AssertEqual(2, state.Count)
+}
+@test async func waits() {
+    await Task.Delay(1)
+    Assert.AssertTrue(state.Contains("before"))
+}
+```
+
 ### 5.6 函数声明
 
 > 函数类型目标边界：函数类型目标可为省略注解的 Lambda 提供上下文证据；不从一次后续调用反推无目标闭包，也不以非唯一候选的首项作推断。文件与局部作用域中显式或省略形参注解的 Lambda 均保留目标签名证据；参数数量、形参类型或返回类型与目标冲突时产生静态诊断，动态参数与返回值校验沿用既有契约，CMD-001/002/037 保持原登记。
@@ -1631,6 +1726,26 @@ func configure(host:string, port <- 8080, debug <- false) {
     // ...
 }
 ```
+
+##### 5.6.2.1 形参解构
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+函数、Lambda、异步函数与方法形参可直接写元组/对象/列表解构模式，支持嵌套、弃元 `_`、元素类型注解、整体类型注解与整体默认值；
+解析期降级为隐藏位置形参 + 函数体首行解构语句，语义与赋值解构一致。解构形参只能位置传参，不能按名传参。
+
+```old8
+func dist((x1, y1), (x2, y2)) { return (x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2) }
+func typed((x: int, y: int)) { return x + y }
+func greet({name, age}) { return "Hi " + name + " (" + age.ToStr() + ")" }
+func alias({name: n, age: a}) { return n + ":" + a.ToStr() }
+func nested({user: {name, age}}) { return name + age.ToStr() }
+func withDefault((x, y) <- (1, 2)) { return x + y }
+add <- ((a, b)) -> a + b
+```
+
+同一形参模式内重复绑定变量、模式中出现非变量/嵌套结构元素、或给解构形参传命名实参会报错（重复/非法模式为解析期
+`SYNTAX_ERROR`，命名实参为 `ARGUMENT_ERROR`）。类型注解在运行期按既有参数校验规则检查并报 `TYPE_ERROR`。
 
 #### 5.6.3 可变参数（Params）
 
@@ -3339,6 +3454,35 @@ result <- await Task.Retry(work, attempts: 3, delay: 100, shouldRetry: retryable
 
 已有 `Thread.Retry` 保持原有行为不变。
 
+#### 5.9.5 类、接口、Mixin 与 Record 的异步方法
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+类、接口（含默认方法与抽象声明）、Mixin、Record 均可声明 `async func` 实例/静态方法，支持继承重写、接口实现、
+`super`、泛型类与显式 `Result<T, E>` 返回注解；`async func init` 构造器仍被解析期拒绝。`await using` 资源可直接写
+`async func DisposeAsync()` 或返回任务的普通方法。
+
+```old8
+interface IReader { async func read(ok:bool):Result<int, string> }
+class Repo : IReader {
+    async func read(ok:bool):Result<int, string> {
+        await Task.Delay(1)
+        if ok { return Result<int, string>.Ok(41) }
+        return Result<int, string>.Err("bad")
+    }
+    async func load(ok:bool):Result<int, string> {
+        v <-? await this.read(ok)
+        return Result<int, string>.Ok(v + 1)
+    }
+}
+```
+
+#### 5.9.6 异步等待模型与取消
+
+解释器与 VM 的异步函数体由专用后台 worker 线程执行；解释器异步生成器步骤改用专用后台线程而非线程池线程，避免高并发下阻塞线程池。
+VM 异步生成器在 `await` 未完成任务时保存帧状态并返回挂起，任务完成或取消后由异步续体恢复，不阻塞调用线程；取消打断等待时由
+`Close`/`Dispose` 展开语言 `finally`（含 `await using` 清理）。取消、双故障 `AggregateError` 与 `async scope` 语义保持不变。
+
 ### 5.10 多线程编程
 
 **模式支持**: `[✅ | ✅ | ✅]`
@@ -3416,6 +3560,24 @@ Sleep(1000)
 
 // 检查线程状态：Start() 之前为 false，启动后为 true，结束后回到 false
 PrintLine(t.IsAlive().ToStr())
+```
+
+#### 5.10.3 并发资源对象入口
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+除原有 `MutexCreate` / `ChannelCreate` 等全局函数外，可用对象风格构造：`Mutex()`、`Semaphore(initial, max)`、
+`Channel(capacity?)`、`AtomicInt(value)`、`ReadWriteLock()`、`CountDownLatch(count)`、`CyclicBarrier(parties)`。
+对象支持 `using` 自动释放，实例方法覆盖加解锁/发收/原子操作/等待计数/屏障等，`select` 同时接受对象与整数通道 ID；
+旧全局入口继续兼容。
+
+```old8
+using m <- Mutex() { m.Lock(); m.Unlock() }
+a <- AtomicInt(5)
+PrintLine(a.Increment())      // 6
+ch <- Channel(1)
+ch.Send(41)
+PrintLine(ch.Receive())       // 41
 ```
 
 ### 5.11 异常处理
@@ -4585,21 +4747,27 @@ type AsyncFn <- async (int) -> int
 - 函数类型支持多参数、无参、可空整体 `((...) -> R)?`、`async` 函数类型与命名别名；动态回调按声明签名校验实参和返回值，错误定位到调用点。
 - 类型收窄基于稳定局部绑定与 `is`/`is not`/`!(is)`、分支和证据；赋值覆盖、可能写回调用、全局变量、catch/不变量边界清除旧证据；只改善静态诊断/补全，不删除运行期检查。
 
-### 9.4 Result 后缀传播
+### 9.4 Result 传播
 
-> 以下规则同时适用于同步与异步：具名普通 `async func` 显式声明内置 `Result<T,E>` 返回类型时，可在单局部赋值使用同步 Result 或 `(await read())?`。`await read()?` 在解析期提示加括号，`read()?` 不隐式等待 Task（报 `TYPE_ERROR`）。Err 按声明的 Result 提前 return，任务成功携带 Err 且目标旧值不变；异常和取消保持原语义，不转为 Err。finally/defer、`await using` 与 `async scope` 的清理、等待与故障行为与同位置显式 return 一致，清理恰好一次。生成器（前后 yield）、Lambda、清理块、类或接口异步方法、构造器、复杂/外层/弃元目标及无声明返回仍拒绝。
+> `v <-? expr` / `v:T <-? expr` 将内置 `Result<T, E>` 的 `Ok` 解包绑定到单个局部变量，`Err` 按当前函数声明的 `Result<T, E>` 提前返回；同步与异步统一写法，异步可直接写 `v <-? await read()`。旧的后缀写法 `v <- expr?` 已移除，按普通表达式/不完整三元语法错误处理，不输出迁移提示。
 
 ```old8
 func loadUser(id:int):Result<User, string> {
-    cfg <- readConfig()?
-    db <- connect(cfg)?
+    cfg <-? readConfig()
+    db <-? connect(cfg)
     return db.Find(id)
+}
+
+async func fetch(id:int):Result<int, string> {
+    raw <-? await fetchRaw(id)
+    return Result<int, string>.Ok(raw)
 }
 ```
 
-- 仅用于显式返回内置 `Result<T, E>` 的同步普通函数/方法与具名普通异步函数；赋值右端末尾紧贴 `?`，目标限当前函数单个局部变量，不写 `Err` 到目标。
+- 仅用于显式返回内置 `Result<T, E>` 的同步普通函数/方法与具名普通异步函数；类/接口实例或静态 `async func` 方法显式声明 `Result<T, E>` 返回类型时同样可用；目标限当前函数单个局部变量，`_`、成员、索引、解构、全局/外层/导入变量在解析期报 `SYNTAX_ERROR`。
+- 右值可写任意完整表达式（`f()?.x`、`f()?[0]`、`cond ? a : b`、`-1` 等）；异步无需给 `await` 加括号，`await read()` 正常等待；未 `await` 的异步调用返回 Task，按非 Result 值报 `TYPE_ERROR`。
 - 操作数只求值一次；`Ok(v)`（含 `Ok(null)`）解包成功值，成功类型可与目标不同；`Err(e)` 正常提前返回（异步任务成功携带 `Err`），保留 finally/defer 清理并包装为目标 `Result` 的 `Err`；错误类型须一致（动态边界按目标类型校验载荷）；非内置 Result、同名用户 union、错误类型不一致或传入 Task 报 `TYPE_ERROR`，定位到传播点；返回声明为 `Task<Result<...>>` 等包装类型也按 `TYPE_ERROR` 拒绝。
-- 异步函数无显式返回类型声明时在解析期拒绝；类或接口异步方法、生成器、lambda、清理块、类构造器、字段/索引/解构/全局/外层/弃元目标仍拒绝；解析与 `??`、`??<-`、`?.`、`?[`、`T?` 和跨行三元兼容。
+- 异步函数无显式返回类型声明时在解析期拒绝；生成器、lambda、清理块、类构造器、字段/索引/解构/全局/外层/弃元目标仍拒绝；与 `??`、`??<-`、`?.`、`?[`、`T?` 和三元表达式按记号/语境消歧。
 
 ### 9.5 结构化并发与 `await using`
 

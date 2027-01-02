@@ -324,7 +324,7 @@
       "patterns": [
         {
           "name": "keyword.operator.assignment.old8lang",
-          "match": "<-|\\+=|-=|\\*=|/=|%="
+          "match": "<-\\?|<-|\\+=|-=|\\*=|/=|%="
         },
         {
           "name": "keyword.operator.nullish-optional.old8lang",

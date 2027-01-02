@@ -296,9 +296,10 @@ public class CompoundAssignmentAndSafeIndexParserTests
     }
 
     [Theory]
-    [InlineData("func f():Result<int, string> { v <- x? }")]
-    [InlineData("func f():Result<int, string> { v <- (Read())? }")]
-    public void Parse_PostfixPropagationAssignmentParsesInSyncFunction(string code)
+    [InlineData("func f():Result<int, string> { v <-? x }")]
+    [InlineData("func f():Result<int, string> { v <-? (Read()) }")]
+    [InlineData("func f():Result<int, string> { v:Result<int, string> <-? x }")]
+    public void Parse_ResultPropagationAssignmentParsesInSyncFunction(string code)
     {
         var program = ParserTestHost.Parse(code);
         var function = Assert.IsType<FuncInit>(Assert.Single(program.OtherStatements.Concat(program.ImportStatements)));
@@ -309,18 +310,37 @@ public class CompoundAssignmentAndSafeIndexParserTests
 
     [Theory]
     [InlineData("v <- x?")]
+    [InlineData("func f():Result<int, string> { v <- x? }")]
+    [InlineData("func f():Result<int, string> { v <- (Read())? }")]
     [InlineData("value?")]
     [InlineData("func f():Result<int, string> { return x? }")]
     [InlineData("func f():Result<int, string> { v <- flag ? x? : y }")]
-    // S2 允许同步 Result 操作数；无括号 await 仍须拒绝。
-    [InlineData("async func f():Result<int, string> { v <- await x? }")]
-    [InlineData("func f():Result<int, string> { defer { v <- x? } }")]
-    [InlineData("func f():Result<int, string> { try { } finally { v <- x? } }")]
-    [InlineData("func f():Result<int, string> { g <- () -> { v <- x? } }")]
-    [InlineData("func f():Result<int, string> { yield x\n v <- x? }")]
-    [InlineData("func f():Result<int, string> { v <- x?\n yield x }")]
-    public void Parse_PostfixPropagationRejectedOutsideSyncFunctionStatementEnd(string code)
+    public void Parse_LegacyPostfixPropagationIsRejectedWithoutMigrationHint(string code)
     {
-        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
+        var error = Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
+        Assert.DoesNotContain("<-?", error.Message);
+        Assert.DoesNotContain("迁移", error.Message);
+    }
+
+    [Theory]
+    [InlineData("v <-? x")]
+    [InlineData("_ <-? x")]
+    [InlineData("func f():Result<int, string> { _ <-? x }")]
+    [InlineData("func f():Result<int, string> { a.b <-? x }")]
+    [InlineData("func f():Result<int, string> { a[0] <-? x }")]
+    [InlineData("func f():Result<int, string> { [a, b] <-? x }")]
+    [InlineData("func f():Result<int, string> { [a, ..rest] <-? x }")]
+    [InlineData("func f():Result<int, string> { {a} <-? x }")]
+    [InlineData("func f():Result<int, string> { (a, b) <-? x }")]
+    [InlineData("func f():Result<int, string> { defer { v <-? x } }")]
+    [InlineData("func f():Result<int, string> { try { } finally { v <-? x } }")]
+    [InlineData("func f():Result<int, string> { g <- () -> { v <-? x } }")]
+    [InlineData("func f():Result<int, string> { yield x\n v <-? x }")]
+    [InlineData("func f():Result<int, string> { v <-? x\n yield x }")]
+    [InlineData("func f():Result<int, string> { v <-? flag ? x? : y }")]
+    public void Parse_ResultPropagationRejectedForInvalidTargetOrContext(string code)
+    {
+        var error = Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
+        Assert.Equal("SYNTAX_ERROR", ((Old8Exception)error).ErrorCode);
     }
 }

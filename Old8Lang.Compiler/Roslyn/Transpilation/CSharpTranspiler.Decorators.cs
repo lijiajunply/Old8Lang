@@ -31,13 +31,15 @@ public sealed partial class CSharpTranspiler
         foreach (var decl in AllTopLevelFunctions())
         {
             if (decl.Decorators is not { Count: > 0 }) continue;
+            var builtinDecorators = global::Old8Lang.Runtime.Testing.TestDecoratorRegistry.SplitBuiltinDecorators(
+                decl.Decorators, out var remainingDecorators);
             var tmp = "__decor_tmp_" + _localCounter++;
             writer.WriteLine("{");
             writer.Indent();
             writer.WriteLine($"global::Old8Lang.Runtime.IlSupport.IlCallable {tmp} = {EmitRawFunctionValueReference(decl)};");
-            for (var i = decl.Decorators.Count - 1; i >= 0; i--)
+            for (var i = (remainingDecorators?.Count ?? 0) - 1; i >= 0; i--)
             {
-                var decorator = decl.Decorators[i];
+                var decorator = remainingDecorators![i];
                 var decoratorVar = "__decor_fn_" + _localCounter++;
                 var decoratorId = new LangId(decorator.Name, position: decorator.Position);
                 if (FindLocal(decorator.Name) is null && !_plan.TopLevel.ContainsKey(decorator.Name) &&
@@ -70,6 +72,14 @@ public sealed partial class CSharpTranspiler
                     $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ValidateDecoratorSignature(" +
                     $"{tmp}, {decl.Parameters.Count}, {CSharpLiteralEncoder.String(decorator.Name)}, " +
                     $"{PositionExpression(decorator.Position)});");
+            }
+
+            foreach (var kind in builtinDecorators)
+            {
+                writer.WriteLine(
+                    $"global::Old8Lang.Runtime.Testing.TestDecoratorRegistry.RegisterIl(" +
+                    $"global::Old8Lang.Runtime.Testing.TestDecoratorKind.{kind}, " +
+                    $"{CSharpLiteralEncoder.String(decl.Name)}, {tmp});");
             }
 
             writer.WriteLine($"{DecoratedFieldName(decl.Name)} = {tmp};");

@@ -18,7 +18,7 @@ public class AsyncResultPropagationScopeContractTests
             async func propagate():Result<int, string> {
                 async scope {
                     child <- sibling()
-                    value <- (await read())?
+                    value <-? (await read())
                     return Result<int, string>.Ok(value)
                 }
                 return Result<int, string>.Ok(0)
@@ -44,7 +44,7 @@ public class AsyncResultPropagationScopeContractTests
             async func propagate():Result<int, string> {
                 async scope {
                     child <- sibling()
-                    value <- Result<int, string>.Err("bad")?
+                    value <-? Result<int, string>.Err("bad")
                     return Result<int, string>.Ok(value)
                 }
                 return Result<int, string>.Ok(0)

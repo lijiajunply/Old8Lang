@@ -204,8 +204,13 @@ public partial class VirtualMachine
                         throw new AttributeError(GetPosition(instruction), fieldName, unifiedModule.ModuleName);
                     }
 
-                    // 导出符号本身是语言值（原生类引用 / 模块函数），后续访问继续按原生语义分派
-                    Stack.PushRef(moduleSymbol);
+                    // 导出符号本身是语言值（原生类引用 / 模块函数 / 静态属性常量）。
+                    // 原生类引用必须保持包装对象（其原生目标为 null，解包会把类引用变成 null）；
+                    // 基础类型按 VM 栈原生表示入栈，避免与原生值比较时因包装方向不一致。
+                    if (moduleSymbol is NativeAnyLangValue { InstanceObj: null })
+                        Stack.PushRef(moduleSymbol);
+                    else
+                        Stack.PushObject(UnwrapToVmValue(moduleSymbol));
                 }
                 // 如果是 from 导入的原生类（访问静态成员，如 Vector2.Zero）
                 else if (obj is NativeAnyLangValue
@@ -307,6 +312,13 @@ public partial class VirtualMachine
                          tupleLanguageValue.TryGetFieldValue(fieldName, out var tupleFieldValue))
                 {
                     Stack.PushObject(UnwrapToVmValue(tupleFieldValue));
+                }
+                // 并发资源包装对象：属性按解释器 Dot 语义读取（Id/Value/Count 等）
+                else if (obj is Old8Lang.AST.Expression.StaticValues.ConcurrencyResourceLangValue concurrencyResource)
+                {
+                    var propertyValue = concurrencyResource.GetPropertyFromLang(fieldName,
+                        GetPosition(instruction));
+                    Stack.PushObject(UnwrapToVmValue(propertyValue));
                 }
                 // 锁定变量：.Value 读取内部值（R02），其余属性按解释器 Dot 语义转发给内部值
                 else if (obj is LockedVariableLangValue lockedVar)

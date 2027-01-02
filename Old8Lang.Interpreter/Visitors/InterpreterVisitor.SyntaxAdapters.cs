@@ -267,10 +267,10 @@ public partial class InterpreterVisitor
         return new VoidLangValue(node.Position);
     }
 
-    /// <summary>后缀传播只在赋值位置由降级处理，不应独立求值。</summary>
+    /// <summary>Result 传播只在赋值位置由降级处理，不应独立求值。</summary>
     public LangValueType VisitResultPropagationExpression(ResultPropagationExpression node) =>
         throw new Old8Lang.Error.TypeError(node,
-            "Result 后缀传播只能出现在赋值右端末尾（例如 x <- f()?）");
+            "Result 传播只能出现在赋值语句的 `<-?` 位置（例如 x <-? f()）");
 
     /// <summary>校验待传播的值是内置 Result 且错误类型与目标一致。</summary>
     public LangValueType VisitResultValidationExpression(ResultValidationExpression node)

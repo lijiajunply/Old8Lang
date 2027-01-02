@@ -20,7 +20,7 @@ public static class StaticClassNamedArguments
     /// 支持命名参数的静态类名。
     /// </summary>
     public static bool IsStaticClass(string className) => className is
-        "Assert" or "Task" or "Thread" or "TaskScheduler" or "TestRunner" or "Mock" or "DateTime" or "TimeSpan";
+        "Assert" or "Task" or "Thread" or "TaskScheduler" or "TestRunner" or "Mock" or "DateTime" or "TimeSpan" or "Bytes";
 
     /// <summary>
     /// Assert 的短名 → 规范名。其余静态类的方法名本身就是规范名。
@@ -130,6 +130,13 @@ public static class StaticClassNamedArguments
 
         // ===== TaskScheduler =====
         ["TaskScheduler.Default"] = [],
+
+        // ===== Bytes =====
+        ["Bytes.Alloc"] = ["length"],
+        ["Bytes.FromUtf8"] = ["value"],
+        ["Bytes.FromHex"] = ["hex"],
+        ["Bytes.FromBase64"] = ["value"],
+        ["Bytes.FromList"] = ["values"],
 
         // ===== TestRunner =====
         ["TestRunner.Describe"] = ["suiteName", "suiteSetup"],

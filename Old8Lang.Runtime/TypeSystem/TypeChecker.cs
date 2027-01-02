@@ -358,8 +358,8 @@ public static partial class TypeChecker
         var expectedBase = GetBaseTypeName(expectedType);
         var actualBase = GetBaseTypeName(actualType);
 
-        // 如果基础类型不匹配，不兼容
-        if (expectedBase != actualBase)
+        // 如果基础类型不匹配，不兼容（集合类型名与泛型注解解析一致，大小写不敏感）
+        if (!string.Equals(expectedBase, actualBase, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }

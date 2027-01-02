@@ -159,6 +159,14 @@ public static class VmStaticClassRegistry
         {
             ["Default"] = "Default",
         },
+        ["Bytes"] = new(StringComparer.Ordinal)
+        {
+            ["Alloc"] = "Alloc",
+            ["FromUtf8"] = "FromUtf8",
+            ["FromHex"] = "FromHex",
+            ["FromBase64"] = "FromBase64",
+            ["FromList"] = "FromList",
+        },
     };
 
     /// <summary>

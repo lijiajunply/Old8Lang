@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.Bytecode.Closures;
+using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 
@@ -268,6 +269,9 @@ public partial class VirtualMachine
     private object? CallCallableSafely(object callable, object?[] args, SourcePosition position)
     {
         var snapshot = Stack.Count;
+        var previousVm = VMContext.CurrentVM;
+        VMContext.CurrentVM = this;
+        using var nativeScope = Runtime.NativeCallContext.Push(NativeCalls);
         try
         {
             InvokeCallable(callable, args, position);
@@ -280,6 +284,7 @@ public partial class VirtualMachine
             {
                 Stack.PopDiscard();
             }
+            VMContext.CurrentVM = previousVm;
         }
     }
 

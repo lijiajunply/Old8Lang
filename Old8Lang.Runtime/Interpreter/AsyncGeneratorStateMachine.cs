@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
@@ -24,7 +25,24 @@ public class AsyncGeneratorStateMachine
 
     /// <summary>中止标志：恢复挂起点时抛出哨兵，展开生成器体内尚未执行的 finally。</summary>
     private bool _abortRequested;
-    private bool _completed;
+    private volatile bool _completed;
+
+    private enum WorkerRequestKind
+    {
+        MoveNext,
+        Abort
+    }
+
+    private sealed class WorkerRequest(WorkerRequestKind kind)
+    {
+        public WorkerRequestKind Kind { get; } = kind;
+        public TaskCompletionSource<bool> Completion { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private readonly object _workerGate = new();
+    private BlockingCollection<WorkerRequest>? _workerQueue;
+    private Thread? _workerThread;
 
     /// <summary>
     /// 跨 yield 保存的非语言值流缓存（如异步序列的枚举器）。
@@ -59,10 +77,114 @@ public class AsyncGeneratorStateMachine
     }
 
     /// <summary>
-    /// 异步移动到下一个值
+    /// 异步移动到下一个值。每个生成器实例按需复用一个专用后台工作线程，
+    /// 同一次生成器消费中的所有步骤共享该线程，避免每个 yield 都创建/销毁 OS 线程。
     /// </summary>
     /// <returns>如果还有下一个值返回 true，否则返回 false</returns>
-    public Task<bool> MoveNextAsync() => Task.Run(MoveNext, CancellationToken);
+    public Task<bool> MoveNextAsync()
+    {
+        var request = new WorkerRequest(WorkerRequestKind.MoveNext);
+        lock (_workerGate)
+        {
+            if (_completed)
+            {
+                request.Completion.TrySetResult(false);
+                return request.Completion.Task;
+            }
+
+            EnsureWorkerLocked();
+            _workerQueue!.Add(request);
+        }
+
+        return request.Completion.Task;
+    }
+
+    private void EnsureWorkerLocked()
+    {
+        if (_workerQueue is not null) return;
+        var queue = new BlockingCollection<WorkerRequest>();
+        // 新线程默认不继承 ExecutionContext；显式捕获，保证输出重定向与会话上下文在生成器体内可见。
+        var executionContext = ExecutionContext.Capture();
+        var thread = new Thread(() =>
+        {
+            if (executionContext is null)
+            {
+                WorkerLoop(queue);
+                return;
+            }
+
+            ExecutionContext.Run(executionContext, _ => WorkerLoop(queue), null);
+        })
+        {
+            IsBackground = true,
+            Name = "Old8Lang.AsyncGenerator"
+        };
+        _workerQueue = queue;
+        _workerThread = thread;
+        thread.Start();
+    }
+
+    private void WorkerLoop(BlockingCollection<WorkerRequest> queue)
+    {
+        try
+        {
+            foreach (var request in queue.GetConsumingEnumerable())
+            {
+                ExecuteWorkerRequest(request);
+                if (_completed)
+                {
+                    lock (_workerGate)
+                    {
+                        if (ReferenceEquals(_workerQueue, queue))
+                        {
+                            _workerQueue = null;
+                            _workerThread = null;
+                        }
+                    }
+
+                    while (queue.TryTake(out var pending))
+                        pending.Completion.TrySetResult(false);
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            lock (_workerGate)
+            {
+                if (ReferenceEquals(_workerQueue, queue))
+                {
+                    _workerQueue = null;
+                    _workerThread = null;
+                }
+            }
+
+            while (queue.TryTake(out var pending))
+                pending.Completion.TrySetResult(false);
+            queue.Dispose();
+        }
+    }
+
+    private void ExecuteWorkerRequest(WorkerRequest request)
+    {
+        try
+        {
+            switch (request.Kind)
+            {
+                case WorkerRequestKind.MoveNext:
+                    request.Completion.TrySetResult(MoveNext());
+                    break;
+                case WorkerRequestKind.Abort:
+                    AbortCore();
+                    request.Completion.TrySetResult(true);
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            request.Completion.TrySetException(ex);
+        }
+    }
 
     internal bool MoveNext()
     {
@@ -86,6 +208,33 @@ public class AsyncGeneratorStateMachine
     /// 清理异常直接抛给调用方。
     /// </summary>
     public void Abort()
+    {
+        WorkerRequest? request = null;
+        var runInline = false;
+        lock (_workerGate)
+        {
+            if (_workerQueue is null || ReferenceEquals(_workerThread, Thread.CurrentThread))
+            {
+                runInline = true;
+            }
+            else
+            {
+                request = new WorkerRequest(WorkerRequestKind.Abort);
+                _workerQueue.Add(request);
+            }
+        }
+
+        if (runInline)
+        {
+            AbortCore();
+        }
+        else
+        {
+            request!.Completion.Task.GetAwaiter().GetResult();
+        }
+    }
+
+    private void AbortCore()
     {
         if (_completed || StatePoint <= 0)
         {
@@ -245,7 +394,7 @@ public class AsyncGeneratorStateMachine
             Locals["__last_yield_path__"] = yieldPath;
         }
 
-        // 保存所有扫描到的局部变量
+                // 保存所有扫描到的局部变量
         foreach (var varName in ScanResult.LocalVariables)
         {
             var value = Manager.GetAny(new LangId(varName));
@@ -254,6 +403,7 @@ public class AsyncGeneratorStateMachine
                 Locals[varName] = value;
             }
         }
+
     }
 
     /// <summary>
@@ -373,6 +523,7 @@ public class AsyncGeneratorStateMachine
     /// </summary>
     public void Reset()
     {
+        StopCompletedWorker();
         var cleanupError = ClosePersistentStreams();
         StatePoint = 0;
         Locals.Clear();
@@ -383,6 +534,28 @@ public class AsyncGeneratorStateMachine
         if (cleanupError is not null)
         {
             throw cleanupError;
+        }
+    }
+
+    private void StopCompletedWorker()
+    {
+        if (!_completed) return;
+        Thread? worker;
+        lock (_workerGate)
+        {
+            worker = _workerThread;
+        }
+
+        if (worker is not null && !ReferenceEquals(worker, Thread.CurrentThread))
+            worker.Join();
+
+        lock (_workerGate)
+        {
+            if (worker is not null && !worker.IsAlive && ReferenceEquals(_workerThread, worker))
+            {
+                _workerQueue = null;
+                _workerThread = null;
+            }
         }
     }
 }

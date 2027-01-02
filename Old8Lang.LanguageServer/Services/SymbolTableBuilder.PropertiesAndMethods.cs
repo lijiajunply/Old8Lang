@@ -147,7 +147,7 @@ public partial class SymbolTableBuilder
 
         var paramList = funcValue.Ids != null
             ? string.Join(", ",
-                funcValue.Ids.Select(p =>
+                funcValue.Ids.Where(p => !IsSyntheticParameter(p)).Select(p =>
                     $"{p.IdName}{(string.IsNullOrEmpty(p.AssumptionType) ? "" : ":" + p.AssumptionType)}"))
             : "";
         var returnType = string.IsNullOrEmpty(funcValue.Id?.AssumptionType) ? "void" : funcValue.Id!.AssumptionType;
@@ -203,7 +203,8 @@ public partial class SymbolTableBuilder
                     Parent = methodSymbol,
                     HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType),
                     HasDefaultValue = param.DefaultValue != null,
-                    IsParams = param.IsParams
+                    IsParams = param.IsParams,
+                    IsSynthetic = IsSyntheticParameter(param)
                 };
 
                 methodSymbol.Parameters.Add(paramSymbol);
@@ -310,6 +311,12 @@ public partial class SymbolTableBuilder
         if (setStatement.Id == null && setStatement.DestructuringPattern is { } destructuring)
         {
             DeclareDestructuringBindings(destructuring, setStatement, scope);
+            return;
+        }
+
+        if (setStatement.Id == null && setStatement.LeftExpression is { } leftExpression &&
+            TryDeclareExpressionDestructuringBindings(leftExpression, setStatement, scope))
+        {
             return;
         }
 
@@ -490,6 +497,10 @@ public partial class SymbolTableBuilder
                 when !string.IsNullOrEmpty(typePattern.BindingName) && typePattern.BindingName != "_":
                 DeclareIfPatternBinding(typePattern.BindingName, typePattern.TypeName,
                     typePattern.Position, scope);
+                break;
+            case StructuralOrPattern orPattern:
+                foreach (var alternative in orPattern.Alternatives)
+                    DeclareIfStructuralBindings(alternative, scope);
                 break;
         }
     }

@@ -273,6 +273,12 @@ public static class MathLib
 
     // ===== 数学常数 =====
 
+    /// <summary>圆周率 π ≈ 3.14159265358979323846（推荐属性写法）。</summary>
+    public static double PI => Math.PI;
+
+    /// <summary>自然对数的底 e ≈ 2.71828182845904523536（推荐属性写法）。</summary>
+    public static double E => Math.E;
+
     /// <summary>
     /// 获取圆周率 π ≈ 3.14159265358979323846
     /// </summary>

@@ -9,17 +9,17 @@
     "changes/Todo.md"
   ],
   "summary": {
-    "totalFeatures": 90,
+    "totalFeatures": 98,
     "byFamily": {
       "LexicalAndPreprocessor": 10,
       "OperatorsAndAccess": 13,
-      "CollectionsAndDestructuring": 10,
-      "ScopeAndControlFlow": 8,
-      "FunctionsAndGenerics": 10,
-      "ClassesAndOOP": 13,
-      "PatternQueryAndGenerators": 6,
-      "ExceptionsResourcesAndAsync": 9,
-      "ModulesExternAndTypes": 11
+      "CollectionsAndDestructuring": 12,
+      "ScopeAndControlFlow": 9,
+      "FunctionsAndGenerics": 11,
+      "ClassesAndOOP": 14,
+      "PatternQueryAndGenerators": 7,
+      "ExceptionsResourcesAndAsync": 10,
+      "ModulesExternAndTypes": 12
     },
     "docConflictCount": 15,
     "knownDefectLinkedCount": 20
@@ -1560,7 +1560,8 @@
         "multi_var_and_discard_destructure",
         "early_break_cleanup",
         "exception_propagation",
-        "negative"
+        "negative",
+        "concurrent_generation"
       ],
       "excludedDimensions": {},
       "knownDifferences": [
@@ -2295,11 +2296,11 @@
     {
       "id": "SYN-ERR-007",
       "family": "ExceptionsResourcesAndAsync",
-      "name": "Result 后缀传播 (expr?，同步与具名异步函数)",
+      "name": "Result 传播 (<-?，同步与具名异步函数)",
       "ebnfRules": [
         "resultPropagationAssignment"
       ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#94-result-后缀传播",
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#94-result-传播",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2481,6 +2482,203 @@
         "normal",
         "negative_syntax",
         "unknown_name_negative"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "docConflicts": []
+    },
+    {
+      "id": "SYN-COL-011",
+      "family": "CollectionsAndDestructuring",
+      "name": "原生 Set<T> 集合（构造、成员、集合运算、遍历、AsLazy 与序列化）",
+      "ebnfRules": [
+        "setConstructorCall"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-类型系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "docConflicts": []
+    },
+    {
+      "id": "SYN-COL-012",
+      "family": "CollectionsAndDestructuring",
+      "name": "原生 Bytes 字节序列（构造、索引、切片、拼接与互操作）",
+      "ebnfRules": [
+        "bytesConstructorCall"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-类型系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax",
+        "effect_and_side_effect",
+        "interop"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "docConflicts": []
+    },
+    {
+      "id": "SYN-PAT-007",
+      "family": "PatternQueryAndGenerators",
+      "name": "or 模式（|，含 switch 分支、is 匹配与绑定集合校验）",
+      "ebnfRules": [
+        "orPattern"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-switch-表达式",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "docConflicts": []
+    },
+    {
+      "id": "SYN-FN-011",
+      "family": "FunctionsAndGenerics",
+      "name": "函数与 Lambda 形参解构（元组/对象/列表与嵌套、弃元、类型注解）",
+      "ebnfRules": [
+        "destructuringParameter",
+        "listParameterPattern",
+        "objectParameterPattern",
+        "parameterObjectField",
+        "parameterPatternElement",
+        "tupleParameterPattern"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "docConflicts": []
+    },
+    {
+      "id": "SYN-OOP-014",
+      "family": "ClassesAndOOP",
+      "name": "类/接口/Mixin/Record 的 async func 方法",
+      "ebnfRules": [
+        "asyncFunctionDeclaration",
+        "classMember",
+        "interfaceMember",
+        "recordMember"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#59-异步编程",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#8-异步编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "docConflicts": []
+    },
+    {
+      "id": "SYN-CTL-009",
+      "family": "ScopeAndControlFlow",
+      "name": "const 绑定与 const 参数",
+      "ebnfRules": [
+        "constDeclaration"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#3-变量与声明",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "docConflicts": []
+    },
+    {
+      "id": "SYN-ERR-010",
+      "family": "ExceptionsResourcesAndAsync",
+      "name": "并发资源对象入口（Mutex/Semaphore/Channel/AtomicInt 等与 using/select 协同）",
+      "ebnfRules": [
+        "concurrencyResourceConstructor"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#510-多线程编程",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {},
+      "knownDifferences": [],
+      "docConflicts": []
+    },
+    {
+      "id": "SYN-MOD-013",
+      "family": "ModulesExternAndTypes",
+      "name": "标准库现代命名别名 (File.Read / Regex.IsMatch / Math.PI)",
+      "ebnfRules": [
+        "memberAccessExpression"
+      ],
+      "grammarAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax"
       ],
       "excludedDimensions": {},
       "knownDifferences": [],

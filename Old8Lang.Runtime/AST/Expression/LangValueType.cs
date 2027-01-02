@@ -703,6 +703,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
             ArrayLangValue arrayVal => ValueToObjArray(arrayVal),
             DictionaryLangValue dictVal => ValueToObjDictionary(dictVal),
             TupleLangValue tupleVal => tupleVal.GetValue(),
+            BytesLangValue bytesVal => bytesVal.GetValue(),
 
             // 函数和实例类型（保留引用）
             FuncLangValue funcVal => funcVal,

@@ -58,6 +58,11 @@ public static class StructuralPatternDescriptor
                 rangePattern.IncludeStart,
                 rangePattern.IncludeEnd
             ],
+            StructuralOrPattern orPattern =>
+            [
+                "|",
+                orPattern.Alternatives.Select(alternative => (object?)Encode(alternative)).ToArray()
+            ],
             _ => throw new InvalidOperationException($"无法编码结构模式 {pattern.GetType().Name}")
         };
     }
@@ -147,6 +152,14 @@ public static class StructuralPatternDescriptor
                     descriptor[1], descriptor[2],
                     descriptor.Length <= 3 || descriptor[3] is not false,
                     descriptor.Length <= 4 || descriptor[4] is not false);
+
+            case "|":
+            {
+                var alternatives = (object?[])(descriptor[1]
+                                                ?? throw new InvalidOperationException("or 模式描述缺少分支表"));
+                return new StructuralOrPattern(
+                    [.. alternatives.Select(alternative => Decode((object?[])alternative!))]);
+            }
 
             default:
                 throw new InvalidOperationException($"未知的结构模式描述标记 '{kind}'");

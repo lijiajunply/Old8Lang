@@ -218,5 +218,11 @@ public static class ClassFuncInitRuntimeExtensions
         /// <summary>获取该方法的运行时函数值（同一语法节点返回同一实例）。</summary>
         public FuncLangValue GetFuncValue() =>
             FunctionSyntaxRuntimeFactory.GetOrCreateFunc(init.Function);
+
+        /// <summary>按方法是否为 async 返回异步或同步运行时函数值。</summary>
+        public LangExpression GetCallableValue() =>
+            init.Function.IsAsync
+                ? init.GetAsyncFuncValue()
+                : init.GetFuncValue();
     }
 }

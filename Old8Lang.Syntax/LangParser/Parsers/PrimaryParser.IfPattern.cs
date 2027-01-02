@@ -8,6 +8,16 @@ public partial class PrimaryParser
     internal bool TryParseIfPatternRhs(LangExpression value, SourcePosition position, out LangExpression? result)
     {
         result = null;
+        if (HasTopLevelIfPatternPipe())
+        {
+            var bindings = new List<(string Name, SourcePosition Position)>();
+            var pattern = ParseIfOrPattern(bindings);
+            EnsureUniqueStructuralBindings(bindings);
+            result = new PatternConditionExpression(value, null, null, pattern, position);
+            RegisterConditionBindings((PatternConditionExpression)result);
+            return true;
+        }
+
         if (CurrentToken.Type == LangTokenType.Identifier &&
             Peek().Type == LangTokenType.Colon)
         {
@@ -27,7 +37,7 @@ public partial class PrimaryParser
         if (CurrentToken.Type == LangTokenType.LeftBrace && LooksLikeObjectPattern())
         {
             var bindings = new List<(string Name, SourcePosition Position)>();
-            var pattern = ParseObjectPattern(bindings);
+            var pattern = ParseStructuralPatternElement(bindings);
             EnsureUniqueStructuralBindings(bindings);
             result = new PatternConditionExpression(value, null, null, pattern, position);
             RegisterConditionBindings((PatternConditionExpression)result);
@@ -37,7 +47,7 @@ public partial class PrimaryParser
         if (CurrentToken.Type == LangTokenType.LeftBracket && LooksLikeListPattern())
         {
             var bindings = new List<(string Name, SourcePosition Position)>();
-            var pattern = ParseListPattern(bindings);
+            var pattern = ParseStructuralPatternElement(bindings);
             EnsureUniqueStructuralBindings(bindings);
             result = new PatternConditionExpression(value, null, null, pattern, position);
             RegisterConditionBindings((PatternConditionExpression)result);

@@ -68,6 +68,22 @@ public class AsyncFuncLangValue : ImportInfo
         BlockStatement = blockStatement;
     }
 
+    /// <summary>接口中只有签名、没有实现体的异步方法声明。</summary>
+    public bool IsDeclarationOnly { get; init; }
+
+    /// <summary>
+    /// 创建只替换装饰器列表的异步函数副本，不修改按语法节点缓存的原始函数值。
+    /// </summary>
+    internal AsyncFuncLangValue WithDecorators(List<FunctionDecorator>? decorators) =>
+        new(Id, Ids, BlockStatement, Position)
+        {
+            CapturedScope = CapturedScope,
+            CachedDefaultValues = CachedDefaultValues,
+            DocComment = DocComment,
+            Decorators = decorators,
+            IsDeclarationOnly = IsDeclarationOnly
+        };
+
     /// <summary>
     /// 检查函数是否是异步生成器函数（包含yield语句）
     /// </summary>

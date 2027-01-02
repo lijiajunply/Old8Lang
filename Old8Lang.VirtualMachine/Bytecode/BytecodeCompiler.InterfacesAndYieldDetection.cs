@@ -191,7 +191,8 @@ public partial class BytecodeCompiler
         string mixinName,
         List<(string methodName, FuncLangValue funcValue)> methods,
         List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>? fields = null,
-        List<string>? parentMixins = null)
+        List<string>? parentMixins = null,
+        List<(string methodName, AsyncFuncLangValue funcValue)>? asyncMethods = null)
     {
         var mixinMetadata = new MixinMetadata
         {
@@ -278,6 +279,22 @@ public partial class BytecodeCompiler
             methodBodies.Add((methodName, methodMetadata, funcValue));
         }
 
+        var asyncMethodBodies = new List<(string MethodName, MethodMetadata Method, AsyncFuncLangValue Body)>();
+        if (asyncMethods is not null)
+        {
+            foreach (var (methodName, funcValue) in asyncMethods)
+            {
+                var methodMetadata = new MethodMetadata
+                {
+                    Name = methodName,
+                    IsStatic = false,
+                    Function = new FunctionMetadata { Name = methodName, IsAsync = true }
+                };
+                mixinMetadata.Methods.Add(methodMetadata);
+                asyncMethodBodies.Add((methodName, methodMetadata, funcValue));
+            }
+        }
+
         // 方法体里的裸名方法要沿 mixin 自身与父 mixin 的方法表解析，
         // 查找表是 _bytecodeFile.Mixins，因此元数据必须在编译方法体之前入表。
         _bytecodeFile.Mixins.Add(mixinMetadata);
@@ -330,6 +347,47 @@ public partial class BytecodeCompiler
 
                 methodMetadata.Function = functionMetadata;
             }
+
+            foreach (var (methodName, methodMetadata, funcValue) in asyncMethodBodies)
+            {
+                var paramNames = new List<string>();
+                var paramTypes = new List<string>();
+                var paramsIndex = -1;
+                if (funcValue.Ids is not null)
+                {
+                    for (var i = 0; i < funcValue.Ids.Count; i++)
+                    {
+                        paramNames.Add(funcValue.Ids[i].IdName);
+                        paramTypes.Add(funcValue.Ids[i].AssumptionType);
+                        if (funcValue.Ids[i].IsParams) paramsIndex = i;
+                    }
+                }
+
+                var (defaultValues, defaultInitializerIndices) = PrepareParameterDefaults(
+                    $"{mixinName}.{methodName}",
+                    funcValue.Ids,
+                    includeReceiverParameter: true,
+                    receiverType: mixinName);
+
+                paramNames.Insert(0, "this");
+                paramTypes.Insert(0, mixinName);
+                if (paramsIndex >= 0) paramsIndex++;
+
+                var discards = ComputeDiscardParameters(funcValue.Ids);
+                if (discards is not null)
+                    discards.Insert(0, false);
+
+                var declaredReturn = funcValue.Id?.AssumptionType ?? "";
+                methodMetadata.Function = ContainsYieldStatement(funcValue.BlockStatement)
+                    ? CompileAsyncGeneratorFunction(
+                        $"{mixinName}.{methodName}", paramNames, paramTypes, defaultValues,
+                        funcValue.BlockStatement, paramsIndex, declaredReturn,
+                        discards, funcValue.Position, defaultInitializerIndices, null)
+                    : CompileAsyncFunction(
+                        $"{mixinName}.{methodName}", paramNames, paramTypes, defaultValues,
+                        funcValue.BlockStatement, paramsIndex, declaredReturn, null,
+                        discards, funcValue.Position, defaultInitializerIndices);
+            }
         }
         finally
         {
@@ -348,9 +406,11 @@ public partial class BytecodeCompiler
     public void DeclareMixinStaticHolder(
         string mixinName,
         List<(string fieldName, string fieldType, LangExpression initialValue, AccessModifier accessModifier)> staticFields,
-        List<(string methodName, FuncLangValue funcValue, AccessModifier accessModifier)> staticMethods)
+        List<(string methodName, FuncLangValue funcValue, AccessModifier accessModifier)> staticMethods,
+        List<(string methodName, AsyncFuncLangValue funcValue, AccessModifier accessModifier)>? asyncStaticMethods = null)
     {
-        if (staticFields.Count == 0 && staticMethods.Count == 0)
+        if (staticFields.Count == 0 && staticMethods.Count == 0 &&
+            (asyncStaticMethods is null || asyncStaticMethods.Count == 0))
         {
             return;
         }
@@ -364,13 +424,17 @@ public partial class BytecodeCompiler
         var methods = staticMethods
             .Select(method => (method.methodName, method.funcValue, isStatic: true, method.accessModifier))
             .ToList();
+        var asyncMethods = asyncStaticMethods?
+            .Select(method => (method.methodName, method.funcValue, isStatic: true, method.accessModifier))
+            .ToList();
 
         DeclareClass(
             mixinName,
             new List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>(),
             staticFields,
             methods,
-            parentClassName: null);
+            parentClassName: null,
+            asyncMethods: asyncMethods);
 
         if (GetClassMetadata(mixinName) is { } holder)
         {

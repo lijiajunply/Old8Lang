@@ -13,7 +13,7 @@ namespace Old8Lang.AST.Expression.AnyValues;
 /// <summary>
 /// 类型模板类，用于存储类的定义信息
 /// </summary>
-public class TypeTemplate(
+public partial class TypeTemplate(
     string className,
     Dictionary<ClassMemberId, LangExpression> variates,
     Dictionary<ClassMemberId, LangExpression> staticVariates,
@@ -165,6 +165,11 @@ public class TypeTemplate(
         // 如果没有存储的值，查找初始值
         foreach (var (key, value) in StaticVariates)
         {
+            if (key.IdName == variableName && value is AsyncFuncLangValue asyncValue)
+            {
+                return asyncValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
+            }
+
             if (key.IdName == variableName && value is not FuncLangValue)
             {
                 if (!_initializingStaticFields.Add(variableName))
@@ -236,7 +241,7 @@ public class TypeTemplate(
                 continue;
             }
 
-            if (memberExpr is FuncLangValue or MethodOverloadList)
+            if (memberExpr is FuncLangValue or AsyncFuncLangValue or MethodOverloadList)
             {
                 yield return (template, name, memberExpr.Accept(RuntimeVisitors.CreateInterpreter(manager)), false);
                 continue;
@@ -285,7 +290,7 @@ public class TypeTemplate(
         bool memberExists = false;
         foreach (var (memberId, memberExpr) in StaticVariates)
         {
-            if (memberId.IdName == memberName && memberExpr is not FuncLangValue)
+            if (memberId.IdName == memberName && memberExpr is not (FuncLangValue or AsyncFuncLangValue))
             {
                 memberExists = true;
                 break;
@@ -473,6 +478,9 @@ public class TypeTemplate(
             }
         }
 
+        if (expr is AsyncFuncLangValue asyncMethod)
+            return asyncMethod.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
         // 6. 优先返回运行时存储的值，如果没有则执行初始化表达式
         return GetStaticVariableValue(id.IdName, manager);
     }
@@ -501,6 +509,11 @@ public class TypeTemplate(
         // 查找静态方法
         foreach (var (key, value) in StaticVariates)
         {
+            if (key.IdName == instance.Id.IdName && value is AsyncFuncLangValue asyncFunc)
+            {
+                return InvokeStaticAsyncMethod(instance, manager, asyncFunc);
+            }
+
             if (key.IdName == instance.Id.IdName && value is FuncLangValue func)
             {
                 // 创建一个临时的变量管理器来执行静态方法
@@ -776,7 +789,7 @@ public class TypeTemplate(
             // 初始化静态成员
             foreach (var (memberId, expr) in StaticVariates)
             {
-                if (expr is not FuncLangValue)
+                if (expr is not (FuncLangValue or AsyncFuncLangValue))
                 {
                     var value = expr.Accept(RuntimeVisitors.CreateInterpreter(manager));
                     MetadataCache.StaticMembers[memberId.IdName] = value;
@@ -1030,6 +1043,11 @@ public class TypeTemplate(
 
                 methodTable.AddMethod(methodInfo);
             }
+            else if (expr is AsyncFuncLangValue { IsDeclarationOnly: true })
+            {
+                // 接口中只有签名、没有实现体的异步方法声明：不写入方法表，未实现时调用走缺失方法路径。
+                continue;
+            }
             else if (expr is AsyncFuncLangValue asyncValue)
             {
                 var methodInfo = new LangMethodInfo(
@@ -1207,7 +1225,7 @@ public class TypeTemplate(
         foreach (var (memberId, expr) in template.Variates)
         {
             if (expr is FuncLangValue { IsDeclarationOnly: false } ||
-                expr is AsyncFuncLangValue ||
+                expr is AsyncFuncLangValue { IsDeclarationOnly: false } ||
                 expr is MethodOverloadList overloads && overloads.Overloads.Any(static o => !o.IsDeclarationOnly))
             {
                 implemented.Add(memberId.IdName);
@@ -1249,6 +1267,7 @@ public class TypeTemplate(
             var required = expr switch
             {
                 FuncLangValue { IsDeclarationOnly: true } => true,
+                AsyncFuncLangValue { IsDeclarationOnly: true } => true,
                 MethodOverloadList overloads => overloads.Overloads.Any(static o => o.IsDeclarationOnly),
                 _ => false
             };

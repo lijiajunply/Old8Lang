@@ -142,6 +142,15 @@ public sealed partial class CSharpTranspiler
                 EmitStructuralPattern(writer, matchCase.UnionPattern, subject, okName, slots);
                 break;
 
+            case PatternType.Or:
+                if (matchCase.OrPattern is null)
+                {
+                    writer.WriteLine($"{okName} = false;");
+                    return;
+                }
+                EmitStructuralPattern(writer, matchCase.OrPattern, subject, okName, slots);
+                break;
+
             default:
                 writer.WriteLine($"{okName} = false;");
                 break;
@@ -346,6 +355,95 @@ public sealed partial class CSharpTranspiler
             case StructuralRestPattern:
                 break;
 
+            case StructuralTypePattern typePattern:
+                writer.WriteLine($"if ({okName})");
+                writer.WriteLine("{");
+                writer.Indent();
+                writer.WriteLine(
+                    $"if (!global::Old8Lang.Runtime.IlSupport.IlMatchIntrinsics.MatchType(" +
+                    $"{valueExpression}, {CSharpLiteralEncoder.String(typePattern.TypeName)}))");
+                writer.WriteLine($"{okName} = false;");
+                if (!string.IsNullOrEmpty(typePattern.BindingName) && typePattern.BindingName != "_")
+                {
+                    writer.WriteLine("else");
+                    writer.WriteLine("{");
+                    writer.Indent();
+                    EmitBind(writer, slots, typePattern.BindingName!, valueExpression, okName, guard: false);
+                    writer.Dedent();
+                    writer.WriteLine("}");
+                }
+
+                writer.Dedent();
+                writer.WriteLine("}");
+                break;
+
+            case StructuralTuplePattern tuplePattern:
+            {
+                var tupleItems = $"__match_tuple_{_localCounter++}";
+                writer.WriteLine($"if ({okName})");
+                writer.WriteLine("{");
+                writer.Indent();
+                writer.WriteLine(
+                    $"object?[]? {tupleItems} = global::Old8Lang.Runtime.IlSupport.IlMatchIntrinsics." +
+                    $"GetTupleItems({valueExpression});");
+                writer.WriteLine($"if ({tupleItems} is null || {tupleItems}.Length != {tuplePattern.Elements.Count})");
+                writer.WriteLine($"{okName} = false;");
+                writer.WriteLine("else");
+                writer.WriteLine("{");
+                writer.Indent();
+                for (var index = 0; index < tuplePattern.Elements.Count; index++)
+                {
+                    EmitStructuralPattern(writer, tuplePattern.Elements[index],
+                        $"{tupleItems}[{index}]", okName, slots);
+                }
+
+                writer.Dedent();
+                writer.WriteLine("}");
+                writer.Dedent();
+                writer.WriteLine("}");
+                break;
+            }
+
+            case StructuralRangePattern rangePattern:
+                writer.WriteLine($"if ({okName})");
+                writer.WriteLine("{");
+                writer.Indent();
+                writer.WriteLine(
+                    $"if (!global::Old8Lang.Runtime.IlSupport.IlMatchIntrinsics.MatchRange(" +
+                    $"{valueExpression}, {EmitStructuralLiteral(rangePattern.Start)}, " +
+                    $"{EmitStructuralLiteral(rangePattern.End)}, " +
+                    $"{(rangePattern.IncludeStart ? "true" : "false")}, " +
+                    $"{(rangePattern.IncludeEnd ? "true" : "false")}))");
+                writer.WriteLine($"{okName} = false;");
+                writer.Dedent();
+                writer.WriteLine("}");
+                break;
+
+            case StructuralOrPattern orPattern:
+                writer.WriteLine($"if ({okName})");
+                writer.WriteLine("{");
+                writer.Indent();
+                var matchedName = $"__match_or_{_localCounter++}";
+                writer.WriteLine($"bool {matchedName} = false;");
+                foreach (var alternative in orPattern.Alternatives)
+                {
+                    var altOk = $"__match_or_{_localCounter++}_ok";
+                    writer.WriteLine($"if (!{matchedName})");
+                    writer.WriteLine("{");
+                    writer.Indent();
+                    writer.WriteLine($"bool {altOk} = true;");
+                    EmitStructuralPattern(writer, alternative, valueExpression, altOk, slots);
+                    writer.WriteLine($"if ({altOk}) {matchedName} = true;");
+                    writer.Dedent();
+                    writer.WriteLine("}");
+                }
+
+                writer.WriteLine($"if (!{matchedName})");
+                writer.WriteLine($"{okName} = false;");
+                writer.Dedent();
+                writer.WriteLine("}");
+                break;
+
             default:
                 writer.WriteLine($"{okName} = false;");
                 break;
@@ -486,90 +584,4 @@ public sealed partial class CSharpTranspiler
             writer.WriteLine("}");
         }
     }
-
-    private static List<string> CollectMatchCaseBindings(MatchCase matchCase)
-    {
-        var names = new List<string>();
-        switch (matchCase.Type)
-        {
-            case PatternType.VariableBinding:
-            case PatternType.TypeMatch:
-                if (!string.IsNullOrEmpty(matchCase.BindingVariable) && matchCase.BindingVariable != "_")
-                {
-                    names.Add(matchCase.BindingVariable!);
-                }
-                break;
-
-            case PatternType.Tuple:
-                if (matchCase.TuplePattern is not null)
-                {
-                    foreach (var element in matchCase.TuplePattern.Elements)
-                    {
-                        if (!element.IsWildcard && !string.IsNullOrEmpty(element.Variable) &&
-                            element.Variable != "_")
-                        {
-                            names.Add(element.Variable);
-                        }
-                    }
-                }
-                break;
-
-            case PatternType.Object:
-                if (matchCase.ObjectPattern is not null)
-                {
-                    names.AddRange(StructuralPatternRuntime.CollectBindingNames(matchCase.ObjectPattern));
-                }
-                break;
-
-            case PatternType.List:
-                if (matchCase.ListPattern is not null)
-                {
-                    names.AddRange(StructuralPatternRuntime.CollectBindingNames(matchCase.ListPattern));
-                }
-                break;
-
-            case PatternType.Union:
-                if (matchCase.UnionPattern is not null)
-                {
-                    names.AddRange(StructuralPatternRuntime.CollectBindingNames(matchCase.UnionPattern));
-                }
-                break;
-
-            case PatternType.Value:
-                if (matchCase.UnionPattern is not null)
-                {
-                    names.AddRange(StructuralPatternRuntime.CollectBindingNames(matchCase.UnionPattern));
-                }
-                break;
-        }
-
-        return names;
-    }
-
-    private static string EmitTypeArgumentArray(IReadOnlyList<string> typeArguments)
-    {
-        if (typeArguments.Count == 0)
-        {
-            return "global::System.Array.Empty<string>()";
-        }
-
-        return "new string[] { " +
-               string.Join(", ", typeArguments.Select(CSharpLiteralEncoder.String)) + " }";
-    }
-
-    private static string EmitStructuralLiteral(object? value)
-    {
-        return value switch
-        {
-            null => "null",
-            bool boolValue => boolValue ? "true" : "false",
-            long longValue => longValue.ToString(CultureInfo.InvariantCulture) + "L",
-            int intValue => intValue.ToString(CultureInfo.InvariantCulture),
-            double doubleValue => CSharpLiteralEncoder.Double(doubleValue),
-            string stringValue => CSharpLiteralEncoder.String(stringValue),
-            char charValue => CSharpLiteralEncoder.Char(charValue),
-            _ => throw new CompilerException($"结构模式字面量不支持类型 {value.GetType().Name}", new SourcePosition())
-        };
-    }
-
 }

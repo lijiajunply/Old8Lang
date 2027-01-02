@@ -363,7 +363,8 @@ public partial class AnyLangValue : LangValueType
         }
 
         if (template.Variates.Any(kv =>
-                kv.Key.IdName == methodName && kv.Value is FuncLangValue { IsDeclarationOnly: true }))
+                kv.Key.IdName == methodName &&
+                kv.Value is FuncLangValue { IsDeclarationOnly: true } or AsyncFuncLangValue { IsDeclarationOnly: true }))
         {
             return true;
         }

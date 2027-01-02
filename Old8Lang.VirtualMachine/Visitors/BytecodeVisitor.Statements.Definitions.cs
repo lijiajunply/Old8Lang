@@ -305,6 +305,9 @@ public partial class BytecodeVisitor
             _compiler.AppendInterfaceDefaultMethods(className,
                 FilterOutMixinMethods(typeTemplate.MixinNames,
                     CollectInterfaceDefaultMethods(typeTemplate.ImplementsNames)));
+            _compiler.AppendInterfaceDefaultAsyncMethods(className,
+                FilterOutMixinMethods(typeTemplate.MixinNames,
+                    CollectInterfaceDefaultAsyncMethods(typeTemplate.ImplementsNames)));
         }
 
         // 类定义本身不生成运行时指令

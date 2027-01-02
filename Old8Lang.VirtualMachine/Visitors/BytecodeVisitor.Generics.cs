@@ -33,11 +33,16 @@ public partial class BytecodeVisitor
 
         var staticFields = new List<(string fieldName, string fieldType, LangExpression initialValue, AccessModifier accessModifier)>();
         var methods = new List<(string methodName, FuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>();
+        var asyncMethods = new List<(string methodName, AsyncFuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>();
         foreach (var (memberId, memberExpr) in typeTemplate.StaticVariates)
         {
             if (memberExpr is FuncLangValue funcValue)
             {
                 methods.Add((memberId.IdName, funcValue, true, GetAccessModifier(memberId.Modifiers)));
+            }
+            else if (memberExpr is AsyncFuncLangValue asyncFuncValue)
+            {
+                asyncMethods.Add((memberId.IdName, asyncFuncValue, true, GetAccessModifier(memberId.Modifiers)));
             }
             else if (memberExpr is not TypeTemplate)
             {
@@ -46,7 +51,7 @@ public partial class BytecodeVisitor
             }
         }
 
-        if (staticFields.Count == 0 && methods.Count == 0)
+        if (staticFields.Count == 0 && methods.Count == 0 && asyncMethods.Count == 0)
         {
             return;
         }
@@ -56,7 +61,8 @@ public partial class BytecodeVisitor
             isUnion: typeTemplate.IsUnion,
             unionTags: typeTemplate.IsUnion ? ToUnionTagMetadata(typeTemplate.UnionTags) : null,
             unionDeclarationName: typeTemplate.IsUnion ? typeTemplate.ClassName : null,
-            unionIdentity: typeTemplate.DeclarationIdentity);
+            unionIdentity: typeTemplate.DeclarationIdentity,
+            asyncMethods: asyncMethods);
 
         // 子类可能写在泛型父类之前：批处理登记子类时就会生成父类特化（Box$object），
         // 那一刻外壳还没有登记，特化类没机会共享外壳的静态值字典。

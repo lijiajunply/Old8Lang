@@ -202,6 +202,7 @@ public partial class VirtualMachine
         "Assert" => AssertClassLangValue.VmReusableMethods.GetValueOrDefault(canonicalMethod),
         "TestRunner" => TestRunnerClassLangValue.VmReusableMethods.GetValueOrDefault(canonicalMethod),
         "Mock" => MockLibClassLangValue.VmReusableMethods.GetValueOrDefault(canonicalMethod),
+        "Bytes" => BytesLangValue.VmReusableMethods.GetValueOrDefault(canonicalMethod),
         _ => null,
     };
 

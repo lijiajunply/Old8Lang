@@ -511,7 +511,7 @@ public partial class BytecodeVisitor
         // 只登记方法签名：默认方法不写进接口元数据，避免改动字节码格式
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
         {
-            if (memberExpr is FuncLangValue)
+            if (memberExpr is FuncLangValue or AsyncFuncLangValue)
             {
                 methods.Add(memberId.IdName);
             }
@@ -537,6 +537,9 @@ public partial class BytecodeVisitor
             _compiler.AppendInterfaceDefaultMethods(classMetadata.Name,
                 FilterOutMixinMethods(classMetadata.Mixins,
                     CollectInterfaceDefaultMethods(allInterfaces)));
+            _compiler.AppendInterfaceDefaultAsyncMethods(classMetadata.Name,
+                FilterOutMixinMethods(classMetadata.Mixins,
+                    CollectInterfaceDefaultAsyncMethods(allInterfaces)));
         }
     }
 }

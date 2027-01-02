@@ -245,6 +245,53 @@ dotnet run --project apps/Old8Lang.App -- --dap --listen 0.0.0.0:4711 --auth-tok
 
 客户端 `launch` 时可传 `mode`：`vm`（默认，调试编译后的字节码）或 `interpreter`（解释执行，断点、单步、变量查看与求值能力一致，适合脚本快速调试）。
 
+## `test` 子命令
+
+装饰器驱动的测试运行入口，递归发现 `*_test.old8` / `*.test.old8`（也支持 `.ol`）测试文件：
+
+```bash
+Old8Lang.App test [--mode f|il|vm] [--filter 关键字] [文件或目录...]
+```
+
+- `--mode`：执行模式，`f`（解释器，默认）/ `il` / `vm`。
+- `--filter`：只运行名称或文件路径包含关键字的用例。
+- 未指定路径时递归发现当前目录；显式传入单个文件时即使文件名不匹配发现规则也会执行。
+- 每个测试文件内可使用 `@test` / `@beforeEach` / `@afterEach`；钩子在每个用例前后执行，失败会记为用例失败。
+- 输出逐文件详细结果、`TestRunner` 摘要及最终汇总行 `测试汇总: 文件 X，用例 Y，通过 P，失败 F`；任一用例失败或文件执行失败返回非零退出码。
+
+测试文件示例：
+
+```old8
+state <- {}
+@beforeEach func setup() { state.Add("before") }
+@afterEach func cleanup() { state.Clear() }
+@test func test_add() {
+    state.Add("test")
+    Assert.AssertEqual(2, state.Count)
+}
+@test async func test_async() {
+    await Task.Delay(5)
+    Assert.AssertTrue(state.Contains("before"))
+}
+```
+
+```bash
+Old8Lang.App test --mode vm tests/
+Old8Lang.App test --filter test_add tests/math_test.old8
+```
+
+## 脚本运行期参数
+
+`-f` / `-il` / `-vm` / `-execute` 执行文件时，脚本文件后的额外实参可通过 `Args` 模块读取（`Args.GetArgs()` 或 `Args.Parse(null, ...)`）：
+
+```bash
+Old8Lang.App -f args.old8 -- --verbose --output out.txt input.txt
+```
+
+`--` 之后的所有实参原样传给脚本；未写 `--` 时，未被 CLI 识别为自身选项的尾部实参同样作为脚本实参。`--` 也会阻止全局 `-d`/`--debug`/`--log-level`、`--type-check`、`--perf` 等解析器消费其后的实参，适合需要把同名开关传给脚本的场景。
+
+---
+
 ## 执行模式对比 (Execution Modes Comparison)
 
 Old8Lang 支持三种主要执行模式，每种模式有不同的特点和适用场景：

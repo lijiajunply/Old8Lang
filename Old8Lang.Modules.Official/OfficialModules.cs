@@ -81,6 +81,12 @@ public static class OfficialModules
             ]));
             registry.Register(new StandardLibraryModuleDescriptor("Regex", "Old8LangLib",
                 [StandardLibraryTypeExport.StaticClass(typeof(RegexLib))]));
+            registry.Register(new StandardLibraryModuleDescriptor("Path", "Old8LangLib",
+                [StandardLibraryTypeExport.StaticClass(typeof(PathLib))]));
+            registry.Register(new StandardLibraryModuleDescriptor("Log", "Old8Lang.Modules.Official",
+                [StandardLibraryTypeExport.StaticClass(typeof(LogLib))]));
+            registry.Register(new StandardLibraryModuleDescriptor("Args", "Old8LangLib",
+                [StandardLibraryTypeExport.StaticClass(typeof(ArgsLib))]));
             registry.Register(new StandardLibraryModuleDescriptor("ColorfulTerminal", "Old8LangLib",
                 [StandardLibraryTypeExport.StaticClass(typeof(ColorfulTerminal))]));
             registry.Register(new StandardLibraryModuleDescriptor("TemplateEngine", "Old8LangLib",

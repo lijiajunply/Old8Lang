@@ -151,8 +151,9 @@ public partial class VirtualMachine : IVirtualMachine
         StandardLibraryCatalog standardLibraries,
         DslPluginDirectory dslPlugins,
         bool initializeRuntimeMetadata,
-        VmJitPolicy jitPolicy)
+        VmJitPolicy jitPolicy, object? sessionKey = null)
     {
+        _sessionKey = sessionKey ?? this;
         _jitPolicy = jitPolicy;
         _jitAllowed = jitPolicy.AllowsCompiledCode;
         _tiers = _jitAllowed && jitPolicy.Mode == VmJitMode.Adaptive
@@ -251,7 +252,7 @@ public partial class VirtualMachine : IVirtualMachine
             _standardLibraries,
             _dslPlugins,
             initializeRuntimeMetadata: false,
-            _jitPolicy);
+            _jitPolicy, _sessionKey);
     }
 
     private readonly Dictionary<(Type TargetType, string MethodName), BytecodeExtensionMethod> _vmExtensionMethods = new();

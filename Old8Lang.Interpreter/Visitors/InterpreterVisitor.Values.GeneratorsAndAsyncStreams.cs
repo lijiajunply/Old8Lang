@@ -246,6 +246,15 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitGenericInstanceExpression(GenericInstanceExpression node)
     {
+        if (node.IsFunctionCall && node.BaseExpression is LangId { IdName: "Set" })
+        {
+            var typeArgument = node.TypeArguments.Count > 0 ? node.TypeArguments[0] : null;
+            var arguments = new List<LangValueType>();
+            foreach (var argument in node.CallArguments ?? [])
+                arguments.Add(argument.Accept(this));
+            return Old8Lang.GlobalFunctions.Implementations.SetFunction.CreateFromArguments(
+                arguments, typeArgument, node.Position);
+        }
 
         // 获取基础类型或函数
         var baseValue = node.BaseExpression.Accept(this);

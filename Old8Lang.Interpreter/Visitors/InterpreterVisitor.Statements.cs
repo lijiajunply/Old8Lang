@@ -442,7 +442,7 @@ public partial class InterpreterVisitor
             // 例如：外层 for i <- 0, i < 20 调用函数，函数内 for i <- 0, i < 5 不应修改外层 i
             if (node.Init.Value is ResultPropagationExpression)
             {
-                // for 初始化子句的循环变量是新建局部绑定，先占位以允许后缀传播写入它；
+                // for 初始化子句的循环变量是新建局部绑定，先占位以允许Result 传播写入它；
                 // 传播校验/早退由统一的赋值路径处理。
                 if (node.Init.Id is { } loopId && loopId.IdName != "_")
                     manager.SetLocal(loopId, NullLangValue.Instance);

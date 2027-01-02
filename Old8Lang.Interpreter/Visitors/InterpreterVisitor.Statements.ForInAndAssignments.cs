@@ -72,7 +72,7 @@ partial class InterpreterVisitor
                 if (outerExists && !localExists)
                 {
                     throw new Old8Lang.Error.TypeError(propagation.Position, "单个局部变量", targetId.IdName,
-                        "Result 后缀传播只能写入当前函数的局部变量，不能写入全局、导入或外层变量");
+                        "Result 传播只能写入当前函数的局部变量，不能写入全局、导入或外层变量");
                 }
             }
             var resultTemplate = manager.ResolveTypeTemplate("Result");
@@ -227,79 +227,30 @@ partial class InterpreterVisitor
             // 处理对象解构赋值：{name, age} <- person
             if (operation is { Left: LangId { IdName: "object_destruct" }, Opera: LangTokenType.LeftBrace })
             {
-                // 从字符串中解析解构的属性列表
                 var propertiesStr = operation.Right?.ToString() ??
                                     throw new InvalidOperationError(node, "对象解构赋值需要有效的属性列表");
-
-                // 解析属性列表字符串，格式："name,age,id:userId"
                 var propStrs = propertiesStr.Split(',');
 
-                if (result is AnyLangValue { Metadata.IsRecord: true } recordValue)
-                {
-                    var stagedRecordTargets = new List<(string Name, LangValueType Value)>();
-                    foreach (var propStr in propStrs)
-                    {
-                        var propStrTrimmed = propStr.Trim();
-                        var parts = propStrTrimmed.Split(':');
-                        var propName = parts[0].Trim();
-                        var aliasName = parts.Length > 1 ? parts[1].Trim() : propName;
-                        if (!RecordRuntime.TryGetRecordField(recordValue, propName, out var recordFieldValue))
-                            throw new NameError(node, propName);
-                        if (aliasName != "_")
-                            stagedRecordTargets.Add((aliasName, (LangValueType)recordFieldValue!));
-                    }
-
-                    foreach (var (aliasName, recordFieldValue) in stagedRecordTargets)
-                        manager.Set(new LangId(aliasName, position: node.Position), recordFieldValue);
-                    return new VoidLangValue();
-                }
-
-                // 获取右侧对象值
-                if (result is not AnyLangValue objectValue)
-                {
-                    throw new TypeError(node, "对象解构赋值右侧必须是对象类型");
-                }
-
-                // 执行解构赋值
                 foreach (var propStr in propStrs)
                 {
                     var propStrTrimmed = propStr.Trim();
+                    string propName, aliasName;
                     if (propStrTrimmed.Contains(":"))
                     {
-                        // 处理带别名的对象解构：name: newName
                         var parts = propStrTrimmed.Split(':');
-                        var propName = parts[0].Trim();
-                        var aliasName = parts[1].Trim();
-
-                        // 获取属性值
-                        if (objectValue.InstanceData.TryGetValue(propName, out var propValue))
-                        {
-                            // 弃元：显式别名目标为 `_` 时跳过绑定
-                            if (aliasName == "_") continue;
-                            // 执行赋值
-                            manager.Set(new LangId(aliasName, position: node.Position), propValue);
-                        }
-                        else
-                        {
-                            throw new NameError(node, propName);
-                        }
+                        propName = parts[0].Trim();
+                        aliasName = parts[1].Trim();
                     }
                     else
                     {
-                        // 处理基本对象解构：name
-                        var propName = propStrTrimmed;
-
-                        // 获取属性值
-                        if (objectValue.InstanceData.TryGetValue(propName, out var propValue))
-                        {
-                            // 执行赋值
-                            manager.Set(new LangId(propName, position: node.Position), propValue);
-                        }
-                        else
-                        {
-                            throw new NameError(node, propName);
-                        }
+                        propName = propStrTrimmed;
+                        aliasName = propStrTrimmed;
                     }
+
+                    var propValue = Old8Lang.Execution.ObjectDestructuringRuntime.GetField(result, propName);
+                    if (aliasName == "_") continue;
+                    manager.Set(new LangId(aliasName, position: node.Position),
+                        Old8Lang.Execution.StructuralPatternRuntime.ToLangValue(propValue));
                 }
 
                 return new VoidLangValue();

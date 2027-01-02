@@ -68,6 +68,11 @@ public class MatchCase
     public StructuralUnionPattern? UnionPattern { get; set; }
 
     /// <summary>
+    /// or 模式（多选一结构模式）
+    /// </summary>
+    public StructuralOrPattern? OrPattern { get; }
+
+    /// <summary>
     /// case 匹配后执行的表达式
     /// </summary>
     public LangExpression ResultExpression { get; }
@@ -179,6 +184,20 @@ public class MatchCase
     {
         Type = PatternType.Union;
         UnionPattern = unionPattern;
+        GuardCondition = guardCondition;
+        ResultExpression = resultExpression;
+    }
+
+    /// <summary>
+    /// 构造函数 - or 模式（带可选守卫条件）
+    /// </summary>
+    public MatchCase(
+        StructuralOrPattern orPattern,
+        LangExpression resultExpression,
+        LangExpression? guardCondition = null)
+    {
+        Type = PatternType.Or;
+        OrPattern = orPattern;
         GuardCondition = guardCondition;
         ResultExpression = resultExpression;
     }

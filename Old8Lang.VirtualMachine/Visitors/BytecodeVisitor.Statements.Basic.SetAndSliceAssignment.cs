@@ -25,7 +25,7 @@ public partial class BytecodeVisitor
                  _compiler.IsCapturedVariable(targetId.IdName)))
             {
                 throw new TypeError(propagation.Position, "单个局部变量", targetId.IdName,
-                    "Result 后缀传播只能写入当前函数的局部变量，不能写入全局、导入或外层变量");
+                    "Result 传播只能写入当前函数的局部变量，不能写入全局、导入或外层变量");
             }
             var lowered = Old8Lang.Execution.ResultPropagationLowering.Lower(
                 node, propagation, _compiler.CurrentFunctionReturnType, node.Position,

@@ -1,8 +1,13 @@
+using System.Collections;
 using System.Reflection;
+using Old8Lang.AST;
 using Old8Lang.AST.Expression.AnyValues;
+using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 using Old8Lang.Runtime;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Execution;
 
@@ -26,6 +31,32 @@ public static class ObjectDestructuringRuntime
 
         switch (target)
         {
+            case DictionaryLangValue dictionary:
+                foreach (var (key, item) in dictionary.Value)
+                {
+                    if (key is StringLangValue { Value: var keyText } && keyText == fieldName)
+                        return item;
+                }
+
+                throw new NameError(new SourcePosition(), fieldName);
+
+            case IDictionary rawDictionary:
+                if (rawDictionary.Contains(fieldName)) return rawDictionary[fieldName];
+                throw new NameError(new SourcePosition(), fieldName);
+
+            case NativeAnyLangValue nativeAny when nativeAny.GetNativeObject() is { } nativeTarget:
+                return GetField(nativeTarget, fieldName);
+
+            case IlClassInstance ilInstance:
+            {
+                if (ilInstance.TryGetField(fieldName, out var fieldValue))
+                    return fieldValue;
+                var getterName = PropertyRuntime.GetterName(fieldName);
+                if (ilInstance.TryInvokeMethodValue(getterName, new IlCallArguments([], []), out var getterValue))
+                    return getterValue;
+                throw new NameError(new SourcePosition(), fieldName);
+            }
+
             case AnyLangValue any:
                 if (any.InstanceData.TryGetValue(fieldName, out var instanceValue))
                 {

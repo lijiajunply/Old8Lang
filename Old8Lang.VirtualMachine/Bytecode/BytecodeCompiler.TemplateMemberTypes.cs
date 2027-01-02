@@ -537,6 +537,57 @@ public partial class BytecodeCompiler
     }
 
     /// <summary>
+    /// 把接口异步默认方法并入已经声明过的类（类自身同名方法与 mixin 优先）。
+    /// </summary>
+    public void AppendInterfaceDefaultAsyncMethods(
+        string className,
+        List<(string methodName, AsyncFuncLangValue funcValue)> defaultMethods)
+    {
+        var classMetadata = GetClassMetadata(className);
+        if (classMetadata == null || defaultMethods.Count == 0)
+            return;
+
+        var pendingBodies = new List<(MethodMetadata Method, AsyncFuncLangValue Body)>();
+        foreach (var (methodName, funcValue) in defaultMethods)
+        {
+            if (classMetadata.Methods.Any(m => m.Name == methodName))
+                continue;
+
+            var methodMetadata = CreateClassMethodMetadata(methodName, isStatic: false, AccessModifier.Public,
+                funcValue.Id?.AssumptionType ?? "");
+            classMetadata.Methods.Add(methodMetadata);
+            pendingBodies.Add((methodMetadata, funcValue));
+        }
+
+        if (pendingBodies.Count == 0)
+            return;
+
+        if (_deferClassMethodBodies)
+        {
+            var mapping = new Dictionary<string, string>(CurrentTypeParameterMapping);
+            foreach (var (methodMetadata, asyncValue) in pendingBodies)
+            {
+                _deferredClassMethodBodies.Add(
+                    new DeferredClassMethodBody(classMetadata, methodMetadata, null, mapping, asyncValue));
+            }
+
+            return;
+        }
+
+        var oldClass = _currentClass;
+        _currentClass = classMetadata;
+        try
+        {
+            foreach (var (methodMetadata, asyncValue) in pendingBodies)
+                CompileAsyncClassMethodBody(classMetadata, methodMetadata, asyncValue);
+        }
+        finally
+        {
+            _currentClass = oldClass;
+        }
+    }
+
+    /// <summary>
     /// 按类方法的调用约定编译一个方法（实例方法的第一个形参是 <c>this</c>），
     /// 并把结果回填到已登记的签名占位上。
     /// 调用方负责把 <see cref="_currentClass"/> 指向目标类，字段名才能解析成字段访问。

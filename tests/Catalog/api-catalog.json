@@ -12,14 +12,14 @@
     "Old8Lang.VirtualMachine/Bytecode/VmStaticClassRegistry.cs"
   ],
   "summary": {
-    "totalEntries": 927,
+    "totalEntries": 980,
     "byCallForm": {
-      "GlobalFunction": 119,
-      "InstanceMethod": 390,
+      "GlobalFunction": 127,
+      "InstanceMethod": 430,
       "StaticClass": 79,
-      "ModuleMethod": 208,
+      "ModuleMethod": 211,
       "ModuleClassMethod": 127,
-      "CliIntegration": 4
+      "CliIntegration": 6
     },
     "instanceMethodInitializerDuplicates": [
       "Dictionary.DictToListMethod",
@@ -32403,6 +32403,1480 @@
       "memberKind": "method",
       "parameterDisposition": "confirmed",
       "parameterSource": "Old8Lang.Modules.Official/GuiBinding.cs#Gui.OpenWindow"
+    },
+    {
+      "id": "API-MOD-344",
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Path",
+      "name": "Join",
+      "aliases": [],
+      "overloads": [
+        {
+          "params": "object first = _, object second = _, object third = _, object fourth = _, object fifth = _, object sixth = _",
+          "return": "string",
+          "minParams": 0,
+          "maxParams": 6
+        }
+      ],
+      "minParams": 0,
+      "maxParams": 6,
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterSource": "libs/Old8LangLib/PathLib.cs#PathLib.Join",
+      "implClass": "PathLib",
+      "implFile": "libs/Old8LangLib/PathLib.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {}
+    },
+    {
+      "id": "API-MOD-345",
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Log",
+      "name": "Info",
+      "aliases": [],
+      "overloads": [
+        {
+          "params": "string message, object fields = _",
+          "return": "void",
+          "minParams": 1,
+          "maxParams": 2
+        }
+      ],
+      "minParams": 1,
+      "maxParams": 2,
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterSource": "Old8Lang.Modules.Official/Logging/LogLib.cs#LogLib.Info",
+      "implClass": "LogLib",
+      "implFile": "Old8Lang.Modules.Official/Logging/LogLib.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {}
+    },
+    {
+      "id": "API-MOD-346",
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Args",
+      "name": "Parse",
+      "aliases": [],
+      "overloads": [
+        {
+          "params": "object args = _, object flags = _, object options = _, object positionals = _",
+          "return": "Dictionary<string, object>",
+          "minParams": 0,
+          "maxParams": 4
+        }
+      ],
+      "minParams": 0,
+      "maxParams": 4,
+      "memberKind": "method",
+      "parameterDisposition": "confirmed",
+      "parameterSource": "libs/Old8LangLib/ArgsLib.cs#ArgsLib.Parse",
+      "implClass": "ArgsLib",
+      "implFile": "libs/Old8LangLib/ArgsLib.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {}
+    },
+    {
+      "id": "API-CLI-005",
+      "callForm": "CliIntegration",
+      "receiverOrModule": "Old8Lang.App",
+      "name": "test 子命令（@test / @beforeEach / @afterEach 自动发现与执行）",
+      "aliases": [],
+      "implClass": "Program / Commands",
+      "implFile": "apps/Old8Lang.App/Commands/TestCommand.cs",
+      "docAnchor": "Docs/CLI_GUIDE.md#test-子命令",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#16-其他特性",
+      "modeExpectation": {
+        "interpreter": "not_applicable",
+        "il": "not_applicable",
+        "vm": "not_applicable",
+        "cliIntegration": "supported"
+      },
+      "envDependencies": [
+        "process_cli",
+        "temp_filesystem"
+      ],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "exit_code",
+        "stdout_stderr",
+        "arg_validation_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "命令行入口，参数为命令行开关与路径，不是语言侧函数调用实参；由 CliContract 覆盖。",
+      "note": "按 *_test.old8 / *.test.old8 递归发现，支持 --mode f|il|vm 与 --filter。"
+    },
+    {
+      "id": "API-CLI-006",
+      "callForm": "CliIntegration",
+      "receiverOrModule": "Old8Lang.App",
+      "name": "脚本运行期实参（-- 分隔并传给 Args 模块）",
+      "aliases": [],
+      "implClass": "Program / Commands",
+      "implFile": "apps/Old8Lang.App/Commands/FromFileCommand.cs",
+      "docAnchor": "Docs/CLI_GUIDE.md#脚本运行期参数",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#16-其他特性",
+      "modeExpectation": {
+        "interpreter": "not_applicable",
+        "il": "not_applicable",
+        "vm": "not_applicable",
+        "cliIntegration": "supported"
+      },
+      "envDependencies": [
+        "process_cli",
+        "temp_filesystem"
+      ],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "exit_code",
+        "stdout_stderr",
+        "arg_validation_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "命令行入口，参数为命令行开关与路径，不是语言侧函数调用实参；由 CliContract 覆盖。",
+      "note": "文件命令后未识别的实参或 -- 之后的实参通过 ScriptArguments 传给 Args 模块。"
+    },
+    {
+      "id": "API-GLB-903",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "AtomicInt",
+      "aliases": [],
+      "implClass": "AtomicIntLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#25-并发原语",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-GLB-904",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "Bytes",
+      "aliases": [],
+      "implClass": "BytesConstructor",
+      "implFile": "Old8Lang.Runtime/Execution/BytesConstructor.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#25-并发原语",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-GLB-905",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "Channel",
+      "aliases": [],
+      "implClass": "ChannelLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#25-并发原语",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-GLB-906",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "CountDownLatch",
+      "aliases": [],
+      "implClass": "CountDownLatchLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#25-并发原语",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-GLB-907",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "CyclicBarrier",
+      "aliases": [],
+      "implClass": "CyclicBarrierLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#25-并发原语",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-GLB-908",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "Mutex",
+      "aliases": [],
+      "implClass": "MutexLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#25-并发原语",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-GLB-909",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "ReadWriteLock",
+      "aliases": [],
+      "implClass": "ReadWriteLockLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#25-并发原语",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-GLB-910",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "Semaphore",
+      "aliases": [],
+      "implClass": "SemaphoreLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#25-并发原语",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-946",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "Acquire",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-947",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "AcquireRead",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-948",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "AcquireWrite",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-949",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "AwaitTimeout",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-950",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "Close",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-951",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "AtomicInt",
+      "name": "CompareAndSet",
+      "aliases": [],
+      "implClass": "AtomicIntLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-952",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "CountDown",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-953",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "GetCount",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-954",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "GetParticipantCount",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-955",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "GetWaitingCount",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-956",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "ReadLock",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-957",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "ReadUnlock",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-958",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "Receive",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-959",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "Release",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-960",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "ReleaseRead",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-961",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "ReleaseWrite",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-962",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "Send",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-963",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "AtomicInt",
+      "name": "SetValue",
+      "aliases": [],
+      "implClass": "AtomicIntLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-964",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Bytes",
+      "name": "ToHex",
+      "aliases": [],
+      "implClass": "BytesLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/BytesLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-965",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Bytes",
+      "name": "ToUtf8",
+      "aliases": [],
+      "implClass": "BytesLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/BytesLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-966",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Bytes",
+      "name": "ToUtf8String",
+      "aliases": [],
+      "implClass": "BytesLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/BytesLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-967",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "TryAcquire",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-968",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "TryAcquireRead",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-969",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "TryAcquireWrite",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-970",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "TryLock",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-971",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "TryReadLock",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-972",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "TryReceive",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-973",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "TrySend",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-974",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "TryWriteLock",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-975",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "Unlock",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-976",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "WaitTimeout",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-977",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "WriteLock",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-978",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "ConcurrencyResource",
+      "name": "WriteUnlock",
+      "aliases": [],
+      "implClass": "ConcurrencyResourceLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/ConcurrencyResourceLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-979",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Set",
+      "name": "issubsetof",
+      "aliases": [],
+      "implClass": "SetLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/SetLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-980",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Set",
+      "name": "issupersetof",
+      "aliases": [],
+      "implClass": "SetLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/SetLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-981",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Set",
+      "name": "symmetricexcept",
+      "aliases": [],
+      "implClass": "SetLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/SetLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-982",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Bytes",
+      "name": "tobase64",
+      "aliases": [],
+      "implClass": "BytesLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/BytesLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-983",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Bytes",
+      "name": "tohex",
+      "aliases": [],
+      "implClass": "BytesLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/BytesLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-984",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Bytes",
+      "name": "toutf8",
+      "aliases": [],
+      "implClass": "BytesLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/BytesLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
+    },
+    {
+      "id": "API-INS-985",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Bytes",
+      "name": "toutf8string",
+      "aliases": [],
+      "implClass": "BytesLangValue",
+      "implFile": "Old8Lang.Runtime/Execution/BytesLangValue.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#9-并发编程",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "parameterDisposition": "not_applicable",
+      "parameterNote": "新增原生值/并发资源类型入口，由运行时按动态实参适配；具体行为见 API_REFERENCE。"
     }
   ]
 }

@@ -27,6 +27,7 @@ public static class IlStaticClassIntrinsics
                 $"Mock.{methodName} 在 IL 模式不支持", position),
             "DateTime" => TimeValueRuntime.InvokeDateTimeStatic(methodName, args, position),
             "TimeSpan" => TimeValueRuntime.InvokeTimeSpanStatic(methodName, args, position),
+            "Bytes" => BytesLangValue.InvokeStatic(methodName, args, position),
             _ => throw new AttributeError(position, methodName, className, isMethod: true)
         };
         return result is Old8Lang.AST.Expression.Value.TupleLangValue

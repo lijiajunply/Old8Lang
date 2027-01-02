@@ -27,9 +27,24 @@ public static class GeneratorExecutionExtensions
         }
 
         EnsureStateMachine(generator, manager);
-        var task = Task.Run(() => MoveNext(generator),
-            generator.CancellationTokenSource?.Token ?? CancellationToken.None);
-        return new TaskLangValue(task, generator.CancellationTokenSource?.Token ?? CancellationToken.None, generator.Position);
+        // 生成器状态机内部按生成器实例复用单个专用后台线程；这里只等待下一步结果，
+        // 不会为每个 yield 新建 OS 线程。
+        var token = generator.CancellationTokenSource?.Token ?? CancellationToken.None;
+        var task = MoveNextAsync(generator);
+        return new TaskLangValue(task, token, generator.Position);
+    }
+
+    private static async Task<LangValueType> MoveNextAsync(AsyncGeneratorLangValue generator)
+    {
+        if (await generator.StateMachine!.MoveNextAsync().ConfigureAwait(false))
+        {
+            generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Suspended;
+            generator.NextValue = generator.StateMachine.Current;
+            return generator.NextValue ?? new VoidLangValue();
+        }
+
+        generator.State = AsyncGeneratorLangValue.AsyncGeneratorState.Completed;
+        return new VoidLangValue();
     }
 
     // 外层生成器已在工作线程运行。直接恢复内层迭代，避免每层同步等待另一个工作线程。

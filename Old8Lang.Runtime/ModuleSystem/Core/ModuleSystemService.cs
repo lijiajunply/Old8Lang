@@ -584,6 +584,8 @@ public partial class ModuleSystemService
         manager.Set(new LangId("Thread"), Old8Lang.AST.Expression.StaticValues.ThreadClassLangValue.GetInstance());
         manager.Set(new LangId("TaskScheduler"),
             Old8Lang.AST.Expression.StaticValues.TaskSchedulerClassLangValue.GetInstance());
+        manager.Set(new LangId("Bytes"),
+            Old8Lang.AST.Expression.StaticValues.BytesConstructor.GetInstance());
         manager.Set(new LangId("CancellationTokenSource"),
             Old8Lang.AST.Expression.StaticValues.CancellationTokenSourceConstructor.GetInstance());
         manager.Set(new LangId("TaskCompletionSource"),

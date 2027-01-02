@@ -57,10 +57,17 @@ public class FromFileCommand : ICommand
         bool enablePerf = false;
         bool enablePerfDetailed = false;
         string? perfOutputFile = null;
+        var scriptArgs = new List<string>();
 
-        // 解析 -D、--env、--perf、--perf-detailed、--perf-output 参数
-        for (int i = 0; i < args.Length; i++)
+        // 解析 -D、--env、--perf、--perf-detailed、--perf-output 参数；
+        // 其余（或 -- 之后的）实参作为脚本运行期 Args 传给程序。
+        for (int i = 1; i < args.Length; i++)
         {
+            if (args[i] == "--")
+            {
+                for (var j = i + 1; j < args.Length; j++) scriptArgs.Add(args[j]);
+                break;
+            }
             if (args[i] == "-D" && i + 1 < args.Length)
             {
                 symbols.Add(args[i + 1]);
@@ -83,6 +90,10 @@ public class FromFileCommand : ICommand
             else if (args[i] == "--perf-output")
             {
                 perfOutputFile = CliOptionValue.Require(args, ref i, PerformanceCliOptions.OutputFileHint);
+            }
+            else
+            {
+                scriptArgs.Add(args[i]);
             }
         }
 
@@ -136,7 +147,10 @@ public class FromFileCommand : ICommand
             testSession = TestModeSession.BeginForFile(fileName, code);
             coverage = CoverageSession.Begin(langInterpreter, fileName);
             var ast = langInterpreter.Build(code, fileName, preprocessorSymbols);
-            ExecutionModeDispatcher.Execute(ast, langInterpreter.Manager);
+            using (ScriptArguments.Push(scriptArgs))
+            {
+                ExecutionModeDispatcher.Execute(ast, langInterpreter.Manager);
+            }
 
             // 输出性能报告
             if (enablePerf && monitor != null)

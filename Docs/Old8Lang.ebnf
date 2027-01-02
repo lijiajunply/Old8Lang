@@ -55,7 +55,11 @@ statement = blockStatement
 
 blockStatement = "{" statement* "}" ;
 
-declarationStatement = identifier ( ":" type )? "<-" expression ;
+declarationStatement = constDeclaration
+                     | identifier ( ":" type )? "<-" expression ;
+
+(* const 作为类型位置标记只读绑定；const 本身仍可作普通标识符 *)
+constDeclaration = identifier ":" "const" "<-" expression ;
 
 (* 模块级类型声明：透明/字面量/精化别名与强类型别名；缩进位置仅作语法模型 *)
 typeAliasDeclaration = "type" identifier genericTypeParameters? "<-" typeAliasTarget ( "where" expression )? ;
@@ -72,12 +76,11 @@ assignmentStatement = expression ( ":" type )? "<-" expression
                    | indexAssignment
                    | classMemberAssignment ;
 
-(* Result 后缀传播：同步普通函数/方法与显式返回内置 Result<T,E> 的具名普通异步函数。
-   await 操作数只接受 (await expression)?，直接 await expression? 拒绝；不隐式等待 Task。
-   仅在赋值右端末尾使用；
+(* Result 传播：同步普通函数/方法与显式返回内置 Result<T,E> 的具名普通异步函数。
+   右值接受完整表达式，异步无需给 await 加括号；不隐式等待 Task。
    目标必须是当前函数的单个局部变量，不能写 _、字段、索引、解构、全局或外层变量。
-   与可空类型 T?、??、??<-、?.、?[、三元换行等按语境消歧 *)
-resultPropagationAssignment = identifier "<-" expression "?" ;
+   与可空类型 T?、??、??<-、?.、?[ 与三元表达式按记号区分 *)
+resultPropagationAssignment = identifier ( ":" type )? "<-?" expression ;
 
 (* 复合赋值：??<- 仅左值为 null 时求值右侧；其余复用二元运算。目标限变量/普通成员/单项索引 *)
 compoundAssignment = assignableTarget ( "??<-" | "+<-" | "-<-" | "*<-" | "/<-" | "%<-" ) expression ;
@@ -106,7 +109,7 @@ ifStatement = "if" expression blockStatement
 (* 条件允许在 and 左侧/后续项中用类型、对象、列表模式绑定（PatternConditionExpression），
    绑定仅在成功路径可见；or/xor/否定、重复绑定与成功前读取为解析期错误 *)
 
-forStatement = "for" declarationStatement "," expression "," statement blockStatement ;
+forStatement = "for" ( declarationStatement | resultPropagationAssignment ) "," expression "," statement blockStatement ;
 
 whileStatement = "while" expression whileInvariantClause* blockStatement ;
 whileInvariantClause = "invariant" "{" expression "}" ;
@@ -159,6 +162,7 @@ selectDefault = "default" "->" blockStatement ;
 decorator = "@" identifier ( "(" argumentList? ")" )? ;
 
 decorators = decorator* ;
+(* 内置测试装饰器 @test / @beforeEach / @afterEach 在声明处按执行会话登记，不包装函数；其余装饰器照常应用 *)
 
 functionDeclaration = decorators
                      accessModifier*
@@ -187,8 +191,16 @@ asyncFunctionDeclaration = decorators
 parameterList = parameter ( "," parameter )* ;
 
 (* 形参名写 "_" 时一律是弃元，不能读取；类型注解与默认值彼此独立：
-   ":" 只读 type，"<-" 只读默认表达式；只有显式类型注解才约束实参类型 *)
-parameter = "params"? identifier ( ":" type )? ( "<-" expression )? ;
+   ":" 只读 type，"<-" 只读默认表达式；只有显式类型注解才约束实参类型。
+   形参位置支持元组/对象/列表解构模式（解析期降级为隐藏位置形参 + 首行解构语句），
+   支持嵌套、_ 弃元、元素/整体类型注解与整体默认值；解构形参只能位置传参 *)
+parameter = "params"? ( identifier | destructuringParameter ) ( ":" type )? ( "<-" expression )? ;
+destructuringParameter = tupleParameterPattern | objectParameterPattern | listParameterPattern ;
+tupleParameterPattern = "(" [ parameterPatternElement ( "," parameterPatternElement )* ] ")" ;
+objectParameterPattern = "{" [ parameterObjectField ( "," parameterObjectField )* ] "}" ;
+listParameterPattern = "[" [ parameterPatternElement ( "," parameterPatternElement )* [ "," ".." ( identifier | "_" ) ] ] "]" ;
+parameterPatternElement = "_" | identifier ( ":" type )? | destructuringParameter | ".." ( identifier | "_" ) ;
+parameterObjectField = identifier ( ":" type )? | identifier ":" identifier ( ":" type )? | identifier ":" destructuringParameter ;
 
 (* Generic Type Parameters *)
 
@@ -221,7 +233,7 @@ recordDeclaration = accessModifier*
 
 recordFieldList = recordField ( "," recordField )* ;
 recordField = identifier ":" type ;
-recordMember = accessModifier* ( functionDeclaration | propertyDeclaration | invariantClause ) ;
+recordMember = accessModifier* ( functionDeclaration | asyncFunctionDeclaration | propertyDeclaration | invariantClause ) ;
 
 (* 可辨识联合类型声明：union 是上下文关键字，仅在声明位置生效；标签无负载为值，有负载为构造器。
    不支持继承/mixin、空声明、重复标签/负载字段名、尾随逗号与 "_" 名称 *)
@@ -247,8 +259,9 @@ mixinDeclaration = accessModifier*
 
 classBlock = "{" classMember* "}" ;
 
-(* 类型名与类成员名（字段/方法）不能是 "_"；invariant 仅在紧跟 { 时作为类成员位置的子句 *)
-classMember = accessModifier* ( invariantClause | declarationStatement | propertyDeclaration | functionDeclaration | importStatement ) ;
+(* 类型名与类成员名（字段/方法）不能是 "_"；invariant 仅在紧跟 { 时作为类成员位置的子句；
+   类/接口/Mixin/Record 成员支持 async func（含 static / abstract / override / 默认实现），async func init 拒绝 *)
+classMember = accessModifier* ( invariantClause | declarationStatement | propertyDeclaration | functionDeclaration | asyncFunctionDeclaration | importStatement ) ;
 
 invariantClause = "invariant" "{" expression "}" ;
 
@@ -282,7 +295,7 @@ interfaceDeclaration = accessModifier*
 interfaceBlock = "{" interfaceMember* "}" ;
 
 (* 接口方法可省略方法体：只写签名 *)
-interfaceMember = accessModifier* functionDeclaration ;
+interfaceMember = accessModifier* ( functionDeclaration | asyncFunctionDeclaration ) ;
 
 (* Extension Declarations *)
 
@@ -423,6 +436,9 @@ primaryExpression = literal
                   | genericInstantiation
                   | functionCall
                   | classInstantiation
+                  | setConstructorCall
+                  | bytesConstructorCall
+                  | concurrencyResourceConstructor
                   | listLiteral
                   | dictionaryLiteral
                   | dictionaryComprehension
@@ -490,6 +506,11 @@ genericInstantiation = identifier genericTypeArguments ( "(" argumentList? ")" )
 
 classInstantiation = identifier genericTypeArguments? "(" argumentList? ")"
                     ( "{" objectInitializerItem ( "," objectInitializerItem )* "}" )? ;
+
+(* 原生机身类型与并发资源构造器：参数由运行期按文档校验 *)
+setConstructorCall = "Set" genericTypeArguments? "(" argumentList? ")" ;
+bytesConstructorCall = "Bytes" "(" argumentList? ")" ;
+concurrencyResourceConstructor = ( "Mutex" | "Semaphore" | "Channel" | "ReadWriteLock" | "CountDownLatch" | "CyclicBarrier" | "AtomicInt" ) "(" argumentList? ")" ;
 
 objectInitializerItem = identifier "<-" expression ;
 
@@ -564,7 +585,12 @@ matchPattern = "_"                          (* Wildcard *)
              | identifier ":" identifier    (* Type Pattern *)
              | unionPattern                 (* Union tag: LoadState<string>.Done(x) *)
              | identifier                   (* Variable Binding *)
-             | expression ;                 (* Constant Pattern *)
+             | expression                   (* Constant Pattern *)
+             | orPattern ;                  (* Or: 1 | 2 | 3 *)
+
+(* or 模式复用 "|" 组合多个模式（switch 分支与 is 匹配）：各分支若含变量绑定，
+   必须绑定完全相同的变量名集合，否则解析期报 SYNTAX_ERROR *)
+orPattern = matchPattern ( "|" matchPattern )+ ;
 
 rangePattern = "[" expression ( "~" | "~<" | ">~" | ">~<" ) expression "]" ;
 

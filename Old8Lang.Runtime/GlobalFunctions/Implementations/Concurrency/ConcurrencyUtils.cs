@@ -41,6 +41,7 @@ public static class ConcurrencyIlHelpers
             decimal decimalValue => (int)decimalValue,
             char charValue => charValue,
             IntLangValue intLangValue => intLangValue.Value,
+            Old8Lang.AST.Expression.StaticValues.ConcurrencyResourceLangValue resource => resource.ResourceId,
             DoubleLangValue doubleLangValue => (int)doubleLangValue.Value,
             _ => throw new InvalidOperationError(
                 new SourcePosition(), $"参数必须是整数类型，实际为 {value?.GetType().Name ?? "null"}")

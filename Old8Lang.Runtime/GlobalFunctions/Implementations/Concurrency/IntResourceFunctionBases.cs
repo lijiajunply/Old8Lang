@@ -35,8 +35,10 @@ public abstract class IntResourceGlobalFunction<TResult> : BaseGlobalFunction
         for (var i = 0; i < arguments.Length; i++)
             arguments[i] = results[i] is IntLangValue intValue
                 ? intValue.Value
-                : throw new InvalidOperationError(position,
-                    $"{Names[0]} 的参数必须是整数，实际为 {results[i].TypeToString()}");
+                : results[i] is Old8Lang.AST.Expression.StaticValues.ConcurrencyResourceLangValue resource
+                    ? resource.ResourceId
+                    : throw new InvalidOperationError(position,
+                        $"{Names[0]} 的参数必须是整数，实际为 {results[i].TypeToString()}");
 
         return Wrap(Invoke(arguments));
     }
@@ -84,8 +86,10 @@ public abstract class IntVoidResourceGlobalFunction : BaseGlobalFunction
         for (var i = 0; i < arguments.Length; i++)
             arguments[i] = results[i] is IntLangValue intValue
                 ? intValue.Value
-                : throw new InvalidOperationError(position,
-                    $"{Names[0]} 的参数必须是整数，实际为 {results[i].TypeToString()}");
+                : results[i] is Old8Lang.AST.Expression.StaticValues.ConcurrencyResourceLangValue resource
+                    ? resource.ResourceId
+                    : throw new InvalidOperationError(position,
+                        $"{Names[0]} 的参数必须是整数，实际为 {results[i].TypeToString()}");
 
         Invoke(arguments);
         return new VoidLangValue();

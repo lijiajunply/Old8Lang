@@ -197,7 +197,7 @@ public class InlayHintHandler(
                                nextType is LangTokenType.RightParen or LangTokenType.Comma,
                 "identifier" => next is { Line: var line, Type: var nextType } &&
                                 line == token.Line &&
-                                nextType == LangTokenType.Assignment,
+                                nextType is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment,
                 _ => false
             };
             if (!eligible)
@@ -238,7 +238,7 @@ public class InlayHintHandler(
         {
             var identifier = tokens[i];
             if (identifier.Type != LangTokenType.Identifier ||
-                tokens[i + 1].Type != LangTokenType.Assignment)
+                tokens[i + 1].Type is not (LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment))
             {
                 continue;
             }

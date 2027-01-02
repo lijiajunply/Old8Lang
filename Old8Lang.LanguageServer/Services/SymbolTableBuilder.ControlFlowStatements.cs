@@ -279,7 +279,7 @@ public partial class SymbolTableBuilder
 
                 foreach (var param in lambda.Parameters)
                 {
-                    // `_` 形参一律是弃元，不进入普通符号表
+                    // `_` 形参一律是弃元，不进入普通符号表；解构隐藏参数保留为合成绑定供降级语句引用
                     if (param.IdName == "_")
                     {
                         continue;
@@ -293,7 +293,8 @@ public partial class SymbolTableBuilder
                         Location = CreateLocation(param.Position, param.IdName.Length, lambda.Position),
                         HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType),
                         HasDefaultValue = param.DefaultValue != null,
-                        IsParams = param.IsParams
+                        IsParams = param.IsParams,
+                        IsSynthetic = IsSyntheticParameter(param)
                     });
                 }
 

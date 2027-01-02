@@ -126,14 +126,14 @@ public class CandidateExtensionsSyntaxTests
     }
 
     [Fact]
-    public void ResultPropagation_RecordsQuestionPositionAsExpressionPosition()
+    public void ResultPropagation_RecordsOperatorPositionAsExpressionPosition()
     {
         const string code = """
             func read():Result<int, string> {
                 return Result<int, string>.Ok(1)
             }
             func bad():Result<int, string> {
-                v <- read()?
+                v <-? read()
                 return Result<int, string>.Ok(v)
             }
             """;
@@ -144,7 +144,7 @@ public class CandidateExtensionsSyntaxTests
         var propagation = Assert.IsType<ResultPropagationExpression>(set.Value);
         Assert.Equal(5, propagation.Position.Line);
         var line = code.Replace("\r\n", "\n").Split('\n')[4];
-        Assert.Equal(line.IndexOf('?'), propagation.Position.Column);
+        Assert.Equal(line.IndexOf("<-?", StringComparison.Ordinal), propagation.Position.Column);
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public class CandidateExtensionsSyntaxTests
                 return v
             }
             func propagated():Result<int, string> {
-                v <- read()?
+                v <-? read()
                 typed:int <- 1
                 return Result<int, string>.Ok(v + typed)
             }

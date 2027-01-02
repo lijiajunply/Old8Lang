@@ -508,7 +508,7 @@ public sealed partial class CSharpTranspiler
         if (FindLocal(className) is not null || _plan.TopLevel.ContainsKey(className) ||
             _imports.ModuleAliases.ContainsKey(className) || _imports.StandardAliases.ContainsKey(className) ||
             _imports.Classes.ContainsKey(className) || _enums.ContainsKey(className) ||
-            className is "Assert" or "Thread" or "TestRunner" or "Mock" or "DateTime" or "TimeSpan" or "Task"
+            className is "Assert" or "Thread" or "TestRunner" or "Mock" or "DateTime" or "TimeSpan" or "Task" or "Bytes"
                 or "TaskScheduler" ||
             Old8Lang.Error.Enhanced.LangErrorStaticApi.IsStaticOwner(className) ||
             !_classes.TryGetValue(className, out var owner) || !owner.IsClass || owner.IsExternal || owner.IsUnion ||

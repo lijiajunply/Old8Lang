@@ -127,13 +127,13 @@ public partial class PrimaryParser
         }
 
         // 检查是否是有参数的Lambda表达式
-        // 只有当括号内的内容是标识符列表时，才可能是Lambda表达式
-        // 如果是其他表达式（如数字、字符串、表达式调用等），则是元组
+        // 形参可以是标识符，也可以是元组/对象/数组解构模式；无法解析为形参时回滚按元组解析。
         var isLambda = true;
-        var ids = new List<LangId>();
+        var parsedParams = new ParsedParameterList();
+        var lambdaStarted = false;
 
         // 检查是否是异步Lambda表达式（有参数）
-        if (CurrentToken.Type == LangTokenType.Async && Peek().Type == LangTokenType.Identifier)
+        if (CurrentToken.Type == LangTokenType.Async && functionParser.CanStartParameter(Peek()))
         {
             // 异步有参数Lambda：async (params) -> block 或 async (params) -> expression
             isAsync = true;
@@ -177,114 +177,94 @@ public partial class PrimaryParser
             // 如果还认为是Lambda，继续解析Lambda参数
             if (isLambda)
             {
-                // 解析第一个参数，允许类型注解
-                ids.Add(ParseLambdaParameter());
+                // 解析第一个参数，允许类型注解与解构模式
+                functionParser.ParseParameterItem(parsedParams);
 
-                // 解析更多参数，允许类型注解
+                // 解析更多参数，允许类型注解与解构模式
                 while (CurrentToken.Type == LangTokenType.Comma)
                 {
+                    var commaIndex = CurrentIndex;
                     Expect(LangTokenType.Comma);
-                    if (CurrentToken.Type != LangTokenType.Identifier)
+                    var patternStart = CurrentToken.Type is LangTokenType.LeftParen
+                        or LangTokenType.LeftBrace or LangTokenType.LeftBracket;
+                    if (!functionParser.CanStartParameter(CurrentToken) ||
+                        (patternStart && !IsLambdaArrowAhead()))
                     {
-                        // 不是标识符，不是Lambda表达式
+                        // 不是形参列表，回滚交给元组解析
+                        CurrentIndex = commaIndex;
                         isLambda = false;
                         break;
                     }
 
-                    ids.Add(ParseLambdaParameter());
+                    functionParser.ParseParameterItem(parsedParams);
                 }
+
+                lambdaStarted = isLambda;
+            }
+        }
+        else if (CurrentToken.Type is LangTokenType.LeftParen
+                     or LangTokenType.LeftBrace or LangTokenType.LeftBracket &&
+                 IsLambdaArrowAhead())
+        {
+            parsedParams = functionParser.ParseDeclarativeParameterList();
+            lambdaStarted = true;
+        }
+
+        if (lambdaStarted && CurrentToken.Type == LangTokenType.RightParen)
+        {
+            Expect(LangTokenType.RightParen);
+
+            // 检查是否有返回类型注解：(params):returnType -> ...
+            LangId? returnTypeAnnotation = null;
+            if (CurrentToken.Type == LangTokenType.Colon)
+            {
+                var colonPosition = CreateSourcePosition(CurrentToken);
+                Expect(LangTokenType.Colon);
+                var returnTypeName = functionParser.ParseComplexTypeAnnotation();
+                if (string.IsNullOrEmpty(returnTypeName))
+                    throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
+                returnTypeAnnotation = new LangId("", returnTypeName, position: position);
             }
 
-            // 检查是否有箭头符号或返回类型注解
-            if (isLambda && CurrentToken.Type == LangTokenType.RightParen)
+            // 检查箭头符号
+            if (CurrentToken.Type == LangTokenType.Arrow)
             {
-                Expect(LangTokenType.RightParen);
+                var arrowPosition = CreateSourcePosition(CurrentToken);
+                Expect(LangTokenType.Arrow);
+                if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftBrace)
+                    throw CreateSyntaxError(arrowPosition, "->", "旧式箭头返回注解已移除，请把返回类型写在参数列表后（:T）");
 
-                // 检查是否有返回类型注解：(params):returnType -> ...
-                LangId? returnTypeAnnotation = null;
-                if (CurrentToken.Type == LangTokenType.Colon)
+                BlockStatement block;
+
+                // 检查是块语句还是表达式；Lambda 形参（含解构绑定名）在当前 Lambda 体内可见
+                Context.EnterDeclaredScope();
+                foreach (var declaredName in parsedParams.DeclaredNames)
+                    Context.RecordDeclaredName(declaredName);
+                try
                 {
-                    var colonPosition = CreateSourcePosition(CurrentToken);
-                    Expect(LangTokenType.Colon);
-                    var returnTypeName = functionParser.ParseComplexTypeAnnotation();
-                    if (string.IsNullOrEmpty(returnTypeName))
-                        throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
-                    returnTypeAnnotation = new LangId("", returnTypeName, position: position);
-                }
-
-                // 检查箭头符号
-                if (CurrentToken.Type == LangTokenType.Arrow)
-                {
-                    var arrowPosition = CreateSourcePosition(CurrentToken);
-                    Expect(LangTokenType.Arrow);
-                    if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftBrace)
-                        throw CreateSyntaxError(arrowPosition, "->", "旧式箭头返回注解已移除，请把返回类型写在参数列表后（:T）");
-
-                    BlockStatement block;
-
-                    // 检查是块语句还是表达式；Lambda 形参在当前 Lambda 体内可见
-                    Context.EnterDeclaredScope();
-                    foreach (var id in ids)
-                        Context.RecordDeclaredName(id.IdName);
-                    try
+                    if (CurrentToken.Type == LangTokenType.LeftBrace)
                     {
-                        if (CurrentToken.Type == LangTokenType.LeftBrace)
-                        {
-                            // 块语句：(params):returnType -> { ... }（Lambda 体是 break / continue 的边界）
-                            block = ParseLambdaBody(isAsync);
-                        }
-                        else
-                        {
-                            // 表达式：(params):returnType -> expression
-                            block = ParseExpressionLambdaBody(position);
-                        }
-                    }
-                    finally
-                    {
-                        Context.ExitDeclaredScope();
-                    }
-
-                    // 创建Lambda表达式，根据isAsync标志决定创建AsyncFuncLangValue还是FuncLangValue
-                    if (isAsync)
-                    {
-                        return new LambdaExpression(returnTypeAnnotation, ids, block, isAsync: true, position);
+                        // 块语句：(params):returnType -> { ... }（Lambda 体是 break / continue 的边界）
+                        block = ParseLambdaBody(isAsync);
                     }
                     else
                     {
-                        return new LambdaExpression(returnTypeAnnotation, ids, block, isAsync: false, position);
+                        // 表达式：(params):returnType -> expression
+                        block = ParseExpressionLambdaBody(position);
                     }
                 }
-            }
-
-            // 严格检查：如果看起来像 Lambda 参数列表但缺少 ->
-            if (isLambda && CurrentToken.Type == LangTokenType.RightParen)
-            {
-                var rightParenLine = CurrentToken.Line;
-                var nextToken = Peek();
-
-                // 检查右括号后是否还有内容，且在同一行，且不是分号
-                if (nextToken.Type != LangTokenType.Semicolon &&
-                    nextToken.Type != LangTokenType.EndOfFile &&
-                    nextToken.Type != LangTokenType.RightParen &&
-                    nextToken.Type != LangTokenType.Comma &&
-                    nextToken.Type != LangTokenType.Assignment &&
-                    nextToken.Line == rightParenLine)
+                finally
                 {
-                    // 构建参数列表字符串用于错误消息
-                    var paramList = string.Join(", ", ids.Select(id => id.IdName));
-
-                    throw CreateSyntaxError(
-                        $"语法错误：Lambda 表达式缺少箭头 '->'。\n" +
-                        $"检测到参数列表 '({paramList})'，但缺少 '->' 符号。\n" +
-                        $"建议：使用 '({paramList}) -> expression' 或 '({paramList}) -> {{ ... }}' 格式定义 Lambda 表达式。\n" +
-                        $"如果这不是 Lambda 表达式，请在参数列表后添加分号 ';' 或换行符。");
+                    Context.ExitDeclaredScope();
                 }
+
+                parsedParams.ApplyTo(block);
+
+                // 创建Lambda表达式，根据isAsync标志决定创建AsyncFuncLangValue还是FuncLangValue
+                return new LambdaExpression(returnTypeAnnotation, parsedParams.Parameters, block, isAsync,
+                    position);
             }
-        }
-        else
-        {
-            // 第一个元素不是标识符，不是Lambda表达式
-            // isLambda = false;
+
         }
 
         // 元组：(expr1, expr2, ...) 或命名元组：(x: expr1, y: expr2, ...)

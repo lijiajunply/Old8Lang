@@ -96,7 +96,7 @@ public class DocumentHighlightHandler(DocumentManager documentManager) : Documen
         if (index >= 0 && index + 1 < document.Tokens.Count)
         {
             var nextToken = document.Tokens[index + 1];
-            if (nextToken.Type == LangTokenType.Assignment) // <-
+            if (nextToken.Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment) // <- / <-?
             {
                 return DocumentHighlightKind.Write;
             }

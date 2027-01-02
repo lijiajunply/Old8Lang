@@ -254,6 +254,11 @@ public partial class VirtualMachine
                         throw new KeyError(GetPosition(instruction), indexObj!);
                     }
                 }
+                else if (collection is BytesLangValue bytesValue)
+                {
+                    var index = ToIntIndex(indexVal, GetPosition(instruction));
+                    Stack.PushObject(bytesValue.GetByte(index));
+                }
                 else if (collection is ILangList langList)
                 {
                     var items = langList.GetItems().ToList();

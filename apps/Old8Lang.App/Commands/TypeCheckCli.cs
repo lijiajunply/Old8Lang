@@ -27,6 +27,13 @@ public static class TypeCheckCli
         for (var i = 0; i < args.Length; i++)
         {
             var arg = args[i];
+            if (arg == "--")
+            {
+                // -- 之后是脚本运行期实参，不再作为 CLI 选项解析。
+                for (var j = i; j < args.Length; j++) remaining.Add(args[j]);
+                break;
+            }
+
             if (arg == "--no-type-check") hasLegacyNoTypeCheck = true;
             if (arg == TargetArgumentName)
             {

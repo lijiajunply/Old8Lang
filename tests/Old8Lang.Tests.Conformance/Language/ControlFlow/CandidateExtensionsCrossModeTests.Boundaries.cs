@@ -76,7 +76,7 @@ public partial class CandidateExtensionsCrossModeTests
             type Age <- int where value >= 0
             func read():Result<int, any> { return Result<int, any>.Err(-1) }
             func run():Result<int, Age> {
-                x <- read()?
+                x <-? read()
                 return Result<int, Age>.Ok(x)
             }
             try { PrintLine(run()) } catch e:TypeError { PrintLine("caught") }
@@ -139,7 +139,7 @@ public partial class CandidateExtensionsCrossModeTests
             type Outcome<T> <- Result<int, T>
             func read(n:int):Result<int, any> { return Result<int, any>.Err(n) }
             func run(n:int):Outcome<Age> {
-                x <- read(n)?
+                x <-? read(n)
                 return Result<int, Age>.Ok(x)
             }
             PrintLine(run(5))

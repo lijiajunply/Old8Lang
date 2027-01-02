@@ -72,7 +72,7 @@ public class ResourceAndAsyncContractTests
                 return Result<int, string>.Ok(n * 2)
             }
             func test(n:int):Result<int, string> {
-                v <- read(n)?
+                v <-? read(n)
                 return Result<int, string>.Ok(v + 1)
             }
             PrintLine(test(3).GetOrNull())
@@ -88,7 +88,7 @@ public class ResourceAndAsyncContractTests
             func test():Result<int, string> {
                 defer { PrintLine("defer") }
                 try {
-                    v <- read()?
+                    v <-? read()
                     PrintLine("unreachable")
                     return Result<int, string>.Ok(v)
                 } finally {
@@ -106,7 +106,7 @@ public class ResourceAndAsyncContractTests
             func read():Result<int, string> { return Result<int, string>.Err("neg") }
             func test():Result<int, string> {
                 try {
-                    v <- read()?
+                    v <-? read()
                     PrintLine("unreachable")
                     return Result<int, string>.Ok(v)
                 } finally {
@@ -129,7 +129,7 @@ public class ResourceAndAsyncContractTests
 
         Contract.Error("SYN-ERR-007-CE2", "SYN-ERR-007:negative_syntax", """
             func read():Result<int, string> { return Result<int, string>.Ok(1) }
-            v <- read()?
+            v <-? read()
             """, code: "SYNTAX_ERROR", line: 2, stage: ExecutionStage.Parse),
 
         Contract.Ok("SYN-ERR-008-CN1", "SYN-ERR-008:normal", """

@@ -98,7 +98,7 @@
 | `for` / `while` / `for-in` 循环模式 | ✅ | ✅ | ✅ | 循环头直接写模式：`for (k, v) in pairs`、`for Result.Ok(x) in results`、对象/列表/类型模式与可选 `if` 守卫；对象模式读取字段与属性 getter（getter 抛错传播）；匹配失败跳过当前项，执行错误传播；每轮绑定独立且不写穿同名外层变量，失败或退出不泄漏；范围写法 `for i in [0~10]` 保留计数快路径；`while` 复用条件绑定并每轮独立（`while read() is line:string and ...`）；跨模块 union 按声明身份匹配；字符范围与字符字面量模式可用 |
 | `switch-case` | ✅ | ✅ | ✅ | `case [1~3]` 按“值在范围内”匹配 |
 | `break` / `continue` / `return` | ✅ | ✅ | ✅ | `break`/`continue` 在循环外（含函数体内但无外层循环）报 `SYNTAX_ERROR` |
-| Result 后缀传播 `v <- expr?` | ✅ | ✅ | ✅ | 仅显式返回内置 `Result<T,E>` 的同步普通函数/方法，以及具名普通异步函数赋值右端末尾；同步 Result 或 `(await read())?` 可传播，`await read()?` 在解析期提示加括号，`read()?` 不隐式等待 Task；操作数求值一次，`Ok(v)` 含 `Ok(null)` 解包，`Err(e)` 沿正常退出路径（异步任务成功携带 Err）传播且不写目标；目标限当前函数单个局部变量（全局/外层/导入/字段/析构/末尾非 `?` 拒绝）；错误类型须一致（动态边界按目标校验），非内置 Result/用户 union/Task 返回声明拒绝；保留 finally/defer、`await using` 与 `async scope` 清理；类/接口异步方法、生成器、lambda、构造器与清理块内拒绝；与 `??`/`??<-`/`?.`/`?[`/`T?`/三元换行解析兼容 |
+| Result 传播 `v <-? expr` | ✅ | ✅ | ✅ | 仅显式返回内置 `Result<T,E>` 的同步普通函数/方法与具名普通异步函数，以及显式声明 `Result<T,E>` 的类/接口异步方法；右值可写完整表达式并在 `<-?` 处求值一次，异步可直接 `v <-? await read()`，不隐式等待 Task；`Ok(v)` 含 `Ok(null)` 解包，`Err(e)` 沿正常退出路径（异步任务成功携带 Err）传播且不写目标；目标限当前函数单个局部变量，`_`/全局/外层/导入/字段/索引/解构目标在解析期报 `SYNTAX_ERROR`；旧后缀 `v <- expr?` 移除；错误类型须一致（动态边界按目标校验），非内置 Result/用户 union/Task 返回声明拒绝；保留 finally/defer、`await using` 与 `async scope` 清理；生成器、lambda、构造器与清理块内拒绝 |
 | `while` 循环不变量 | ✅ | ✅ | ✅ | 条件与循环体之间写 `invariant { 谓词 }`；进入首轮前检查一次、每次回到条件前检查（含 `continue`），零轮也检查入口，`break` 额外检查退出状态一次；仅允许循环外已绑定局部/形参，循环体局部与条件绑定名拒绝；按源码顺序报告首条失败与行号，`INVARIANT_ERROR` |
 | `using` 语句 | ✅ | ✅ | ✅ | 块结束时调用 `dispose()`/`Dispose` 一次；块内声明变量块外不可见，释放可读全局变量并传播释放异常；生成器可在块内 `yield`，迭代结束或提前退出时释放 |
 | `await using` | ✅ | ✅ | ✅ | 仅异步函数内可用；资源须非空且提供零参 `DisposeAsync()` 返回可等待任务；正常/异常/取消/提前退出均等待释放一次，嵌套逆序；主体与清理双失败抛 `AggregateError`（主体在前），取消与清理双失败保留取消错误与清理失败；`DisposeAsync()` 返回非任务类型报 `TYPE_ERROR`；解释器/VM 清理等待沿用 worker 线程同步等待模型 |
@@ -118,6 +118,7 @@
 | 函数规约（`requires` / `ensures` / `result`） | ✅ | ✅ | ✅ | 显式 `func` 同步块体、显式 `:int`/`:bool` 返回注解、`int`/`bool` 形参（允许同型字面量默认值）；谓词限字面量、形参、`ensures` 中 `result`、括号、`not`、短路 `and`/`or`、同型 `==`/`!=` 与整数大小比较，类实例方法另可直读本类私有标量字段；入口按顺序检查 `requires`（失败不执行函数体），正常出口在 `defer`/`finally` 后检查 `ensures`，异常退出跳过并保留原异常；形参入口快照不随函数体改写；`PRECONDITION_ERROR` / `POSTCONDITION_ERROR` 三模式均可捕获；静态诊断 `O8-CONTRACT-001/002/003`；不支持的组合见 [已知限制](#函数规约与类型不变量边界) |
 | 表达式体函数 `func name(params):ReturnType -> expr` | ✅ | ✅ | ✅ | 省略块体大括号，按函数体返回值规则求值并转换/校验返回类型；无返回注解时按既有推断规则处理；具名函数不再支持 `-> T {}` 或 `-> {}` 写法 |
 | 参数 / 默认参数 / 可变参数 | ✅ | ✅ | ✅ | 默认值写 `<-`：`port:int <- 8080` 或 `port <- 8080`；无注解形参不因默认值获得类型约束；形参名重复、`params` 非末位/非数组类型/带默认值报 `SYNTAX_ERROR`；实参数量不匹配报 `ARGUMENT_ERROR`；非常量默认值每次调用仅在缺省时按形参顺序在定义作用域求值 |
+| 形参解构（元组/对象/列表） | ✅ | ✅ | ✅ | 函数、Lambda、异步函数与方法形参支持 `(x, y)`、`{name, age}`、`[a, ..rest]`、嵌套模式、`_`、元素/整体类型注解与整体默认值；解析期降级为隐藏位置形参 + 首行解构；解构形参只支持位置传参，重复绑定/非法元素解析期 `SYNTAX_ERROR`，命名实参 `ARGUMENT_ERROR`，类型不符 `TYPE_ERROR` |
 | 返回类型注解 | ✅ | ✅ | ✅ | 可省略；元组返回写 `tuple<int,int>`，按项校验，裸 `(int,int)` 报 `SYNTAX_ERROR` |
 | Lambda 表达式 | ✅ | ⚠️ | ✅ | 返回注解写在形参列表后：`(x:int):int -> x * x` 或 `(x:int):int -> { ... }`。IL 中赋给变量且无函数类型目标的 lambda 需形参注解；文件或局部作用域中赋给唯一、数量匹配的函数类型目标时可省略形参注解，直接作实参时可省略 |
 | 高阶函数 | ✅ | ✅ | ✅ | |
@@ -137,7 +138,8 @@
 |------|--------|-----|--------|------|
 | 基本类声明 / 字段 / 方法 | ✅ | ✅ | ✅ | 实例字段必须在类体中声明（`x:类型` 或 `x <- 值`）；只在 `init` 里 `this.x <- ...` 时三模式均报 `FIELD_NOT_DECLARED_ERROR`（IL 在编译期，解释器与 VM 在运行期）；`this.staticField` 读写三模式一致 |
 | 扩展方法（内置类型 / 用户类） | ✅ | ✅ | ✅ | 用户类 `extension Box { func f(...) }` 三模式均可用；类自身同名方法优先于扩展，内置类型（string/int/list）扩展行为不变；扩展按执行会话隔离，导入模块声明的扩展仅对入口会话可见 |
-| 构造函数 (`init`) | ✅ | ✅ | ✅ | |
+| 构造函数 (`init`) | ✅ | ✅ | ✅ | `async func init` 在解析期拒绝（构造器不可异步） |
+| 类/接口/Mixin/Record 异步方法 | ✅ | ✅ | ✅ | `async func` 实例/静态方法与 `override`/`abstract`/接口默认方法、泛型类、显式 `Result<T,E>` 传播均支持；`await using` 可直接写 `async func DisposeAsync()` |
 | 类继承（冒号列表） | ✅ | ✅ | ✅ | 统一 `class A : Base, I, M`（接口/混入同样用冒号列表，继承列表位于泛型约束之前）；旧 `extends`/`implements`/`with` 继承子句已移除；双基类/重复/未知/不可继承/自继承在解释器于运行期、IL/VM 于编译期报 `TYPE_ERROR` |
 | 接口 / 接口实现 | ✅ | ✅ | ✅ | 默认方法合并到实现类，类自身实现优先；类未实现接口声明的方法时实例化即报 `TYPE_ERROR`（定位到类声明行）；接口类型形参可调用方法；`as` 失败返回 null |
 | Mixin (`mixin` / `:`) | ✅ | ✅ | ✅ | `mixin M : A, B` 冒号列表；三模式均递归合并 mixin（含父 mixin）的字段与方法，且每实例字段初值独立 |
@@ -157,7 +159,8 @@
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
 | `async` / `await` | ✅ | ⚠️ | ✅ | 支持顶层、`try`/`catch`/`finally`/`using` 及复合表达式内的 `await`；`catch` 过滤条件与 `defer` 内的 `await` 报 `SYNTAX_ERROR`。非 `await` 的异步调用立即启动，`await` 无返回值函数得到 `void`（不同于 `null`）；`await Task.WhenAny(tasks)` 直接得到首个完成任务的结果。异步函数抛出的值经 `await` 后保持原值；返回 `Task` 的宿主方法须显式 `await`。类中的 `async func` 方法可调用；IL 不支持异步函数 `finally` 内的 `return` |
-| 异步生成器 | ✅ | ✅ | ✅ | 支持类内异步生成器，可混用 `await` 与 `yield`，提前退出时执行 `defer`。VM 恢复异步生成器时阻塞等待，见 [虚拟机模式](#虚拟机模式) |
+| 异步生成器 | ✅ | ✅ | ✅ | 支持类内异步生成器，可混用 `await` 与 `yield`，提前退出时执行 `defer`；解释器生成器步骤使用专用后台线程，VM 在 await 处状态机挂起并由续体恢复（不阻塞调用线程），取消打断等待时由 `Close`/`Dispose` 展开 `finally` |
+| 类/接口/Mixin/Record `async func` | ✅ | ✅ | ✅ | 见 §7 类与面向对象；类异步方法内 `v <-? await ...` 与静态 `Result.CaptureAsync` 可用 |
 | `async for-in` | ✅ | ✅ | ✅ | 三模式均支持 `async for pattern in ...` 循环模式与守卫，兼容异步流与普通可枚举集合；迭代同步生成器时提前 `break` 三模式都释放枚举器并执行生成器 `finally` |
 | 结构化并发 `async scope { ... }` | ✅ | ✅ | ✅ | 仅异步函数内使用；当前块内直接发起的语言异步调用归最近作用域，外部任务/后台线程/`spawn` 不转移归属；正常结束等待全部子任务，外部队列不受影响；失败/主体抛错/取消/提前退出请求兄弟协作取消并等待全部结束；同一任务只登记一次，正常返回保留返回值；单故障传播原错误、多故障 `AggregateError`（主体故障在前，其余按登记顺序）；嵌套由内向外完成 |
 | Task API | ✅ | ✅ | ✅ | 实例方法 `Then` / `Catch` / `Finally` / `ContinueWith` 与静态方法均可用，清单见 [API_REFERENCE.md](./API_REFERENCE.md) |
@@ -176,6 +179,7 @@
 | `ReadWriteLock` | ✅ | ✅ | ✅ | 8 个函数 |
 | `CountDownLatch` | ✅ | ✅ | ✅ | 6 个函数 |
 | `CyclicBarrier` | ✅ | ✅ | ✅ | 6 个函数 |
+| 并发资源类入口（`Mutex()`/`Semaphore()`/`Channel()`/`AtomicInt()`/`ReadWriteLock()`/`CountDownLatch()`/`CyclicBarrier()`） | ✅ | ✅ | ✅ | 对象风格构造与实例方法、`using` 自动释放、`select` 对象/整数通道 ID 互通；旧全局函数继续兼容 |
 | `CancellationTokenSource`（函数形式） | ✅ | ✅ | ✅ | 4 个函数 |
 | `TaskCompletionSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持构造、`Task` 属性及 6 个实例方法（`SetResult` / `SetException` / `SetCanceled` / `TrySet*`） |
 | `CancellationTokenSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持 `CancellationTokenSource()` / `(timeout)` 及 `Token` / `IsCancellationRequested` / `Cancel` / `CancelAfter` / `Dispose` |
@@ -212,6 +216,9 @@
 | GUI 桌面 UI（`import "Gui"`） | ✅ | ✅ | ✅ | 解释（`-f`）、IL（`-il`/`-c`）与 VM（`-vm` 及字节码往返）均支持，各模式在当前后端执行回调且不回退解释器；无桌面环境可构建视图与操作状态，仅 `Gui.Run` 需要桌面 GUI 组件；列表与字典状态、`Checkbox`/`Select`/`Slider`/`Scroll`/`Table`、异步按钮、后台写状态和 `Gui.OpenWindow` 三模式一致；独立持久化 IL 发行物与 Windows/Linux 真窗待另行验收 |
 | 行覆盖率（`--coverage`） | ✅ | ✅ | ✅ | 三种模式的可执行行与是否执行一致，用法见 [CLI_GUIDE](./CLI_GUIDE.md#行覆盖率) |
 | 官方按需源码模块（`import "Scope"`） | ✅ | ✅ | ✅ | 官方模块目录注册的语言源码模块，导入后在当前执行会话作用域注册 `object` 的 `Let`/`Also` 扩展方法；未导入会话不可见；三模式按需导入行为一致 |
+| `Path` / `Log` / `Args` 工程模块 | ✅ | ✅ | ✅ | 注册在官方模块目录：`Path` 跨平台路径工具（`Join`/`Normalize`/`DirName`/`BaseName`/`Extension`/`WithoutExtension`/`IsAbsolute`/`RelativeTo`/`Combine`）；`Log` 分级结构化日志（`text`/`json`、阈值过滤、stdout/stderr/none/文件输出，按执行会话隔离配置）；`Args` 标志/选项/位置参数解析与帮助文本，默认读取脚本运行期实参 |
+| 标准库现代别名 | ✅ | ✅ | ✅ | `File.Read`/`Write`/`Append`/`Exists`/`Delete`、`Regex.IsMatch`/`Match`/`Matches`/`Replace`/`Split`、`Math.PI`/`Math.E` 与旧名完全等价并保留旧名 |
+| 原生 `Set<T>` / `Bytes` | ✅ | ✅ | ✅ | `Set` 构造/成员/集合运算/遍历/`.AsLazy()`/相等哈希/JSON；`Bytes` 不可变字节序列（长度/列表/UTF-8/Hex/Base64 构造、索引/切片/拼接/转换、`in`/迭代）并与 `File`/`Crypto`/`Net`/`Serialization` 二进制互操作 |
 
 ### 12. 外部互操作
 
@@ -275,6 +282,7 @@
 | LINQ 查询 | ✅ | ✅ | ✅ | |
 | 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个静态方法（`Assert.Equal` 等）三模式可用，失败均可被 `try/catch` 捕获；捕获值三模式均为 `AssertionError`（IL 自 2026-12-13 起绑定语言错误对象，`Message`/`ErrorCode`/`typeof` 与解释器/VM 一致）。全局 `Assert(actual, expected)` 在三种模式下都执行检查，失败抛 `AssertionError`，通过返回 `true`。 |
 | 测试运行器（`TestRunner`） | ✅ | ✅ | ✅ | 用例函数可为异步函数或返回任务的函数，任务结束后才判定结果；`Describe` 只接受同步函数，否则报 `ARGUMENT_ERROR`；`Each` 参数化用例三模式一致；`Assert.Throws`/`NotThrows` 同样等待任务 |
+| `@test` / `@beforeEach` / `@afterEach` 与 `test` 子命令 | ✅ | ✅ | ✅ | 装饰器在声明处按执行会话登记（同步/异步测试均支持），`old8 test --mode f\|il\|vm --filter ...` 递归发现 `*_test.old8` / `*.test.old8` 并复用 TestRunner 输出；任一失败返回非零退出码 |
 | 字节码序列化 | ❌ | ❌ | ✅ | `BytecodeFile` / `ConstantPool`；`-compile` 产出、`-execute` 载入，有 CLI 与测试覆盖 |
 | 调试器 | ✅ | ❌ | ✅ | 解释器用 `debug-start <文件>`；虚拟机用 `--dap`（标准 DAP，含 VS Code 集成）；IL 可用 .NET 调试器调试生成的 PDB |
 | 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
@@ -309,7 +317,7 @@
 ### 解释器模式
 
 - 没有编译期优化，计算密集型脚本应选用其他模式。
-- `await using`、`async scope` 等待异步任务时占用工作线程。
+- `await using`、`async scope` 等待异步任务时占用专用工作线程；异步生成器步骤使用专用后台线程而非线程池线程。
 
 ### IL 模式
 
@@ -322,7 +330,7 @@
 
 ### 虚拟机模式
 
-- 异步生成器恢复时阻塞等待体内的 `await`，`await using` 等待释放时占用工作线程。
+- VM 异步生成器在 `await` 处状态机挂起并由异步续体恢复，不阻塞调用线程；同步 `MoveNext()`/`IEnumerator` 旧接口仍会阻塞等待。普通异步函数体与 `await using` 清理仍由专用 worker 线程执行。
 - 部分错误的文案前缀不同，例如“Sqrt 方法调用失败”。应按错误码断言。
 - Python / JavaScript `extern` 依赖宿主环境。
 - 调试用 `Old8Lang.App --dap`，性能分析用 `-vm --profile` / `--perf`，反汇编用 `-vm --disasm`。
@@ -339,8 +347,8 @@
 ### 候选语言扩展（01–17）边界（2026-12-23）
 
 - **类型别名与跨模块**：模块内别名按声明位置生成内部限定键；`from ... as` 重命名导入保持原声明身份，平铺导入遇到不同声明同名别名报绑定冲突；精化谓词首版仅支持受限标量表达式；强类型别名仅不可变标量。
-- **Result 后缀传播**：适用于显式返回内置 `Result<T,E>` 的同步普通函数/方法与具名普通异步函数，目标限当前函数单个局部变量；表达式必须是赋值右端末尾 `?`；异步只接受同步 Result 或 `(await read())?`，不隐式等待 Task；生成器、lambda、类/接口异步方法、类构造器、清理块、字段/索引/解构/全局目标、非内置 Result 或用户同名 union 拒绝，详见语法 §9.4。
-- **`await using` 清理等待模型**：三模式均在正常、异常、取消和提前退出路径等待 `DisposeAsync()` 恰好一次并支持双故障聚合；**解释器与 VM 在工作线程上同步等待释放任务，不是无阻塞挂起**；IL 路径为原生异步状态机。取消与清理同时失败时保留取消错误与清理失败。
+- **Result 传播**：采用赋值绑定运算符 `v <-? expr` / `v:T <-? expr`，适用于显式返回内置 `Result<T,E>` 的同步普通函数/方法、具名普通异步函数及显式声明 `Result<T,E>` 的类/接口异步方法，目标限当前函数单个局部变量；异步可直接 `v <-? await read()`，不隐式等待 Task；旧后缀 `v <- expr?` 已移除；生成器、lambda、类构造器、清理块、弃元/字段/索引/解构/全局目标、非内置 Result 或用户同名 union 拒绝，详见语法 §9.4。
+- **`await using` 清理等待模型**：三模式均在正常、异常、取消和提前退出路径等待 `DisposeAsync()` 恰好一次并支持双故障聚合；解释器与 VM 的普通异步函数清理等待在专用 worker 线程上进行，VM 异步生成器的 await（含生成器内清理等待）使用状态机挂起/续体恢复的非阻塞模型，解释器异步生成器步骤改用专用后台线程避免占用线程池；IL 路径为原生异步状态机。取消与清理同时失败时保留取消错误与清理失败。
 - **`async scope`**：只跟踪当前块内直接发起的语言异步调用；外部已有任务、原生线程、`spawn` 不自动归属；块内首次声明的变量仅块内可见；不响应协作取消的任务无法强制终止，不得声称已退出。
 - **VM/IL 产物别名表快照**：VM 2.3 字节码可选尾部段在无别名时保持既有布局，有别名时快照声明并在执行前恢复；IL 生成入口内嵌别名描述登记，支持独立进程重新加载；复杂未满足受限谓词的别名仍按绑定期诊断拒绝。
 - **LSP/静态证据**：上下文关键字高亮/补全覆盖循环与记录 `invariant`、别名精化 `value`、`old`（仅同步类方法 `ensures`）、`scope`/`comptime`；类型别名符号映射为 Document/Workspace/Completion 的 TypeAlias/Struct/Class；仅静态分析可判定时报告确定性违反，未知保持运行期检查。

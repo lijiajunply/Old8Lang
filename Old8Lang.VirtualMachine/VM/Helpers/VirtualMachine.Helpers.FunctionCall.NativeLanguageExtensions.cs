@@ -252,6 +252,7 @@ public partial class VirtualMachine
                 if (disposeMethods.Count > 0)
                 {
                     if (disposeMethods.Any(method =>
+                            (method.Function.IsAsync && !method.Function.IsGenerator) ||
                             AwaitUsingRuntime.IsAwaitableReturnAnnotation(method.Function.ReturnType)))
                         return;
                     throw new TypeError(position, "可等待任务", vmObject.ClassName,

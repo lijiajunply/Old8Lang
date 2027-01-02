@@ -36,8 +36,8 @@ internal sealed partial class StaticSemanticAnalyzer
             [.. match.Cases.Select(c => new CasePatternInfo
             {
                 Label = c.Type == PatternType.Value ? LabelForExpression(c.Pattern) : null,
-                CoversAll = !HasGuard(c) && (c.IsWildcard || c.IsVariableBinding),
-                IsDefault = !HasGuard(c) && (c.IsWildcard || c.IsVariableBinding),
+                CoversAll = !HasGuard(c) && (c.IsWildcard || c.IsVariableBinding || OrPatternCoversAll(c.OrPattern)),
+                IsDefault = !HasGuard(c) && (c.IsWildcard || c.IsVariableBinding || OrPatternCoversAll(c.OrPattern)),
                 HasGuard = HasGuard(c),
                 PatternType = c.Type,
                 PatternExpression = c.Pattern,
@@ -76,7 +76,11 @@ internal sealed partial class StaticSemanticAnalyzer
     private static bool HasGuard(MatchCase c) => c.GuardCondition is not null;
 
     private static SourcePosition CasePosition(MatchCase c) =>
-        c.GuardCondition?.Position ?? c.Pattern?.Position ?? c.ResultExpression.Position;
+        c.GuardCondition?.Position ?? c.Pattern?.Position ?? c.OrPattern?.Position ?? c.ResultExpression.Position;
+
+    private static bool OrPatternCoversAll(StructuralOrPattern? orPattern) =>
+        orPattern is not null && orPattern.Alternatives.Any(static alternative =>
+            alternative is StructuralWildcardPattern or StructuralBindingPattern);
 
     private StaticType AnalyzePatternCases(
         LangExpression matchValue,
@@ -113,8 +117,11 @@ internal sealed partial class StaticSemanticAnalyzer
             var casePos = info.Position;
             string? displayLabel = info.Label ?? (info.IsDefault ? "_" : null);
             var unionPattern = info.MatchCase?.UnionPattern;
-            var unionTagCovered = !info.HasGuard && unionPattern is not null &&
-                                  UnionPatternCoversFullTag(unionPattern, valueType, valueUnionDecl);
+            var unionPatterns = CollectUnionPatterns(info.MatchCase);
+            var coveredUnionPatterns = unionPatterns
+                .Where(pattern => UnionPatternCoversFullTag(pattern, valueType, valueUnionDecl))
+                .ToList();
+            var unionTagCovered = !info.HasGuard && coveredUnionPatterns.Count > 0;
             if (fullCovered)
             {
                 unreachableBranches.Add(displayLabel ?? $"case@{casePos.Line}:{casePos.Column}");
@@ -129,15 +136,18 @@ internal sealed partial class StaticSemanticAnalyzer
                     $"重复的分支取值 '{info.Label}'，不可达",
                     casePos, "exhaustiveness", proofError: true);
             }
-            else if (unionPattern is not null &&
-                     UnionPatternMatchesDeclaration(unionPattern, valueType, valueUnionDecl) &&
-                     unionCoveredTags.Contains(unionPattern.TagName, StringComparer.Ordinal))
+            else if (unionPatterns.Count > 0 &&
+                     unionPatterns.All(pattern =>
+                         UnionPatternMatchesDeclaration(pattern, valueType, valueUnionDecl) &&
+                         unionCoveredTags.Contains(pattern.TagName, StringComparer.Ordinal)))
             {
                 // 前序无守卫分支已覆盖该标签全部取值后，任何同标签后续分支
                 // （带守卫、字面量或部分负载）都无法到达，与枚举同标签不可达规则一致。
-                unreachableBranches.Add($"{valueUnionDecl!.Name}.{unionPattern.TagName}");
+                var tags = string.Join(", ",
+                    unionPatterns.Select(pattern => $"{valueUnionDecl!.Name}.{pattern.TagName}"));
+                unreachableBranches.Add(tags);
                 Report(StaticDiagnosticCodes.Unreachable,
-                    $"重复的 union 标签分支 '{valueUnionDecl.Name}.{unionPattern.TagName}'，不可达",
+                    $"重复的 union 标签分支 '{tags}'，不可达",
                     casePos, "exhaustiveness", proofError: true);
             }
 
@@ -187,10 +197,13 @@ internal sealed partial class StaticSemanticAnalyzer
                 {
                     covered.Add(info.Label);
                 }
-                if (unionTagCovered && unionPattern is not null &&
-                    !unionCoveredTags.Contains(unionPattern.TagName, StringComparer.Ordinal))
+                if (unionTagCovered && !info.HasGuard)
                 {
-                    unionCoveredTags.Add(unionPattern.TagName);
+                    foreach (var pattern in coveredUnionPatterns)
+                    {
+                        if (!unionCoveredTags.Contains(pattern.TagName, StringComparer.Ordinal))
+                            unionCoveredTags.Add(pattern.TagName);
+                    }
                 }
                 if (valueUnionDecl is not null && !fullCovered &&
                     valueUnionDecl.Syntax.UnionTags.All(tag =>
@@ -234,6 +247,21 @@ internal sealed partial class StaticSemanticAnalyzer
             var names = new List<string>();
             CollectUnionBindingNames(unionPattern, names);
             foreach (var name in names)
+                AddBinding(name, Unknown, explicitType: false, matchCase.ResultExpression.Position, false);
+        }
+        if (matchCase.OrPattern is { } orPattern)
+        {
+            foreach (var name in StructuralPatternRuntime.CollectBindingNames(orPattern))
+                AddBinding(name, Unknown, explicitType: false, matchCase.ResultExpression.Position, false);
+        }
+        else if (matchCase.ObjectPattern is { } objectPattern)
+        {
+            foreach (var name in StructuralPatternRuntime.CollectBindingNames(objectPattern))
+                AddBinding(name, Unknown, explicitType: false, matchCase.ResultExpression.Position, false);
+        }
+        else if (matchCase.ListPattern is { } listPattern)
+        {
+            foreach (var name in StructuralPatternRuntime.CollectBindingNames(listPattern))
                 AddBinding(name, Unknown, explicitType: false, matchCase.ResultExpression.Position, false);
         }
         if (matchCase.Type == PatternType.TypeMatch)
@@ -284,6 +312,30 @@ internal sealed partial class StaticSemanticAnalyzer
             return false;
         }
         return true;
+    }
+
+    private static List<StructuralUnionPattern> CollectUnionPatterns(MatchCase? matchCase)
+    {
+        var result = new List<StructuralUnionPattern>();
+        if (matchCase is null) return result;
+
+        void Visit(StructuralPattern? pattern)
+        {
+            switch (pattern)
+            {
+                case StructuralUnionPattern union:
+                    result.Add(union);
+                    break;
+                case StructuralOrPattern or:
+                    foreach (var alternative in or.Alternatives)
+                        Visit(alternative);
+                    break;
+            }
+        }
+
+        Visit(matchCase.UnionPattern);
+        Visit(matchCase.OrPattern);
+        return result;
     }
 
     private bool UnionPatternMatchesDeclaration(
@@ -337,6 +389,10 @@ internal sealed partial class StaticSemanticAnalyzer
             case StructuralObjectPattern obj:
                 foreach (var field in obj.Fields)
                     CollectUnionBindingNames(field.Target, names);
+                break;
+            case StructuralOrPattern or:
+                if (or.Alternatives.Count > 0)
+                    CollectUnionBindingNames(or.Alternatives[0], names);
                 break;
         }
     }

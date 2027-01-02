@@ -188,13 +188,13 @@ internal static partial class SyntaxSnippets
             """),
 
         new("SYN-ERR-007", "func parse():Result<int, string> { return Result<int, string>.Ok(1) }", """
-            parsed <- parse()?
+            parsed <-? parse()
             PrintLine(parsed)
             """, "1")
         {
             Scope = SnippetScope.ResultFunction,
             ScopeReason = "后缀传播只能用于显式返回 Result 的同步函数/方法或具名普通异步函数",
-            ScopeAnchor = "Docs/Old8Lang_Grammar.md#94-result-后缀传播"
+            ScopeAnchor = "Docs/Old8Lang_Grammar.md#94-result-传播"
         },
 
         new("SYN-ERR-008", """
@@ -238,6 +238,19 @@ internal static partial class SyntaxSnippets
             Scope = SnippetScope.AsyncFunction,
             ScopeReason = "await using 只能在异步函数内使用",
             ScopeAnchor = "Docs/Old8Lang_Grammar.md#95-结构化并发与-await-using"
-        }
+        },
+
+        new("SYN-ERR-010", "", """
+            m <- Mutex()
+            m.Lock()
+            m.Unlock()
+            PrintLine(m.TryLock(10))
+            m.Unlock()
+            a <- AtomicInt(5)
+            PrintLine(a.Increment())
+            """, """
+            true
+            6
+            """)
     ];
 }

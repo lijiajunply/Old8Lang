@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.InstanceMethods.Implementations.String;
 using Old8Lang.Runtime.IlSupport;
 
@@ -146,6 +147,12 @@ public static class InstanceMethodInitializer
             registry.Register(new Implementations.Generic.ListSetItemMethod());
             registry.Register(new Implementations.Generic.DictionaryToImmutableMethod());
             registry.Register(new Implementations.Generic.DictionarySetItemMethod());
+
+            // Set 对象的实例方法
+            Implementations.Set.SetInstanceMethod.RegisterAll(registry);
+
+            // Bytes 对象的实例方法
+            Implementations.Bytes.BytesInstanceMethod.RegisterAll(registry);
 
             // List 方法注册完成！
 
@@ -323,6 +330,9 @@ public static class InstanceMethodInitializer
             registry.Register(new Implementations.Task.CancellationTokenSourceCancelAfterMethod());
             registry.Register(new Implementations.Task.CancellationTokenSourceDisposeMethod());
 
+            // 并发资源对象入口（Mutex/Semaphore/AtomicInt/Channel/ReadWriteLock/CountDownLatch/CyclicBarrier）
+            Implementations.Concurrency.ConcurrencyResourceInstanceMethod.RegisterAll(registry);
+
             // Task 方法迁移完成！共 5 个方法
             // 注意：Retry 方法在 Operation.cs 中有特殊处理，不需要注册为实例方法
 
@@ -468,6 +478,8 @@ public static class InstanceMethodInitializer
                 typeof(Array),
                 typeof(IlSyncGenerator),
                 typeof(IEnumerable<AST.Expression.LangValueType>),
+                typeof(SetLangValue),
+                typeof(BytesLangValue),
             ];
             foreach (var target in asLazyTargets)
             {

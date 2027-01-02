@@ -368,7 +368,7 @@ public partial class CandidateExtensionsCrossModeTests
                 return Result<int, string>.Err("bad")
             }
             func bad():Result<int, string> {
-                g <- read(false)?
+                g <-? read(false)
                 return Result<int, string>.Ok(g)
             }
             bad()

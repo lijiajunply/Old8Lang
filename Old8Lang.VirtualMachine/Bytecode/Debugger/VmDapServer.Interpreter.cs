@@ -89,6 +89,7 @@ public sealed partial class VmDapServer
         manager.Set(new LangId("Task"), TaskClassLangValue.GetInstance());
         manager.Set(new LangId("Thread"), ThreadClassLangValue.GetInstance());
         manager.Set(new LangId("TaskScheduler"), TaskSchedulerClassLangValue.GetInstance());
+        manager.Set(new LangId("Bytes"), BytesConstructor.GetInstance());
         manager.Set(new LangId("CancellationTokenSource"), CancellationTokenSourceConstructor.GetInstance());
         manager.Set(new LangId("TaskCompletionSource"), TaskCompletionSourceConstructor.GetInstance());
         manager.Set(new LangId("Assert"), AssertClassLangValue.GetInstance());

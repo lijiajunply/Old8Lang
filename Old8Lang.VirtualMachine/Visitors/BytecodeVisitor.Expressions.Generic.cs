@@ -80,6 +80,24 @@ public partial class BytecodeVisitor
             // 处理泛型函数调用
             HandleGenericFunctionCall(node, name);
         }
+        else if (name == "Set" && node.IsFunctionCall)
+        {
+            var args = node.CallArguments ?? [];
+            if (node.TypeArguments.Count > 0)
+            {
+                var elementType = ResolveGenericTypeArgumentNames(node.TypeArguments)[0];
+                Emit(OpCode.LoadConst, _compiler.AddConstant(elementType));
+                foreach (var argument in args)
+                    argument.Accept(this);
+                Emit(OpCode.CallNative, new object[] { args.Count + 1, "__set_typed" });
+            }
+            else
+            {
+                foreach (var argument in args)
+                    argument.Accept(this);
+                Emit(OpCode.CallNative, new object[] { args.Count, "Set" });
+            }
+        }
         else
         {
             throw new InvalidOperationException($"找不到泛型类或泛型函数定义：{name}");

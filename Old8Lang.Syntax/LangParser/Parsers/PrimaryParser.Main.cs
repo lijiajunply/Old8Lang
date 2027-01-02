@@ -166,67 +166,54 @@ public partial class PrimaryParser(
                 return new LambdaExpression(null, [], block, isAsync: true, position);
             }
 
-            // 有参数异步Lambda
-            var isLambda = true;
-            var ids = new List<LangId>();
+            // 有参数异步Lambda：支持普通标识符与元组/对象/数组解构形参
+            var parsedParams = functionParser.ParseDeclarativeParameterList();
+            if (CurrentToken.Type != LangTokenType.RightParen)
+                throw CreateSyntaxError("语法错误：异步Lambda表达式格式不正确");
+            Expect(LangTokenType.RightParen);
+            if (CurrentToken.Type != LangTokenType.Arrow)
+                throw CreateSyntaxError("语法错误：异步Lambda表达式格式不正确");
+            Expect(LangTokenType.Arrow);
 
-            // 检查第一个元素是否是标识符
-            if (CurrentToken.Type == LangTokenType.Identifier)
+            BlockStatement lambdaBlock;
+            Context.EnterDeclaredScope();
+            foreach (var declaredName in parsedParams.DeclaredNames)
+                Context.RecordDeclaredName(declaredName);
+            try
             {
-                // 解析第一个参数，允许类型注解
-                ids.Add(functionParser.ParseTypedIdentifier(true));
-
-                // 解析更多参数，允许类型注解
-                while (CurrentToken.Type == LangTokenType.Comma)
+                // 检查是块语句还是表达式
+                if (CurrentToken.Type == LangTokenType.LeftBrace)
                 {
-                    Expect(LangTokenType.Comma);
-                    if (CurrentToken.Type != LangTokenType.Identifier)
+                    // 块语句：async (params) -> { ... }
+                    var savedFunctionScope = Context.EnterFunctionBody();
+                    var savedAsyncContext = Context.EnterAsyncFunctionBody();
+                    Context.EnterResultPropagationFunction(false, "Lambda 表达式");
+                    try
                     {
-                        // 不是标识符，不是Lambda表达式
-                        isLambda = false;
-                        break;
+                        lambdaBlock = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
                     }
-
-                    ids.Add(functionParser.ParseTypedIdentifier(true));
+                    finally
+                    {
+                        Context.ExitResultPropagationFunction();
+                        Context.ExitAsyncFunctionBody(savedAsyncContext);
+                        Context.ExitFunctionBody(savedFunctionScope);
+                    }
                 }
-
-                // 检查是否有箭头符号
-                if (isLambda && CurrentToken.Type == LangTokenType.RightParen && Peek().Type == LangTokenType.Arrow)
+                else
                 {
-                    // 异步Lambda表达式：async (params) -> block 或 async (params) -> expression
-                    Expect(LangTokenType.RightParen);
-                    Expect(LangTokenType.Arrow);
-
-                    BlockStatement block;
-
-                    // 检查是块语句还是表达式
-                    if (CurrentToken.Type == LangTokenType.LeftBrace)
-                    {
-                        // 块语句：async (params) -> { ... }
-                        var savedFunctionScope = Context.EnterFunctionBody();
-                        var savedAsyncContext = Context.EnterAsyncFunctionBody();
-                        Context.EnterResultPropagationFunction(false, "Lambda 表达式");
-                        try
-                        {
-                            block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
-                        }
-                        finally
-                        {
-                            Context.ExitResultPropagationFunction();
-                            Context.ExitAsyncFunctionBody(savedAsyncContext);
-                            Context.ExitFunctionBody(savedFunctionScope);
-                        }
-                    }
-                    else
-                    {
-                        // 表达式：async (params) -> expression
-                        block = ParseExpressionLambdaBody(position);
-                    }
-
-                    // 创建异步Lambda表达式
-                    return new LambdaExpression(null, ids, block, isAsync: true, position);
+                    // 表达式：async (params) -> expression
+                    lambdaBlock = ParseExpressionLambdaBody(position);
                 }
             }
+            finally
+            {
+                Context.ExitDeclaredScope();
+            }
+
+            parsedParams.ApplyTo(lambdaBlock);
+
+            // 创建异步Lambda表达式
+            return new LambdaExpression(null, parsedParams.Parameters, lambdaBlock, isAsync: true, position);
 
             // 不是Lambda表达式，抛出错误
             throw CreateSyntaxError("语法错误：异步Lambda表达式格式不正确");

@@ -510,14 +510,7 @@ public partial class VirtualMachine
                     if (_asyncGenerators.TryGetValue(generatorId, out var generatorState))
                     {
                         // 保存状态
-                        var stackArray = Stack.ToObjectArrayTopToBottom();
-                        var stackCopy = new Stack<LangValueType>();
-                        foreach (var item in stackArray.Reverse())
-                        {
-                            if (item is LangValueType langValue)
-                                stackCopy.Push(langValue);
-                        }
-
+                        var stackCopy = Stack.SnapshotBottomToTop();
                         generatorState.SaveState(
                             frame.IP,
                             CopyLocalsToObjects(frame.Locals, frame.LocalCount),
@@ -542,14 +535,7 @@ public partial class VirtualMachine
                     if (_generators.TryGetValue(generatorId, out var generatorState))
                     {
                         // 3. 保存当前执行状态
-                        var stackArray = Stack.ToObjectArrayTopToBottom();
-                        var stackCopy = new Stack<LangValueType>();
-                        foreach (var item in stackArray.Reverse())
-                        {
-                            if (item is LangValueType langValue)
-                                stackCopy.Push(langValue);
-                        }
-
+                        var stackCopy = Stack.SnapshotBottomToTop();
                         generatorState.SaveState(
                             frame.IP, // 保存下一条指令的位置
                             CopyLocalsToObjects(frame.Locals, frame.LocalCount),

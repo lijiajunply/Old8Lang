@@ -211,8 +211,8 @@ public static class BlockStatementRuntimeExtensions
                 var memberId2 = funcValue.Id as ClassMemberId ?? new ClassMemberId(funcValue.Id);
                 return (memberId2, Expr: funcValue);
             case ClassFuncInitStatement classFuncInit:
-                // 直接使用 ClassFuncInitStatement 中的 ClassMemberId
-                return (id: classFuncInit.Id, Expr: classFuncInit.GetFuncValue());
+                // 直接使用 ClassFuncInitStatement 中的 ClassMemberId；async 方法需要返回 AsyncFuncLangValue
+                return (id: classFuncInit.Id, Expr: classFuncInit.GetCallableValue());
             case AsyncFuncInit asyncFuncInit:
                 var asyncValue = asyncFuncInit.GetAsyncFuncValue();
                 if (asyncValue.Id is null) return (null, null);

@@ -19,7 +19,7 @@ public sealed partial class CSharpTranspiler
         if (operation.Left is LangId staticClassId &&
             FindLocal(staticClassId.IdName) is null &&
             !_plan.TopLevel.ContainsKey(staticClassId.IdName) &&
-            staticClassId.IdName is "Assert" or "Thread" or "TestRunner" or "Mock" or "DateTime" or "TimeSpan")
+            staticClassId.IdName is "Assert" or "Thread" or "TestRunner" or "Mock" or "DateTime" or "TimeSpan" or "Bytes")
         {
             if (operation.Right is LangId staticMemberId)
             {

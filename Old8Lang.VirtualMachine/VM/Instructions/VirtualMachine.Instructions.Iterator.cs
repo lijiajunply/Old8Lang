@@ -132,6 +132,13 @@ public partial class VirtualMachine
                     var result = VmSlicingHelper.SliceString(str, startIdx, endIdx, stepValInt);
                     Stack.PushObject(result);
                 }
+                else if (collection is ILangList langList)
+                {
+                    var length = langList.GetLength();
+                    var startValue = startIdx ?? (stepValInt > 0 ? 0 : length - 1);
+                    var endValue = endIdx ?? (stepValInt > 0 ? length : -1);
+                    Stack.PushObject(langList.Slice(startValue, endValue, stepValInt));
+                }
                 else if (collection is Tuple<object?, object?> tuple)
                 {
                     var tupleAsList = Runtime.VmTupleShape.TryGetElements(tuple, out var sourceElements)

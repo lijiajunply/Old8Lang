@@ -158,8 +158,8 @@ public sealed partial class CSharpTranspiler
             var aliasName = parts.Length > 1 ? parts[1] : propertyName;
             var member = NewTemp();
             writer.WriteLine(
-                $"object? {member} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.GetProperty(" +
-                $"{rhs}, {CSharpLiteralEncoder.String(propertyName)}, {PositionExpression(position)}, {_managerExpression});");
+                $"object? {member} = global::Old8Lang.Execution.ObjectDestructuringRuntime.GetField(" +
+                $"{rhs}, {CSharpLiteralEncoder.String(propertyName)});");
             if (aliasName == "_") continue;
             // 按属性顺序逐个校验并立即写回：后续属性读取失败时已完成的绑定保留（与解释器一致）。
             EmitValidateDestructureTargets(writer, [(aliasName, member, position)]);

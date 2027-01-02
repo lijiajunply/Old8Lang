@@ -60,8 +60,8 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine("{");
         writer.Indent();
         writer.WriteLine(
-            $"int {channelName} = global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ToInt(" +
-            $"{EmitExpression(selectCase.ChannelExpression)});");
+            $"int {channelName} = global::Old8Lang.AST.Expression.StaticValues.ConcurrencyResourceLangValue.ResolveResourceId(" +
+            $"{EmitExpression(selectCase.ChannelExpression)}, {PositionExpression(selectCase.Position)});");
         if (selectCase.IsReceive)
         {
             var resultName = "__selectReceive_" + _localCounter++;

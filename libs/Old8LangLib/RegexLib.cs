@@ -127,6 +127,47 @@ public class RegexLib
             throw new RegexException($"正则表达式匹配失败: {ex.Message}", ex);
         }
     }
+
+    // ===== 推荐的现代简洁命名（旧 RegexRegexXxx 入口继续保留） =====
+
+    /// <summary>检查字符串是否匹配正则表达式。</summary>
+    public static bool IsMatch(string input, string pattern, bool ignoreCase = false) =>
+        RegexIsMatch(input, pattern, ignoreCase);
+
+    /// <summary>使用正则表达式匹配并提取第一个匹配项。</summary>
+    public static string? Match(string input, string pattern, bool ignoreCase = false) =>
+        RegexMatch(input, pattern, ignoreCase);
+
+    /// <summary>使用正则表达式匹配并提取所有匹配项。</summary>
+    public static string[] Matches(string input, string pattern, bool ignoreCase = false) =>
+        RegexMatches(input, pattern, ignoreCase);
+
+    /// <summary>使用正则表达式替换字符串。</summary>
+    public static string Replace(string input, string pattern, string replacement, bool ignoreCase = false) =>
+        RegexReplace(input, pattern, replacement, ignoreCase);
+
+    /// <summary>使用正则表达式拆分字符串。</summary>
+    public static string[] Split(string input, string pattern, bool ignoreCase = false)
+    {
+        if (string.IsNullOrEmpty(input))
+            throw new ArgumentNullException(nameof(input), "输入字符串不能为空");
+        if (string.IsNullOrEmpty(pattern))
+            throw new ArgumentNullException(nameof(pattern), "正则表达式模式不能为空");
+
+        try
+        {
+            var options = ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None;
+            return Regex.Split(input, pattern, options);
+        }
+        catch (Exception ex)
+        {
+            throw new RegexException($"正则表达式拆分失败: {ex.Message}", ex);
+        }
+    }
+
+    /// <summary>使用正则表达式拆分字符串（保留旧前缀命名，等价于 Split）。</summary>
+    public static string[] RegexSplit(string input, string pattern, bool ignoreCase = false) =>
+        Split(input, pattern, ignoreCase);
 }
 
 /// <summary>

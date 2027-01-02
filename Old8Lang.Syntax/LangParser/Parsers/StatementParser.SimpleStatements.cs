@@ -239,7 +239,7 @@ public partial class StatementParser
             }
             if (depth != 0) continue;
             var tokenType = Tokens[i].Type;
-            if (tokenType == LangTokenType.Assignment) return false;
+            if (tokenType is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment) return false;
             if (tokenType is LangTokenType.LeftBrace or LangTokenType.Arrow or LangTokenType.Where
                 or LangTokenType.RightBrace or LangTokenType.Semicolon) return true;
             if (tokenType == LangTokenType.EndOfFile) return false;

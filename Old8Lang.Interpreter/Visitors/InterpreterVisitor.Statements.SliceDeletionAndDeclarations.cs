@@ -1,3 +1,4 @@
+using Old8Lang.Runtime.Testing;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
@@ -162,6 +163,13 @@ partial class InterpreterVisitor
             }
         }
 
+        // 内置测试装饰器只登记元数据，不进入延迟装饰器链；其余装饰器保持既有延迟应用行为。
+        // 不能改写按语法节点缓存的原始函数值：同一棵 AST 还要交给虚拟机/IL 编译，装饰器列表必须保留。
+        var builtinTestDecorators = TestDecoratorRegistry.SplitBuiltinDecorators(
+            funcValue.Decorators, out var remainingDecorators);
+        if (builtinTestDecorators.Count > 0)
+            funcValue = funcValue.WithDecorators(remainingDecorators);
+
         // 不立即应用装饰器，而是保留装饰器信息
         // 装饰器将在函数第一次被调用时应用（延迟应用）
         // 这样可以确保装饰器可以访问全局变量
@@ -253,6 +261,9 @@ partial class InterpreterVisitor
             manager.AddClassAndFunc(finalFunc);
         }
 
+        if (builtinTestDecorators.Count > 0 && funcId is not null)
+            TestDecoratorRegistry.RegisterInterpreter(builtinTestDecorators, funcId.IdName, finalFunc, manager);
+
         return new VoidLangValue();
     
     }
@@ -290,6 +301,13 @@ partial class InterpreterVisitor
             }
         }
 
+        // 内置测试装饰器只登记元数据；其余装饰器仍按既有异步装饰器链应用。
+        // 使用副本剥离内置装饰器，保留语法节点缓存值上的完整装饰器列表供其他后端读取。
+        var builtinTestDecorators = TestDecoratorRegistry.SplitBuiltinDecorators(
+            asyncFuncValue.Decorators, out var remainingDecorators);
+        if (builtinTestDecorators.Count > 0)
+            asyncFuncValue = asyncFuncValue.WithDecorators(remainingDecorators);
+
         // 应用装饰器（如果有）
         var originalAsyncFunc = asyncFuncValue;
         var finalFunc = AsyncFunctionDecoratorApplier.ApplyDecorators(originalAsyncFunc, manager);
@@ -311,6 +329,9 @@ partial class InterpreterVisitor
 
         // 添加到导入信息列表
         manager.AddClassAndFunc(finalFunc);
+
+        if (builtinTestDecorators.Count > 0 && asyncFuncId is not null)
+            TestDecoratorRegistry.RegisterInterpreter(builtinTestDecorators, asyncFuncId.IdName, finalFunc, manager);
 
         return new VoidLangValue();
     

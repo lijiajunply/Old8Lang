@@ -41,6 +41,22 @@ public sealed partial class CSharpTranspiler
                     _constDeclarations.Add(set);
                 }
 
+                CollectConstDeclarationsInExpression(set.Value);
+                break;
+            case DeferStatement defer:
+                CollectConstDeclarations(defer.Statement);
+                break;
+            case ClassInit classInit:
+                CollectConstDeclarations(classInit.Body);
+                break;
+            case ClassFuncInitStatement classMethod:
+                CollectConstDeclarations(classMethod.Function.Body);
+                break;
+            case UsingStatement usingStatement:
+                CollectConstDeclarations(usingStatement.BlockStatement);
+                break;
+            case AsyncForInStatement asyncForIn:
+                CollectConstDeclarations(asyncForIn.Body);
                 break;
             case BlockStatement block:
                 foreach (var child in block.ImportStatements.Concat(block.OtherStatements)) CollectConstDeclarations(child);
@@ -69,6 +85,33 @@ public sealed partial class CSharpTranspiler
                 foreach (var clause in tryStatement.CatchClauses) CollectConstDeclarations(clause.Body);
                 if (tryStatement.ElseBlock is not null) CollectConstDeclarations(tryStatement.ElseBlock);
                 if (tryStatement.FinallyBlock is not null) CollectConstDeclarations(tryStatement.FinallyBlock);
+                break;
+        }
+    }
+
+    private void CollectConstDeclarationsInExpression(LangExpression? expression)
+    {
+        switch (expression)
+        {
+            case LambdaExpression lambda:
+                CollectConstDeclarations(lambda.Body);
+                break;
+            case TupleLiteralExpression tuple:
+                foreach (var element in tuple.Elements)
+                    CollectConstDeclarationsInExpression(element);
+                break;
+            case Operation operation:
+                CollectConstDeclarationsInExpression(operation.Left);
+                CollectConstDeclarationsInExpression(operation.Right);
+                break;
+            case CallExpression call:
+                foreach (var argument in call.Arguments)
+                    CollectConstDeclarationsInExpression(argument);
+                break;
+            case FunctionCallExpression functionCall:
+                CollectConstDeclarationsInExpression(functionCall.FunctionExpression);
+                foreach (var argument in functionCall.Arguments)
+                    CollectConstDeclarationsInExpression(argument);
                 break;
         }
     }

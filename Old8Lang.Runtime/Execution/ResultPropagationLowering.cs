@@ -9,7 +9,7 @@ using Old8Lang.Syntax;
 
 namespace Old8Lang.Execution;
 
-/// <summary>把 <c>target &lt;- expr?</c> 降为只含既有语法节点的等价语句块，统一三后端清理与分支语义。</summary>
+/// <summary>把 <c>target &lt;-? expr</c> 降为只含既有语法节点的等价语句块，统一三后端清理与分支语义。</summary>
 public static class ResultPropagationLowering
 {
     private static int _counter;
@@ -24,7 +24,7 @@ public static class ResultPropagationLowering
             assignment.DestructuringPattern is not null)
         {
             throw new TypeError(position, "单个局部变量", "复杂赋值目标",
-                "Result 后缀传播只允许写入单个局部变量");
+                "Result 传播只允许写入单个局部变量");
         }
 
         var id = Interlocked.Increment(ref _counter);

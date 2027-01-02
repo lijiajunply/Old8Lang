@@ -366,6 +366,10 @@ internal static class MatchCaseRuntimeExtensions
                     // 联合标签构造模式（带可选守卫条件）
                     return MatchStructural(node.UnionPattern, node, value, manager, out boundValues);
 
+                case PatternType.Or:
+                    // or 模式（多选一结构模式）
+                    return MatchStructural(node.OrPattern, node, value, manager, out boundValues);
+
                 case PatternType.Range:
                     // 范围匹配
                     return MatchRange(node, value, manager);

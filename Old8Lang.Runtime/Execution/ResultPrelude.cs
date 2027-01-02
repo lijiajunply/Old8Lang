@@ -141,6 +141,18 @@ class __Old8ResultMethodSource {
             return Result<any, any>.Err(Exception.Wrap(e))
         }
     }
+
+    static async func CaptureAsync(action):any {
+        try {
+            __old8_r_capture_value <- await action()
+            return Result<any, any>.Ok(__old8_r_capture_value)
+        } catch e:Exception {
+            if e.Type == "OperationCancelledError" or e.Type == "OutOfMemoryError" or e.Type == "RecursionError" or e.Type == "StackOverflowError" or e.Type == "InternalError" or e.Type == "SystemExit" or e.Type == "ProcessExit" {
+                throw Exception.Wrap(e)
+            }
+            return Result<any, any>.Err(Exception.Wrap(e))
+        }
+    }
 }
 
 async func CaptureAsync(action):any {
@@ -188,8 +200,20 @@ async func CaptureAsync(action):any {
 
         if (needsResult && resultClass is not null && methodClass is not null)
         {
+            var includeResultCaptureAsync = UsesResultCaptureAsync(tokens);
             foreach (var statement in methodClass.Body.ImportStatements.Concat(methodClass.Body.OtherStatements))
+            {
+                // Result.CaptureAsync 是按需注入的异步静态入口：未使用时不注入，避免同步脚本
+                // 被浏览器 Playground 预检误判为使用 async/await，或给性能诊断引入无关 prelude 符号。
+                if (!includeResultCaptureAsync &&
+                    (statement is AsyncFuncInit { Syntax.Id.IdName: "CaptureAsync" } ||
+                     statement is ClassFuncInitStatement { Id.IdName: "CaptureAsync" }))
+                {
+                    continue;
+                }
+
                 resultClass.Body.OtherStatements.Add(statement);
+            }
 
             program.ImportStatements.Insert(0, resultClass);
         }
@@ -219,6 +243,40 @@ async func CaptureAsync(action):any {
                 continue;
             if (i + 1 < tokens.Count &&
                 tokens[i + 1].Type is LangTokenType.LessThan or LangTokenType.Dot)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool UsesResultCaptureAsync(IReadOnlyList<LangToken> tokens)
+    {
+        for (var i = 2; i < tokens.Count; i++)
+        {
+            if (!IsIdentifier(tokens[i], "CaptureAsync") || tokens[i - 1].Type != LangTokenType.Dot)
+                continue;
+
+            var receiverIndex = i - 2;
+            if (tokens[receiverIndex].Type == LangTokenType.GreaterThan)
+            {
+                var depth = 0;
+                while (receiverIndex >= 0)
+                {
+                    if (tokens[receiverIndex].Type == LangTokenType.GreaterThan) depth++;
+                    else if (tokens[receiverIndex].Type == LangTokenType.LessThan)
+                    {
+                        depth--;
+                        if (depth == 0)
+                        {
+                            receiverIndex--;
+                            break;
+                        }
+                    }
+                    receiverIndex--;
+                }
+            }
+
+            if (receiverIndex >= 0 && IsIdentifier(tokens[receiverIndex], "Result"))
                 return true;
         }
 

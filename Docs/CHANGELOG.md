@@ -9,6 +9,30 @@
 
 ---
 
+## 2027-01-02
+
+**语法**
+
+- Result 传播改为赋值绑定运算符 `v <-? expr` / `v:T <-? expr`，支持同步与异步（可直接写 `v <-? await read()`）；移除旧后缀写法 `v <- expr?`，不保留兼容与迁移提示。
+- 类、接口、Mixin、Record 与抽象类支持 `async func` 实例/静态方法；`async func init` 解析期拒绝；`await using` 可直接使用 `async func DisposeAsync()`。
+- 新增 `or` 模式（`|`）：用于 `switch` 分支、`is` 匹配与嵌套结构模式元素，要求各分支绑定相同变量名集合。
+- 函数、Lambda、异步函数与方法形参支持元组/对象/列表解构（含嵌套、`_`、元素/整体类型注解与整体默认值）；解构形参仅支持位置传参。
+- `const` 作为类型位置注解表示只读绑定，三模式统一拒绝写入与删除；`const` 仍可作普通标识符。
+- 内置测试装饰器 `@test` / `@beforeEach` / `@afterEach` 在三模式登记并按执行会话隔离；`@test` 支持异步函数。
+- 原生 `Set<T>` 与 `Bytes`：`Set` 支持构造/成员/集合运算/遍历/`.AsLazy()`/相等哈希/JSON；`Bytes` 为不可变字节序列，支持索引、切片、拼接、Hex/Base64/UTF-8 转换与 `in`/迭代。
+
+**API**
+
+- 新增 `Path`（`Join`/`Combine`/`Normalize`/`DirName`/`BaseName`/`Extension`/`WithoutExtension`/`IsAbsolute`/`RelativeTo`/`SeparatorText`）、`Log`（分级日志、结构化字段、`text`/`json`、输出目标与会话隔离）与 `Args`（标志/选项/位置参数/帮助文本，默认读取脚本运行期实参）标准库模块。
+- `File`、`Regex`、`Math` 新增现代简洁别名（`File.Read`/`Write`/`Append`/`Exists`/`Delete`、`Regex.IsMatch`/`Match`/`Matches`/`Replace`/`Split`、`Math.PI`/`Math.E`），旧名保留兼容。
+- 新增并发资源对象入口 `Mutex()`、`Semaphore(initial, max)`、`Channel(capacity?)`、`AtomicInt(value)`、`ReadWriteLock()`、`CountDownLatch(count)`、`CyclicBarrier(parties)`，支持 `using` 自动释放与 `select` 对象/整数通道 ID 互通；原全局并发函数保持兼容。
+- `Bytes` 接入 `File.WriteBytes`/`ReadBytes`/`AppendBytes`、`Crypto.*Bytes`（`Sha256Bytes`/`Sha512Bytes`/`HmacSha256Bytes`/`AesEncryptBytes`/`AesDecryptBytes`/`Base64EncodeBytes`/`Base64DecodeBytes`/`XorBytes`）、`Net.WebSocketClient.SendBinaryAsync` 与 `Serialization` 二进制接口，旧整数列表入参保持兼容。
+- `Result.CaptureAsync` 静态入口与全局 `CaptureAsync` 等价可用。
+- 新增 CLI `test` 子命令：`old8 test [--mode f|il|vm] [--filter 关键字] [路径...]` 递归发现 `*_test.old8` / `*.test.old8`，复用 `TestRunner` 输出与非零失败退出码；文件命令支持 `--` 分隔将尾部实参传给 `Args`。
+- VM 异步生成器在 `await` 处采用状态机挂起/异步续体恢复，不阻塞调用线程；解释器异步生成器步骤改用专用后台线程以减少线程池占用；取消仍展开清理 `finally`。
+
+---
+
 ## 2027-01-01
 
 **语法**

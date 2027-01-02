@@ -92,6 +92,60 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
+    /// 收集一组接口（含其父接口）中带方法体的异步默认方法。
+    /// </summary>
+    private List<(string methodName, AsyncFuncLangValue funcValue)> CollectInterfaceDefaultAsyncMethods(
+        IEnumerable<string> interfaceNames)
+    {
+        var defaults = new List<(string, AsyncFuncLangValue)>();
+        var collectedNames = new HashSet<string>(StringComparer.Ordinal);
+        var visitedInterfaces = new HashSet<string>(StringComparer.Ordinal);
+
+        void Collect(TypeTemplate interfaceTemplate)
+        {
+            if (!visitedInterfaces.Add(interfaceTemplate.ClassName))
+                return;
+
+            var parentNames = new List<string>();
+            if (!string.IsNullOrEmpty(interfaceTemplate.ParentClassName))
+                parentNames.Add(interfaceTemplate.ParentClassName);
+            parentNames.AddRange(interfaceTemplate.ImplementsNames);
+            parentNames.AddRange(interfaceTemplate.MixinNames);
+            foreach (var parentName in parentNames)
+            {
+                if (_interfaceTemplates.TryGetValue(parentName, out var parentTemplate))
+                    Collect(parentTemplate);
+            }
+
+            foreach (var (memberId, memberExpr) in interfaceTemplate.Variates)
+            {
+                if (memberExpr is not AsyncFuncLangValue { IsDeclarationOnly: false } asyncValue)
+                    continue;
+                if (collectedNames.Add(memberId.IdName))
+                    defaults.Add((memberId.IdName, asyncValue));
+            }
+        }
+
+        foreach (var interfaceName in interfaceNames)
+        {
+            if (_interfaceTemplates.TryGetValue(interfaceName, out var interfaceTemplate))
+                Collect(interfaceTemplate);
+        }
+
+        return defaults;
+    }
+
+    private List<(string methodName, AsyncFuncLangValue funcValue)> FilterOutMixinMethods(
+        IEnumerable<string> mixinNames,
+        List<(string methodName, AsyncFuncLangValue funcValue)> defaultMethods)
+    {
+        var mixinMethodNames = _compiler.CollectMixinMethodNames(mixinNames);
+        if (mixinMethodNames.Count == 0)
+            return defaultMethods;
+        return [.. defaultMethods.Where(d => !mixinMethodNames.Contains(d.methodName))];
+    }
+
+    /// <summary>
     /// 编译 Mixin 定义
     /// </summary>
     private void CompileMixinDefinition(TypeTemplate typeTemplate)
@@ -99,8 +153,10 @@ public partial class BytecodeVisitor
         string mixinName = typeTemplate.ClassName;
         var fields = new List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>();
         var methods = new List<(string methodName, FuncLangValue funcValue)>();
+        var asyncMethods = new List<(string methodName, AsyncFuncLangValue funcValue)>();
         var staticFields = new List<(string fieldName, string fieldType, LangExpression initialValue, AccessModifier accessModifier)>();
         var staticMethods = new List<(string methodName, FuncLangValue funcValue, AccessModifier accessModifier)>();
+        var asyncStaticMethods = new List<(string methodName, AsyncFuncLangValue funcValue, AccessModifier accessModifier)>();
 
         // 提取 Mixin 字段和方法
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
@@ -108,6 +164,10 @@ public partial class BytecodeVisitor
             if (memberExpr is FuncLangValue funcValue)
             {
                 methods.Add((memberId.IdName, funcValue));
+            }
+            else if (memberExpr is AsyncFuncLangValue asyncFuncValue)
+            {
+                asyncMethods.Add((memberId.IdName, asyncFuncValue));
             }
             else if (memberExpr is not TypeTemplate)
             {
@@ -124,6 +184,10 @@ public partial class BytecodeVisitor
             if (memberExpr is FuncLangValue funcValue)
             {
                 staticMethods.Add((memberId.IdName, funcValue, GetAccessModifier(memberId.Modifiers)));
+            }
+            else if (memberExpr is AsyncFuncLangValue asyncFuncValue)
+            {
+                asyncStaticMethods.Add((memberId.IdName, asyncFuncValue, GetAccessModifier(memberId.Modifiers)));
             }
             else if (memberExpr is not TypeTemplate)
             {
@@ -152,10 +216,10 @@ public partial class BytecodeVisitor
 
         // 静态成员挂在混入同名类型上，使 `MixinName.count` / `MixinName.method()` 与类静态访问一致。
         // 先登记外壳：mixin 方法体里的裸名静态字段要按外壳解析（DeclareMixin 会读取它）。
-        _compiler.DeclareMixinStaticHolder(mixinName, staticFields, staticMethods);
+        _compiler.DeclareMixinStaticHolder(mixinName, staticFields, staticMethods, asyncStaticMethods);
 
         // 在编译器中注册 Mixin 定义（含字段与父 Mixin）
-        _compiler.DeclareMixin(mixinName, methods, fields, parentMixins);
+        _compiler.DeclareMixin(mixinName, methods, fields, parentMixins, asyncMethods);
     }
 
     /// <summary>
@@ -163,18 +227,35 @@ public partial class BytecodeVisitor
     /// </summary>
     private void ApplyDecorators(string funcName, List<FunctionDecorator> decorators)
     {
+        var builtinKinds = Old8Lang.Runtime.Testing.TestDecoratorRegistry.SplitBuiltinDecorators(
+            decorators, out var remainingDecorators);
+
         // 1. 加载原始函数
         int funcIndex = _compiler.GetFunctionIndex(funcName);
         Emit(OpCode.MakeFunction, funcIndex);
 
-        // 2. 从下到上应用装饰器
-        for (int i = decorators.Count - 1; i >= 0; i--)
+        // 2. 从下到上应用普通装饰器（@test / @beforeEach / @afterEach 只登记，不包装函数）
+        for (int i = (remainingDecorators?.Count ?? 0) - 1; i >= 0; i--)
         {
-            var decorator = decorators[i];
+            var decorator = remainingDecorators![i];
             ApplySingleDecorator(decorator);
         }
 
-        // 3. 存储最终函数
+        // 3. 登记内置测试装饰器：栈顶保留最终函数，复制一份作为调用值传给运行时登记入口
+        foreach (var kind in builtinKinds)
+        {
+            Emit(OpCode.Dup);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(kind.ToString().ToLowerInvariant() == "beforeeach"
+                ? "beforeEach"
+                : kind.ToString().ToLowerInvariant() == "aftereach" ? "afterEach" : "test"));
+            Emit(OpCode.Swap);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(funcName));
+            Emit(OpCode.Swap);
+            Emit(OpCode.CallNative, new object[] { 3, "__test_decorator_register" });
+            Emit(OpCode.Pop);
+        }
+
+        // 4. 存储最终函数
         Emit(OpCode.StoreGlobal, funcName);
     }
 

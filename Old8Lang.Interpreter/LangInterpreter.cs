@@ -127,6 +127,7 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
         Manager.Set(new LangId("TimeSpan"), TimeSpanClassLangValue.GetInstance());
         Manager.Set(new LangId("Thread"), ThreadClassLangValue.GetInstance());
         Manager.Set(new LangId("TaskScheduler"), TaskSchedulerClassLangValue.GetInstance());
+        Manager.Set(new LangId("Bytes"), BytesConstructor.GetInstance());
         Manager.Set(new LangId("CancellationTokenSource"), CancellationTokenSourceConstructor.GetInstance());
         Manager.Set(new LangId("TaskCompletionSource"), TaskCompletionSourceConstructor.GetInstance());
         Manager.Set(new LangId("Assert"), AssertClassLangValue.GetInstance());

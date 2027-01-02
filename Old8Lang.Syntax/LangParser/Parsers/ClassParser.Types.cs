@@ -311,6 +311,25 @@ public partial class ClassParser
                     continue;
                 }
 
+                // 抽象异步方法声明：[modifiers] abstract async func identifier(...): returnType
+                if (modifiers.Any(m => m == AccessModifierType.Abstract) && CurrentToken.Type == LangTokenType.Async)
+                {
+                    if (isRequired)
+                        throw CreateSyntaxError("required 只能用于字段或属性");
+                    var asyncKeywordPosition = CreateSourcePosition(CurrentToken);
+                    Expect(LangTokenType.Async);
+                    Expect(LangTokenType.Func);
+                    var abstractAsync = functionParserFactory().ParseAsyncFuncDeclaration(
+                        null, null, asyncKeywordPosition, allowDeclarationOnly: true);
+                    if (abstractAsync.Syntax.Id is null)
+                        throw CreateSyntaxError("抽象异步方法缺少方法名");
+                    var abstractAsyncId = new ClassMemberId(abstractAsync.Syntax.Id.IdName,
+                        abstractAsync.Syntax.Id.AssumptionType, modifiers, abstractAsync.Syntax.Id.Position);
+                    statements.Add(new ClassFuncInitStatement(abstractAsyncId, abstractAsync.Syntax,
+                        abstractAsync.Position));
+                    continue;
+                }
+
                 // 检查是否是字段声明（带类型假注或多字段）：[modifiers] identifier[:type] [, identifier[:type]]* [<- value]
                 if (CurrentToken.Type == LangTokenType.Identifier)
                 {
@@ -417,6 +436,14 @@ public partial class ClassParser
                                 funcInit.Syntax.Id.AssumptionType, modifiers, funcInit.Syntax.Id.Position);
                             classMemberStatement =
                                 new ClassFuncInitStatement(memberId2, funcInit.Syntax, funcInit.Position);
+                            break;
+                        case AsyncFuncInit asyncInit when asyncInit.Syntax.Id is not null:
+                            if (isRequired)
+                                throw CreateSyntaxError("required 只能用于字段或属性");
+                            var asyncMemberId = new ClassMemberId(asyncInit.Syntax.Id!.IdName,
+                                asyncInit.Syntax.Id.AssumptionType, modifiers, asyncInit.Syntax.Id.Position);
+                            classMemberStatement =
+                                new ClassFuncInitStatement(asyncMemberId, asyncInit.Syntax, asyncInit.Position);
                             break;
                         default:
                             if (isRequired)

@@ -117,4 +117,75 @@ public static class CryptoLib
         }
         return Encoding.UTF8.GetString(outputBytes);
     }
+    /// <summary>对原始字节求 SHA-256 摘要，返回 32 字节结果</summary>
+    public static byte[] Sha256Bytes(byte[] input)
+    {
+        using SHA256 sha256 = SHA256.Create();
+        return sha256.ComputeHash(input);
+    }
+
+    /// <summary>对原始字节求 SHA-512 摘要，返回 64 字节结果</summary>
+    public static byte[] Sha512Bytes(byte[] input)
+    {
+        using SHA512 sha512 = SHA512.Create();
+        return sha512.ComputeHash(input);
+    }
+
+    /// <summary>对原始字节计算 HMAC-SHA256</summary>
+    public static byte[] HmacSha256Bytes(byte[] input, byte[] key)
+    {
+        using HMACSHA256 hmac = new(key);
+        return hmac.ComputeHash(input);
+    }
+
+    /// <summary>AES 加密原始字节，返回密文字节</summary>
+    public static byte[] AesEncryptBytes(byte[] plainBytes, byte[] key, byte[] iv)
+    {
+        using Aes aes = Aes.Create();
+        aes.Key = key;
+        aes.IV = iv;
+        using ICryptoTransform encryptor = aes.CreateEncryptor();
+        using MemoryStream ms = new();
+        using CryptoStream cs = new(ms, encryptor, CryptoStreamMode.Write);
+        cs.Write(plainBytes, 0, plainBytes.Length);
+        cs.FlushFinalBlock();
+        return ms.ToArray();
+    }
+
+    /// <summary>AES 解密原始字节，返回明文字节</summary>
+    public static byte[] AesDecryptBytes(byte[] cipherBytes, byte[] key, byte[] iv)
+    {
+        using Aes aes = Aes.Create();
+        aes.Key = key;
+        aes.IV = iv;
+        using ICryptoTransform decryptor = aes.CreateDecryptor();
+        using MemoryStream ms = new();
+        using CryptoStream cs = new(ms, decryptor, CryptoStreamMode.Write);
+        cs.Write(cipherBytes, 0, cipherBytes.Length);
+        cs.FlushFinalBlock();
+        return ms.ToArray();
+    }
+
+    /// <summary>对字节做 Base64 编码</summary>
+    public static string Base64EncodeBytes(byte[] input) => Convert.ToBase64String(input);
+
+    /// <summary>把 Base64 文本解码为字节</summary>
+    public static byte[] Base64DecodeBytes(string input) => Convert.FromBase64String(input);
+
+    /// <summary>用重复密钥对字节做 XOR 变换（加密与解密同一操作）</summary>
+    public static byte[] XorBytes(byte[] input, byte[] key)
+    {
+        if (key.Length == 0)
+        {
+            throw new ArgumentException("XorBytes 的密钥不能为空", nameof(key));
+        }
+
+        var output = new byte[input.Length];
+        for (var i = 0; i < input.Length; i++)
+        {
+            output[i] = (byte)(input[i] ^ key[i % key.Length]);
+        }
+
+        return output;
+    }
 }

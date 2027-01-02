@@ -367,6 +367,7 @@ public partial class InterpreterVisitor
             ArrayLangValue array => array.Get(index),
             StringLangValue str => str.Get(index),
             TupleLangValue tuple => tuple.Get(index),
+            BytesLangValue bytes => bytes.Get(index),
             null or NullLangValue => throw new NullReferenceError(node, $"索引访问的目标为 null（索引 {index.Value}）"),
             _ => throw new InvalidOperationError(node, $"不支持的集合类型: {collection.GetType().Name}")
         };

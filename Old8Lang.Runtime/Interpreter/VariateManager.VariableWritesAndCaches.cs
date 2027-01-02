@@ -190,7 +190,7 @@ public partial class VariateManager
         Scopes[currentScopeIndex][id.IdName] = langValueType;
 
         // 检查是否是const变量，如果是则标记为只读
-        if (id.AssumptionType.Equals("const", StringComparison.OrdinalIgnoreCase))
+        if (IsConstTypeAnnotation(ResolveGenericAnnotation(id.AssumptionType) ?? string.Empty))
         {
             MarkAsReadonly(id.IdName, currentScopeIndex);
         }
@@ -298,6 +298,9 @@ public partial class VariateManager
             _lookupCache ??= new Dictionary<string, (int scopeIndex, LangValueType value)>();
             _lookupCache[id.IdName] = (currentScopeIndex, langValueType);
             _variableCache?.Set(id.IdName, langValueType, currentScopeIndex);
+
+            if (IsConstTypeAnnotation(ResolveGenericAnnotation(id.AssumptionType) ?? string.Empty))
+                MarkAsReadonly(id.IdName, currentScopeIndex);
 
             if (currentScopeIndex == 0 && _globalVariableCache != null)
             {

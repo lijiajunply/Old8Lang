@@ -48,5 +48,10 @@ public enum PatternType
     /// <summary>
     /// 联合标签构造模式: case LoadState.Success(text) -> ...
     /// </summary>
-    Union
+    Union,
+
+    /// <summary>
+    /// or 模式: case 1 | 2 -> ...
+    /// </summary>
+    Or
 }

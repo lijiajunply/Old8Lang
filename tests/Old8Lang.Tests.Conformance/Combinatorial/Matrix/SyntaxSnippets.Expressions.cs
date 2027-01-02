@@ -240,6 +240,43 @@ internal static partial class SyntaxSnippets
             base <- {"x": 1}
             d <- {...base, "y": 2}
             PrintLine(d["x"] + d["y"])
-            """, "3")
+            """, "3"),
+
+        new("SYN-COL-011", "", """
+            s <- Set({1, 2, 2, 3})
+            s.Add(4)
+            PrintLine(s.Count)
+            PrintLine(2 in s)
+            for v in s { Print(v) }
+            PrintLine("")
+            """, """
+            4
+            true
+            1234
+            """),
+
+        new("SYN-COL-012", "", """
+            b <- Bytes.FromUtf8("hi")
+            PrintLine(b.Length)
+            PrintLine(b.ToHex())
+            PrintLine((b + Bytes([33])).ToUtf8String())
+            PrintLine(b[0])
+            """, """
+            2
+            6869
+            hi!
+            104
+            """),
+
+        new("SYN-PAT-007", "", """
+            PrintLine(switch 2 {
+                case 1 | 2 | 3 -> "small"
+                default -> "other"
+            })
+            if 5 is 1 | 5 { PrintLine("hit") }
+            """, """
+            small
+            hit
+            """)
     ];
 }

@@ -147,7 +147,7 @@ public static class ContractProgramValidator
         {
             switch (statement)
             {
-                case ClassFuncInitStatement method when method.Function.Id is not null:
+                case ClassFuncInitStatement method when method.Function.Id is not null && !method.Function.IsAsync:
                 {
                     var isStatic = method.Id.HasModifier(AccessModifierType.Static);
                     ApplyMethodContract(method.Function, method.GetFuncValue(),

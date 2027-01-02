@@ -29,7 +29,9 @@ public static class AwaitUsingRuntime
                     throw new TypeError(position, "零参 DisposeAsync() 方法", any.Metadata.ClassName,
                         "await using 资源必须提供 DisposableAsync 协议（零参且返回可等待任务）");
                 if (!disposeMethods.Any(method =>
-                        IsAwaitableReturnAnnotation(method.Implementation.Id?.AssumptionType)))
+                        method.IsAsync
+                            ? method.AsyncImplementation is { IsAsyncGenerator: false }
+                            : IsAwaitableReturnAnnotation(method.Implementation?.Id?.AssumptionType)))
                 {
                     throw new TypeError(position, "可等待任务", any.Metadata.ClassName,
                         "await using 资源的 DisposeAsync() 必须返回可等待任务");
@@ -54,7 +56,9 @@ public static class AwaitUsingRuntime
                 if (disposeMethods is not { Count: > 0 })
                     throw new TypeError(position, "零参 DisposeAsync() 方法", vm.ClassName,
                         "await using 资源必须提供零参 DisposeAsync() 方法");
-                if (!disposeMethods.Any(method => IsAwaitableReturnAnnotation(method.Function.ReturnType)))
+                if (!disposeMethods.Any(method =>
+                        (method.Function.IsAsync && !method.Function.IsGenerator) ||
+                        IsAwaitableReturnAnnotation(method.Function.ReturnType)))
                     throw new TypeError(position, "可等待任务", vm.ClassName,
                         "await using 资源的 DisposeAsync() 必须返回可等待任务");
                 return value;

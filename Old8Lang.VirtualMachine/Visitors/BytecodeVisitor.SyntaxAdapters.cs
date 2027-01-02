@@ -347,9 +347,9 @@ public partial class BytecodeVisitor
         return null;
     }
 
-    /// <summary>Result 后缀传播只能出现在赋值位置，应由语句降级处理。</summary>
+    /// <summary>Result 传播只能出现在赋值位置，应由语句降级处理。</summary>
     public Instruction? VisitResultPropagationExpression(ResultPropagationExpression node) =>
-        throw new Error.InvalidOperationError(node, "Result 后缀传播只能出现在赋值右端末尾");
+        throw new Error.InvalidOperationError(node, "Result 传播只能出现在赋值运算符 `<-?` 位置");
 
     /// <summary>生成 Result 传播前的运行时校验原生调用。</summary>
     public Instruction? VisitResultValidationExpression(ResultValidationExpression node)

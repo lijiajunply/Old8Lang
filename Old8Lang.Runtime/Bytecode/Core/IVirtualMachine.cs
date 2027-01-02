@@ -80,4 +80,10 @@ public interface IVirtualMachine
     /// 供原生模块绑定回调的上下文。异步函数等工作线程没有显式压入上下文，由此取得；返回 null 表示不提供。
     /// </summary>
     Old8Lang.Runtime.NativeCallContext? NativeCalls => null;
+
+    /// <summary>
+    /// 稳定的执行会话标识。同一虚拟机实例及其派生 worker 共享同一标识，
+    /// 用于按执行会话隔离日志配置等标准库状态；返回 null 表示不提供。
+    /// </summary>
+    object? SessionKey => null;
 }

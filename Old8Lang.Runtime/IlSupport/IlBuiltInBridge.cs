@@ -60,6 +60,15 @@ public static partial class IlBuiltInBridge
         }
     }
 
+    /// <summary>创建带显式元素类型实参的 Set（Set&lt;T&gt; 的 IL 入口）。</summary>
+    public static object? CreateSet(string? elementType, object?[] arguments, SourcePosition position)
+    {
+        var values = new List<LangValueType>(arguments.Length);
+        foreach (var argument in arguments)
+            values.Add(argument is LangValueType langValue ? langValue : IlValueBridge.Wrap(argument));
+        return Old8Lang.GlobalFunctions.Implementations.SetFunction.CreateFromArguments(values, elementType, position);
+    }
+
     private static object? InvokeGlobalCore(string name, object?[] arguments, SourcePosition position, VariateManager? manager = null)
     {
         if (name is "Spawn" or "spawn" && arguments.Length > 0)

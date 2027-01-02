@@ -33,13 +33,24 @@ public class ExecuteBytecodeCommand : ICommand
 
         var fileName = args[0];
         var debugMode = false;
+        var scriptArgs = new List<string>();
 
-        // 解析参数
+        // 解析参数；其余（或 -- 之后的）实参作为脚本运行期 Args 传给程序。
         for (int i = 1; i < args.Length; i++)
         {
+            if (args[i] == "--")
+            {
+                for (var j = i + 1; j < args.Length; j++) scriptArgs.Add(args[j]);
+                break;
+            }
+
             if (args[i] == "--debug")
             {
                 debugMode = true;
+            }
+            else
+            {
+                scriptArgs.Add(args[i]);
             }
         }
 
@@ -80,7 +91,10 @@ public class ExecuteBytecodeCommand : ICommand
                 Path.GetDirectoryName(Path.GetFullPath(fileName)),
                 StandardLibraryRegistry.DefaultCatalog,
                 DslPluginRegistry.DefaultDirectory);
-            vm.Execute();
+            using (ScriptArguments.Push(scriptArgs))
+            {
+                vm.Execute();
+            }
             stopwatch.Stop();
             var executionTime = stopwatch.Elapsed.TotalMilliseconds;
 

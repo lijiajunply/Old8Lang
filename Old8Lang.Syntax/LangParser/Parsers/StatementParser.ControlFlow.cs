@@ -109,7 +109,7 @@ public partial class StatementParser
                 continue;
             }
             if (depth != 0) continue;
-            if (type == LangTokenType.Assignment) return false;
+            if (type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment) return false;
             if (type == LangTokenType.In) return true;
             if (type is LangTokenType.EndOfFile or LangTokenType.Semicolon) break;
         }
@@ -123,19 +123,11 @@ public partial class StatementParser
         SetStatement set;
         LangExpression condition;
         OldStatement statement;
-        var savedForHeader = Context.EnterForHeader();
-        try
-        {
-            set = ParseSet();
-            Expect(LangTokenType.Comma);
-            condition = ParseHeaderExpression();
-            Expect(LangTokenType.Comma);
-            statement = ParseStatement();
-        }
-        finally
-        {
-            Context.ExitForHeader(savedForHeader);
-        }
+        set = ParseSet();
+        Expect(LangTokenType.Comma);
+        condition = ParseHeaderExpression();
+        Expect(LangTokenType.Comma);
+        statement = ParseStatement();
         var block = ParseLoopBody();
         var position = new SourcePosition(forToken.Line, forToken.Column);
         return new ForStatement(set, condition, statement, block, position);

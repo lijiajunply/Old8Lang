@@ -34,8 +34,9 @@ public partial class FunctionParser(
 
         Expect(LangTokenType.Func);
 
-        var (funcName, parameters, genericParameters, returnType, _) =
+        var (funcName, parameterList, genericParameters, returnType, _) =
             ParseFunctionSignature();
+        var parameters = parameterList.Parameters;
         var isConstructor = Context.IsInsideClassBody && !isStatic && funcName.IdName == "init";
 
         if (isConstructor && !string.IsNullOrEmpty(returnType))
@@ -66,7 +67,8 @@ public partial class FunctionParser(
 
             Expect(LangTokenType.Arrow);
             var (exprBlock, bodyArrow, bodyStart, bodyEnd) =
-                ParseExpressionFunctionBodyInParameterScope(arrowPos, parameters);
+                ParseExpressionFunctionBodyInParameterScope(arrowPos, parameterList);
+            parameterList.ApplyTo(exprBlock);
             arrowPosition = bodyArrow;
             var expressionBodyPosition = bodyStart;
             var expressionBodyEndPosition = bodyEnd;
@@ -112,8 +114,8 @@ public partial class FunctionParser(
             var savedFunctionScope = Context.EnterFunctionBody();
             var savedAsyncContext = Context.EnterSyncFunctionBody();
             Context.EnterDeclaredScope();
-            foreach (var parameter in parameters)
-                Context.RecordDeclaredName(parameter.IdName);
+            foreach (var declaredName in parameterList.DeclaredNames)
+                Context.RecordDeclaredName(declaredName);
             if (isConstructor) Context.EnterConstructorBody();
             Context.EnterResultPropagationFunction(!isConstructor, isConstructor ? "init 构造函数" : null);
             try
@@ -128,6 +130,8 @@ public partial class FunctionParser(
                 Context.ExitAsyncFunctionBody(savedAsyncContext);
                 Context.ExitFunctionBody(savedFunctionScope);
             }
+
+            parameterList.ApplyTo(block);
         }
 
         var syntax = new FunctionSyntax(
@@ -157,9 +161,10 @@ public partial class FunctionParser(
     public AsyncFuncInit ParseAsyncFuncDeclaration(
         DocCommentInfo? providedDocComment = null,
         List<FunctionDecorator>? decorators = null,
-        SourcePosition? asyncKeywordPosition = null)
+        SourcePosition? asyncKeywordPosition = null,
+        bool allowDeclarationOnly = false)
     {
-        // 如果提供了文档注释则使用提供的，否则收集前置的文档注释
+        // 如果提供了文档注释则使用提供的，否则收集前置文档注释
         var docComment = providedDocComment ?? CollectPrecedingDocComments();
 
         // 确定起始位置：优先使用装饰器位置，其次是 async 关键字位置，最后是当前 token 位置
@@ -168,8 +173,16 @@ public partial class FunctionParser(
             : asyncKeywordPosition ?? CreateSourcePosition(CurrentToken);
 
         // 这里假设 async 和 func 关键字已经被消费了
-        var (funcName, parameters, genericParameters, returnType, hasPostfixReturnType) =
+        var (funcName, parameterList, genericParameters, returnType, hasPostfixReturnType) =
             ParseFunctionSignature();
+        var parameters = parameterList.Parameters;
+
+        var isConstructor = Context.IsInsideClassBody && funcName.IdName == "init";
+        if (isConstructor)
+        {
+            throw CreateSyntaxError(funcName.Position, "init",
+                "语法错误：构造函数 init 不能声明为 async func（构造函数不可异步）。");
+        }
 
         if (CurrentToken.Type == LangTokenType.Where)
         {
@@ -192,25 +205,43 @@ public partial class FunctionParser(
         var updatedFuncName = ParseFunctionSignatureTail(funcName, ref genericParameters, returnType);
 
         var stmtParser = statementParserFactory();
-        var isAsyncMember = Context.IsInsideClassBody || Context.IsInsideInterfaceBody;
-        var savedAsyncFunctionScope = Context.EnterFunctionBody();
-        var savedAsyncContext = Context.EnterAsyncFunctionBody();
-        Context.EnterDeclaredScope();
-        foreach (var parameter in parameters)
-            Context.RecordDeclaredName(parameter.IdName);
-        BlockStatement block;
-        Context.EnterResultPropagationFunction(!isAsyncMember && !string.IsNullOrWhiteSpace(returnType),
-            isAsyncMember ? "类或接口的异步方法" : "未显式声明返回类型的异步函数");
-        try
+        var isDeclarationOnly = (Context.IsInsideInterfaceBody || allowDeclarationOnly) &&
+                                CurrentToken.Type != LangTokenType.LeftBrace;
+        if (allowDeclarationOnly && !isDeclarationOnly)
         {
-            block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), "{",
+                "抽象方法不能有方法体");
         }
-        finally
+        BlockStatement block;
+        if (isDeclarationOnly)
         {
-            Context.ExitResultPropagationFunction();
-            Context.ExitDeclaredScope();
-            Context.ExitAsyncFunctionBody(savedAsyncContext);
-            Context.ExitFunctionBody(savedAsyncFunctionScope);
+            block = new BlockStatement(new List<IOldLangTree>());
+        }
+        else
+        {
+            if (CurrentToken.Type != LangTokenType.LeftBrace)
+                throw CreateSyntaxError("异步函数声明缺少块体 '{ ... }'");
+
+            var savedAsyncFunctionScope = Context.EnterFunctionBody();
+            var savedAsyncContext = Context.EnterAsyncFunctionBody();
+            Context.EnterDeclaredScope();
+            foreach (var declaredName in parameterList.DeclaredNames)
+                Context.RecordDeclaredName(declaredName);
+            Context.EnterResultPropagationFunction(!string.IsNullOrWhiteSpace(returnType),
+                "未显式声明返回类型的异步函数");
+            try
+            {
+                block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
+            }
+            finally
+            {
+                Context.ExitResultPropagationFunction();
+                Context.ExitDeclaredScope();
+                Context.ExitAsyncFunctionBody(savedAsyncContext);
+                Context.ExitFunctionBody(savedAsyncFunctionScope);
+            }
+
+            parameterList.ApplyTo(block);
         }
 
         // 异步函数声明：只产出语法模型，运行时函数值由 Runtime 工厂按需创建
@@ -222,7 +253,8 @@ public partial class FunctionParser(
             decorators,
             docComment,
             isAsync: true,
-            startPosition);
+            startPosition,
+            isDeclarationOnly: isDeclarationOnly);
 
         return new AsyncFuncInit(syntax, startPosition);
     }
@@ -231,7 +263,7 @@ public partial class FunctionParser(
     /// 解析 func 与 async func 共用的签名前缀：函数名、泛型参数、冒号返回类型、形参列表与形参校验。
     /// </summary>
     /// <remarks>箭头返回类型的解析方式两者不同，由各调用方自行处理。</remarks>
-    private (LangId FuncName, List<LangId> Parameters, List<GenericParameter>? GenericParameters, string ReturnType, bool HasPostfixReturnType)
+    private (LangId FuncName, ParsedParameterList ParameterList, List<GenericParameter>? GenericParameters, string ReturnType, bool HasPostfixReturnType)
         ParseFunctionSignature()
     {
         var funcName = ParseIdentifier();
@@ -248,7 +280,7 @@ public partial class FunctionParser(
         }
 
         Expect(LangTokenType.LeftParen);
-        var parameters = ParseIdList();
+        var parameterList = ParseDeclarativeParameterList();
         Expect(LangTokenType.RightParen);
 
         // 参数列表后的返回注解：func name(params):ReturnType
@@ -277,9 +309,9 @@ public partial class FunctionParser(
         }
 
         // 形参列表规则（重复形参名、params 位置 / 类型）在解析期统一校验，三模式同码
-        ParameterListValidator.Validate(funcName.IdName, parameters);
+        ParameterListValidator.Validate(funcName.IdName, parameterList.Parameters);
 
-        return (funcName, parameters, genericParameters, returnType, hasPostfixReturnType);
+        return (funcName, parameterList, genericParameters, returnType, hasPostfixReturnType);
     }
 
     /// <summary>
@@ -442,11 +474,11 @@ public partial class FunctionParser(
     }
 
     private (BlockStatement Block, SourcePosition ArrowPosition, SourcePosition BodyStart, SourcePosition BodyEnd)
-        ParseExpressionFunctionBodyInParameterScope(SourcePosition arrowPosition, List<LangId> parameters)
+        ParseExpressionFunctionBodyInParameterScope(SourcePosition arrowPosition, ParsedParameterList parameterList)
     {
         Context.EnterDeclaredScope();
-        foreach (var parameter in parameters)
-            Context.RecordDeclaredName(parameter.IdName);
+        foreach (var declaredName in parameterList.DeclaredNames)
+            Context.RecordDeclaredName(declaredName);
         try
         {
             return ParseExpressionFunctionBody(arrowPosition);
@@ -899,6 +931,13 @@ public partial class FunctionParser(
     /// </summary>
     public string ParseComplexTypeAnnotation(bool stopArrowAfterGroupedFunction = false) =>
         ParseUnionTypeAnnotation(stopArrowAfterGroupedFunction);
+
+    /// <summary>
+    /// 解析结构模式内类型绑定的类型注解：只解析交叉类型，不跨过模式级 <c>|</c> 分隔符
+    /// （泛型实参与括号内的联合类型仍按类型语法解析）。
+    /// </summary>
+    public string ParseStructuralPatternTypeAnnotation() =>
+        ParseIntersectionTypeAnnotation(stopArrowAfterGroupedFunction: false);
 
     private string ParseUnionTypeAnnotation(bool stopArrowAfterGroupedFunction)
     {

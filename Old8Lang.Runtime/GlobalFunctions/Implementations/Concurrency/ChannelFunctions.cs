@@ -1,6 +1,7 @@
 using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Concurrency;
 using Old8Lang.GlobalFunctions.Core;
@@ -61,7 +62,7 @@ public sealed class ChannelSendFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var results = EvaluateParameters(parameters, manager);
-        int channelId = ((IntLangValue)results[0]).Value;
+        int channelId = ConcurrencyResourceLangValue.ResolveResourceId(results[0], position);
         var value = results[1].GetValue()!;
         ResourceManager.SendChannel(channelId, value);
         return new VoidLangValue();
@@ -74,7 +75,7 @@ public sealed class ChannelSendFunction : BaseGlobalFunction
 
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        int channelId = Convert.ToInt32(arguments[0]);
+        int channelId = ConcurrencyResourceLangValue.ResolveResourceId(arguments[0], new SourcePosition());
         object value = arguments[1]!;
         ResourceManager.SendChannel(channelId, value);
         return null;
@@ -97,7 +98,7 @@ public sealed class ChannelTrySendFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var results = EvaluateParameters(parameters, manager);
-        int channelId = ((IntLangValue)results[0]).Value;
+        int channelId = ConcurrencyResourceLangValue.ResolveResourceId(results[0], position);
         var value = results[1].GetValue()!;
         int timeoutMs = ((IntLangValue)results[2]).Value;
         bool success = ResourceManager.TrySendChannel(channelId, value, timeoutMs);
@@ -111,7 +112,7 @@ public sealed class ChannelTrySendFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        int channelId = Convert.ToInt32(arguments[0]);
+        int channelId = ConcurrencyResourceLangValue.ResolveResourceId(arguments[0], new SourcePosition());
         object value = arguments[1]!;
         int timeoutMs = Convert.ToInt32(arguments[2]);
         return ResourceManager.TrySendChannel(channelId, value, timeoutMs);
@@ -134,7 +135,7 @@ public sealed class ChannelReceiveFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var results = EvaluateParameters(parameters, manager);
-        int channelId = ((IntLangValue)results[0]).Value;
+        int channelId = ConcurrencyResourceLangValue.ResolveResourceId(results[0], position);
         object value = ResourceManager.ReceiveChannel(channelId);
         return LangValueType.ObjToValue(value);
     }
@@ -146,7 +147,7 @@ public sealed class ChannelReceiveFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        int channelId = Convert.ToInt32(arguments[0]);
+        int channelId = ConcurrencyResourceLangValue.ResolveResourceId(arguments[0], new SourcePosition());
         return ResourceManager.ReceiveChannel(channelId);
     }
 }
@@ -167,7 +168,7 @@ public sealed class ChannelTryReceiveFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var results = EvaluateParameters(parameters, manager);
-        int channelId = ((IntLangValue)results[0]).Value;
+        int channelId = ConcurrencyResourceLangValue.ResolveResourceId(results[0], position);
         int timeoutMs = ((IntLangValue)results[1]).Value;
         var result = ResourceManager.TryReceiveChannel(channelId, timeoutMs);
         // 超时/空通道统一返回语言 null（IL/VM 同为此契约），不再是 VoidLangValue。
@@ -181,7 +182,7 @@ public sealed class ChannelTryReceiveFunction : BaseGlobalFunction
 
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        int channelId = Convert.ToInt32(arguments[0]);
+        int channelId = ConcurrencyResourceLangValue.ResolveResourceId(arguments[0], new SourcePosition());
         int timeoutMs = Convert.ToInt32(arguments[1]);
         var result = ResourceManager.TryReceiveChannel(channelId, timeoutMs);
         // 返回实际值或 null，而不是 ChannelReceiveResult 对象

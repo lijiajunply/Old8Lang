@@ -63,17 +63,17 @@ public class ResultPropagationAndAwaitUsingCrossModeTests
             return Result<int, string>.Ok(n * 2)
         }
         func test(n:int):Result<int, string> {
-            v <- read(n)?
+            v <-? read(n)
             return Result<int, string>.Ok(v + 1)
         }
         func convert(n:int):Result<string, string> {
-            v <- read(n)?
+            v <-? read(n)
             return Result<string, string>.Ok(v.ToStr())
         }
         func withCleanup(n:int):Result<int, string> {
             defer { cleanupCount <- cleanupCount + 1 }
             try {
-                v <- read(n)?
+                v <-? read(n)
                 return Result<int, string>.Ok(v)
             } finally {
                 cleanupCount <- cleanupCount + 1
@@ -167,13 +167,13 @@ public class ResultPropagationAndAwaitUsingCrossModeTests
         }
         func unpack(ok:bool):Result<int?, string> {
             target <- 42
-            target <- source(ok)?
+            target <-? source(ok)
             return Result<int?, string>.Ok(target)
         }
         func failKeep():Result<int, string> {
             target <- 42
             defer { observed <- target }
-            target <- source(false)?
+            target <-? source(false)
             return Result<int, string>.Ok(target)
         }
         okResult <- unpack(true)
@@ -374,38 +374,38 @@ public class ResultPropagationAndAwaitUsingCrossModeTests
         [
             """
             func read():Result<int, string> { return Result<int, string>.Ok(1) }
-            func bad():int { v <- read()?; return v }
+            func bad():int { v <-? read(); return v }
             bad()
             """,
             """
-            func bad() { v <- 1?; return 1 }
+            func bad() { v <-? 1; return 1 }
             bad()
             """,
             """
             func get():int { return 1 }
-            func bad():Result<int, string> { v <- get()?; return Result<int, string>.Ok(v) }
+            func bad():Result<int, string> { v <-? get(); return Result<int, string>.Ok(v) }
             bad()
             """,
             """
             func read():Result<int, string> { return Result<int, string>.Ok(1) }
-            func bad():Result<int, int> { v <- read()?; return Result<int, int>.Ok(v) }
+            func bad():Result<int, int> { v <-? read(); return Result<int, int>.Ok(v) }
             bad()
             """,
             """
             union Result<T, E> { Ok(v:T) Err(e:E) }
             func read():Result<int, string> { return Result<int, string>.Ok(1) }
-            func bad():Result<int, string> { v <- read()?; return Result<int, string>.Ok(v) }
+            func bad():Result<int, string> { v <-? read(); return Result<int, string>.Ok(v) }
             bad()
             """,
             """
             target <- 1
             func read():Result<int, string> { return Result<int, string>.Ok(1) }
-            func bad():Result<int, string> { target <- read()?; return Result<int, string>.Ok(target) }
+            func bad():Result<int, string> { target <-? read(); return Result<int, string>.Ok(target) }
             bad()
             """,
             """
             func read():Result<int, any> { return Result<int, any>.Err(123) }
-            func bad():Result<int, string> { v <- read()?; return Result<int, string>.Ok(v) }
+            func bad():Result<int, string> { v <-? read(); return Result<int, string>.Ok(v) }
             bad()
             """
         ];

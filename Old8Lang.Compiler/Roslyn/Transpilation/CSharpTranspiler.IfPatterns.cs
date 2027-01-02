@@ -226,6 +226,10 @@ public sealed partial class CSharpTranspiler
                 $"{EmitStructuralLiteralDescriptor(rangePattern.End)}, " +
                 $"{(rangePattern.IncludeStart ? "true" : "false")}, " +
                 $"{(rangePattern.IncludeEnd ? "true" : "false")} }}",
+            StructuralOrPattern orPattern =>
+                "new object?[] { \"|\", new object?[] { " +
+                string.Join(", ", orPattern.Alternatives.Select(EmitStructuralPatternDescriptor)) +
+                " } }",
             _ => "new object?[] { \"w\" }"
         };
     }

@@ -199,5 +199,5 @@ public static class InstanceGlobalFunctionExtensions
     private static bool IsPreRegisteredBuiltinObject(LangValueType value) => value is
         AssertClassLangValue or TaskClassLangValue or ThreadClassLangValue or DateTimeClassLangValue or TimeSpanClassLangValue or
         TaskSchedulerClassLangValue or TestRunnerClassLangValue or MockLibClassLangValue or
-        CancellationTokenSourceConstructor or TaskCompletionSourceConstructor;
+        BytesConstructor or CancellationTokenSourceConstructor or TaskCompletionSourceConstructor;
 }

@@ -7,6 +7,14 @@ public abstract class StructuralPattern(SourcePosition position = default)
     public SourcePosition Position { get; } = position;
 }
 
+/// <summary><c>or</c> 模式：按从左到右短路匹配任一子模式；各分支绑定变量集合相同。</summary>
+public sealed class StructuralOrPattern(
+    IReadOnlyList<StructuralPattern> alternatives,
+    SourcePosition position = default) : StructuralPattern(position)
+{
+    public IReadOnlyList<StructuralPattern> Alternatives { get; } = [.. alternatives];
+}
+
 /// <summary>匹配任意成员值且不绑定。</summary>
 public sealed class StructuralWildcardPattern(SourcePosition position = default) : StructuralPattern(position);
 

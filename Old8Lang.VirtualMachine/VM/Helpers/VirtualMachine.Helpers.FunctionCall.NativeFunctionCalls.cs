@@ -1,10 +1,15 @@
 using System.Collections;
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
+using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Runtime;
+using Old8Lang.Bytecode.Closures;
+using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Testing;
 
 namespace Old8Lang.Bytecode.VM;
 
@@ -76,6 +81,23 @@ public partial class VirtualMachine
         // 处理特殊的辅助函数（不在全局函数注册表中）
         switch (funcName)
         {
+            case "__set_typed":
+                return CreateTypedSetFromNative(args, instruction);
+
+            case "__test_decorator_register":
+            {
+                if (args.Length != 3 || args[0] is not string decoratorKind || args[1] is not string functionName)
+                    throw new ArgumentError(new SourcePosition(), "测试装饰器登记参数无效");
+                var callable = args[2];
+                if (callable is not (ClosureValue or FunctionMetadata))
+                    throw new TypeError(new SourcePosition(), "function", DescribeValueType(callable),
+                        "测试装饰器只能用于函数");
+                var callPosition = instruction is not null ? GetPosition(instruction) : new SourcePosition();
+                void RunTestCallable() => CallbackCompletion.Wait(CallCallableSafely(callable, [], callPosition));
+                Old8Lang.Runtime.Testing.TestDecoratorRegistry.RegisterAction(decoratorKind, functionName, RunTestCallable);
+                return new VoidLangValue();
+            }
+
             case "__validate_postfix":
             {
                 var value = args.Length > 0 ? args[0] : null;

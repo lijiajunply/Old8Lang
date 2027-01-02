@@ -110,7 +110,7 @@ public partial class StatementParser : ParserBase
                 var expr = _expressionParser.ParseExpression();
                 
                 // 检查是否是赋值符号
-                if (CurrentToken.Type == LangTokenType.Assignment)
+                if (CurrentToken.Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
                 {
                     // 是元组解构赋值，回退并调用 ParseSet
                     CurrentIndex = savedIndex;
@@ -454,7 +454,7 @@ public partial class StatementParser : ParserBase
                         {
                             var nextToken = Tokens[tempIndex + 1];
                             // 检查是否是赋值符号或类型注解后的赋值符号
-                            if (nextToken.Type == LangTokenType.Assignment)
+                            if (nextToken.Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
                             {
                                 foundAssignment = true;
                             }
@@ -462,7 +462,7 @@ public partial class StatementParser : ParserBase
                             {
                                 // 可能是类型注解：{name, age}:Person <- person
                                 if (tempIndex + 3 < Tokens.Count &&
-                                    Tokens[tempIndex + 3].Type == LangTokenType.Assignment)
+                                    Tokens[tempIndex + 3].Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
                                 {
                                     foundAssignment = true;
                                 }
@@ -489,7 +489,8 @@ public partial class StatementParser : ParserBase
 
         // 处理赋值语句：identifier｜this <- expression 或 a.name <- value 或 this.name <- value 或 a[b] <- value
         // 快速路径：identifier <- 只有一个左值候选，无需先按复杂左值推测再回退。
-        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Assignment)
+        if (CurrentToken.Type == LangTokenType.Identifier &&
+            Peek().Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
         {
             return ParseSet();
         }
@@ -513,7 +514,8 @@ public partial class StatementParser : ParserBase
         // 或声明延续，仍走原有推测/试探路径，保持既有分流与诊断。
         if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftParen &&
             TryGetTokenAfterCall(CurrentIndex, out var afterCallType) &&
-            afterCallType is not (LangTokenType.Assignment or LangTokenType.Colon or LangTokenType.Dot
+            afterCallType is not (LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment
+                or LangTokenType.Colon or LangTokenType.Dot
                 or LangTokenType.QuestionDot or LangTokenType.LeftBracket or LangTokenType.LeftParen
                 or LangTokenType.Arrow or LangTokenType.LeftBrace))
         {
@@ -562,7 +564,7 @@ public partial class StatementParser : ParserBase
                         if (thirdToken.Type == LangTokenType.Question)
                         {
                             var fourthToken = Peek(3);
-                            if (fourthToken.Type == LangTokenType.Assignment)
+                            if (fourthToken.Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
                             {
                                 // 这是带有可空类型注解的赋值语句
                                 CurrentIndex = savedIndex;
@@ -590,7 +592,7 @@ public partial class StatementParser : ParserBase
                                 return ParseSet();
                             }
                         }
-                        else if (thirdToken.Type == LangTokenType.Assignment)
+                        else if (thirdToken.Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
                         {
                             // 这是带有类型注解的赋值语句
                             CurrentIndex = savedIndex;
@@ -611,7 +613,7 @@ public partial class StatementParser : ParserBase
                             var tokenAfterGeneric = Peek(tokenIndex);
 
                             // 检查泛型类型后面是否有赋值符号或左括号
-                            if (tokenAfterGeneric.Type == LangTokenType.Assignment)
+                            if (tokenAfterGeneric.Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
                             {
                                 // 这是带有泛型类型注解的赋值语句：items:List<T> <- value
                                 CurrentIndex = savedIndex;
@@ -647,7 +649,7 @@ public partial class StatementParser : ParserBase
                     }
                 }
                 // 检查下一个token是否是赋值符号
-                else if (CurrentToken.Type == LangTokenType.Assignment)
+                else if (CurrentToken.Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
                 {
                     // 这是普通赋值语句
                     CurrentIndex = savedIndex;
@@ -699,7 +701,7 @@ public partial class StatementParser : ParserBase
                     superExpr = _expressionParser.ParseDotExpr(superExpr); // 解析 .field
 
                     // 检查是否是赋值语句
-                    if (CurrentToken.Type == LangTokenType.Assignment)
+                    if (CurrentToken.Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment)
                     {
                         // 这是 super.field <- value 赋值语句
                         CurrentIndex = savedIndex;

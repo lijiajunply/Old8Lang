@@ -236,7 +236,7 @@ public partial class SymbolTableBuilder(string uri, List<LangToken>? tokens = nu
         var location = CreateLocation(syntax.Id.Position, funcName.Length, declarationPosition);
 
         var paramList = string.Join(", ",
-            syntax.Parameters.Select(p =>
+            syntax.Parameters.Where(p => !IsSyntheticParameter(p)).Select(p =>
                 $"{p.IdName}{(string.IsNullOrEmpty(p.AssumptionType) ? "" : ":" + p.AssumptionType)}"));
         var returnType = string.IsNullOrEmpty(syntax.Id.AssumptionType) ? "void" : syntax.Id.AssumptionType;
         var funcSignature = $"{(isAsync ? "async " : "")}func {funcName}({paramList}):{returnType}";
@@ -276,7 +276,8 @@ public partial class SymbolTableBuilder(string uri, List<LangToken>? tokens = nu
                 Parent = funcSymbol,
                 HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType),
                 HasDefaultValue = param.DefaultValue != null,
-                IsParams = param.IsParams
+                IsParams = param.IsParams,
+                IsSynthetic = IsSyntheticParameter(param)
             };
 
             funcSymbol.Parameters.Add(paramSymbol);

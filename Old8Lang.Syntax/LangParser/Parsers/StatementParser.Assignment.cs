@@ -11,26 +11,43 @@ namespace Old8Lang.LangParser.Parsers;
 /// </summary>
 public partial class StatementParser
 {
+    private static bool IsAssignmentOperator(LangTokenType type) =>
+        type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment;
+
+    private LangExpression ParseAssignmentValue(LangToken operatorToken)
+    {
+        if (operatorToken.Type == LangTokenType.ResultPropagationAssignment)
+        {
+            var opPosition = CreateSourcePosition(operatorToken);
+            Context.RecordResultPropagation(opPosition);
+            var operand = _expressionParser.ParseExpression();
+            return new ResultPropagationExpression(operand, opPosition);
+        }
+
+        return _expressionParser.ParseExpression();
+    }
+
+    private void RejectResultPropagationTarget(SourcePosition position, string targetText, string targetKind) =>
+        throw CreateSyntaxError(position, targetText,
+            $"Result 传播 `<-?` 只能写入单个局部变量，不能写入{targetKind}");
+
     public SetStatement ParseSet()
     {
-        // 平凡赋值目标（x <- expr）是声明/写入，不是读取被阻止的模式绑定名。
-        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Assignment)
+        // 平凡赋值目标（x <- expr / x <-? expr）是声明/写入，不是读取被阻止的模式绑定名。
+        if (CurrentToken.Type == LangTokenType.Identifier && IsAssignmentOperator(Peek().Type))
         {
             var targetToken = CurrentToken;
-            CurrentIndex++;
-            Expect(LangTokenType.Assignment);
-            var assigned = ParseAssignmentValueExpression();
             var targetPosition = CreateSourcePosition(targetToken);
-            if (assigned is ResultPropagationExpression)
-            {
-                if (targetToken.Value == "_")
-                    throw CreateSyntaxError(targetPosition, "_", "Result 后缀传播只能写入单个局部变量，不能写入弃元 '_'");
-            }
-
+            CurrentIndex++;
+            var operatorToken = CurrentToken;
+            CurrentIndex++;
+            if (operatorToken.Type == LangTokenType.ResultPropagationAssignment && targetToken.Value == "_")
+                RejectResultPropagationTarget(targetPosition, "_", "弃元 '_'");
+            var assigned = ParseAssignmentValue(operatorToken);
             return new SetStatement(new LangId(targetToken.Value, position: targetPosition), assigned, targetPosition);
         }
 
-        // 特殊处理带有类型注解的赋值语句：a:int <- value 或 a:int (只有类型注解)
+        // 特殊处理带有类型注解的赋值语句：a:int <- value / a:int <-? value 或 a:int (只有类型注解)
         if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Colon)
         {
             // 带有类型注解的赋值语句
@@ -41,10 +58,11 @@ public partial class StatementParser
             }
 
             // 检查是否有赋值符号
-            if (CurrentToken.Type == LangTokenType.Assignment)
+            if (IsAssignmentOperator(CurrentToken.Type))
             {
-                Expect(LangTokenType.Assignment);
-                var expr = ParseAssignmentValueExpression();
+                var operatorToken = CurrentToken;
+                CurrentIndex++;
+                var expr = ParseAssignmentValue(operatorToken);
                 return new SetStatement(id, expr, id.Position);
             }
 
@@ -83,6 +101,12 @@ public partial class StatementParser
             assumptionType = _functionParser.ParseComplexTypeAnnotation();
         }
 
+        if (CurrentToken.Type == LangTokenType.ResultPropagationAssignment)
+        {
+            RejectResultPropagationTarget(CreateSourcePosition(CurrentToken), leftExpr.ToString() ?? "<target>",
+                leftExpr is LangId { IdName: "_" } ? "弃元 '_'" : "字段、索引或解构目标");
+        }
+
         // 检查是否有赋值符号
         // 如果没有赋值符号，说明这是一个只有类型注解的字段声明（会初始化为 Null）
         if (CurrentToken.Type != LangTokenType.Assignment)
@@ -99,14 +123,9 @@ public partial class StatementParser
             throw CreateSyntaxError("只有类型注解没有赋值时，左值必须是标识符");
         }
 
-        Expect(LangTokenType.Assignment);
-        var expression = ParseAssignmentValueExpression();
-        if (expression is ResultPropagationExpression &&
-            (leftExpr is not LangId || leftExpr is LangId { IdName: "_" }))
-        {
-            throw CreateSyntaxError(leftExpr.Position, leftExpr.ToString(),
-                "Result 后缀传播只能写入单个局部变量，不能写入字段、索引或弃元");
-        }
+        var plainOperator = CurrentToken;
+        CurrentIndex++;
+        var expression = ParseAssignmentValue(plainOperator);
 
         // 处理不同类型的左值表达式
         if (leftExpr is LangId langId)
@@ -153,25 +172,6 @@ public partial class StatementParser
         GenericInstanceExpression generic => FindSafeIndexInAssignmentTarget(generic.BaseExpression),
         _ => null
     };
-
-   private LangExpression ParseAssignmentValueExpression()
-    {
-        var startsWithAwait = CurrentToken.Type == LangTokenType.Await;
-        var expression = _expressionParser.ParseExpression();
-        if (CurrentToken.Type == LangTokenType.Question && _expressionParser.IsPostfixPropagationQuestionAtCurrent())
-        {
-            var question = CurrentToken;
-            var questionPosition = new SourcePosition(question.Line, question.Column, tokenValue: question.Value);
-            Context.ValidateResultPropagationContext(questionPosition);
-            if (startsWithAwait && Context.IsInsideAsyncFunction)
-                throw CreateSyntaxError(questionPosition, "?",
-                    "异步 Result 后缀传播的 await 操作数必须加括号：使用 (await read())?。");
-            CurrentIndex++;
-            Context.RecordResultPropagation(questionPosition);
-            expression = new ResultPropagationExpression(expression, questionPosition);
-        }
-        return expression;
-    }
 
     /// <summary>
     /// 解析数组解构赋值：[a, b] &lt;- [1, 2] 或 [head, ..tail] &lt;- values
@@ -254,6 +254,8 @@ public partial class StatementParser
             }
         }
 
+        if (CurrentToken.Type == LangTokenType.ResultPropagationAssignment)
+            RejectResultPropagationTarget(CreateSourcePosition(CurrentToken), CurrentToken.Value, "解构目标");
         Expect(LangTokenType.Assignment);
         var expression = _expressionParser.ParseExpression();
 
@@ -361,6 +363,8 @@ public partial class StatementParser
             Expect(LangTokenType.Identifier);
         }
 
+        if (CurrentToken.Type == LangTokenType.ResultPropagationAssignment)
+            RejectResultPropagationTarget(CreateSourcePosition(CurrentToken), CurrentToken.Value, "解构目标");
         Expect(LangTokenType.Assignment);
         var expression = _expressionParser.ParseExpression();
 

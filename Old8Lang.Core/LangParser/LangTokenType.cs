@@ -546,7 +546,12 @@ public enum LangTokenType
     /// <summary>
     /// required（正式保留关键字，末尾追加以保持既有 token 编号稳定）
     /// </summary>
-    Required
+    Required,
+
+    /// <summary>
+    /// &lt;-?（Result 传播赋值，末尾追加以保持既有 token 编号稳定）
+    /// </summary>
+    ResultPropagationAssignment
 }
 
 public enum KeywordType

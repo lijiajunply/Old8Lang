@@ -181,6 +181,10 @@ public partial class SemanticAnalyzer
                 // 解构赋值的合成左值节点不作未定义检查
                 break;
 
+            case TupleLiteralExpression:
+                // 元组解构目标（含形参解构降级语句）的绑定名由符号表声明，不作为读取检查。
+                break;
+
             default:
                 AnalyzeExpression(leftExpr, scope, activeGenerics);
                 break;
@@ -428,6 +432,7 @@ public partial class SemanticAnalyzer
 
             DeclareStructuralPatternBindings(matchCase.ObjectPattern, caseScope);
             DeclareStructuralPatternBindings(matchCase.ListPattern, caseScope);
+            DeclareStructuralPatternBindings(matchCase.OrPattern, caseScope);
 
             if (matchCase.GuardCondition != null)
             {
@@ -469,6 +474,26 @@ public partial class SemanticAnalyzer
                 {
                     DeclarePatternBinding(rest.Name, rest.Position, scope);
                 }
+                break;
+
+            case StructuralTuplePattern tuplePattern:
+                foreach (var element in tuplePattern.Elements)
+                    DeclareStructuralPatternBindings(element, scope);
+                break;
+
+            case StructuralUnionPattern unionPattern:
+                foreach (var payload in unionPattern.PayloadPatterns)
+                    DeclareStructuralPatternBindings(payload, scope);
+                break;
+
+            case StructuralTypePattern typePattern
+                when !string.IsNullOrEmpty(typePattern.BindingName) && typePattern.BindingName != "_":
+                DeclarePatternBinding(typePattern.BindingName, typePattern.Position, scope);
+                break;
+
+            case StructuralOrPattern orPattern:
+                foreach (var alternative in orPattern.Alternatives)
+                    DeclareStructuralPatternBindings(alternative, scope);
                 break;
         }
     }

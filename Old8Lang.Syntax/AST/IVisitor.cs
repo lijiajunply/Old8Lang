@@ -204,7 +204,7 @@ public interface IVisitor<out TResult>
     /// <summary>访问结构化并发块。</summary>
     TResult VisitAsyncScopeStatement(AsyncScopeStatement node);
 
-    /// <summary>访问 Result 后缀传播表达式。</summary>
+    /// <summary>访问 Result 传播表达式。</summary>
     TResult VisitResultPropagationExpression(ResultPropagationExpression node);
 
     /// <summary>访问 Result 传播校验表达式。</summary>

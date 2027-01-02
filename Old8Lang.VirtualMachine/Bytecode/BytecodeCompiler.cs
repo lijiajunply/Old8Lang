@@ -423,6 +423,8 @@ public partial class BytecodeCompiler : IBytecodeCompiler
     private void RegisterTypeDefinitions(BlockStatement ast, VariateManager manager)
     {
         var pushedPending = manager.PushPendingClassDeclarations(ast);
+        // 这里只为类型检查登记函数/类定义，不执行程序；测试装饰器登记等运行期副作用必须屏蔽。
+        using var suppressTestRegistration = Old8Lang.Runtime.Testing.TestDecoratorRegistry.SuppressRegistration();
         try
         {
             // 注册 ImportStatements 中的函数和类定义

@@ -9,32 +9,131 @@ namespace Old8Lang.Bytecode.VM;
 
 public partial class VirtualMachine
 {
+    private enum AsyncGeneratorStepKind
+    {
+        Yielded,
+        Completed,
+        AwaitPending
+    }
+
+    private readonly record struct AsyncGeneratorStepOutcome(
+        AsyncGeneratorStepKind Kind,
+        LangValueType? Value,
+        TaskLangValue? PendingTask,
+        bool IgnoreCancellation,
+        SourcePosition Position)
+    {
+        public static AsyncGeneratorStepOutcome Yielded(LangValueType? value) =>
+            new(AsyncGeneratorStepKind.Yielded, value, null, false, default);
+
+        public static AsyncGeneratorStepOutcome Completed() =>
+            new(AsyncGeneratorStepKind.Completed, null, null, false, default);
+
+        public static AsyncGeneratorStepOutcome AwaitPending(TaskLangValue task, bool ignoreCancellation,
+            SourcePosition position) =>
+            new(AsyncGeneratorStepKind.AwaitPending, null, task, ignoreCancellation, position);
+    }
+
+    private readonly record struct PendingGeneratorAwait(TaskLangValue TaskValue, bool IgnoreCancellation);
+
     /// <summary>
-    /// 恢复异步生成器执行。
+    /// 恢复异步生成器执行。同步 API 保留给旧的同步枚举器：内部等待仍走异步状态机，
+    /// 只在同步调用边界阻塞等待，不占用调用方的线程池线程执行生成器体。
     /// </summary>
-    /// <remarks>
-    /// <para>&lt;b>必须整体同步执行，不能在这里 <c>await</c>。&lt;/b>虚拟机的求值栈、调用栈与帧池都按线程存放
-    /// （<c>_callStack</c> 等是 <c>ThreadLocal</c>／<c>ThreadStatic</c>），一旦某个 <c>await</c> 让线程池线程
-    /// 接管后续代码，恢复出来的就是那个线程上的空栈，表现为
-    /// <c>IteratorMoveNext</c> 报「求值栈为空」，或 <c>_callStack.Pop()</c> 抛 <c>Stack empty</c>。
-    /// 生成器体内的 <c>await</c> 因此改为阻塞等待（与 <c>OpCode.Await</c> 的普通路径一致）。</para>
-    /// </remarks>
     public LangValueType? ResumeAsyncGenerator(int asyncGeneratorId,
+        CancellationToken cancellationToken = default) =>
+        ResumeAsyncGeneratorAsync(asyncGeneratorId, cancellationToken).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// 异步生成器恢复的非阻塞入口：遇到未完成的 await 时保存帧状态并返回续体等待，
+    /// 任务完成或取消后在续体中恢复帧，不阻塞任何工作线程。
+    /// </summary>
+    public async Task<LangValueType?> ResumeAsyncGeneratorAsync(int asyncGeneratorId,
         CancellationToken cancellationToken = default)
+    {
+        LangValueType? pendingResult = null;
+        Exception? pendingException = null;
+        while (true)
+        {
+            AsyncGeneratorStepOutcome outcome;
+            var previousVm = VMContext.CurrentVM;
+            VMContext.CurrentVM = this;
+            try
+            {
+                outcome = ResumeAsyncGeneratorStep(asyncGeneratorId, cancellationToken,
+                    pendingResult, pendingException);
+            }
+            finally
+            {
+                VMContext.CurrentVM = previousVm;
+            }
+
+            pendingResult = null;
+            pendingException = null;
+            if (outcome.Kind == AsyncGeneratorStepKind.Yielded)
+                return outcome.Value;
+            if (outcome.Kind == AsyncGeneratorStepKind.Completed)
+                return null;
+
+            var taskValue = outcome.PendingTask
+                ?? throw new InvalidOperationException("异步生成器挂起状态缺少待等待任务");
+            var waitToken = outcome.IgnoreCancellation ? CancellationToken.None : cancellationToken;
+            try
+            {
+                if (waitToken.CanBeCanceled)
+                    await taskValue.Task.WaitAsync(waitToken).ConfigureAwait(false);
+                else
+                    await taskValue.Task.ConfigureAwait(false);
+                pendingResult = taskValue.Task.Result;
+            }
+            catch (OperationCanceledException) when (waitToken.IsCancellationRequested && !taskValue.Task.IsCompleted)
+            {
+                // 外部取消打断等待：保持挂起帧不变，由消费方 Close/Dispose 展开 finally。
+                throw;
+            }
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+            {
+                if (taskValue.Task.IsCompleted)
+                {
+                    // 任务已失败/取消：复用同步 Await 的异常分类，保持语言层错误类型口径。
+                    try
+                    {
+                        pendingResult = taskValue.Await();
+                    }
+                    catch (Exception classified) when (classified is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+                    {
+                        pendingException = classified;
+                    }
+                }
+                else
+                {
+                    pendingException = ex;
+                }
+            }
+        }
+    }
+
+    private AsyncGeneratorStepOutcome ResumeAsyncGeneratorStep(
+        int asyncGeneratorId,
+        CancellationToken cancellationToken,
+        LangValueType? pendingResult,
+        Exception? pendingException)
     {
         if (!_asyncGenerators.TryGetValue(asyncGeneratorId, out var asyncGeneratorState))
         {
             throw new Exception($"异步生成器 {asyncGeneratorId} 不存在");
         }
 
-        // 检查生成器状态
         if (asyncGeneratorState.Status == GeneratorStatus.Completed)
         {
-            return null;
+            return AsyncGeneratorStepOutcome.Completed();
         }
 
-        // 检查取消令牌
-        cancellationToken.ThrowIfCancellationRequested();
+        // 恢复时携带的异常/结果表示我们已经在续体中等待完毕，不应被取消检查提前打断清理。
+        if (pendingException is null && pendingResult is null)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
 
         ResetStaleRecursionUnwindState();
         var recursionState = GetThreadState();
@@ -42,14 +141,14 @@ public partial class VirtualMachine
 
         int ip;
         object?[] locals;
-        Stack<LangValueType> stack;
+        VmValue[] stack;
 
         // 首次执行：初始化参数到局部变量
         if (asyncGeneratorState.Status == GeneratorStatus.NotStarted)
         {
             ip = 0;
             locals = new object?[asyncGeneratorState.Function.LocalCount];
-            stack = new Stack<LangValueType>();
+            stack = [];
 
             // 将参数复制到局部变量（参数占据前N个局部变量槽位）
             if (asyncGeneratorState.Arguments != null)
@@ -85,12 +184,8 @@ public partial class VirtualMachine
         // 迭代器对象会被生成器的栈覆盖，恢复后就再也找不回来。
         var callerStack = Stack.SnapshotBottomToTop();
 
-        // 恢复栈
-        Stack.Clear();
-        foreach (var item in stack.Reverse())
-        {
-            Stack.PushObject(item);
-        }
+        // 恢复栈（原样恢复 VmValue，保留基础类型与引用元素）
+        Stack.RestoreFromBottom(stack);
 
         // 异步生成器帧的求值栈只包含它自己的元素：帧基准为 0，catch 展开时据此截断
         frame.OperandStackBase = 0;
@@ -99,6 +194,7 @@ public partial class VirtualMachine
 
         var completedNormally = false;
         var yielded = false;
+        var awaiting = false;
         try
         {
             // 将状态重置为NotStarted,这样当生成器自然完成时可以正确识别
@@ -107,17 +203,64 @@ public partial class VirtualMachine
             {
                 asyncGeneratorState.Status = GeneratorStatus.NotStarted;
             }
+            asyncGeneratorState.SuspendedAtAwait = false;
+            asyncGeneratorState.PendingAwaitTask = null;
 
-            // 继续执行指令直到下一个yield或函数结束
-            while (frame.IP < asyncGeneratorState.Function.Instructions.Count)
+            // 继续执行指令直到下一个yield、await挂起点或函数结束
+            while (true)
             {
-                var instruction = asyncGeneratorState.Function.Instructions[frame.IP];
-                frame.IP++;
-
                 try
                 {
-                    // 执行一条生成器指令（同步，见 ResumeAsyncGenerator 的线程说明）
-                    ExecuteAsyncGeneratorInstruction(instruction, frame, cancellationToken);
+                    if (pendingException is not null)
+                    {
+                        var ex = pendingException;
+                        pendingException = null;
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw();
+                    }
+
+                    if (pendingResult is not null)
+                    {
+                        Stack.PushObject(UnwrapToVmValue(pendingResult));
+                        pendingResult = null;
+                    }
+
+                    if (frame.IP >= asyncGeneratorState.Function.Instructions.Count)
+                    {
+                        completedNormally = true;
+                        asyncGeneratorState.Complete();
+                        return AsyncGeneratorStepOutcome.Completed();
+                    }
+
+                    var instruction = asyncGeneratorState.Function.Instructions[frame.IP];
+                    frame.IP++;
+
+                    if (instruction.OpCode is OpCode.Await or OpCode.AwaitUncancellable)
+                    {
+                        var pending = TryExecuteAsyncGeneratorAwait(instruction, frame, cancellationToken);
+                        if (pending is { } wait)
+                        {
+                            var stackCopy = Stack.SnapshotBottomToTop();
+
+                            var awaitPosition = GetPosition(instruction);
+                            asyncGeneratorState.SaveAwaitState(
+                                frame.IP,
+                                CopyLocalsToObjects(frame.Locals, frame.LocalCount),
+                                stackCopy,
+                                wait.TaskValue,
+                                wait.IgnoreCancellation,
+                                awaitPosition);
+                            asyncGeneratorState.DeferredActions = frame.SnapshotDeferredActions();
+                            asyncGeneratorState.DeferredStarts = frame.SnapshotDeferStarts();
+                            awaiting = true;
+                            return AsyncGeneratorStepOutcome.AwaitPending(wait.TaskValue,
+                                wait.IgnoreCancellation, awaitPosition);
+                        }
+                    }
+                    else
+                    {
+                        // 执行一条生成器指令（同步主体；只有 await 会挂起）
+                        ExecuteAsyncGeneratorInstruction(instruction, frame, cancellationToken);
+                    }
 
                     // 检查是否遇到了yield（IP被设置到函数末尾）
                     if (frame.IP >= asyncGeneratorState.Function.Instructions.Count)
@@ -128,13 +271,13 @@ public partial class VirtualMachine
                         {
                             // 刚刚执行了yield，返回值
                             yielded = true;
-                            return asyncGeneratorState.CurrentValue;
+                            return AsyncGeneratorStepOutcome.Yielded(asyncGeneratorState.CurrentValue);
                         }
                         else
                         {
                             // 函数正常结束
                             asyncGeneratorState.Complete();
-                            return null;
+                            return AsyncGeneratorStepOutcome.Completed();
                         }
                     }
                 }
@@ -150,15 +293,11 @@ public partial class VirtualMachine
                     ExecuteDefers(frame);
                     if (!HandleException(ref ex, frame, asyncGeneratorState.Function))
                     {
+                        asyncGeneratorState.Complete();
                         System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw();
                     }
                 }
             }
-
-            // 函数正常结束
-            asyncGeneratorState.Complete();
-            completedNormally = true;
-            return null;
         }
         finally
         {
@@ -168,12 +307,12 @@ public partial class VirtualMachine
                 {
                     recursionState.RecursionUnwind = null;
                 }
-                else if (!completedNormally)
+                else if (!completedNormally && !awaiting)
                 {
                     ExecuteRecursionFinallysSafely(frame, asyncGeneratorState.Function);
                 }
             }
-            if (!yielded)
+            if (!yielded && !awaiting)
                 ExecuteDefers(frame);
             CallStack.Pop();
 
@@ -182,16 +321,40 @@ public partial class VirtualMachine
         }
     }
 
-    /// <summary>
-    /// 异步生成器恢复的异步接口（当前实现同步完成，见 <see cref="ResumeAsyncGenerator"/>）。
-    /// </summary>
-    /// <remarks>
-    /// 返回的 <see cref="Task"/> 在调用时即已完成，因此调用方 <c>await</c> 之后仍在同一线程上继续执行。
-    /// </remarks>
-    public Task<LangValueType?> ResumeAsyncGeneratorAsync(int asyncGeneratorId,
-        CancellationToken cancellationToken = default)
+    /// <summary>执行生成器中的 await：任务已完成时立即取结果；未完成时返回挂起请求。</summary>
+    private PendingGeneratorAwait? TryExecuteAsyncGeneratorAwait(Instruction instruction, CallFrame frame,
+        CancellationToken cancellationToken)
     {
-        return Task.FromResult(ResumeAsyncGenerator(asyncGeneratorId, cancellationToken));
+        var value = Stack.PopObject();
+        var ignoreCancellation = instruction.OpCode == OpCode.AwaitUncancellable;
+        if (!ignoreCancellation)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        TaskLangValue taskValue;
+        if (value is TaskLangValue task)
+        {
+            taskValue = task;
+        }
+        else if (value is int taskId)
+        {
+            taskValue = GetTask(taskId);
+        }
+        else
+        {
+            throw new TypeError(GetPosition(instruction),
+                $"await 只能用于 Task，但得到 {GetValueTypeName(value)}");
+        }
+
+        if (!taskValue.Task.IsCompleted)
+        {
+            return new PendingGeneratorAwait(taskValue, ignoreCancellation);
+        }
+
+        var result = taskValue.Await();
+        Stack.PushObject(UnwrapToVmValue(result));
+        return null;
     }
 
     /// <summary>
@@ -207,35 +370,6 @@ public partial class VirtualMachine
         // 只有异步相关的指令需要特殊处理
         switch (instruction.OpCode)
         {
-            case OpCode.Await:
-            case OpCode.AwaitUncancellable:
-            {
-                // 从栈中弹出 TaskLangValue (或 Task ID)
-                var value = Stack.PopObject();
-
-                TaskLangValue taskLangValue;
-                if (value is TaskLangValue t)
-                {
-                    taskLangValue = t;
-                }
-                else if (value is int taskId)
-                {
-                    taskLangValue = GetTask(taskId);
-                }
-                else
-                {
-                    throw new TypeError(GetPosition(instruction),
-                        $"await 只能用于 Task，但得到 {GetValueTypeName(value)}");
-                }
-
-                // 阻塞等待，保持在当前线程上（见 ResumeAsyncGenerator 的线程说明）
-                var result = taskLangValue.Await();
-
-                // 将结果压入栈（还原成栈上的原生表示）
-                Stack.PushObject(UnwrapToVmValue(result));
-            }
-                break;
-
             case OpCode.AwaitYield:
             {
                 // 异步生成器的 yield 操作
@@ -249,13 +383,7 @@ public partial class VirtualMachine
                     if (_asyncGenerators.TryGetValue(asyncGeneratorId, out var asyncGeneratorState))
                     {
                         // 保存当前执行状态
-                        var stackArray = Stack.ToObjectArrayTopToBottom();
-                        var stackCopy = new Stack<LangValueType>();
-                        foreach (var item in stackArray.Reverse())
-                        {
-                            if (item is LangValueType langValue)
-                                stackCopy.Push(langValue);
-                        }
+                        var stackCopy = Stack.SnapshotBottomToTop();
 
                         // 保存状态并标记为暂停
                         asyncGeneratorState.SaveState(
@@ -349,9 +477,12 @@ public partial class VirtualMachine
         asyncGeneratorState.Status = GeneratorStatus.NotStarted;
         asyncGeneratorState.InstructionPointer = 0;
         asyncGeneratorState.Locals = new object?[asyncGeneratorState.Function.LocalCount];
-        asyncGeneratorState.Stack = new Stack<LangValueType>();
+        asyncGeneratorState.Stack = [];
         asyncGeneratorState.CurrentValue = null;
         asyncGeneratorState.PendingTask = null;
+        asyncGeneratorState.PendingAwaitTask = null;
+        asyncGeneratorState.PendingAwaitIgnoresCancellation = false;
+        asyncGeneratorState.SuspendedAtAwait = false;
         asyncGeneratorState.DeferredActions = null;
         asyncGeneratorState.DeferredStarts = null;
 

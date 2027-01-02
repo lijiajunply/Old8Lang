@@ -103,7 +103,7 @@ public abstract class ParserBase(ParserContext context)
                     {
                         return onlyTargets && identifiers >= 1 &&
                                index + 1 < Tokens.Count &&
-                               Tokens[index + 1].Type == LangTokenType.Assignment;
+                               Tokens[index + 1].Type is LangTokenType.Assignment or LangTokenType.ResultPropagationAssignment;
                     }
 
                     if (depth < 0)

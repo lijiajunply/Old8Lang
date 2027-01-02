@@ -25,6 +25,7 @@ internal sealed class PerformanceCliOptions
 
         for (var i = startIndex; i < args.Length; i++)
         {
+            if (args[i] == "--") break;
             switch (args[i])
             {
                 case "--perf":

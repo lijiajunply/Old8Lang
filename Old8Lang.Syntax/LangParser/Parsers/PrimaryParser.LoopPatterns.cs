@@ -14,7 +14,7 @@ public partial class PrimaryParser
     {
         if (CurrentToken.Type is not (LangTokenType.Identifier or LangTokenType.Null))
             throw CreateSyntaxError($"期望类型名称，但得到 {CurrentToken.Type}");
-        var typeName = functionParser.ParseComplexTypeAnnotation();
+        var typeName = functionParser.ParseStructuralPatternTypeAnnotation();
         if (string.IsNullOrEmpty(typeName))
             throw CreateSyntaxError("类型注解不能为空");
         return typeName;

@@ -132,17 +132,17 @@ public partial class CandidateExtensionsCrossModeTests
             }
             func custom():Result<int, Failure> { return Result<int, Failure>.Err(Failure(4)) }
             func viaCustom():Result<bool, Failure> {
-                v <- custom()?
+                v <-? custom()
                 return Result<bool, Failure>.Ok(true)
             }
             func items():Result<int, list<int>> { return Result<int, list<int>>.Err({1}) }
             func viaItems():Result<bool, list<int>> {
-                v <- items()?
+                v <-? items()
                 return Result<bool, list<int>>.Ok(true)
             }
             func mapped():Result<int, dict<string,int>> { return Result<int, dict<string,int>>.Err({"a": 1}) }
             func viaMapped():Result<bool, dict<string, int>> {
-                v <- mapped()?
+                v <-? mapped()
                 return Result<bool, dict<string, int>>.Ok(true)
             }
             PrintLine(switch viaCustom() { case Result.Err(e) -> e.code default -> 0 })
@@ -152,7 +152,7 @@ public partial class CandidateExtensionsCrossModeTests
         AssertAllThreeModesReject<TypeError>("""
             func items():Result<int, list<string>> { return Result<int, list<string>>.Err({"q"}) }
             func viaItems():Result<bool, list<int>> {
-                v <- items()?
+                v <-? items()
                 return Result<bool, list<int>>.Ok(true)
             }
             viaItems()

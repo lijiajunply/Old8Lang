@@ -565,6 +565,15 @@ public partial class ClassParser(
                             throw CreateSyntaxError($"record 成员 '{funcName}' 重复声明");
                     }
                     break;
+                case AsyncFuncInit asyncFunc:
+                    var asyncFuncName = asyncFunc.Syntax.Id?.IdName;
+                    if (!string.IsNullOrEmpty(asyncFuncName))
+                    {
+                        ValidateRecordMethodName(asyncFuncName, asyncFunc.Position);
+                        if (!memberNames.Add(asyncFuncName))
+                            throw CreateSyntaxError($"record 成员 '{asyncFuncName}' 重复声明");
+                    }
+                    break;
                 case ClassInit nested:
                     throw CreateSyntaxError($"record 首版不支持嵌套类型（'{nested.Syntax.ClassName}'）");
                 default:

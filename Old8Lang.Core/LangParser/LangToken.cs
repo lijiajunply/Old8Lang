@@ -215,7 +215,8 @@ public static class LangTokenizer
                          LangTokenType.Return or LangTokenType.Colon or
                          LangTokenType.NullishCoalescingAssignment or LangTokenType.PlusAssignment or
                          LangTokenType.MinusAssignment or LangTokenType.StarAssignment or
-                         LangTokenType.SlashAssignment or LangTokenType.PercentAssignment))
+                         LangTokenType.SlashAssignment or LangTokenType.PercentAssignment or
+                         LangTokenType.ResultPropagationAssignment))
                 {
                     // 解析负数
                     var startIndex = i; // 记录起始位置（包括负号）
@@ -734,6 +735,13 @@ public static class LangTokenizer
                 {
                     tokens.Add(new LangToken("<=", LangTokenType.LessThanEquals, line, i - column));
                     i++;
+                    continue;
+                }
+
+                if (i + 2 < code.Length && code[i + 1] == '-' && code[i + 2] == '?')
+                {
+                    tokens.Add(new LangToken("<-?", LangTokenType.ResultPropagationAssignment, line, i - column));
+                    i += 2;
                     continue;
                 }
 

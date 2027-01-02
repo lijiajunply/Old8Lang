@@ -57,14 +57,14 @@ public partial class VirtualMachine
 
         int ip;
         object?[] locals;
-        Stack<LangValueType> stack;
+        VmValue[] stack;
 
         // 首次执行：初始化参数到局部变量
         if (generatorState.Status == GeneratorStatus.NotStarted)
         {
             ip = 0;
             locals = new object?[generatorState.Function.LocalCount];
-            stack = new Stack<LangValueType>();
+            stack = [];
 
             // 将参数复制到局部变量（参数占据前N个局部变量槽位）
             if (generatorState.Arguments != null)
@@ -101,12 +101,8 @@ public partial class VirtualMachine
         // 保存调用者的栈状态和调用栈
         var callerStack = Stack.SnapshotBottomToTop();
 
-        // 恢复生成器的栈
-        Stack.Clear();
-        foreach (var item in stack.Reverse())
-        {
-            Stack.PushObject(item);
-        }
+        // 恢复生成器的栈（原样恢复 VmValue）
+        Stack.RestoreFromBottom(stack);
 
         // 生成器帧的求值栈只包含它自己的元素，帧基准固定为 0；
         // catch 展开时据此丢弃异常前压入的临时值。
@@ -317,7 +313,7 @@ public partial class VirtualMachine
         for (var i = generatorState.Locals.Length - 1; i >= 0; i--)
             Consider(generatorState.Locals[i]);
         foreach (var item in generatorState.Stack)
-            Consider(item);
+            Consider(item.ToObject());
         return children;
     }
 
@@ -371,7 +367,7 @@ public partial class VirtualMachine
         int? asyncGeneratorId,
         int ip,
         object?[] locals,
-        Stack<LangValueType> stack,
+        VmValue[] stack,
         ConstantPool? constantPool = null,
         ClosureEnvironment? closureEnvironment = null,
         List<object>? deferredActions = null,
@@ -392,11 +388,7 @@ public partial class VirtualMachine
         frame.RestoreDeferStarts(deferredStarts);
 
         var callerStack = Stack.SnapshotBottomToTop();
-        Stack.Clear();
-        foreach (var item in stack.Reverse())
-        {
-            Stack.PushObject(item);
-        }
+        Stack.RestoreFromBottom(stack);
 
         // 与 ResumeGenerator 一致：取消/清理期间帧基准为 0
         frame.OperandStackBase = 0;

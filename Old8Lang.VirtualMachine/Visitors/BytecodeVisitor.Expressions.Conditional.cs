@@ -162,6 +162,18 @@ public partial class BytecodeVisitor
                     caseLabels.Add(tupleMatchJumpIndex);
                     break;
 
+                case PatternType.Or:
+                {
+                    var orPattern = matchCase.OrPattern
+                        ?? throw new NotSupportedException("虚拟机模式缺少 or 模式描述");
+                    var pairLocal = GenerateStructuralMatchCode(matchCase, orPattern, matchValueLocal);
+                    structuralCases[i] = (pairLocal, orPattern);
+                    int orJumpIndex = GetCurrentPosition();
+                    Emit(OpCode.JumpIfTrue, -1);
+                    caseLabels.Add(orJumpIndex);
+                    break;
+                }
+
                 case PatternType.Object:
                 case PatternType.List:
                 {

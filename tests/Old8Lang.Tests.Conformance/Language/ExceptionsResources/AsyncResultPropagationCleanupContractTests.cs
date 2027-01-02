@@ -70,7 +70,7 @@ public class AsyncResultPropagationCleanupContractTests
             defer { events <- events + "d" }
             await using item <- resource(fail) {
                 try {
-                    {{(propagate ? "value <- (await read(mode))?" : "result <- await read(mode)\n                    if result.IsFailure() { return Result<int, string>.Err(\"bad\") }\n                    value <- result.GetOrNull()")}}
+                    {{(propagate ? "value <-? await read(mode)" : "result <- await read(mode)\n                    if result.IsFailure() { return Result<int, string>.Err(\"bad\") }\n                    value <- result.GetOrNull()")}}
                     return Result<int, string>.Ok(value)
                 } finally { events <- events + "f" + value.ToStr() }
             }

@@ -110,6 +110,20 @@ public sealed partial class CSharpTranspiler
                 }
                 if (generic.IsFunctionCall && generic.BaseExpression is LangId genericId)
                 {
+                    if (genericId.IdName == "Set")
+                    {
+                        if (generic.TypeArguments is { Count: > 0 })
+                        {
+                            return "global::Old8Lang.Runtime.IlSupport.IlBuiltInBridge.CreateSet(" +
+                                   $"{CSharpLiteralEncoder.String(generic.TypeArguments[0])}, " +
+                                   $"{EmitArguments(generic.CallArguments ?? [])}, " +
+                                   $"{PositionExpression(generic.Position)})";
+                        }
+
+                        return EmitGlobalCall(genericId.IdName, generic.CallArguments ?? [],
+                            generic.NamedArgs ?? [], generic.Position);
+                    }
+
                     if (TryResolveNamedClass(genericId, out var genericClass, out var genericSymbol) &&
                         genericClass.IsClass)
                     {
@@ -211,7 +225,7 @@ public sealed partial class CSharpTranspiler
                        $"{CSharpLiteralEncoder.String(resultValidation.TargetReturnType)}, " +
                        $"{PositionExpression(resultValidation.Position)})";
             case ResultPropagationExpression propagation:
-                throw Unsupported("Result 后缀传播只能出现在赋值右端末尾", propagation.Position);
+                throw Unsupported("Result 传播只能出现在赋值运算符 `<-?` 位置", propagation.Position);
             case AwaitUsingValidateExpression awaitUsingValidate:
                 return "global::Old8Lang.Execution.AwaitUsingRuntime.ValidateObject(" +
                        $"{EmitExpression(awaitUsingValidate.Operand)}, " +

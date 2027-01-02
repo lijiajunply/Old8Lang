@@ -152,7 +152,7 @@ public class VMOrdinaryLifecycleRegressionTests
     public void AwaitUsing_ManualAndPropagationUnwindBeforeDefer(bool propagate)
     {
         var body = propagate
-            ? "value <- Result<int, string>.Err(\"bad\")?"
+            ? "value <-? Result<int, string>.Err(\"bad\")"
             : "result <- Result<int, string>.Err(\"bad\") if result.IsFailure() { return result }";
         var vm = new VM(Compile("""
             events <- ""

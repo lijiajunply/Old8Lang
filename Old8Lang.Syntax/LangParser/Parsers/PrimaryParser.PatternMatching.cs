@@ -69,6 +69,14 @@ public partial class PrimaryParser
 
             Expect(LangTokenType.Case);
 
+            // 0. 多选一 or 模式: case 1 | 2 | 3 -> ... / case LoadState.Empty | LoadState.Failed -> ...
+            if (HasTopLevelPatternPipe())
+            {
+                var orCase = ParseMatchOrPatternCase(isSwitchSyntax);
+                cases.Add(orCase);
+                continue;
+            }
+
             // 1. 顶层无守卫通配分支统一使用 default；带守卫的 case _ if ... 仍可作为模式分支
             if (CurrentToken is { Type: LangTokenType.Identifier, Value: "_" })
             {
@@ -675,65 +683,5 @@ public partial class PrimaryParser
         }
         Expect(LangTokenType.RightParen);
         return new StructuralUnionPattern(typeName, tagName, payloadPatterns, typeArguments, position);
-    }
-
-    /// <summary>
-    /// 解析结构模式的一个元素：变量、类型绑定、'_'、字面量、元组、对象/列表/范围或联合标签。
-    /// </summary>
-    private StructuralPattern ParseStructuralPatternElement(List<(string Name, SourcePosition Position)> bindings)
-    {
-        var token = CurrentToken;
-        var position = new SourcePosition(token.Line, token.Column, tokenValue: token.Value);
-
-        if (token.Type == LangTokenType.LeftParen)
-            return ParseStructuralTuplePattern(bindings);
-
-        if (token.Type == LangTokenType.LeftBrace)
-            return ParseObjectPattern(bindings);
-
-        if (token.Type == LangTokenType.LeftBracket)
-        {
-            if (LooksLikeListPattern())
-                return ParseListPattern(bindings);
-            return ParseStructuralRangePattern();
-        }
-
-        if (token.Type == LangTokenType.Identifier)
-        {
-            if (LooksLikeUnionPattern())
-                return ParseUnionPattern(bindings);
-            if (Peek().Type == LangTokenType.Dot)
-                return ParseQualifiedTagPattern(bindings);
-
-            Expect(LangTokenType.Identifier);
-            if (token.Value == "_")
-            {
-                if (CurrentToken.Type == LangTokenType.Colon)
-                {
-                    Expect(LangTokenType.Colon);
-                    var typeName = ParseStructuralTypeName();
-                    return new StructuralTypePattern(typeName, null, position);
-                }
-                return new StructuralWildcardPattern(position);
-            }
-            if (CurrentToken.Type == LangTokenType.Colon)
-            {
-                Expect(LangTokenType.Colon);
-                var typeName = ParseStructuralTypeName();
-                bindings.Add((token.Value, position));
-                return new StructuralTypePattern(typeName, token.Value, position);
-            }
-            bindings.Add((token.Value, position));
-            return new StructuralBindingPattern(token.Value, position);
-        }
-
-        if (token.Type is LangTokenType.Number or LangTokenType.String
-            or LangTokenType.Char or LangTokenType.True or LangTokenType.False
-            or LangTokenType.Null or LangTokenType.Minus)
-        {
-            return new StructuralLiteralPattern(ParseStructuralLiteralValue(), position);
-        }
-
-        throw CreateSyntaxError($"结构模式元素仅支持变量、类型绑定、'_'、字面量、元组或嵌套对象/列表/联合模式，但得到 {token.Type}");
     }
 }

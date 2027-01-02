@@ -1,5 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.Closures;
+using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 
 namespace Old8Lang.Bytecode.Generators;
@@ -39,7 +40,7 @@ public class GeneratorState(FunctionMetadata function, object?[]? arguments = nu
     public object?[] Locals { get; set; } = new object?[function.LocalCount];
 
     /// <summary>操作数栈</summary>
-    public Stack<LangValueType> Stack { get; set; } = new();
+    public VmValue[] Stack { get; set; } = [];
 
     /// <summary>生成器状态</summary>
     public GeneratorStatus Status { get; set; } = GeneratorStatus.NotStarted;
@@ -59,15 +60,15 @@ public class GeneratorState(FunctionMetadata function, object?[]? arguments = nu
     /// <summary>
     /// 保存当前执行状态（在yield时调用）
     /// </summary>
-    public void SaveState(int ip, object?[] locals, Stack<LangValueType> stack)
+    public void SaveState(int ip, object?[] locals, VmValue[] stack)
     {
         InstructionPointer = ip;
 
         // 深拷贝局部变量
         Array.Copy(locals, Locals, Math.Min(locals.Length, Locals.Length));
 
-        // 深拷贝栈
-        Stack = new Stack<LangValueType>(stack.Reverse());
+        // 深拷贝求值栈（保留 VmValue 的原始类型与引用槽位）
+        Stack = stack.Length == 0 ? [] : (VmValue[])stack.Clone();
 
         Status = GeneratorStatus.Suspended;
     }
@@ -75,7 +76,7 @@ public class GeneratorState(FunctionMetadata function, object?[]? arguments = nu
     /// <summary>
     /// 恢复执行状态（在MoveNext时调用）
     /// </summary>
-    public void RestoreState(out int ip, out object?[] locals, out Stack<LangValueType> stack)
+    public void RestoreState(out int ip, out object?[] locals, out VmValue[] stack)
     {
         ip = InstructionPointer;
 
@@ -83,8 +84,8 @@ public class GeneratorState(FunctionMetadata function, object?[]? arguments = nu
         locals = new object?[Locals.Length];
         Array.Copy(Locals, locals, Locals.Length);
 
-        // 恢复栈
-        stack = new Stack<LangValueType>(Stack.Reverse());
+        // 恢复求值栈
+        stack = Stack.Length == 0 ? [] : (VmValue[])Stack.Clone();
     }
 
     /// <summary>

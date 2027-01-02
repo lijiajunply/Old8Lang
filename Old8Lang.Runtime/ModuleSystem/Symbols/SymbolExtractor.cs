@@ -247,7 +247,7 @@ public class SymbolExtractor
 
     internal static bool IsPresetBuiltinStatic(LangValueType value) =>
         value is TaskClassLangValue or ThreadClassLangValue or TaskSchedulerClassLangValue
-            or CancellationTokenSourceConstructor or TaskCompletionSourceConstructor
+            or BytesConstructor or CancellationTokenSourceConstructor or TaskCompletionSourceConstructor
             or AssertClassLangValue or TestRunnerClassLangValue or MockLibClassLangValue
             or DateTimeClassLangValue or TimeSpanClassLangValue;
 }

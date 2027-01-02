@@ -6,7 +6,7 @@ using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Execution;
 
-/// <summary>Result 后缀传播 <c>expr?</c> 的共享校验与类型拆分规则。</summary>
+/// <summary>Result 传播 <c>&lt;-?</c> 的共享校验与类型拆分规则。</summary>
 public static class ResultPropagationRuntime
 {
     public readonly record struct PropagationSplit(bool IsOk, object? Payload);
@@ -25,15 +25,15 @@ public static class ResultPropagationRuntime
     {
         if (string.IsNullOrWhiteSpace(returnType))
             throw new TypeError(position, "Result<T, E>", "无返回类型注解",
-                "Result 后缀传播只能用于显式 Returns(Result<T, E>) 的同步函数");
+                "Result 传播只能用于显式 Returns(Result<T, E>) 的同步函数");
 
         var text = TypeAliasRuntime.ExpandAnnotation(returnType).Trim();
         if (!text.StartsWith("Result<", StringComparison.Ordinal) || !text.EndsWith('>'))
             throw new TypeError(position, "Result<T, E>", text,
-                "Result 后缀传播只能用于返回内置 Result<T, E> 的函数");
+                "Result 传播只能用于返回内置 Result<T, E> 的函数");
         if (!targetIsBuiltinResult)
             throw new TypeError(position, "内置 Result<T, E>", text,
-                "Result 后缀传播的目标 Result 被用户声明遮蔽，不是内置 Result");
+                "Result 传播的目标 Result 被用户声明遮蔽，不是内置 Result");
 
         var inner = text["Result<".Length..^1];
         var args = new List<string>();
@@ -48,7 +48,7 @@ public static class ResultPropagationRuntime
                 depth--;
                 if (depth < 0)
                     throw new TypeError(position, "Result<T, E>", text,
-                        "Result 后缀传播的目标类型实参括号不匹配");
+                        "Result 传播的目标类型实参括号不匹配");
             }
             else if (ch == ',' && depth == 0)
             {
@@ -59,7 +59,7 @@ public static class ResultPropagationRuntime
         args.Add(inner[start..].Trim());
         if (depth != 0 || args.Count != 2 || args.Any(string.IsNullOrWhiteSpace))
             throw new TypeError(position, "Result<T, E>", text,
-                "Result 后缀传播需要两个类型实参");
+                "Result 传播需要两个类型实参");
         return args;
     }
 
@@ -88,18 +88,18 @@ public static class ResultPropagationRuntime
                 .Contains("<ResultPrelude>", StringComparison.Ordinal))
         {
             throw new TypeError(position, "内置 Result<T, E>", value?.GetType().Name ?? "null",
-                "后缀传播操作数必须是内置 Result 值");
+                "Result 传播操作数必须是内置 Result 值");
         }
 
         if (tagName is not ("Ok" or "Err") || typeArguments.Count < 2)
             throw new TypeError(position, "Result<T, E>", className,
-                "后缀传播操作数必须是带完整类型实参的 Result");
+                "Result 传播操作数必须是带完整类型实参的 Result");
         var sourceErrorType = UnionRuntime.NormalizeExternalTypeArgument(typeArguments[1]);
         var targetErrorType = UnionRuntime.NormalizeExternalTypeArgument(targetArgs[1]);
         if (!AreErrorTypesCompatible(sourceErrorType, targetErrorType))
         {
             throw new TypeError(position, $"Result<T, {targetErrorType}>", $"Result<T, {sourceErrorType}>",
-                "后缀传播要求源与目标 Result 的错误类型相同（动态边界 any/object 除外）");
+                "Result 传播要求源与目标 Result 的错误类型相同（动态边界 any/object 除外）");
         }
 
         if (tagName == "Err" && rawPayload.Count > 0)
@@ -109,7 +109,7 @@ public static class ResultPropagationRuntime
             !(payloadMatches ?? Old8Lang.Runtime.IlSupport.IlTypeIntrinsics.Matches)(rawPayload[0], targetArgs[1]))
         {
             throw new TypeError(position, targetArgs[1], "Err 载荷",
-                "后缀传播的 Err 载荷与目标错误类型不兼容");
+                "Result 传播的 Err 载荷与目标错误类型不兼容");
         }
         return value;
     }
@@ -120,19 +120,19 @@ public static class ResultPropagationRuntime
         if (!TryGetTypeArguments(value, out var isOk, out var payloadValue, out var sourceTypeArguments))
         {
             throw new TypeError(position, "内置 Result<T, E>", value.TypeToString(),
-                "后缀传播操作数必须是内置 Result 值");
+                "Result 传播操作数必须是内置 Result 值");
         }
 
         if (sourceTypeArguments.Count < 2)
             throw new TypeError(position, "Result<T, E>", value.TypeToString(),
-                "后缀传播操作数缺少 Result 类型实参");
+                "Result 传播操作数缺少 Result 类型实参");
 
         var sourceErrorType = UnionRuntime.NormalizeExternalTypeArgument(sourceTypeArguments[1]);
         var targetErrorType = UnionRuntime.NormalizeExternalTypeArgument(targetArgs[1]);
         if (!AreErrorTypesCompatible(sourceErrorType, targetErrorType))
         {
             throw new TypeError(position, $"Result<T, {targetErrorType}>", $"Result<T, {sourceErrorType}>",
-                "后缀传播要求源与目标 Result 的错误类型相同（动态边界 any/object 除外）");
+                "Result 传播要求源与目标 Result 的错误类型相同（动态边界 any/object 除外）");
         }
 
         if (!isOk) ValidateErrorConstraint(targetReturnType, payloadValue, position);
@@ -140,7 +140,7 @@ public static class ResultPropagationRuntime
             !Old8Lang.Runtime.IlSupport.IlTypeIntrinsics.Matches(payloadValue, targetArgs[1]))
         {
             throw new TypeError(position, targetArgs[1], payloadValue!.TypeToString(),
-                "后缀传播的 Err 载荷与目标错误类型不兼容");
+                "Result 传播的 Err 载荷与目标错误类型不兼容");
         }
     }
 
@@ -179,7 +179,7 @@ public static class ResultPropagationRuntime
         if (!TryGetTypeArguments(value, out var isOk, out var payload, out _))
         {
             throw new TypeError(position, "内置 Result<T, E>", value.TypeToString(),
-                "后缀传播操作数必须是内置 Result 值");
+                "Result 传播操作数必须是内置 Result 值");
         }
         return new PropagationSplit(isOk, payload);
     }

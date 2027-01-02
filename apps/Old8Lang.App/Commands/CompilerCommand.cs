@@ -73,10 +73,17 @@ public class CompilerCommand : ICommand
         string? emitCSharpPath = null;
         var noCache = false;
         string? disasmFilter = null;
+        var scriptArgs = new List<string>();
 
-        // 解析 -D、--env、--il-engine、--dump-csharp、--emit-csharp、--disasm-filter 参数
-        for (int i = 0; i < args.Length; i++)
+        // 解析 -D、--env、--il-engine、--dump-csharp、--emit-csharp、--disasm-filter 参数；
+        // 其余（或 -- 之后的）实参作为脚本运行期 Args 传给程序。
+        for (int i = 1; i < args.Length; i++)
         {
+            if (args[i] == "--")
+            {
+                for (var j = i + 1; j < args.Length; j++) scriptArgs.Add(args[j]);
+                break;
+            }
             if (args[i] == "-D" && i + 1 < args.Length)
             {
                 symbols.Add(args[i + 1]);
@@ -119,6 +126,18 @@ public class CompilerCommand : ICommand
             {
                 var filter = CliOptionValue.Require(args, ref i, "一个方法名");
                 disasmFilter ??= filter;
+            }
+            else if (args[i] is "--disasm" or "--disasm-all" or "--perf" or "--perf-detailed")
+            {
+                // 由后续逻辑或 PerformanceCliOptions 消费
+            }
+            else if (args[i] == "--perf-output" && i + 1 < args.Length)
+            {
+                i++;
+            }
+            else
+            {
+                scriptArgs.Add(args[i]);
             }
         }
 
@@ -252,7 +271,10 @@ public class CompilerCommand : ICommand
             IlFunctionProfiler.Reset();
             IlFunctionProfiler.Enabled = perfOptions.Requested;
             stopwatch.Restart();
-            compiledAction();
+            using (ScriptArguments.Push(scriptArgs))
+            {
+                compiledAction();
+            }
             stopwatch.Stop();
             var executionTime = stopwatch.Elapsed.TotalMilliseconds;
             timeInfo += $"Process Run Time : {executionTime}ms\n";

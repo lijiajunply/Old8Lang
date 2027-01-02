@@ -1,6 +1,6 @@
 # Old8Lang API 参考
 
-**最后更新**: 2026-12-17
+**最后更新**: 2027-01-02
 
 > **本文档已按源码与实测重建。**
 > 此前版本中大量内容与实现不符，最典型的两类错误是：
@@ -82,8 +82,9 @@ import "Regex"
 Regex.RegexIsMatch("a1", "\\d+", false)   // true
 ```
 
-> 方法名与常见直觉不同：File 模块是 `File.FileRead` / `File.FileWrite` / `File.FileExists`，
-> 不是 `File.Read` / `File.Write` / `File.Exists`。以本文档第 4 节为准。
+> File / Regex / Math 同时提供现代简洁别名（`File.Read` / `File.Write` / `File.Exists`、
+> `Regex.IsMatch` / `Regex.Match` / `Regex.Replace`、`Math.PI` / `Math.E`）与原有旧名；两者完全等价，
+> 旧名继续保留兼容。以本文档第 4 节为准。
 
 > `Assert` / `TestRunner` / `Mock` / `TaskScheduler` 是**静态类**，不属于以上三种形式：
 > 直接写 `类名.方法(...)`，无需 `import`，见 [第 6 节](#6-静态类无需导入)。
@@ -266,6 +267,10 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 并发相关的还有 `Spawn(func, args...)`。
 `Spawn` **只创建线程，必须再调用 `Start()` 才会执行**，之后用 `Join()` 等待并取回返回值——
 详见语法文档的多线程一节。
+
+**对象风格入口（推荐）**：`Mutex()`、`Semaphore(initial, max)`、`Channel(capacity?)`、`AtomicInt(value)`、
+`ReadWriteLock()`、`CountDownLatch(count)`、`CyclicBarrier(parties)` 返回支持 `using` 自动释放的并发资源对象；
+实例方法见 §3.17，旧 `XxxCreate` 全局函数与对象 ID 入参继续兼容。`select` 的发送/接收分支同时接受对象与整数 ID。
 
 ### 2.6 进程与执行
 
@@ -749,7 +754,7 @@ err <- Result<int, string>.Err("bad")
 **显式捕获入口：**
 
 - `Result.Capture(action)`（静态方法）：同步调用零参 `action()`，成功返回 `Result.Ok`；仅将约定的可恢复语言错误转换为 `Result.Err(Exception.Wrap(e))`。取消（`OperationCancelledError`）、内部/致命故障（`OutOfMemoryError`、`RecursionError`、`StackOverflowError`、`InternalError`）与宿主退出（`SystemExit`、`ProcessExit`）不会被转换，会继续抛出。
-- `CaptureAsync(action)`（全局异步函数）：等待 `action()` 返回的任务并按同一可恢复边界捕获；取消与内部故障同样继续抛出，包括由真实 `CancellationTokenSource` / `CancellationToken` 取消的任务（例如 `Task.Retry` 在令牌取消时抛出的 `OperationCancelledError`）。异步入口为全局函数，当前类内不支持 `async func` 方法，因此不提供 `Result.CaptureAsync` 静态别名。`CaptureAsync` 按符号使用注入：既可直接调用，也可赋值给函数值或高阶传递；同模块顶层同名声明（函数/类/变量/导入别名）优先于内置入口，各模块独立解析互不覆盖。
+- `CaptureAsync(action)`（全局异步函数）：等待 `action()` 返回的任务并按同一可恢复边界捕获；取消与内部故障同样继续抛出，包括由真实 `CancellationTokenSource` / `CancellationToken` 取消的任务（例如 `Task.Retry` 在令牌取消时抛出的 `OperationCancelledError`）。`Result.CaptureAsync(action)`（静态方法）与全局 `CaptureAsync(action)` 等价，均等待 `action()` 返回的任务并按同一可恢复边界捕获。`CaptureAsync` 按符号使用注入：既可直接调用，也可赋值给函数值或高阶传递；同模块顶层同名声明（函数/类/变量/导入别名）优先于内置入口，各模块独立解析互不覆盖。
 
 ### 3.14 不可变集合
 
@@ -787,6 +792,42 @@ safe <- n?.Let((x) -> x)                  // 接收者为 null 时由安全访�
 - 仅在导入 `Scope`（或用户自行导入声明 `extension object` 的模块）的会话中可用；未导入脚本调用报方法未找到。对象自有成员优先于扩展方法。
 - 回调只执行一次；回调为异步函数时不隐式等待（返回任务由调用方显式 `await`）。`Apply` 与 `Also`、`Run` 与 `Let` 在显式参数下语义重复，按设计暂缓，不提供入口。
 
+### 3.16 原生 `Set<T>` 与 `Bytes`
+
+`Set<T>` 为原生哈希集合（支持 `Set()`、`Set({1, 2, 3})`、`Set<int>()` 与 `Set([1, 2])`）：
+
+| 成员 | 说明 |
+|------|------|
+| `.Add(item)` / `.Remove(item)` / `.Contains(item)` / `.Clear()` | 增删查清；`Add` 返回是否新增，`Remove` 返回是否存在 |
+| `.Count` / `.ToList()` / `for x in s` / `.AsLazy()` | 长度、列表快照、迭代与惰性序列入口；`x in s` 为 O(1) 成员判断 |
+| `.Union(other)` / `.Intersect(other)` / `.Except(other)` / `.SymmetricExcept(other)` | 返回新集合（含小写别名） |
+| `.IsSubsetOf(other)` / `.IsSupersetOf(other)` / `==` / 嵌套 Set 哈希 | 集合相等与包含关系；支持作为字典键/嵌套集合元素，`JsonSerialize` 输出数组 |
+
+`Bytes` 为不可变字节序列（`0..255`）：
+
+| 入口 | 说明 |
+|------|------|
+| `Bytes()` / `Bytes(length)` / `Bytes([1, 2])` / `Bytes(existing)` | 构造空、零填充定长、列表、复制字节序列（不再要求用整数数组模拟二进制） |
+| `Bytes.Alloc(n)` / `Bytes.FromUtf8(s)` / `Bytes.FromHex(hex)` / `Bytes.FromBase64(s)` / `Bytes.FromList(list)` | 工厂构造；非法长度/元素/编码报 `ARGUMENT_ERROR` 或 `TypeError` |
+| `.Length` / `.Count` / `b[i]` / `b[start:end:step]` / `.Slice(start, end[, step])` | 长度、索引返回 `int`（支持负索引）、切片与 `Slice` 返回新的 `Bytes` |
+| `.Concat(other)` / `b + other` / `.ToList()` / `x in b` / `for x in b` / `.AsLazy()` | 拼接、转列表、成员判断与迭代 |
+| `.ToHex()` / `.ToBase64()` / `.ToUtf8()` / `.ToUtf8String()` | 十六进制、Base64、UTF-8 解码/转字符串 |
+| `File.WriteBytes` / `ReadBytes` / `AppendBytes`；`Crypto.*Bytes`；`Net.WebSocketClient.SendBinaryAsync`；`Serialization` | 二进制宿主互操作；旧整数列表/数组入参继续兼容 |
+
+### 3.17 并发资源对象
+
+| 类型 | 构造 | 实例方法 |
+|------|------|----------|
+| `Mutex` | `Mutex()` | `Lock()` / `TryLock(timeoutMs)` / `Unlock()` |
+| `Semaphore` | `Semaphore(initial, max)` | `Acquire()` / `TryAcquire(timeoutMs)` / `Release()` |
+| `AtomicInt` | `AtomicInt(value)` | `Get()` / `Value` / `Set(v)` / `Increment()` / `Decrement()` / `Add(delta)` / `CompareAndSet(expected, next)` |
+| `ReadWriteLock` | `ReadWriteLock()` | `AcquireRead()` / `ReleaseRead()` / `AcquireWrite()` / `ReleaseWrite()` / `TryAcquireRead(ms)` / `TryAcquireWrite(ms)` |
+| `CountDownLatch` | `CountDownLatch(count)` | `CountDown()` / `GetCount()` / `WaitTimeout(ms)` |
+| `CyclicBarrier` | `CyclicBarrier(parties)` | `AwaitTimeout(ms)` / `GetParticipantCount()` / `GetWaitingCount()` |
+| `Channel` | `Channel(capacity?)` | `Send(v)` / `TrySend(v, ms)` / `Receive()` / `TryReceive(ms)` / `Close()` / `Id` |
+
+全部支持 `using` 自动释放；释放后调用底层操作按具体资源报错（例如 `InvalidOperationError`）。
+
 ---
 
 ## 4. 标准库模块
@@ -812,7 +853,7 @@ safe <- n?.Let((x) -> x)                  // 接收者为 null 时由安全访�
 **三角与双曲**：`Sin` `Cos` `Tan` `Asin` `Acos` `Atan` `Sinh` `Cosh` `Tanh`（均 `(radians: double)`）、
 `Atan2(y, x)`
 
-**常量与特殊函数**：`GetPi()` · `GetE()` · `Gamma(value)` · `Beta(x, y)`
+**常量与特殊函数**：`PI` · `E`（等价旧名 `GetPi()` / `GetE()`）· `Gamma(value)` · `Beta(x, y)`
 
 **随机**：`Random() -> double` · `RandomInt(minValue: int, maxValue: int) -> int`
 
@@ -838,7 +879,7 @@ PrintLine(Math.GetPi().ToStr())         // 3.141592653589793
 
 ### 4.2 File（31 个）
 
-> 方法名带 `File` 前缀，**不是** `Read` / `Write` / `Exists`。
+> 现代别名（推荐）：`Read` / `Write` / `Append` / `Exists` / `Delete`；旧名 `FileRead` / `FileWrite` / `FileAppend` / `FileExists` / `DeleteFile` 继续保留。字节流接口新增 `WriteBytes` / `ReadBytes` / `AppendBytes`，同时保留 `ReadAllBytes` / `WriteAllBytes` / `AppendAllBytes`，均接受 `Bytes`、`byte[]` 与旧的整数列表/数组。
 
 | 方法 | 签名 |
 |------|------|
@@ -863,9 +904,9 @@ PrintLine(Math.GetPi().ToStr())         // 3.141592653589793
 
 ```old8
 import "File"
-File.FileWrite("/tmp/o8.txt", "hello")
-PrintLine(File.FileRead("/tmp/o8.txt"))
-PrintLine(File.FileExists("/tmp/o8.txt").ToStr())
+File.Write("/tmp/o8.txt", "hello")
+PrintLine(File.Read("/tmp/o8.txt"))
+PrintLine(File.Exists("/tmp/o8.txt").ToStr())
 ```
 
 ### 4.3 Time（25 个）
@@ -924,6 +965,8 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 | `Base64Encode` / `Base64Decode` | `(input: string) -> string` |
 | `XorEncrypt` / `XorDecrypt` | `(input, key: string) -> string` |
 
+二进制 `Bytes` 接口（参数/返回值同时兼容 `Bytes`、`byte[]` 与整数列表）：`Sha256Bytes`、`Sha512Bytes`、`HmacSha256Bytes`、`AesEncryptBytes`、`AesDecryptBytes`、`Base64EncodeBytes`、`Base64DecodeBytes`、`XorBytes`。
+
 > 旧版文档写的 `Crypto.MD5` / `Crypto.SHA1` **不存在**。
 
 ### 4.6 Regex（4 个）
@@ -935,8 +978,7 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 | `RegexMatches` | `(input, pattern, ignoreCase) -> array<string>`（全部匹配） |
 | `RegexReplace` | `(input, pattern, replacement: string, ignoreCase) -> string` |
 
-> 注意参数顺序是 **输入在前、模式在后**，与 .NET/.NET 直觉相反；
-> 且名字带 `Regex` 前缀（`RegexIsMatch` 而非 `Match`）。
+> 现代别名（推荐）：`IsMatch` / `Match` / `Matches` / `Replace` / `Split`；旧名 `RegexIsMatch` / `RegexMatch` / `RegexMatches` / `RegexReplace` 继续保留。参数顺序仍是**输入在前、模式在后**。
 
 ### 4.7 Terminal（5 个）
 
@@ -1273,6 +1315,44 @@ PrintLine(4.Let((x) -> x + 1).ToStr())
 
 导入后在当前执行会话作用域注册 `object` 扩展方法 `Let` 与 `Also`（行为与边界见 [3.15](#315-作用域扩展let--also)）。模块只在被导入的会话中生效，不写入进程级扩展表；未导入会话调用 `Let`/`Also` 报方法未找到。
 
+### 4.14 Path（10 个）
+
+| 方法 | 说明 |
+|------|------|
+| `Join(...)` / `Combine(...)` | 拼接路径片段，支持多个字符串实参或单个字符串列表/数组（最多 6 个顶层实参，列表会展开） |
+| `Normalize(path)` | 统一分隔符并折叠 `.` / `..`，空串返回空串 |
+| `DirName(path)` / `BaseName(path)` | 目录部分 / 文件名部分 |
+| `Extension(path)` / `WithoutExtension(path)` | 扩展名（含点号）/ 去掉扩展名 |
+| `IsAbsolute(path)` | 是否绝对路径（跨平台识别 `/`、`\` 与盘符） |
+| `RelativeTo(path, basePath)` | 计算相对路径；`basePath` 为空时返回规范化路径 |
+| `SeparatorText()` | 当前平台路径分隔符文本 |
+
+### 4.15 Log（13 个）
+
+| 方法 | 说明 |
+|------|------|
+| `Debug(message, fields?)` / `Info` / `Warn` / `Warning` / `Error` | 输出分级日志；`fields` 为字典或键值对序列，展平为 `key=value` 或 JSON `fields` |
+| `SetLevel(level)` / `GetLevel()` | 最低级别：`debug` / `info`（默认）/ `warn` / `error` |
+| `SetFormat(format)` / `GetFormat()` | `text`（默认）或 `json`（时间戳/级别/消息/字段） |
+| `SetOutput(target)` / `GetOutput()` | `stdout`（默认）/ `stderr` / `none` 或文件路径（追加写入） |
+| `IsEnabled(level)` | 指定级别是否达到当前阈值 |
+| `Reset()` | 恢复默认配置 `info` + `text` + `stdout` |
+
+配置按执行会话隔离（同一解释器/虚拟机会话共享，不同会话互不影响）；时间戳为 UTC ISO-8601。
+
+### 4.16 Args（9 个）
+
+`Args.Parse(args?, flags?, options?, positionals?)` 解析命令行参数并返回字典：
+`flags`、`options`、`positionals` 三个分组字典，加上 `args`（全部位置参数）、`extra`（超出声明位置参数的部分）
+以及按参数名直接写入的扁平键（`verbose=true`、`output="..."`、`input="..."`）。`args` 为 `null` 时取当前脚本运行期实参
+（文件命令 `-f/-il/-vm/-execute` 后未识别的实参或 `--` 之后的实参）。
+
+- 规格字符串：标志 `verbose|v`；选项 `output|o`、带默认值 `count|c=1`；位置参数 `["input", "output"]`。
+- 支持 `--flag`、`--option=value`、`--option value`、`-f`、短标志组合（如 `-vq`）、负数作为位置参数与 `--` 终止符。
+- 未知选项、缺少选项取值、给标志传值、非法规格均报 `ARGUMENT_ERROR`。
+- 别名：`ParseArgs` / `ParseArguments`；帮助文本 `Help(programName, description?, flags?, options?, positionals?)` 及 `FormatHelp` / `GenerateHelp`；运行期实参读取 `GetArgs()` 及 `RuntimeArgs` / `Current`。
+- 传入字典时可省略其余规格参数：`Args.Parse(["-v"], {"flags": ["verbose|v"], "options": ["name|n=default"], "positionals": ["file"]})`。
+
 ---
 
 ## 5. 资源管理
@@ -1297,7 +1377,7 @@ using ch {
 `CountDownLatch` `CyclicBarrier` `CancellationTokenSource` —— 即所有返回资源 ID 且配有
 `XxxDispose` 的并发原语。用 try-finally 实现，异常时同样释放。
 
-> **`await using`**：仅在允许挂起的异步函数内使用；资源须非空且提供零参 `DisposeAsync()` 并返回可等待任务。正常、异常、提前返回、跳转和取消都恰好等待释放一次，嵌套资源逆序释放；主体与清理同时失败抛 `AggregateError`（主体错误在前）。解释器与 VM 的清理等待沿用各自异步 worker 线程模型，IL 为原生异步状态机；边界见 [MODE_SUPPORT.md](./MODE_SUPPORT.md#候选语言扩展0117边界2026-12-23)。
+> **`await using`**：仅在允许挂起的异步函数内使用；资源须非空且提供零参 `DisposeAsync()` 并返回可等待任务。正常、异常、提前返回、跳转和取消都恰好等待释放一次，嵌套资源逆序释放；主体与清理同时失败抛 `AggregateError`（主体错误在前）。解释器与 VM 的清理等待沿用各自异步 worker 线程模型（VM 异步生成器在 `await` 处采用状态机挂起/续体恢复，不阻塞调用线程；解释器异步生成器步骤改用专用后台线程避免占用线程池）；IL 为原生异步状态机；边界见 [MODE_SUPPORT.md](./MODE_SUPPORT.md#候选语言扩展0117边界2026-12-23)。
 
 ---
 
@@ -1426,6 +1506,13 @@ TestRunner.Describe("数学", () -> {
 ### 6.4 TaskScheduler
 
 `TaskScheduler.Default` 返回默认任务调度器，可传给需要调度器的 API。
+
+### 6.5 `@test` / `@beforeEach` / `@afterEach` 与 `test` 子命令
+
+`@test` 标记无参（可为 `async func`）测试函数，`@beforeEach` / `@afterEach` 标记同文件内每个用例前后运行的无参钩子；
+装饰器不包装函数，只按执行会话登记。测试函数可用 `Assert` / `Mock` / `TestRunner`，失败会被记录并计入退出码。
+`old8 test [--mode f|il|vm] [--filter 关键字] [文件或目录...]` 递归发现 `*_test.old8` / `*.test.old8`，逐文件执行并复用
+`TestRunner` 输出详细结果与汇总，任一用例失败返回非零退出码。详见 [CLI_GUIDE](./CLI_GUIDE.md#test-子命令)。
 
 ---
 

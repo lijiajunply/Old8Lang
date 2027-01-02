@@ -202,6 +202,10 @@
     {
       "path": "tests/Old8Lang.Tests.Conformance/Infrastructure/BackendAdapters.cs",
       "reason": "Conformance 进程内后端适配器基础设施：Stopwatch 用于每用例超时与耗时观测，非性能用例"
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Integration/Cli/W6ExperienceTests.cs",
+      "reason": "W6 功能/并发正确性回归：延时用于验证异步生成器非阻塞等待与取消清理，需在默认档执行而非 Performance 档"
     }
   ]
 }

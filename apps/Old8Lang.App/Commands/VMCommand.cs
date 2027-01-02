@@ -67,11 +67,16 @@ public class VMCommand : ICommand
         var profile = false;           // --profile：执行后打印性能报告
         var debugSession = false;      // --debug-session：交互式断点/单步
         var breakLines = new List<int>(); // --break <行号>（可重复）
-        var perfOptions = PerformanceCliOptions.Parse(args);
+        var scriptArgs = new List<string>();
 
-        // 解析参数
-        for (int i = 0; i < args.Length; i++)
+        // 解析参数；其余（或 -- 之后的）实参作为脚本运行期 Args 传给程序。
+        for (int i = 1; i < args.Length; i++)
         {
+            if (args[i] == "--")
+            {
+                for (var j = i + 1; j < args.Length; j++) scriptArgs.Add(args[j]);
+                break;
+            }
             if (args[i] == "-D" && i + 1 < args.Length)
             {
                 symbols.Add(args[i + 1]);
@@ -120,7 +125,21 @@ public class VMCommand : ICommand
             {
                 typeInferenceDebug = true;
             }
+            else if (args[i] is "--perf" or "--perf-detailed")
+            {
+                // 由 PerformanceCliOptions 消费
+            }
+            else if (args[i] == "--perf-output" && i + 1 < args.Length)
+            {
+                i++;
+            }
+            else
+            {
+                scriptArgs.Add(args[i]);
+            }
         }
+
+        var perfOptions = PerformanceCliOptions.Parse(args);
 
         // --perf 与 --profile 共用 VMProfiler：前者额外输出运行时内存段，并支持落盘。
         profile = profile || perfOptions.Requested;
@@ -273,7 +292,10 @@ public class VMCommand : ICommand
 
             try
             {
-                vm.Execute();
+                using (ScriptArguments.Push(scriptArgs))
+                {
+                    vm.Execute();
+                }
             }
             catch (VmDebugSession.AbortException)
             {

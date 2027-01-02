@@ -13,7 +13,7 @@ public class AsyncResultPropagationContractTests
                 return Result<int, string>.Ok(2)
             }
             async func next(fail:bool):Result<int, string> {
-                value <- (await read(fail))?
+                value <-? await read(fail)
                 return Result<int, string>.Ok(value + 1)
             }
             PrintLine((await next(false)).GetOrNull())
@@ -22,7 +22,7 @@ public class AsyncResultPropagationContractTests
             """, "3\ntrue\n2"),
         Contract.Ok("SYN-ERR-007-S2-SYNC-NULL", "SYN-ERR-007:normal", """
             async func next():Result<string?, string> {
-                value <- Result<string?, string>.Ok(null)?
+                value <-? Result<string?, string>.Ok(null)
                 return Result<string?, string>.Ok(value)
             }
             PrintLine((await next()).IsSuccess())
@@ -35,7 +35,7 @@ public class AsyncResultPropagationContractTests
                 value <- 7
                 defer { events <- events + "d" }
                 try {
-                    value <- (await read())?
+                    value <-? (await read())
                     events <- events + "unreachable"
                 } finally { events <- events + value.ToStr() }
                 return Result<int, string>.Ok(value)
@@ -59,78 +59,78 @@ public class AsyncResultPropagationContractTests
         Contract.Error("SYN-ERR-007-S2-TASK-NOT-AWAITED", "SYN-ERR-007:normal", """
             async func read():Result<int, string> { return Result<int, string>.Ok(1) }
             async func sample():Result<int, string> {
-                value <- read()?
+                value <-? read()
                 return Result<int, string>.Ok(value)
             }
             await sample()
             """, code: "TYPE_ERROR", line: 3),
         Contract.Error("SYN-ERR-007-S2-ERROR-TYPE", "SYN-ERR-007:normal", """
             async func sample():Result<int, string> {
-                value <- Result<int, int>.Err(2)?
+                value <-? Result<int, int>.Err(2)
                 return Result<int, string>.Ok(value)
             }
             await sample()
             """, code: "TYPE_ERROR", line: 2),
         Contract.Error("SYN-ERR-007-S2-NONRESULT", "SYN-ERR-007:normal", """
             async func sample():Result<int, string> {
-                value <- 1?
+                value <-? 1
                 return Result<int, string>.Ok(value)
             }
             await sample()
             """, code: "TYPE_ERROR", line: 2),
         Contract.Ok("SYN-ERR-007-S2-DIFFERENT-SUCCESS-TYPE", "SYN-ERR-007:normal", """
             async func sample():Result<string, string> {
-                value <- Result<int, string>.Ok(2)?
+                value <-? Result<int, string>.Ok(2)
                 return Result<string, string>.Ok(value.ToStr())
             }
             PrintLine((await sample()).GetOrNull())
             """, "2"),
         Contract.Error("SYN-ERR-007-S2-TASK-RETURN-DECLARATION", "SYN-ERR-007:normal", """
             async func sample():Task<Result<int, string>> {
-                value <- Result<int, string>.Ok(2)?
+                value <-? Result<int, string>.Ok(2)
                 return Result<int, string>.Ok(value)
             }
             await sample()
             """, code: "TYPE_ERROR", line: 2)
-            .StageIn(ExecutionMode.Il, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播")
-            .StageIn(ExecutionMode.Vm, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播")
-            .StageIn(ExecutionMode.VmRoundTrip, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播"),
+            .StageIn(ExecutionMode.Il, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播")
+            .StageIn(ExecutionMode.Vm, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播")
+            .StageIn(ExecutionMode.VmRoundTrip, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播"),
         Contract.Error("SYN-ERR-007-S2-USER-RESULT-IDENTITY", "SYN-ERR-007:normal", """
             union Result<T, E> {
                 Ok(value:T)
                 Err(error:E)
             }
             async func sample():Result<int, string> {
-                value <- Result<int, string>.Ok(2)?
+                value <-? Result<int, string>.Ok(2)
                 return Result<int, string>.Ok(value)
             }
             await sample()
             """, code: "TYPE_ERROR", line: 6)
-            .StageIn(ExecutionMode.Il, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播")
-            .StageIn(ExecutionMode.Vm, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播")
-            .StageIn(ExecutionMode.VmRoundTrip, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播"),
+            .StageIn(ExecutionMode.Il, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播")
+            .StageIn(ExecutionMode.Vm, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播")
+            .StageIn(ExecutionMode.VmRoundTrip, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播"),
         Contract.Error("SYN-ERR-007-S2-CAPTURED-TARGET-BLOCKER", "SYN-ERR-007:normal", """
             async func outer():Result<int, string> {
                 value <- 7
                 async func inner():Result<int, string> {
-                    value <- Result<int, string>.Ok(2)?
+                    value <-? Result<int, string>.Ok(2)
                     return Result<int, string>.Ok(value)
                 }
                 return await inner()
             }
             await outer()
             """, code: "TYPE_ERROR", line: 4)
-            .StageIn(ExecutionMode.Il, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播")
-            .StageIn(ExecutionMode.Vm, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播")
-            .StageIn(ExecutionMode.VmRoundTrip, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-后缀传播"),
-        Contract.Error("SYN-ERR-007-S2-PARENS", "SYN-ERR-007:negative_syntax", """
+            .StageIn(ExecutionMode.Il, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播")
+            .StageIn(ExecutionMode.Vm, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播")
+            .StageIn(ExecutionMode.VmRoundTrip, ExecutionStage.Compile, "Docs/Old8Lang_Grammar.md#94-result-传播"),
+        Contract.Error("SYN-ERR-007-S2-OLD-SYNTAX", "SYN-ERR-007:negative_syntax", """
             async func sample():Result<int, string> {
                 value <- await read()?
             }
-            """, code: "SYNTAX_ERROR", line: 2, stage: ExecutionStage.Parse),
+            """, code: "SYNTAX_ERROR", line: 3, stage: ExecutionStage.Parse),
         Contract.Error("SYN-ERR-007-S2-NO-DECLARATION", "SYN-ERR-007:negative_syntax", """
             async func sample() {
-                value <- read()?
+                value <-? read()
             }
             """, code: "SYNTAX_ERROR", line: 2, stage: ExecutionStage.Parse)
     ];

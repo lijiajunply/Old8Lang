@@ -21,6 +21,18 @@ public class PlaygroundRunnerTests
     }
 
     [Fact]
+    public void SynchronousResult_IsNotRejectedAsAsync()
+    {
+        var (result, output) = PlaygroundHarness.Run("""
+            PrintLine(Result<int, string>.Ok(1).GetOrNull())
+            PrintLine(Result<int, string>.Err("bad").IsFailure())
+            """);
+
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.Equal("1\ntrue\n", output);
+    }
+
+    [Fact]
     public void RuntimeError_KeepsEarlierOutput_AndHasNoTerminalColors()
     {
         var (result, output) = PlaygroundHarness.Run("PrintLine(\"before\")\nx <- [1][5]");

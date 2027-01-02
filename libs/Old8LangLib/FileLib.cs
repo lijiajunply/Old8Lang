@@ -125,6 +125,45 @@ public static class FileLib
         File.AppendAllBytes(path, bytes);
     }
 
+    // ===== 推荐的现代简洁命名（旧 FileFileXxx 入口继续保留） =====
+
+    /// <summary>读取文件内容为字符串。</summary>
+    public static string Read(string path, Encoding? encoding = null) => FileRead(path, encoding);
+
+    /// <summary>读取文件内容为字符串数组，每行为一个元素。</summary>
+    public static string[] ReadLines(string path, Encoding? encoding = null) => FileReadLines(path, encoding);
+
+    /// <summary>将字符串内容写入文件。</summary>
+    public static void Write(string path, string content, Encoding? encoding = null) =>
+        FileWrite(path, content, encoding);
+
+    /// <summary>将字符串数组写入文件，每行一个元素。</summary>
+    public static void WriteLines(string path, string[] lines, Encoding? encoding = null) =>
+        FileWriteLines(path, lines, encoding);
+
+    /// <summary>将字符串内容追加到文件末尾。</summary>
+    public static void Append(string path, string content, Encoding? encoding = null) =>
+        FileAppend(path, content, encoding);
+
+    /// <summary>将字符串数组追加到文件末尾，每行一个元素。</summary>
+    public static void AppendLines(string path, string[] lines, Encoding? encoding = null) =>
+        FileAppendLines(path, lines, encoding);
+
+    /// <summary>检查文件是否存在。</summary>
+    public static bool Exists(string path) => FileExists(path);
+
+    /// <summary>删除文件。</summary>
+    public static void Delete(string path) => DeleteFile(path);
+
+    /// <summary>读取文件内容为字节数组。</summary>
+    public static byte[] ReadBytes(string path) => ReadAllBytes(path);
+
+    /// <summary>将字节数组写入文件。</summary>
+    public static void WriteBytes(string path, byte[] bytes) => WriteAllBytes(path, bytes);
+
+    /// <summary>将字节数组追加到文件末尾。</summary>
+    public static void AppendBytes(string path, byte[] bytes) => AppendAllBytes(path, bytes);
+
     /// <summary>
     /// 复制文件
     /// </summary>

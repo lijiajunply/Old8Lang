@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.Bytecode.Core;
 
 // ReSharper disable once CheckNamespace
@@ -50,14 +51,14 @@ public partial class VirtualMachine
             case OpCode.ChannelSend:
             {
                 var value = Stack.PopObject()!;
-                var channelId = Stack.PopInt32();
+                var channelId = PopChannelId();
                 Concurrency.ResourceManager.SendChannel(channelId, value);
             }
                 break;
 
             case OpCode.ChannelReceive:
             {
-                var channelId = Stack.PopInt32();
+                var channelId = PopChannelId();
                 var value = Concurrency.ResourceManager.ReceiveChannel(channelId);
                 Stack.PushObject(value);
             }
@@ -65,7 +66,7 @@ public partial class VirtualMachine
 
             case OpCode.ChannelClose:
             {
-                var channelId = Stack.PopInt32();
+                var channelId = PopChannelId();
                 Concurrency.ResourceManager.CloseChannel(channelId);
             }
                 break;
@@ -75,7 +76,7 @@ public partial class VirtualMachine
                 // 栈顶: timeoutMs, value, channelId
                 var timeoutMs = Stack.PopInt32();
                 var value = Stack.PopObject()!;
-                var channelId = Stack.PopInt32();
+                var channelId = PopChannelId();
                 var success = Concurrency.ResourceManager.TrySendChannel(channelId, value, timeoutMs);
                 Stack.PushBool(success);
             }
@@ -85,7 +86,7 @@ public partial class VirtualMachine
             {
                 // 栈顶: timeoutMs, channelId
                 var timeoutMs = Stack.PopInt32();
-                var channelId = Stack.PopInt32();
+                var channelId = PopChannelId();
                 var result = Concurrency.ResourceManager.TryReceiveChannel(channelId, timeoutMs);
                 Stack.PushObject(result);
             }
@@ -93,7 +94,7 @@ public partial class VirtualMachine
 
             case OpCode.ChannelIsClosed:
             {
-                var channelId = Stack.PopInt32();
+                var channelId = PopChannelId();
                 var isClosed = Concurrency.ResourceManager.IsChannelClosed(channelId);
                 Stack.PushBool(isClosed);
             }
@@ -123,5 +124,11 @@ public partial class VirtualMachine
             }
                 break;
         }
+    }
+
+    private int PopChannelId()
+    {
+        var value = Stack.PopObject();
+        return ConcurrencyResourceLangValue.ResolveResourceId(value, new SourcePosition());
     }
 }

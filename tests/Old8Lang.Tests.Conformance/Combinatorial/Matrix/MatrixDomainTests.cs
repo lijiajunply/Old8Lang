@@ -39,7 +39,7 @@ public class MatrixDomainTests
         Assert.Equal(ExecutionStage.Parse, finallyError.ExpectedStage);
         Assert.Equal("SYNTAX_ERROR", finallyError.ErrorCode);
         Assert.Equal(6, finallyError.ExpectedLine);
-        Assert.Equal("parsed <- parse()?", finallyCase.SourceCode.Split('\n')[5].Trim());
+        Assert.Equal("parsed <-? parse()", finallyCase.SourceCode.Split('\n')[5].Trim());
         Assert.Contains("func ctxHostRun():Result<int, string>", finallyCase.SourceCode);
         Assert.Contains("} finally {", finallyCase.SourceCode);
 

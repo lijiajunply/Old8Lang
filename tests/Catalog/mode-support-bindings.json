@@ -179,7 +179,7 @@
       "`break` / `continue` / `return`": [
         "SYN-CTL-007"
       ],
-      "Result 后缀传播 `v <- expr?`": [
+      "Result 传播 `v <-? expr`": [
         "SYN-ERR-007"
       ],
       "`while` 循环不变量": [
@@ -263,6 +263,9 @@
       ],
       "访问修饰符": [
         "SYN-OOP-001:public_private_static"
+      ],
+      "形参解构（元组/对象/列表）": [
+        "SYN-FN-011"
       ]
     },
     "7. 类和面向对象": {
@@ -314,6 +317,9 @@
       ],
       "泛型/命名元组与实参展开": [
         "SYN-COL-008"
+      ],
+      "类/接口/Mixin/Record 异步方法": [
+        "SYN-OOP-014"
       ]
     },
     "8. 异步编程": {
@@ -371,6 +377,9 @@
       "`Task.Retry` / `task.WithTimeout`": [
         "API-STC-064",
         "API-INS-427"
+      ],
+      "类/接口/Mixin/Record `async func`": [
+        "SYN-OOP-014"
       ]
     },
     "9. 并发编程": {
@@ -474,6 +483,9 @@
         "API-INS-212",
         "API-INS-213",
         "API-INS-214"
+      ],
+      "并发资源类入口（`Mutex()`/`Semaphore()`/`Channel()`/`AtomicInt()`/`ReadWriteLock()`/`CountDownLatch()`/`CyclicBarrier()`）": [
+        "SYN-ERR-010"
       ]
     },
     "10. 异常处理": {
@@ -539,6 +551,18 @@
       "官方按需源码模块（`import \"Scope\"`）": [
         "API-INS-444",
         "API-INS-445"
+      ],
+      "`Path` / `Log` / `Args` 工程模块": [
+        "API-MOD-344",
+        "API-MOD-345",
+        "API-MOD-346"
+      ],
+      "标准库现代别名": [
+        "SYN-MOD-013"
+      ],
+      "原生 `Set<T>` / `Bytes`": [
+        "SYN-COL-011",
+        "SYN-COL-012"
       ]
     },
     "12. 外部互操作": {
@@ -826,6 +850,10 @@
       "WebAPI 服务端 (`Net.WebApiServer`)": [
         "API-MOD-305",
         "API-MOD-306"
+      ],
+      "`@test` / `@beforeEach` / `@afterEach` 与 `test` 子命令": [
+        "API-CLI-005",
+        "SYN-FN-004"
       ]
     }
   }

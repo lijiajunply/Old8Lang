@@ -128,6 +128,38 @@ public partial class FuncLangValue : ImportInfo
     }
 
     /// <summary>
+    /// 创建只替换装饰器列表的函数副本，不修改按语法节点缓存的原始函数值。
+    /// </summary>
+    internal FuncLangValue WithDecorators(List<FunctionDecorator>? decorators)
+    {
+        return new FuncLangValue(
+            Id,
+            Ids is null ? [] : [.. Ids],
+            BlockStatement,
+            GenericParameters,
+            Position,
+            IsLambda)
+        {
+            DeclaredFunctionType = DeclaredFunctionType,
+            TypeArgumentMapping = TypeArgumentMapping,
+            CapturedScope = CapturedScope,
+            CapturedHomeManager = CapturedHomeManager,
+            CapturedHomeTokens = CapturedHomeTokens,
+            CapturedHomeThreadId = CapturedHomeThreadId,
+            CapturedFrame = CapturedFrame,
+            DeclaringManager = DeclaringManager,
+            StaticDeclaringClassName = StaticDeclaringClassName,
+            CachedDefaultValues = CachedDefaultValues,
+            DocComment = DocComment,
+            Decorators = decorators,
+            IsDeclarationOnly = IsDeclarationOnly,
+            Contract = Contract,
+            OwnerContract = OwnerContract,
+            ContractSyntax = ContractSyntax
+        };
+    }
+
+    /// <summary>
     /// 文档注释内容
     /// 存储通过 /// 语法编写的函数文档注释（结构化）
     /// </summary>

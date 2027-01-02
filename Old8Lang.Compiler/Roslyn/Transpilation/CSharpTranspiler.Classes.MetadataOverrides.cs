@@ -96,8 +96,10 @@ public sealed partial class CSharpTranspiler
         writer.Indent();
         var annotatedSignatures = decl.Methods
             .Where(static method => !method.IsStatic)
-            .Select(static method => (method.Name, Arity: method.Syntax.Parameters.Count,
-                Annotation: method.Syntax.Id?.AssumptionType))
+            .Select(method => (method.Name, Arity: method.Syntax.Parameters.Count,
+                Annotation: method.IsAsync && !ContainsYield(method.Syntax.Body)
+                    ? "Task"
+                    : method.Syntax.Id?.AssumptionType))
             .Where(static signature => signature.Annotation is not null)
             .Distinct()
             .ToList();

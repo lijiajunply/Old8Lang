@@ -274,6 +274,7 @@ public abstract class Program
         CommandRegistry.Register(new CommandAlias("compile-dll", buildDllCommand, "build-dll 命令的别名"));
 
         CommandRegistry.Register(new SyntaxTestCommand());
+        CommandRegistry.Register(new TestCommand());
         CommandRegistry.Register(new CheckCommand());
         CommandRegistry.Register(new RunCommand());
         CommandRegistry.Register(new SessionCommand());
@@ -379,6 +380,13 @@ public abstract class Program
         for (var i = 0; i < args.Length; i++)
         {
             var arg = args[i];
+            if (arg == "--")
+            {
+                // -- 之后保留给脚本运行期实参，不做 CLI 测试选项解析。
+                for (var j = i; j < args.Length; j++) processed.Add(args[j]);
+                break;
+            }
+
             if (arg == "--test-filter" && i + 1 < args.Length)
             {
                 filters.Add(args[++i]);
@@ -419,7 +427,9 @@ public abstract class Program
     /// </summary>
     private static string[] ParseCoverageOption(string[] args, out string? reportPath)
     {
-        var index = Array.IndexOf(args, "--coverage");
+        var separatorIndex = Array.IndexOf(args, "--");
+        var searchLength = separatorIndex >= 0 ? separatorIndex : args.Length;
+        var index = Array.IndexOf(args, "--coverage", 0, searchLength);
         if (index < 0 || index + 1 >= args.Length)
         {
             reportPath = null;
@@ -437,6 +447,12 @@ public abstract class Program
 
         for (int i = 0; i < processedArgs.Count; i++)
         {
+            if (processedArgs[i] == "--")
+            {
+                // -- 之后是脚本运行期实参，不再按 CLI 调试/日志选项处理。
+                break;
+            }
+
             if (processedArgs[i] is "-d" or "--debug")
             {
                 debugEnabled = true;

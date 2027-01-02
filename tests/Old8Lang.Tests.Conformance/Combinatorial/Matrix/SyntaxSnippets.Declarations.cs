@@ -292,6 +292,49 @@ internal static partial class SyntaxSnippets
         new("SYN-MOD-012", "type Age <- int where 0 <= value <= 150", """
             age:Age <- 30
             PrintLine(age)
-            """, "30")
+            """, "30"),
+
+        new("SYN-FN-011", """
+            func dist((x1, y1), (x2, y2)) {
+                dx <- x1 - x2
+                dy <- y1 - y2
+                return dx * dx + dy * dy
+            }
+            func greet({name, age}) { return name + age.ToStr() }
+            """, """
+            PrintLine(dist((1, 2), (4, 6)))
+            PrintLine(greet({"name": "A", "age": 3}))
+            """, """
+            25
+            A3
+            """),
+
+        new("SYN-OOP-014", """
+            class AsyncCalc {
+                public async func add(x:int):int {
+                    await Task.Delay(1)
+                    return x + 1
+                }
+            }
+            """, "PrintLine(await AsyncCalc().add(4))", "5")
+        {
+            RejectsDeferred = true,
+            ScopeReason = "defer 块内不允许 await，语法规定在解析期报 SYNTAX_ERROR",
+            ScopeAnchor = "Docs/MODE_SUPPORT.md#8-异步编程"
+        },
+
+        new("SYN-CTL-009", "", """
+            const <- 2
+            ro: const <- 1
+            PrintLine(ro + const)
+            """, "3"),
+
+        new("SYN-MOD-013", "import Math\nimport Regex", """
+            PrintLine(Math.PI == Math.GetPi())
+            PrintLine(Regex.IsMatch("a1", "\\d+"))
+            """, """
+            true
+            true
+            """)
     ];
 }

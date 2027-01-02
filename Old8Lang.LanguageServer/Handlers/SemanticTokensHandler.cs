@@ -230,6 +230,7 @@ public class SemanticTokensHandler(DocumentManager documentManager, DslEditorSer
             case LangTokenType.Percent:     // %
             case LangTokenType.Caret:       // ^
             case LangTokenType.Assignment:
+            case LangTokenType.ResultPropagationAssignment:
             case LangTokenType.Equals:      // ==
             case LangTokenType.NotEquals:   // !=
             case LangTokenType.GreaterThan: // >

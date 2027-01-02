@@ -70,6 +70,10 @@ public sealed class PatternConditionExpression : Operation
                 foreach (var element in tuplePattern.Elements)
                     CollectNames(element, names);
                 break;
+            case StructuralOrPattern orPattern:
+                if (orPattern.Alternatives.Count > 0)
+                    CollectNames(orPattern.Alternatives[0], names);
+                break;
         }
     }
 
