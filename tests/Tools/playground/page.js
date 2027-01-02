@@ -86,18 +86,272 @@ export async function testPage({ test, check, equal, sleep }) {
   });
 
   const examples = await (await fetch("/__test__/examples.json")).json();
-  for (const [index, { file, stdout }] of examples.entries()) {
+  for (const [index, { file, stdout, gui }] of examples.entries()) {
     await test(`页面：示例 ${file}`, async () => {
       const source = await (await fetch(`/examples/${file}`)).text();
       const select = page.$("examples");
       select.value = String(index);
       select.dispatchEvent(new Event("change"));
       await waitFor(() => page.text === source, "示例载入");
-      await page.run();
+      if (gui) {
+        await page.ready();
+        page.$("run").click();
+        await waitFor(() => !page.$("gui-preview").hidden &&
+          page.document.querySelector("#gui-root .o8-window"), "GUI 预览挂载");
+        equal(page.output, "", "交互前输出");
+        page.document.querySelector("#gui-root .o8-window-close").click();
+        await page.ready();
+        await sleep(50);
+      } else {
+        await page.run();
+      }
       equal(page.output, stdout, "输出");
       check(page.status.startsWith("运行完成"), page.status);
     });
   }
+
+  await test("页面：GUI 预览交互、异步按钮与关闭后续语句", async () => {
+    const source = [
+      'import "Gui"',
+      'count <- Gui.State(0)',
+      'async func Slow() {',
+      '    await Task.Delay(150)',
+      '    count.Set(count.Get() + 10)',
+      '    PrintLine("slow-done")',
+      '}',
+      'func Body() {',
+      '    return Gui.VStack([',
+      '        Gui.Text("计数=" + count.Get().ToStr()),',
+      '        Gui.Button("加一", () -> { count.Set(count.Get() + 1); PrintLine("clicked") }),',
+      '        Gui.Button("异步", Slow)',
+      '    ])',
+      '}',
+      'Gui.Run("交互测试", Body)',
+      'PrintLine("after-gui=" + count.Get().ToStr())',
+    ].join("\n");
+    page.frame.contentWindow.history.replaceState(null, "", "/index.html");
+    page.frame.contentWindow.location.hash = await encodeShare(source);
+    await waitFor(() => page.text === source, "代码载入");
+    await page.ready();
+    page.$("run").click();
+    await waitFor(() => !page.$("gui-preview").hidden &&
+      page.document.querySelector("#gui-root .o8-window"), "GUI 预览挂载");
+    await waitFor(() => page.document.querySelector("#gui-root .o8-text")?.textContent === "计数=0", "首帧文本");
+    equal([page.$("run").textContent, page.output], ["停止", ""], "交互态按钮与输出");
+    check(page.status.includes("预览"), page.status);
+
+    const clickButton = (label) => {
+      const button = [...page.document.querySelectorAll("#gui-root .o8-btn")]
+        .find((item) => item.textContent === label);
+      check(button, `找不到按钮 ${label}`);
+      button.click();
+    };
+    clickButton("加一");
+    await waitFor(() => [...page.document.querySelectorAll("#gui-root .o8-text")]
+      .some((item) => item.textContent === "计数=1"), "同步按钮刷新");
+    await waitFor(() => page.output === "clicked\n", "回调输出");
+    equal(page.document.querySelector("#gui-root .o8-btn").disabled, false, "按钮不得禁用");
+
+    clickButton("异步");
+    await waitFor(() => [...page.document.querySelectorAll("#gui-root .o8-btn")]
+      .some((item) => item.textContent === "异步" && item.classList.contains("o8-busy")), "异步按钮忙碌态");
+    await waitFor(() => [...page.document.querySelectorAll("#gui-root .o8-text")]
+      .some((item) => item.textContent === "计数=11") && page.output.includes("slow-done\n"), "异步按钮完成");
+    await waitFor(() => ![...page.document.querySelectorAll("#gui-root .o8-btn")]
+      .some((item) => item.textContent === "异步" && item.classList.contains("o8-busy")), "忙碌态清除");
+
+    page.document.querySelector("#gui-root .o8-window-close").click();
+    await page.ready();
+    await waitFor(() => page.output.includes("after-gui=11\n"), "关闭后续语句");
+    await sleep(50);
+    equal(page.$("gui-preview").hidden, true, "结束后收起预览");
+    check(page.status.startsWith("运行完成"), page.status);
+  });
+
+  await test("页面：GUI 交互态停止与恢复", async () => {
+    const source = [
+      'import "Gui"',
+      'func Body() {',
+      '    return Gui.Text("等待关闭")',
+      '}',
+      'Gui.Run("停止测试", Body)',
+      'PrintLine("不应输出")',
+    ].join("\n");
+    page.frame.contentWindow.history.replaceState(null, "", "/index.html");
+    page.frame.contentWindow.location.hash = await encodeShare(source);
+    await waitFor(() => page.text === source, "代码载入");
+    await page.ready();
+    page.$("run").click();
+    await waitFor(() => !page.$("gui-preview").hidden &&
+      page.document.querySelector("#gui-root .o8-window"), "GUI 预览挂载");
+    equal(page.$("run").textContent, "停止", "交互态按钮");
+    page.$("run").click();
+    await page.ready();
+    await sleep(50);
+    equal([page.output, page.status], ["", "已停止"], "停止后");
+    equal(page.$("gui-preview").hidden, true, "停止后收起预览");
+
+    const next = 'PrintLine("恢复")';
+    page.frame.contentWindow.history.replaceState(null, "", "/index.html");
+    page.frame.contentWindow.location.hash = await encodeShare(next);
+    await waitFor(() => page.text === next, "恢复代码载入");
+    await page.run();
+    equal(page.output, "恢复\n", "停止后可再次运行");
+  });
+
+  await test("页面：GUI 全控件、多窗口与异步按钮", async () => {
+    const source = [
+      'import "Gui"',
+      'count <- Gui.State(0)',
+      'name <- Gui.State("")',
+      'agreed <- Gui.State(false)',
+      'pick <- Gui.State("a")',
+      'level <- Gui.State(0.5)',
+      'async func Slow() {',
+      '    await Task.Delay(200)',
+      '    count.Set(count.Get() + 1)',
+      '    PrintLine("slow")',
+      '}',
+      'func ChildBody() {',
+      '    return Gui.VStack([Gui.Text("子窗口:" + count.Get().ToStr())]).Padding(6)',
+      '}',
+      'func Body() {',
+      '    return Gui.VStack([',
+      '        Gui.Text("计数=" + count.Get().ToStr()).FontSize(18),',
+      '        Gui.Button("加一", () -> { count.Set(count.Get() + 1) }),',
+      '        Gui.Button("异步", Slow),',
+      '        Gui.Button("开窗", () -> { Gui.OpenWindow("子窗口", ChildBody) }),',
+      '        Gui.HStack([Gui.Text("横栈"), Gui.Text("内容")]).Spacing(8),',
+      '        Gui.VStack([Gui.Text("内边距")]).Padding(10),',
+      '        Gui.TextField("名字", name.Bind()),',
+      '        Gui.Checkbox("同意", agreed.Bind()),',
+      '        Gui.Select(["a", "b"], pick.Bind()),',
+      '        Gui.Slider(0.0, 1.0, level.Bind()),',
+      '        Gui.Scroll(Gui.VStack([Gui.Text("滚动")])),',
+      '        Gui.Table(["列一", "列二"], [{"列一": "1", "列二": "2"}]),',
+      '        Gui.Text("状态:" + name.Get() + "/" + agreed.Get().ToStr() + "/" + pick.Get() + "/" + level.Get().ToStr())',
+      '    ]).Spacing(6)',
+      '}',
+      'Gui.Run("全控件", Body)',
+      'PrintLine("after=" + count.Get().ToStr() + "," + name.Get() + "," + agreed.Get().ToStr() + "," + pick.Get() + "," + level.Get().ToStr())',
+    ].join("\n");
+    page.frame.contentWindow.history.replaceState(null, "", "/index.html");
+    page.frame.contentWindow.location.hash = await encodeShare(source);
+    await waitFor(() => page.text === source, "代码载入");
+    await page.ready();
+    page.$("run").click();
+    await waitFor(() => !page.$("gui-preview").hidden &&
+      page.document.querySelector("#gui-root .o8-window"), "GUI 预览挂载");
+
+    const root = () => page.document.querySelector("#gui-root");
+    const counts = () => ({
+      text: root().querySelectorAll(".o8-text").length,
+      buttons: root().querySelectorAll("button.o8-btn").length,
+      hstack: root().querySelectorAll(".o8-hstack").length,
+      pad: root().querySelectorAll(".o8-pad").length,
+      textField: root().querySelectorAll("input.o8-input").length,
+      checkbox: root().querySelectorAll(".o8-check input").length,
+      select: root().querySelectorAll("select.o8-select").length,
+      slider: root().querySelectorAll('input.o8-slider[step="any"]').length,
+      scroll: root().querySelectorAll(".o8-scroll").length,
+      table: root().querySelectorAll(".o8-table-wrap .o8-table").length,
+    });
+    const initial = counts();
+    check(initial.text >= 4 && initial.buttons >= 3 && initial.hstack === 1 && initial.pad === 1 &&
+      initial.textField === 1 && initial.checkbox === 1 && initial.select === 1 &&
+      initial.slider === 1 && initial.scroll === 1 && initial.table === 1, JSON.stringify(initial));
+
+    const clickButton = (label, scope = root()) => {
+      const button = [...scope.querySelectorAll(".o8-btn")].find((item) => item.textContent === label);
+      check(button, `找不到按钮 ${label}`);
+      button.click();
+    };
+    const hasText = (expected) => [...root().querySelectorAll(".o8-text")]
+      .some((item) => item.textContent === expected);
+
+    clickButton("加一");
+    await waitFor(() => hasText("计数=1"), "同步按钮刷新");
+    clickButton("异步");
+    await waitFor(() => [...root().querySelectorAll(".o8-btn")]
+      .some((item) => item.textContent === "异步" && item.classList.contains("o8-busy")), "异步按钮忙碌态");
+    await waitFor(() => hasText("计数=2") && page.output.includes("slow\n") &&
+      ![...root().querySelectorAll(".o8-btn")]
+        .some((item) => item.textContent === "异步" && item.classList.contains("o8-busy")), "异步按钮完成");
+
+    const field = root().querySelector("input.o8-input");
+    field.focus();
+    field.value = "小明";
+    field.dispatchEvent(new page.frame.contentWindow.Event("input", { bubbles: true }));
+    await waitFor(() => hasText("状态:小明/false/a/0.5"), "TextField 写回");
+
+    root().querySelector(".o8-check input").click();
+    await waitFor(() => hasText("状态:小明/true/a/0.5"), "Checkbox 写回");
+
+    const select = root().querySelector("select.o8-select");
+    select.value = "b";
+    select.dispatchEvent(new page.frame.contentWindow.Event("change", { bubbles: true }));
+    await waitFor(() => hasText("状态:小明/true/b/0.5"), "Select 写回");
+
+    const slider = root().querySelector("input.o8-slider");
+    slider.value = "0.25";
+    slider.dispatchEvent(new page.frame.contentWindow.Event("input", { bubbles: true }));
+    await waitFor(() => hasText("状态:小明/true/b/0.25"), "Slider 写回");
+
+    clickButton("开窗");
+    await waitFor(() => root().querySelectorAll(".o8-window").length === 2, "子窗口挂载");
+    [...root().querySelectorAll(".o8-window-tab")].find((tab) => tab.textContent === "子窗口").click();
+    await waitFor(() => root().querySelector(".o8-window-active").textContent.includes("子窗口:2"), "子窗口内容");
+    [...root().querySelectorAll(".o8-window-tab")].find((tab) => tab.textContent === "全控件").click();
+    await waitFor(() => root().querySelector(".o8-window-active").textContent.includes("计数=2") &&
+      root().querySelector(".o8-window-active .o8-window-title").textContent === "全控件", "切回主窗口");
+    [...root().querySelectorAll(".o8-window-tab")].find((tab) => tab.textContent === "子窗口").click();
+    await waitFor(() => root().querySelector(".o8-window-active").textContent.includes("子窗口:2") &&
+      root().querySelector(".o8-window-active .o8-window-title").textContent === "子窗口", "切回子窗口");
+    root().querySelector(".o8-window-active .o8-window-close").click();
+    await waitFor(() => root().querySelectorAll(".o8-window").length === 1, "子窗口关闭");
+
+    root().querySelector(".o8-window-close").click();
+    await page.ready();
+    await waitFor(() => page.output.includes("after=2,小明,true,b,0.25\n"), "关闭后续输出");
+    equal(page.$("gui-preview").hidden, true, "结束后收起预览");
+    check(page.status.startsWith("运行完成"), page.status);
+  });
+
+  await test("页面：GUI 回调死循环停止后 1 秒兜底重建", async () => {
+    const source = [
+      'import "Gui"',
+      'func Body() {',
+      '    return Gui.VStack([',
+      '        Gui.Text("卡住测试"),',
+      '        Gui.Button("卡住", () -> { while true { x <- 1 } })',
+      '    ])',
+      '}',
+      'Gui.Run("卡住", Body)',
+      'PrintLine("不应输出")',
+    ].join("\n");
+    page.frame.contentWindow.history.replaceState(null, "", "/index.html");
+    page.frame.contentWindow.location.hash = await encodeShare(source);
+    await waitFor(() => page.text === source, "代码载入");
+    await page.ready();
+    page.$("run").click();
+    await waitFor(() => !page.$("gui-preview").hidden &&
+      page.document.querySelector("#gui-root .o8-window"), "GUI 预览挂载");
+    const stuck = [...page.document.querySelectorAll("#gui-root .o8-btn")]
+      .find((item) => item.textContent === "卡住");
+    check(stuck, "找不到卡住按钮");
+    stuck.click();
+    await sleep(100);
+    page.$("run").click();
+    await page.ready();
+    await sleep(50);
+    equal([page.output, page.status], ["", "已停止"], "兜底停止后");
+    const next = 'PrintLine("恢复")';
+    page.frame.contentWindow.history.replaceState(null, "", "/index.html");
+    page.frame.contentWindow.location.hash = await encodeShare(next);
+    await waitFor(() => page.text === next, "恢复代码载入");
+    await page.run();
+    equal(page.output, "恢复\n", "兜底重建后可再次运行");
+  });
 
   await test("页面：错误标注与说明", async () => {
     page.frame.contentWindow.location.hash = await encodeShare('PrintLine("before")\nx <- [1][5]');

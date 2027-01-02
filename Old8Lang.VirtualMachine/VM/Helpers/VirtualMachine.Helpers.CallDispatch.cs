@@ -322,11 +322,14 @@ public partial class VirtualMachine
             if (hasExternOrNative && externFuncObj is FuncLangValue { Method: not null } nativeFunction)
             {
                 var nativeArgs = PopArguments(argCount);
-                var expressions = nativeArgs.Select(value => (AST.LangExpression)
-                    (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
-                var result = nativeFunction.Run(
-                    new Interpreter.VariateManager { StandardLibraries = _standardLibraries },
-                    expressions, null, position);
+                var evaluatedArgs = new List<LangValueType>(nativeArgs.Length);
+                foreach (var value in nativeArgs)
+                {
+                    evaluatedArgs.Add(value as LangValueType ?? LangValueType.ObjToValue(value));
+                }
+
+                var result = nativeFunction.InvokeNativeEvaluated(evaluatedArgs, null, position,
+                    standardLibraries: _standardLibraries, runtimeContext: RuntimeContext);
                 Stack.PushObject(UnwrapToVmValue(result));
                 return;
             }
@@ -483,21 +486,20 @@ public partial class VirtualMachine
                 hasNamedNative = TryGetGlobalValue(namedFuncName, out namedNativeObj);
             if (hasNamedNative && namedNativeObj is FuncLangValue { Method: not null } namedNativeFunction)
             {
-                var linearArgs = new List<LangExpression>();
+                var linearValues = new List<LangValueType>(positionalArgs.Length);
                 foreach (var arg in positionalArgs)
                 {
-                    linearArgs.Add(arg as LangValueType ?? LangValueType.ObjToValue(arg));
+                    linearValues.Add(arg as LangValueType ?? LangValueType.ObjToValue(arg));
                 }
-                var namedArgs = new List<NamedArgument>(namedArgValues.Length);
+                var namedValues = new List<(string Name, LangValueType Value)>(namedArgValues.Length);
                 for (var i = 0; i < namedArgValues.Length; i++)
                 {
-                    namedArgs.Add(new NamedArgument(namedArgNames[i],
-                        namedArgValues[i] as LangValueType ?? LangValueType.ObjToValue(namedArgValues[i]),
-                        position));
+                    namedValues.Add((namedArgNames[i],
+                        namedArgValues[i] as LangValueType ?? LangValueType.ObjToValue(namedArgValues[i])));
                 }
-                var nativeResult = namedNativeFunction.Run(
-                    new Interpreter.VariateManager { StandardLibraries = _standardLibraries },
-                    linearArgs, namedArgs, position);
+                var nativeResult = namedNativeFunction.InvokeNativeEvaluated(
+                    linearValues, namedValues, position, standardLibraries: _standardLibraries,
+                    runtimeContext: RuntimeContext);
                 Stack.PushObject(UnwrapToVmValue(nativeResult));
                 return;
             }

@@ -363,8 +363,13 @@ partial class InterpreterVisitor
     public LangValueType VisitExternStatement(ExternStatement node)
     {
 
-        // 使用工厂创建对应的提供者
-        var provider = ExternProviderFactory.CreateProvider(node.ExternType);
+        // 宿主目录注入的注册表是唯一来源，未注册时与 VM 一致报可捕获的语言错误。
+        var registry = manager.StandardLibraries.ExternProviders;
+        if (!registry.TryCreateProvider(node.ExternType, out var provider) || provider is null)
+        {
+            throw new InvalidOperationError(node.Position,
+                $"{node.ExternType} 类型的 extern 需要外部提供器；请在组合根注册对应 ExternProvider");
+        }
 
         // 委托给提供者执行
         provider.LoadFunctions(node.DllName, node.Functions, node.DefaultCallingConvention, manager);

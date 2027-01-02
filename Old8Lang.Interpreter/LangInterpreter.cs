@@ -3,11 +3,11 @@ using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
+using Old8Lang.Frontend;
 using Old8Lang.LangParser;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.TypeSystem;
 using Old8Lang.Profiler;
-using Old8Lang.Runtime.Options;
 
 namespace Old8Lang.Interpreter;
 
@@ -175,7 +175,6 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     private BlockStatement BuildCore(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols, bool moduleScope)
     {
         var previousSourceCode = SourceCode;
-        var previousSourceProvider = Old8Exception.CurrentSourceContextProvider;
         SourceCode = code;
         var previousPath = Manager.Path;
         // 模块解析只临时切换路径；解析嵌套模块后恢复到调用方入口路径，
@@ -183,44 +182,16 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
         Manager.Path = fileName ?? "";
         try
         {
-            // 设置当前解释器，以便在错误处理中使用
-            Old8Exception.CurrentSourceContextProvider = this;
-
-            // 词法分析：将代码转换为标记流和文件头指令（支持预编译指令）
-            var (tokens, headerDirectives) = LangTokenizer.TokenizeWithDirectives(code, preprocessorSymbols);
-            if (tokens is null) throw new SyntaxError(new SourcePosition(1, 1), "语法出错");
-
-            // 语法分析：将标记流转换为抽象语法树
-            var langParser = new LangParser.LangParser(tokens, headerDirectives, code, fileName);
-            if (!moduleScope)
+            var debugHook = DebugHook;
+            return SourceParser.Parse(code, new SourceParseOptions
             {
-                Old8Lang.TypeSystem.TypeAliasRuntime.Clear();
-                Runtime.Contracts.ComptimeRuntime.Clear();
-            }
-
-            var result = langParser.ParseProgram();
-            if (moduleScope)
-                Old8Lang.TypeSystem.TypeAliasRuntime.PrepareModuleProgram(result, fileName ?? string.Empty);
-            Runtime.Contracts.ContractProgramValidator.ValidateProgram(result, fileName);
-            Execution.ResultPrelude.Inject(
-                result,
-                tokens,
-                includeResult: moduleScope || Manager.GetAny(new LangId("Result")) is null,
-                includeCaptureAsync: moduleScope || Manager.GetAny(new LangId("CaptureAsync")) is null);
-
-            // try 成功分支（else）的确定赋值：三种执行模式共用这一份语义检查。
-            TryElseDefiniteAssignmentValidator.Validate(result);
-
-            // 获取文件头指令并应用配置
-            var directives = langParser.GetHeaderDirectives();
-            ApplyHeaderDirectives(directives);
-
-            if (fileName is not null)
-            {
-                DebugHook?.OnSourceLoaded(fileName, result);
-            }
-
-            return result;
+                FileName = fileName,
+                PreprocessorSymbols = preprocessorSymbols,
+                ModuleScope = moduleScope,
+                ContextProvider = this,
+                IsGlobalDefined = name => Manager.GetAny(new LangId(name)) is not null,
+                OnSourceLoaded = debugHook is null ? null : debugHook.OnSourceLoaded
+            });
         }
         finally
         {
@@ -230,7 +201,6 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
                 // 模块解析只临时使用模块源码与上下文提供者；解析结束后恢复入口脚本上下文，
                 // 否则后续主脚本运行期错误的源码片段会指向最后一个模块。
                 SourceCode = previousSourceCode;
-                Old8Exception.CurrentSourceContextProvider = previousSourceProvider;
             }
         }
     }
@@ -305,23 +275,4 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
             .Split('\n');
     }
 
-    /// <summary>
-    /// 应用文件头指令到解释器配置
-    /// </summary>
-    /// <param name="directives">文件头指令集合</param>
-    private void ApplyHeaderDirectives(FileHeaderDirectives directives)
-    {
-        // 应用到编译器配置
-        IlCompilerOptions.ApplyHeaderDirectives(directives);
-
-        // 注意：编码指令（encoding）在词法分析阶段已经处理
-        // 这里主要处理影响解释器行为的指令
-
-        // 处理解释器特定的指令
-        // 将来可以根据需要添加更多配置选项的处理
-        // 例如：
-        // - 启用/禁用特定语言特性
-        // - 设置运行时优化级别
-        // 等等
-    }
 }

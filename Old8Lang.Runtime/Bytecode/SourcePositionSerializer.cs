@@ -16,7 +16,7 @@ internal static class SourcePositionSerializer
     {
         var line = reader.ReadInt32();
         var column = reader.ReadInt32();
-        var fileName = reader.ReadString();
+        var fileName = BytecodeReadScope.ReadString(reader, "源码位置文件名");
         return new SourcePosition(line, column, string.IsNullOrEmpty(fileName) ? null : fileName);
     }
 }

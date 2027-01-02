@@ -50,20 +50,23 @@ public class ExtensionMetadata
     {
         var metadata = new ExtensionMetadata
         {
-            TargetTypeName = reader.ReadString()
+            TargetTypeName = BytecodeReadScope.ReadString(reader, "元数据字符串")
         };
 
         int genericParamCount = reader.ReadInt32();
+
+        BytecodeReadScope.CheckCount(genericParamCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "genericParamCount");
         for (int i = 0; i < genericParamCount; i++)
         {
-            var name = reader.ReadString();
+            var name = BytecodeReadScope.ReadString(reader, "元数据字符串");
             var isNullable = reader.ReadBoolean();
             int constraintCount = reader.ReadInt32();
+            BytecodeReadScope.CheckCount(constraintCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "constraintCount");
             var constraints = new List<GenericConstraint>();
             for (int j = 0; j < constraintCount; j++)
             {
                 var kind = (GenericConstraintKind)reader.ReadByte();
-                var typeName = reader.ReadString();
+                var typeName = BytecodeReadScope.ReadString(reader, "元数据字符串");
                 constraints.Add(kind switch
                 {
                     GenericConstraintKind.New => GenericConstraint.CreateNew(),
@@ -77,6 +80,8 @@ public class ExtensionMetadata
         }
 
         int methodCount = reader.ReadInt32();
+
+        BytecodeReadScope.CheckCount(methodCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "methodCount");
         for (int i = 0; i < methodCount; i++)
         {
             metadata.Methods.Add(FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));

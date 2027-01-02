@@ -5,6 +5,7 @@ using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -44,7 +45,7 @@ public static class IlAsyncIntrinsics
         string methodName,
         Func<Task<object?[]>> argumentsFactory,
         SourcePosition position,
-        VariateManager? manager = null,
+        IRuntimeContext? manager = null,
         KeyValuePair<string, object?>[]? namedArguments = null,
         string? callerClassName = null,
         string[]? callerClassChain = null)

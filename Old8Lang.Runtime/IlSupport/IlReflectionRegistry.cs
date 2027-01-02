@@ -7,14 +7,15 @@ using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using BytecodeClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
-/// <summary>Roslyn 转译生成类的反射元数据登记表（按 VariateManager 隔离，避免并行用例串扰）。</summary>
+/// <summary>Roslyn 转译生成类的反射元数据登记表（按 IRuntimeContext 隔离，避免并行用例串扰）。</summary>
 public static class IlReflectionRegistry
 {
-    private static readonly ConditionalWeakTable<VariateManager, Dictionary<string, BytecodeClassMetadata>> Tables = new();
-    private static readonly ConditionalWeakTable<VariateManager, Dictionary<string, Func<IlCallArguments, object?>>> Factories = new();
+    private static readonly ConditionalWeakTable<IRuntimeContext, Dictionary<string, BytecodeClassMetadata>> Tables = new();
+    private static readonly ConditionalWeakTable<IRuntimeContext, Dictionary<string, Func<IlCallArguments, object?>>> Factories = new();
 
     private sealed class RegistrationOwner
     {
@@ -22,13 +23,13 @@ public static class IlReflectionRegistry
         public readonly HashSet<string> Parts = new(StringComparer.Ordinal);
     }
 
-    private static readonly ConditionalWeakTable<VariateManager, RegistrationOwner> Owners = new();
+    private static readonly ConditionalWeakTable<IRuntimeContext, RegistrationOwner> Owners = new();
 
     /// <summary>
     /// 同一模块实例重复执行时元数据不变，只需登记一次；其间有其他模块登记过则重新登记。
     /// 登记表本就经工厂委托持有模块实例，这里不改变其生命周期。
     /// </summary>
-    public static bool BeginRegistration(VariateManager? manager, object module, string part)
+    public static bool BeginRegistration(IRuntimeContext? manager, object module, string part)
     {
         if (manager is null) return false;
         var owner = Owners.GetOrCreateValue(manager);
@@ -45,7 +46,7 @@ public static class IlReflectionRegistry
     }
 
     public static void RegisterClass(
-        VariateManager? manager,
+        IRuntimeContext? manager,
         string name,
         string? parentName,
         bool isInterface,
@@ -99,47 +100,60 @@ public static class IlReflectionRegistry
             if (parsed is not null) metadata.StaticMethods.Add(parsed);
         }
 
-        table[name] = metadata;
+        lock (table)
+        {
+            table[name] = metadata;
+        }
     }
 
-    public static void RegisterFactory(VariateManager? manager, string name, Func<IlCallArguments, object?> factory)
+    public static void RegisterFactory(IRuntimeContext? manager, string name, Func<IlCallArguments, object?> factory)
     {
         if (manager is null) return;
         var table = Factories.GetValue(manager,
             static _ => new Dictionary<string, Func<IlCallArguments, object?>>(StringComparer.Ordinal));
-        table[name] = factory;
+        lock (table)
+        {
+            table[name] = factory;
+        }
     }
 
-    public static bool TryCreateInstance(VariateManager? manager, string name, object?[] positional,
+    public static bool TryCreateInstance(IRuntimeContext? manager, string name, object?[] positional,
         KeyValuePair<string, object?>[] named, out object? result)
     {
         result = null;
-        if (manager is null || !Factories.TryGetValue(manager, out var table) ||
-            !table.TryGetValue(name, out var factory))
+        if (manager is null || !Factories.TryGetValue(manager, out var table))
         {
             return false;
+        }
+
+        Func<IlCallArguments, object?>? factory;
+        lock (table)
+        {
+            if (!table.TryGetValue(name, out factory)) return false;
         }
 
         result = factory(new IlCallArguments(positional, named));
         return true;
     }
 
-    public static BytecodeClassMetadata? TryGet(VariateManager? manager, string name)
+    public static BytecodeClassMetadata? TryGet(IRuntimeContext? manager, string name)
     {
         if (manager is null || string.IsNullOrEmpty(name))
         {
             return null;
         }
 
-        return Tables.TryGetValue(manager, out var table) && table.TryGetValue(name, out var metadata)
-            ? metadata
-            : null;
+        if (!Tables.TryGetValue(manager, out var table)) return null;
+        lock (table)
+        {
+            return table.TryGetValue(name, out var metadata) ? metadata : null;
+        }
     }
 
-    public static bool Contains(VariateManager? manager, string name) => TryGet(manager, name) is not null;
+    public static bool Contains(IRuntimeContext? manager, string name) => TryGet(manager, name) is not null;
 
     public static Old8Lang.AST.Expression.AnyValues.ClassMetadata? TryGetAstMetadata(
-        VariateManager? manager, string? name)
+        IRuntimeContext? manager, string? name)
     {
         var registered = TryGet(manager, name ?? string.Empty);
         if (registered is null) return null;
@@ -195,14 +209,17 @@ public static class IlReflectionRegistry
         return metadata;
     }
 
-    public static IEnumerable<string> GetTypeNames(VariateManager? manager)
+    public static IEnumerable<string> GetTypeNames(IRuntimeContext? manager)
     {
         if (manager is null || !Tables.TryGetValue(manager, out var table))
         {
             return [];
         }
 
-        return table.Keys;
+        lock (table)
+        {
+            return [.. table.Keys];
+        }
     }
 
     private static FieldMetadata? ParseField(string descriptor, bool isStatic)

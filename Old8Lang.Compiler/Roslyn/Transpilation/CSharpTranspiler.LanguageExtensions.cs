@@ -119,7 +119,7 @@ public sealed partial class CSharpTranspiler
         {
             var descriptor = "new object?[] { \"s\", " + EmitStructuralPatternDescriptor(clause.Pattern) + " }";
             writer.WriteLine(
-                $"object?[]? {bindingsName} = global::Old8Lang.Runtime.IfPatternRuntime.TryMatchDescriptor(" +
+                $"object?[]? {bindingsName} = global::Old8Lang.Runtime.IlSupport.IlPatternIntrinsics.TryMatch(" +
                 $"{descriptor}, {itemName}, {_managerExpression});");
             writer.WriteLine($"if ({bindingsName} is null) continue;");
             writer.WriteLine("{");

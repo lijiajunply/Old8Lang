@@ -78,12 +78,12 @@ public class ExceptionTableEntry
         // 异常类型
         bool hasExceptionType = reader.ReadBoolean();
         if (hasExceptionType)
-            entry.ExceptionType = reader.ReadString();
+            entry.ExceptionType = BytecodeReadScope.ReadString(reader, "异常类型");
 
         // 异常变量
         bool hasExceptionVariable = reader.ReadBoolean();
         if (hasExceptionVariable)
-            entry.ExceptionVariable = reader.ReadString();
+            entry.ExceptionVariable = BytecodeReadScope.ReadString(reader, "异常变量名");
 
         entry.ExceptionVariableIndex = reader.ReadInt32();
 

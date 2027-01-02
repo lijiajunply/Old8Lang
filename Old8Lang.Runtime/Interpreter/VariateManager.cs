@@ -37,13 +37,12 @@ public partial class VariateManager
     /// <summary>
     /// 当前线程正在调用原生扩展方法时的宿主变量管理器（供原生回调捕获宿主作用域与标准库目录）。
     /// </summary>
-    [ThreadStatic]
-    private static VariateManager? _currentNativeCallManager;
+    private static readonly AsyncLocal<VariateManager?> CurrentNativeManager = new();
 
     /// <summary>
     /// 获取当前原生方法调用上下文中的变量管理器。
     /// </summary>
-    public static VariateManager? CurrentNativeCallManager => _currentNativeCallManager;
+    public static VariateManager? CurrentNativeCallManager => CurrentNativeManager.Value;
 
     /// <summary>
     /// 在原生方法调用期间设置当前上下文的变量管理器，并在释放时恢复。
@@ -51,8 +50,8 @@ public partial class VariateManager
     /// </summary>
     internal static IDisposable PushNativeCallManager(VariateManager manager)
     {
-        var previous = _currentNativeCallManager;
-        _currentNativeCallManager = manager;
+        var previous = CurrentNativeManager.Value;
+        CurrentNativeManager.Value = manager;
         IDisposable? contextScope = null;
         if (Runtime.NativeCallContext.Current is null or Runtime.InterpreterNativeCallContext)
         {
@@ -68,7 +67,7 @@ public partial class VariateManager
         public void Dispose()
         {
             contextScope?.Dispose();
-            _currentNativeCallManager = previous;
+            CurrentNativeManager.Value = previous;
         }
     }
 

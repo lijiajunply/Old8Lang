@@ -13,7 +13,7 @@ namespace Old8Lang.Tests.Integration.Playground;
 /// </summary>
 public class PlaygroundPreflightBindingTests
 {
-    private const string Async = "浏览器中暂不支持 async/await 与 Task";
+    private const string Async = "浏览器中暂不支持异步序列";
     private const string Thread = "浏览器中不支持线程";
     private static readonly string[] spawnNativeCall = [ "Spawn" ];
 
@@ -46,8 +46,6 @@ public class PlaygroundPreflightBindingTests
 
     [Theory]
     [InlineData("Buffer", "Buffer(1)")]
-    [InlineData("CaptureAsync", "CaptureAsync(() -> 1)")]
-    [InlineData("TaskCompletionSource", "TaskCompletionSource()")]
     public void UnboundCall_SameNameNonCallableModuleAlias_IsRejected(string alias, string call)
     {
         AssertRejectedUnsupported($$"""
@@ -233,7 +231,6 @@ public class PlaygroundPreflightBindingTests
     [InlineData("sPaWn", Thread)]
     [InlineData("sleep", Thread)]
     [InlineData("Thread.Sleep", Thread)]
-    [InlineData("taskcompletionsource", Async)]
     public void Bytecode_CallNative_RestrictedNamesAreCaseInsensitive(string name, string message)
     {
         var file = Entry(At(new Instruction(OpCode.CallNative, new object?[] { 1, name }), 34));
@@ -242,20 +239,13 @@ public class PlaygroundPreflightBindingTests
     }
 
     [Fact]
-    public void Bytecode_CallNative_TaskConstructorAndNamedShape_AreChecked()
+    public void Bytecode_CallNative_TaskCompletionSource_IsAllowed()
     {
         var task = new BytecodeFile { EntryPointIndex = 1 };
         task.Functions.Add(Function("TaskCompletionSource", 1, new Instruction(OpCode.ReturnVoid)));
         task.Functions.Add(Function("<main>", 1,
             At(new Instruction(OpCode.CallNative, new object?[] { 0, "TaskCompletionSource" }), 31)));
-        AssertRejectedBytecode(task, 31, Async);
-
-        var named = new BytecodeFile { EntryPointIndex = 1 };
-        named.Functions.Add(Function("TaskCompletionSource", 1, new Instruction(OpCode.ReturnVoid)));
-        named.Functions.Add(Function("<main>", 1,
-            At(new Instruction(OpCode.CallNative,
-                new object?[] { 0, 0, "TaskCompletionSource", Array.Empty<string>() }), 32)));
-        AssertRejectedBytecode(named, 32, Async);
+        Assert.Empty(Scan(task));
     }
 
     [Fact]

@@ -3,7 +3,6 @@ using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.VM;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
 namespace Old8Lang.Bytecode.Generators;
@@ -128,6 +127,25 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
     }
 
     /// <summary>
+    /// 真异步关闭生成器：等待挂起点 finally 与异步资源清理完成，不阻塞线程。
+    /// </summary>
+    public async Task CloseAsync()
+    {
+        _cancellationTokenSource?.Cancel();
+
+        var cleanupError = await _vm.CloseAsyncGeneratorAsync(AsyncGeneratorId).ConfigureAwait(false);
+
+        IsCompleted = true;
+        State = AsyncGeneratorState.Completed;
+        Current = null;
+
+        if (cleanupError is not null)
+        {
+            throw cleanupError;
+        }
+    }
+
+    /// <summary>
     /// 重置生成器状态
     /// </summary>
     public void Reset()
@@ -140,6 +158,24 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         IsCompleted = false;
 
         // 创建新的取消令牌源
+        _cancellationTokenSource?.Dispose();
+        _cancellationTokenSource = new CancellationTokenSource();
+
+        if (cleanupError is not null)
+        {
+            throw cleanupError;
+        }
+    }
+
+    /// <summary>真异步重置生成器：全程 await 释放暂停帧内的异步资源。</summary>
+    public async Task ResetAsync()
+    {
+        var cleanupError = await _vm.ResetAsyncGeneratorAsync(AsyncGeneratorId).ConfigureAwait(false);
+
+        State = AsyncGeneratorState.Suspended;
+        Current = null;
+        IsCompleted = false;
+
         _cancellationTokenSource?.Dispose();
         _cancellationTokenSource = new CancellationTokenSource();
 
@@ -196,7 +232,7 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         finally
         {
             // 消费方提前释放（break/异常）时回收本生成器暂停帧内的迭代器并传播清理异常
-            Close();
+            await CloseAsync().ConfigureAwait(false);
         }
     }
 
@@ -250,6 +286,18 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         }
     }
 
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await CloseAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _cancellationTokenSource?.Dispose();
+        }
+    }
+
     // IEnumerator 接口实现（用于同步迭代）：产出栈上的原生表示
     object IEnumerator.Current => VirtualMachine.UnwrapToVmValue(Current)!;
 
@@ -291,6 +339,6 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
     public override bool Equal(LangValueType? otherValueType)
         => otherValueType is BytecodeAsyncGeneratorLangValue other && AsyncGeneratorId == other.AsyncGeneratorId;
 
-    public override LangValueType Converse(LangValueType otherLangValueType, VariateManager manager)
+    protected override LangValueType ConverseCore(LangValueType otherLangValueType, Runtime.Contracts.IRuntimeContext context)
         => throw new TypeError(this, "异步生成器对象不支持类型转换");
 }

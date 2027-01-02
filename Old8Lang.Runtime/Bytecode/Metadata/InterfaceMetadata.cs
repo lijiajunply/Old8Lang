@@ -39,18 +39,20 @@ public class InterfaceMetadata
     {
         var interfaceMetadata = new InterfaceMetadata
         {
-            Name = reader.ReadString()
+            Name = BytecodeReadScope.ReadString(reader, "元数据字符串")
         };
 
         // 父接口列表
         int parentCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(parentCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "parentCount");
         for (int i = 0; i < parentCount; i++)
-            interfaceMetadata.ParentInterfaces.Add(reader.ReadString());
+            interfaceMetadata.ParentInterfaces.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
 
         // 方法列表
         int methodCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(methodCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "methodCount");
         for (int i = 0; i < methodCount; i++)
-            interfaceMetadata.Methods.Add(reader.ReadString());
+            interfaceMetadata.Methods.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
 
         return interfaceMetadata;
     }

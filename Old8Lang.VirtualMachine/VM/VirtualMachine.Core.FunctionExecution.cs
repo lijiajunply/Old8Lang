@@ -585,6 +585,7 @@ partial class VirtualMachine
     public object? ExecuteFunctionObjectInWorker(object? funcObj, object?[] arguments)
     {
         var workerVm = CreateWorkerVirtualMachine();
+        using var outputScope = workerVm.Output is null ? null : ExecutionOutput.PushOut(workerVm.Output);
         return workerVm.CallFunctionObject(funcObj, arguments);
     }
 } 

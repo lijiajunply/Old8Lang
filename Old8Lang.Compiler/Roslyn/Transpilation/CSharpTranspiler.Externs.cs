@@ -170,8 +170,8 @@ public sealed partial class CSharpTranspiler
 
     private void RegisterExternStatement(ExternStatement node)
     {
-        var provider = ExternProviderFactory.CreateProvider(node.ExternType);
-        if (!provider.SupportsCompilation)
+        // IL 只支持静态可绑定的原生/C# DLL；动态脚本类 extern 统一按原有错误契约拒绝。
+        if (node.ExternType is not (ExternType.CSharpDll or ExternType.NativeDll))
         {
             throw new InvalidOperationError(node.Position,
                 $"{node.ExternType} 类型的 extern 函数不支持 IL 模式，仅支持解释模式执行。");

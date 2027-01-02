@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.AST.Expression;
 
@@ -88,6 +89,12 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     /// <returns>点操作结果</returns>
     /// <exception cref="AttributeError">当访问不存在的属性时抛出</exception>
     /// <exception cref="InvalidOperationError">当不支持点操作时抛出</exception>
+    public virtual LangValueType Dot(LangExpression dotExpression, IRuntimeContext context) =>
+        Dot(dotExpression, context.ToLegacyManager());
+
+    /// <summary>
+    /// 以轻量运行上下文执行点操作；默认桥接到仍需解释器作用域的实现。
+    /// </summary>
     public virtual LangValueType Dot(LangExpression dotExpression, VariateManager manager)
     {
         if (dotExpression is LangId id)
@@ -159,6 +166,18 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     /// <returns>转换后的结果</returns>
     /// <exception cref="InvalidOperationError">当不支持类型转换时抛出</exception>
     public virtual LangValueType Converse(LangValueType otherLangValueType, VariateManager manager) =>
+        ConverseCore(otherLangValueType, manager);
+
+    /// <summary>
+    /// 以轻量运行上下文执行类型转换。
+    /// </summary>
+    public virtual LangValueType Converse(LangValueType otherLangValueType, IRuntimeContext context) =>
+        ConverseCore(otherLangValueType, context);
+
+    /// <summary>
+    /// 类型转换的统一实现入口，保证变量管理器与轻量上下文两种重载分派到同一子类实现。
+    /// </summary>
+    protected virtual LangValueType ConverseCore(LangValueType otherLangValueType, IRuntimeContext context) =>
         throw new InvalidOperationError(this, $"不支持类型 '{GetType().Name}' 转换为 '{otherLangValueType.GetType().Name}'");
 
     /// <summary>

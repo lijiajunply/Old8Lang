@@ -67,7 +67,7 @@ public partial class CharLangValue(char value = '\0', SourcePosition position = 
 
     public override object GetValue() => Value;
 
-    public override LangValueType Converse(LangValueType otherLangValueType, VariateManager manager)
+    protected override LangValueType ConverseCore(LangValueType otherLangValueType, Runtime.Contracts.IRuntimeContext context)
     {
         if (otherLangValueType is not TypeLangValue value)
             throw new TypeError(this, "TypeValue", otherLangValueType.GetType().Name);

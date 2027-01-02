@@ -27,6 +27,7 @@ public partial class VirtualMachine
         // 否则异步数据流等需要回调 VM 的全局函数会拿不到上下文。
         var previousVm = VMContext.CurrentVM;
         VMContext.CurrentVM = this;
+        using var outputScope = Output is null ? null : ExecutionOutput.PushOut(Output);
         try
         {
             int stackBefore = Stack.Count;
@@ -47,6 +48,7 @@ public partial class VirtualMachine
     {
         var previousVm = VMContext.CurrentVM;
         VMContext.CurrentVM = this;
+        using var outputScope = Output is null ? null : ExecutionOutput.PushOut(Output);
         try
         {
             CallClosureFunction(function, args, closureEnvironment, closureConstantPool);

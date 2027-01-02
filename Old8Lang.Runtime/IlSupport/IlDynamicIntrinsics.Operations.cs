@@ -9,6 +9,7 @@ using Old8Lang.Execution;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -403,7 +404,7 @@ public static partial class IlDynamicIntrinsics
             case FuncLangValue languageFunction when named.Length == 0:
                 List<LangExpression> bridgedArguments =
                     [.. positional.Select(value => (LangExpression)new BridgedArgumentExpression(IlValueBridge.Wrap(value)))];
-                return UnwrapResult(languageFunction.Run(new VariateManager(), bridgedArguments));
+                return UnwrapResult(languageFunction.Run(RuntimeContexts.CreateIsolated().ToLegacyManager(), bridgedArguments));
             case Delegate function when named.Length == 0:
                 return IlValueBridge.InvokeDelegate(function, positional);
             default:
@@ -423,7 +424,7 @@ public static partial class IlDynamicIntrinsics
                 return new IlCallable(function.Id?.IdName ?? owner,
                     function.Ids?.Select(static id => id.IdName).ToArray() ?? [],
                     function.Ids?.Any(static id => id.IsParams) ?? false,
-                    call => UnwrapResult(function.Run(new VariateManager(),
+                    call => UnwrapResult(function.Run(RuntimeContexts.CreateIsolated().ToLegacyManager(),
                         [.. call.Positional.Select(item =>
                             (LangExpression)new BridgedArgumentExpression(IlValueBridge.Wrap(item)))])),
                     parameterTypes: function.Ids?.Select(static id => id.AssumptionType ?? string.Empty).ToArray(),
@@ -450,20 +451,20 @@ public static partial class IlDynamicIntrinsics
         return fallback(call);
     }
 
-    public static bool IsType(object? value, string typeName, VariateManager? manager = null) =>
-        IfPatternRuntime.IsTypeMatch(value, typeName, manager);
+    public static bool IsType(object? value, string typeName, IRuntimeContext? manager = null) =>
+        IfPatternRuntime.IsTypeMatch(value, typeName, manager?.ToLegacyManager());
 
     public static bool Xor(object? left, object? right) =>
         RequireConditionBool(left) ^ RequireConditionBool(right);
 
-    public static object? AsType(object? value, string typeName, VariateManager? manager = null)
+    public static object? AsType(object? value, string typeName, IRuntimeContext? manager = null)
     {
         if (value is IlClassInstance classInstance)
             return classInstance.IsAssignableTo(typeName) ? value : null;
         var target = new TypeLangValue(typeName);
         try
         {
-            var converted = IlValueBridge.Wrap(value).Converse(target, manager ?? new VariateManager());
+            var converted = IlValueBridge.Wrap(value).Converse(target, manager ?? RuntimeContexts.CreateIsolated());
             return UnwrapResult(converted);
         }
         catch (TypeError)

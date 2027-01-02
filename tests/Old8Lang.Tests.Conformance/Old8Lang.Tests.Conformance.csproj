@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Jint" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Old8Lang.Core\Old8Lang.Core.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Syntax\Old8Lang.Syntax.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
@@ -15,6 +19,7 @@
     <ProjectReference Include="..\..\Old8Lang.VirtualMachine\Old8Lang.VirtualMachine.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />
+    <ProjectReference Include="..\..\libs\Old8Lang.Extern.Scripting\Old8Lang.Extern.Scripting.csproj" />
     <ProjectReference Include="..\..\libs\Old8Lang.GuiLib\Old8Lang.GuiLib.csproj" />
     <ProjectReference Include="..\..\libs\Old8LangLib\Old8LangLib.csproj" />
     <ProjectReference Include="..\..\libs\Old8Lang.NetLib\Old8Lang.NetLib.csproj" />

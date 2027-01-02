@@ -59,17 +59,17 @@ public partial class VirtualMachine
                 function, arguments, closureEnvironment, closureConstantPool, cancellationToken);
         }
 
-        return Task.Run(() =>
+        return AsyncTaskScheduler.Run(() =>
         {
-            using var taskScope = LangErrorRuntime.BeginTaskScope();
             cancellationToken.ThrowIfCancellationRequested();
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             var workerVm = CreateWorkerVirtualMachine();
             var result = closureEnvironment is not null
                 ? workerVm.ExecuteClosureAndGetResult(
                     function, arguments, closureEnvironment, closureConstantPool)
                 : workerVm.ExecuteFunctionAndGetResult(function, arguments);
             return UnwrapToVmValue(workerVm.ConvertResultToLangValue(result));
-        }, CancellationToken.None);
+        });
     }
 
     private async Task<object?> InvokeAndAwaitTaskAsync(
@@ -79,17 +79,17 @@ public partial class VirtualMachine
         ConstantPool? closureConstantPool,
         CancellationToken cancellationToken)
     {
-        var result = await Task.Run(() =>
+        var result = await AsyncTaskScheduler.Run(() =>
         {
-            using var taskScope = LangErrorRuntime.BeginTaskScope();
             cancellationToken.ThrowIfCancellationRequested();
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             var workerVm = CreateWorkerVirtualMachine();
             var raw = closureEnvironment is not null
                 ? workerVm.ExecuteClosureAndGetResult(
                     function, arguments, closureEnvironment, closureConstantPool)
                 : workerVm.ExecuteFunctionAndGetResult(function, arguments);
             return workerVm.ConvertResultToLangValue(raw);
-        }, CancellationToken.None).ConfigureAwait(false);
+        }).ConfigureAwait(false);
 
         return await ToAsyncResult(result, "异步数据流的回调必须返回任务").ConfigureAwait(false);
     }

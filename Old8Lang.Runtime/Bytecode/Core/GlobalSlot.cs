@@ -16,6 +16,7 @@ namespace Old8Lang.Bytecode.VM;
 internal sealed class GlobalTableState
 {
     internal volatile bool IsConcurrent;
+    internal volatile bool RecursionLimitReached;
 
     /// <summary>
     /// 注解已被运行期 `del` 清除的全局/捕获绑定名。

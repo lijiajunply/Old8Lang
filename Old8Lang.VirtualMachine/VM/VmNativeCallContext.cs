@@ -20,7 +20,34 @@ internal sealed class VmNativeCallContext(VirtualMachine vm) : NativeCallContext
 {
     public VirtualMachine VirtualMachine { get; } = vm ?? throw new ArgumentNullException(nameof(vm));
 
+    private Task? _pendingHostTask;
+
     public override StandardLibraryCatalog StandardLibraries => VirtualMachine.StandardLibraries;
+
+    public override bool SupportsAsyncHostSuspension => VirtualMachine.CanSuspendForHostTask;
+
+    public override CancellationToken HostCancellationToken => VirtualMachine.StructuredCancellationToken;
+
+    public override void RegisterPendingHostTask(Task task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        if (!SupportsAsyncHostSuspension)
+        {
+            Interlocked.Exchange(ref _pendingHostTask, null);
+            throw new InvalidOperationException("当前执行上下文不支持宿主异步挂起：Gui.Run 需要真异步 VM 执行路径");
+        }
+
+        if (Interlocked.CompareExchange(ref _pendingHostTask, task, null) is not null)
+        {
+            throw new InvalidOperationException("当前执行上下文已有尚未等待的宿主挂起任务");
+        }
+    }
+
+    public override bool TryTakePendingHostTask(out Task? task)
+    {
+        task = Interlocked.Exchange(ref _pendingHostTask, null);
+        return task is not null;
+    }
 
     public override bool TryBindCallback(object? rawCallback, out IBoundNativeCallback? callback)
     {

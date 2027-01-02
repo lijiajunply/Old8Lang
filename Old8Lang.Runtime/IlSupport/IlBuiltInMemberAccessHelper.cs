@@ -7,6 +7,7 @@ using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -16,7 +17,7 @@ internal static class IlBuiltInMemberAccessHelper
         object? receiver,
         string memberName,
         SourcePosition position,
-        VariateManager? manager = null)
+        IRuntimeContext? manager = null)
     {
         if (receiver is null)
         {
@@ -105,7 +106,7 @@ internal static class IlBuiltInMemberAccessHelper
                     Array array => array.Length,
                     System.Collections.ICollection collection => collection.Count,
                     ILangList list => list.GetLength(),
-                    _ => IlDynamicIntrinsics.UnwrapResult(IlValueBridge.Wrap(receiver).Dot(new LangId(memberName), manager ?? new VariateManager()))
+                    _ => IlDynamicIntrinsics.UnwrapResult(IlValueBridge.Wrap(receiver).Dot(new LangId(memberName), manager ?? RuntimeContexts.CreateIsolated()))
                 };
             case "IsEmpty":
                 return receiver switch
@@ -118,7 +119,7 @@ internal static class IlBuiltInMemberAccessHelper
                 };
             default:
                 return IlDynamicIntrinsics.UnwrapResult(IlValueBridge.Wrap(receiver).Dot(
-                    new LangId(memberName, position: position), manager ?? new VariateManager()));
+                    new LangId(memberName, position: position), manager ?? RuntimeContexts.CreateIsolated()));
         }
     }
 

@@ -15,8 +15,74 @@ namespace Old8Lang.ExternProviders;
 public class PythonProvider : IExternProvider
 {
     private static readonly Lock InitLock = new();
+    private static readonly Lock PathLock = new();
+    private static readonly HashSet<string> AddedPythonPaths = new(StringComparer.Ordinal);
     private static nint _mainThreadState;
+    private static volatile bool _initialized;
     private readonly ExternType _pythonType;
+
+    /// <summary>
+    /// 确保 Python 运行时已初始化并释放主线程 GIL，供解释器与脚本外部调用器共用。
+    /// </summary>
+    internal static void EnsureInitialized()
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        lock (InitLock)
+        {
+            if (_initialized)
+            {
+                return;
+            }
+
+            var pythonDll = DetectPythonDll();
+            if (!string.IsNullOrEmpty(pythonDll))
+            {
+                Python.Runtime.Runtime.PythonDLL = pythonDll;
+            }
+            else
+            {
+                throw new ImportError(default(SourcePosition), "Python",
+                    "无法找到 Python 运行时。请确保系统已安装 Python 3.7 或更高版本。\n" +
+                    "或者手动设置环境变量 PYTHONNET_PYDLL 指向 Python 动态库路径。");
+            }
+
+            try
+            {
+                PythonEngine.Initialize();
+                _mainThreadState = PythonEngine.BeginAllowThreads();
+                _initialized = true;
+            }
+            catch (Exception ex)
+            {
+                throw new ImportError(default(SourcePosition), "Python",
+                    $"Python 运行时初始化失败：{ex.Message}\n" +
+                    $"Python DLL 路径：{Python.Runtime.Runtime.PythonDLL}");
+            }
+        }
+    }
+
+    /// <summary>把脚本目录去重追加到 Python sys.path。</summary>
+    internal static void EnsurePythonPath(string directory, dynamic sys)
+    {
+        if (string.IsNullOrEmpty(directory))
+        {
+            return;
+        }
+
+        lock (PathLock)
+        {
+            if (!AddedPythonPaths.Add(directory))
+            {
+                return;
+            }
+        }
+
+        sys.path.append(directory);
+    }
 
     /// <summary>
     /// 关闭当前进程中的 Python 运行时。
@@ -64,6 +130,8 @@ public class PythonProvider : IExternProvider
                 var invoke = finalizeDelegate?.GetType().GetMethod("Invoke", Type.EmptyTypes);
                 invoke?.Invoke(finalizeDelegate, null);
             }
+
+            _initialized = false;
         }
     }
 
@@ -94,41 +162,7 @@ public class PythonProvider : IExternProvider
         CallingConventionType defaultCallingConvention,
         VariateManager manager)
     {
-        // 初始化 Python 运行时(仅初始化一次)，初始化后立即释放主线程 GIL，
-        // 避免 xUnit 等多线程宿主在其它 ThreadPool 线程进入 Py.GIL() 时永久死锁。
-        if (!PythonEngine.IsInitialized)
-        {
-            lock (InitLock)
-            {
-                if (!PythonEngine.IsInitialized)
-                {
-                    // 检测并设置 Python DLL 路径
-                    var pythonDll = DetectPythonDll();
-                    if (!string.IsNullOrEmpty(pythonDll))
-                    {
-                        Python.Runtime.Runtime.PythonDLL = pythonDll;
-                    }
-                    else
-                    {
-                        throw new ImportError(default(SourcePosition), "Python",
-                            "无法找到 Python 运行时。请确保系统已安装 Python 3.7 或更高版本。\n" +
-                            "或者手动设置环境变量 PYTHONNET_PYDLL 指向 Python 动态库路径。");
-                    }
-
-                    try
-                    {
-                        PythonEngine.Initialize();
-                        _mainThreadState = PythonEngine.BeginAllowThreads();
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new ImportError(default(SourcePosition), "Python",
-                            $"Python 运行时初始化失败：{ex.Message}\n" +
-                            $"Python DLL 路径：{Python.Runtime.Runtime.PythonDLL}");
-                    }
-                }
-            }
-        }
+        EnsureInitialized();
 
         using (Py.GIL())
         {
@@ -235,7 +269,7 @@ public class PythonProvider : IExternProvider
     /// <summary>
     /// 检测系统中的 Python DLL 路径
     /// </summary>
-    private string? DetectPythonDll()
+    private static string? DetectPythonDll()
     {
         // 如果已经设置,直接返回
         if (!string.IsNullOrEmpty(Python.Runtime.Runtime.PythonDLL))
@@ -263,7 +297,7 @@ public class PythonProvider : IExternProvider
     /// <summary>
     /// Windows 平台检测 Python DLL
     /// </summary>
-    private string? DetectPythonDllWindows()
+    private static string? DetectPythonDllWindows()
     {
         // 尝试常见的 Python 版本 (从高到低)
         var versions = new[] { "313", "312", "311", "310", "39", "38", "37" };
@@ -302,7 +336,7 @@ public class PythonProvider : IExternProvider
     /// <summary>
     /// macOS 平台检测 Python 动态库
     /// </summary>
-    private string? DetectPythonDllMacOS()
+    private static string? DetectPythonDllMacOS()
     {
         // 先尝试使用 python3 命令查询 Python 路径
         try
@@ -398,7 +432,7 @@ public class PythonProvider : IExternProvider
     /// <summary>
     /// 解析符号链接到实际文件路径
     /// </summary>
-    private string ResolveSymbolicLink(string path)
+    private static string ResolveSymbolicLink(string path)
     {
         if (!File.Exists(path) && !Directory.Exists(path))
         {
@@ -428,7 +462,7 @@ public class PythonProvider : IExternProvider
     /// <summary>
     /// Linux 平台检测 Python 动态库
     /// </summary>
-    private string? DetectPythonDllLinux()
+    private static string? DetectPythonDllLinux()
     {
         // 先尝试使用 python3 sysconfig 精准查询共享库路径
         try

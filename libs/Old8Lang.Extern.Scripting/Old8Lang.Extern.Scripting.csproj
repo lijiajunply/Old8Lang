@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Jint" />
+    <PackageReference Include="pythonnet" />
+    <ProjectReference Include="..\..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
+  </ItemGroup>
+
+</Project>

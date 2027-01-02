@@ -245,6 +245,27 @@ dotnet run --project apps/Old8Lang.App -- --dap --listen 0.0.0.0:4711 --auth-tok
 
 客户端 `launch` 时可传 `mode`：`vm`（默认，调试编译后的字节码）或 `interpreter`（解释执行，断点、单步、变量查看与求值能力一致，适合脚本快速调试）。
 
+### 6. GUI 运行选项（`--gui` / `--gui-port` / `--no-open`）
+
+使用 `Gui.Run` 的脚本可以选择桌面后端；全局选项在 `--` 之前解析，`--` 之后的参数保留给脚本 `Args`。
+
+| 选项 / 环境变量 | 说明 |
+|---|---|
+| `--gui <avalonia|web>` | 选择 GUI 后端；未指定时读取 `OLD8_GUI_BACKEND`，仍为空则默认 `avalonia` |
+| `--gui-port <端口>` | `web` 后端监听的本地端口，范围 `1..65535`；不传时由系统分配空闲端口 |
+| `--no-open` | `web` 后端不自动打开浏览器，把含会话 token 的访问 URL 输出到 stderr（不写入 stdout） |
+| `OLD8_GUI_BACKEND` | `avalonia` 或 `web`；在 `.old8env` 与项目环境加载后解析，优先级低于显式 `--gui` |
+
+- `--gui` / `--gui-port` 缺失取值、后端名未知或端口越界时，在执行脚本前打印原因并返回退出码 1。
+- 所有 `-f` / `-il` / `-vm` 与 `run` 启动脚本共用同一 GUI 装配；普通脚本、模板列举与帮助不会初始化图形平台。
+- `web` 后端只在回环地址提供本地页面，需要手动访问时配合 `--no-open` 从 stderr 读取 URL：
+
+```bash
+dotnet run --project apps/Old8Lang.App -- -f scripts/gui.old8 --gui web --gui-port 8080 --no-open
+OLD8_GUI_BACKEND=web dotnet run --project apps/Old8Lang.App -- -vm scripts/gui.old8
+```
+
+
 ## `test` 子命令
 
 装饰器驱动的测试运行入口，递归发现 `*_test.old8` / `*.test.old8`（也支持 `.ol`）测试文件：

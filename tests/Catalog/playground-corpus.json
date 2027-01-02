@@ -3,16 +3,9 @@
   "rejected": [
     "async_chain_api.old8",
     "baseline_2_0/async_seq_baseline.old8",
-    "compound_assignment.old8",
-    "expression_functions.old8",
-    "if_patterns.old8",
-    "safe_index.old8",
     "stage_2/b7_task_async.old8",
     "stage_2/e2e_service.old8",
     "stage_4/e2_result_capture.old8",
-    "stage_4/e3_async_release_exit_paths.old8",
-    "stage_4/e3_async_release_failures.old8",
-    "stage_4/e3_async_release_nested.old8",
     "stage_4/scenario_async_loading.old8"
   ],
   "modules": [
@@ -25,6 +18,11 @@
       "name": "Csv",
       "source": "import \"Csv\" as Csv\nrows <- Csv.ParseCsvContent(\"name,age\\n\\\"Li, Lei\\\",18\")\nPrintLine(rows)\nPrintLine(Csv.ConvertCsvToJson(\"name,age\\nAnn,18\"))\nPrintLine(Csv.ConvertJsonToCsv(\"[{\\\"a\\\":\\\"1\\\",\\\"b\\\":\\\"x,y\\\"}]\"))\n",
       "stdout": "[[\"Li, Lei\", \"18\"]]\n[{\"name\":\"Ann\",\"age\":\"18\"}]\na,b\n1,\"x,y\"\n"
+    },
+    {
+      "name": "Gui",
+      "source": "import \"Gui\" as G\ns <- G.State(\"好\")\ns.Set(s.Get() + \"！\")\nPrintLine(s.Get())\n",
+      "stdout": "好！\n"
     },
     {
       "name": "Math",
@@ -84,6 +82,16 @@
     {
       "file": "input.old8",
       "stdout": "Alice，3 个数的和是 42\nAl*c*\n"
+    },
+    {
+      "file": "gui-counter.old8",
+      "stdout": "预览已关闭，最终计数：0\n",
+      "gui": true
+    },
+    {
+      "file": "gui-form.old8",
+      "stdout": "名字=，同意=false，选项=A\n",
+      "gui": true
     }
   ]
 }

@@ -3,7 +3,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
-using Old8Lang.Bytecode.Debugger;
+using Old8Lang.Debugging;
+using Old8Lang.Hosting.Debugging;
 using Old8Lang.Hosting;
 using Old8Lang.Modules.Official;
 
@@ -23,6 +24,7 @@ public class VmDapServerTests : IDisposable
     {
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
+        hostBuilder.UseExternProviders(Old8Lang.Extern.Scripting.ScriptingExterns.Register);
         hostBuilder.Build().InstallAsDefault();
 
         _tempDir = Path.Combine(Path.GetTempPath(), "old8lang-dap-test-" + Guid.NewGuid().ToString("N"));
@@ -61,7 +63,7 @@ public class VmDapServerTests : IDisposable
         var c2s = new Pipe();
         var s2c = new Pipe();
 
-        using var server = new VmDapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream());
+        using var server = new DapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream());
         var serverTask = server.RunAsync();
         var client = new DapClientHarness(c2s.Writer.AsStream(), s2c.Reader.AsStream());
 
@@ -207,7 +209,7 @@ public class VmDapServerTests : IDisposable
         var c2s = new Pipe();
         var s2c = new Pipe();
 
-        using var server = new VmDapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream());
+        using var server = new DapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream());
         var serverTask = server.RunAsync();
         var client = new DapClientHarness(c2s.Writer.AsStream(), s2c.Reader.AsStream());
 
@@ -274,7 +276,7 @@ public class VmDapServerTests : IDisposable
         var c2s = new Pipe();
         var s2c = new Pipe();
 
-        using var server = new VmDapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream());
+        using var server = new DapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream());
         var serverTask = server.RunAsync();
         var client = new DapClientHarness(c2s.Writer.AsStream(), s2c.Reader.AsStream());
 
@@ -607,7 +609,7 @@ public class VmDapServerTests : IDisposable
 
         var c2s = new Pipe();
         var s2c = new Pipe();
-        var server = new VmDapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream(), authToken: "s3cret");
+        var server = new DapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream(), authToken: "s3cret");
         var serverTask = server.RunAsync();
         var client = new DapClientHarness(c2s.Writer.AsStream(), s2c.Reader.AsStream());
 
@@ -930,7 +932,7 @@ public class VmDapServerTests : IDisposable
         {
             using var accepted = await listener.AcceptTcpClientAsync();
             await using var stream = accepted.GetStream();
-            using var server = new VmDapServer(stream, stream, authToken: "tcp-token");
+            using var server = new DapServer(stream, stream, authToken: "tcp-token");
             await server.RunAsync();
         });
 
@@ -955,7 +957,7 @@ public class VmDapServerTests : IDisposable
         listener.Stop();
     }
 
-    private async Task<(DapClientHarness Client, Task ServerTask, Pipe ClientToServer, VmDapServer Server)>
+    private async Task<(DapClientHarness Client, Task ServerTask, Pipe ClientToServer, DapServer Server)>
         StartSessionAsync(
             string scriptPath,
             string? authToken = null,
@@ -964,7 +966,7 @@ public class VmDapServerTests : IDisposable
     {
         var c2s = new Pipe();
         var s2c = new Pipe();
-        var server = new VmDapServer(
+        var server = new DapServer(
             c2s.Reader.AsStream(),
             s2c.Writer.AsStream(),
             authToken: authToken,
@@ -993,7 +995,7 @@ public class VmDapServerTests : IDisposable
         return (client, serverTask, c2s, server);
     }
 
-    private sealed class DapClientHarness(Stream toServer, Stream fromServer)
+    internal sealed class DapClientHarness(Stream toServer, Stream fromServer)
     {
         private int _seq = 1;
         private readonly Queue<JsonObject> _bufferedEvents = new();

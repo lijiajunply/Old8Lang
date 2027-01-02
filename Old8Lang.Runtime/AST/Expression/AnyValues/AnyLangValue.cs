@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Runtime;
+using Old8Lang.Runtime.Contracts;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -1280,8 +1281,9 @@ public partial class AnyLangValue : LangValueType
     /// <summary>
     /// 类型转换
     /// </summary>
-    public override LangValueType Converse(LangValueType otherLangValueType, VariateManager manager)
+    protected override LangValueType ConverseCore(LangValueType otherLangValueType, Runtime.Contracts.IRuntimeContext context)
     {
+        var manager = context.ToLegacyManager();
         if (otherLangValueType is not TypeLangValue type)
             throw new TypeError(this, "Type", otherLangValueType.GetType().Name);
 

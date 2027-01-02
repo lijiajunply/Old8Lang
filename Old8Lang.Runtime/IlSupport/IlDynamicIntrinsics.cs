@@ -10,6 +10,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.Execution;
 using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -400,7 +401,7 @@ public static partial class IlDynamicIntrinsics
         return staged;
     }
 
-    public static object? GetProperty(object? receiver, string propertyName, SourcePosition position, VariateManager? manager = null)
+    public static object? GetProperty(object? receiver, string propertyName, SourcePosition position, IRuntimeContext? manager = null)
     {
         if (receiver is IlClassInstance instance)
         {
@@ -476,11 +477,11 @@ public static partial class IlDynamicIntrinsics
     }
 
     public static object? SafeGetMember(object? receiver, string memberName,
-        SourcePosition position, VariateManager? manager = null) =>
+        SourcePosition position, IRuntimeContext? manager = null) =>
         IsNull(receiver) ? null : IlBuiltInBridge.GetMember(receiver, memberName, position, manager);
 
     public static object? SafeInvokeInstance(object? receiver, string methodName,
-        Func<object?[]> argumentsFactory, SourcePosition position, VariateManager? manager = null,
+        Func<object?[]> argumentsFactory, SourcePosition position, IRuntimeContext? manager = null,
         KeyValuePair<string, object?>[]? namedArguments = null, string? callerClassName = null,
         string[]? callerClassChain = null)
     {

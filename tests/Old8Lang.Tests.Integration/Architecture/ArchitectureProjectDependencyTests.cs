@@ -35,6 +35,71 @@ public class ArchitectureProjectDependencyTests
     }
 
     [Fact]
+    public void Runtime_HasNoPackageReferences_AndDnlibIsRemovedEverywhere()
+    {
+        var root = RequireRepositoryRoot();
+        var runtime = XDocument.Load(Path.Combine(root, "Old8Lang.Runtime", "Old8Lang.Runtime.csproj"));
+        Assert.Empty(runtime.Descendants("PackageReference"));
+
+        var packages = XDocument.Load(Path.Combine(root, "Directory.Packages.props"));
+        Assert.DoesNotContain(packages.Descendants("PackageVersion"),
+            element => element.Attribute("Include")?.Value == "dnlib");
+
+        foreach (var directory in new[] { "apps", "libs", "tests/Old8Lang.Tests.Backends", "tests/Old8Lang.Tests.Conformance",
+                     "tests/Old8Lang.Tests.Integration", "tests/Old8Lang.Tests.LanguageServer", "tests/Old8Lang.Tests.Libraries",
+                     "tests/Old8Lang.Tests.Parser", "tests/Old8Lang.Tests.Runtime", "tests/Old8Lang.Tests.Shared" })
+        {
+            var path = Path.Combine(root, directory);
+            if (!Directory.Exists(path)) continue;
+            foreach (var project in Directory.EnumerateFiles(path, "*.csproj", SearchOption.AllDirectories))
+            {
+                var text = File.ReadAllText(project);
+                Assert.DoesNotContain("Include=\"dnlib\"", text, StringComparison.Ordinal);
+            }
+        }
+
+        foreach (var project in Directory.EnumerateFiles(root, "*.csproj", SearchOption.TopDirectoryOnly))
+        {
+            Assert.DoesNotContain("Include=\"dnlib\"", File.ReadAllText(project), StringComparison.Ordinal);
+        }
+
+        foreach (var directory in Directory.EnumerateDirectories(root, "Old8Lang.*"))
+        {
+            foreach (var project in Directory.EnumerateFiles(directory, "*.csproj", SearchOption.TopDirectoryOnly))
+            {
+                Assert.DoesNotContain("Include=\"dnlib\"", File.ReadAllText(project), StringComparison.Ordinal);
+            }
+        }
+    }
+
+    [Fact]
+    public void VirtualMachineAndCompiler_DoNotReferenceVariateManagerOrScriptRuntimePackages()
+    {
+        var root = RequireRepositoryRoot();
+        foreach (var project in new[] { "Old8Lang.VirtualMachine", "Old8Lang.Compiler" })
+        {
+            var path = Path.Combine(root, project);
+            foreach (var file in Directory.EnumerateFiles(path, "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") ||
+                    file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+                {
+                    continue;
+                }
+
+                var text = File.ReadAllText(file);
+                var relative = Path.GetRelativePath(root, file);
+                Assert.False(text.Contains("VariateManager", StringComparison.Ordinal),
+                    $"{relative} 不得直接引用 VariateManager");
+                Assert.False(text.Contains("using Jint;", StringComparison.Ordinal),
+                    $"{relative} 不得直接引用 Jint");
+                Assert.False(text.Contains("using Python.Runtime;", StringComparison.Ordinal),
+                    $"{relative} 不得直接引用 Python.Runtime");
+            }
+        }
+    }
+
+    [Fact]
     public void OfficialModules_DependOnRuntime_NotTheReverse()
     {
         var root = RequireRepositoryRoot();
@@ -128,15 +193,22 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.Observability/Old8Lang.Observability.csproj",
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
                 "Old8Lang.Tooling.Protocol/Old8Lang.Tooling.Protocol.csproj",
-                "Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj"
+                "Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj",
+                "libs/Old8Lang.Extern.Scripting/Old8Lang.Extern.Scripting.csproj",
             ],
             ["Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj"] = [],
-            ["Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj"] =
+            ["Old8Lang.Modules.Gui/Old8Lang.Modules.Gui.csproj"] =
             [
                 "Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj",
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
+                "libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj"
+            ],
+            ["Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj"] =
+            [
+                "Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj",
+                "Old8Lang.Modules.Gui/Old8Lang.Modules.Gui.csproj",
+                "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
                 "libs/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj",
-                "libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj",
                 "libs/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj",
                 "libs/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj",
                 "libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj",
@@ -156,9 +228,10 @@ public class ArchitectureProjectDependencyTests
             ["Old8Lang.Syntax/Old8Lang.Syntax.csproj"] = ["Old8Lang.Core/Old8Lang.Core.csproj"],
             ["Old8Lang.Playground.Core/Old8Lang.Playground.Core.csproj"] =
             [
-                "Old8Lang.Interpreter/Old8Lang.Interpreter.csproj",
+                "Old8Lang.Modules.Gui/Old8Lang.Modules.Gui.csproj",
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
                 "Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj",
+                "libs/Old8Lang.GuiLib.Web/Old8Lang.GuiLib.Web.csproj",
                 "libs/Old8LangLib/Old8LangLib.csproj"
             ],
             ["Old8Lang.Tooling.Protocol/Old8Lang.Tooling.Protocol.csproj"] = [],
@@ -173,7 +246,9 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.ProjectSystem/Old8Lang.ProjectSystem.csproj",
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
                 "Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj",
-                "libs/Old8Lang.GuiLib.Avalonia/Old8Lang.GuiLib.Avalonia.csproj"
+                "libs/Old8Lang.GuiLib.Avalonia/Old8Lang.GuiLib.Avalonia.csproj",
+                "libs/Old8Lang.Extern.Scripting/Old8Lang.Extern.Scripting.csproj",
+                "libs/Old8Lang.GuiLib.Web.Local/Old8Lang.GuiLib.Web.Local.csproj",
             ],
             ["apps/Old8Lang.Ide/Old8Lang.Ide.csproj"] =
             [
@@ -192,11 +267,19 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.ProjectSystem/Old8Lang.ProjectSystem.csproj",
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
                 "Old8Lang.Tooling.Protocol/Old8Lang.Tooling.Protocol.csproj",
-                "Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj"
+                "Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj",
+                "libs/Old8Lang.Extern.Scripting/Old8Lang.Extern.Scripting.csproj",
             ],
             ["libs/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj"] = [],
+            ["libs/Old8Lang.Extern.Scripting/Old8Lang.Extern.Scripting.csproj"] = ["Old8Lang.Runtime/Old8Lang.Runtime.csproj"],
             ["libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj"] = [],
             ["libs/Old8Lang.GuiLib.Avalonia/Old8Lang.GuiLib.Avalonia.csproj"] = ["libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj"],
+            ["libs/Old8Lang.GuiLib.Web/Old8Lang.GuiLib.Web.csproj"] = ["libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj"],
+            ["libs/Old8Lang.GuiLib.Web.Local/Old8Lang.GuiLib.Web.Local.csproj"] =
+            [
+                "libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj",
+                "libs/Old8Lang.GuiLib.Web/Old8Lang.GuiLib.Web.csproj"
+            ],
             ["libs/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj"] = [],
             ["libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj"] = [],
             ["libs/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj"] = [],
@@ -220,7 +303,8 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj",
                 "Old8Lang.Syntax/Old8Lang.Syntax.csproj",
                 "Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj",
-                "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj"
+                "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj",
+                "libs/Old8Lang.Extern.Scripting/Old8Lang.Extern.Scripting.csproj",
             ],
             ["tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj"] =
             [
@@ -238,7 +322,8 @@ public class ArchitectureProjectDependencyTests
                 "libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj",
                 "libs/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj",
                 "libs/Old8LangLib/Old8LangLib.csproj",
-                "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj"
+                "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj",
+                "libs/Old8Lang.Extern.Scripting/Old8Lang.Extern.Scripting.csproj",
             ],
             ["tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj"] =
             [
@@ -262,7 +347,10 @@ public class ArchitectureProjectDependencyTests
                 "apps/Old8Lang.Ide/Old8Lang.Ide.csproj",
                 "libs/Old8Lang.SonqelraDsl/Old8Lang.SonqelraDsl.csproj",
                 "libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj",
-                "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj"
+                "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj",
+                "libs/Old8Lang.Extern.Scripting/Old8Lang.Extern.Scripting.csproj",
+                "libs/Old8Lang.GuiLib.Web/Old8Lang.GuiLib.Web.csproj",
+                "libs/Old8Lang.GuiLib.Web.Local/Old8Lang.GuiLib.Web.Local.csproj",
             ],
             ["tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj"] =
             [
@@ -287,7 +375,9 @@ public class ArchitectureProjectDependencyTests
                 "libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj",
                 "libs/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj",
                 "libs/Old8LangLib/Old8LangLib.csproj",
-                "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj"
+                "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj",
+                "libs/Old8Lang.GuiLib.Web/Old8Lang.GuiLib.Web.csproj",
+                "libs/Old8Lang.GuiLib.Web.Local/Old8Lang.GuiLib.Web.Local.csproj",
             ],
             ["tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj"] =
             [
@@ -325,7 +415,7 @@ public class ArchitectureProjectDependencyTests
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(39, solutionProjects.Length);
+        Assert.Equal(43, solutionProjects.Length);
         Assert.Equal(
             AllowedProjectReferences.Keys.OrderBy(path => path, StringComparer.Ordinal),
             solutionProjects);

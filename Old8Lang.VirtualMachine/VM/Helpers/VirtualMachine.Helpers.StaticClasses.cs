@@ -120,7 +120,7 @@ public partial class VirtualMachine
     /// </summary>
     /// <remarks>
     /// 解释器把 <c>CancellationTokenSource</c> / <c>TaskCompletionSource</c> 注册成可调用的全局对象
-    /// （不是普通函数），字节码模式没有这套对象；它们的实例方法又依赖 <c>VariateManager</c>，
+    /// （不是普通函数），字节码模式没有这套对象；它们的实例方法又依赖解释器变量管理器，
     /// 因此这里单独分发：构造出对应的 LangValue，实例方法走
     /// <c>InstanceMethods/Implementations/Task/CompletionSourceVmMethods.cs</c> 的 VM 实现。
     /// </remarks>
@@ -310,7 +310,7 @@ public partial class VirtualMachine
         _globalsState.IsConcurrent = true;
         // worker 虚拟机的创建与执行都必须发生在 Task.Run 的委托内部：求值栈、调用栈与帧池都按线程存放，
         // 在调用方线程上执行 worker 会让栈语义错位（与 OpCode.CallAsync 的既有写法保持一致）。
-        var task = Task.Run(() =>
+        var task = AsyncTaskScheduler.Run(() =>
         {
             using var taskScope = Error.Enhanced.LangErrorRuntime.BeginTaskScope();
             var workerVm = CreateWorkerVirtualMachine();
@@ -417,7 +417,7 @@ public partial class VirtualMachine
 
     /// <summary>
     /// <c>TestRunner.Describe</c> / <c>It</c> / <c>Test</c> / <c>RunTest</c>：
-    /// 执行虚拟机里的函数值（解释器版本要求 <c>FuncLangValue</c> + <c>VariateManager</c>）。
+    /// 执行虚拟机里的函数值（解释器版本要求 <c>FuncLangValue</c> + 解释器变量管理器）。
     /// </summary>
     private object InvokeTestRunnerCallback(string qualifiedName, object?[] args, SourcePosition position)
     {

@@ -61,4 +61,7 @@ public static class PlaygroundErrorCodes
 
     /// <summary>非语言错误导致的失败。</summary>
     public const string Internal = "PLAYGROUND_INTERNAL_ERROR";
+
+    /// <summary>.o8c 字节码文件无效、损坏或超过安全上限。</summary>
+    public const string InvalidBytecode = "INVALID_BYTECODE";
 }

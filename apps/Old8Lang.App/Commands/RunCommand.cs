@@ -117,6 +117,8 @@ public class RunCommand : ICommand
         
         // 解析脚本命令参数
         var scriptArgs = ParseScriptCommand(scriptCommand, [.. args.Skip(1)]);
+        (scriptArgs, var scriptGuiBackend, var scriptGuiPort, var scriptNoOpen) = GuiOptions.Parse(scriptArgs);
+        SwitchingGuiDesktop.Active?.ApplyScriptDefaults(scriptGuiBackend, scriptGuiPort, scriptNoOpen);
 
         // 自动剥离历史模板或用户手写的前导 CLI 命令名（old8lang / Old8Lang.App）
         if (scriptArgs.Length > 0 && IsCliExecutablePrefix(scriptArgs[0]))
@@ -304,7 +306,9 @@ public class RunCommand : ICommand
             else if (part.StartsWith("$") && part.Length > 1)
             {
                 // $1, $2 等位置参数
-                if (int.TryParse(part[1..], out var index) && index > 0 && index <= additionalArgs.Length)
+                if (int.TryParse(part[1..], System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var index) && index > 0 &&
+                index <= additionalArgs.Length)
                 {
                     result.Add(additionalArgs[index - 1]);
                 }

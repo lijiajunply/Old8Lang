@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 using Old8Lang.AST.Visitor;
 
@@ -73,6 +74,18 @@ public static class StandardLibraryLoader
             throw new Old8Exception("STDLIB_LOAD_ERROR", $"加载标准库 '{libraryName}' 失败: {ex.Message}",
                 new SourcePosition(), null, null, null, null, ex);
         }
+    }
+
+    /// <summary>
+    /// 尝试以轻量运行上下文加载标准库（不需要解释器宿主）。
+    /// </summary>
+    public static bool TryLoadStandardLibrary(
+        string libraryName,
+        IRuntimeContext context,
+        out LangValueType module)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return TryLoadStandardLibrary(libraryName, context.ToLegacyManager(), out module);
     }
 
     /// <summary>
@@ -340,10 +353,11 @@ public static class StandardLibraryLoader
                 var fullTypeName = type.FullName ?? type.Name;
 
                 var nativeAny = new NativeAnyLangValue(assemblyName, fullTypeName,
-                    assemblyLocation, type.Name);
-
-                // 执行初始化
-                nativeAny.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    assemblyLocation, type.Name)
+                {
+                    ClassType = type,
+                    Constructor = type.GetConstructors().FirstOrDefault()
+                };
                 symbols[type.Name] = nativeAny;
             }
         }
@@ -372,10 +386,11 @@ public static class StandardLibraryLoader
             var fullTypeName = type.FullName ?? type.Name;
 
             var nativeAny = new NativeAnyLangValue(assemblyName, fullTypeName,
-                assemblyLocation, type.Name);
-
-            // 执行初始化
-            nativeAny.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                assemblyLocation, type.Name)
+            {
+                ClassType = type,
+                Constructor = type.GetConstructors().FirstOrDefault()
+            };
             symbols[type.Name] = nativeAny;
         }
     }

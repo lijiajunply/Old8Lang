@@ -105,7 +105,7 @@ public partial class StringLangValue(string context = "", SourcePosition positio
         throw new InvalidOperationError(this, $"不支持字符串与类型 '{otherLangValueType.GetType().Name}' 的减法操作");
     }
 
-    public override LangValueType Converse(LangValueType otherLangValueType, VariateManager manager)
+    protected override LangValueType ConverseCore(LangValueType otherLangValueType, Runtime.Contracts.IRuntimeContext context)
     {
         if (otherLangValueType is not TypeLangValue value)
             throw new TypeError(this, "TypeValue", otherLangValueType.GetType().Name);

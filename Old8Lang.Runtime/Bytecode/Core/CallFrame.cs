@@ -189,6 +189,9 @@ public class CallFrame
     /// <summary>帧入口时的错误处理器栈深度；帧退出时回收到该深度，避免遗留 catch 绑定。</summary>
     public int ErrorHandlerDepthBase { get; set; }
 
+    /// <summary>本帧是否由真异步帧循环驱动（只有这种帧允许挂起宿主异步任务）。</summary>
+    public bool IsAsyncExecutionFrame { get; set; }
+
     /// <summary>
     /// 本次调用是否已向求值栈留下返回值
     /// </summary>
@@ -254,6 +257,7 @@ public class CallFrame
         // 帧是池化复用的，必须清掉上一次调用留下的返回值标记与求值栈基准，
         // 否则复用该帧的无返回值函数会被误判为"已留下返回值"，或异常展开时截断到旧深度
         LeftReturnValue = false;
+        IsAsyncExecutionFrame = false;
         OperandStackBase = 0;
         ContractParameterSnapshots = null;
         OldFieldSnapshots = null;

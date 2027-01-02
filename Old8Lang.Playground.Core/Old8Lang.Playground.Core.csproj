@@ -4,9 +4,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Old8Lang.Interpreter\Old8Lang.Interpreter.csproj" />
     <ProjectReference Include="..\Old8Lang.VirtualMachine\Old8Lang.VirtualMachine.csproj" />
     <ProjectReference Include="..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
+    <ProjectReference Include="..\Old8Lang.Modules.Gui\Old8Lang.Modules.Gui.csproj" />
+    <ProjectReference Include="..\libs\Old8Lang.GuiLib.Web\Old8Lang.GuiLib.Web.csproj" />
     <ProjectReference Include="..\libs\Old8LangLib\Old8LangLib.csproj" />
   </ItemGroup>
 

@@ -62,12 +62,8 @@ public sealed partial class CSharpTranspiler
         var info = _standardLibraries.GetLibraryInfo(libraryName);
         if (info?.SourceCode is null)
         {
-            var manager = new VariateManager
-            {
-                StandardLibraries = _standardLibraries,
-                Interpreter = _interpreter
-            };
-            if (StandardLibraryLoader.TryLoadStandardLibrary(libraryName, manager, out var module) &&
+            var context = Old8Lang.Runtime.Contracts.RuntimeContexts.CreateDetached(_standardLibraries, _interpreter);
+            if (StandardLibraryLoader.TryLoadStandardLibrary(libraryName, context, out var module) &&
                 module is Old8Lang.AST.Expression.ModuleObjects.UnifiedModule unified)
             {
                 foreach (var symbol in unified.GetExportedSymbols()) exports.Add(symbol);

@@ -38,6 +38,12 @@ internal static partial class PlaygroundErrors
         };
     }
 
+    public static string InvalidBytecodeMessage(Exception exception)
+    {
+        var message = exception.Message.Replace('\r', ' ').Replace('\n', ' ');
+        return $"无效或损坏的字节码文件：{AnsiSequence().Replace(message, string.Empty)}";
+    }
+
     private static Exception Unwrap(Exception exception) => exception switch
     {
         VmException { Value: ErrorLangValue value } => value.EnsureException(),

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Old8Lang.GuiLib\Old8Lang.GuiLib.csproj" />
+    <ProjectReference Include="..\Old8Lang.GuiLib.Web\Old8Lang.GuiLib.Web.csproj" />
+  </ItemGroup>
+
+</Project>

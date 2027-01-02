@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Old8Lang.GuiLib\Old8Lang.GuiLib.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\o8-gui-dom.js" LogicalName="Old8Lang.GuiLib.Web.o8-gui-dom.js" />
+    <EmbeddedResource Include="Assets\o8-gui.css" LogicalName="Old8Lang.GuiLib.Web.o8-gui.css" />
+  </ItemGroup>
+
+</Project>

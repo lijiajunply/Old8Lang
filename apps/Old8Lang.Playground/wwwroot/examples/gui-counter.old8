@@ -1,0 +1,17 @@
+import "Gui"
+
+count <- Gui.State(0)
+
+func Body() {
+    return Gui.VStack([
+        Gui.Text("在右侧预览里点击按钮，界面会实时更新。").FontSize(16),
+        Gui.Text("当前计数：" + count.Get().ToStr()).FontSize(20),
+        Gui.HStack([
+            Gui.Button("加一", () -> { count.Set(count.Get() + 1) }),
+            Gui.Button("清零", () -> { count.Set(0) })
+        ]).Spacing(8)
+    ]).Spacing(10).Padding(16)
+}
+
+Gui.Run("计数器示例", Body)
+PrintLine("预览已关闭，最终计数：" + count.Get().ToStr())

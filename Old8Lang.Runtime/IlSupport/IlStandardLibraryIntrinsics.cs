@@ -8,6 +8,7 @@ using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -17,10 +18,10 @@ namespace Old8Lang.Runtime.IlSupport;
 /// </summary>
 public static class IlStandardLibraryIntrinsics
 {
-    private static readonly ConditionalWeakTable<VariateManager, Dictionary<string, UnifiedModule>> ModuleCache = new();
+    private static readonly ConditionalWeakTable<IRuntimeContext, Dictionary<string, UnifiedModule>> ModuleCache = new();
 
     public static object? Invoke(
-        VariateManager manager,
+        IRuntimeContext manager,
         string libraryName,
         string memberName,
         object?[] positional,
@@ -37,7 +38,7 @@ public static class IlStandardLibraryIntrinsics
                 .Select(argument => new NamedArgument(argument.Key,
                     new BridgedArgumentExpression(IlValueBridge.Wrap(argument.Value)), position))
                 .ToList();
-            var result = function.Run(manager, positionalExpressions, namedArguments, position);
+            var result = function.Run(manager.ToLegacyManager(), positionalExpressions, namedArguments, position);
             return IlDynamicIntrinsics.UnwrapResult(result);
         }
 
@@ -73,7 +74,7 @@ public static class IlStandardLibraryIntrinsics
         string memberName,
         object?[] positional,
         KeyValuePair<string, object?>[] named,
-        VariateManager manager,
+        IRuntimeContext manager,
         SourcePosition position)
     {
         var arguments = positional
@@ -88,14 +89,14 @@ public static class IlStandardLibraryIntrinsics
         return IlDynamicIntrinsics.UnwrapResult(result);
     }
 
-    public static object? GetMember(VariateManager manager, string libraryName, string memberName,
+    public static object? GetMember(IRuntimeContext manager, string libraryName, string memberName,
         SourcePosition position)
     {
         var symbol = ResolveSymbol(manager, libraryName, memberName, position);
         return ConvertValue(symbol);
     }
 
-    private static LangValueType ResolveSymbol(VariateManager manager, string libraryName, string memberName,
+    private static LangValueType ResolveSymbol(IRuntimeContext manager, string libraryName, string memberName,
         SourcePosition position)
     {
         var modules = ModuleCache.GetValue(manager, _ => new Dictionary<string, UnifiedModule>(StringComparer.Ordinal));
@@ -104,12 +105,7 @@ public static class IlStandardLibraryIntrinsics
         {
             if (!modules.TryGetValue(libraryName, out module!))
             {
-                var temporaryManager = new VariateManager
-                {
-                    StandardLibraries = manager.StandardLibraries,
-                    Interpreter = manager.Interpreter
-                };
-                if (!StandardLibraryLoader.TryLoadStandardLibrary(libraryName, temporaryManager, out var loaded) ||
+                if (!StandardLibraryLoader.TryLoadStandardLibrary(libraryName, manager, out var loaded) ||
                     loaded is not UnifiedModule unified)
                 {
                     throw new ImportError(position, libraryName, $"标准库 '{libraryName}' 加载失败");

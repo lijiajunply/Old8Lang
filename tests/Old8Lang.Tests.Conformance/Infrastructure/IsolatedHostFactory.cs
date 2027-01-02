@@ -18,6 +18,7 @@ public static class IsolatedHostFactory
     {
         var builder = new Old8HostBuilder();
         OfficialModules.RegisterAll(builder);
+        builder.UseExternProviders(Old8Lang.Extern.Scripting.ScriptingExterns.Register);
         builder.UseGuiDesktop(desktop ?? new HeadlessGuiDesktop());
         builder.RegisterDsl(Shared.Dsl.EchoDslPluginFactory.Instance);
         builder.RegisterDsl(Shared.Dsl.StatsDslPluginFactory.Instance);

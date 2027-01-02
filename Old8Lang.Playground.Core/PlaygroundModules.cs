@@ -8,7 +8,7 @@ namespace Old8Lang.Playground.Core;
 /// Playground 开放的标准库模块。
 /// </summary>
 /// <remarks>
-/// 官方组合根会带入 IL 编译器与 GUI，因此这里单独登记。名称、绑定类型和语言源码必须与官方模块一致，由边界测试保证。
+/// 官方组合根会带入 IL 编译器、解释器后端与官方扩展库，因此这里单独登记。名称、绑定类型和语言源码必须与官方模块一致，由边界测试保证。
 /// 不含 <c>Vector</c>：普通 CLR 类的加载需要程序集文件路径，浏览器中没有。
 /// </remarks>
 public static class PlaygroundModules
@@ -32,6 +32,7 @@ public static class PlaygroundModules
     [
         Static("Crypto", typeof(CryptoLib)),
         Static("Csv", typeof(Csv)),
+        new("Gui", "Old8Lang.Modules.Gui", [StandardLibraryTypeExport.StaticClass(typeof(Old8Lang.Modules.Gui.Gui))]),
         Static("Math", typeof(MathLib)),
         Static("Regex", typeof(RegexLib)),
         new("Scope", AssemblyName, [], SourceCode: ScopeExtensionSource),

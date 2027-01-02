@@ -7,10 +7,11 @@ using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
-/// <summary>Roslyn 转译扩展方法的会话级注册与回退分派（按 VariateManager 隔离）。</summary>
+/// <summary>Roslyn 转译扩展方法的会话级注册与回退分派（按 IRuntimeContext 隔离）。</summary>
 public static class IlExtensionBridge
 {
     private sealed record Registration(
@@ -24,11 +25,11 @@ public static class IlExtensionBridge
         bool HasParams,
         string? ReturnAnnotation);
 
-    private static readonly ConditionalWeakTable<VariateManager, Dictionary<(string Type, string Method), Registration>>
+    private static readonly ConditionalWeakTable<IRuntimeContext, Dictionary<(string Type, string Method), Registration>>
         Registrations = new();
 
     public static void Register(
-        VariateManager manager,
+        IRuntimeContext manager,
         string targetTypeName,
         string methodName,
         IlCallable callable,
@@ -53,21 +54,28 @@ public static class IlExtensionBridge
             optional ?? [],
             hasParams,
             returnAnnotation);
-        table[(normalized, methodName)] = registration;
-        table[(targetTypeName, methodName)] = registration;
+        lock (table)
+        {
+            table[(normalized, methodName)] = registration;
+            table[(targetTypeName, methodName)] = registration;
+        }
     }
 
-    public static bool TryInvoke(VariateManager? manager, object? receiver, string methodName,
+    public static bool TryInvoke(IRuntimeContext? manager, object? receiver, string methodName,
         object?[] arguments, SourcePosition position, out object? result)
     {
         result = null;
         if (manager is null || receiver is null) return false;
         if (!Registrations.TryGetValue(manager, out var table)) return false;
         var typeName = ResolveReceiverTypeName(receiver);
-        if (!table.TryGetValue((typeName, methodName), out var registration) &&
-            !table.TryGetValue(("object", methodName), out registration))
+        Registration? registration;
+        lock (table)
         {
-            return false;
+            if (!table.TryGetValue((typeName, methodName), out registration) &&
+                !table.TryGetValue(("object", methodName), out registration))
+            {
+                return false;
+            }
         }
 
         var mapping = ResolveTargetGenericMapping(registration, receiver, manager, position);
@@ -83,7 +91,7 @@ public static class IlExtensionBridge
     private static Dictionary<string, string> ResolveTargetGenericMapping(
         Registration registration,
         object receiver,
-        VariateManager manager,
+        IRuntimeContext manager,
         SourcePosition position)
     {
         var mapping = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -144,7 +152,7 @@ public static class IlExtensionBridge
             foreach (var actualType in actualTypes)
             {
                 var validation = GenericConstraintValidator.Validate(parameter,
-                    new PrimitiveTypeInfo(actualType), typeInfoMapping, manager);
+                    new PrimitiveTypeInfo(actualType), typeInfoMapping, manager.ToLegacyManager());
                 if (!validation.IsValid)
                 {
                     throw new TypeError(position, validation.ErrorMessage ?? "泛型目标类型不满足约束");
@@ -159,7 +167,7 @@ public static class IlExtensionBridge
                             [other] = new PrimitiveTypeInfo(otherType)
                         };
                         var crossValidation = GenericConstraintValidator.Validate(parameter,
-                            new PrimitiveTypeInfo(actualType), otherMapping, manager);
+                            new PrimitiveTypeInfo(actualType), otherMapping, manager.ToLegacyManager());
                         if (!crossValidation.IsValid)
                         {
                             throw new TypeError(position,

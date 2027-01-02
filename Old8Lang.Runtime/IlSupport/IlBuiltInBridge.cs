@@ -8,6 +8,7 @@ using Old8Lang.Error.Enhanced;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -16,22 +17,24 @@ namespace Old8Lang.Runtime.IlSupport;
 /// </summary>
 public static partial class IlBuiltInBridge
 {
-    public static object? InvokeGlobal(string name, object?[] arguments, SourcePosition position, VariateManager? manager = null)
+    public static object? InvokeGlobal(string name, object?[] arguments, SourcePosition position, IRuntimeContext? manager = null)
     {
+        var effectiveContext = manager ?? RuntimeGlobalWriter.CurrentContext;
         var previousVm = Old8Lang.Bytecode.Core.VMContext.CurrentVM;
-        var installWriterContext = manager is not null &&
-                                   !ReferenceEquals(RuntimeGlobalWriter.CurrentManager, manager);
-        var previousWriterContext = installWriterContext
-            ? RuntimeGlobalWriter.InstallContext(manager)
+        var installWriterContext = effectiveContext is not null &&
+                                   !ReferenceEquals(RuntimeGlobalWriter.CurrentContext, effectiveContext);
+        IDisposable? writerScope = installWriterContext
+            ? RuntimeGlobalWriter.PushContext(effectiveContext,
+                effectiveContext as IModuleGlobalStore ?? RuntimeGlobalWriter.CurrentGlobals)
             : null;
-        if (manager is not null && previousVm is null)
+        if (effectiveContext is not null && previousVm is null)
         {
-            Old8Lang.Bytecode.Core.VMContext.CurrentVM = new IlVirtualMachineAdapter(manager);
+            Old8Lang.Bytecode.Core.VMContext.CurrentVM = new IlVirtualMachineAdapter(effectiveContext);
         }
 
         try
         {
-            return InvokeGlobalCore(name, arguments, position, manager);
+            return InvokeGlobalCore(name, arguments, position, effectiveContext);
         }
         catch (Old8Exception)
         {
@@ -48,15 +51,12 @@ public static partial class IlBuiltInBridge
         }
         finally
         {
-            if (manager is not null && previousVm is null)
+            if (effectiveContext is not null && previousVm is null)
             {
                 Old8Lang.Bytecode.Core.VMContext.CurrentVM = previousVm;
             }
 
-            if (installWriterContext)
-            {
-                RuntimeGlobalWriter.InstallContext(previousWriterContext);
-            }
+            writerScope?.Dispose();
         }
     }
 
@@ -69,14 +69,14 @@ public static partial class IlBuiltInBridge
         return Old8Lang.GlobalFunctions.Implementations.SetFunction.CreateFromArguments(values, elementType, position);
     }
 
-    private static object? InvokeGlobalCore(string name, object?[] arguments, SourcePosition position, VariateManager? manager = null)
+    private static object? InvokeGlobalCore(string name, object?[] arguments, SourcePosition position, IRuntimeContext? manager = null)
     {
         if (name is "Spawn" or "spawn" && arguments.Length > 0)
         {
             var spawnThread = Old8Lang.GlobalFunctions.Implementations.SpawnFunction.SpawnHelper(
                 IlValueBridge.Wrap(arguments[0]),
                 [.. arguments.Skip(1).Select(IlValueBridge.Wrap)]);
-            spawnThread.ExternalManager = manager;
+            spawnThread.ExternalManager = manager?.ToLegacyManager();
             return spawnThread;
         }
 
@@ -161,7 +161,7 @@ public static partial class IlBuiltInBridge
         string methodName,
         object?[] arguments,
         SourcePosition position,
-        VariateManager? manager = null,
+        IRuntimeContext? manager = null,
         KeyValuePair<string, object?>[]? namedArguments = null,
         string? callerClassName = null,
         string[]? callerClassChain = null)
@@ -177,20 +177,22 @@ public static partial class IlBuiltInBridge
             throw new NullReferenceError(position, $"无法调用 null 的方法 '{methodName}'");
         }
 
+        var effectiveContext = manager ?? RuntimeGlobalWriter.CurrentContext;
         var previousVm = Old8Lang.Bytecode.Core.VMContext.CurrentVM;
-        var installWriterContext = manager is not null &&
-                                   !ReferenceEquals(RuntimeGlobalWriter.CurrentManager, manager);
-        var previousWriterContext = installWriterContext
-            ? RuntimeGlobalWriter.InstallContext(manager)
+        var installWriterContext = effectiveContext is not null &&
+                                   !ReferenceEquals(RuntimeGlobalWriter.CurrentContext, effectiveContext);
+        IDisposable? writerScope = installWriterContext
+            ? RuntimeGlobalWriter.PushContext(effectiveContext,
+                effectiveContext as IModuleGlobalStore ?? RuntimeGlobalWriter.CurrentGlobals)
             : null;
-        if (manager is not null && previousVm is null)
+        if (effectiveContext is not null && previousVm is null)
         {
-            Old8Lang.Bytecode.Core.VMContext.CurrentVM = new IlVirtualMachineAdapter(manager);
+            Old8Lang.Bytecode.Core.VMContext.CurrentVM = new IlVirtualMachineAdapter(effectiveContext);
         }
 
         try
         {
-            return InvokeInstanceCore(receiver, methodName, arguments, position, manager, namedArguments, callerClassName, callerClassChain);
+            return InvokeInstanceCore(receiver, methodName, arguments, position, effectiveContext, namedArguments, callerClassName, callerClassChain);
         }
         catch (OverflowError error) when (methodName is "Sum" or "sum" && error.Position.Line <= 0 && error.OriginalMessage == "数值溢出: 整数求和")
         {
@@ -223,15 +225,12 @@ public static partial class IlBuiltInBridge
         }
         finally
         {
-            if (manager is not null && previousVm is null)
+            if (effectiveContext is not null && previousVm is null)
             {
                 Old8Lang.Bytecode.Core.VMContext.CurrentVM = previousVm;
             }
 
-            if (installWriterContext)
-            {
-                RuntimeGlobalWriter.InstallContext(previousWriterContext);
-            }
+            writerScope?.Dispose();
         }
     }
 
@@ -240,7 +239,7 @@ public static partial class IlBuiltInBridge
         string methodName,
         object?[] arguments,
         SourcePosition position,
-        VariateManager? manager = null,
+        IRuntimeContext? manager = null,
         KeyValuePair<string, object?>[]? namedArguments = null,
         string? callerClassName = null,
         string[]? callerClassChain = null)
@@ -328,7 +327,7 @@ public static partial class IlBuiltInBridge
         if (receiver is NativeAnyLangValue or NativeStaticAny)
         {
             return IlStandardLibraryIntrinsics.InvokeNativeMember(
-                (LangValueType)receiver, methodName, arguments, namedArguments ?? [], manager ?? new VariateManager(),
+                (LangValueType)receiver, methodName, arguments, namedArguments ?? [], manager ?? RuntimeContexts.CreateIsolated(),
                 position);
         }
 
@@ -441,7 +440,7 @@ public static partial class IlBuiltInBridge
                 new BridgedArgumentExpression(IlValueBridge.Wrap(argument.Value)), position))
             .ToList();
         var method = ScopedInstanceMethodResolver.ResolveMethodWithNamedArguments(
-            manager?.Extensions, types, methodName, expressions, namedArgumentsList, position,
+            manager?.ToLegacyManager().Extensions, types, methodName, expressions, namedArgumentsList, position,
             out var orderedExpressions);
         if (method is null)
         {
@@ -454,7 +453,7 @@ public static partial class IlBuiltInBridge
                 NativeStaticAny)
             {
                 return IlStandardLibraryIntrinsics.InvokeNativeMember(
-                    wrappedReceiver, methodName, arguments, namedArguments ?? [], manager ?? new VariateManager(),
+                    wrappedReceiver, methodName, arguments, namedArguments ?? [], manager ?? RuntimeContexts.CreateIsolated(),
                     position);
             }
 
@@ -473,7 +472,7 @@ public static partial class IlBuiltInBridge
                     var instance = new Instance(new LangId(methodName, position: position), languageArguments,
                         languageNamed, position);
                     return IlDynamicIntrinsics.UnwrapResult(
-                        wrappedReceiver.Dot(instance, manager ?? new VariateManager()));
+                        wrappedReceiver.Dot(instance, manager ?? RuntimeContexts.CreateIsolated()));
                 }
                 catch (AttributeError)
                 {
@@ -495,7 +494,7 @@ public static partial class IlBuiltInBridge
                 .ToArrayNativeHelper(wrappedReceiver);
         }
 
-        var result = method.Execute(wrappedReceiver, orderedExpressions, manager ?? new VariateManager(), position);
+        var result = method.Execute(wrappedReceiver, orderedExpressions, manager ?? RuntimeContexts.CreateIsolated(), position);
         if (result is Old8Lang.AST.Expression.Value.TaskLangValue taskResult &&
             methodName is "Then" or "Catch" or "Finally")
         {
@@ -584,7 +583,7 @@ public static partial class IlBuiltInBridge
     public static object? InvokeAssert(string methodName, object?[] arguments, SourcePosition position) =>
         IlBuiltInErrorAndAssertHelper.InvokeAssert(methodName, arguments, position);
 
-    public static object? GetMember(object? receiver, string memberName, SourcePosition position, VariateManager? manager = null) =>
+    public static object? GetMember(object? receiver, string memberName, SourcePosition position, IRuntimeContext? manager = null) =>
         IlBuiltInMemberAccessHelper.GetMember(receiver, memberName, position, manager);
 
     public static object? CastToClass(object? value, string className,

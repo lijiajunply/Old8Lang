@@ -50,6 +50,36 @@ public sealed class GuiApplication
     }
 
     /// <summary>
+    /// 在异步宿主（如浏览器 WASM）中打开主窗口并等待会话结束。
+    /// 复用与同步 <see cref="Run"/> 完全一致的运行表、会话生命周期与首错重抛逻辑。
+    /// </summary>
+    public static async Task RunHostedAsync(IHostedGuiDesktop desktop, string title, Func<GuiView> body,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(desktop);
+        var application = new GuiApplication(desktop, body);
+        if (!Running.TryAdd(desktop, application))
+        {
+            throw new GuiException("Gui.Run: 不支持嵌套 Run");
+        }
+
+        try
+        {
+            await desktop.RunHostedAsync(title, application._main, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            application.CloseAll();
+            Running.Remove(desktop);
+        }
+
+        if (application._error is { } error)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+    }
+
+    /// <summary>
     /// 打开另一个窗口。从后台线程调用时立即返回，实际打开转到界面线程
     /// </summary>
     public static GuiWindow OpenWindow(IGuiDesktop desktop, string title, Func<GuiView> body)

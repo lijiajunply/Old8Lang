@@ -7,7 +7,7 @@ using Old8Lang.Playground.Core;
 namespace Old8Lang.Tests.Integration.Architecture;
 
 /// <summary>
-/// Playground 是独立于 <c>Old8Lang.Hosting</c> 的组合根：不得带入 IL 编译器、GUI 与官方扩展库，
+/// Playground 是独立于 <c>Old8Lang.Hosting</c> 的组合根：不得带入 IL 编译器、解释器后端、脚本外部库与官方扩展库，
 /// 开放的模块必须与官方绑定保持一致。
 /// </summary>
 public class PlaygroundBoundaryTests
@@ -18,9 +18,14 @@ public class PlaygroundBoundaryTests
         var reachable = ReachableOld8Assemblies(typeof(PlaygroundRunner).Assembly);
 
         Assert.Contains("Old8Lang.VirtualMachine", reachable);
+        Assert.Contains("Old8Lang.Modules.Gui", reachable);
+        Assert.Contains("Old8Lang.GuiLib", reachable);
+        Assert.Contains("Old8Lang.GuiLib.Web", reachable);
         string[] forbidden =
         [
-            "Old8Lang.Compiler", "Old8Lang.Hosting", "Old8Lang.Modules.Official", "Old8Lang.GuiLib",
+            "Old8Lang.Compiler", "Old8Lang.Hosting", "Old8Lang.Modules.Official",
+            "Old8Lang.Interpreter", "Old8Lang.Extern.Scripting",
+            "Old8Lang.GuiLib.Web.Local", "Old8Lang.GuiLib.Avalonia",
             "Old8Lang.NetLib", "Old8Lang.DatabaseLib", "Old8Lang.MachineLearningLib", "Old8Lang.SerializationLib"
         ];
         Assert.Empty(forbidden.Intersect(reachable, StringComparer.Ordinal));

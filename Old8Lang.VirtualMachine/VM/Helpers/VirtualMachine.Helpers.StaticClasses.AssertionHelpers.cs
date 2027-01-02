@@ -294,6 +294,7 @@ public partial class VirtualMachine
     /// </summary>
     private object? CallCallableAndGetResult(object? callable, object?[] args)
     {
+        using var outputScope = Output is null ? null : ExecutionOutput.PushOut(Output);
         InvokeCallable(callable, args, new SourcePosition());
         return Stack.Count > 0 ? Stack.PopObject() : null;
     }

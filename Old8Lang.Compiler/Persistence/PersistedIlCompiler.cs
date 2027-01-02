@@ -125,6 +125,7 @@ public static class PersistedIlCompiler
             "Old8Lang.Observability.dll",
             "Old8Lang.ProjectSystem.dll",
             "Old8Lang.Modules.Abstractions.dll",
+            "Old8Lang.Modules.Gui.dll",
             "Old8Lang.Modules.Official.dll",
             "Old8Lang.GuiLib.dll",
             "Old8LangLib.dll",

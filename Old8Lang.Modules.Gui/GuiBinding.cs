@@ -6,7 +6,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 using Old8Lang.Runtime.IlSupport;
 
-namespace Old8Lang.Modules.Official;
+namespace Old8Lang.Modules.Gui;
 
 /// <summary>
 /// Gui 模块的语言绑定入口（Gui.Text / Gui.Button / Gui.VStack / Gui.State / Gui.Run 等）。
@@ -141,7 +141,20 @@ public static class Gui
         }
 
         var bound = BindBody("Gui.Run", body, out var context);
-        GuiApplication.Run(GuiDesktopRegistry.GetRequired(context.StandardLibraries), windowTitle, () => InvokeBody("Gui.Run", bound));
+        var desktop = GuiDesktopRegistry.GetRequired(context.StandardLibraries);
+        if (desktop is IHostedGuiDesktop hosted)
+        {
+            if (!context.SupportsAsyncHostSuspension)
+            {
+                throw new GuiException("Gui.Run: 当前宿主不支持异步 GUI 挂起，无法在同步执行路径中运行托管桌面");
+            }
+
+            context.RegisterPendingHostTask(GuiApplication.RunHostedAsync(hosted, windowTitle,
+                () => InvokeBody("Gui.Run", bound), context.HostCancellationToken));
+            return;
+        }
+
+        GuiApplication.Run(desktop, windowTitle, () => InvokeBody("Gui.Run", bound));
     }
 
     public static GuiWindow OpenWindow(object? title, object? body)

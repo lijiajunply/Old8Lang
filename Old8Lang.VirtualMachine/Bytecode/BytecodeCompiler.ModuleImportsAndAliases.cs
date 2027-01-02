@@ -31,13 +31,12 @@ public partial class BytecodeCompiler
             }
 
             var resolvedPath = resolution.ResolvedPath;
-            if (!File.Exists(resolvedPath) || !RuntimeVisitors.HasInterpreterHost)
+            if (!File.Exists(resolvedPath))
             {
                 return;
             }
 
-            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath, CreateModulePreprocessorSymbols());
+            var block = ParseModuleBlock(File.ReadAllText(resolvedPath), resolvedPath);
             foreach (var statement in block.OtherStatements)
             {
                 // 顶层无注解的 `_ <- ...` 是弃元，不会成为模块变量（与全局变量预处理一致）
@@ -94,13 +93,12 @@ public partial class BytecodeCompiler
             }
 
             var resolvedPath = resolution.ResolvedPath;
-            if (!File.Exists(resolvedPath) || !RuntimeVisitors.HasInterpreterHost)
+            if (!File.Exists(resolvedPath))
             {
                 return;
             }
 
-            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath, CreateModulePreprocessorSymbols());
+            var block = ParseModuleBlock(File.ReadAllText(resolvedPath), resolvedPath);
             foreach (var statement in EnumerateTopLevelStatements(block))
             {
                 if (statement is not ClassInit importedClass ||
@@ -161,13 +159,12 @@ public partial class BytecodeCompiler
             }
 
             var resolvedPath = resolution.ResolvedPath;
-            if (!File.Exists(resolvedPath) || !RuntimeVisitors.HasInterpreterHost)
+            if (!File.Exists(resolvedPath))
             {
                 return;
             }
 
-            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath, CreateModulePreprocessorSymbols());
+            var block = ParseModuleBlock(File.ReadAllText(resolvedPath), resolvedPath);
             var moduleClasses = new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
             foreach (var statement in EnumerateTopLevelStatements(block))
             {

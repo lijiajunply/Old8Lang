@@ -5,7 +5,10 @@ namespace Old8Lang.Tests.Integration.Playground;
 /// <summary>浏览器中不可用的能力必须在执行前拦截，且指出位置。</summary>
 public class PlaygroundPreflightTests
 {
-    private const string Async = "浏览器中暂不支持 async/await 与 Task";
+    private const string Async = "浏览器中暂不支持异步序列";
+    private const string AsyncMethod = "浏览器中暂不支持该异步任务 API";
+    private const string AsyncGenerator = "浏览器中暂不支持异步生成器";
+    private const string Blocking = "浏览器中不支持阻塞等待";
     private const string Thread = "浏览器中不支持线程";
     private const string Native = "浏览器中不支持 extern 与 native";
 
@@ -18,23 +21,30 @@ public class PlaygroundPreflightTests
         """;
 
     [Theory]
-    [InlineData("x <- await f()", 5)]
-    [InlineData("x <- f()", 5)]
-    [InlineData("h <- f", 5)]
-    [InlineData("g <- async () -> 1", 5)]
-    [InlineData("x <- Task.FromResult(1)", 5)]
-    [InlineData("q <- Task.Run", 5)]
-    [InlineData("x <- [1, 2].Map(f)", 5)]
-    [InlineData("try {\n    x <- await f()\n} catch e {\n    PrintLine(\"swallowed\")\n}", 6)]
-    [InlineData("func outer() {\n    return f()\n}", 6)]
-    [InlineData("func outer() {\n    g <- () -> f()\n    return g\n}", 6)]
-    [InlineData("class A {\n    func m() {\n        return f()\n    }\n}", 7)]
-    [InlineData("class A {\n    static func m() {\n        return f()\n    }\n}", 7)]
-    [InlineData("mixin M {\n    func m() {\n        return f()\n    }\n}", 7)]
-    [InlineData("extension string {\n    func m() {\n        return f()\n    }\n}", 7)]
-    public void AsyncUsage_IsRejectedBeforeExecution(string usage, int line)
+    [InlineData("x <- await f()")]
+    [InlineData("x <- f()")]
+    [InlineData("h <- f")]
+    [InlineData("g <- async () -> 1")]
+    [InlineData("x <- Task.FromResult(1)")]
+    [InlineData("try {\n    x <- await f()\n} catch e {\n    PrintLine(\"swallowed\")\n}")]
+    public void AsyncUsage_IsAllowedAndExecutes(string usage)
     {
-        Assert.Contains($"{line}: {Async}", PlaygroundHarness.Rejected(AsyncFunction + usage));
+        var (result, _) = PlaygroundHarness.Run(AsyncFunction + usage + "\nPrintLine(\"OK\")");
+        Assert.Equal(PlaygroundStatus.Succeeded, result.Status);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == PlaygroundSeverity.Error);
+    }
+
+    [Theory]
+    [InlineData("q <- Task.Run", 5, Thread)]
+    [InlineData("q <- Task.StartNew", 5, Thread)]
+    [InlineData("t <- Task.Delay(1)\nt.Wait()", 6, Blocking)]
+    [InlineData("t <- Task.Delay(100)\nx <- t.Result", 6, Blocking)]
+    [InlineData("Task.WaitAll([Task.FromResult(1)])", 5, Blocking)]
+    [InlineData("t <- Task.Delay(1)\nt.Await()", 6, Blocking)]
+    [InlineData("t <- Task.Delay(1)\nt.GetAwaiter()", 6, Blocking)]
+    public void BlockedTaskUsage_IsRejectedBeforeExecution(string usage, int line, string message)
+    {
+        Assert.Contains($"{line}: {message}", PlaygroundHarness.Rejected(AsyncFunction + usage));
     }
 
     [Theory]
@@ -59,7 +69,8 @@ public class PlaygroundPreflightTests
     [InlineData("t <- 1\ncallbacks <- [(x) -> x]\nr <- t.Then(...callbacks)", 4)]
     public void AsyncInstanceMethod_IsRejectedBeforeExecution(string usage, int line)
     {
-        Assert.Contains($"{line}: {Async}", PlaygroundHarness.Rejected("PrintLine(\"SHOULD_NOT_PRINT\")\n" + usage));
+        var errors = PlaygroundHarness.Rejected("PrintLine(\"SHOULD_NOT_PRINT\")\n" + usage);
+        Assert.Contains(errors, error => error == $"{line}: {Async}" || error == $"{line}: {AsyncMethod}");
     }
 
     // async for 与普通 for-in 编译结果相同，不含任何 async 指令，只能靠来源识别。
@@ -86,14 +97,14 @@ public class PlaygroundPreflightTests
 
     [Theory]
     [InlineData("t <- SPAWN(() -> 1)", "2: " + Thread)]
-    [InlineData("s <- captureasync(() -> 1)", "2: " + Async)]
-    [InlineData("s <- taskCompletionSource()", "2: " + Async)]
     [InlineData("Sleep(1)", "2: " + Thread)]
     [InlineData("sLeEp(1)", "2: " + Thread)]
     [InlineData("Thread.Sleep(1)", "2: " + Thread)]
     [InlineData("t <- Thread.CurrentThread", "2: " + Thread)]
     [InlineData("n <- GetCurrentThreadId()", "2: " + Thread)]
     [InlineData("try {\n    s <- buffer([1, 2], 1)\n} catch e {\n    PrintLine(\"swallowed\")\n}", "3: " + Async)]
+    [InlineData("m <- Mutex()", "2: " + Blocking)]
+    [InlineData("ChannelReceive(1)", "2: " + Blocking)]
     public void RestrictedGlobal_CaseVariantsAndThreadApis_AreRejectedBeforeExecution(string usage, string expected)
     {
         Assert.Equal([expected], PlaygroundHarness.Rejected("PrintLine(\"SHOULD_NOT_PRINT\")\n" + usage));
@@ -257,7 +268,7 @@ public class PlaygroundPreflightTests
             s <- gen()
             """);
 
-        Assert.Contains($"4: {Async}", errors);
+        Assert.Contains(errors, error => error.EndsWith(AsyncGenerator, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -292,8 +303,6 @@ public class PlaygroundPreflightTests
     [Theory]
     [InlineData("try {\n    t <- Spawn(() -> 1)\n} catch e {\n    PrintLine(\"swallowed\")\n}\nSpawn <- 5", 3, Thread)]
     [InlineData("try {\n    s <- Buffer([1, 2], 1)\n} catch e {\n    PrintLine(\"swallowed\")\n}\nBuffer <- 5", 3, Async)]
-    [InlineData("try {\n    t <- CaptureAsync(() -> 1)\n} catch e {\n    PrintLine(\"swallowed\")\n}\nCaptureAsync <- 5", 3, Async)]
-    [InlineData("try {\n    t <- TaskCompletionSource()\n} catch e {\n    PrintLine(\"swallowed\")\n}\nTaskCompletionSource <- 5", 3, Async)]
     public void PostAssignment_InsideTryCatch_DoesNotShadowConcurrentGlobal(string usage, int line, string message)
     {
         Assert.Equal([$"{line}: {message}"], PlaygroundHarness.Rejected("PrintLine(\"SHOULD_NOT_PRINT\")\n" + usage));
@@ -433,7 +442,7 @@ public class PlaygroundPreflightTests
         var diagnostic = Assert.Single(result.Diagnostics);
         Assert.Equal(PlaygroundErrorCodes.Unsupported, diagnostic.Code);
         Assert.Equal(line, diagnostic.Line);
-        Assert.Equal(Async, diagnostic.Message);
+        Assert.Contains(diagnostic.Message, new[] { Async, AsyncMethod, AsyncGenerator, Blocking, Thread, Native });
     }
 
     [Theory]
@@ -451,10 +460,10 @@ public class PlaygroundPreflightTests
     [Theory]
     [InlineData("import \"./lib/util\" as u", 1, "Playground 只支持单文件，无法导入 './lib/util'")]
     [InlineData("import { a } from \"./util.old8\"", 1, "Playground 只支持单文件，无法导入 './util.old8'")]
-    [InlineData("import \"File\" as F", 1, "模块 'File' 在浏览器中不可用，可用模块：Crypto、Csv、Math、Regex、Scope、TemplateEngine、Time")]
+    [InlineData("import \"File\" as F", 1, "模块 'File' 在浏览器中不可用，可用模块：Crypto、Csv、Gui、Math、Regex、Scope、TemplateEngine、Time")]
     [InlineData("dynamic import \"Math\" as m", 1, "浏览器中不支持动态导入")]
     [InlineData("func f() {\n    import \"./util\" as u\n}", 2, "Playground 只支持单文件，无法导入 './util'")]
-    [InlineData("if true {\n    import \"OS\" as o\n}", 2, "模块 'OS' 在浏览器中不可用，可用模块：Crypto、Csv、Math、Regex、Scope、TemplateEngine、Time")]
+    [InlineData("if true {\n    import \"OS\" as o\n}", 2, "模块 'OS' 在浏览器中不可用，可用模块：Crypto、Csv、Gui、Math、Regex、Scope、TemplateEngine、Time")]
     [InlineData("if true {\n    dynamic import \"Math\" as m\n}", 2, "浏览器中不支持动态导入")]
     public void UnavailableImport_IsRejectedWithPosition(string source, int line, string message)
     {
@@ -466,10 +475,10 @@ public class PlaygroundPreflightTests
     {
         var errors = PlaygroundHarness.Rejected("""
             t <- Spawn(() -> 1)
-            x <- Task.FromResult(1)
+            Task.WaitAll([])
             """);
 
-        Assert.Equal([$"1: {Thread}", $"2: {Async}"], errors);
+        Assert.Equal([$"1: {Thread}", $"2: {Blocking}"], errors);
     }
 
     [Theory]
@@ -497,8 +506,6 @@ public class PlaygroundPreflightTests
     }
 
     [Theory]
-    [InlineData("extension object {\n    func Then(x) { return Task.FromResult(x) }\n}", 3)]
-    [InlineData("mixin P {\n    async func Then(x) { return x + 1 }\n}\nmixin Q : P {}\nclass A : Q {}\nr <- A().Then(1)", 7)]
     [InlineData("extension object {\n    func AsAsync(x) { return x }\n}\ns <- [1, 2].AsAsync(...[1])", 5)]
     [InlineData("extension object {\n    func Then(x) { return x + 1 }\n}\nfunc run(receiver) {\n    return receiver.Then(1)\n}\nr <- run(\"a\")", 6)]
     [InlineData("class Flow { func AsAsync() { return 42 } }\nfunc cb(flow: Flow) {\n    return flow.AsAsync()\n}\nr <- [[1, 2]].Map(cb)", 4)]

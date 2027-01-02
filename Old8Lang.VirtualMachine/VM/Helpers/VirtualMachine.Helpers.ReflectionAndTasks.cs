@@ -153,33 +153,34 @@ public partial class VirtualMachine
         if (obj is System.Runtime.CompilerServices.ITuple nativeTuple)
         {
             // FlattenVmTuple 按 VmTupleShape 登记的直接元素展开，嵌套元组元素不会被摊平，
-            // null 元素也就无需再过滤掉。
-            var tupleItems = FlattenVmTuple(nativeTuple)
-                .Select(item => (LangExpression)IlValueBridge.Wrap(item))
+            // null 元素也就无需再过滤掉。直接由值构造元组，避免触发解释器后端。
+            var tupleValues = FlattenVmTuple(nativeTuple)
+                .Select(item => IlValueBridge.Wrap(item))
                 .ToList();
-            var tupleValue = new TupleLangValue(tupleItems);
-            tupleValue.Accept(AST.Visitor.RuntimeVisitors.CreateInterpreter(
-                new Interpreter.VariateManager()));
-            return InvokeTypeMethod(tupleValue, methodName, args);
+            var tupleValue = TupleLangValue.FromValues(tupleValues);
+            return InvokeTypeMethod(tupleValue, methodName, args, namedArgNames, namedArgValues, callPosition);
         }
 
         if (obj is AST.Expression.ModuleObjects.UnifiedModule module)
         {
-            var manager = new Interpreter.VariateManager { StandardLibraries = _standardLibraries };
-            var arguments = args.Select(value => (LangExpression)
-                (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
-            var named = new List<NamedArgument>();
-            for (var i = 0; namedArgNames is not null && namedArgValues is not null && i < namedArgNames.Length; i++)
+            var positional = new List<LangValueType>(args.Length);
+            foreach (var value in args)
             {
-                var namedValue = namedArgValues[i];
-                named.Add(new NamedArgument(namedArgNames[i],
-                    (namedValue as LangValueType ??
-                                                  LangValueType.ObjToValue(namedValue))));
+                positional.Add(value as LangValueType ?? LangValueType.ObjToValue(value));
             }
 
-            var call = new Instance(
-                new LangId(methodName), arguments, named, callPosition);
-            return UnwrapToVmValue(module.Dot(call, manager));
+            List<(string Name, LangValueType Value)>? named = null;
+            if (namedArgNames is not null && namedArgValues is not null)
+            {
+                named = new List<(string Name, LangValueType Value)>(namedArgNames.Length);
+                for (var i = 0; i < namedArgNames.Length; i++)
+                {
+                    var namedValue = namedArgValues[i];
+                    named.Add((namedArgNames[i], namedValue as LangValueType ?? LangValueType.ObjToValue(namedValue)));
+                }
+            }
+
+            return UnwrapToVmValue(module.InvokeEvaluated(methodName, positional, named, callPosition, RuntimeContext));
         }
 
         // Mock 对象的方法（Call / RecordCall / GetCallCount ...）只实现于
@@ -187,7 +188,6 @@ public partial class VirtualMachine
         // 与解释器走同一条分派逻辑。
         if (obj is MockObjectLangValue mockObject)
         {
-            var manager = new Interpreter.VariateManager();
             var arguments = args.Select(value => (LangExpression)
                 (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
             var named = new List<NamedArgument>();
@@ -199,14 +199,13 @@ public partial class VirtualMachine
             }
 
             var call = new Instance(new LangId(methodName), arguments, named);
-            return UnwrapToVmValue(mockObject.Dot(call, manager));
+            return UnwrapToVmValue(mockObject.Dot(call, RuntimeContext));
         }
 
         // 模块导出的原生类引用（如 VectorN.Unit(3, 1)）与原生对象：统一交给 Runtime 的原生派发，
         // 由 NativeAnyLangValue 处理静态方法、构造与元数校验，三模式共享同一套语义。
         if (obj is AST.Expression.Intermediates.NativeAnyLangValue nativeReceiver)
         {
-            var manager = new Interpreter.VariateManager { StandardLibraries = _standardLibraries };
             var arguments = args.Select(value => (LangExpression)
                 (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
             var named = new List<NamedArgument>();
@@ -219,11 +218,11 @@ public partial class VirtualMachine
             }
 
             var call = new Instance(new LangId(methodName), arguments, named);
-            return UnwrapToVmValue(nativeReceiver.Dot(call, manager));
+            return UnwrapToVmValue(nativeReceiver.Dot(call, RuntimeContext));
         }
 
         // TaskFactory 值对象（f <- Task.Factory; f.StartNew(...)）：解释器由
-        // TaskFactoryClassLangValue.Dot 承接，依赖 VariateManager；虚拟机改为复用静态类
+        // TaskFactoryClassLangValue.Dot 承接，依赖解释器变量管理器；虚拟机改为复用静态类
         // 实现，命名实参按 Task.Factory.StartNew 的共享形参表重排，三模式语义一致。
         if (obj is TaskFactoryClassLangValue && methodName == "StartNew")
         {

@@ -12,7 +12,10 @@
   </Folder>
   <Folder Name="/libs/">
     <Project Path="libs/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj" />
+    <Project Path="libs/Old8Lang.Extern.Scripting/Old8Lang.Extern.Scripting.csproj" />
     <Project Path="libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj" />
+    <Project Path="libs/Old8Lang.GuiLib.Web/Old8Lang.GuiLib.Web.csproj" />
+    <Project Path="libs/Old8Lang.GuiLib.Web.Local/Old8Lang.GuiLib.Web.Local.csproj" />
     <Project Path="libs/Old8Lang.GuiLib.Avalonia/Old8Lang.GuiLib.Avalonia.csproj" />
     <Project Path="libs/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj" />
     <Project Path="libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj" />
@@ -41,6 +44,7 @@
   <Project Path="Old8Lang.Interpreter/Old8Lang.Interpreter.csproj" />
   <Project Path="Old8Lang.LanguageServer/Old8Lang.LanguageServer.csproj" />
   <Project Path="Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj" />
+  <Project Path="Old8Lang.Modules.Gui/Old8Lang.Modules.Gui.csproj" />
   <Project Path="Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj" />
   <Project Path="Old8Lang.Observability/Old8Lang.Observability.csproj" />
   <Project Path="Old8Lang.Playground.Core/Old8Lang.Playground.Core.csproj" />

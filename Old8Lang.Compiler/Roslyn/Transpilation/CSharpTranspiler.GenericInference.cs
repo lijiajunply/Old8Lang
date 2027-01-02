@@ -56,8 +56,7 @@ public sealed partial class CSharpTranspiler
             constraints.Add((parameter.AssumptionType!, new PrimitiveTypeInfo(argumentType)));
         }
 
-        var inference = new GenericTypeInference(
-            new TypeAnnotationManager(new Old8Lang.Interpreter.VariateManager()));
+        var inference = new GenericTypeInference(new TypeAnnotationManager());
         var mapping = constraints.Count == 0
             ? new Dictionary<string, ITypeInfo>(StringComparer.Ordinal)
             : inference.InferTypeArgumentsFromPatterns(constraints);

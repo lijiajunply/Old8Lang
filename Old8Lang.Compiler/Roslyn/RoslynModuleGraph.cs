@@ -423,7 +423,7 @@ public static class RoslynModuleGraph
             $"public sealed class {className} : global::Old8Lang.Runtime.Contracts.IOld8CompiledModule");
         writer.WriteLine("{");
         writer.Indent();
-        writer.WriteLine("private global::Old8Lang.Interpreter.VariateManager __manager = null!;");
+        writer.WriteLine("private global::Old8Lang.Runtime.Contracts.IRuntimeContext __manager = null!;");
         foreach (var node in ordered)
         {
             transpilers[node.ModuleId].WriteModuleMembers(writer);

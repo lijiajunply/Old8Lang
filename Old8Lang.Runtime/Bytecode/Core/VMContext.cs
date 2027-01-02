@@ -5,13 +5,14 @@ namespace Old8Lang.Bytecode.Core;
 /// </summary>
 public static class VMContext
 {
+    private static readonly AsyncLocal<IVirtualMachine?> Current = new();
+
     /// <summary>
-    /// 获取或设置当前线程的虚拟机实例
+    /// 获取或设置当前执行上下文的虚拟机实例（AsyncLocal 以隔离并发的异步任务）。
     /// </summary>
-    [field: ThreadStatic]
     public static IVirtualMachine? CurrentVM
     {
-        get => field;
-        set => field = value;
+        get => Current.Value;
+        set => Current.Value = value;
     }
 }

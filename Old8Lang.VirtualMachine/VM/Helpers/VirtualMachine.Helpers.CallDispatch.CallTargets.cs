@@ -46,6 +46,15 @@ public partial class VirtualMachine
         ClosureEnvironment? closureEnvironment,
         ConstantPool? closureConstantPool)
     {
+        if (_asyncExecutionMode)
+        {
+            var asyncTask = CreateAsyncFunctionTask(function, args, closureEnvironment, closureConstantPool);
+            var asyncTaskValue = new TaskLangValue(asyncTask);
+            Old8Lang.Execution.StructuredConcurrencyRuntime.RegisterTask(asyncTaskValue);
+            Stack.PushRef(asyncTaskValue);
+            return;
+        }
+
         _globalsState.IsConcurrent = true;
         var resolvedConstantPool = ResolveConstantPool(function, closureConstantPool);
 

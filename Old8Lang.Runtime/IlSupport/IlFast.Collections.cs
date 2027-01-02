@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -14,7 +15,7 @@ public static partial class IlFast
 {
     /// <summary>元素类型已证明为原生值的 <c>Add</c>；返回被添加的元素。</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static object? ListAddValue(object? receiver, object? value, VariateManager? manager, string file, int line,
+    public static object? ListAddValue(object? receiver, object? value, IRuntimeContext? manager, string file, int line,
         int column, int callLine, int callColumn)
     {
         if (!TryAsList(receiver, out var list))
@@ -27,7 +28,7 @@ public static partial class IlFast
     }
 
     /// <summary>元素类型未知的 <c>Add</c>：语言值须解包、任务须登记，二者走桥接。</summary>
-    public static object? ListAdd(object? receiver, object? value, VariateManager? manager, string file, int line,
+    public static object? ListAdd(object? receiver, object? value, IRuntimeContext? manager, string file, int line,
         int column, int callLine, int callColumn) =>
         value is LangValueType or Task
             ? ListAddSlow(receiver, value, manager, file, line, column, callLine, callColumn)
@@ -35,7 +36,7 @@ public static partial class IlFast
 
     /// <summary>未逃逸出当前函数的列表：没有其他线程可见，追加时不加锁。</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static object? PrivateListAddValue(List<object?>? list, object? value, VariateManager? manager, string file,
+    public static object? PrivateListAddValue(List<object?>? list, object? value, IRuntimeContext? manager, string file,
         int line, int column, int callLine, int callColumn)
     {
         if (list is null) return ListAddSlow(null, value, manager, file, line, column, callLine, callColumn);
@@ -46,7 +47,7 @@ public static partial class IlFast
         return value;
     }
 
-    public static object? PrivateListAdd(List<object?>? list, object? value, VariateManager? manager, string file,
+    public static object? PrivateListAdd(List<object?>? list, object? value, IRuntimeContext? manager, string file,
         int line, int column, int callLine, int callColumn) =>
         value is LangValueType or Task
             ? ListAddSlow(list, value, manager, file, line, column, callLine, callColumn)
@@ -102,7 +103,7 @@ public static partial class IlFast
     }
 
     /// <summary>成员写法 <c>xs.Count</c>；接收者不是列表时读取其同名成员。</summary>
-    public static object? ReadCount(object? receiver, string name, VariateManager? manager, string file, int line,
+    public static object? ReadCount(object? receiver, string name, IRuntimeContext? manager, string file, int line,
         int column, int callLine, int callColumn)
     {
         if (TryAsList(receiver, out var list)) return list.Count;
@@ -111,7 +112,7 @@ public static partial class IlFast
     }
 
     /// <summary>调用写法 <c>xs.Count()</c>；接收者不是列表时调用其同名方法。</summary>
-    public static object? InvokeCount(object? receiver, string name, VariateManager? manager, string file, int line,
+    public static object? InvokeCount(object? receiver, string name, IRuntimeContext? manager, string file, int line,
         int column, int callLine, int callColumn)
     {
         if (TryAsList(receiver, out var list)) return list.Count;
@@ -173,7 +174,7 @@ public static partial class IlFast
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static object? ListAddSlow(object? receiver, object? value, VariateManager? manager, string file, int line,
+    private static object? ListAddSlow(object? receiver, object? value, IRuntimeContext? manager, string file, int line,
         int column, int callLine, int callColumn)
     {
         IlExecutionLocationTracker.Mark(file, line, column);

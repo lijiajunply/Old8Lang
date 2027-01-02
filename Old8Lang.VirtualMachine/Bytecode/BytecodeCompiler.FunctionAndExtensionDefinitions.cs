@@ -180,7 +180,7 @@ public partial class BytecodeCompiler
             if (StandardLibraries.IsStandardLibrary(moduleName))
             {
                 var sourceInfo = StandardLibraries.GetLibraryInfo(moduleName);
-                if (sourceInfo?.SourceCode is { } sourceCode && RuntimeVisitors.HasInterpreterHost)
+                if (sourceInfo?.SourceCode is { } sourceCode)
                 {
                     var sourceKey = $"<std:{moduleName}>";
                     if (visited.Add(moduleName))
@@ -188,8 +188,7 @@ public partial class BytecodeCompiler
                         BlockStatement sourceBlock;
                         try
                         {
-                            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-                            sourceBlock = host.BuildModule(sourceCode, sourceKey, CreateModulePreprocessorSymbols());
+                            sourceBlock = ParseModuleBlock(sourceCode, sourceKey);
                         }
                         catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                         {
@@ -219,8 +218,7 @@ public partial class BytecodeCompiler
             }
 
             var resolvedPath = Path.GetFullPath(resolution.ResolvedPath);
-            if (!visited.Add(resolvedPath) || (!File.Exists(resolvedPath) && !Directory.Exists(resolvedPath)) ||
-                !RuntimeVisitors.HasInterpreterHost)
+            if (!visited.Add(resolvedPath) || (!File.Exists(resolvedPath) && !Directory.Exists(resolvedPath)))
             {
                 continue;
             }
@@ -231,8 +229,7 @@ public partial class BytecodeCompiler
                 var code = Directory.Exists(resolvedPath)
                     ? Apis.FromDirectory(resolvedPath)
                     : Apis.FromFile(resolvedPath);
-                var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-                moduleBlock = host.BuildModule(code, resolvedPath, CreateModulePreprocessorSymbols());
+                moduleBlock = ParseModuleBlock(code, resolvedPath);
             }
             catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 解析失败交由真正的模块加载流程报告

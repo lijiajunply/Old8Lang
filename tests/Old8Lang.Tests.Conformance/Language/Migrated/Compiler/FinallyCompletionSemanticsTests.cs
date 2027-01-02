@@ -209,6 +209,27 @@ public class FinallyCompletionSemanticsTests
     }
 
     [Fact]
+    public void FinallyThrow_ReplacesOriginalExceptionAndIsCaughtByOuterCatch()
+    {
+        const string code = """
+            func f() {
+                try {
+                    try {
+                        throw "orig"
+                    } finally {
+                        throw "finally"
+                    }
+                } catch e {
+                    return e
+                }
+            }
+            Assert.Equal("finally", f())
+            """;
+
+        RunInterpreterAndVm(code);
+    }
+
+    [Fact]
     public void AsyncAndGeneratorFinallyReturn_RemainIlRejections()
     {
         // 已知限制：状态机路径的 finally 内 return 在 IL 仍按编译错误处理，

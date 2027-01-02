@@ -231,21 +231,24 @@ public partial class FunctionMetadata
     {
         var func = new FunctionMetadata
         {
-            Name = reader.ReadString()
+            Name = BytecodeReadScope.ReadString(reader, "函数名")
         };
 
         // 参数
         int paramCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(paramCount, BytecodeReadScope.Options?.MaxParameters ?? int.MaxValue, "函数参数");
         for (int i = 0; i < paramCount; i++)
-            func.Parameters.Add(reader.ReadString());
+            func.Parameters.Add(BytecodeReadScope.ReadString(reader, "函数参数名"));
 
         // 参数类型
         int paramTypeCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(paramTypeCount, BytecodeReadScope.Options?.MaxParameters ?? int.MaxValue, "函数参数类型");
         for (int i = 0; i < paramTypeCount; i++)
-            func.ParameterTypes.Add(reader.ReadString());
+            func.ParameterTypes.Add(BytecodeReadScope.ReadString(reader, "函数参数类型"));
 
         // 默认参数值
         int defaultValueCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(defaultValueCount, BytecodeReadScope.Options?.MaxParameters ?? int.MaxValue, "默认参数值");
         for (int i = 0; i < defaultValueCount; i++)
         {
             byte nullMarker = reader.ReadByte();
@@ -261,23 +264,29 @@ public partial class FunctionMetadata
         if (hasDefaultInitializerMetadata)
         {
             int initializerCount = reader.ReadInt32();
-            if (initializerCount is < 0 or > 100_000)
-                throw new InvalidDataException($"无效的默认值初始化函数数量: {initializerCount}");
+            BytecodeReadScope.CheckCount(initializerCount,
+                BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "默认值初始化函数");
             for (int i = 0; i < initializerCount; i++)
                 func.DefaultInitializerIndices.Add(reader.ReadInt32());
         }
 
         // 返回类型
-        func.ReturnType = reader.ReadString();
+        func.ReturnType = BytecodeReadScope.ReadString(reader, "函数返回类型");
 
         // 指令
         int instCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(instCount, BytecodeReadScope.Options?.MaxInstructionsPerFunction ?? int.MaxValue, "函数指令");
+        BytecodeReadScope.RegisterFunction(instCount);
         for (int i = 0; i < instCount; i++)
             func.Instructions.Add(Instruction.ReadFrom(reader));
 
         // 元数据
         func.LocalCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(func.LocalCount,
+            BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "局部变量槽位");
         func.MaxStackSize = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(func.MaxStackSize,
+            BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "最大栈深度");
         func.IsAsync = reader.ReadBoolean();
         func.IsGenerator = reader.ReadBoolean();
         func.IsExtensionMethod = reader.ReadBoolean();
@@ -288,18 +297,21 @@ public partial class FunctionMetadata
 
         // 异常表
         int exceptionTableCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(exceptionTableCount, BytecodeReadScope.Options?.MaxExceptionEntries ?? int.MaxValue, "异常表条目");
         for (int i = 0; i < exceptionTableCount; i++)
             func.ExceptionTable.Add(ExceptionTableEntry.ReadFrom(reader));
 
         // 泛型类型映射
         int genericTypeMappingCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(genericTypeMappingCount,
+            BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "泛型映射条目");
         if (genericTypeMappingCount > 0)
         {
             func.GenericTypeMapping = new Dictionary<string, string>();
             for (int i = 0; i < genericTypeMappingCount; i++)
             {
-                string key = reader.ReadString();
-                string value = reader.ReadString();
+                string key = BytecodeReadScope.ReadString(reader, "泛型映射键");
+                string value = BytecodeReadScope.ReadString(reader, "泛型映射值");
                 func.GenericTypeMapping[key] = value;
             }
         }
@@ -309,7 +321,7 @@ public partial class FunctionMetadata
 
         if (hasContractMetadata)
         {
-            var contractJson = reader.ReadString();
+            var contractJson = BytecodeReadScope.ReadString(reader, "函数规约元数据");
             var (contract, ownerContract) =
                 Runtime.Contracts.ContractCodec.DeserializeFunctionPayload(contractJson);
             func.Contract = contract;

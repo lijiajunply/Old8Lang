@@ -78,7 +78,7 @@ dotnet run --project apps/Old8Lang.App -- -f|-il|-vm|-s <file.old8>             
 | 函数/方法签名 | [API_REFERENCE](Docs/API_REFERENCE.md)（唯一出处） |
 | 三模式 API 实现机制对比 | [API_Mode_Comparison](Docs/API_Mode_Comparison.md) |
 | 常见问题与误区 | [FAQ](Docs/FAQ.md) |
-| 模块划分、Visitor、39 项目分层清单 | [ARCHITECTURE §2](Docs/ARCHITECTURE.md#2-模块架构)、[§4](Docs/ARCHITECTURE.md#4-visitor-模式详解) |
+| 模块划分、Visitor、43 项目分层清单 | [ARCHITECTURE §2](Docs/ARCHITECTURE.md#2-模块架构)、[§4](Docs/ARCHITECTURE.md#4-visitor-模式详解) |
 | 性能优化与基准 | [PERFORMANCE_GUIDE](Docs/PERFORMANCE_GUIDE.md) |
 | 环境变量、`o8package.json` | [ENVIRONMENT_GUIDE](Docs/ENVIRONMENT_GUIDE.md) |
 | LSP、桌面 IDE、调试器、性能分析器 | [DEVELOPER_TOOLS](Docs/DEVELOPER_TOOLS.md) |

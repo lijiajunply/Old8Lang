@@ -1,85 +1,56 @@
+using System.Text.Json.Nodes;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Statement;
 using Old8Lang.Debugging;
 using Old8Lang.Execution;
-using Old8Lang.Interpreter;
-using Old8Lang.TypeSystem;
+using Old8Lang.LangParser;
 using Old8Lang.Profiler;
 using Old8Lang.Testing;
-using Old8Lang.LangParser;
-using System.Text.Json.Nodes;
+using Old8Lang.TypeSystem;
 
-namespace Old8Lang.Bytecode.Debugger;
-public sealed partial class VmDapServer
+namespace Old8Lang.Interpreter.Dap;
+
+/// <summary>
+/// 基于 <see cref="LangInterpreter"/> 执行状态的 DAP 解释模式会话后端。
+/// </summary>
+public sealed class InterpreterDapSessionBackend : DapSessionBackendBase
 {
-    private string _executionMode = "vm";
     private VariateManager? _interpreterManager;
     private BlockStatement? _interpreterRoot;
     private InterpreterExecutionHook? _interpreterHook;
     private VariateManager? _pausedInterpreterManager;
     private readonly List<VariateManager> _pausedInterpreterManagers = [];
     private readonly Dictionary<string, InterpreterFunctionMetrics> _interpreterMetrics = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, int> _sourceLineCounts = new(StringComparer.Ordinal);
+    private TestRunRecorder? _testRunRecorder;
+    private Thread? _interpreterThread;
 
     private sealed class InterpreterFunctionMetrics
     {
         public long AllocatedBytes;
     }
 
-    private void RecordInterpreterFunctionExecution(string functionName, double elapsedMilliseconds, long allocatedBytes)
-    {
-        _ = elapsedMilliseconds;
-        lock (_stateLock)
-        {
-            if (!_interpreterMetrics.TryGetValue(functionName, out var metrics))
-            {
-                metrics = new InterpreterFunctionMetrics();
-                _interpreterMetrics[functionName] = metrics;
-            }
+    /// <inheritdoc />
+    protected override bool SupportsCaughtExceptions => false;
 
-            metrics.AllocatedBytes += Math.Max(0, allocatedBytes);
-        }
+    /// <inheritdoc />
+    public override void Launch(DapLaunchOptions options, IDapProtocolSink protocol)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        StoreLaunchOptions(options);
+        base.Launch(options, protocol);
+        var sourceText = File.ReadAllText(options.ProgramPath);
+        _testRunRecorder?.Dispose();
+        _testRunRecorder = CreateTestRunRecorder(options.RawArguments, options.ProgramPath, sourceText);
+        StartInterpreterSession(options.ProgramPath, sourceText, options.StandardLibraries);
     }
 
-    private List<KeyValuePair<string, InterpreterFunctionMetrics>> EnabledInterpreterFunctionMetrics()
-    {
-        lock (_stateLock)
-        {
-            return [.. _interpreterMetrics
-                .Where(pair => pair.Value.AllocatedBytes > 0)
-                .OrderByDescending(pair => pair.Value.AllocatedBytes)];
-        }
-    }
-
-    private bool LineExists(string path, int line)
-    {
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-        {
-            return false;
-        }
-
-        if (!_sourceLineCounts.TryGetValue(path, out var count))
-        {
-            try
-            {
-                count = File.ReadLines(path).Count();
-            }
-            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
-                count = 0;
-            }
-
-            _sourceLineCounts[path] = count;
-        }
-
-        return line >= 1 && line <= count;
-    }
-
-    private void StartInterpreterSession(string fullProgramPath, string sourceText)
+    private void StartInterpreterSession(string fullProgramPath, string sourceText,
+        ModuleSystem.StandardLibrary.StandardLibraryCatalog standardLibraries)
     {
         var manager = new VariateManager
         {
-            StandardLibraries = _standardLibraries,
+            StandardLibraries = standardLibraries,
             Path = fullProgramPath
         };
         manager.LangInfo ??= Apis.ReadJson();
@@ -98,13 +69,11 @@ public sealed partial class VmDapServer
 
         var root = BuildInterpreterAst(sourceText, fullProgramPath);
 
-        lock (_stateLock)
+        lock (StateLock)
         {
             _interpreterManager = manager;
             _interpreterRoot = root;
-            _interpreterHook = _noDebug
-                ? null
-                : new InterpreterExecutionHook(this, _stopOnEntry);
+            _interpreterHook = NoDebug ? null : new InterpreterExecutionHook(this, StopOnEntry);
             // 同时挂到管理器与解释器上：模块/闭包克隆出来的管理器可能早于钩子创建，
             // 解释器级钩子保证这些作用域仍然能被调试。
             manager.DebugHook = _interpreterHook;
@@ -142,6 +111,17 @@ public sealed partial class VmDapServer
             => BuildInterpreterAst(code, fileName);
     }
 
+    /// <inheritdoc />
+    protected override void StartExecution()
+    {
+        _interpreterThread = new Thread(RunInterpreterLoop)
+        {
+            IsBackground = true,
+            Name = "Old8Lang-DAP-Interpreter"
+        };
+        _interpreterThread.Start();
+    }
+
     private void RunInterpreterLoop()
     {
         var manager = _interpreterManager;
@@ -156,121 +136,105 @@ public sealed partial class VmDapServer
             ExecutionModeDispatcher.Execute(root, manager);
             _testRunRecorder?.Dispose();
             _testRunRecorder = null;
-            SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
-            SendEvent("terminated", new JsonObject());
+            Protocol.SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
+            Protocol.SendEvent("terminated", new JsonObject());
         }
         catch (DapAbortException)
         {
             _testRunRecorder?.Abort();
             _testRunRecorder = null;
-            SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
-            SendEvent("terminated", new JsonObject());
+            Protocol.SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
+            Protocol.SendEvent("terminated", new JsonObject());
         }
-        catch (Exception ex) when (!_abortRequested)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
+            if (AbortRequested)
+            {
+                _testRunRecorder?.Abort();
+                _testRunRecorder = null;
+                Protocol.SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
+                Protocol.SendEvent("terminated", new JsonObject());
+                return;
+            }
+
             _testRunRecorder?.MarkFailure(ex.Message);
             _testRunRecorder?.Dispose();
             _testRunRecorder = null;
-            if (_stopOnUncaughtExceptions && !_noDebug && _interpreterHook is { } hook)
+            try
             {
-                lock (_stateLock)
+                if (StopOnUncaughtExceptions && !NoDebug && _interpreterHook is { } hook)
                 {
-                    _pausedExceptionDescription = ex.Message;
-                    _pausedExceptionType = ex.GetType().Name;
-                }
+                    lock (StateLock)
+                    {
+                        PausedExceptionDescription = ex.Message;
+                        PausedExceptionType = ex.GetType().Name;
+                    }
 
-                var position = hook.LastPosition ?? new SourcePosition(1, 1);
-                PauseInterpreter(position, hook.CurrentFunctionName, manager, "exception");
+                    var position = hook.LastPosition ?? new SourcePosition(1, 1);
+                    PauseInterpreter(position, hook.CurrentFunctionName, manager, "exception");
+                }
+            }
+            catch (DapAbortException)
+            {
+                _testRunRecorder?.Abort();
+                _testRunRecorder = null;
+                Protocol.SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
+                Protocol.SendEvent("terminated", new JsonObject());
+                return;
             }
 
-            SendOutputEvent("stderr", $"运行时错误: {ex.Message}\n");
-            SendEvent("exited", new JsonObject { ["exitCode"] = 1 });
-            SendEvent("terminated", new JsonObject());
+            Protocol.SendOutputEvent("stderr", $"运行时错误: {ex.Message}\n");
+            Protocol.SendEvent("exited", new JsonObject { ["exitCode"] = 1 });
+            Protocol.SendEvent("terminated", new JsonObject());
         }
         finally
         {
             _testRunRecorder?.Dispose();
             _testRunRecorder = null;
-            lock (_stateLock)
+            lock (StateLock)
             {
-                _pausedSnapshot = null;
+                PausedSnapshot = null;
                 _pausedInterpreterManager = null;
                 _pausedInterpreterManagers.Clear();
             }
         }
     }
 
-    private void ConfigureTestRunRecorder(string fullProgramPath, string sourceText, JsonObject? args)
+    internal void RecordInterpreterFunctionExecution(string functionName, double elapsedMilliseconds, long allocatedBytes)
     {
-        var filtersNode = args?["testFilter"];
-        var eventsPath = args?["testEvents"]?.GetValue<string>();
-        var runId = args?["testRunId"]?.GetValue<string>();
-        var filters = new List<string>();
-        if (filtersNode is JsonArray array)
+        _ = elapsedMilliseconds;
+        lock (StateLock)
         {
-            foreach (var item in array)
+            if (!_interpreterMetrics.TryGetValue(functionName, out var metrics))
             {
-                if (item is JsonValue value && value.TryGetValue<string>(out var filter) && !string.IsNullOrWhiteSpace(filter))
-                {
-                    filters.Add(filter);
-                }
+                metrics = new InterpreterFunctionMetrics();
+                _interpreterMetrics[functionName] = metrics;
             }
-        }
-        else if (filtersNode is JsonValue single && single.TryGetValue<string>(out var singleFilter) &&
-                 !string.IsNullOrWhiteSpace(singleFilter))
-        {
-            filters.Add(singleFilter);
-        }
 
-        if (filters.Count == 0 && string.IsNullOrWhiteSpace(eventsPath) && string.IsNullOrWhiteSpace(runId))
-        {
-            return;
+            metrics.AllocatedBytes += Math.Max(0, allocatedBytes);
         }
-
-        _testRunRecorder?.Dispose();
-        var projectRoot = FindTestProjectRoot(fullProgramPath);
-        var relativePath = projectRoot is not null
-            ? Path.GetRelativePath(projectRoot, fullProgramPath).Replace('\\', '/')
-            : Path.GetFileName(fullProgramPath);
-        _testRunRecorder = new TestRunRecorder(
-            relativePath,
-            sourceText,
-            string.IsNullOrWhiteSpace(runId) ? Guid.NewGuid().ToString("N") : runId,
-            filters,
-            eventsPath);
     }
 
-    private static string? FindTestProjectRoot(string filePath)
+    private List<KeyValuePair<string, InterpreterFunctionMetrics>> EnabledInterpreterFunctionMetrics()
     {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(filePath));
-        for (var i = 0; i < 12 && !string.IsNullOrEmpty(directory); i++)
+        lock (StateLock)
         {
-            if (File.Exists(Path.Combine(directory, "o8package.json")))
-            {
-                return directory;
-            }
-
-            var parent = Directory.GetParent(directory)?.FullName;
-            if (string.IsNullOrEmpty(parent) || string.Equals(parent, directory, StringComparison.Ordinal))
-            {
-                break;
-            }
-
-            directory = parent;
+            return [.. _interpreterMetrics
+                .Where(pair => pair.Value.AllocatedBytes > 0)
+                .OrderByDescending(pair => pair.Value.AllocatedBytes)];
         }
-
-        return null;
     }
 
-    private void PauseInterpreter(SourcePosition position, string functionName, VariateManager manager, string reason, string? sourcePath = null)
+    internal void PauseInterpreter(SourcePosition position, string functionName, VariateManager manager, string reason,
+        string? sourcePath = null)
     {
-        if (_abortRequested)
+        if (AbortRequested)
         {
             throw new DapAbortException();
         }
 
         var hook = _interpreterHook;
-        var frames = new List<PausedFrameSnapshot>();
+        var frames = new List<DapPausedFrameSnapshot>();
         var callFrames = hook?.SnapshotFrames() ?? [];
         if (callFrames.Count == 0)
         {
@@ -303,16 +267,20 @@ public sealed partial class VmDapServer
             }
 
             var isTop = i == 0;
-            frames.Add(new PausedFrameSnapshot
+            frames.Add(new DapPausedFrameSnapshot
             {
                 FrameId = i + 1,
                 FunctionName = frame.Name,
                 SourcePath = NormalizePath(isTop
-                    ? sourcePath ?? (frame.Position.FileName is { Length: > 0 } topFile ? topFile : _programPath ?? string.Empty)
-                    : frame.Position.FileName is { Length: > 0 } file ? file : _programPath ?? string.Empty),
+                    ? sourcePath ?? (frame.Position.FileName is { Length: > 0 } topFile
+                        ? topFile
+                        : ProgramPath ?? string.Empty)
+                    : frame.Position.FileName is { Length: > 0 } file
+                        ? file
+                        : ProgramPath ?? string.Empty),
                 InstructionPointerReference = $"{frame.Name}@{Math.Max(1, isTop ? position.Line : frame.Position.Line)}",
                 Line = Math.Max(1, isTop ? position.Line : frame.Position.Line),
-                Column = Math.Max(1, (isTop ? position.Column : frame.Position.Column)),
+                Column = Math.Max(1, isTop ? position.Column : frame.Position.Column),
                 Locals = locals
             });
         }
@@ -323,39 +291,38 @@ public sealed partial class VmDapServer
             globals[name] = value;
         }
 
-        var snapshot = new PausedSnapshot
+        var snapshot = new DapPausedSnapshot
         {
             Frames = frames,
             Globals = globals
         };
 
-        lock (_stateLock)
+        lock (StateLock)
         {
-            _pausedSnapshot = snapshot;
-            _pausedTopLine = Math.Max(1, position.Line);
+            if (AbortRequested)
+            {
+                throw new DapAbortException();
+            }
+
+            PausedSnapshot = snapshot;
+            PausedTopLine = Math.Max(1, position.Line);
             _pausedInterpreterManager = manager;
             _pausedInterpreterManagers.Clear();
             _pausedInterpreterManagers.AddRange(pausedManagers);
-            _resumeGate.Reset();
+            ResumeGate.Reset();
         }
 
-        SendEvent("stopped", new JsonObject
-        {
-            ["reason"] = reason,
-            ["threadId"] = MainThreadId,
-            ["allThreadsStopped"] = true
-        });
+        SendStoppedEvent(reason);
+        ResumeGate.Wait();
 
-        _resumeGate.Wait();
-
-        lock (_stateLock)
+        lock (StateLock)
         {
-            _pausedSnapshot = null;
+            PausedSnapshot = null;
             _pausedInterpreterManager = null;
             _pausedInterpreterManagers.Clear();
         }
 
-        if (_abortRequested)
+        if (AbortRequested)
         {
             throw new DapAbortException();
         }
@@ -363,7 +330,7 @@ public sealed partial class VmDapServer
 
     private VariateManager? GetInterpreterManagerForFrame(int? frameId)
     {
-        lock (_stateLock)
+        lock (StateLock)
         {
             if (_pausedInterpreterManagers.Count == 0)
             {
@@ -380,23 +347,75 @@ public sealed partial class VmDapServer
         }
     }
 
-    private sealed class InterpreterFrame(string name, SourcePosition position, VariateManager? manager)
+    /// <inheritdoc />
+    protected override IDebugVariableProvider CreateEvaluationProvider(DapPausedFrameSnapshot? frame, int? frameId)
     {
-        public string Name { get; } = name;
-
-        /// <summary>该帧当前执行到的语句位置（随语句推进更新）。</summary>
-        public SourcePosition Position { get; set; } = position;
-
-        /// <summary>进入该帧时调用者的管理器，用于推断各帧作用域。</summary>
-        public VariateManager? Manager { get; } = manager;
+        return GetInterpreterManagerForFrame(frameId) is { } manager
+            ? new LangValueDebugVariableProvider(manager)
+            : base.CreateEvaluationProvider(frame, frameId);
     }
 
-    private enum InterpreterStepKind
+    /// <inheritdoc />
+    protected override void PopulateRuntimeSpecificVariables(DapPausedSnapshot snapshot,
+        Action<string, object?> add)
     {
-        None,
-        Into,
-        Over,
-        Out
+        _ = snapshot;
+        if (_interpreterHook is null)
+        {
+            return;
+        }
+
+        foreach (var (name, metrics) in EnabledInterpreterFunctionMetrics().Take(5))
+        {
+            add($"alloc:{name}", metrics.AllocatedBytes);
+        }
     }
+
+    /// <inheritdoc />
+    protected override void OnContinue() => _interpreterHook?.RequestStep(InterpreterStepKind.None);
+
+    /// <inheritdoc />
+    protected override void OnNext(int? originLine)
+    {
+        _ = originLine;
+        _interpreterHook?.RequestStep(InterpreterStepKind.Over);
+    }
+
+    /// <inheritdoc />
+    protected override void OnStepIn(int? originLine)
+    {
+        _ = originLine;
+        _interpreterHook?.RequestStep(InterpreterStepKind.Into);
+    }
+
+    /// <inheritdoc />
+    protected override void OnStepOut() => _interpreterHook?.RequestStep(InterpreterStepKind.Out);
+
+    /// <inheritdoc />
+    protected override void OnPause() => _interpreterHook?.RequestPause();
+
+    /// <inheritdoc />
+    protected override void StopCore()
+    {
+        var thread = _interpreterThread;
+        if (thread is { IsAlive: true })
+        {
+            thread.Join(TimeSpan.FromSeconds(2));
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void DisposeCore()
+    {
+        _testRunRecorder?.Dispose();
+        _testRunRecorder = null;
+    }
+
+    internal bool AbortRequestedFlag => AbortRequested;
+    internal bool NoDebugFlag => NoDebug;
+    internal IDapProtocolSink ProtocolSink => Protocol;
+    internal bool TryGetBreakpointFromHook(string filePath, int line, out DapBreakpointSpec breakpoint) =>
+        TryGetLineBreakpoint(filePath, line, out breakpoint);
+    internal List<DapFunctionBreakpointSpec> SnapshotFunctionBreakpointsFromHook() => SnapshotFunctionBreakpoints();
+
 }
-

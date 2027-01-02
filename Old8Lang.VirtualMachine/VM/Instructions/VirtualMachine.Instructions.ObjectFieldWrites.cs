@@ -105,7 +105,7 @@ public partial class VirtualMachine
                         EnsureStaticFieldsInitialized(staticOwner);
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
                         value = ValidateStaticFieldType(staticOwner, fieldName, value, instruction);
-                        staticOwner.StaticFieldValues[fieldName] = value;
+                        staticOwner.SetStaticFieldValue(fieldName, value);
                     }
                     else
                     {
@@ -161,7 +161,7 @@ public partial class VirtualMachine
                         EnsureStaticFieldsInitialized(staticOwner);
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
                         value = ValidateStaticFieldType(staticOwner, fieldName, value, instruction);
-                        staticOwner.StaticFieldValues[fieldName] = value;
+                        staticOwner.SetStaticFieldValue(fieldName, value);
                     }
                     else if (bytecodeObj.Metadata != null)
                     {

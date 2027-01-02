@@ -28,7 +28,10 @@
     <ProjectReference Include="..\..\Old8Lang.ProjectSystem\Old8Lang.ProjectSystem.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />
+    <ProjectReference Include="..\..\libs\Old8Lang.Extern.Scripting\Old8Lang.Extern.Scripting.csproj" />
     <ProjectReference Include="..\..\libs\Old8Lang.GuiLib\Old8Lang.GuiLib.csproj" />
+    <ProjectReference Include="..\..\libs\Old8Lang.GuiLib.Web\Old8Lang.GuiLib.Web.csproj" />
+    <ProjectReference Include="..\..\libs\Old8Lang.GuiLib.Web.Local\Old8Lang.GuiLib.Web.Local.csproj" />
     <ProjectReference Include="..\..\apps\Old8Lang.App\Old8Lang.App.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Benchmarks\Old8Lang.Benchmarks.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Tooling.Protocol\Old8Lang.Tooling.Protocol.csproj" />

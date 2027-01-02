@@ -1,7 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.VM;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
 namespace Old8Lang.Bytecode.Generators;
@@ -64,6 +63,9 @@ public class BytecodeAsyncStreamLangValue(int asyncGeneratorId, VirtualMachine v
         _asyncGenerator.Close();
     }
 
+    /// <summary>真异步关闭异步流，不阻塞线程。</summary>
+    public Task CloseAsync() => _asyncGenerator.CloseAsync();
+
     public override string ToString() => $"AsyncStream({_asyncGenerator.AsyncGeneratorId})";
 
     public override TResult Accept<TResult>(AST.Visitor.IVisitor<TResult> visitor)
@@ -79,10 +81,17 @@ public class BytecodeAsyncStreamLangValue(int asyncGeneratorId, VirtualMachine v
     // IAsyncEnumerable实现
     public async IAsyncEnumerator<LangValueType> GetAsyncEnumerator(CancellationToken cancellationToken = default)
     {
-        while (await MoveNextAsync(cancellationToken))
+        try
         {
-            if (Current != null)
-                yield return Current;
+            while (await MoveNextAsync(cancellationToken))
+            {
+                if (Current != null)
+                    yield return Current;
+            }
+        }
+        finally
+        {
+            await CloseAsync().ConfigureAwait(false);
         }
     }
 
@@ -101,6 +110,8 @@ public class BytecodeAsyncStreamLangValue(int asyncGeneratorId, VirtualMachine v
     {
         _asyncGenerator.Dispose();
     }
+
+    public ValueTask DisposeAsync() => _asyncGenerator.DisposeAsync();
 
     // 不支持的操作
     public override LangValueType Plus(LangValueType otherLangValueType)
@@ -137,6 +148,6 @@ public class BytecodeAsyncStreamLangValue(int asyncGeneratorId, VirtualMachine v
         => otherValueType is BytecodeAsyncStreamLangValue other &&
            _asyncGenerator.AsyncGeneratorId == other._asyncGenerator.AsyncGeneratorId;
 
-    public override LangValueType Converse(LangValueType otherLangValueType, VariateManager manager)
+    protected override LangValueType ConverseCore(LangValueType otherLangValueType, Runtime.Contracts.IRuntimeContext context)
         => throw new TypeError(this, "异步流对象不支持类型转换");
 }

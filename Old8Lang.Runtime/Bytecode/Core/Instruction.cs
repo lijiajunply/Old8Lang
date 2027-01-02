@@ -180,7 +180,7 @@ public class Instruction
             1 => reader.ReadInt32(),
             2 => reader.ReadInt64(),
             3 => reader.ReadDouble(),
-            4 => reader.ReadString(),
+            4 => BytecodeReadScope.ReadString(reader, "指令字符串操作数"),
             5 => reader.ReadBoolean(),
             6 => ReadArray(reader),
             8 => ReadIntArray(reader),
@@ -196,6 +196,7 @@ public class Instruction
     private static object?[] ReadArray(BinaryReader reader)
     {
         var length = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(length, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "指令数组操作数");
         var array = new object?[length];
 
         for (int i = 0; i < length; i++)
@@ -205,7 +206,7 @@ public class Instruction
             {
                 0 => null,
                 1 => reader.ReadInt32(),
-                4 => reader.ReadString(),
+                4 => BytecodeReadScope.ReadString(reader, "指令字符串操作数"),
                 7 => ReadStringArray(reader),
                 _ => throw new InvalidOperationException($"未知的数组元素类型: {elementType}")
             };
@@ -217,6 +218,7 @@ public class Instruction
     private static int[] ReadIntArray(BinaryReader reader)
     {
         var length = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(length, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "指令整数数组操作数");
         if (length is < 0 or > 1_000_000)
             throw new InvalidDataException($"无效的整数数组操作数长度: {length}");
         var values = new int[length];
@@ -228,9 +230,10 @@ public class Instruction
     private static string[] ReadStringArray(BinaryReader reader)
     {
         var length = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(length, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "指令字符串数组操作数");
         var values = new string[length];
         for (var i = 0; i < length; i++)
-            values[i] = reader.ReadString();
+            values[i] = BytecodeReadScope.ReadString(reader, "指令字符串操作数");
         return values;
     }
 

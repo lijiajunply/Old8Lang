@@ -73,7 +73,7 @@ public sealed class GetFieldFunction : BaseGlobalFunction
             if (vm != null)
             {
                 var classMetadata = VMReflectionHelper.GetClassMetadataFromInstance(vm, instance);
-                if (classMetadata != null && classMetadata.StaticFieldValues.TryGetValue(fieldName, out var staticValue))
+                if (classMetadata != null && classMetadata.TryGetStaticFieldValue(fieldName, out var staticValue))
                 {
                     return staticValue;
                 }
@@ -150,9 +150,9 @@ public sealed class SetFieldFunction : BaseGlobalFunction
             if (vm != null)
             {
                 var classMetadata = VMReflectionHelper.GetClassMetadataFromInstance(vm, instance);
-                if (classMetadata != null && classMetadata.StaticFieldValues.ContainsKey(fieldName))
+                if (classMetadata != null && classMetadata.HasStaticField(fieldName))
                 {
-                    classMetadata.StaticFieldValues[fieldName] = value;
+                    classMetadata.SetStaticFieldValue(fieldName, value);
                     return null;
                 }
             }

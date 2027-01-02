@@ -19,8 +19,8 @@ partial class VirtualMachine
     // 在运行时探针之上额外预留一段栈，避免刚越过阈值时在清理路径耗尽宿主栈。
     private const int VmStackReserveBytes = 128 * 1024;
 
-    /// <summary>本实例是否曾触发递归保护，包括被语言层捕获的错误。</summary>
-    public bool RecursionLimitReached { get; private set; }
+    /// <summary>共享执行会话是否曾触发递归保护，包括被语言层捕获或异步任务内触发的错误。</summary>
+    public bool RecursionLimitReached => _globalsState.RecursionLimitReached;
 
     [SkipLocalsInit]
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -70,7 +70,7 @@ partial class VirtualMachine
 
     private void ThrowRecursionError(FunctionMetadata function)
     {
-        RecursionLimitReached = true;
+        _globalsState.RecursionLimitReached = true;
         var error = new RecursionError(
             new Old8Lang.AST.Expression.LangId(function.Name, position: function.DeclarationPosition),
             "递归调用耗尽可用栈空间，请检查递归终止条件或改用迭代");

@@ -1,16 +1,21 @@
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
 /// <summary>Roslyn 后端条件模式绑定的运行期入口。</summary>
 public static class IlPatternIntrinsics
 {
-    public static bool Match(object?[] descriptor, object? value, VariateManager? manager,
+    public static bool Match(object?[] descriptor, object? value, IRuntimeContext? manager,
         out object?[]? bindings)
     {
-        bindings = IfPatternRuntime.TryMatchDescriptor(descriptor, value, manager);
+        bindings = IfPatternRuntime.TryMatchDescriptor(descriptor, value, manager?.ToLegacyManager());
         return bindings is not null;
     }
+
+    /// <summary>字典推导式等位置直接取得结构化模式绑定，接受统一运行上下文契约。</summary>
+    public static object?[]? TryMatch(object?[] descriptor, object? value, IRuntimeContext? manager) =>
+        IfPatternRuntime.TryMatchDescriptor(descriptor, value, manager?.ToLegacyManager());
 
     public static bool Bind(out object? slot, object?[]? bindings, int index)
     {

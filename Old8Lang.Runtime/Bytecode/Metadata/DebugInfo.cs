@@ -31,7 +31,7 @@ public class SourceLocation
     {
         return new SourceLocation
         {
-            FilePath = reader.ReadString(),
+            FilePath = BytecodeReadScope.ReadString(reader, "元数据字符串"),
             Line = reader.ReadInt32(),
             Column = reader.ReadInt32()
         };
@@ -79,7 +79,7 @@ public class LocalVariableInfo
         return new LocalVariableInfo
         {
             Index = reader.ReadInt32(),
-            Name = reader.ReadString(),
+            Name = BytecodeReadScope.ReadString(reader, "元数据字符串"),
             StartOffset = reader.ReadInt32(),
             EndOffset = reader.ReadInt32()
         };
@@ -129,12 +129,14 @@ public class FunctionDebugInfo
     {
         var funcInfo = new FunctionDebugInfo
         {
-            FunctionName = reader.ReadString(),
+            FunctionName = BytecodeReadScope.ReadString(reader, "元数据字符串"),
             StartOffset = reader.ReadInt32(),
             EndOffset = reader.ReadInt32()
         };
 
         int localVarCount = reader.ReadInt32();
+
+        BytecodeReadScope.CheckCount(localVarCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "localVarCount");
         for (int i = 0; i < localVarCount; i++)
             funcInfo.LocalVariables.Add(LocalVariableInfo.ReadFrom(reader));
 
@@ -231,6 +233,7 @@ public class DebugInfo
 
         // 读取指令位置映射
         int locationCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(locationCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "locationCount");
         for (int i = 0; i < locationCount; i++)
         {
             int offset = reader.ReadInt32();
@@ -240,6 +243,7 @@ public class DebugInfo
 
         // 读取函数调试信息
         int funcCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(funcCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "funcCount");
         for (int i = 0; i < funcCount; i++)
             debugInfo.Functions.Add(FunctionDebugInfo.ReadFrom(reader));
 

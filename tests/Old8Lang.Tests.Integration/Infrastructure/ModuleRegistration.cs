@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Old8Lang.Extern.Scripting;
 using Old8Lang.Hosting;
 using Old8Lang.Modules.Official;
 using Old8Lang.Tests.Integration.ProjectSystem;
@@ -21,6 +22,7 @@ internal static class ModuleRegistration
     {
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
+        hostBuilder.UseExternProviders(ScriptingExterns.Register);
         hostBuilder.Build().InstallAsDefault();
     }
 }

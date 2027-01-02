@@ -31,7 +31,7 @@ public partial class NullLangValue(SourcePosition position = default) : LangValu
         return otherValueType is NullLangValue;
     }
 
-    public override LangValueType Converse(LangValueType otherLangValueType, VariateManager manager)
+    protected override LangValueType ConverseCore(LangValueType otherLangValueType, Runtime.Contracts.IRuntimeContext context)
     {
         if (otherLangValueType is not TypeLangValue value)
             throw new TypeError(this, "TypeValue", otherLangValueType.GetType().Name);

@@ -28,8 +28,11 @@
 - 新增并发资源对象入口 `Mutex()`、`Semaphore(initial, max)`、`Channel(capacity?)`、`AtomicInt(value)`、`ReadWriteLock()`、`CountDownLatch(count)`、`CyclicBarrier(parties)`，支持 `using` 自动释放与 `select` 对象/整数通道 ID 互通；原全局并发函数保持兼容。
 - `Bytes` 接入 `File.WriteBytes`/`ReadBytes`/`AppendBytes`、`Crypto.*Bytes`（`Sha256Bytes`/`Sha512Bytes`/`HmacSha256Bytes`/`AesEncryptBytes`/`AesDecryptBytes`/`Base64EncodeBytes`/`Base64DecodeBytes`/`XorBytes`）、`Net.WebSocketClient.SendBinaryAsync` 与 `Serialization` 二进制接口，旧整数列表入参保持兼容。
 - `Result.CaptureAsync` 静态入口与全局 `CaptureAsync` 等价可用。
-- 新增 CLI `test` 子命令：`old8 test [--mode f|il|vm] [--filter 关键字] [路径...]` 递归发现 `*_test.old8` / `*.test.old8`，复用 `TestRunner` 输出与非零失败退出码；文件命令支持 `--` 分隔将尾部实参传给 `Args`。
-- VM 异步生成器在 `await` 处采用状态机挂起/异步续体恢复，不阻塞调用线程；解释器异步生成器步骤改用专用后台线程以减少线程池占用；取消仍展开清理 `finally`。
+- 新增 CLI `test` 子命令：`old8 test [--mode f|il|vm] [--filter 关键字] [路径...]` 递归运行 `*_test.old8` / `*.test.old8`，失败时以非零状态退出；文件命令支持 `--` 分隔将尾部实参传给 `Args`。
+- 异步生成器在 `await` 处挂起时不阻塞调用线程，提前退出或取消时仍执行清理 `finally`。
+- 浏览器 Playground 支持 `async` / `await` 与 `Task.Delay` / `FromResult` / `WhenAll` / `WhenAny`、`TaskCompletionSource`、`CaptureAsync` 等安全异步原语，以及 `import "Gui"` 的右侧「预览（GUI）」交互面板；关闭窗口后继续执行 `Gui.Run` 后续语句，点击停止会取消交互会话。阻塞等待、线程、异步序列、异步生成器与 extern/native 仍在执行前拒绝。
+- 新增 CLI 全局 GUI 选项 `--gui <avalonia|web>`、`--gui-port <1..65535>`、`--no-open` 与环境变量 `OLD8_GUI_BACKEND`；`web` 后端通过本机回环 HTTP/WebSocket 提供浏览器 GUI 宿主。
+- `Old8Lang.Playground.Core` 公开 `RunAsync` 与经过上限/结构校验的 `.o8c` 入口 `RunBytecodeAsync`；`Gui.Run` 签名保持同步 `void`。
 
 ---
 

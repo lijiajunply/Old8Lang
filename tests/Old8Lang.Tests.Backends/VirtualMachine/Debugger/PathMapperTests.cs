@@ -1,4 +1,4 @@
-using Old8Lang.Bytecode.Debugger;
+using Old8Lang.Debugging;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine.Debugger;
 

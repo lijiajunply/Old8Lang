@@ -1,0 +1,212 @@
+:root {
+  color-scheme: light dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: Canvas;
+  color: CanvasText;
+}
+
+#o8-root {
+  min-height: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.o8-window-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.o8-window-tabs[hidden] {
+  display: none;
+}
+
+.o8-errors:empty {
+  display: none;
+}
+
+.o8-window {
+  display: none;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+  border-radius: 10px;
+  background: Canvas;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.o8-window-active {
+  display: block;
+}
+
+.o8-window-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+  background: color-mix(in srgb, CanvasText 5%, Canvas);
+}
+
+.o8-window-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.o8-window-tab {
+  border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.o8-window-tab-active {
+  font-weight: 600;
+  background: color-mix(in srgb, CanvasText 10%, transparent);
+}
+
+.o8-window-close {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.o8-window-close:hover {
+  background: color-mix(in srgb, CanvasText 12%, transparent);
+}
+
+.o8-window-body {
+  padding: 12px;
+}
+
+.o8-vstack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.o8-hstack {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+
+.o8-pad {
+  box-sizing: border-box;
+}
+
+.o8-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
+}
+
+.o8-btn {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  border-radius: 8px;
+  padding: 6px 14px;
+  background: color-mix(in srgb, CanvasText 6%, Canvas);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 120ms ease, opacity 120ms ease;
+}
+
+.o8-btn:hover {
+  background: color-mix(in srgb, CanvasText 12%, Canvas);
+}
+
+.o8-btn.o8-busy {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.o8-input, .o8-select {
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: Canvas;
+  color: inherit;
+  font: inherit;
+}
+
+.o8-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.o8-slider {
+  width: 100%;
+  min-width: 160px;
+}
+
+.o8-scroll {
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.o8-vstack > .o8-scroll,
+.o8-vstack > .o8-pad > .o8-scroll {
+  max-height: 320px;
+}
+
+.o8-table-wrap {
+  overflow: auto;
+  max-height: 420px;
+  border: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+  border-radius: 8px;
+}
+
+.o8-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95em;
+}
+
+.o8-table th, .o8-table td {
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+  padding: 6px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.o8-table th {
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, CanvasText 6%, Canvas);
+  font-weight: 600;
+}
+
+.o8-error {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #dc2626 18%, Canvas);
+  border: 1px solid color-mix(in srgb, #dc2626 45%, transparent);
+  white-space: pre-wrap;
+}

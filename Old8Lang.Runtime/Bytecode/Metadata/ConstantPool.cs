@@ -131,8 +131,9 @@ public class ConstantPool : IEnumerable<object>
         }
     }
 
-    private static object? ReadConstantValue(BinaryReader reader)
+    private static object? ReadConstantValue(BinaryReader reader, int depth = 0, bool topLevel = false)
     {
+        if (!topLevel) BytecodeReadScope.EnterRecursion(depth);
         byte type = reader.ReadByte();
         switch (type)
         {
@@ -145,7 +146,7 @@ public class ConstantPool : IEnumerable<object>
             case 3:
                 return reader.ReadDouble();
             case 4:
-                return reader.ReadString();
+                return BytecodeReadScope.ReadString(reader, "常量池字符串");
             case 5:
                 return reader.ReadBoolean();
             case 6:
@@ -153,20 +154,22 @@ public class ConstantPool : IEnumerable<object>
             case 7:
             {
                 int length = reader.ReadInt32();
+                BytecodeReadScope.CheckCount(length, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "常量数组元素");
                 var array = new object?[length];
                 for (int i = 0; i < length; i++)
                 {
-                    array[i] = ReadConstantValue(reader);
+                    array[i] = ReadConstantValue(reader, depth + 1);
                 }
                 return array;
             }
             case 8:
             {
                 int length = reader.ReadInt32();
+                BytecodeReadScope.CheckCount(length, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "字符串数组元素");
                 var array = new string[length];
                 for (int i = 0; i < length; i++)
                 {
-                    array[i] = reader.ReadString();
+                    array[i] = BytecodeReadScope.ReadString(reader, "常量池字符串");
                 }
                 return array;
             }
@@ -182,10 +185,11 @@ public class ConstantPool : IEnumerable<object>
     {
         var pool = new ConstantPool();
         int count = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(count, BytecodeReadScope.Options?.MaxConstantPoolEntries ?? int.MaxValue, "常量池条目");
 
         for (int i = 0; i < count; i++)
         {
-            object constant = ReadConstantValue(reader)
+            object constant = ReadConstantValue(reader, 0, topLevel: true)
                 ?? throw new InvalidOperationException("常量池顶层元素不能为 null");
 
             pool._constants.Add(constant);

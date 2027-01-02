@@ -23,12 +23,12 @@ public partial class BytecodeFile
     private void ReadReboundFunctions(BinaryReader reader)
     {
         var reboundCount = reader.ReadInt32();
-        if (reboundCount is < 0 or > 100_000)
-            throw new InvalidDataException($"无效的重绑定函数数量: {reboundCount}");
+        BytecodeReadScope.CheckCount(reboundCount,
+            BytecodeReadScope.Options?.MaxCollectionEntries ?? 100_000, "重绑定函数");
         var names = new Dictionary<string, bool>(StringComparer.Ordinal);
         for (var i = 0; i < reboundCount; i++)
         {
-            var name = reader.ReadString();
+            var name = BytecodeReadScope.ReadString(reader, "元数据字符串");
             var nested = reader.ReadBoolean();
             names[name] = names.TryGetValue(name, out var existing) ? existing || nested : nested;
         }

@@ -186,13 +186,21 @@ public partial class VirtualMachine
 
                 // 创建并启动任务前开启全局槽位并发模式，保证无撕裂
                 _globalsState.IsConcurrent = true;
-                var task = Task.Run(() =>
+                Task<LangValueType> task;
+                if (_asyncExecutionMode)
                 {
-                    using var taskScope = LangErrorRuntime.BeginTaskScope();
-                    var asyncVm = CreateWorkerVirtualMachine();
-                    var result = asyncVm.ExecuteFunctionAndGetResult(function, args);
-                    return asyncVm.ConvertResultToLangValue(result);
-                });
+                    task = CreateAsyncFunctionTask(function, args, null, null);
+                }
+                else
+                {
+                    task = Task.Run(() =>
+                    {
+                        using var taskScope = LangErrorRuntime.BeginTaskScope();
+                        var asyncVm = CreateWorkerVirtualMachine();
+                        var result = asyncVm.ExecuteFunctionAndGetResult(function, args);
+                        return asyncVm.ConvertResultToLangValue(result);
+                    });
+                }
 
                 Stack.PushRef(new TaskLangValue(task));
             }

@@ -84,7 +84,7 @@ public partial class FunctionMetadata
         {
             1 => reader.ReadInt32(),
             2 => reader.ReadDouble(),
-            3 => reader.ReadString(),
+            3 => BytecodeReadScope.ReadString(reader, "默认参数值"),
             4 => reader.ReadBoolean(),
             5 => reader.ReadChar(),
             _ => throw new NotSupportedException($"不支持的默认参数类型标记: {typeMarker}")

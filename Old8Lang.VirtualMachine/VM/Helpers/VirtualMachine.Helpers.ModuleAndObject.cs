@@ -3,7 +3,6 @@ using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
 using Old8Lang.AST.Expression.ModuleObjects;
-using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
@@ -80,8 +79,7 @@ public partial class VirtualMachine
                     throw new ModeUnsupportedError(new SourcePosition(), "VM", $"GUI 入口（模块 '{moduleName}'）");
                 }
 
-                var manager = new VariateManager { StandardLibraries = _standardLibraries };
-                if (!StandardLibraryLoader.TryLoadStandardLibrary(moduleName, manager, out var loaded) ||
+                if (!StandardLibraryLoader.TryLoadStandardLibrary(moduleName, RuntimeContext, out var loaded) ||
                     loaded is not UnifiedModule standardModule)
                     throw new InvalidOperationException($"无法加载标准库 '{moduleName}'");
 
@@ -426,7 +424,7 @@ public partial class VirtualMachine
         var classFile = ResolveClassFile(startClass);
         foreach (var (metadata, _) in GetClassHierarchyWithFiles(startClass, classFile))
         {
-            if (metadata.StaticFieldValues.ContainsKey(fieldName))
+            if (metadata.HasStaticField(fieldName))
             {
                 return metadata;
             }

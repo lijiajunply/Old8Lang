@@ -8,6 +8,7 @@ using Old8Lang.Compiler;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
+using Old8Lang.Extern.Scripting;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
@@ -36,6 +37,7 @@ public static class Program
         // 通过组合根注册后端与官方模块
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
+        hostBuilder.UseExternProviders(ScriptingExterns.Register);
         hostBuilder.Build().InstallAsDefault();
         GlobalFunctionInitializer.EnsureInitialized();
 

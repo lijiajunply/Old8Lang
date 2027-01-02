@@ -64,7 +64,7 @@ public partial class VirtualMachine
                     ? _baseDirectory
                     : Path.GetDirectoryName(_bytecodeFile.SourceFilePath);
                 var externFunc = new ExternFunctionWrapper(dllName, funcName, externType, callingConv,
-                    signatureStr, scriptBaseDirectory);
+                    signatureStr, scriptBaseDirectory, _standardLibraries.ExternProviders);
                 Stack.PushRef(externFunc);
             }
                 break;

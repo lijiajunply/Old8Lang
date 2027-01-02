@@ -7,6 +7,7 @@
   <meta name="description" content="在浏览器中编写并运行 Old8Lang 代码，无需安装，代码不会上传。">
   <title>Old8Lang Playground</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="o8-gui.css">
   <link rel="stylesheet" href="style.css">
   <script>
     // main.js 或它的任一依赖加载失败时，模块代码一行都不会执行，只能由这段不依赖模块的脚本提示。
@@ -20,6 +21,7 @@
       for (const id of ["examples", "share", "run", "clear"]) document.getElementById(id).disabled = true;
     }, true);
   </script>
+  <script src="o8-gui-dom.js"></script>
   <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -45,6 +47,13 @@
         <button id="retry" type="button" hidden>重试</button>
         <button id="clear" type="button">清空</button>
       </div>
+      <section id="gui-preview" hidden aria-label="预览（GUI）">
+        <div class="bar">
+          <h2>预览（GUI）</h2>
+          <span id="gui-status">交互中；关闭窗口后脚本继续</span>
+        </div>
+        <div id="gui-root"></div>
+      </section>
       <pre id="output" tabindex="0" aria-label="程序输出"></pre>
       <ul id="diagnostics" aria-label="错误"></ul>
       <label class="bar" for="input"><h2>输入</h2><span>运行前填写，供 Input() 与 ReadLine() 逐行读取</span></label>

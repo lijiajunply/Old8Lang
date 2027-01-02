@@ -2,8 +2,7 @@ using System.Runtime.InteropServices;
 using System.Reflection;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
-using Python.Runtime;
-using Jint;
+using Old8Lang.ExternProviders;
 
 namespace Old8Lang.Bytecode.Interop;
 
@@ -16,8 +15,12 @@ public class ExternFunctionWrapper(
     ExternType externType,
     CallingConventionType callingConvention,
     string signatureStr,
-    string? scriptBaseDirectory = null)
+    string? scriptBaseDirectory = null,
+    IExternProviderRegistry? externProviders = null)
 {
+    private readonly IExternProviderRegistry _externProviders = externProviders ?? ExternProviderRegistry.Default;
+    private readonly bool _hasExplicitRegistry = externProviders is not null;
+
     // 缓存的原生函数指针、句柄与反射方法
     private IntPtr _cachedFuncPtr;
     private IntPtr _cachedLibHandle;
@@ -34,11 +37,28 @@ public class ExternFunctionWrapper(
         {
             ExternType.NativeDll => InvokeNativeDll(args),
             ExternType.CSharpDll => InvokeCSharpDll(args),
-            ExternType.PythonScript => InvokePythonScript(args),
-            ExternType.PythonModule => InvokePythonModule(args),
-            ExternType.JavaScript => InvokeJavaScript(args),
+            ExternType.PythonScript or ExternType.PythonModule or ExternType.JavaScript => InvokeScript(args),
             _ => throw new NotSupportedException($"不支持的 extern 类型: {externType}")
         };
+    }
+
+    private object? InvokeScript(object?[] args)
+    {
+        if (_externProviders.TryInvokeScript(externType, dllName, funcName, args, scriptBaseDirectory, out var result))
+        {
+            return result;
+        }
+
+        // 仅未注入宿主注册表的旧路径才回落进程默认表；显式注入时保持宿主隔离。
+        if (!_hasExplicitRegistry &&
+            ExternProviderRegistry.Default.TryInvokeScript(externType, dllName, funcName, args, scriptBaseDirectory,
+                out result))
+        {
+            return result;
+        }
+
+        throw new InvalidOperationError(new SourcePosition(),
+            $"{externType} 类型的 extern 调用需要脚本外部提供器；请在组合根通过 Old8HostBuilder.UseExternProviders 注册 Old8Lang.Extern.Scripting");
     }
 
     /// <summary>
@@ -106,15 +126,15 @@ public class ExternFunctionWrapper(
         // 参数转换
         var parameters = _cachedMethodInfo.GetParameters();
         var convertedArgs = new object?[parameters.Length];
-        
+
         // 处理参数数量不匹配（可能是可选参数）
         int argCount = Math.Min(args.Length, parameters.Length);
-        
+
         for (int i = 0; i < argCount; i++)
         {
             convertedArgs[i] = ConvertArgument(args[i], parameters[i].ParameterType);
         }
-        
+
         // 填充可选参数
         for (int i = argCount; i < parameters.Length; i++)
         {
@@ -124,113 +144,11 @@ public class ExternFunctionWrapper(
             }
             else
             {
-                 throw new ArgumentException($"参数数量不足且无默认值: {parameters[i].Name}");
+                throw new ArgumentException($"参数数量不足且无默认值: {parameters[i].Name}");
             }
         }
 
         return _cachedMethodInfo.Invoke(null, convertedArgs); // 假设是静态方法
-    }
-
-    /// <summary>
-    /// 调用 Python 脚本函数
-    /// </summary>
-    private object? InvokePythonScript(object?[] args)
-    {
-        if (!PythonEngine.IsInitialized)
-        {
-            PythonEngine.Initialize();
-            PythonEngine.BeginAllowThreads();
-        }
-
-        using (Py.GIL())
-        {
-            // _dllName 是脚本路径
-            // _funcName 是函数名
-            
-            // 设置 sys.path
-            dynamic sys = Py.Import("sys");
-            string scriptDir = Path.GetDirectoryName(dllName) ?? ".";
-            sys.path.append(scriptDir);
-            
-            string scriptName = Path.GetFileNameWithoutExtension(dllName);
-            dynamic module = Py.Import(scriptName);
-            dynamic func = module.GetAttr(funcName);
-            
-            // 转换参数
-            var pyArgs = args.Select(a => a.ToPython()).ToArray();
-            
-            PyObject result = func.Invoke(pyArgs);
-            return ConvertPythonResult(result);
-        }
-    }
-    
-    /// <summary>
-    /// 调用 Python 模块函数
-    /// </summary>
-    private object? InvokePythonModule(object?[] args)
-    {
-         if (!PythonEngine.IsInitialized)
-        {
-            PythonEngine.Initialize();
-            PythonEngine.BeginAllowThreads();
-        }
-
-        using (Py.GIL())
-        {
-            // _dllName 格式为 "pymodule:ModuleName"
-            string moduleName = dllName.Substring("pymodule:".Length);
-            
-            dynamic module = Py.Import(moduleName);
-            dynamic func = module.GetAttr(funcName);
-            
-            var pyArgs = args.Select(a => a.ToPython()).ToArray();
-            
-            PyObject result = func.Invoke(pyArgs);
-            return ConvertPythonResult(result);
-        }
-    }
-
-    /// <summary>
-    /// 转换 Python 返回值：内建 float 保留为 double，其余类型沿用字符串表示。调用方须持有 GIL。
-    /// </summary>
-    private static object? ConvertPythonResult(PyObject result)
-    {
-        using var pythonType = result.GetPythonType();
-
-        // IsFloatType 也接受子类，故同时核对类型名（与解释器的判断一致）
-        return pythonType.Name == "float" && PyFloat.IsFloatType(result)
-            ? result.As<double>()
-            : result.ToString();
-    }
-
-    /// <summary>
-    /// 调用 JavaScript 函数
-    /// </summary>
-    private object? InvokeJavaScript(object?[] args)
-    {
-        // _dllName 是 JS 文件路径，可能带解释器约定的 "js:" 前缀（如 "js:mod.js"）。
-        // 虚拟机此前按字面路径读取，导致把 "js:mod.js" 当成文件名并抛宿主 FileNotFoundException。
-        var scriptPath = dllName.StartsWith("js:", StringComparison.OrdinalIgnoreCase)
-            ? dllName["js:".Length..]
-            : dllName;
-
-        // 与解释器 JavaScriptProvider 一致：绝对路径直接用，相对路径依次按工作目录、
-        // 发起编译的源文件目录、进程目录解析。
-        var fullPath = ResolveScriptPath(scriptPath);
-        if (fullPath is null)
-        {
-            throw new InvalidOperationError(new SourcePosition(), $"JavaScript 脚本文件不存在：{scriptPath}");
-        }
-
-        string scriptContent = File.ReadAllText(fullPath);
-
-        var engine = new Engine();
-        engine.Execute(scriptContent);
-
-        var jsArgs = args.Select(a => Jint.Native.JsValue.FromObject(engine, a)).ToArray();
-        var result = engine.Invoke(funcName, Array.ConvertAll(jsArgs, static v => (object?)v));
-
-        return result.ToObject();
     }
 
     /// <summary>
@@ -341,40 +259,6 @@ public class ExternFunctionWrapper(
             "ushort" => typeof(ushort),
             _ => typeof(object)
         };
-    }
-
-    /// <summary>
-    /// 解析 JavaScript 脚本路径：绝对路径直接检查，相对路径按工作目录、源文件目录、进程目录依次尝试。
-    /// </summary>
-    private string? ResolveScriptPath(string scriptPath)
-    {
-        if (Path.IsPathRooted(scriptPath))
-        {
-            return File.Exists(scriptPath) ? scriptPath : null;
-        }
-
-        var candidateDirectories = new[]
-        {
-            Directory.GetCurrentDirectory(),
-            scriptBaseDirectory,
-            AppContext.BaseDirectory
-        };
-
-        foreach (var directory in candidateDirectories)
-        {
-            if (string.IsNullOrWhiteSpace(directory))
-            {
-                continue;
-            }
-
-            var candidate = Path.Combine(directory, scriptPath);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
     }
 
     /// <summary>

@@ -1,0 +1,18 @@
+import "Gui"
+
+name <- Gui.State("")
+agree <- Gui.State(false)
+pick <- Gui.State("A")
+
+func Body() {
+    return Gui.VStack([
+        Gui.Text("在预览里填写表单，关闭窗口后输出当前状态。").FontSize(16),
+        Gui.TextField("你的名字", name.Bind()),
+        Gui.Checkbox("同意示例条款", agree.Bind()),
+        Gui.Select(["A", "B", "C"], pick.Bind()),
+        Gui.Text("预览：" + name.Get() + " / " + agree.Get().ToStr() + " / " + pick.Get())
+    ]).Spacing(10).Padding(16)
+}
+
+Gui.Run("表单示例", Body)
+PrintLine("名字=" + name.Get() + "，同意=" + agree.Get().ToStr() + "，选项=" + pick.Get())

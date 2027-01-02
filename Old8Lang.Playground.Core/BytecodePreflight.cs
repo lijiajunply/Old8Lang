@@ -14,7 +14,10 @@ namespace Old8Lang.Playground.Core;
 /// </remarks>
 internal sealed partial class BytecodePreflight
 {
-    private const string AsyncMessage = "浏览器中暂不支持 async/await 与 Task";
+    private const string AsyncSequenceMessage = "浏览器中暂不支持异步序列";
+    private const string AsyncMethodMessage = "浏览器中暂不支持该异步任务 API";
+    private const string BlockingMessage = "浏览器中不支持阻塞等待";
+    private const string AsyncGeneratorMessage = "浏览器中暂不支持异步生成器";
     private const string ThreadMessage = "浏览器中不支持线程";
     private const string NativeMessage = "浏览器中不支持 extern 与 native";
     private const string DynamicModuleName = "__dynamic_module__";
@@ -26,19 +29,32 @@ internal sealed partial class BytecodePreflight
             new("Spawn", ThreadMessage),
             new("Sleep", ThreadMessage),
             new("GetCurrentThreadId", ThreadMessage),
-            new("CaptureAsync", AsyncMessage),
-            new("TaskCompletionSource", AsyncMessage),
-            .. AsyncSequenceCatalog.All.Select(operation => new KeyValuePair<string, string>(operation.Name, AsyncMessage)),
+            new("ChannelReceive", BlockingMessage),
+            new("Mutex", BlockingMessage),
+            new("Semaphore", BlockingMessage),
+            new("Barrier", BlockingMessage),
+            new("CountdownEvent", BlockingMessage),
+            new("ReaderWriterLock", BlockingMessage),
+            new("WaitAll", BlockingMessage),
+            new("WaitAny", BlockingMessage),
+            .. AsyncSequenceCatalog.All.Select(operation => new KeyValuePair<string, string>(operation.Name, AsyncSequenceMessage)),
         ],
         StringComparer.OrdinalIgnoreCase);
 
-    // 异步序列与 Task 的实例方法，编译结果是普通的方法调用。Task 方法另有小写别名，因此不区分大小写。
-    private static readonly HashSet<string> AsyncMethods = new(
+    private static readonly HashSet<string> AllowedAsyncStatics = new(
+        ["Task.Delay", "Task.FromResult", "Task.WhenAll", "Task.WhenAny", "Task.Completed"],
+        StringComparer.OrdinalIgnoreCase);
+
+    // 浏览器可用的异步原语之外仍拒绝的异步序列与 Task 组合方法（小写别名统一按不区分大小写匹配）。
+    private static readonly HashSet<string> StillRejectedAsyncMethods = new(
         [
             .. AsyncSequenceCatalog.All.Select(operation => operation.Name),
-            "Await", "Then", "Catch", "Finally", "ContinueWith", "WithTimeout",
+            "Then", "Catch", "Finally", "ContinueWith", "WithTimeout", "Retry",
         ],
         StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> BlockingMethods = new(
+        ["Wait", "Await", "GetValue", "GetAwaiter", "GetResult"], StringComparer.OrdinalIgnoreCase);
 
     private enum ReceiverKind : byte { Unknown = 0, UserInstance, UserThis, UserStatic, BuiltIn }
 
@@ -135,6 +151,7 @@ internal sealed partial class BytecodePreflight
     private readonly HashSet<string> _nonClassDeclaredGlobals = new(StringComparer.Ordinal);
     private readonly HashSet<(FunctionMetadata Function, string Name)> _captures = [];
     private readonly HashSet<string> _allCapturedNames = new(StringComparer.Ordinal);
+    private readonly List<FunctionMetadata> _allFunctions = [];
     private readonly HashSet<string> _asyncFunctions;
     private readonly HashSet<string> _asyncMembers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ClassMetadata> _classByName = new(StringComparer.Ordinal);
@@ -147,27 +164,47 @@ internal sealed partial class BytecodePreflight
     private readonly HashSet<string> _deletedGlobals = new(StringComparer.Ordinal);
     private readonly HashSet<string> _staticClassGlobals = new(StringComparer.Ordinal);
     private readonly List<PlaygroundDiagnostic> _diagnostics = [];
-    private readonly Dictionary<FunctionMetadata, int[][]> _successors = [];
-    private readonly Dictionary<FunctionMetadata, int[][]> _normalSuccessors = [];
-    private readonly Dictionary<FunctionMetadata, int[][]> _exceptionSuccessors = [];
-    private readonly Dictionary<FunctionMetadata, bool[]> _reachable = [];
+    private readonly Dictionary<FunctionMetadata, int[][]> _successors = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<FunctionMetadata, int[][]> _normalSuccessors = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<FunctionMetadata, int[][]> _exceptionSuccessors = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<FunctionMetadata, bool[]> _reachable = new(ReferenceEqualityComparer.Instance);
 
     private BytecodePreflight(BytecodeFile bytecode)
     {
         _bytecode = bytecode;
-        _asyncFunctions = [.. bytecode.Functions.Where(function => function.IsAsync).Select(function => function.Name)];
+        CollectAllFunctions(bytecode);
+        _asyncFunctions = [.. _allFunctions.Where(function => function.IsAsync).Select(function => function.Name)];
         CollectGlobals();
         CollectCaptures();
         CollectTypeMetadata();
         AnalyzeReceivers();
     }
 
+    private void CollectAllFunctions(BytecodeFile bytecode)
+    {
+        var seen = new HashSet<FunctionMetadata>(ReferenceEqualityComparer.Instance);
+        void Add(FunctionMetadata function)
+        {
+            if (seen.Add(function)) _allFunctions.Add(function);
+        }
+
+        foreach (var function in bytecode.Functions) Add(function);
+        foreach (var type in bytecode.Classes)
+        {
+            foreach (var method in type.Methods) Add(method.Function);
+            foreach (var method in type.StaticMethods) Add(method.Function);
+        }
+        foreach (var mixin in bytecode.Mixins)
+            foreach (var method in mixin.Methods) Add(method.Function);
+        foreach (var extension in bytecode.Extensions)
+            foreach (var method in extension.Methods) Add(method);
+    }
+
     /// <summary>返回全部不支持的用法，按源码位置排列，同一位置只报一次。</summary>
     public static IReadOnlyList<PlaygroundDiagnostic> Scan(BytecodeFile bytecode)
     {
         var scan = new BytecodePreflight(bytecode);
-        // 编译器把类、混入和扩展的方法体也登记在这个列表里，不需要另外遍历元数据。
-        foreach (var function in bytecode.Functions)
+        foreach (var function in scan._allFunctions)
             for (var index = 0; index < function.Instructions.Count; index++)
                 scan.Check(function, index);
 
@@ -183,12 +220,7 @@ internal sealed partial class BytecodePreflight
     // 用户声明的函数、类、顶层变量和导入名，它们会遮蔽同名的内置函数。方法不会，因此要排除。
     private void CollectGlobals()
     {
-        HashSet<FunctionMetadata> methods =
-        [
-            .. _bytecode.Classes.SelectMany(type => type.Methods.Concat(type.StaticMethods)).Select(method => method.Function),
-            .. _bytecode.Mixins.SelectMany(mixin => mixin.Methods).Select(method => method.Function),
-        ];
-        _nonClassDeclaredGlobals.UnionWith(_bytecode.Functions.Where(function => !methods.Contains(function)).Select(function => function.Name));
+        _nonClassDeclaredGlobals.UnionWith(_bytecode.Functions.Select(function => function.Name));
         _nonClassDeclaredGlobals.UnionWith(_bytecode.Dependencies.Select(dependency => dependency.ModuleAlias).OfType<string>());
         _nonClassDeclaredGlobals.UnionWith(_bytecode.Dependencies
             .SelectMany(dependency => dependency.ImportedSymbols ?? [])
@@ -200,14 +232,14 @@ internal sealed partial class BytecodePreflight
     // 闭包按名字读取捕获的外层局部变量，指令与读取全局变量相同。
     private void CollectCaptures()
     {
-        foreach (var function in _bytecode.Functions)
+        foreach (var function in _allFunctions)
             foreach (var captured in function.CapturedVariables)
             {
                 _captures.Add((function, captured));
                 _allCapturedNames.Add(captured);
             }
 
-        foreach (var instruction in _bytecode.Functions.SelectMany(function => function.Instructions))
+        foreach (var instruction in _allFunctions.SelectMany(function => function.Instructions))
         {
             if (instruction.OpCode != OpCode.MakeClosure || instruction.Operand is not object?[] { Length: > 0 } operands ||
                 operands[0] is not int index || index < 0 || index >= _bytecode.Functions.Count)
@@ -265,12 +297,17 @@ internal sealed partial class BytecodePreflight
         var instruction = function.Instructions[index];
         switch (instruction.OpCode)
         {
-            case OpCode.Await or OpCode.AwaitUncancellable or OpCode.AwaitYield or OpCode.CallAsync
-                or OpCode.NewTask or OpCode.NewAsyncGenerator or OpCode.CallAsyncGenerator:
-                Report(instruction, function, AsyncMessage);
+            case OpCode.AwaitYield or OpCode.NewAsyncGenerator or OpCode.CallAsyncGenerator:
+                Report(instruction, function, AsyncGeneratorMessage);
                 break;
             case >= OpCode.ThreadCreate and <= OpCode.ThreadDispose:
                 Report(instruction, function, ThreadMessage);
+                break;
+            case OpCode.MutexCreate or OpCode.MutexLock or OpCode.MutexUnlock or OpCode.MutexDispose
+                or OpCode.ChannelCreate or OpCode.ChannelSend or OpCode.ChannelReceive or OpCode.ChannelClose
+                or OpCode.ChannelTrySend or OpCode.ChannelTryReceive or OpCode.ChannelIsClosed
+                or OpCode.SemaphoreCreate or OpCode.SemaphoreAcquire or OpCode.SemaphoreRelease:
+                Report(instruction, function, BlockingMessage);
                 break;
             case OpCode.LoadExtern or OpCode.CallExtern or OpCode.ImportNative:
                 Report(instruction, function, NativeMessage);
@@ -278,12 +315,17 @@ internal sealed partial class BytecodePreflight
             case OpCode.LoadModule when instruction.Operand is string module:
                 CheckModule(instruction, function, module);
                 break;
-            case OpCode.MakeFunction or OpCode.MakeClosure:
-                CheckAsyncLambda(instruction, function);
+            case OpCode.GetField or OpCode.GetSuperField when instruction.Operand is "Result":
+                var resultReceiver = PeekReceiver(function, index, 0);
+                if (resultReceiver.Kind is ReceiverKind.Unknown or ReceiverKind.BuiltIn)
+                    Report(instruction, function, BlockingMessage);
                 break;
             case OpCode.LoadGlobal or OpCode.NewObject:
                 foreach (var name in Names(instruction.Operand))
                     CheckDeclaredName(instruction, function, index, name);
+                break;
+            case OpCode.StoreGlobal when instruction.Operand is string storedName && IsThreadStaticName(NormalizeStaticName(storedName)):
+                Report(instruction, function, ThreadMessage);
                 break;
             case OpCode.Call:
                 CheckCall(instruction, function, index);
@@ -392,35 +434,78 @@ internal sealed partial class BytecodePreflight
         }
     }
 
-    // 按真实接收者来源判定方法调用：未知、混合或未声明对应成员的接收者不得豁免受限异步方法。
+    // 按真实接收者来源判定方法调用：用户自定义方法（含异步方法）放行，仍受限的内建异步/阻塞方法拒绝。
     private void CheckMethod(FunctionMetadata function, int index, string method, ReceiverType receiver)
     {
-        var reject = receiver.Kind switch
+        string? message = null;
+        if (BlockingMethods.Contains(method))
         {
-            ReceiverKind.UserInstance or ReceiverKind.UserThis =>
-                HasAsyncInstanceMethod(receiver.Name, method, includeSubclasses: receiver.Kind == ReceiverKind.UserThis) ||
-                // 回退证明只看基类自身层级：子类独有的同步方法不能代表所有可能的 this 实例。
-                (!HasAnyInstanceMethod(receiver.Name, method, includeSubclasses: false) &&
-                 (HasObjectExtension(method, isAsync: true) ||
-                  (AsyncMethods.Contains(method) && !HasObjectExtension(method, isAsync: false)))),
-            ReceiverKind.UserStatic =>
-                HasStaticMethod(receiver.Name, method, isAsync: true) ||
-                (AsyncMethods.Contains(method) && !HasStaticMethod(receiver.Name, method, isAsync: false)),
-            ReceiverKind.BuiltIn =>
-                HasBuiltInExtension(receiver.Name, method, isAsync: true) ||
-                (AsyncMethods.Contains(method) && !IsAllowedBuiltInExtension(receiver.Name, method)),
-            _ => AsyncMethods.Contains(method) || _asyncMembers.Contains(method),
-        };
-        if (reject) Report(function.Instructions[index], function, AsyncMessage);
+            message = receiver.Kind switch
+            {
+                ReceiverKind.UserInstance or ReceiverKind.UserThis =>
+                    HasAnyInstanceMethod(receiver.Name, method, includeSubclasses: receiver.Kind == ReceiverKind.UserThis)
+                        ? null
+                        : BlockingMessage,
+                ReceiverKind.UserStatic =>
+                    HasStaticMethod(receiver.Name, method, isAsync: false) ||
+                    HasStaticMethod(receiver.Name, method, isAsync: true)
+                        ? null
+                        : BlockingMessage,
+                ReceiverKind.BuiltIn =>
+                    IsAllowedBuiltInExtension(receiver.Name, method) || HasBuiltInExtension(receiver.Name, method, isAsync: false)
+                        ? null
+                        : BlockingMessage,
+                _ => BlockingMessage
+            };
+        }
+        else if (StillRejectedAsyncMethods.Contains(method))
+        {
+            var reject = receiver.Kind switch
+            {
+                ReceiverKind.UserInstance or ReceiverKind.UserThis =>
+                    !HasAnyInstanceMethod(receiver.Name, method, includeSubclasses: false) &&
+                    (HasObjectExtension(method, isAsync: true) ||
+                     !HasObjectExtension(method, isAsync: false)),
+                ReceiverKind.UserStatic =>
+                    !(HasStaticMethod(receiver.Name, method, isAsync: false) ||
+                      HasStaticMethod(receiver.Name, method, isAsync: true)),
+                ReceiverKind.BuiltIn =>
+                    HasBuiltInExtension(receiver.Name, method, isAsync: true) ||
+                    !IsAllowedBuiltInExtension(receiver.Name, method),
+                _ => true
+            };
+            if (reject)
+                message = IsAsyncSequenceMethod(method) ? AsyncSequenceMessage : AsyncMethodMessage;
+        }
+
+        if (message is not null)
+            Report(function.Instructions[index], function, message);
     }
+
+    private static bool IsAsyncSequenceMethod(string method) =>
+        AsyncSequenceCatalog.All.Any(operation => string.Equals(operation.Name, method, StringComparison.OrdinalIgnoreCase));
 
     private void CheckSuperMethod(FunctionMetadata function, int index, string superMethod)
     {
-        var reject = !_methodOwnerClass.TryGetValue(function, out var ownerClass) || string.IsNullOrEmpty(ownerClass.BaseClassName)
-            ? AsyncMethods.Contains(superMethod) || _asyncMembers.Contains(superMethod)
-            : HasAsyncInstanceMethod(ownerClass.BaseClassName, superMethod, includeSubclasses: false) ||
-              (AsyncMethods.Contains(superMethod) && !HasNonAsyncInstanceMethod(ownerClass.BaseClassName, superMethod, includeClassExtensions: false));
-        if (reject) Report(function.Instructions[index], function, AsyncMessage);
+        string? message = null;
+        if (BlockingMethods.Contains(superMethod))
+        {
+            var known = !_methodOwnerClass.TryGetValue(function, out var ownerClass) ||
+                        string.IsNullOrEmpty(ownerClass.BaseClassName) ||
+                        !HasAnyInstanceMethod(ownerClass.BaseClassName, superMethod, includeSubclasses: false);
+            if (known) message = BlockingMessage;
+        }
+        else if (StillRejectedAsyncMethods.Contains(superMethod))
+        {
+            var reject = !_methodOwnerClass.TryGetValue(function, out var ownerClass) ||
+                         string.IsNullOrEmpty(ownerClass.BaseClassName) ||
+                         (!HasAnyInstanceMethod(ownerClass.BaseClassName, superMethod, includeSubclasses: false));
+            if (reject)
+                message = IsAsyncSequenceMethod(superMethod) ? AsyncSequenceMessage : AsyncMethodMessage;
+        }
+
+        if (message is not null)
+            Report(function.Instructions[index], function, message);
     }
 
     private void CheckModule(Instruction instruction, FunctionMetadata function, string module)
@@ -429,108 +514,68 @@ internal sealed partial class BytecodePreflight
         else if (ImportPreflight.Explain(module) is { } message) Report(instruction, function, message);
     }
 
-    // 具名 async 函数只声明不调用是允许的；async lambda 一经求值就是值，之后的调用无法再识别。
-    private void CheckAsyncLambda(Instruction instruction, FunctionMetadata function)
+    private void CheckDeclaredName(Instruction instruction, FunctionMetadata function, int index, string rawName)
     {
-        var index = instruction.Operand switch
-        {
-            int direct => direct,
-            object?[] { Length: > 0 } operands when operands[0] is int first => first,
-            _ => -1,
-        };
-        if ((uint)index < (uint)_bytecode.Functions.Count && _bytecode.Functions[index] is { IsAsync: true } target && target.Name.StartsWith('<'))
-            Report(instruction, function, AsyncMessage, target);
-    }
-
-    private void CheckDeclaredName(Instruction instruction, FunctionMetadata function, int index, string name)
-    {
-        if (IsAsyncName(name)) Report(instruction, function, AsyncMessage);
+        var name = NormalizeStaticName(rawName);
+        if (IsThreadStaticName(name)) Report(instruction, function, ThreadMessage);
+        else if (IsBlockedStaticClassName(name)) Report(instruction, function, AsyncMethodMessage);
         else if (ConcurrentGlobals.TryGetValue(name, out var message) &&
                  !_declaredGlobals.Contains(name) && !_captures.Contains((function, name)) &&
                  !HasProvableUserGlobal(function, index, name))
             Report(instruction, function, message);
     }
 
+    private static bool IsBlockedStaticClassName(string name) =>
+        name == "Task" || name.StartsWith("Task.", StringComparison.Ordinal);
+
     // 直接原生分派没有任何用户绑定重载；即使同名声明、捕获或全局赋值存在也必须拦截。
-    private void CheckNativeName(Instruction instruction, FunctionMetadata function, string name)
+    private void CheckNativeName(Instruction instruction, FunctionMetadata function, string rawName)
     {
+        var name = NormalizeStaticName(rawName);
         if (IsThreadStaticName(name)) Report(instruction, function, ThreadMessage);
-        else if (IsAsyncName(name)) Report(instruction, function, AsyncMessage);
+        else if (CheckBlockedTaskName(instruction, function, name)) { }
         else if (ConcurrentGlobals.TryGetValue(name, out var message)) Report(instruction, function, message);
+    }
+
+    private bool CheckBlockedTaskName(Instruction instruction, FunctionMetadata function, string rawName)
+    {
+        var name = NormalizeStaticName(rawName);
+        if (name == "Task") { Report(instruction, function, AsyncMethodMessage); return true; }
+        if (!name.StartsWith("Task.", StringComparison.Ordinal)) return false;
+        if (AllowedAsyncStatics.Contains(name)) return true;
+        Report(instruction, function, name is "Task.Run" or "Task.StartNew" or "Task.Factory" or "Task.Factory.StartNew"
+            ? ThreadMessage
+            : name is "Task.WaitAll" or "Task.WaitAny" ? BlockingMessage : AsyncMethodMessage);
+        return true;
+    }
+
+    private static string NormalizeStaticName(string name)
+    {
+        const string methodPrefix = "\u0001staticmethod:";
+        const string classPrefix = "\u0001staticclass:";
+        if (name.StartsWith(methodPrefix, StringComparison.Ordinal)) return name[methodPrefix.Length..];
+        if (name.StartsWith(classPrefix, StringComparison.Ordinal)) return name[classPrefix.Length..];
+        return name;
     }
 
     // 未绑定的普通调用在运行期会回退到 VM 构造函数或全局原生注册表；只有索引真实指向同名用户函数才放行。
     private void CheckDirectCallName(Instruction instruction, FunctionMetadata function, int index, string name, bool bound)
     {
-        if (IsAsyncName(name)) Report(instruction, function, AsyncMessage);
-        else if (!bound && ConcurrentGlobals.TryGetValue(name, out var message)) Report(instruction, function, message);
-    }
-
-    private bool IsAsyncName(string name) =>
-        _asyncFunctions.Contains(name) || name == "Task" || name.StartsWith("Task.", StringComparison.Ordinal) ||
-        name.EndsWith(":Task", StringComparison.Ordinal) || name.Contains(":Task.", StringComparison.Ordinal);
-
-    private static bool IsThreadStaticName(string name) =>
-        name == "Thread" || name.StartsWith("Thread.", StringComparison.Ordinal) ||
-        name.EndsWith(":Thread", StringComparison.Ordinal) || name.Contains(":Thread.", StringComparison.Ordinal);
-
-    private static string? GetCallNativeName(object? operand) => operand switch
-    {
-        object?[] { Length: 2 } operands when operands[1] is string name => name,
-        object?[] { Length: 4 } operands when operands[2] is string name => name,
-        _ => null,
-    };
-
-    private void CheckCall(Instruction instruction, FunctionMetadata function, int index)
-    {
-        var (name, targetIndex) = ParseCall(instruction.Operand);
-        if (name is null) return;
-        CheckDirectCallName(instruction, function, index, name, targetIndex is int target && IsBoundUserFunction(target, name));
-    }
-
-    // Call 操作数：[argCount, funcName] 或 [argCount, funcName, funcIndex]；
-    // 有命名参数时：[positionalCount, namedCount, funcName, namedArgNames, funcIndex]。
-    private static (string? Name, int? FunctionIndex) ParseCall(object? operand)
-    {
-        if (operand is not object?[] operands) return (null, null);
-        var name = operands.Length switch
+        var normalized = NormalizeStaticName(name);
+        if (IsThreadStaticName(normalized))
         {
-            2 or 3 when operands[1] is string unboundName => unboundName,
-            4 or 5 when operands[2] is string namedName => namedName,
-            _ => null,
-        };
-        var targetIndex = operands.Length switch
+            Report(instruction, function, ThreadMessage);
+            return;
+        }
+
+        if (normalized == "Task" || normalized.StartsWith("Task.", StringComparison.Ordinal))
         {
-            3 when operands[2] is int index => index,
-            5 when operands[4] is int index => index,
-            _ => (int?)null,
-        };
-        return (name, targetIndex);
+            CheckBlockedTaskName(instruction, function, normalized);
+            return;
+        }
+
+        if (!bound && normalized != "TaskCompletionSource" && ConcurrentGlobals.TryGetValue(normalized, out var message))
+            Report(instruction, function, message);
     }
 
-    // 只有真实 VM 索引快路径会直接调用的普通用户函数才可豁免受限同名调用。
-    // 装饰器函数与需要闭包环境的函数必须按名重新绑定，不能凭索引豁免。
-    private bool IsBoundUserFunction(int index, string name) =>
-        (uint)index < (uint)_bytecode.Functions.Count &&
-        _bytecode.Functions[index] is { IsAsync: false, IsDecorated: false, NeedsClosureEnvironment: false } target &&
-        string.Equals(target.Name, name, StringComparison.Ordinal);
-
-    private static IEnumerable<string> Names(object? operand) => operand switch
-    {
-        string name => [name],
-        object?[] operands => operands.OfType<string>(),
-        _ => [],
-    };
-
-    private void Report(Instruction instruction, FunctionMetadata function, string message, FunctionMetadata? target = null)
-    {
-        var position = target is { DeclarationPosition.Line: > 0 } ? target.DeclarationPosition : function.DeclarationPosition;
-        var hasOwnPosition = instruction.LineNumber is > 0;
-        _diagnostics.Add(new PlaygroundDiagnostic(
-            PlaygroundSeverity.Error,
-            PlaygroundErrorCodes.Unsupported,
-            message,
-            hasOwnPosition ? instruction.LineNumber!.Value : position.Line,
-            hasOwnPosition ? instruction.ColumnNumber ?? 0 : position.Column));
-    }
 }

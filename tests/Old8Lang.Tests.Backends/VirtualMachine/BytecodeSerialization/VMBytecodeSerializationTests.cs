@@ -658,8 +658,8 @@ public class VMBytecodeSerializationTests
 
         using var stream = new MemoryStream(bytes);
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
-        var exception = Assert.Throws<FormatException>(() => BytecodeFile.ReadFrom(reader));
-        Assert.Contains("7-bit", exception.Message);
+        var exception = Assert.Throws<InvalidDataException>(() => BytecodeFile.ReadFrom(reader));
+        Assert.Contains("指令数量", exception.Message);
     }
 
     [Fact]

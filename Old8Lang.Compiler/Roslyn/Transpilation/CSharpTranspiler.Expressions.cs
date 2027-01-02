@@ -202,7 +202,7 @@ public sealed partial class CSharpTranspiler
                 var sourceFile = !string.IsNullOrEmpty(dsl.BodyPosition.FileName)
                     ? dsl.BodyPosition.FileName
                     : _sourcePath;
-                return "global::Old8Lang.Runtime.Dsl.DslRuntimeBridge.ExecuteForManager(" +
+                return "global::Old8Lang.Runtime.Dsl.DslRuntimeBridge.ExecuteForContext(" +
                        $"{_managerExpression}, {CSharpLiteralEncoder.String(dsl.DslId)}, " +
                        $"{CSharpLiteralEncoder.String(dsl.Body)}, {CSharpLiteralEncoder.String(sourceFile)}, " +
                        $"{dsl.BodyPosition.Line}, {dsl.BodyPosition.Column})";

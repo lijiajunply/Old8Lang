@@ -1,3 +1,4 @@
+using Old8Lang.ExternProviders;
 using Old8Lang.Modules.Abstractions;
 
 namespace Old8Lang.ModuleSystem.StandardLibrary;
@@ -24,14 +25,22 @@ public sealed class StandardLibraryCatalog : IStandardLibraryRegistry
     /// <summary>
     /// 创建宿主私有的标准库目录。
     /// </summary>
-    public StandardLibraryCatalog()
+    /// <param name="externProviders">与宿主关联的外部提供者注册表；为空时使用只含内置提供者的独立注册表。</param>
+    public StandardLibraryCatalog(IExternProviderRegistry? externProviders = null)
     {
+        ExternProviders = externProviders ?? new ExternProviderRegistry();
     }
 
     private StandardLibraryCatalog(bool isFrozen)
     {
         _isFrozen = isFrozen;
+        ExternProviders = new ExternProviderRegistry(isFrozen: true);
     }
+
+    /// <summary>
+    /// 宿主注入的外部语言提供者注册表（与组合根共享同一实例）。
+    /// </summary>
+    public IExternProviderRegistry ExternProviders { get; }
 
     /// <summary>
     /// 已注册标准库的只读视图。

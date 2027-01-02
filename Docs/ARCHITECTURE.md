@@ -14,13 +14,12 @@ Old8Lang 是一种动态类型编程语言，支持解释、IL 和字节码虚�
 ### 1.2 技术栈
 - **开发语言**: C#
 - **目标框架**: .NET 10.0
-- **外部库**:
-  - Microsoft.CodeAnalysis.Common (5.12.0)
-  - Microsoft.CodeAnalysis.CSharp (5.12.0)
-  - dnlib (4.5.0)
-  - Colorful.Console (1.2.15)
-  - YamlDotNet (18.1.2)
-  - MQTTnet (4.3.7.1207)
+- **外部库**（按项目隔离，Runtime 仅依赖 BCL）:
+  - Microsoft.CodeAnalysis.Common / CSharp (5.12.0)：IL 后端
+  - Jint (4.18.1)、pythonnet (3.2.1)：`libs/Old8Lang.Extern.Scripting` 脚本提供者
+  - Colorful.Console (1.2.15)、YamlDotNet (18.1.2)：标准库
+  - MQTTnet (4.3.7.1207)：网络库
+  - `dnlib` 已从仓库移除
 
 ### 1.3 执行模式 (Execution Modes)
 
@@ -158,15 +157,19 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 `Old8Lang.Modules.Official`。CLI、LSP、测试和基准各自在组合根创建 `Old8HostBuilder`、注册官方模块，
 再安装生成的 Host。
 
+`Gui` 语言绑定独立在 `Old8Lang.Modules.Gui`，由官方发行版与 Playground 共同引用，
+两边共享同一套参数校验与绑定实现。`Old8Lang.GuiLib.Web` 承载 `GuiWebProtocol v1`、
+`WebRenderHost` 与浏览器 `WasmWebGuiDesktop`，`Old8Lang.GuiLib.Web.Local` 只由 CLI 引用。
+
 `Old8Lang.Hosting` 为每个宿主创建独立的 `StandardLibraryCatalog`，并通过
 `CreateInterpreter` / `CreateBytecodeCompiler` / `CreateVirtualMachine` 把目录注入执行实例。
 执行上下文克隆出的作用域、闭包捕获与生成器沿用宿主目录；没有宿主上下文的辅助作用域使用
 冻结空目录（失败关闭）。进程级 `StandardLibraryRegistry` 仅作为 CLI/LSP 与无参构造器的兼容边界，
 入口清单与隔离测试由 `tests/Old8Lang.Tests.Integration/Architecture/HostModuleIsolationTests.cs` 覆盖。
 
-### 2.0.1 全部项目分层清单（39 个项目）
+### 2.0.1 全部项目分层清单（43 个项目）
 
-解决方案 `Old8Lang.slnx` 共 39 个项目，依赖方向与白名单由
+解决方案 `Old8Lang.slnx` 共 43 个项目，依赖方向与白名单由
 `tests/Old8Lang.Tests.Integration/Architecture/ArchitectureProjectDependencyTests.cs` 固定。
 
 | 层 | 项目 | 职责与边界 |
@@ -183,9 +186,10 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 | 侧向 | `Old8Lang.Observability` | 性能监控、分析与报告模型（不依赖执行后端） |
 | 侧向 | `Old8Lang.ProjectSystem` | `o8package.json` 与环境配置（不含运行时包加载） |
 | 装配 | `Old8Lang.Modules.Abstractions` | 模块描述接口（不含任何扩展程序集绑定） |
-| 装配 | `Old8Lang.Modules.Official` | 官方模块具体类型绑定（标准库与扩展库） |
+| 装配 | `Old8Lang.Modules.Gui` | `Gui` 语言绑定（官方发行版与 Playground 共用，仅依赖 Runtime/Abstractions/GuiLib） |
+| 装配 | `Old8Lang.Modules.Official` | 官方模块具体类型绑定（标准库与扩展库，引用 `Modules.Gui`） |
 | 装配 | `Old8Lang.Hosting` | 组合根：`Old8HostBuilder`/`Old8Host`，逐宿主装配后端与官方模块目录 |
-| 装配 | `Old8Lang.Playground.Core` | 浏览器组合根、导入与字节码预检、单文件 VM 执行（独立模块目录） |
+| 装配 | `Old8Lang.Playground.Core` | 浏览器组合根：导入与字节码预检、`.o8c` 安全加载、真异步单文件 VM 执行与托管 GUI（独立模块目录） |
 | 应用支撑 | `Old8Lang.Tooling.Protocol` | IDE 与语言服务器/Worker 间的纯 DTO 协议 |
 | 应用支撑 | `Old8Lang.Ide.Core` | 桌面 IDE 的无 UI 核心（工作区、快捷键、搜索、视图模型契约） |
 | 应用支撑 | `Old8Lang.LanguageServer` | LSP 服务 |
@@ -198,8 +202,11 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 | 扩展库 | `libs/Old8Lang.SerializationLib` | 序列化库 |
 | 扩展库 | `libs/Old8Lang.DatabaseLib` | 数据库库 |
 | 扩展库 | `libs/Old8Lang.MachineLearningLib` | 机器学习库 |
-| 扩展库 | `libs/Old8Lang.GuiLib` | GUI 运行时 |
+| 扩展库 | `libs/Old8Lang.Extern.Scripting` | 脚本互操作提供者（Jint / pythonnet），由宿主显式注册 |
+| 扩展库 | `libs/Old8Lang.GuiLib` | GUI 运行时（视图、状态、会话与同步/异步桌面契约） |
 | 扩展库 | `libs/Old8Lang.GuiLib.Avalonia` | GUI 的 Avalonia 绑定 |
+| 扩展库 | `libs/Old8Lang.GuiLib.Web` | `GuiWebProtocol v1`、服务端节点对账、DOM 渲染资源与 `WasmWebGuiDesktop` |
+| 扩展库 | `libs/Old8Lang.GuiLib.Web.Local` | 本机回环 HTTP/WebSocket GUI 桌面（仅 CLI 引用） |
 | 扩展库 | `libs/Old8Lang.SonqelraDsl` | DSL 插件示例（按包依赖分发，不引用相邻仓库源码） |
 | 测试 | `tests/Old8Lang.Tests.Parser` | 词法、预处理、语法、AST 与语法诊断 |
 | 测试 | `tests/Old8Lang.Tests.Conformance` | 三模式共享契约、Api 语言绑定、组合与文件桥接 |
@@ -229,8 +236,9 @@ CLI / LSP / 基准 / 测试
 ```
 
 侧向依赖：`Old8Lang.Concurrency`、`Old8Lang.Observability`、`Old8Lang.ProjectSystem`、
-`Old8Lang.Modules.Abstractions` 不引用执行后端；官方模块绑定
-`Old8Lang.Modules.Official` 只由组合根引用。程序集引用图由
+`Old8Lang.Modules.Abstractions` 不引用执行后端；官方的 Gui 绑定位于
+`Old8Lang.Modules.Gui`，官方模块组合 `Old8Lang.Modules.Official` 只由组合根引用；
+Playground 不引用 `Modules.Official`、`Compiler` 与 `Hosting`。程序集引用图由
 `tests/Old8Lang.Tests.Integration/Architecture/` 的边界测试固定。
 
 ### 2.2 各模块详细描述
@@ -239,7 +247,7 @@ CLI / LSP / 基准 / 测试
 **功能**: 承载运行时值（`LangValueType` 及其子类）、内置函数、模块/类型系统、反射与实例方法、
 字节码格式（`BytecodeFile` 与指令/元数据），以及后端共享的最小契约
 （`RuntimeVisitors`、`ILangInterpreter`、`IVirtualMachine`、`IBytecodeCompiler`、
-`IlCompilerOptions`）和共享执行状态（`VariateManager`/`ScopeLayer`、静态语义与类型系统）。
+`IlCompilerOptions`）和共享执行状态（`VariateManager`、静态语义与类型系统）。
 它不引用任何执行后端、官方扩展或宿主组合根，也不包含手写 `ILGenerator`/`LocalManager` 发射逻辑。
 
 语法节点、解析器、解释器、IL 编译器与 VM 引擎均已迁出，详见下表。
@@ -265,7 +273,10 @@ CLI / LSP / 基准 / 测试
 
 `Old8Lang.Hosting` 的 `Old8HostBuilder` 收集官方模块并生成独立目录的 `Old8Host`；
 `Old8Lang.Modules.Official` 提供标准库与扩展库的具体类型绑定；
+`Old8Lang.Modules.Gui` 单独承载 `Gui` 模块，供官方组合根与 `Old8Lang.Playground.Core` 共用；
 `Old8Lang.Modules.Abstractions` 只包含模块描述接口，不引用任何扩展程序集。
+浏览器宿主 `Old8Lang.Playground` 通过 Worker 中的真异步 VM 运行源码/字节码，
+`Gui.Run` 经 `WasmWebGuiDesktop` 把 `GuiWebProtocol v1` 帧发往前端预览面板。
 模块目录的隔离与兼容边界见阶段 4.1 的审计文档。
 
 #### 2.2.2 Old8Lang.Core（无执行后端的语言基础）
@@ -939,8 +950,10 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 | Old8Lang.Interpreter | Old8Lang.Runtime、Old8Lang.Syntax、Old8Lang.Core |
 | Old8Lang.Compiler | Old8Lang.Runtime、Old8Lang.Syntax、Old8Lang.Core |
 | Old8Lang.VirtualMachine | Old8Lang.Runtime、Old8Lang.Syntax、Old8Lang.Core |
-| Old8Lang.Hosting | 三个后端、Old8Lang.Runtime、Old8Lang.Modules.Abstractions、Old8Lang.Observability |
-| Old8Lang.Modules.Official | Old8Lang.Modules.Abstractions、官方扩展库 |
+| Old8Lang.Hosting | 三个后端、Old8Lang.Runtime、Old8Lang.Modules.Abstractions、Old8Lang.Observability、Old8Lang.GuiLib |
+| Old8Lang.Modules.Gui | Old8Lang.Runtime、Old8Lang.Modules.Abstractions、Old8Lang.GuiLib |
+| Old8Lang.Modules.Official | Old8Lang.Modules.Abstractions、Old8Lang.Modules.Gui、官方扩展库 |
+| Old8Lang.Playground.Core | Old8Lang.VirtualMachine、Old8Lang.Runtime、Old8Lang.Modules.Gui、Old8LangLib、Old8Lang.GuiLib.Web |
 | Old8Lang.App / LanguageServer / Benchmarks | Old8Lang.Hosting、Old8Lang.Modules.Official |
 | Old8Lang.Tests.*（七个测试项目 + Shared） | 按职责引用上述项目（Parser 只引用 Core/Syntax；Conformance/Backends 引用后端与扩展库；Libraries 只引用库） |
 
@@ -950,7 +963,9 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 
 | 项目 | 外部库 |
 |------|--------|
-| Old8Lang.Runtime | Microsoft.CodeAnalysis.Common / CSharp (5.12.0)、dnlib (4.5.0)、Jint (4.18.1)、pythonnet (3.2.1) |
+| Old8Lang.Runtime | 无（仅 BCL） |
+| Old8Lang.Compiler | Microsoft.CodeAnalysis.Common / CSharp (5.12.0) |
+| Old8Lang.Extern.Scripting | Jint (4.18.1)、pythonnet (3.2.1) |
 | Old8Lang.LanguageServer | OmniSharp.Extensions.LanguageServer (0.19.9)、Microsoft.Extensions.Logging / Logging.Console (11.0.0) |
 | Old8Lang.ProjectSystem | Old8Lang.PackageManager.Core (1.2.0) |
 | Old8LangLib | Colorful.Console (1.2.15)、YamlDotNet (18.1.2) |
@@ -958,7 +973,7 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 | Old8Lang.Tests.*（七个测试项目） | xunit (2.9.3)、xunit.runner.visualstudio (4.0.1)、Microsoft.NET.Test.Sdk (18.12.0)、Moq (4.21.0)、coverlet.collector (10.1.1) |
 | Old8Lang.Benchmarks | BenchmarkDotNet (0.15.8)（测量工具，不承载 xUnit 测试） |
 
-`Old8Lang.App`、`Old8Lang.Compiler`、`Old8Lang.Interpreter`、`Old8Lang.VirtualMachine`、`Old8Lang.Observability`
+`Old8Lang.App`、`Old8Lang.Runtime`、`Old8Lang.Interpreter`、`Old8Lang.VirtualMachine`、`Old8Lang.Observability`
 不直接引用 NuGet 包（只引用 BCL 与项目）。
 
 ## 9. 工作流程
@@ -1044,6 +1059,7 @@ Old8Lang/
 ├── Old8Lang.VirtualMachine/     # 字节码编译器与 VM 后端
 ├── Old8Lang.Hosting/            # 宿主组合根与显式后端/模块注册
 ├── Old8Lang.Modules.Abstractions/ # 模块描述接口
+├── Old8Lang.Modules.Gui/        # Gui 语言绑定（官方与 Playground 共用）
 ├── Old8Lang.Modules.Official/   # 官方模块绑定
 ├── Old8Lang.Concurrency/        # 并发资源
 ├── Old8Lang.Observability/      # 性能观测
@@ -1057,7 +1073,12 @@ Old8Lang/
 │   ├── Old8Lang.NetLib/         # 网络库
 │   ├── Old8Lang.SerializationLib/ # 序列化库
 │   ├── Old8Lang.DatabaseLib/    # 数据库库
-│   └── Old8Lang.MachineLearningLib/ # 机器学习库
+│   ├── Old8Lang.MachineLearningLib/ # 机器学习库
+│   ├── Old8Lang.Extern.Scripting/ # Jint / pythonnet 脚本互操作
+│   ├── Old8Lang.GuiLib/         # GUI 运行时
+│   ├── Old8Lang.GuiLib.Avalonia/ # Avalonia 桌面后端
+│   ├── Old8Lang.GuiLib.Web/     # GuiWebProtocol v1 / WebRenderHost / WASM 桌面
+│   └── Old8Lang.GuiLib.Web.Local/ # 本地回环 Web GUI 后端
 ├── Old8Lang.LanguageServer/     # LSP 服务
 ├── Old8Lang.CodeGen/            # 代码生成器
 ├── changes/                     # 长期开发留档（「日期-简述」子文件夹：spec/design/plan/task/test）＋全局 Todo.md

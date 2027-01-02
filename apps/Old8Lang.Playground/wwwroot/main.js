@@ -6,8 +6,26 @@ import { decodeShare, encodeShare } from "./share.js";
 document.documentElement.dataset.moduleLoaded = "true";
 
 const element = (id) => document.getElementById(id);
-const [run, status, output, diagnostics, input, notice, examples] =
-  ["run", "status", "output", "diagnostics", "input", "notice", "examples"].map(element);
+const [run, status, output, diagnostics, input, notice, examples, guiPreview, guiRoot] =
+  ["run", "status", "output", "diagnostics", "input", "notice", "examples", "gui-preview", "gui-root"].map(element);
+
+let guiRenderer = null;
+
+function resetGuiPreview() {
+  guiRenderer = window.O8GuiDom?.createRenderer(guiRoot, (frame) => session.sendGuiEvent(frame)) ?? null;
+  guiRoot.replaceChildren();
+  guiPreview.hidden = true;
+}
+
+function showGuiFrame(frame) {
+  if (runSource === null) return;
+  if (!guiRenderer) resetGuiPreview();
+  guiRenderer?.apply(frame);
+  if (frame?.type === "mount" || frame?.type === "error") guiPreview.hidden = false;
+  else if (frame?.type === "close" && guiRenderer?.windowsCount() === 0 && !guiRenderer?.hasErrors()) {
+    guiPreview.hidden = true;
+  }
+}
 
 const endingText = {
   [Ending.stopped]: "已停止",
@@ -27,12 +45,13 @@ const session = new PlaygroundSession({
   onState: showState,
   onOutput: queueOutput,
   onEnd: showEnding,
+  onGuiFrame: showGuiFrame,
 });
 
 const editor = createEditor(element("editor"), { onRun: start, onChange: () => showDiagnostics([]) });
 
 function showState(state, detail) {
-  const running = state === State.running;
+  const running = state === State.running || state === State.interactive;
   run.textContent = running ? "停止" : "运行";
   run.classList.toggle("stop", running);
   run.disabled = state === State.loading || state === State.loadFailed;
@@ -41,12 +60,14 @@ function showState(state, detail) {
     [State.loading]: "正在加载运行环境…",
     [State.ready]: lastEnding || "就绪",
     [State.running]: "正在运行…",
+    [State.interactive]: "预览中…",
     [State.loadFailed]: `运行环境加载失败：${detail}`,
   }[state];
 }
 
 function showEnding({ kind, result }) {
   if (runSource === null) return;
+  guiPreview.hidden = true;
   // 后台页面可能暂停动画帧，结束时同步显示最后一批输出。
   if (pending) flushOutput();
   // 运行期间代码可能被修改，此时错误的行列号对不上编辑器中的内容。
@@ -61,6 +82,7 @@ function showEnding({ kind, result }) {
 
 function start() {
   if (session.state !== State.ready) return;
+  resetGuiPreview();
   clearOutput();
   lastEnding = "";
   runSource = editor.text;
@@ -121,6 +143,7 @@ function replaceProgram({ source, programInput = "", example = "" }) {
   runSource = null;
   lastEnding = "";
   session.stop();
+  resetGuiPreview();
   editor.text = source;
   input.value = programInput;
   examples.value = example;
@@ -189,7 +212,7 @@ async function attempt(action, clearNotice = true) {
   }
 }
 
-run.onclick = () => (session.state === State.running ? session.stop() : start());
+run.onclick = () => (session.state === State.running || session.state === State.interactive ? session.stop() : start());
 element("retry").onclick = () => session.retry();
 element("clear").onclick = clearOutput;
 element("share").onclick = () => attempt(share);

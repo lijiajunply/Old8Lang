@@ -2,13 +2,14 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 using System.Collections;
 
 namespace Old8Lang.Runtime.IlSupport;
 
 /// <summary>
 /// IL 模式顶层变量回写。
-/// 编译产物执行结束后，把顶层局部变量的最终值写回解释器的 <see cref="VariateManager"/>，
+/// 编译产物执行结束后，把顶层局部变量的最终值写回宿主的 <see cref="IModuleGlobalStore"/>，
 /// 使宿主（REPL、测试、调试器）能像解释模式一样读取程序结果。
 /// </summary>
 /// <remarks>
@@ -21,14 +22,30 @@ namespace Old8Lang.Runtime.IlSupport;
 /// </remarks>
 public static class RuntimeGlobalWriter
 {
-    private static readonly AsyncLocal<VariateManager?> Manager = new();
+    private static readonly AsyncLocal<IRuntimeContext?> Context = new();
+    private static readonly AsyncLocal<IModuleGlobalStore?> Globals = new();
     private static readonly AsyncLocal<Dictionary<object, LangValueType>?> ConvertedCollections = new();
     private static readonly AsyncLocal<System.Reflection.Assembly?> SessionAssembly = new();
+
+    private sealed record ExecutionState(
+        IRuntimeContext? Context,
+        IModuleGlobalStore? Globals,
+        Dictionary<object, LangValueType>? ConvertedCollections);
+
+    /// <summary>
+    /// 当前执行上下文中正在运行的运行上下文。
+    /// </summary>
+    public static IRuntimeContext? CurrentContext => Context.Value;
+
+    /// <summary>
+    /// 当前执行上下文关联的顶层全局存储；纯运行上下文不实现存储时回退到单独安装的存储。
+    /// </summary>
+    public static IModuleGlobalStore? CurrentGlobals => Globals.Value ?? Context.Value as IModuleGlobalStore;
 
     /// <summary>
     /// 当前执行上下文中正在运行的解释器管理器；IL 产物里的反射类内置函数需要它。
     /// </summary>
-    public static VariateManager? CurrentManager => Manager.Value;
+    public static VariateManager? CurrentManager => Context.Value?.ToLegacyManager();
 
     internal static System.Reflection.Assembly? CurrentSessionAssembly
     {
@@ -39,76 +56,110 @@ public static class RuntimeGlobalWriter
     /// <summary>
     /// 设置当前执行上下文用于接收顶层变量的管理器。
     /// </summary>
-    public static void SetManager(VariateManager manager)
+    public static void SetManager(VariateManager manager) => SetContext(manager);
+
+    /// <summary>
+    /// 设置当前执行上下文用于接收顶层变量的运行上下文。
+    /// </summary>
+    public static void SetContext(IRuntimeContext? context) =>
+        SetContext(context, context as IModuleGlobalStore);
+
+    /// <summary>
+    /// 分别设置运行上下文与顶层全局存储；上下文与全局存储不是同一对象时写回落在全局存储上。
+    /// </summary>
+    public static void SetContext(IRuntimeContext? context, IModuleGlobalStore? globals)
     {
-        Manager.Value = manager;
-        ConvertedCollections.Value = new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
+        Context.Value = context;
+        Globals.Value = globals ?? context as IModuleGlobalStore;
+        ConvertedCollections.Value = context is null && Globals.Value is null
+            ? null
+            : new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
+    }
+
+    /// <summary>
+    /// 在当前执行上下文安装运行上下文与全局存储，返回用于恢复的作用域。
+    /// </summary>
+    public static IDisposable PushContext(IRuntimeContext? context, IModuleGlobalStore? globals)
+    {
+        var previous = CaptureContext();
+        SetContext(context, globals);
+        return new RestoreScope(previous);
     }
 
     /// <summary>
     /// 捕获当前回写目标，供 Spawn 创建的 CLR 线程在完成时刷新共享全局变量。
     /// </summary>
-    public static object? CaptureContext() => Manager.Value;
+    public static object? CaptureContext() =>
+        new ExecutionState(Context.Value, Globals.Value, ConvertedCollections.Value);
 
     /// <summary>
     /// 在当前执行上下文安装回写目标，并返回原有的目标。
     /// </summary>
     public static object? InstallContext(object? context)
     {
-        var previous = Manager.Value;
-        var target = context as VariateManager;
-        if (ReferenceEquals(previous, target))
+        var previous = CaptureContext();
+        if (context is ExecutionState state)
         {
+            Context.Value = state.Context;
+            Globals.Value = state.Globals;
+            ConvertedCollections.Value = state.ConvertedCollections;
             return previous;
         }
 
-        Manager.Value = target;
-        ConvertedCollections.Value = target is null
+        var runtime = context as IRuntimeContext;
+        var globals = context as IModuleGlobalStore;
+        Context.Value = runtime;
+        Globals.Value = globals ?? runtime as IModuleGlobalStore;
+        ConvertedCollections.Value = runtime is null && Globals.Value is null
             ? null
             : new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
         return previous;
     }
 
     /// <summary>
-    /// 把一个顶层变量的值写回管理器。
+    /// 把一个顶层变量的值写回当前上下文的目标。
     /// </summary>
     /// <param name="name">变量名</param>
     /// <param name="value">已装箱的运行时值（可能是原生 int/string/...，也可能已是 LangValueType）</param>
     public static void Write(string name, object? value)
     {
-        var manager = Manager.Value;
-        if (manager is null)
+        if (CurrentGlobals is not { } target)
         {
             return;
         }
 
-        Write(manager, name, value);
+        Write(target, name, value);
     }
 
     /// <summary>
-    /// 把一个顶层变量的值直接写回指定管理器（不依赖当前异步上下文安装的 Manager）。
+    /// 把一个顶层变量的值直接写回指定全局存储（不依赖当前异步上下文安装的 Context）。
     /// 持久化产物与直接调用 <c>ExportGlobals(target)</c> 的宿主使用此入口。
     /// </summary>
-    public static void Write(VariateManager target, string name, object? value)
+    public static void Write(IModuleGlobalStore target, string name, object? value)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var converted = ReferenceEquals(Manager.Value, target)
+        var converted = ReferenceEquals(CurrentGlobals, target)
             ? ConvertedCollections.Value
             : null;
         converted ??= new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
         // 已经是语言值的必须原样保留：ObjToValue 对 LangValueType 没有专门分支，
         // 会把它包成 NativeAnyLangValue，导致宿主侧 (IntLangValue) 强转失败。
-        target.Set(new LangId(name), ConvertValue(value, converted));
+        target.SetGlobal(name, ConvertValue(value, converted));
     }
 
     /// <summary>
-    /// <c>int</c> 槽位的写回，不经装箱。不与 <see cref="Write(VariateManager, string, object)"/> 重载：
+    /// <c>int</c> 槽位的写回，不经装箱。不与 <see cref="Write(IModuleGlobalStore, string, object)"/> 重载：
     /// <c>char</c> 会隐式转换为 <c>int</c> 而丢失类型。
     /// </summary>
-    public static void WriteInt(VariateManager target, string name, int value)
+    public static void WriteInt(IModuleGlobalStore target, string name, int value)
     {
         ArgumentNullException.ThrowIfNull(target);
-        target.Set(new LangId(name), IntLangValue.Create(value));
+        target.SetGlobal(name, IntLangValue.Create(value));
+    }
+
+    private sealed class RestoreScope(object? previous) : IDisposable
+    {
+        public void Dispose() => InstallContext(previous);
     }
 
     private static LangValueType ConvertValue(object? value, Dictionary<object, LangValueType>? converted)

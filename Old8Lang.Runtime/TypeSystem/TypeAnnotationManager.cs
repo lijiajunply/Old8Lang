@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.TypeSystem;
 
@@ -15,6 +16,17 @@ public class TypeAnnotationManager
 {
     private readonly TypeFamily _typeFamily = new();
     private readonly VariateManager _globalManager;
+
+    /// <summary>创建与任何会话隔离的类型注解管理器。</summary>
+    public TypeAnnotationManager() : this(new VariateManager())
+    {
+    }
+
+    /// <summary>创建绑定到指定运行上下文的类型注解管理器。</summary>
+    public TypeAnnotationManager(IRuntimeContext context)
+        : this(context.ToLegacyManager())
+    {
+    }
 
     public TypeAnnotationManager(VariateManager globalManager)
     {

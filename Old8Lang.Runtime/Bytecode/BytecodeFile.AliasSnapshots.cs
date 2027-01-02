@@ -40,32 +40,32 @@ public partial class BytecodeFile
     private static List<TypeSystem.TypeAliasRuntime.AliasInfo> ReadAliasSnapshots(BinaryReader reader)
     {
         var count = reader.ReadInt32();
-        if (count is < 0 or > 100_000)
-            throw new InvalidDataException($"无效的类型别名快照数量: {count}");
+        BytecodeReadScope.CheckCount(count,
+            BytecodeReadScope.Options?.MaxCollectionEntries ?? 100_000, "类型别名快照");
         var aliases = new List<TypeSystem.TypeAliasRuntime.AliasInfo>(count);
         for (var i = 0; i < count; i++)
         {
-            var key = reader.ReadString();
-            var name = reader.ReadString();
+            var key = BytecodeReadScope.ReadString(reader, "元数据字符串");
+            var name = BytecodeReadScope.ReadString(reader, "元数据字符串");
             var typeParameterCount = reader.ReadInt32();
-            if (typeParameterCount is < 0 or > 1_000)
-                throw new InvalidDataException($"无效的类型参数数量: {typeParameterCount}");
+            BytecodeReadScope.CheckCount(typeParameterCount,
+                Math.Min(1_000, BytecodeReadScope.Options?.MaxCollectionEntries ?? 1_000), "类型参数");
             var typeParameters = new List<string>(typeParameterCount);
             for (var index = 0; index < typeParameterCount; index++)
-                typeParameters.Add(reader.ReadString());
+                typeParameters.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
 
-            var targetType = reader.ReadString();
+            var targetType = BytecodeReadScope.ReadString(reader, "元数据字符串");
             var literalCount = reader.ReadInt32();
-            if (literalCount is < 0 or > 10_000)
-                throw new InvalidDataException($"无效的字面量约束数量: {literalCount}");
+            BytecodeReadScope.CheckCount(literalCount,
+                Math.Min(10_000, BytecodeReadScope.Options?.MaxCollectionEntries ?? 10_000), "字面量约束");
             var literals = new List<Old8Lang.AST.Statement.TypeAliasLiteralConstraint>(literalCount);
             for (var index = 0; index < literalCount; index++)
             {
                 var kind = (Old8Lang.Syntax.LiteralKind)reader.ReadInt32();
-                var valueType = reader.ReadString();
-                var valueText = reader.ReadString();
+                var valueType = BytecodeReadScope.ReadString(reader, "元数据字符串");
+                var valueText = BytecodeReadScope.ReadString(reader, "元数据字符串");
                 var literalPosition = new SourcePosition(reader.ReadInt32(), reader.ReadInt32(),
-                    EmptyToNull(reader.ReadString()));
+                    EmptyToNull(BytecodeReadScope.ReadString(reader, "元数据字符串")));
                 object? value = kind switch
                 {
                     Old8Lang.Syntax.LiteralKind.Int => int.Parse(valueText, System.Globalization.CultureInfo.InvariantCulture),
@@ -78,19 +78,19 @@ public partial class BytecodeFile
             }
 
             var broadCount = reader.ReadInt32();
-            if (broadCount is < 0 or > 10_000)
-                throw new InvalidDataException($"无效的基础类型约束数量: {broadCount}");
+            BytecodeReadScope.CheckCount(broadCount,
+                Math.Min(10_000, BytecodeReadScope.Options?.MaxCollectionEntries ?? 10_000), "基础类型约束");
             var broadTypes = new List<string>(broadCount);
             for (var index = 0; index < broadCount; index++)
-                broadTypes.Add(reader.ReadString());
+                broadTypes.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
 
             var hasRefinement = reader.ReadBoolean();
-            var refinementText = hasRefinement ? reader.ReadString() : null;
+            var refinementText = hasRefinement ? BytecodeReadScope.ReadString(reader, "元数据字符串") : null;
             var isDistinct = reader.ReadBoolean();
-            var baseTypeText = reader.ReadString();
-            var identity = reader.ReadString();
+            var baseTypeText = BytecodeReadScope.ReadString(reader, "元数据字符串");
+            var identity = BytecodeReadScope.ReadString(reader, "元数据字符串");
             var position = new SourcePosition(reader.ReadInt32(), reader.ReadInt32(),
-                EmptyToNull(reader.ReadString()));
+                EmptyToNull(BytecodeReadScope.ReadString(reader, "元数据字符串")));
             var refinement = refinementText is not null
                 ? TypeSystem.TypeAliasRuntime.ParseRefinement(refinementText, position)
                 : null;

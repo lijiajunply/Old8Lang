@@ -1,6 +1,7 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -86,7 +87,15 @@ public interface IInstanceMethod
     /// <param name="position">源代码位置</param>
     /// <returns>执行结果</returns>
     LangValueType Execute(LangValueType instance, List<LangExpression> parameters,
-        VariateManager manager, SourcePosition position);
+        VariateManager manager, SourcePosition position) =>
+        throw new NotSupportedException($"实例方法 {Names.FirstOrDefault() ?? "(unknown)"} 不支持解释器执行签名");
+
+    /// <summary>
+    /// 以轻量运行上下文执行；默认桥接到解释器签名，内建实现无需逐个重写。
+    /// </summary>
+    LangValueType Execute(LangValueType instance, List<LangExpression> parameters,
+        IRuntimeContext context, SourcePosition position) =>
+        Execute(instance, parameters, context.ToLegacyManager(), position);
 
     /// <summary>
     /// 字节码模式执行（虚拟机模式）

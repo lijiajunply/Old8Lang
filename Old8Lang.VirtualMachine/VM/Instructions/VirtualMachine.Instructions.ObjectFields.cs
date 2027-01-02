@@ -89,7 +89,7 @@ public partial class VirtualMachine
                         // 都落到声明该字段的类级存储（不复制字段）。
                         EnsureStaticFieldsInitialized(staticOwner);
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
-                        Stack.PushObject(staticOwner.StaticFieldValues[fieldName]);
+                        Stack.PushObject(staticOwner.GetStaticFieldValue(fieldName));
                     }
                     else if (classMetadata.IsUnion &&
                              classMetadata.UnionTags.Any(candidate =>
@@ -126,7 +126,7 @@ public partial class VirtualMachine
                     {
                         EnsureStaticFieldsInitialized(staticOwner);
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
-                        Stack.PushObject(staticOwner.StaticFieldValues[fieldName]);
+                        Stack.PushObject(staticOwner.GetStaticFieldValue(fieldName));
                     }
                     else
                     {
@@ -337,7 +337,7 @@ public partial class VirtualMachine
                         {
                             var forwarded = innerValue.Dot(
                                 new AST.Expression.LangId(fieldName),
-                                new Interpreter.VariateManager());
+                                RuntimeContext);
                             Stack.PushObject(UnwrapToVmValue(forwarded));
                         }
                         catch (AttributeError)

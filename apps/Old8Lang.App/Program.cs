@@ -2,8 +2,7 @@ using Old8Lang.App.Commands;
 using Old8Lang.App.Testing;
 using Old8Lang.App.Commands.Debug;
 using Old8Lang.App.Commands.Profiler;
-using Old8Lang.ExternProviders;
-using Old8Lang.GuiLib.Avalonia;
+using Old8Lang.Extern.Scripting;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 using Old8Lang.Modules.Official;
@@ -16,7 +15,7 @@ namespace Old8Lang.App;
 /// <summary>
 /// 应用程序入口点，使用基于 ICommand 的命令架构
 /// </summary>
-public abstract class Program
+public abstract partial class Program
 {
     private static readonly CommandRegistry CommandRegistry = new();
 
@@ -62,6 +61,8 @@ public abstract class Program
         var debugEnabled = false;
         var logLevel = Compiler.Compiler.LogLevel.Info;
         var parsedArgs = ParseGlobalDebugAndLogOptions(args, ref debugEnabled, ref logLevel);
+        (parsedArgs, var guiBackend, var guiPort, var guiNoOpen) = GuiOptions.Parse(parsedArgs);
+        args = parsedArgs;
 
         if (parsedArgs.Length > 0 && parsedArgs[0].Equals("new", StringComparison.OrdinalIgnoreCase))
         {
@@ -72,7 +73,9 @@ public abstract class Program
         // 应用组合根显式装配官方模块；语言核心本身不再引用扩展库程序集。
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
-        hostBuilder.UseGuiDesktop(new AvaloniaGuiDesktop());
+        hostBuilder.UseExternProviders(ScriptingExterns.Register);
+        var guiDesktop = new SwitchingGuiDesktop(guiBackend, guiPort, guiNoOpen);
+        hostBuilder.UseGuiDesktop(guiDesktop);
         try
         {
             RegisterConfiguredDslPlugins(hostBuilder, parsedArgs);
@@ -83,7 +86,8 @@ public abstract class Program
             return 1;
         }
 
-        hostBuilder.Build().InstallAsDefault();
+        var host = hostBuilder.Build();
+        host.InstallAsDefault();
 
         // 注册所有命令
         RegisterCommands();
@@ -108,6 +112,8 @@ public abstract class Program
             if (!string.IsNullOrEmpty(input))
             {
                 args = input.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+                (args, var inputGuiBackend, var inputGuiPort, var inputGuiNoOpen) = GuiOptions.Parse(args);
+                guiDesktop.ApplyOptions(inputGuiBackend, inputGuiPort, inputGuiNoOpen);
             }
         }
 
@@ -136,7 +142,7 @@ public abstract class Program
             }
             finally
             {
-                PythonProvider.Shutdown();
+                host.ShutdownExterns();
             }
         }
 
@@ -174,7 +180,7 @@ public abstract class Program
             }
             finally
             {
-                PythonProvider.Shutdown();
+                host.ShutdownExterns();
             }
         }
 
@@ -496,89 +502,7 @@ public abstract class Program
         }
     }
 
-    /// <summary>
-    /// 运行交互式命令行模式
-    /// </summary>
-    /// <returns>退出码</returns>
-    private static int RunInteractiveMode()
-    {
-        Console.WriteLine("\n========================================");
-        Console.WriteLine("    Old8Lang 交互式命令行模式");
-        Console.WriteLine("========================================");
-        Console.WriteLine("输入 'exit' 退出");
-        Console.WriteLine("输入 '-h' 获取帮助");
-        Console.WriteLine("========================================\n");
 
-        var interpreter = new LangInterpreter();
-
-        while (true)
-        {
-            Console.Write("> ");
-            var code = Console.ReadLine();
-            if (string.IsNullOrEmpty(code)) continue;
-
-            if (code == "exit")
-            {
-                Console.WriteLine("\n感谢使用 Old8Lang！");
-                return 0;
-            }
-
-            if (code == "-h")
-            {
-                var helpCommand = CommandRegistry.GetCommand("-h");
-                if (helpCommand != null)
-                {
-                    helpCommand.Execute([]);
-                }
-
-                continue;
-            }
-
-            // 检查是否为命令
-            var parts = code.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length > 0)
-            {
-                var command = CommandRegistry.GetCommand(parts[0]);
-                if (command != null)
-                {
-                    var commandArgs = parts.Skip(1).ToArray();
-                    try
-                    {
-                        command.Execute(commandArgs);
-                        continue;
-                    }
-                    catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-                    {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine($"命令执行错误: {e.Message}");
-                        Console.ResetColor();
-                        continue;
-                    }
-                }
-            }
-
-            // 否则作为代码执行
-            try
-            {
-                Console.ForegroundColor = ConsoleColor.Gray;
-                var ast = interpreter.Build(code: code);
-                ast.Accept(new InterpreterVisitor(interpreter.Manager));
-            }
-            catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-            {
-                Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"执行错误: {e.Message}");
-                Console.WriteLine($"错误类型: {e.GetType().Name}");
-#if DEBUG
-                Console.WriteLine($"堆栈跟踪: {e.StackTrace}");
-#endif
-            }
-            finally
-            {
-                Console.ResetColor();
-            }
-        }
-    }
 }
 
 /// <summary>

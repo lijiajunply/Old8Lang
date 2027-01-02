@@ -7,6 +7,7 @@ using Old8Lang.ModuleSystem.Loading;
 using Old8Lang.ModuleSystem.Resolution;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.ModuleSystem.Symbols;
+using Old8Lang.Runtime.Contracts;
 
 using Old8Lang.AST.Visitor;
 
@@ -423,6 +424,7 @@ public class UnifiedModule(
 
         if (func is FuncLangValue funcValue)
         {
+            // 解释器调用必须让 Run 求值 AST 实参；只有 VM/IL 已求值的路径才走 InvokeEvaluated。
             return funcValue.Run(currentManager, instance.Ids, instance.NamedArgs, instance.Position);
         }
 
@@ -442,6 +444,41 @@ public class UnifiedModule(
         }
 
         throw new AttributeError(this, functionName, ModuleName);
+    }
+
+    /// <summary>
+    /// 面向 VM 等已求值调用方：直接调用模块导出的原生方法，跳过解释器 AST 求值。
+    /// </summary>
+    internal LangValueType InvokeEvaluated(
+        string functionName,
+        IReadOnlyList<LangValueType> positionalArgs,
+        IReadOnlyList<(string Name, LangValueType Value)>? namedArgs,
+        SourcePosition callPosition,
+        IRuntimeContext runtimeContext)
+    {
+        var func = GetSymbol(functionName);
+        if (func is FuncLangValue { Method: not null } nativeFunction)
+        {
+            return nativeFunction.InvokeNativeEvaluated(positionalArgs, namedArgs, callPosition,
+                standardLibraries: runtimeContext.StandardLibraries, runtimeContext: runtimeContext);
+        }
+
+        var arguments = new List<LangExpression>(positionalArgs.Count);
+        foreach (var value in positionalArgs)
+        {
+            arguments.Add(value);
+        }
+
+        var named = new List<NamedArgument>();
+        if (namedArgs is not null)
+        {
+            foreach (var (name, value) in namedArgs)
+            {
+                named.Add(new NamedArgument(name, value, callPosition));
+            }
+        }
+
+        return Dot(new Instance(new LangId(functionName), arguments, named, callPosition), runtimeContext);
     }
 
     public override TResult Accept<TResult>(IVisitor<TResult> visitor)

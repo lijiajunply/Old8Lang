@@ -170,6 +170,7 @@
     "Interpreter/Functions/InterpreterNamedClosureEscapeTests.cs": {"features": ["SYN-FN-003"]},
     "Interpreter/Functions/LexicalScopeCrossModeTests.cs": {"features": ["SYN-FN-001"]},
     "Interpreter/Integration/InterpreterDefectsRegressionTests.cs": {"features": ["SYN-FN-001"]},
+    "Interpreter/Integration/NativeInvocationCrossModeTests.cs": {"features": ["SYN-MOD-001"]},
     "Interpreter/Modules/SelectiveImportInternalTypesCrossModeTests.cs": {"features": ["SYN-MOD-001"]},
     "Interpreter/Modules/SelectiveImportModuleStateCrossModeTests.cs": {"features": ["SYN-MOD-001"]},
     "Interpreter/Threads/ThreadThenVoidResultCrossModeTests.cs": {"features": ["API-INS-213"]},

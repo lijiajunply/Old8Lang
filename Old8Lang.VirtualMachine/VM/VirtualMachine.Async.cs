@@ -1,8 +1,10 @@
 using System.Collections;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Generators;
+using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 
 namespace Old8Lang.Bytecode.VM;
@@ -473,7 +475,27 @@ public partial class VirtualMachine
         }
 
         var cleanupError = DisposePausedFrameResources(asyncGeneratorState);
+        ResetAsyncGeneratorState(asyncGeneratorState);
+        return cleanupError;
+    }
 
+    /// <summary>
+    /// 异步重置生成器：全程 await 释放暂停帧中的异步资源，供异步消费者使用，禁止阻塞线程。
+    /// </summary>
+    public async Task<Exception?> ResetAsyncGeneratorAsync(int asyncGeneratorId)
+    {
+        if (!_asyncGenerators.TryGetValue(asyncGeneratorId, out var asyncGeneratorState))
+        {
+            return null;
+        }
+
+        var cleanupError = await DisposePausedFrameResourcesAsync(asyncGeneratorState).ConfigureAwait(false);
+        ResetAsyncGeneratorState(asyncGeneratorState);
+        return cleanupError;
+    }
+
+    private static void ResetAsyncGeneratorState(AsyncGeneratorState asyncGeneratorState)
+    {
         asyncGeneratorState.Status = GeneratorStatus.NotStarted;
         asyncGeneratorState.InstructionPointer = 0;
         asyncGeneratorState.Locals = new object?[asyncGeneratorState.Function.LocalCount];
@@ -485,8 +507,6 @@ public partial class VirtualMachine
         asyncGeneratorState.SuspendedAtAwait = false;
         asyncGeneratorState.DeferredActions = null;
         asyncGeneratorState.DeferredStarts = null;
-
-        return cleanupError;
     }
 
     /// <summary>
@@ -505,6 +525,35 @@ public partial class VirtualMachine
                 {
                     case IAsyncEnumerator<object?> asyncEnumerator:
                         asyncEnumerator.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                        break;
+                    case IEnumerator enumerator:
+                        (enumerator as IDisposable)?.Dispose();
+                        break;
+                }
+            }
+            catch (Exception ex) when (ex is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
+                firstError ??= ex;
+            }
+        }
+
+        return firstError;
+    }
+
+    /// <summary>
+    /// 异步释放暂停帧里持有的迭代器资源：对异步枚举器使用 <c>await DisposeAsync()</c>，绝不阻塞线程。
+    /// </summary>
+    private static async Task<Exception?> DisposePausedFrameResourcesAsync(AsyncGeneratorState asyncGeneratorState)
+    {
+        Exception? firstError = null;
+
+        foreach (var value in asyncGeneratorState.Locals)
+        {
+            try
+            {
+                switch (value)
+                {
+                    case IAsyncEnumerator<object?> asyncEnumerator:
+                        await asyncEnumerator.DisposeAsync().ConfigureAwait(false);
                         break;
                     case IEnumerator enumerator:
                         (enumerator as IDisposable)?.Dispose();

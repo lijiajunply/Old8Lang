@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 
 using Old8Lang.AST.Visitor;
 
@@ -351,8 +352,9 @@ public partial class DictionaryLangValue : LangValueType, ILangList
         return "{" + sb + "}"; // Old8Lang 风格的字典，使用 { } 包裹，键值对用 : 分隔
     }
 
-    public override LangValueType Converse(LangValueType otherLangValueType, VariateManager manager)
+    protected override LangValueType ConverseCore(LangValueType otherLangValueType, Runtime.Contracts.IRuntimeContext context)
     {
+        var manager = context.ToLegacyManager();
         if (otherLangValueType is not TypeLangValue type)
             throw new TypeError(this, "Type", otherLangValueType.GetType().Name);
         var typeTemplate = manager.ResolveTypeTemplate(type.Value ?? "");

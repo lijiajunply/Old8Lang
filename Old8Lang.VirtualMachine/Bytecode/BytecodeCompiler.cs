@@ -106,6 +106,17 @@ public partial class BytecodeCompiler : IBytecodeCompiler
         new(ModulePreprocessorSymbols ?? Interpreter?.ModulePreprocessorSymbols ?? new HashSet<string>());
 
     /// <summary>
+    /// 解析模块源码：优先使用已注册的解释器宿主保留调试事件，否则走无解释器依赖的统一解析入口。
+    /// </summary>
+    internal Old8Lang.AST.Statement.BlockStatement ParseModuleBlock(string code, string? fileName)
+    {
+        var symbols = CreateModulePreprocessorSymbols();
+        if (RuntimeVisitors.HasInterpreterHost)
+            return RuntimeVisitors.CreateInterpreterHost(StandardLibraries).BuildModule(code, fileName, symbols);
+        return Old8Lang.Frontend.SourceParser.ParseModule(code, fileName, symbols);
+    }
+
+    /// <summary>
     /// 编译字节码时可见的标准库目录。
     /// </summary>
     public StandardLibraryCatalog StandardLibraries { get; set; }
@@ -405,7 +416,7 @@ public partial class BytecodeCompiler : IBytecodeCompiler
 
             // 只注册函数和类定义，不执行其他语句
             // 这样可以避免在类型检查阶段执行 PrintLine 等语句
-            RegisterTypeDefinitions(ast, Interpreter.Manager);
+            RegisterTypeDefinitions(ast, Interpreter);
 
             // 虚拟机使用自描述字节码槽位，不依赖 CLR 类型；
             // 类型推断结果没有消费方，这里不再做一次丢弃结果的「空跑」。
@@ -420,8 +431,9 @@ public partial class BytecodeCompiler : IBytecodeCompiler
     /// <summary>
     /// 只注册函数和类定义，不执行其他语句
     /// </summary>
-    private void RegisterTypeDefinitions(BlockStatement ast, VariateManager manager)
+    private void RegisterTypeDefinitions(BlockStatement ast, ILangInterpreter interpreter)
     {
+        var manager = interpreter.Manager;
         var pushedPending = manager.PushPendingClassDeclarations(ast);
         // 这里只为类型检查登记函数/类定义，不执行程序；测试装饰器登记等运行期副作用必须屏蔽。
         using var suppressTestRegistration = Old8Lang.Runtime.Testing.TestDecoratorRegistry.SuppressRegistration();

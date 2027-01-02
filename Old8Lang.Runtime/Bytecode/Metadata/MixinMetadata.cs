@@ -48,23 +48,26 @@ public class MixinMetadata
     {
         var mixinMetadata = new MixinMetadata
         {
-            Name = reader.ReadString()
+            Name = BytecodeReadScope.ReadString(reader, "元数据字符串")
         };
 
         // 方法列表
         int methodCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(methodCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "methodCount");
         for (int i = 0; i < methodCount; i++)
             mixinMetadata.Methods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
 
         // 字段列表
         int fieldCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(fieldCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "fieldCount");
         for (int i = 0; i < fieldCount; i++)
             mixinMetadata.Fields.Add(FieldMetadata.ReadFrom(reader));
 
         // 父 Mixin 列表
         int mixinCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(mixinCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "mixinCount");
         for (int i = 0; i < mixinCount; i++)
-            mixinMetadata.Mixins.Add(reader.ReadString());
+            mixinMetadata.Mixins.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
 
         return mixinMetadata;
     }

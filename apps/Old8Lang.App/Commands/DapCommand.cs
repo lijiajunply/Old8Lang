@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using Old8Lang.Bytecode.Debugger;
+using Old8Lang.Hosting.Debugging;
 using Old8Lang.ModuleSystem.StandardLibrary;
 
 namespace Old8Lang.App.Commands;
@@ -42,7 +42,7 @@ public sealed class DapCommand : ICommand
 
     private static int RunStdio(string? program, string? authToken)
     {
-        using var server = new VmDapServer(
+        using var server = new DapServer(
             Console.OpenStandardInput(),
             Console.OpenStandardOutput(),
             StandardLibraryRegistry.DefaultCatalog,
@@ -103,7 +103,7 @@ public sealed class DapCommand : ICommand
             {
                 client.NoDelay = true;
                 var stream = client.GetStream();
-                using var server = new VmDapServer(
+                using var server = new DapServer(
                     stream,
                     stream,
                     StandardLibraryRegistry.DefaultCatalog,
@@ -124,7 +124,7 @@ public sealed class DapCommand : ICommand
         return 0;
     }
 
-    private static int Serve(VmDapServer server, bool redirectConsole)
+    private static int Serve(DapServer server, bool redirectConsole)
     {
         var originalOut = ExecutionOutput.Out;
         var originalErr = ExecutionOutput.Error;

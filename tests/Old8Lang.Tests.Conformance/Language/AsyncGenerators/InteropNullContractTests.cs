@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Hosting;
 using Old8Lang.Modules.Abstractions;
@@ -75,7 +76,8 @@ public class InteropNullContractTests
         var manager = new VariateManager();
         var values = new ListLangValue([NullLangValue.Instance]);
         var method = new FuncLangValue("ints", typeof(InteropNullContractTests).GetMethod(nameof(AcceptIntegers))!);
-        Assert.Throws<InvalidCastException>(() => method.Run(manager, [values]));
+        var error = Assert.Throws<ArgumentError>(() => method.Run(manager, [values]));
+        Assert.Contains("实参类型不匹配", error.Message);
     }
 
     [Fact]

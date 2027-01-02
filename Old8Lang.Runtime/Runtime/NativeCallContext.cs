@@ -83,18 +83,46 @@ public static class NativeCallbackResult
 /// </summary>
 public abstract class NativeCallContext
 {
-    [ThreadStatic]
-    private static NativeCallContext? _current;
+    private static readonly AsyncLocal<NativeCallContext?> CurrentSlot = new();
 
     /// <summary>
-    /// 当前线程活跃的原生调用上下文。
+    /// 当前执行上下文活跃的原生调用上下文。
     /// </summary>
-    public static NativeCallContext? Current => _current ?? Bytecode.Core.VMContext.CurrentVM?.NativeCalls;
+    public static NativeCallContext? Current => CurrentSlot.Value ?? Bytecode.Core.VMContext.CurrentVM?.NativeCalls;
 
     /// <summary>
     /// 当前执行宿主的原始标准库目录（保留对象身份用于按宿主隔离查找扩展注册表）。
     /// </summary>
     public abstract StandardLibraryCatalog StandardLibraries { get; }
+
+    /// <summary>
+    /// 当前执行上下文是否支持原生宿主注册异步挂起任务（仅真异步 VM 路径为 true）。
+    /// </summary>
+    public virtual bool SupportsAsyncHostSuspension => false;
+
+    /// <summary>
+    /// 当前异步执行的取消令牌；宿主挂起任务应据此感知停止请求。
+    /// </summary>
+    public virtual CancellationToken HostCancellationToken => CancellationToken.None;
+
+    /// <summary>
+    /// 登记一个由原生宿主调用产生的挂起任务；VM 在原生调用返回后取出并真实 await。
+    /// 非异步执行上下文调用会抛出明确异常，避免同步路径静默漏等。
+    /// </summary>
+    public virtual void RegisterPendingHostTask(Task task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        throw new InvalidOperationException("当前执行上下文不支持宿主异步挂起：Gui.Run 需要真异步 VM 执行路径");
+    }
+
+    /// <summary>
+    /// 取出并清空最近登记的宿主挂起任务。
+    /// </summary>
+    public virtual bool TryTakePendingHostTask(out Task? task)
+    {
+        task = null;
+        return false;
+    }
 
     /// <summary>
     /// 尝试将当前执行后端的函数值绑定为可重复调用的同步回调对象。
@@ -110,14 +138,14 @@ public abstract class NativeCallContext
     public static IDisposable Push(NativeCallContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var previous = _current;
-        _current = context;
+        var previous = CurrentSlot.Value;
+        CurrentSlot.Value = context;
         return new ContextScope(previous);
     }
 
     private sealed class ContextScope(NativeCallContext? previous) : IDisposable
     {
-        public void Dispose() => _current = previous;
+        public void Dispose() => CurrentSlot.Value = previous;
     }
 }
 

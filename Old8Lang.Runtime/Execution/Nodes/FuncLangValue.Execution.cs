@@ -321,12 +321,10 @@ public partial class FuncLangValue
             throw new InvalidOperationError(callPosition, "方法引用为空");
         }
 
-        // 获取方法的所有参数
         var methodParams = Method.GetParameters();
-        var paramStartIndex = obj is not null ? 1 : 0; // 如果有 this 参数，跳过第一个参数
-        var effectiveParams = methodParams.Skip(paramStartIndex).ToArray();
+        var paramArrayIndex = FindParamArrayIndex(methodParams);
+        var fixedParamCount = paramArrayIndex >= 0 ? paramArrayIndex : methodParams.Length;
 
-        // 1. 验证命名参数的合法性
         var seenNames = new HashSet<string>();
         foreach (var namedArg in namedArgs)
         {
@@ -337,31 +335,35 @@ public partial class FuncLangValue
             }
         }
 
-        // 2. 创建参数槽位数组
-        var paramSlots = new LangExpression?[effectiveParams.Length];
-        var parameterFilled = new bool[effectiveParams.Length];
+        var paramSlots = new LangExpression?[fixedParamCount];
+        var parameterFilled = new bool[fixedParamCount];
+        List<LangExpression>? extras = null;
 
-        // 3. 填充位置参数
-        for (int i = 0; i < positionalArgs.Count; i++)
+        for (var i = 0; i < positionalArgs.Count; i++)
         {
-            if (i >= effectiveParams.Length)
+            if (i < fixedParamCount)
+            {
+                paramSlots[i] = positionalArgs[i];
+                parameterFilled[i] = true;
+            }
+            else if (paramArrayIndex >= 0)
+            {
+                extras ??= [];
+                extras.Add(positionalArgs[i]);
+            }
+            else
             {
                 throw new ArgumentError(callPosition,
-                    $"方法 '{Method.Name}' 期望最多 {effectiveParams.Length} 个参数，但位置参数提供了 {positionalArgs.Count} 个");
+                    $"方法 '{Method.Name}' 期望最多 {methodParams.Length} 个参数，但位置参数提供了 {positionalArgs.Count} 个");
             }
-
-            paramSlots[i] = positionalArgs[i];
-            parameterFilled[i] = true;
         }
 
-        // 4. 填充命名参数
         foreach (var namedArg in namedArgs)
         {
-            // 查找参数索引
-            int paramIndex = -1;
-            for (int i = 0; i < effectiveParams.Length; i++)
+            var paramIndex = -1;
+            for (var i = 0; i < fixedParamCount; i++)
             {
-                if (effectiveParams[i].Name == namedArg.Name)
+                if (methodParams[i].Name == namedArg.Name)
                 {
                     paramIndex = i;
                     break;
@@ -370,11 +372,16 @@ public partial class FuncLangValue
 
             if (paramIndex == -1)
             {
+                if (paramArrayIndex >= 0 && methodParams[paramArrayIndex].Name == namedArg.Name)
+                {
+                    throw new ArgumentError(callPosition,
+                        $"不支持对 params 参数 '{namedArg.Name}' 使用命名参数");
+                }
+
                 throw new ArgumentError(namedArg.Position,
                     $"方法 '{Method.Name}' 没有名为 '{namedArg.Name}' 的参数");
             }
 
-            // 检查是否已经通过位置参数提供
             if (parameterFilled[paramIndex])
             {
                 throw new ArgumentError(namedArg.Position,
@@ -385,40 +392,37 @@ public partial class FuncLangValue
             parameterFilled[paramIndex] = true;
         }
 
-        // 5. 填充默认参数值或验证必需参数
-        for (int i = 0; i < effectiveParams.Length; i++)
+        for (var i = 0; i < fixedParamCount; i++)
         {
-            if (!parameterFilled[i])
+            if (parameterFilled[i])
             {
-                // 检查是否有默认值
-                if (effectiveParams[i].HasDefaultValue)
-                {
-                    // 对于有默认值的参数，我们不需要在这里填充
-                    // 因为 Run 方法会处理默认值
-                    // 但我们需要标记这个槽位为已填充（使用 null 占位）
-                    paramSlots[i] = null;
-                }
-                else
-                {
-                    throw new ArgumentError(callPosition,
-                        $"方法 '{Method.Name}' 的必需参数 '{effectiveParams[i].Name}' (第{i + 1}个参数) 未提供值");
-                }
+                continue;
+            }
+
+            if (methodParams[i].HasDefaultValue)
+            {
+                paramSlots[i] = new NativeDefaultArgumentValue(i);
+            }
+            else
+            {
+                throw new ArgumentError(callPosition,
+                    $"方法 '{Method.Name}' 的必需参数 '{methodParams[i].Name}' (第{i + 1}个参数) 未提供值");
             }
         }
 
-        // 6. 转换为列表并返回（过滤掉 null 占位符）
-        var result = new List<LangExpression>();
-        for (int i = 0; i < paramSlots.Length; i++)
+        var result = new List<LangExpression>(fixedParamCount + (extras?.Count ?? 0));
+        for (var i = 0; i < fixedParamCount; i++)
         {
-            if (paramSlots[i] is not null)
-            {
-                result.Add(paramSlots[i]!);
-            }
+            result.Add(paramSlots[i] ?? new NativeDefaultArgumentValue(i));
+        }
+
+        if (extras is not null)
+        {
+            result.AddRange(extras);
         }
 
         return result;
     }
-
 
     public virtual LangValueType Run(VariateManager variateManagerFunc, List<LangExpression> ids, object? obj = null)
     {
@@ -449,178 +453,20 @@ public partial class FuncLangValue
 
         if (Method is not null)
         {
-            // 原生方法（模块桥接等）自身的 Position 通常是 default(0:0)，
-            // 错误必须优先使用调用点位置，否则诊断永远指向 0:0。
-            var errorPosition = callPosition.Line > 0 ? callPosition : Position;
-            // 获取方法的所有参数
-            var methodParams = Method.GetParameters();
-            var expectedParams = methodParams.Length;
-            if (obj is not null) expectedParams--; // 如果有this参数，减去1
-            var actualParams = ids.Count;
-
-            // 检查参数数量是否匹配，考虑可选参数
-            if (actualParams > expectedParams)
+            // 先求值实参，再复用与无 VM 解释器路径完全一致的原生方法调用核心。
+            var nativeValues = new List<LangValueType>(ids.Count);
+            foreach (var expression in ids)
             {
-                throw new ArgumentError(errorPosition,
-                    $"方法 '{Method.Name}' 期望最多 {expectedParams} 个参数，但实际提供了 {actualParams} 个参数");
-            }
-
-            // 检查是否所有缺失的参数都是可选参数
-            if (actualParams < expectedParams)
-            {
-                // 计算缺失参数的起始索引（考虑 this 参数）
-                var startIndex = obj is not null ? actualParams + 1 : actualParams;
-
-                // 检查从 actualParams 开始的所有参数是否都有默认值
-                for (int i = startIndex; i < methodParams.Length; i++)
+                if (expression is NativeDefaultArgumentValue marker)
                 {
-                    if (!methodParams[i].HasDefaultValue)
-                    {
-                        throw new ArgumentError(errorPosition,
-                            $"方法 '{Method.Name}' 的参数 '{methodParams[i].Name}' 缺少实参且没有默认值");
-                    }
+                    nativeValues.Add(marker);
+                    continue;
                 }
+
+                nativeValues.Add(expression.Accept(RuntimeVisitors.CreateInterpreter(variateManagerFunc)));
             }
 
-            var values = ids.Select(expr => expr.Accept(RuntimeVisitors.CreateInterpreter(variateManagerFunc))).ToList();
-            var convertedValues = values
-                // 函数与类实例没有对应的 CLR 值，原样交给宿主；类实例的 GetValue 只会得到空 object。
-                .Select(static value => value is FuncLangValue or AsyncFuncLangValue or AnyLangValue ? value : value.GetValue())
-                .ToArray();
-
-            // 根据目标参数类型转换参数
-            var adjustedParams = new object?[convertedValues.Length];
-            var paramStartIndex = obj is not null ? 1 : 0; // 如果有 this 参数，跳过第一个参数
-
-            for (int i = 0; i < convertedValues.Length; i++)
-            {
-                var methodParamIndex = i + paramStartIndex;
-                var targetType = methodParams[methodParamIndex].ParameterType;
-                var value = convertedValues[i];
-
-                // 将语言集合转换为目标数组，同时保留可以表示的 null 元素。
-                if (targetType.IsArray && value is List<object?> list)
-                {
-                    var elementType = targetType.GetElementType()!;
-                    var underlyingType = Nullable.GetUnderlyingType(elementType);
-                    var array = Array.CreateInstance(elementType, list.Count);
-                    for (int j = 0; j < list.Count; j++)
-                    {
-                        var element = list[j];
-                        if (element is null && elementType.IsValueType && underlyingType is null)
-                            throw new InvalidCastException($"无法将 null 转换为数组元素类型 '{elementType}'。");
-
-                        var converted = element is null || elementType.IsInstanceOfType(element)
-                            ? element
-                            : ConvertArgument(element, underlyingType ?? elementType, errorPosition);
-                        array.SetValue(converted, j);
-                    }
-
-                    adjustedParams[i] = array;
-                }
-                // 如果值为 null 且目标是可空类型，直接赋 null
-                else if (value is null && targetType.IsGenericType &&
-                         targetType.GetGenericTypeDefinition() == typeof(Nullable<>))
-                {
-                    adjustedParams[i] = null;
-                }
-                // 如果值不为 null 且类型不匹配，尝试类型转换
-                else if (value is not null && !targetType.IsInstanceOfType(value))
-                {
-                    try
-                    {
-                        // 处理可空类型
-                        var underlyingType = Nullable.GetUnderlyingType(targetType) ?? targetType;
-                        adjustedParams[i] = ConvertArgument(value, underlyingType, errorPosition);
-                    }
-                    catch (InvalidCastException)
-                    {
-                        // 如果转换失败，保持原值，让反射调用时报错
-                        adjustedParams[i] = value;
-                    }
-                }
-                else
-                {
-                    adjustedParams[i] = value;
-                }
-            }
-
-            // 如果有可选参数缺失，需要填充默认值
-            object?[] finalParams;
-            if (actualParams < expectedParams)
-            {
-                finalParams = new object?[expectedParams];
-                Array.Copy(adjustedParams, finalParams, actualParams);
-
-                // 填充默认值
-                var startIndex = obj is not null ? actualParams + 1 : actualParams;
-                for (int i = startIndex; i < methodParams.Length; i++)
-                {
-                    var targetIndex = obj is not null ? i - 1 : i;
-                    finalParams[targetIndex] = methodParams[i].DefaultValue;
-                }
-            }
-            else
-            {
-                finalParams = adjustedParams;
-            }
-
-            object? invoke;
-            try
-            {
-                // 入栈：记录函数调用并暴露当前作用域，供原生模块方法捕获回调所在作用域
-                // 反射调用原生方法属桥接帧，不进语言可见调用栈
-                Old8Exception.PushCallStack(Method?.Name ?? "Unknown", errorPosition, isInternal: true);
-                using var nativeCallScope = VariateManager.PushNativeCallManager(variateManagerFunc);
-
-                // 使用委托缓存优化反射调用性能
-                invoke = Method is not null ? MethodInvokerCache.Invoke(Method, obj, finalParams) : null;
-            }
-            catch (TargetInvocationException ex) when (ex.InnerException is not null)
-            {
-                // 反射调用包装的原生异常：转换为带动错误码的语言异常，
-                // 否则语言层 catch 到的只是 .NET 异常对象（且三个模式表现不一致）。
-                throw HostExceptionBridge.Translate(ex.InnerException, errorPosition);
-            }
-            catch (Exception ex) when (ex is not Old8Exception and not LangThrownException)
-            {
-                // 委托缓存直接调用原生方法，宿主异常不会被包装成 TargetInvocationException。
-                // 语言 throw 的 LangThrownException 必须原样透传，其余统一转成语言错误。
-                throw HostExceptionBridge.Translate(ex, errorPosition);
-            }
-            catch (ArgumentException ex)
-            {
-                // 模块方法用 ArgumentException 报告实参不合法（例如语言集合无法转为宿主集合）。
-                // 包装为语言参数错误，使 try/catch 在三种模式下都能捕获，而不是抛宿主异常。
-                throw new ArgumentError(errorPosition,
-                    $"调用原生方法 '{Method?.Name}' 失败：{ex.Message}");
-            }
-            catch (InvalidCastException ex)
-            {
-                // 实参无法转换为原生方法声明的形参类型（如非列表实参绑定 params 数组）。
-                // 同样包装为语言参数错误，避免宿主异常穿透语言层。
-                throw new ArgumentError(errorPosition,
-                    $"调用原生方法 '{Method?.Name}' 失败：实参类型不匹配（{ex.Message}）");
-            }
-            finally
-            {
-                // 出栈：函数调用结束
-                Old8Exception.PopCallStack();
-            }
-
-            // 有返回值的方法返回 null 是语言 null；只有 void 方法才没有值。
-            if (invoke is null)
-                return Method is null || Method.ReturnType == typeof(void)
-                    ? VoidLangValue.Instance
-                    : NullLangValue.Instance;
-
-            var manager = new VariateManager { StandardLibraries = variateManagerFunc.StandardLibraries };
-            var convertedValue = HostTaskBridge.ConvertResult(invoke, errorPosition);
-            manager.Init(new Dictionary<string, LangValueType> { { "base", convertedValue } });
-            manager.IsClass = false;
-            manager.Result = convertedValue;
-            _func?.Run(manager, ids);
-            return manager.Result;
+            return InvokeNativeMethod(variateManagerFunc, nativeValues, callPosition, obj);
         }
 
         // 检查参数数量是否匹配，但允许省略带默认参数的实参

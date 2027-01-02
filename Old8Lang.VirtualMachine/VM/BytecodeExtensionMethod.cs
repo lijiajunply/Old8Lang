@@ -2,7 +2,6 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Bytecode.VM;
 
@@ -62,7 +61,7 @@ public class BytecodeExtensionMethod(
     public LangValueType Execute(
         LangValueType instance,
         List<LangExpression> parameters,
-        VariateManager manager,
+        Runtime.Contracts.IRuntimeContext context,
         SourcePosition position)
     {
         // 在解释模式下，不应该调用这个方法

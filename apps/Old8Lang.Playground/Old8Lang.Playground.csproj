@@ -23,12 +23,6 @@
 
   <!-- 由 Runtime 与标准库带入，但 Playground 不会用到的大型依赖。 -->
   <ItemGroup>
-    <TrimmableAssembly Include="Microsoft.CodeAnalysis" />
-    <TrimmableAssembly Include="Microsoft.CodeAnalysis.CSharp" />
-    <TrimmableAssembly Include="Jint" />
-    <TrimmableAssembly Include="Acornima" />
-    <TrimmableAssembly Include="dnlib" />
-    <TrimmableAssembly Include="Python.Runtime" />
     <TrimmableAssembly Include="MQTTnet" />
     <TrimmableAssembly Include="YamlDotNet" />
   </ItemGroup>

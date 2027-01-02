@@ -1,6 +1,7 @@
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Modules.Abstractions;
 using Old8Lang.Compiler;
+using Old8Lang.ExternProviders;
 using Old8Lang.Interpreter;
 using Old8Lang.Profiler;
 using Old8Lang.Bytecode;
@@ -14,7 +15,8 @@ namespace Old8Lang.Hosting;
 /// </summary>
 public sealed class Old8HostBuilder : IStandardLibraryRegistry
 {
-    private readonly StandardLibraryCatalog _catalog = new();
+    private readonly ExternProviderRegistry _externProviders = new();
+    private readonly StandardLibraryCatalog _catalog;
     private readonly DslPluginDirectory _dslPlugins = new();
     private IGuiDesktop? _guiDesktop;
 
@@ -23,9 +25,28 @@ public sealed class Old8HostBuilder : IStandardLibraryRegistry
     /// </summary>
     public Old8HostBuilder()
     {
+        _catalog = new StandardLibraryCatalog(_externProviders);
         InterpreterBackend.Register();
         CompilerBackend.Register();
         BytecodeBackend.VirtualMachineBackend.Register();
+    }
+
+    /// <summary>
+    /// 此宿主收集的外部语言提供者注册表。
+    /// </summary>
+    public IExternProviderRegistry ExternProviders => _externProviders;
+
+    /// <summary>
+    /// 显式向此宿主装配外部语言提供者（如 Python / JavaScript 脚本支持）。
+    /// 注册只对由此构建器生成的宿主可见，并随 <see cref="Old8Host.InstallAsDefault"/> 安装为进程默认。
+    /// </summary>
+    /// <param name="configure">对注册表进行装配的回调。</param>
+    /// <returns>当前构建器。</returns>
+    public Old8HostBuilder UseExternProviders(Action<IExternProviderRegistry> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(_externProviders);
+        return this;
     }
 
     /// <summary>
@@ -114,12 +135,23 @@ public sealed class Old8Host
     public DslPluginDirectory DslPlugins { get; }
 
     /// <summary>
+    /// 此宿主装配的外部语言提供者注册表。
+    /// </summary>
+    public IExternProviderRegistry ExternProviders => StandardLibraries.ExternProviders;
+
+    /// <summary>
+    /// 执行宿主注册的外部资源清理钩子（如关闭 Python 运行时）。
+    /// </summary>
+    public void ShutdownExterns() => ExternProviders.ShutdownAll();
+
+    /// <summary>
     /// 将此宿主安装为当前进程默认宿主，供 CLI 和尚未完成上下文注入的执行路径使用。
     /// </summary>
     public void InstallAsDefault()
     {
         StandardLibraryRegistry.SetDefaultCatalog(StandardLibraries);
         DslPluginRegistry.SetDefaultDirectory(DslPlugins);
+        ExternProviderRegistry.SetDefault(ExternProviders);
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -17,7 +18,7 @@ public static class IlGenericIntrinsics
     public static object? InvokeInferred(
         string name, string[] genericParameters, string[] defaults, string[] constraints,
         string[] parameterNames, string?[] parameterTypes, bool[] optional, bool hasParams,
-        IlCallArguments call, VariateManager? manager, SourcePosition position,
+        IlCallArguments call, IRuntimeContext? manager, SourcePosition position,
         string returnAnnotation, Func<IlCallArguments, object?> target)
     {
         var declarations = genericParameters.Select((key, i) =>
@@ -38,8 +39,8 @@ public static class IlGenericIntrinsics
         foreach (var pair in call.Named)
             Add(Array.IndexOf(parameterNames, pair.Key), pair.Value);
 
-        var inference = new GenericTypeInference(new TypeAnnotationManager(manager ?? new VariateManager()));
-        var mapping = inference.InferTypeArgumentsFromSyntax(declarations, parameters, arguments, manager, fallback)
+        var inference = new GenericTypeInference(new TypeAnnotationManager(manager ?? RuntimeContexts.CreateIsolated()));
+        var mapping = inference.InferTypeArgumentsFromSyntax(declarations, parameters, arguments, manager?.ToLegacyManager(), fallback)
             ?? throw new TypeError(position, "一致的泛型实参", "无法推断", $"无法推断泛型函数 '{name}' 的类型实参");
         var types = genericParameters.Select(key => mapping[key] is GenericTypeInfo generic
             ? generic.GetFullName() : mapping[key].Name).ToArray();
@@ -58,7 +59,7 @@ public static class IlGenericIntrinsics
         bool[] optional,
         bool hasParams,
         IlCallArguments call,
-        VariateManager? manager,
+        IRuntimeContext? manager,
         SourcePosition position)
     {
         var mapping = ValidateMapping(name, genericParameters, typeArguments, constraints, manager, position);
@@ -76,7 +77,7 @@ public static class IlGenericIntrinsics
         bool[] optional,
         bool hasParams,
         IlCallArguments call,
-        VariateManager? manager,
+        IRuntimeContext? manager,
         SourcePosition position)
     {
         var mapping = ValidateMapping(className, genericParameters, typeArguments, constraints, manager, position);
@@ -89,7 +90,7 @@ public static class IlGenericIntrinsics
         string[] genericParameters,
         string[] typeArguments,
         string[] constraints,
-        VariateManager? manager,
+        IRuntimeContext? manager,
         SourcePosition position,
         Func<object?> action)
     {
@@ -101,7 +102,7 @@ public static class IlGenericIntrinsics
         string className,
         string[] genericParameters,
         string[] constraints,
-        VariateManager? manager,
+        IRuntimeContext? manager,
         SourcePosition position,
         Func<object?> action)
     {
@@ -116,7 +117,7 @@ public static class IlGenericIntrinsics
         foreach (var parameter in genericParameters)
         {
             var genericParameter = BuildGenericParameter(parameter, constraints, genericParameters, position);
-            var validation = GenericConstraintValidator.Validate(genericParameter, objectType, mapping, manager);
+            var validation = GenericConstraintValidator.Validate(genericParameter, objectType, mapping, manager?.ToLegacyManager());
             if (!validation.IsValid)
             {
                 throw new TypeError(position,
@@ -165,7 +166,7 @@ public static class IlGenericIntrinsics
         object? value,
         string[] genericParameters,
         string[] typeArguments,
-        VariateManager? manager,
+        IRuntimeContext? manager,
         SourcePosition position)
     {
         if (string.IsNullOrWhiteSpace(annotation)) return value;
@@ -187,7 +188,7 @@ public static class IlGenericIntrinsics
         string[] genericParameters,
         string[] typeArguments,
         string[] constraints,
-        VariateManager? manager,
+        IRuntimeContext? manager,
         SourcePosition position)
     {
         if (genericParameters.Length != typeArguments.Length)
@@ -216,7 +217,7 @@ public static class IlGenericIntrinsics
             var parameter = BuildGenericParameter(genericParameters[index], constraints[index],
                 genericParameters, position);
             var actual = new PrimitiveTypeInfo(typeArguments[index]);
-            var validation = GenericConstraintValidator.Validate(parameter, actual, typeInfoMapping, manager);
+            var validation = GenericConstraintValidator.Validate(parameter, actual, typeInfoMapping, manager?.ToLegacyManager());
             if (!validation.IsValid)
             {
                 throw new TypeError(position, validation.ErrorMessage ?? $"泛型 '{name}' 的类型实参不满足约束");

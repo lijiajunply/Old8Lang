@@ -346,8 +346,7 @@ public partial class BytecodeVisitor
                 : new PrimitiveTypeInfo(staticTypeName));
         }
 
-        var inference = new GenericTypeInference(
-            new TypeAnnotationManager(new Interpreter.VariateManager()))
+        var inference = new GenericTypeInference(new TypeAnnotationManager())
         {
             ClassTypeResolver = name =>
                 _compiler.GetClassMetadata(name) is not null ? new ClassTypeInfo(name) : null,

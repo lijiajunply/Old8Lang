@@ -1,3 +1,4 @@
+using Old8Lang.Runtime.Contracts;
 using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Runtime.Dsl;
@@ -145,6 +146,30 @@ public static class DslRuntimeBridge
         int bodyColumn)
     {
         ArgumentNullException.ThrowIfNull(manager);
+        return ExecuteCore(manager, dslId, body, sourceFile, bodyLine, bodyColumn);
+    }
+
+    /// <summary>使用统一运行上下文契约执行 DSL（IL 生成代码入口，内部桥接到兼容管理器）。</summary>
+    public static DslValue ExecuteForContext(
+        IRuntimeContext context,
+        string dslId,
+        string body,
+        string sourceFile,
+        int bodyLine,
+        int bodyColumn)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return ExecuteCore(context.ToLegacyManager(), dslId, body, sourceFile, bodyLine, bodyColumn);
+    }
+
+    private static DslValue ExecuteCore(
+        Interpreter.VariateManager manager,
+        string dslId,
+        string body,
+        string sourceFile,
+        int bodyLine,
+        int bodyColumn)
+    {
 
         var effectiveFile = sourceFile.Length > 0 ? sourceFile : manager.Path;
         var directory = ResolveSourceDirectory(effectiveFile);

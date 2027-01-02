@@ -200,9 +200,9 @@ public partial class VirtualMachine
                         var value = Stack.Count > stackDepth ? Stack.PopObject() : null;
                         while (Stack.Count > stackDepth)
                             Stack.PopDiscard();
-                        classMetadata.StaticFieldValues[field.Name] =
+                        classMetadata.SetStaticFieldValue(field.Name,
                             ValidateFieldInitializerValue(field, value, classMetadata.Name,
-                                classMetadata.GenericTypeMapping, classMetadata.DeclarationPosition);
+                                classMetadata.GenericTypeMapping, classMetadata.DeclarationPosition));
                     }
                     catch
                     {

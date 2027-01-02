@@ -53,9 +53,10 @@ public class ModuleLoader(
         }
 
         // 解析模块代码
-        var interpreter = RuntimeVisitors.CreateInterpreterHost(_standardLibraries);
-        var ast = interpreter.BuildModule(moduleCode, resolveResult.ResolvedPath,
-            new Old8Lang.LangParser.PreprocessorSymbols(preprocessorSymbols ?? new HashSet<string>()));
+        var symbols = new Old8Lang.LangParser.PreprocessorSymbols(preprocessorSymbols ?? new HashSet<string>());
+        var ast = RuntimeVisitors.HasInterpreterHost
+            ? RuntimeVisitors.CreateInterpreterHost(_standardLibraries).BuildModule(moduleCode, resolveResult.ResolvedPath, symbols)
+            : Old8Lang.Frontend.SourceParser.ParseModule(moduleCode, resolveResult.ResolvedPath, symbols);
 
         // 编译为字节码
         var compiler = new BytecodeCompiler(_standardLibraries) { ModulePreprocessorSymbols = preprocessorSymbols };

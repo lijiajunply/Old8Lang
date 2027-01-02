@@ -2,7 +2,6 @@ using System.Collections;
 using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.VM;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Bytecode.Generators;
 
@@ -152,6 +151,6 @@ public class BytecodeGeneratorLangValue(int generatorId, VirtualMachine vm, Sour
     public override bool Equal(LangValueType? otherValueType)
         => otherValueType is BytecodeGeneratorLangValue other && GeneratorId == other.GeneratorId;
 
-    public override LangValueType Converse(LangValueType otherLangValueType, VariateManager manager)
+    protected override LangValueType ConverseCore(LangValueType otherLangValueType, Runtime.Contracts.IRuntimeContext context)
         => throw new TypeError(this, "生成器对象不支持类型转换");
 }

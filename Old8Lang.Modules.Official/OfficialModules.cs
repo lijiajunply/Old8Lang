@@ -110,8 +110,8 @@ public static class OfficialModules
                 StandardLibraryTypeExport.StaticClass(typeof(DatabaseLibBinding)),
                 StandardLibraryTypeExport.StaticClass(typeof(DatabaseTableModule))
             ]));
-            registry.Register(new StandardLibraryModuleDescriptor("Gui", "Old8Lang.Modules.Official",
-                [StandardLibraryTypeExport.StaticClass(typeof(Gui))]));
+            registry.Register(new StandardLibraryModuleDescriptor("Gui", "Old8Lang.Modules.Gui",
+                [StandardLibraryTypeExport.StaticClass(typeof(Old8Lang.Modules.Gui.Gui))]));
             registry.Register(new StandardLibraryModuleDescriptor("Scope", "Old8LangLib",
                 [], SourceCode: ScopeExtensionSource));
         }

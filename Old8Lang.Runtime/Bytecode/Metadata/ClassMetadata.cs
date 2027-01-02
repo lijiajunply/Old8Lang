@@ -18,79 +18,6 @@ public enum AccessModifier : byte
 }
 
 /// <summary>
-/// 字段元数据
-/// </summary>
-public class FieldMetadata
-{
-    /// <summary>字段名称</summary>
-    public string Name { get; set; } = "";
-
-    /// <summary>访问修饰符</summary>
-    public AccessModifier AccessModifier { get; set; } = AccessModifier.Public;
-
-    /// <summary>是否是静态字段</summary>
-    public bool IsStatic { get; set; }
-
-    /// <summary>字段类型名称（可选，用于类型提示）</summary>
-    public string? TypeName { get; set; }
-
-    /// <summary>字段默认值延迟到运行期求值的元数据标记。</summary>
-    public const int DeferredFieldInitializerMarker = -2;
-
-    /// <summary>默认值在常量池中的索引（-1表示无默认值）</summary>
-    public int DefaultValueIndex { get; set; } = -1;
-
-    /// <summary>默认值是否为 null</summary>
-    public bool IsDefaultNull { get; set; }
-
-    /// <summary>
-    /// 写入二进制流
-    /// </summary>
-    public void WriteTo(BinaryWriter writer)
-    {
-        writer.Write(Name);
-        writer.Write((byte)AccessModifier);
-        writer.Write(IsStatic);
-        writer.Write(TypeName ?? "");
-        writer.Write(DefaultValueIndex);
-        writer.Write(IsDefaultNull);
-    }
-
-    /// <summary>
-    /// 从二进制流读取
-    /// </summary>
-    public static FieldMetadata ReadFrom(BinaryReader reader)
-    {
-        var field = new FieldMetadata
-        {
-            Name = reader.ReadString(),
-            AccessModifier = (AccessModifier)reader.ReadByte(),
-            IsStatic = reader.ReadBoolean()
-        };
-
-        var typeName = reader.ReadString();
-        field.TypeName = string.IsNullOrEmpty(typeName) ? null : typeName;
-        field.DefaultValueIndex = reader.ReadInt32();
-        field.IsDefaultNull = reader.ReadBoolean();
-
-        return field;
-    }
-
-    public override string ToString()
-    {
-        var modifiers = new List<string>();
-        if (AccessModifier != AccessModifier.Public)
-            modifiers.Add(AccessModifier.ToString().ToLowerInvariant());
-        if (IsStatic)
-            modifiers.Add("static");
-
-        var modifierStr = modifiers.Count > 0 ? string.Join(" ", modifiers) + " " : "";
-        var typeStr = TypeName != null ? $":{TypeName}" : "";
-        return $"{modifierStr}{Name}{typeStr}";
-    }
-}
-
-/// <summary>
 /// 方法元数据
 /// </summary>
 public class MethodMetadata
@@ -135,7 +62,7 @@ public class MethodMetadata
     {
         var method = new MethodMetadata
         {
-            Name = reader.ReadString(),
+            Name = BytecodeReadScope.ReadString(reader, "元数据字符串"),
             AccessModifier = (AccessModifier)reader.ReadByte(),
             IsStatic = reader.ReadBoolean(),
             IsAbstract = reader.ReadBoolean(),
@@ -177,8 +104,8 @@ public class UnionTagFieldMetadata
 
     public static UnionTagFieldMetadata ReadFrom(BinaryReader reader) => new()
     {
-        Name = reader.ReadString(),
-        TypeName = reader.ReadString()
+        Name = BytecodeReadScope.ReadString(reader, "元数据字符串"),
+        TypeName = BytecodeReadScope.ReadString(reader, "元数据字符串")
     };
 }
 
@@ -198,8 +125,9 @@ public class UnionTagMetadata
 
     public static UnionTagMetadata ReadFrom(BinaryReader reader)
     {
-        var tag = new UnionTagMetadata { Name = reader.ReadString() };
+        var tag = new UnionTagMetadata { Name = BytecodeReadScope.ReadString(reader, "元数据字符串") };
         var count = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(count, BytecodeReadScope.Options?.MaxCollectionEntries ?? 100_000, "union 标签字段");
         for (var i = 0; i < count; i++)
             tag.Fields.Add(UnionTagFieldMetadata.ReadFrom(reader));
         return tag;
@@ -220,8 +148,8 @@ public class RecordFieldMetadata
 
     public static RecordFieldMetadata ReadFrom(BinaryReader reader) => new()
     {
-        Name = reader.ReadString(),
-        TypeName = reader.ReadString()
+        Name = BytecodeReadScope.ReadString(reader, "元数据字符串"),
+        TypeName = BytecodeReadScope.ReadString(reader, "元数据字符串")
     };
 }
 
@@ -292,6 +220,30 @@ public class ClassMetadata
     public Dictionary<string, object?> StaticFieldValues { get; set; } = new();
 
     private volatile bool _staticFieldsInitialized;
+
+    /// <summary>线程安全读取静态字段值。</summary>
+    public object? GetStaticFieldValue(string name)
+    {
+        lock (StaticFieldValues) return StaticFieldValues[name];
+    }
+
+    /// <summary>线程安全尝试读取静态字段值。</summary>
+    public bool TryGetStaticFieldValue(string name, out object? value)
+    {
+        lock (StaticFieldValues) return StaticFieldValues.TryGetValue(name, out value);
+    }
+
+    /// <summary>线程安全写入静态字段值。</summary>
+    public void SetStaticFieldValue(string name, object? value)
+    {
+        lock (StaticFieldValues) StaticFieldValues[name] = value;
+    }
+
+    /// <summary>线程安全判断是否存在该静态字段。</summary>
+    public bool HasStaticField(string name)
+    {
+        lock (StaticFieldValues) return StaticFieldValues.ContainsKey(name);
+    }
 
     /// <summary>运行期标记：本类的静态字段初始化函数是否已执行（不序列化）。</summary>
     public bool StaticFieldsInitialized
@@ -441,45 +393,52 @@ public class ClassMetadata
     {
         var classMetadata = new ClassMetadata
         {
-            Name = reader.ReadString()
+            Name = BytecodeReadScope.ReadString(reader, "元数据字符串")
         };
 
         // 父类名
-        var baseClassName = reader.ReadString();
+        var baseClassName = BytecodeReadScope.ReadString(reader, "元数据字符串");
         classMetadata.BaseClassName = string.IsNullOrEmpty(baseClassName) ? null : baseClassName;
 
         // 接口列表
         int interfaceCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(interfaceCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "interfaceCount");
         for (int i = 0; i < interfaceCount; i++)
-            classMetadata.InterfaceNames.Add(reader.ReadString());
+            classMetadata.InterfaceNames.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
 
         // 实现的接口列表
         int implInterfaceCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(implInterfaceCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "implInterfaceCount");
         for (int i = 0; i < implInterfaceCount; i++)
-            classMetadata.ImplementsInterfaces.Add(reader.ReadString());
+            classMetadata.ImplementsInterfaces.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
 
         // 混入的 Mixin 列表
         int mixinCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(mixinCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "mixinCount");
         for (int i = 0; i < mixinCount; i++)
-            classMetadata.Mixins.Add(reader.ReadString());
+            classMetadata.Mixins.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
 
         // 实例字段
         int fieldCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(fieldCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "fieldCount");
         for (int i = 0; i < fieldCount; i++)
             classMetadata.Fields.Add(FieldMetadata.ReadFrom(reader));
 
         // 实例方法
         int methodCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(methodCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "methodCount");
         for (int i = 0; i < methodCount; i++)
             classMetadata.Methods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
 
         // 静态字段
         int staticFieldCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(staticFieldCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "staticFieldCount");
         for (int i = 0; i < staticFieldCount; i++)
             classMetadata.StaticFields.Add(FieldMetadata.ReadFrom(reader));
 
         // 静态方法
         int staticMethodCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(staticMethodCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "staticMethodCount");
         for (int i = 0; i < staticMethodCount; i++)
             classMetadata.StaticMethods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata, hasDefaultInitializerMetadata));
 
@@ -491,13 +450,14 @@ public class ClassMetadata
 
         // 泛型类型映射
         int genericTypeMappingCount = reader.ReadInt32();
+        BytecodeReadScope.CheckCount(genericTypeMappingCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "genericTypeMappingCount");
         if (genericTypeMappingCount > 0)
         {
             classMetadata.GenericTypeMapping = new Dictionary<string, string>();
             for (int i = 0; i < genericTypeMappingCount; i++)
             {
-                string key = reader.ReadString();
-                string value = reader.ReadString();
+                string key = BytecodeReadScope.ReadString(reader, "元数据字符串");
+                string value = BytecodeReadScope.ReadString(reader, "元数据字符串");
                 classMetadata.GenericTypeMapping[key] = value;
             }
         }
@@ -509,9 +469,11 @@ public class ClassMetadata
             classMetadata.InitPosition = SourcePositionSerializer.Read(reader);
 
             int declaredMemberCount = reader.ReadInt32();
+
+            BytecodeReadScope.CheckCount(declaredMemberCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "declaredMemberCount");
             for (int i = 0; i < declaredMemberCount; i++)
             {
-                var memberName = reader.ReadString();
+                var memberName = BytecodeReadScope.ReadString(reader, "元数据字符串");
                 classMetadata.DeclaredMemberPositions[memberName] = SourcePositionSerializer.Read(reader);
             }
 
@@ -519,6 +481,7 @@ public class ClassMetadata
             {
                 classMetadata.IsRecord = reader.ReadBoolean();
                 int recordFieldCount = reader.ReadInt32();
+                BytecodeReadScope.CheckCount(recordFieldCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "recordFieldCount");
                 for (int i = 0; i < recordFieldCount; i++)
                     classMetadata.RecordFields.Add(RecordFieldMetadata.ReadFrom(reader));
             }
@@ -526,19 +489,21 @@ public class ClassMetadata
             if (hasUnionMetadata)
             {
                 classMetadata.IsUnion = reader.ReadBoolean();
-                var declarationName = reader.ReadString();
+                var declarationName = BytecodeReadScope.ReadString(reader, "元数据字符串");
                 classMetadata.UnionDeclarationName = string.IsNullOrEmpty(declarationName) ? null : declarationName;
                 int unionTypeArgumentCount = reader.ReadInt32();
+                BytecodeReadScope.CheckCount(unionTypeArgumentCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "unionTypeArgumentCount");
                 for (int i = 0; i < unionTypeArgumentCount; i++)
-                    classMetadata.UnionTypeArguments.Add(reader.ReadString());
+                    classMetadata.UnionTypeArguments.Add(BytecodeReadScope.ReadString(reader, "元数据字符串"));
                 int unionTagCount = reader.ReadInt32();
+                BytecodeReadScope.CheckCount(unionTagCount, BytecodeReadScope.Options?.MaxCollectionEntries ?? int.MaxValue, "unionTagCount");
                 for (int i = 0; i < unionTagCount; i++)
                     classMetadata.UnionTags.Add(UnionTagMetadata.ReadFrom(reader));
             }
 
             if (hasContractMetadata)
             {
-                var contractJson = reader.ReadString();
+                var contractJson = BytecodeReadScope.ReadString(reader, "元数据字符串");
                 classMetadata.Contract =
                     Runtime.Contracts.ContractCodec.DeserializeClassContract(contractJson);
             }

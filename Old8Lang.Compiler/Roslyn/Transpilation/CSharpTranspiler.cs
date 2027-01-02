@@ -47,7 +47,7 @@ public sealed partial class CSharpTranspiler
     private readonly HashSet<string> _lockedWrappers = new(StringComparer.Ordinal);
     private VariableSlotPlan _plan = null!;
     private int _localCounter;
-    private string _managerExpression = "context.Manager";
+    private string _managerExpression = "context.Context";
 
     private sealed record LocalSlot(string CSharpName, bool HasDeletion, string AliveName, string? AnnotationName = null, bool IsConst = false, string? AnnotationText = null, string? ClrType = null, string? ClassType = null, bool IsPrivateList = false);
 
@@ -130,7 +130,7 @@ public sealed partial class CSharpTranspiler
         writer.WriteLine($"public sealed class {_moduleClassName} : global::Old8Lang.Runtime.Contracts.IOld8CompiledModule");
         writer.WriteLine("{");
         writer.Indent();
-        writer.WriteLine("private global::Old8Lang.Interpreter.VariateManager __manager = null!;");
+        writer.WriteLine("private global::Old8Lang.Runtime.Contracts.IRuntimeContext __manager = null!;");
         WriteModuleMembers(writer);
         WriteModuleSupport(writer);
         if (_isRootModule) WriteRootExecuteMethod(writer);
@@ -215,7 +215,8 @@ public sealed partial class CSharpTranspiler
         }
         writer.WriteLine("{");
         writer.Indent();
-        writer.WriteLine("__manager = context.Manager;");
+        writer.WriteLine("__manager = context.Context;");
+        writer.WriteLine("using var __writerContext = global::Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.PushContext(context.Context, context.Globals);");
         EmitAliasSnapshotRegistrations(writer);
         WriteReflectionMetadataRegistrations(writer);
         foreach (var child in _childModules)
@@ -306,7 +307,7 @@ public sealed partial class CSharpTranspiler
     public void WriteExportGlobals(CSharpSourceWriter writer)
     {
         writer.WriteLine();
-        writer.WriteLine("public void ExportGlobals(global::Old8Lang.Interpreter.VariateManager target)");
+        writer.WriteLine("public void ExportGlobals(global::Old8Lang.Runtime.Contracts.IModuleGlobalStore target)");
         writer.WriteLine("{");
         writer.Indent();
         if (!_isRootModule)

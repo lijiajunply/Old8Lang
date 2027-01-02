@@ -62,7 +62,7 @@ internal sealed partial class BytecodePreflight
     private void AnalyzeReceivers()
     {
         var firstWriter = new Dictionary<string, FunctionMetadata>(StringComparer.Ordinal);
-        foreach (var function in _bytecode.Functions)
+        foreach (var function in _allFunctions)
             foreach (var instruction in function.Instructions)
             {
                 if (instruction.OpCode == OpCode.StoreGlobal && instruction.Operand is string stored)
@@ -83,7 +83,7 @@ internal sealed partial class BytecodePreflight
                 !_writtenGlobals.Contains(className) && !_deletedGlobals.Contains(className))
                 _staticClassGlobals.Add(className);
 
-        foreach (var function in _bytecode.Functions) AnalyzeFunctionReceivers(function);
+        foreach (var function in _allFunctions) AnalyzeFunctionReceivers(function);
     }
 
     private void AnalyzeFunctionReceivers(FunctionMetadata function)
@@ -197,7 +197,9 @@ internal sealed partial class BytecodePreflight
                 var localValue = stack.Peek(0);
                 stack.Pop(1);
                 if (operand is int storeSlot && (uint)storeSlot < (uint)state.Locals.Length)
-                    state.Locals[storeSlot] = function.LocalVariableNames.TryGetValue(storeSlot, out var localName) && _allCapturedNames.Contains(localName)
+                    state.Locals[storeSlot] = (function.LocalCount > 0 && function.LocalVariableNames.Count == 0) ||
+                                              (function.LocalVariableNames.TryGetValue(storeSlot, out var localName) &&
+                                               _allCapturedNames.Contains(localName))
                         ? ReceiverType.Unknown : localValue;
                 break;
             case OpCode.DeleteLocal or OpCode.IncLocal or OpCode.DecLocal:

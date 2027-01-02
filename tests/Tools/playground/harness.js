@@ -300,6 +300,29 @@ await test("超时后停止", async () => {
   driver.session.dispose();
 });
 
+await test("会话：关闭最后一个 GUI 窗口后恢复运行超时", async () => withFakeWorker(async (FakeWorker) => {
+  const endings = [];
+  const session = new PlaygroundSession({
+    onEnd: (ending) => endings.push(ending),
+  }, { limits: { runMilliseconds: 100 }, workerUrl: "fake://worker" });
+  const first = FakeWorker.instances[0];
+  first.send({ type: "ready", keywords: { reserved: [], contextual: [] } });
+  await waitState(session, State.ready);
+  check(session.run("x"), "启动");
+  equal(session.state, State.running, "运行中");
+  first.send({ type: "gui-frame", id: 1, frame: { type: "mount", windowId: "w1", title: "窗口", root: {} } });
+  equal(session.state, State.interactive, "GUI 交互态");
+  await sleep(180);
+  equal(session.state, State.interactive, "交互态暂停运行超时");
+  first.send({ type: "gui-frame", id: 1, frame: { type: "close", windowId: "w1" } });
+  equal(session.state, State.running, "最后一个窗口关闭后恢复运行");
+  await sleep(250);
+  equal(endings.map((ending) => ending.kind), [Ending.timeout], "恢复后的超时结束");
+  check(FakeWorker.instances.length === 2 && first.terminated, "超时后重建 Worker");
+  equal(session.state, State.loading, "重建中");
+  session.dispose();
+}));
+
 await test("加载超时后可重试", async () => withFakeWorker(async (FakeWorker) => {
   const endings = [];
   const outputs = [];

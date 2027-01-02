@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Old8Lang.Playground.Core;
 
@@ -18,16 +19,42 @@ public class PlaygroundPageAssetsTests
 
     [Theory]
     [MemberData(nameof(Examples))]
-    public void Example_ProducesExactOutput(string file)
+    public async Task Example_ProducesExactOutput(string file)
     {
         var entry = Index.EnumerateArray().Single(item => item.GetProperty("file").GetString() == file);
         var input = entry.TryGetProperty("input", out var text) ? text.GetString()! : "";
         var expected = Expected.EnumerateArray().Single(item => item.GetProperty("file").GetString() == file);
+        var source = File.ReadAllText(Path.Combine(ExamplesRoot, file));
+        var expectedOutput = expected.GetProperty("stdout").GetString();
 
-        var (result, output) = PlaygroundHarness.Run(File.ReadAllText(Path.Combine(ExamplesRoot, file)), input);
+        if (expected.TryGetProperty("gui", out var gui) && gui.GetBoolean())
+        {
+            var (result, output) = await RunGuiExampleAsync(source, input);
+            Assert.Empty(result.Diagnostics);
+            Assert.Equal(expectedOutput, output);
+            return;
+        }
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Equal(expected.GetProperty("stdout").GetString(), output);
+        var (syncResult, syncOutput) = PlaygroundHarness.Run(source, input);
+
+        Assert.Empty(syncResult.Diagnostics);
+        Assert.Equal(expectedOutput, syncOutput);
+    }
+
+    private static async Task<(PlaygroundResult Result, string Output)> RunGuiExampleAsync(string source,
+        string input)
+    {
+        var frames = new List<string>();
+        var output = new StringBuilder();
+        var runner = new PlaygroundRunner(json => frames.Add(json));
+        var running = runner.RunAsync(source, input, text => output.Append(text));
+        var mount = frames.Select(frame => JsonDocument.Parse(frame).RootElement).FirstOrDefault(frame =>
+            frame.GetProperty("type").GetString() == "mount");
+        Assert.True(mount.ValueKind == JsonValueKind.Object, "GUI 示例未发送 mount 帧");
+        var windowClosed = JsonSerializer.Serialize(new { type = "windowClosed", windowId = mount.GetProperty("windowId").GetString() });
+        Assert.True(runner.DeliverGuiEvent(windowClosed));
+        var result = await running;
+        return (result, output.ToString());
     }
 
     [Fact]
@@ -37,6 +64,18 @@ public class PlaygroundPageAssetsTests
         Assert.Equal(
             Directory.GetFiles(ExamplesRoot, "*.old8").Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal),
             Files(Index).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void GuiPreviewAssets_MatchWebGuiLibraryAssets()
+    {
+        var root = ResourceLocator.RepositoryRoot;
+        foreach (var file in new[] { "o8-gui-dom.js", "o8-gui.css" })
+        {
+            var source = File.ReadAllText(Path.Combine(root, "libs", "Old8Lang.GuiLib.Web", "Assets", file));
+            var deployed = File.ReadAllText(Path.Combine(root, "apps", "Old8Lang.Playground", "wwwroot", file));
+            Assert.Equal(source, deployed);
+        }
     }
 
     [Fact]
