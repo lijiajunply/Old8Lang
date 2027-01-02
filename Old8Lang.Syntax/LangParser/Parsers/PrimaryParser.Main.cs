@@ -216,7 +216,7 @@ public partial class PrimaryParser(
             return new LambdaExpression(null, parsedParams.Parameters, lambdaBlock, isAsync: true, position);
 
             // 不是Lambda表达式，抛出错误
-            throw CreateSyntaxError("语法错误：异步Lambda表达式格式不正确");
+            // throw CreateSyntaxError("语法错误：异步Lambda表达式格式不正确");
         }
 
         // 处理 not 表达式

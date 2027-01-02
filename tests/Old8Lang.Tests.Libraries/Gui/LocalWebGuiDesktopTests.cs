@@ -84,6 +84,7 @@ public class LocalWebGuiDesktopTests
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         var html = await ok.Content.ReadAsStringAsync();
         Assert.Contains("/o8-gui-dom.js", html);
+        Assert.Contains("data-single-window=\"true\"", html);
         Assert.Contains("Content-Security-Policy", ok.Headers.ToString());
         Assert.Contains("default-src 'self'", string.Join(";", ok.Headers.GetValues("Content-Security-Policy")));
         var setCookie = ok.Headers.GetValues("Set-Cookie").Single();

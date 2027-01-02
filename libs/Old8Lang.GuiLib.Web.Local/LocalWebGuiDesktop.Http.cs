@@ -21,7 +21,7 @@ public sealed partial class LocalWebGuiDesktop
         <link rel="stylesheet" href="/o8-gui.css">
         </head>
         <body>
-        <div id="o8-root"></div>
+        <div id="o8-root" data-single-window="true"></div>
         <script src="/o8-gui-dom.js" defer></script>
         </body>
         </html>

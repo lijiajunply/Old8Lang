@@ -62,8 +62,8 @@ public class WebGuiChromeTests
 
             var timeout = TimeSpan.FromSeconds(15);
             await chrome.WaitUntilAsync(
-                "document.querySelectorAll('.o8-window').length === 1 && !!document.querySelector('.o8-window-active')",
-                timeout, "首帧窗口挂载");
+                "document.querySelector('#o8-root [data-window-id=\"w1\"]:not([hidden]) .o8-vstack') !== null",
+                timeout, "首帧内容挂载");
 
             var structure = await chrome.EvaluateStringAsync("""
                 JSON.stringify({
@@ -82,7 +82,10 @@ public class WebGuiChromeTests
                     table: document.querySelectorAll('.o8-table-wrap .o8-table').length,
                     scrollMaxHeight: getComputedStyle(document.querySelector('.o8-scroll')).maxHeight,
                     textWhiteSpace: getComputedStyle(document.querySelector('.o8-text')).whiteSpace,
-                    title: document.querySelector('.o8-window-tab').textContent
+                    chrome: document.querySelectorAll('.o8-window, .o8-window-active, .o8-window-body, .o8-window-tabs, .o8-window-tab, .o8-window-header, .o8-window-title, .o8-window-close').length,
+                    layers: document.querySelectorAll('#o8-root > div[data-window-id]').length,
+                    layerBorder: getComputedStyle(document.querySelector('#o8-root > div[data-window-id]')).borderTopStyle,
+                    layerPadding: getComputedStyle(document.querySelector('#o8-root > div[data-window-id]')).paddingTop
                 })
                 """);
             Assert.Contains("\"texts\":", structure);
@@ -104,7 +107,10 @@ public class WebGuiChromeTests
                 Assert.Equal(1, root.GetProperty("table").GetInt32());
                 Assert.Equal("320px", root.GetProperty("scrollMaxHeight").GetString());
                 Assert.Equal("pre-wrap", root.GetProperty("textWhiteSpace").GetString());
-                Assert.Equal("浏览器端到端", root.GetProperty("title").GetString());
+                Assert.Equal(0, root.GetProperty("chrome").GetInt32());
+                Assert.Equal(1, root.GetProperty("layers").GetInt32());
+                Assert.Equal("none", root.GetProperty("layerBorder").GetString());
+                Assert.Equal("0px", root.GetProperty("layerPadding").GetString());
             }
 
             // 同步按钮点击与文本刷新，按钮不得被禁用。
@@ -191,32 +197,25 @@ public class WebGuiChromeTests
                 "[...document.querySelectorAll('.o8-text')].some(e => e.textContent === '计数=3') && [...document.querySelectorAll('button.o8-btn')].every(x => x.textContent !== '异步' || !x.classList.contains('o8-busy'))",
                 timeout, "异步按钮完成态");
 
-            // 多窗口：打开子窗口、切换标签、切回主窗口再切回子窗口并关闭。
+            // Web 单窗口：打开子窗口只替换当前显示内容，不生成窗口容器、标签栏、标题栏和关闭按钮。
             await chrome.ClickButtonByTextAsync("开窗");
-            await chrome.WaitUntilAsync("document.querySelectorAll('.o8-window').length === 2", timeout, "子窗口挂载");
-            await chrome.EvaluateStringAsync("""
-                (() => { [...document.querySelectorAll('.o8-window-tab')].find(t => t.textContent === '子窗口').click(); return 'ok'; })()
-                """);
             await chrome.WaitUntilAsync(
-                "document.querySelector('.o8-window-active').textContent.includes('子窗口:3')",
+                "document.querySelectorAll('#o8-root > div[data-window-id]').length === 2 && document.querySelector('#o8-root [data-window-id=\"w2\"]:not([hidden])').textContent.includes('子窗口:3')",
                 timeout, "子窗口内容");
-            await chrome.EvaluateStringAsync("""
-                (() => { [...document.querySelectorAll('.o8-window-tab')].find(t => t.textContent === '浏览器端到端').click(); return 'ok'; })()
-                """);
-            await chrome.WaitUntilAsync(
-                "document.querySelector('.o8-window-active').textContent.includes('计数=3') && document.querySelector('.o8-window-active .o8-window-title').textContent === '浏览器端到端'",
-                timeout, "切回主窗口");
-            await chrome.EvaluateStringAsync("""
-                (() => { [...document.querySelectorAll('.o8-window-tab')].find(t => t.textContent === '子窗口').click(); return 'ok'; })()
-                """);
-            await chrome.WaitUntilAsync(
-                "document.querySelector('.o8-window-active').textContent.includes('子窗口:3') && document.querySelector('.o8-window-active .o8-window-title').textContent === '子窗口'",
-                timeout, "切回子窗口");
-            await chrome.EvaluateStringAsync("document.querySelector('.o8-window-active .o8-window-close').click(); 'ok'");
-            await chrome.WaitUntilAsync("document.querySelectorAll('.o8-window').length === 1", timeout, "子窗口关闭");
+            Assert.Equal("true|false|none|block|0|none|0px", await chrome.EvaluateStringAsync("""
+                (() => {
+                    const main = document.querySelector('#o8-root [data-window-id="w1"]');
+                    const child = document.querySelector('#o8-root [data-window-id="w2"]');
+                    return main.hidden + '|' + child.hidden + '|' +
+                        getComputedStyle(main).display + '|' + getComputedStyle(child).display + '|' +
+                        document.querySelectorAll('.o8-window, .o8-window-active, .o8-window-body, .o8-window-tabs, .o8-window-tab, .o8-window-header, .o8-window-title, .o8-window-close').length + '|' +
+                        getComputedStyle(child).borderTopStyle + '|' + getComputedStyle(child).paddingTop;
+                })()
+                """));
 
-            await chrome.EvaluateStringAsync("document.querySelector('.o8-window-close').click(); 'ok'");
-            Assert.True(process.WaitForExit(20_000), "Chrome 关闭窗口后 CLI 进程未退出");
+            // 关闭浏览器页面断开 WebSocket 后，会话正常结束并继续执行 Gui.Run 之后的语句。
+            await chrome.NavigateAsync("about:blank");
+            Assert.True(process.WaitForExit(20_000), "Chrome 关闭页面后 CLI 进程未退出");
             var stdout = await stdoutTask;
             Assert.Equal(0, process.ExitCode);
             Assert.Contains("after=3,小明,true,b c,0.25", stdout);

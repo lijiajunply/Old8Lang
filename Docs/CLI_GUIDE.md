@@ -257,6 +257,7 @@ dotnet run --project apps/Old8Lang.App -- --dap --listen 0.0.0.0:4711 --auth-tok
 | `OLD8_GUI_BACKEND` | `avalonia` 或 `web`；在 `.old8env` 与项目环境加载后解析，优先级低于显式 `--gui` |
 
 - `--gui` / `--gui-port` 缺失取值、后端名未知或端口越界时，在执行脚本前打印原因并返回退出码 1。
+- `web` 页面以单窗口内容直接展示，不渲染多窗口标签栏、窗口标题栏、关闭按钮以及 `.o8-window` 窗口容器；关闭浏览器页面后连接断开并结束 `Gui.Run`。
 - 所有 `-f` / `-il` / `-vm` 与 `run` 启动脚本共用同一 GUI 装配；普通脚本、模板列举与帮助不会初始化图形平台。
 - `web` 后端只在回环地址提供本地页面，需要手动访问时配合 `--no-open` 从 stderr 读取 URL：
 

@@ -2,7 +2,8 @@
 (function (global) {
   'use strict';
 
-  function createRenderer(container, send) {
+  function createRenderer(container, send, options) {
+    var singleWindow = !!(options && options.singleWindow);
     var windows = Object.create(null);
     var order = [];
     var activeWindowId = null;
@@ -16,15 +17,17 @@
     }
 
     function ensureChrome() {
-      if (!tabBar) {
-        tabBar = create('div', 'o8-window-tabs');
+      if (!errorBar) {
         errorBar = create('div', 'o8-errors');
       }
-      if (tabBar.parentNode !== container) {
+      if (!singleWindow && !tabBar) {
+        tabBar = create('div', 'o8-window-tabs');
+      }
+      if (tabBar && tabBar.parentNode !== container) {
         container.insertBefore(tabBar, container.firstChild);
       }
       if (errorBar.parentNode !== container) {
-        container.insertBefore(errorBar, tabBar.nextSibling);
+        container.insertBefore(errorBar, singleWindow ? container.firstChild : tabBar.nextSibling);
       }
     }
 
@@ -32,27 +35,40 @@
       var win = windows[windowId];
       if (win) return win;
       ensureChrome();
-      var panel = create('section', 'o8-window');
-      panel.dataset.windowId = windowId;
-      var header = create('header', 'o8-window-header');
-      var titleEl = create('span', 'o8-window-title');
-      var close = create('button', 'o8-window-close');
-      close.type = 'button';
-      close.textContent = '×';
-      close.title = '关闭窗口';
-      close.addEventListener('click', function () {
-        sendSafe({ type: 'windowClosed', windowId: windowId });
-        removeWindow(windowId);
-      });
-      header.appendChild(titleEl);
-      header.appendChild(close);
-      var body = create('div', 'o8-window-body');
-      panel.appendChild(header);
-      panel.appendChild(body);
-      var tab = create('button', 'o8-window-tab');
-      tab.type = 'button';
-      tab.addEventListener('click', function () { selectWindow(windowId); });
-      tabBar.appendChild(tab);
+      var panel;
+      var header = null;
+      var titleEl = null;
+      var tab = null;
+      var body;
+      if (singleWindow) {
+        panel = create('div');
+        panel.dataset.windowId = windowId;
+        body = panel;
+      } else {
+        panel = create('section', 'o8-window');
+        panel.dataset.windowId = windowId;
+        header = create('header', 'o8-window-header');
+        titleEl = create('span', 'o8-window-title');
+        var close = create('button', 'o8-window-close');
+        close.type = 'button';
+        close.textContent = '×';
+        close.title = '关闭窗口';
+        close.addEventListener('click', function () {
+          sendSafe({ type: 'windowClosed', windowId: windowId });
+          removeWindow(windowId);
+        });
+        header.appendChild(titleEl);
+        header.appendChild(close);
+        tab = create('button', 'o8-window-tab');
+        tab.type = 'button';
+        tab.addEventListener('click', function () { selectWindow(windowId); });
+        tabBar.appendChild(tab);
+      }
+      if (!singleWindow) {
+        body = create('div', 'o8-window-body');
+        panel.appendChild(header);
+        panel.appendChild(body);
+      }
       container.appendChild(panel);
       win = {
         id: windowId,
@@ -84,7 +100,7 @@
       var win = windows[windowId];
       if (!win) return;
       if (win.panel.parentNode) win.panel.parentNode.removeChild(win.panel);
-      if (win.tab.parentNode) win.tab.parentNode.removeChild(win.tab);
+      if (win.tab && win.tab.parentNode) win.tab.parentNode.removeChild(win.tab);
       delete windows[windowId];
       order = order.filter(function (id) { return id !== windowId; });
       if (activeWindowId === windowId) activeWindowId = order.length ? order[order.length - 1] : null;
@@ -96,10 +112,16 @@
         var win = windows[id];
         var active = id === activeWindowId;
         var label = win.title || id;
-        win.panel.classList.toggle('o8-window-active', active);
-        win.titleEl.textContent = label;
-        win.tab.textContent = label;
-        win.tab.classList.toggle('o8-window-tab-active', active);
+        if (singleWindow) {
+          win.panel.hidden = !active;
+        } else {
+          win.panel.classList.toggle('o8-window-active', active);
+        }
+        if (win.titleEl) win.titleEl.textContent = label;
+        if (win.tab) {
+          win.tab.textContent = label;
+          win.tab.classList.toggle('o8-window-tab-active', active);
+        }
       });
       if (tabBar) tabBar.hidden = order.length === 0;
     }
@@ -376,7 +398,7 @@
     var socket = new WebSocket(url);
     var renderer = createRenderer(root, function (frame) {
       if (socket.readyState === 1) socket.send(JSON.stringify(frame));
-    });
+    }, { singleWindow: root.dataset.singleWindow === 'true' });
     socket.addEventListener('message', function (event) {
       try { renderer.apply(JSON.parse(event.data)); } catch (err) { /* ignore malformed frame */ }
     });
